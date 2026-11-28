@@ -4,7 +4,7 @@ import { ArrowRight, Check, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import type { GameModule } from '@/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { prefersReducedMotion, starsFor, type FinishGame, type useGameScore } from './gameKit';
+import { prefersReducedMotion, starsFor, type FinishGame, type GameAnswer, type useGameScore } from './gameKit';
 import type { HudProgress } from './GameShell';
 
 const swipeDistance = 110;
@@ -18,7 +18,9 @@ export default function SafeOrRiskyGame({ module, score, onProgress, onFinish }:
   module: GameModule; score: ReturnType<typeof useGameScore>;
   onProgress: (progress: HudProgress) => void; onFinish: FinishGame;
 }) {
-  const cards = (module.content?.cards ?? []).filter(item => item.text.trim());
+  // each card keeps its place in the game: the answers are told by it
+  const cards = (module.content?.cards ?? []).map((item, place) => ({ ...item, place })).filter(item => item.text.trim());
+  const given = useRef<GameAnswer[]>([]);
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState<boolean | null>(null);
   const deciding = useRef(false);
@@ -39,6 +41,7 @@ export default function SafeOrRiskyGame({ module, score, onProgress, onFinish }:
     deciding.current = true;
     if (!reduced) await animate(x, safe ? 520 : -520, { duration: 0.28, ease: [0.4, 0, 1, 1] });
     if (safe === card.safe) score.hit(100); else score.miss();
+    given.current.push({ index: card.place, correct: safe === card.safe, chosen: safe ? 1 : 0 });
     setAnswer(safe);
     deciding.current = false;
   }
@@ -46,7 +49,7 @@ export default function SafeOrRiskyGame({ module, score, onProgress, onFinish }:
   function next() {
     if (!isLast) { x.set(0); setAnswer(null); setIndex(index + 1); return; }
     const { score: points, hits, misses } = score.current();
-    onFinish({ score: points, hits, misses, stars: starsFor(hits, misses) });
+    onFinish({ score: points, hits, misses, stars: starsFor(hits, misses), answers: given.current });
   }
 
   function release(_: unknown, info: PanInfo) {

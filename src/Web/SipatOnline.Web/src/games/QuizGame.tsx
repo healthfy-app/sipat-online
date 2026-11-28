@@ -4,7 +4,7 @@ import { ArrowRight, Check, ShieldAlert, X } from 'lucide-react';
 import type { GameModule } from '@/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { prefersReducedMotion, starsFor, type FinishGame, type useGameScore } from './gameKit';
+import { prefersReducedMotion, starsFor, type FinishGame, type GameAnswer, type useGameScore } from './gameKit';
 import { GameMessage, type HudProgress } from './GameShell';
 
 const fastWindowSeconds = 10;
@@ -19,6 +19,8 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const askedAt = useRef(Date.now());
+  // each question as it was answered, for the company's numbers
+  const given = useRef<GameAnswer[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   const question = questions[index];
   const isLast = index >= questions.length - 1;
@@ -33,6 +35,7 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
   function choose(option: number) {
     if (answered) return;
     setSelected(option);
+    given.current.push({ index, correct: option === question.correctIndex, chosen: option });
     if (option === question.correctIndex) {
       score.hit(100);
       const seconds = (Date.now() - askedAt.current) / 1000;
@@ -55,7 +58,7 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
   function next() {
     if (!isLast) { setIndex(index + 1); setSelected(null); return; }
     const { score: points, hits, misses } = score.current();
-    onFinish({ score: points, hits, misses, stars: starsFor(hits, misses) });
+    onFinish({ score: points, hits, misses, stars: starsFor(hits, misses), answers: given.current });
   }
 
   const reduced = prefersReducedMotion();

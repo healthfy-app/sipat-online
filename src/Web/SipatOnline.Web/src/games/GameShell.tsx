@@ -1,8 +1,10 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Flame, Play, RotateCcw, Star, Timer, Trophy } from 'lucide-react';
+import { Flame, Play, RotateCcw, Star, ThumbsDown, ThumbsUp, Timer, Trophy } from 'lucide-react';
 import type { GameModule } from '@/api';
 import { Button } from '@/components/ui/button';
+import { CountUp } from '@/components/ui/count-up';
+import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
 import { formatSeconds, prefersReducedMotion, type GameResult } from './gameKit';
 import { gameLooks } from './gameTypes';
@@ -33,7 +35,11 @@ export function GameFrame({ module, titleId, onSkip, showSkip, children }: {
   </section>;
 }
 
-export function GameIntro({ module, onStart }: { module: GameModule; onStart: () => void }) {
+export function GameIntro({ module, onStart, ranked = false }: {
+  module: GameModule; onStart: () => void;
+  /** The points of this game go to the company's ranking. */
+  ranked?: boolean;
+}) {
   const look = gameLooks[module.gameType];
   const Icon = look.icon;
   return <div className="game-intro grid justify-items-center gap-5 px-5 py-8 text-center @lg:px-10">
@@ -43,6 +49,9 @@ export function GameIntro({ module, onStart }: { module: GameModule; onStart: ()
     <div className="grid gap-1">
       <p className="m-0 text-sm text-muted-foreground">Atividade opcional · não bloqueia seu progresso</p>
       <p className="m-0 text-2xl font-semibold tracking-tight">{look.label}</p>
+      {ranked && <p className="m-0 mt-1.5 inline-flex items-center gap-1.5 justify-self-center rounded-full bg-warning-soft px-3 py-1 text-xs font-bold text-warning">
+        <Trophy aria-hidden="true" className="size-3.5" />Vale pontos no ranking
+      </p>}
     </div>
     <ol className="m-0 grid w-full max-w-md list-none gap-2 p-0 text-left">
       {look.howTo.map((step, index) => <li className="flex items-start gap-3 rounded-lg bg-muted px-3 py-2.5 text-sm" key={step}>
@@ -106,20 +115,42 @@ export function GameHud({ score, streak, lastGain, gainId, seconds, progress }: 
 
 const verdicts = { 3: 'Perfeito!', 2: 'Mandou bem!', 1: 'Concluído!' } as const;
 
-export function GameVictory({ result, onContinue, onReplay }: { result: GameResult; onContinue: () => void; onReplay: () => void }) {
+/** Where the lit stars twinkle: around each one, never over it. */
+const starSparkles = [
+  'absolute -top-1.5 -right-1.5 size-3',
+  'absolute -bottom-0.5 -left-2 size-2 [animation-delay:800ms]',
+];
+
+export function GameVictory({ result, onContinue, onReplay, ranking, onReact }: {
+  result: GameResult; onContinue: () => void; onReplay: () => void;
+  /** The game counts for the ranking: the points that stay there (the best try so far) and whether this try raised them. */
+  ranking?: { points: number; improved: boolean };
+  /** Asks whether the participant liked the game and tells the answer; absent where a game is only being tried out. */
+  onReact?: (liked: boolean | null) => void;
+}) {
   const total = result.hits + result.misses;
   const accuracy = total ? Math.round(result.hits / total * 100) : 100;
-  const celebrate = result.stars >= 2 && !prefersReducedMotion();
+  const reduced = prefersReducedMotion();
+  const celebrate = result.stars >= 2 && !reduced;
+  const [liked, setLiked] = useState<boolean | null>(null);
+  const likeId = useId();
+  const react = (answer: boolean) => {
+    // the same button again takes the answer back
+    const next = liked === answer ? null : answer;
+    setLiked(next);
+    onReact?.(next);
+  };
   return <div className="game-victory relative grid justify-items-center gap-5 overflow-hidden px-5 py-8 text-center @lg:px-10" role="status">
     {celebrate && <Confetti />}
     <div aria-label={`${result.stars} de 3 estrelas`} className="flex items-end gap-2" role="img">
       {[1, 2, 3].map(position => {
         const lit = position <= result.stars;
-        return <motion.span animate={{ scale: 1, rotate: 0, opacity: 1 }} className={cn('grid place-items-center', position === 2 && '-translate-y-2')}
-          initial={prefersReducedMotion() ? false : { scale: 0, rotate: -40, opacity: 0 }} key={position}
+        return <motion.span animate={{ scale: 1, rotate: 0, opacity: 1 }} className={cn('relative grid place-items-center', position === 2 && '-translate-y-2')}
+          initial={reduced ? false : { scale: 0, rotate: -40, opacity: 0 }} key={position}
           transition={{ delay: 0.15 + position * 0.18, type: 'spring', stiffness: 380, damping: 16 }}>
           <Star aria-hidden="true" className={cn(position === 2 ? 'size-16' : 'size-12', lit ? 'game-star-lit' : 'text-border')}
             fill={lit ? 'currentColor' : 'none'} strokeWidth={1.5} />
+          {lit && starSparkles.map(place => <Sparkle className={cn(place, 'text-[#ffc933] opacity-0 motion-safe:animate-twinkle')} key={place} />)}
         </motion.span>;
       })}
     </div>
@@ -127,8 +158,17 @@ export function GameVictory({ result, onContinue, onReplay }: { result: GameResu
       <p className="m-0 text-3xl font-bold tracking-tight">{verdicts[result.stars]}</p>
       <p className="m-0 text-sm text-muted-foreground">Atividade concluída.</p>
     </div>
+    {ranking && <motion.p animate={{ opacity: 1, scale: 1 }}
+      className="relative m-0 inline-flex items-center gap-2 overflow-hidden rounded-full bg-forest px-4 py-2 text-sm font-semibold text-white"
+      initial={reduced ? false : { opacity: 0, scale: 0.8 }} transition={{ delay: 0.85, type: 'spring', stiffness: 420, damping: 18 }}>
+      <Trophy aria-hidden="true" className="size-4 shrink-0 text-signal" />
+      <span>{ranking.improved
+        ? <><strong className="tabular-nums text-signal">{ranking.points.toLocaleString('pt-BR')}</strong> pontos no ranking dos jogos</>
+        : <>O ranking guarda seu melhor resultado: <strong className="tabular-nums text-signal">{ranking.points.toLocaleString('pt-BR')}</strong> pontos</>}</span>
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/4 bg-linear-to-r from-transparent via-white/30 to-transparent motion-safe:block motion-safe:animate-shine" />
+    </motion.p>}
     <dl className="m-0 grid w-full max-w-md grid-cols-3 gap-2">
-      {[['Pontos', String(result.score)], ['Precisão', `${accuracy}%`], ['Tempo', formatSeconds(result.seconds)]].map(([label, value]) =>
+      {([['Pontos', <CountUp delay={0.5} key="points" value={result.score} />], ['Precisão', `${accuracy}%`], ['Tempo', formatSeconds(result.seconds)]] as const).map(([label, value]) =>
         <div className="rounded-xl bg-muted px-2 py-3" key={label}>
           <dt className="text-xs text-muted-foreground">{label}</dt>
           <dd className="m-0 text-xl font-bold tabular-nums">{value}</dd>
@@ -138,6 +178,23 @@ export function GameVictory({ result, onContinue, onReplay }: { result: GameResu
       <Button autoFocus className="min-w-40" onClick={onContinue} size="lg">Continuar</Button>
       <Button onClick={onReplay} size="lg" variant="outline"><RotateCcw className="size-4" />Jogar de novo</Button>
     </div>
+    {onReact && <div className="grid w-full max-w-md justify-items-center gap-2 border-t border-border pt-4">
+      <p className="m-0 text-sm font-medium text-muted-foreground" id={likeId}>
+        {liked === null ? 'Gostou deste jogo?' : liked ? 'Que bom! Obrigado por contar.' : 'Obrigado por contar. Vamos melhorar.'}
+      </p>
+      <div aria-labelledby={likeId} className="flex gap-2.5" role="group">
+        {([[true, 'Gostei', ThumbsUp], [false, 'Não gostei', ThumbsDown]] as const).map(([answer, label, Icon]) => {
+          const chosen = liked === answer;
+          return <motion.button animate={chosen && !reduced ? { scale: [1, 1.22, 1], rotate: answer ? [0, -12, 0] : [0, 12, 0] } : { scale: 1, rotate: 0 }}
+            aria-label={label} aria-pressed={chosen} key={label} onClick={() => react(answer)} transition={{ duration: 0.4 }} type="button" whileTap={{ scale: 0.9 }}
+            className={cn('grid size-12 cursor-pointer place-items-center rounded-full border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+              chosen ? (answer ? 'border-success bg-success text-white' : 'border-foreground bg-foreground text-white')
+                : 'border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground')}>
+            <Icon aria-hidden="true" className="size-5" fill={chosen ? 'currentColor' : 'none'} />
+          </motion.button>;
+        })}
+      </div>
+    </div>}
   </div>;
 }
 

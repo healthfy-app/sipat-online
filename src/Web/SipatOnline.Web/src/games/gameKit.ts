@@ -2,12 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type GameOutcome = 'completed' | 'skipped';
 
+/** How one question was answered: its place in the game, whether it was right, and the alternative chosen. */
+export interface GameAnswer { index: number; correct: boolean; chosen?: number | null }
+
 export interface GameResult {
   score: number;
   stars: 1 | 2 | 3;
   hits: number;
   misses: number;
   seconds: number;
+  /** Each question as it was answered, in the games that ask questions. */
+  answers?: GameAnswer[];
 }
 
 /** Each game reports this when the player finishes the board. */

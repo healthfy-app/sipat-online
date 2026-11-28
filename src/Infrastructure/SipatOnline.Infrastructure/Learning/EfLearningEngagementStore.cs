@@ -32,7 +32,11 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
         var outcomes = await db.LearningActivityOutcomes.AsNoTracking()
             .Where(item => item.TenantId == tenantId && item.ParticipantId == participantId && item.RevisionId == revisionId)
             .ToDictionaryAsync(item => item.ActivityId, item => item.Outcome, token);
-        var modules = content.Modules.ToDictionary(item => item.Id);
+        // whether a game counts is read as it is now, not as it was when the training went out: the ranking follows the game's own mark
+        var gameIds = content.Modules.Select(item => item.Id).ToArray();
+        var counting = (await db.GameModules.AsNoTracking().Where(game => game.CountsForRanking && gameIds.Contains(game.Id))
+            .Select(game => game.Id).ToListAsync(token)).ToHashSet();
+        var modules = content.Modules.ToDictionary(item => item.Id, item => item with { CountsForRanking = counting.Contains(item.Id) });
         var hasExtras = experience.Lessons.Any(lesson => lesson.IsBonus);
         var activities = new List<LearningActivity>();
         foreach (var (placement, index) in content.Placements.Select((item, index) => (item, index)))
