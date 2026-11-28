@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
+import { cascade } from '@/ui/motion';
 
 export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
@@ -14,7 +15,7 @@ export function TableHeader({ className, ...props }: ComponentProps<'thead'>) {
 }
 
 export function TableBody({ className, ...props }: ComponentProps<'tbody'>) {
-  return <tbody className={cn('[&_tr:last-child]:border-0', className)} data-slot="table-body" {...props} />;
+  return <tbody className={cn('[&_tr:last-child]:border-0', cascade, className)} data-slot="table-body" {...props} />;
 }
 
 export function TableRow({ className, ...props }: ComponentProps<'tr'>) {

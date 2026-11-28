@@ -16,6 +16,7 @@ public sealed class GameModuleService(
     private const int MaximumQuestions = 50;
     private const int MaximumOptions = 6;
     private const int MaximumItems = 50;
+    private const int MaximumMarked = 1000;
 
     public async Task<Result<IReadOnlyList<LibraryGameModule>>> ListAsync(
         CancellationToken cancellationToken)
@@ -32,7 +33,8 @@ public sealed class GameModuleService(
         IReadOnlyList<GameQuestion>? questions,
         CancellationToken cancellationToken,
         GameContent? content = null,
-        Guid? ownerTenantId = null)
+        Guid? ownerTenantId = null,
+        bool countsForRanking = false)
     {
         var permission = EnsurePlatformOperator();
         if (!permission.IsSuccess)
@@ -53,7 +55,8 @@ public sealed class GameModuleService(
             validated.Value.Questions,
             timeProvider.GetUtcNow(),
             content,
-            ownerTenantId);
+            ownerTenantId,
+            countsForRanking);
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         await moduleStore.AddAsync(module, cancellationToken);
         await WriteAuditAsync("learning.game_module.created", "game_module", module.Id, cancellationToken);
@@ -67,7 +70,8 @@ public sealed class GameModuleService(
         GamificationGameType gameType,
         IReadOnlyList<GameQuestion>? questions,
         CancellationToken cancellationToken,
-        GameContent? content = null)
+        GameContent? content = null,
+        bool? countsForRanking = null)
     {
         var permission = EnsurePlatformOperator();
         if (!permission.IsSuccess)
@@ -92,13 +96,38 @@ public sealed class GameModuleService(
             Title = validated.Value.Title,
             GameType = gameType,
             Questions = validated.Value.Questions,
-            Content = content
+            Content = content,
+            CountsForRanking = countsForRanking ?? existing.CountsForRanking
         };
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         await moduleStore.UpdateAsync(module, cancellationToken);
         await WriteAuditAsync("learning.game_module.updated", "game_module", moduleId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result<GameModule>.Success(module);
+    }
+
+    /// <summary>Marks many games at once as counting for the ranking, or not: the library has hundreds of them.</summary>
+    public async Task<Result<int>> SetCountsForRankingAsync(IReadOnlyCollection<Guid>? moduleIds, bool counts, CancellationToken cancellationToken)
+    {
+        var permission = EnsurePlatformOperator();
+        if (!permission.IsSuccess)
+        {
+            return Result<int>.Failure(permission.Error);
+        }
+
+        var ids = (moduleIds ?? []).Distinct().ToArray();
+        if (ids.Length is 0 or > MaximumMarked)
+        {
+            return Failure<int>("learning.game_module.selection_invalid", "Escolha de 1 a 1000 jogos.");
+        }
+
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
+        var changed = await moduleStore.SetCountsForRankingAsync(ids, counts, cancellationToken);
+        await auditTrail.WriteAsync(new AuditRecord(currentActor.UserId!, null,
+            counts ? "learning.game_module.ranking_on" : "learning.game_module.ranking_off", "game_module",
+            ids.Length == 1 ? ids[0].ToString("D") : $"{ids.Length} games", timeProvider.GetUtcNow()), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Result<int>.Success(changed);
     }
 
     public async Task<Result<bool>> DeleteAsync(Guid moduleId, CancellationToken cancellationToken)

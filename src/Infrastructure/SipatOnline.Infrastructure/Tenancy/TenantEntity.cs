@@ -42,4 +42,16 @@ public sealed class TenantEntity
 
     /// <summary>When the company accepted the terms for sending its own videos; null until its first one.</summary>
     public DateTimeOffset? VideoTermsAcceptedAt { get; set; }
+
+    /// <summary>The games ranking is closed to the participants (the company still sees it).</summary>
+    public bool RankingHidden { get; set; }
+
+    /// <summary>The participants do not see the dispute between sectors and units.</summary>
+    public bool RankingGroupsHidden { get; set; }
+
+    /// <summary>The ranking shows the others by their first name only.</summary>
+    public bool RankingFirstNameOnly { get; set; }
+
+    /// <summary>What the company tells the participants about the prize, under the ranking.</summary>
+    public string? RankingPrize { get; set; }
 }

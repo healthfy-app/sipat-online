@@ -126,6 +126,9 @@ public sealed class GameModuleEntity
 
     /// <summary>The company the game belongs to (its own, private to it); null for the operation's, which every company can use.</summary>
     public Guid? TenantId { get; set; }
+
+    /// <summary>The points made in this game count for the company's ranking.</summary>
+    public bool CountsForRanking { get; set; }
 }
 
 public sealed class PlatformCourseModuleLinkEntity

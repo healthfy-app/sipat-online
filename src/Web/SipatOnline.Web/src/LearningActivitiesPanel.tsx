@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { getLearningActivities, saveLearningActivityOutcome, type LearningActivity } from './api';
+import { getLearningActivities, saveLearningActivityOutcome, saveLearningActivityReaction, type ActivityResult, type LearningActivity } from './api';
 import DayActivities from '@/learning/day/DayActivities';
 import GamePlayer from '@/games/LazyGamePlayer';
 import { Button } from '@/components/ui/button';
-import type { GameOutcome } from '@/games/gameKit';
+import type { GameOutcome, GameResult } from '@/games/gameKit';
 import GameStage from '@/games/GameStage';
 import { createCheckpointWatcher, watchCheckpoints, type Checkpoint } from '@sipat/video-player';
 
@@ -28,6 +28,8 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
   const opened = useRef(new Set<string>());
   const activeRef = useRef<LearningActivity | null>(null);
   const boundary = useRef<number | null>(null);
+  // what the game on screen gave (the best try of the sitting) and whether the server already has it
+  const played = useRef<{ id: string; result: ActivityResult; saved: Promise<boolean> } | null>(null);
   useEffect(() => {
     let current = true;
     setError(''); setActivities([]); setActivitiesOpen(false); opened.current.clear();
@@ -106,13 +108,28 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
     };
   }, [activities, lessonId, lessonPosition, boundaryBefore, active, playbackKey, videoRef]);
 
-  async function close(outcome: GameOutcome = 'skipped') {
+  // only a checkpoint (a moment of one video) names its lesson, so the server can refuse a list that went stale
+  const send = (activity: LearningActivity, outcome: GameOutcome, result?: ActivityResult) => {
+    const lesson = activity.lessonId && activity.timeMilliseconds !== null ? activity.lessonId : undefined;
+    return result ? saveLearningActivityOutcome(trackId, activity.id, outcome, lesson, result)
+      : lesson ? saveLearningActivityOutcome(trackId, activity.id, outcome, lesson) : saveLearningActivityOutcome(trackId, activity.id, outcome);
+  };
+
+  // the game ended: its points go at once, so leaving the page on the result screen does not lose them
+  function finished(activity: LearningActivity, best: GameResult) {
+    const result: ActivityResult = { score: best.score, stars: best.stars, answers: best.answers };
+    played.current = { id: activity.id, result, saved: send(activity, 'completed', result).then(() => true, () => false) };
+  }
+
+  async function close(requested: GameOutcome = 'skipped') {
     if (!active || busy) return;
     setBusy(true); setSaveError('');
     try {
-      // only a checkpoint (a moment of one video) names its lesson, so the server can refuse a list that went stale
-      if (active.lessonId && active.timeMilliseconds !== null) await saveLearningActivityOutcome(trackId, active.id, outcome, active.lessonId);
-      else await saveLearningActivityOutcome(trackId, active.id, outcome);
+      // a game that was finished is done, whichever way its window is closed; what already went is not sent again
+      const done = played.current?.id === active.id ? played.current : null;
+      const outcome: GameOutcome = done ? 'completed' : requested;
+      if (!done || !(await done.saved)) await send(active, outcome, done?.result);
+      played.current = null;
       setActivities(items => items.map(item => item.id === active.id
         ? { ...item, outcome: item.outcome === 'completed' ? 'completed' : outcome } : item));
       const next = boundary.current === null ? undefined : activities.find(item => !item.outcome &&
@@ -150,7 +167,9 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
     onStart={id => { const activity = activities.find(item => item.id === id); if (activity) startFromList(activity); }}
   >
     {active && <GameStage busy={busy} label={active.module.title} onClose={() => void close('skipped')}>
-      <GamePlayer key={active.id} module={active.module} onClose={outcome => void close(outcome)} />
+      <GamePlayer key={active.id} module={active.module} onClose={outcome => void close(outcome)}
+        onFinished={best => finished(active, best)}
+        onReact={liked => void saveLearningActivityReaction(trackId, active.id, liked).catch(() => undefined)} />
       {saveError && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-destructive-soft px-4 py-3 font-sans text-sm text-destructive" role="alert">
         <p className="m-0">{saveError}</p>
         <Button onClick={() => {

@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Plus, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -11,6 +11,9 @@ import {
   inCompany,
   launchSipat,
   reactivateSipatEvent,
+  setGamesRanking,
+  getLibraryGameMetrics,
+  type LibraryGameMetric,
   listGameSubjects,
   listSubjects,
   type VideoSubject,
@@ -188,6 +191,35 @@ export default function CourseCatalog({
     }
   }
 
+  /** Makes games count for the ranking, or stop counting: one from its row, or every game the list is showing. */
+  async function markRanking(games: GameModule[], counts: boolean) {
+    if (games.length === 0) return;
+    if (games.length > 1 && !window.confirm(counts
+      ? `Fazer ${pluralize(games.length, 'jogo valer', 'jogos valerem')} para o ranking?`
+      : `Tirar ${pluralize(games.length, 'jogo', 'jogos')} do ranking? Os pontos já feitos neles deixam de contar.`)) return;
+    onError('');
+    setIsDeleting(true);
+    try {
+      await setGamesRanking(games.map(game => game.id), counts);
+      await onModulesChanged(games.length === 1
+        ? (counts ? `"${games[0].title}" agora vale para o ranking.` : `"${games[0].title}" não vale mais para o ranking.`)
+        : (counts ? `${pluralize(games.length, 'jogo agora vale', 'jogos agora valem')} para o ranking.` : `${pluralize(games.length, 'jogo saiu', 'jogos saíram')} do ranking.`));
+    } catch (failure) {
+      onError(getErrorMessage(failure));
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+  const rankedShown = shownModules.filter(module => module.countsForRanking).length;
+  // how each game goes with the participants of every company; the list works without it
+  const [gameMetrics, setGameMetrics] = useState<ReadonlyMap<string, LibraryGameMetric>>();
+  useEffect(() => {
+    if (tab !== 'modules') return;
+    let current = true;
+    getLibraryGameMetrics().then(list => { if (current && Array.isArray(list)) setGameMetrics(new Map(list.map(item => [item.id, item]))); }, () => undefined);
+    return () => { current = false; };
+  }, [tab]);
+
   /** One change to a training from the list: the list reloads and says what happened, or says why it could not. */
   async function change(action: () => Promise<string>) {
     onError('');
@@ -316,19 +348,34 @@ export default function CourseCatalog({
           {body ?? <PlanSubjectsPanel />}
         </TabsContent>
         <TabsContent value="modules">
-          {body ?? (
+          {body ?? (<>
+            {shownModules.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-warning-soft px-4 py-2.5 text-sm">
+              <Trophy aria-hidden="true" className="size-4 shrink-0 text-warning" />
+              <p className="m-0 min-w-0 flex-1 basis-56 text-foreground">
+                <strong className="tabular-nums">{rankedShown} de {pluralize(shownModules.length, 'jogo', 'jogos')}</strong> desta lista
+                {rankedShown === 1 ? ' vale' : ' valem'} para o ranking. Use a busca e os assuntos para escolher quais marcar.
+              </p>
+              {rankedShown < shownModules.length && <Button disabled={isDeleting} onClick={() => void markRanking(shownModules.filter(module => !module.countsForRanking), true)} size="sm" variant="outline">
+                Marcar os {shownModules.length - rankedShown} da lista
+              </Button>}
+              {rankedShown > 0 && <Button disabled={isDeleting} onClick={() => void markRanking(shownModules.filter(module => module.countsForRanking), false)} size="sm" variant="ghost">
+                Desmarcar os {rankedShown}
+              </Button>}
+            </div>}
             <GameModulesPanel
               busy={isDeleting}
               hasModules={modules.length > 0}
+              metrics={gameMetrics}
               modules={shownModules}
               subjectNames={subjectNames}
               onClearFilters={clearFilters}
               onCreate={() => setDialog({ kind: 'game', module: null })}
               onDelete={(module) => void removeGame(module)}
               onEdit={(module) => setDialog({ kind: 'game', module })}
+              onToggleRanking={(module) => void markRanking([module], !module.countsForRanking)}
               ownerLabel={(module) => module.companyName}
             />
-          )}
+          </>)}
         </TabsContent>
       </Tabs>
 

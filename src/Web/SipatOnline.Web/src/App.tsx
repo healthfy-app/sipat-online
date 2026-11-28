@@ -74,6 +74,8 @@ const PlaybackQualityComparisonPage = lazy(() => import('./quality/PlaybackQuali
 const PlatformSettingsPage = lazy(() => import('./PlatformSettingsPage').catch(reloadForNewVersion));
 const CertificatesPage = lazy(() => import('./CertificatesPage').catch(reloadForNewVersion));
 const BrandingPage = lazy(() => import('./BrandingPage').catch(reloadForNewVersion));
+const RankingPage = lazy(() => import('./ranking/RankingPage').catch(reloadForNewVersion));
+const CompanyRankingPage = lazy(() => import('./ranking/CompanyRankingPage').catch(reloadForNewVersion));
 const VideoLibraryPage = lazy(() => import('./videoLibrary/VideoLibraryPage').catch(reloadForNewVersion));
 
 type AppState =
@@ -220,6 +222,17 @@ export default function App() {
               )
             }
           />
+          {/* the games ranking is a page of its own, without the portal's side bar */}
+          <Route
+            path="/learning/ranking"
+            element={!state.session ? <Navigate to="/login" replace />
+              : state.session.roles.includes('Participant') || canViewCompany(state.session)
+                ? <Suspense fallback={<div className="min-h-dvh bg-forest-deep" />}>
+                    <RankingPage back={state.session.roles.includes('Participant') ? { to: '/learning', label: 'Meus treinamentos' } : { to: '/admin/dashboard', label: 'Visão geral' }}
+                      tenantLogo={state.tenant.logoReference} tenantName={state.tenant.tenantName} />
+                  </Suspense>
+                : <Navigate to="/" replace />}
+          />
           <Route
             element={
               <ProtectedPortal
@@ -285,6 +298,18 @@ export default function App() {
                   <AccessDenied />
                 )
               }
+            />
+            <Route
+              path="/admin/ranking"
+              element={!state.session || !canViewCompany(state.session) ? <AccessDenied />
+                // the operation, inside the company, reads every number; the company's own people see the ranking as a participant does
+                : state.session.roles.includes('PlatformOperator') ? <CompanyRankingPage /> : <Navigate replace to="/learning/ranking" />}
+            />
+            <Route
+              path="/platform/companies/:companyId/ranking"
+              element={state.tenant.tenantKey === 'platform' && state.session?.roles.includes('PlatformOperator')
+                ? <CompanyContext>{() => <CompanyRankingPage />}</CompanyContext>
+                : <AccessDenied />}
             />
             <Route
               path="/admin/cadastro"
@@ -706,6 +731,7 @@ function ProtectedPortal({
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/learning">
             {hasAdminRole(session) ? 'Colaboradores' : 'Acompanhamento'}
           </NavLink>
+          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to={isPlatformOperator ? '/admin/ranking' : '/learning/ranking'}>Ranking dos jogos</NavLink>
         </>
       )}
       {isPlatformOperator && !isPlatformCompanyContext && companyWorkspaceId && <CompanyNav companyId={companyWorkspaceId} />}
