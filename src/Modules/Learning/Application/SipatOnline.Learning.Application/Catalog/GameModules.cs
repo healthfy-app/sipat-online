@@ -9,7 +9,9 @@ public sealed record GameModule(
     IReadOnlyList<GameQuestion> Questions,
     DateTimeOffset CreatedAt,
     GameContent? Content = null,
-    Guid? TenantId = null);
+    Guid? TenantId = null,
+    // the points made in this game count for the company's ranking
+    bool CountsForRanking = false);
 
 public sealed record GamePair(string First, string Second);
 

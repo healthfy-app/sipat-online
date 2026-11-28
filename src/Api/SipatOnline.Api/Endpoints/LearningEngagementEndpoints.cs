@@ -36,6 +36,7 @@ public static class LearningEngagementEndpoints
                         item.Module.Questions,
                         item.Module.Content,
                         item.Module.CreatedAt,
+                        item.Module.CountsForRanking,
                         UsageCount = 0
                     }
                 })
@@ -45,7 +46,15 @@ public static class LearningEngagementEndpoints
             Guid trackId, string activityId, ActivityOutcomeRequest request, HttpContext context,
             LearningEngagementService service, CancellationToken token) =>
         {
-            var result = await service.SaveOutcomeAsync(trackId, activityId, request.Outcome, request.LessonId, token);
+            var result = await service.SaveOutcomeAsync(trackId, activityId, request.Outcome, request.LessonId, token, request.Score ?? 0, request.Stars ?? 0,
+                request.Answers?.Take(ActivityOutcomeRequest.MaximumAnswers).ToArray());
+            return result.IsSuccess ? Results.Ok(new { saved = true }) : Problem(result.Error);
+        });
+        // what the participant says of the game on its result screen: liked it, did not, or took it back
+        learning.MapPut("/tracks/{trackId:guid}/activities/{activityId}/reaction", async (
+            Guid trackId, string activityId, ActivityReactionRequest request, LearningEngagementService service, CancellationToken token) =>
+        {
+            var result = await service.SaveReactionAsync(trackId, activityId, request.Liked, token);
             return result.IsSuccess ? Results.Ok(new { saved = true }) : Problem(result.Error);
         });
         learning.MapGet("/certificates", async (LearningEngagementService service, CancellationToken token) =>
@@ -264,5 +273,15 @@ public static class LearningEngagementEndpoints
 
 }
 
-/// <summary>An answer to a game; <paramref name="LessonId"/> is the video a game in the middle of a video was shown in (optional).</summary>
-public sealed record ActivityOutcomeRequest(string Outcome, Guid? LessonId = null);
+/// <summary>
+/// An answer to a game; <paramref name="LessonId"/> is the video a game in the middle of a video was shown in (optional);
+/// <paramref name="Score"/> and <paramref name="Stars"/>: what the game gave; <paramref name="Answers"/>: each question as it was answered.
+/// </summary>
+public sealed record ActivityOutcomeRequest(string Outcome, Guid? LessonId = null, int? Score = null, int? Stars = null,
+    IReadOnlyList<GameAnswer>? Answers = null)
+{
+    /// <summary>More than any game asks: a longer list is cut.</summary>
+    public const int MaximumAnswers = 60;
+}
+
+public sealed record ActivityReactionRequest(bool? Liked);

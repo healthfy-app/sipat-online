@@ -17,6 +17,12 @@
 @theme inline {
   --font-sans: 'Geist', system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, monospace;
+  /* the games ranking: its own display and text faces, on the participant's forest green */
+  --font-display: 'Outfit', 'Segoe UI', system-ui, sans-serif;
+  --font-rank: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-forest: #12332c;
+  --color-forest-deep: #0b241f;
+  --color-mint: #7fe0a6;
 
   --color-background: var(--canvas, #f3f5f4);
   --color-foreground: var(--ink, #0e2a22);
@@ -59,6 +65,13 @@
   --animate-dialog-in: dialog-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-tooltip-in: tooltip-in 160ms cubic-bezier(0.23, 1, 0.32, 1);
 
+  --animate-twinkle: twinkle 2.4s ease-in-out infinite;
+  --animate-shine: shine 5s ease-in-out infinite;
+  --animate-rise-in: rise-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  @keyframes twinkle { 0%, 100% { opacity: 0.2; transform: scale(0.55) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(18deg); } }
+  @keyframes shine { 0%, 62% { transform: translateX(-140%) skewX(-18deg); } 100% { transform: translateX(420%) skewX(-18deg); } }
+  @keyframes rise-in { from { opacity: 0; transform: translateY(0.5rem) scale(0.96); } }
   @keyframes overlay-in { from { opacity: 0; } }
   @keyframes tooltip-in { from { opacity: 0; transform: scale(0.96); } }
   @keyframes dialog-in { from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); } }

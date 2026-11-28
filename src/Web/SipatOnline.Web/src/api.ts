@@ -122,6 +122,8 @@ export interface GameModule {
   createdAt: string;
   usageCount: number;
   content?: GameContent | null;
+  /** The points made in this game count for the company's ranking. */
+  countsForRanking?: boolean;
 }
 
 export interface GameContent {
@@ -141,6 +143,8 @@ export interface GameModuleData {
   gameType: GamificationGameType;
   questions: GameQuestion[];
   content?: GameContent | null;
+  /** Absent on a save: the game keeps what it had. */
+  countsForRanking?: boolean;
 }
 
 export interface LearningActivity {
@@ -178,11 +182,90 @@ export function getLearningActivities(trackId: string): Promise<{ revisionId: st
   return requestJson(`/api/learning/tracks/${trackId}/activities`);
 }
 
+/** What a finished game gave: its points and stars, and each question as it was answered (for the ranking and the company's numbers). */
+export interface ActivityResult { score: number; stars: number; answers?: { index: number; correct: boolean; chosen?: number | null }[] }
+
 /** A checkpoint outcome names its lesson: the server refuses it (409 `learning.activity.stale`) when the list changed. */
-export function saveLearningActivityOutcome(trackId: string, activityId: string, outcome: string, lessonId?: string): Promise<{ saved: boolean }> {
+export function saveLearningActivityOutcome(trackId: string, activityId: string, outcome: string, lessonId?: string, result?: ActivityResult): Promise<{ saved: boolean }> {
   return requestJson(`/api/learning/tracks/${trackId}/activities/${activityId}/outcome`, {
-    method: 'PUT', body: JSON.stringify(lessonId ? { outcome, lessonId } : { outcome }),
+    method: 'PUT', body: JSON.stringify({ outcome, ...(lessonId ? { lessonId } : {}), ...(result ? { score: result.score, stars: result.stars, answers: result.answers ?? [] } : {}) }),
   });
+}
+
+/** What the participant says of a game on its result screen: liked it, did not, or took it back (null). */
+export function saveLearningActivityReaction(trackId: string, activityId: string, liked: boolean | null): Promise<{ saved: boolean }> {
+  return requestJson(`/api/learning/tracks/${trackId}/activities/${activityId}/reaction`, { method: 'PUT', body: JSON.stringify({ liked }) });
+}
+
+// ---------- the games ranking
+
+export type RankingBy = 'people' | 'sector' | 'unit';
+export type RankingScope = 'all' | 'unit' | 'sector';
+export type RankingPeriod = 'all' | 'week' | 'today';
+
+/** What every answer of the participant's ranking says first: what was asked, and what this person can ask for. */
+export interface RankingHead {
+  visible: true; showGroups: boolean; prize: string | null; by: RankingBy; scope: RankingScope; period: RankingPeriod;
+  myUnit: string | null; mySector: string | null; canScopeUnit: boolean; canScopeSector: boolean; hasUnits: boolean; hasSectors: boolean;
+}
+export interface RankingPerson { position: number; name: string; unit: string | null; sector: string | null; points: number; stars: number; isMe: boolean }
+export interface RankingGroup { position: number; name: string; within: string | null; members: number; players: number; average: number; isMine?: boolean }
+/** The participant's ranking. `visible: false`: the company closed it. The lists bring the first ten and, further down, this person and their neighbours. */
+export type ParticipantRanking =
+  | { visible: false }
+  | {
+    visible?: undefined; head: RankingHead; ranked: number; participants?: number;
+    me?: { position: number; points: number; stars: number; games: number; ahead: { name: string; points: number } | null } | null;
+    people?: RankingPerson[];
+    best?: number; myGroup?: RankingGroup | null; groups?: RankingGroup[];
+  };
+
+export function getRanking(by: RankingBy = 'people', scope: RankingScope = 'all', period: RankingPeriod = 'all'): Promise<ParticipantRanking> {
+  return requestJson<ParticipantRanking>(`/api/learning/ranking?by=${by}&scope=${scope}&period=${period}`);
+}
+
+export interface CompanyRankingPerson { position: number; id: string; name: string; unit: string | null; sector: string | null; games: number; stars: number; points: number }
+export interface CompanyRankingGroup { position: number; unitId: string | null; sectorId: string | null; name: string; within: string | null; members: number; players: number; points: number; average: number }
+/** The company's ranking: its numbers, one page of the people in order, and every sector and unit. */
+export interface CompanyRanking {
+  participants: number; players: number; games: number; stars: number; points: number; found: number;
+  people: CompanyRankingPerson[]; sectors: CompanyRankingGroup[]; units: CompanyRankingGroup[];
+}
+export interface CompanyRankingQuery { unitId?: string | null; sectorId?: string | null; period?: RankingPeriod; q?: string; skip?: number; take?: number }
+
+const rankingQuery = (query: Record<string, string | number | null | undefined>) => {
+  const text = Object.entries(query).filter(([, value]) => value !== null && value !== undefined && value !== '')
+    .map(([key, value]) => `${key}=${encodeURIComponent(String(value))}`).join('&');
+  return text ? `?${text}` : '';
+};
+
+export function getCompanyRanking(query: CompanyRankingQuery = {}): Promise<CompanyRanking> {
+  return requestJson<CompanyRanking>(`/api/admin/learning/ranking${rankingQuery({ ...query })}`);
+}
+
+export interface QuestionMetric { index: number; text: string; answered: number; correct: number; options: { text: string; count: number; correct: boolean }[] }
+/** How a game went for the company: who played, how well, whether they liked it, and each of its questions at the first try. */
+export interface GameMetric {
+  id: string; title: string; gameType: GamificationGameType; countsForRanking: boolean; players: number; averageStars: number;
+  averagePoints: number; likes: number; dislikes: number; questions: QuestionMetric[];
+}
+export function getCompanyGameMetrics(unitId?: string | null, sectorId?: string | null): Promise<GameMetric[]> {
+  return requestJson<GameMetric[]>(`/api/admin/learning/ranking/games${rankingQuery({ unitId, sectorId })}`);
+}
+
+/** How a game of the library goes in every company together (the operation's list). */
+export interface LibraryGameMetric { id: string; players: number; averageStars: number; likes: number; dislikes: number }
+export function getLibraryGameMetrics(): Promise<LibraryGameMetric[]> {
+  return requestJson<LibraryGameMetric[]>(`${platformCatalog}/modules/metrics`);
+}
+
+/** What the company lets its participants see of the ranking. */
+export interface RankingSettings { visible: boolean; showGroups: boolean; firstNameOnly: boolean; prize: string | null }
+export function getRankingSettings(): Promise<RankingSettings> {
+  return requestJson<RankingSettings>('/api/admin/learning/ranking/settings');
+}
+export function saveRankingSettings(settings: RankingSettings): Promise<RankingSettings> {
+  return requestJson<RankingSettings>('/api/admin/learning/ranking/settings', { method: 'PUT', body: JSON.stringify(settings) });
 }
 
 export function listCertificates(): Promise<CertificateEligibility[]> {
@@ -1437,6 +1520,11 @@ export function updateGameModule(moduleId: string, data: GameModuleData): Promis
     method: 'PUT',
     body: JSON.stringify(data),
   });
+}
+
+/** The operation marks many games of the library at once as counting for the ranking, or not; says how many changed. */
+export function setGamesRanking(ids: string[], counts: boolean): Promise<{ changed: number }> {
+  return requestJson<{ changed: number }>(`${platformCatalog}/modules/ranking`, { method: 'PUT', body: JSON.stringify({ ids, counts }) });
 }
 
 export async function deleteGameModule(moduleId: string): Promise<void> {

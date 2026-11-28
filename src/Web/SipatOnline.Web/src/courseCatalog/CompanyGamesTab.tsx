@@ -1,6 +1,6 @@
 import { Plus, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { deleteGameModule, duplicateCompanyGame, listGameModules, setEditorScope, type GameModule } from '@/api';
+import { deleteGameModule, duplicateCompanyGame, listGameModules, setEditorScope, updateGameModule, type GameModule } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -50,6 +50,12 @@ export default function CompanyGamesTab() {
     return `"${copy.title}" é um jogo da sua empresa agora. Edite como quiser.`;
   });
 
+  const toggleRanking = (module: GameModule) => void run(async () => {
+    const counts = !module.countsForRanking;
+    await updateGameModule(module.id, { title: module.title, gameType: module.gameType, questions: module.questions, content: module.content, countsForRanking: counts });
+    return counts ? `"${module.title}" agora vale para o ranking.` : `"${module.title}" não vale mais para o ranking.`;
+  });
+
   const total = modules?.length ?? 0;
   return <div className="grid gap-4">
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
@@ -75,6 +81,7 @@ export default function CompanyGamesTab() {
       onDelete={remove}
       onDuplicate={duplicate}
       onEdit={module => setDialog({ module })}
+      onToggleRanking={toggleRanking}
       ownerLabel={module => (module.tenantId ? null : 'Da operação')}
     />}
 

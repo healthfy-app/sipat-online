@@ -26,6 +26,30 @@ public sealed class LearningActivityOutcomeEntity
     public string ActivityId { get; set; } = "";
     public string Outcome { get; set; } = "";
     public DateTimeOffset RecordedAt { get; set; }
+    /// <summary>The best points and stars made in the game (0 until one is played with the ranking in place).</summary>
+    public int Score { get; set; }
+    public int Stars { get; set; }
+    /// <summary>The game that was played: the ranking counts it while that game is marked as counting.</summary>
+    public Guid? GameModuleId { get; set; }
+    /// <summary>What the participant said of the game when it ended: liked it, did not, or said nothing (null).</summary>
+    public bool? Liked { get; set; }
+}
+
+/// <summary>
+/// The first answer a participant gave to one question of a game (a question of a quiz, a card of "Seguro ou
+/// arriscado?"). Later tries change nothing, so the numbers say how well the question is known, not how well it is
+/// remembered from the last try.
+/// </summary>
+public sealed class GameQuestionAnswerEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid ParticipantId { get; set; }
+    public Guid GameModuleId { get; set; }
+    public int QuestionIndex { get; set; }
+    public bool Correct { get; set; }
+    /// <summary>The alternative chosen, by its place in the question; null where the page did not say.</summary>
+    public int? Chosen { get; set; }
+    public DateTimeOffset AnsweredAt { get; set; }
 }
 
 public sealed class ParticipationCertificateEntity
@@ -91,7 +115,18 @@ public sealed class LearningActivityOutcomeConfiguration : IEntityTypeConfigurat
         builder.HasKey(item => new { item.TenantId, item.ParticipantId, item.RevisionId, item.ActivityId });
         builder.Property(item => item.ActivityId).HasMaxLength(100);
         builder.Property(item => item.Outcome).HasMaxLength(20).IsRequired();
+        builder.HasIndex(item => item.GameModuleId);
         builder.HasOne<LearningTrackRevisionEntity>().WithMany().HasForeignKey(item => item.RevisionId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class GameQuestionAnswerConfiguration : IEntityTypeConfiguration<GameQuestionAnswerEntity>
+{
+    public void Configure(EntityTypeBuilder<GameQuestionAnswerEntity> builder)
+    {
+        builder.ToTable("GameQuestionAnswers", "learning");
+        builder.HasKey(item => new { item.TenantId, item.ParticipantId, item.GameModuleId, item.QuestionIndex });
+        builder.HasIndex(item => new { item.TenantId, item.GameModuleId });
     }
 }
 

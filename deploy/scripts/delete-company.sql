@@ -23,6 +23,7 @@ declare
     'delete from learning."PlaybackGrants" where "ParticipantId" in (select "Id" from identity."Users" where "TenantId" = $1)',
     'delete from learning."PlaybackQualitySessions" where "TenantId" = $1',
     'delete from learning."LearningActivityOutcomes" where "TenantId" = $1',
+    'delete from learning."GameQuestionAnswers" where "TenantId" = $1',
     'delete from learning."ParticipationCertificates" where "TenantId" = $1',
     'delete from learning."LearningProgress" where "TenantId" = $1',
     'delete from learning."LearningAssignments" where "TenantId" = $1',

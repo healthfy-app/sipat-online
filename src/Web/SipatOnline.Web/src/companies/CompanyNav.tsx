@@ -62,6 +62,7 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
     <NavLink className={link(inSipat)} to={`${base}/treinamentos`}>Conteúdos</NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/participantes`}>Participantes</NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/administradores`}>Administradores</NavLink>
+    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/ranking`}>Ranking dos jogos</NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/qualidade`}>Monitor de Desempenho</NavLink>
 
     {/* the company's own panel, as its administrator sees it: a way out of this menu, so it sits apart at the end */}

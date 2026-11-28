@@ -4,8 +4,8 @@ import { ArrowRight, Check, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import type { GameModule } from '@/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { prefersReducedMotion, starsFor, type FinishGame, type useGameScore } from './gameKit';
-import type { HudProgress } from './GameShell';
+import { prefersReducedMotion, starsFor, type FinishGame, type GameAnswer, type useGameScore } from './gameKit';
+import { stageButton, type HudProgress } from './GameShell';
 
 const swipeDistance = 110;
 const swipeSpeed = 600;
@@ -18,7 +18,9 @@ export default function SafeOrRiskyGame({ module, score, onProgress, onFinish }:
   module: GameModule; score: ReturnType<typeof useGameScore>;
   onProgress: (progress: HudProgress) => void; onFinish: FinishGame;
 }) {
-  const cards = (module.content?.cards ?? []).filter(item => item.text.trim());
+  // each card keeps its place in the game: the answers are told by it
+  const cards = (module.content?.cards ?? []).map((item, place) => ({ ...item, place })).filter(item => item.text.trim());
+  const given = useRef<GameAnswer[]>([]);
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState<boolean | null>(null);
   const deciding = useRef(false);
@@ -39,6 +41,7 @@ export default function SafeOrRiskyGame({ module, score, onProgress, onFinish }:
     deciding.current = true;
     if (!reduced) await animate(x, safe ? 520 : -520, { duration: 0.28, ease: [0.4, 0, 1, 1] });
     if (safe === card.safe) score.hit(100); else score.miss();
+    given.current.push({ index: card.place, correct: safe === card.safe, chosen: safe ? 1 : 0 });
     setAnswer(safe);
     deciding.current = false;
   }
@@ -46,7 +49,7 @@ export default function SafeOrRiskyGame({ module, score, onProgress, onFinish }:
   function next() {
     if (!isLast) { x.set(0); setAnswer(null); setIndex(index + 1); return; }
     const { score: points, hits, misses } = score.current();
-    onFinish({ score: points, hits, misses, stars: starsFor(hits, misses) });
+    onFinish({ score: points, hits, misses, stars: starsFor(hits, misses), answers: given.current });
   }
 
   function release(_: unknown, info: PanInfo) {
@@ -76,18 +79,18 @@ export default function SafeOrRiskyGame({ module, score, onProgress, onFinish }:
         key={`behind-${depth}`} style={{ transform: `translateY(${depth * 10}px) scale(${1 - depth * 0.04})`, opacity: 1 - depth * 0.25 }} />)}
 
       {!answered ? <motion.div
-        className="safe-card absolute inset-0 grid cursor-grab touch-none content-center justify-items-center gap-4 rounded-3xl border border-border bg-card p-6 text-center shadow-overlay select-none active:cursor-grabbing"
+        className="safe-card absolute inset-0 grid cursor-grab touch-none content-center justify-items-center gap-4 rounded-3xl border border-border bg-card p-6 text-center text-foreground shadow-overlay select-none active:cursor-grabbing"
         // dragging follows the hand, so it stays on with reduced motion; only the fly-away is skipped
         drag="x" dragElastic={0.9} dragMomentum={false} key={index} onDragEnd={release}
         style={{ x, rotate }}>
         <motion.span aria-hidden="true" className="safe-stamp is-risky absolute top-5 left-5" style={{ opacity: riskyStamp }}>Arriscado</motion.span>
         <motion.span aria-hidden="true" className="safe-stamp is-safe absolute top-5 right-5" style={{ opacity: safeStamp }}>Seguro</motion.span>
         <p className="m-0 text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">Carta {index + 1} de {cards.length}</p>
-        <h4 className="m-0 text-xl leading-snug font-semibold [text-wrap:balance] @lg:text-2xl">{card.text}</h4>
+        <h4 className="m-0 font-display text-xl leading-snug font-bold [text-wrap:balance] @lg:text-2xl">{card.text}</h4>
         <p className="m-0 text-sm text-muted-foreground">É seguro ou arriscado?</p>
       </motion.div> : <motion.div
         animate={{ opacity: 1, scale: 1, rotateY: 0 }}
-        className={cn('absolute inset-0 grid content-center justify-items-center gap-3 rounded-3xl border-2 p-6 text-center shadow-overlay select-none',
+        className={cn('absolute inset-0 grid content-center justify-items-center gap-3 rounded-3xl border-2 p-6 text-center text-foreground shadow-overlay select-none',
           correct ? 'border-success bg-success-soft' : 'border-destructive bg-destructive-soft')}
         initial={reduced ? false : { opacity: 0, scale: 0.92, rotateY: -25 }} key={`answer-${index}`} role="status"
         transition={{ type: 'spring', stiffness: 320, damping: 24 }}>
@@ -103,12 +106,12 @@ export default function SafeOrRiskyGame({ module, score, onProgress, onFinish }:
     </div>
 
     {!answered ? <div className="mx-auto grid w-full max-w-sm grid-cols-2 gap-3">
-      <Button className="h-14 border-destructive/40 text-base text-destructive hover:border-destructive hover:bg-destructive-soft hover:text-destructive"
+      <Button className="h-14 rounded-2xl border-transparent font-display text-base font-bold text-destructive shadow-[0_16px_30px_-18px_rgb(0_0_0/80%)] hover:border-destructive hover:bg-destructive-soft hover:text-destructive"
         onClick={() => void decide(false)} variant="outline"><ThumbsDown className="size-5" />Arriscado</Button>
-      <Button className="h-14 border-success/40 text-base text-success hover:border-success hover:bg-success-soft hover:text-success"
+      <Button className="h-14 rounded-2xl border-transparent font-display text-base font-bold text-success shadow-[0_16px_30px_-18px_rgb(0_0_0/80%)] hover:border-success hover:bg-success-soft hover:text-success"
         onClick={() => void decide(true)} variant="outline">Seguro<ThumbsUp className="size-5" /></Button>
     </div> : <div className="mx-auto w-full max-w-sm">
-      <Button autoFocus className="h-12 w-full text-base" onClick={next}>{isLast ? 'Ver resultado' : 'Próxima carta'}<ArrowRight className="size-4" /></Button>
+      <button autoFocus className={cn(stageButton.gold, 'w-full')} onClick={next} type="button">{isLast ? 'Ver resultado' : 'Próxima carta'}<ArrowRight aria-hidden="true" className="size-4" /></button>
     </div>}
   </div>;
 }
