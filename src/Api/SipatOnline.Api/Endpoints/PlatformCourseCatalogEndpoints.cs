@@ -584,7 +584,8 @@ public static partial class PlatformCourseCatalogEndpoints
             }
 
             var result = await moduleService.CreateAsync(
-                request.Title, gameType, ToQuestions(request.Questions), cancellationToken, request.Content);
+                request.Title, gameType, ToQuestions(request.Questions), cancellationToken, request.Content,
+                countsForRanking: request.CountsForRanking ?? false);
             return result.IsSuccess
                 ? Results.Created($"/api/platform/catalog/modules/{result.Value.Id:D}", ToResponse(result.Value, 0))
                 : ToProblem(result.Error);
@@ -604,7 +605,8 @@ public static partial class PlatformCourseCatalogEndpoints
             }
 
             var result = await moduleService.UpdateAsync(
-                moduleId, request.Title, gameType, ToQuestions(request.Questions), cancellationToken, request.Content);
+                moduleId, request.Title, gameType, ToQuestions(request.Questions), cancellationToken, request.Content,
+                request.CountsForRanking);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value, 0)) : ToProblem(result.Error);
         })
         .WithName("UpdateGameModule");
@@ -953,7 +955,8 @@ public static partial class PlatformCourseCatalogEndpoints
             module.CreatedAt,
             usageCount,
             module.Content,
-            module.TenantId);
+            module.TenantId,
+            CountsForRanking: module.CountsForRanking);
 
     private static async Task<VideoSubjectsResponse[]> VideoSubjectMapAsync(SipatOnline.Infrastructure.PlatformDbContext db, CancellationToken cancellationToken)
     {
@@ -1119,7 +1122,8 @@ public sealed record SaveGameModuleRequest(
     string? Title,
     string? GameType,
     IReadOnlyList<GameQuestionDto>? Questions,
-    GameContent? Content = null);
+    GameContent? Content = null,
+    bool? CountsForRanking = null);
 
 public sealed record GameModuleResponse(
     Guid Id,
@@ -1130,7 +1134,8 @@ public sealed record GameModuleResponse(
     int UsageCount,
     GameContent? Content = null,
     Guid? TenantId = null,
-    string? CompanyName = null);
+    string? CompanyName = null,
+    bool CountsForRanking = false);
 
 public sealed record ProgramDayDto(
     Guid? Id,

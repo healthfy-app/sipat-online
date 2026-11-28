@@ -26,6 +26,11 @@ public sealed class LearningActivityOutcomeEntity
     public string ActivityId { get; set; } = "";
     public string Outcome { get; set; } = "";
     public DateTimeOffset RecordedAt { get; set; }
+    /// <summary>The best points and stars made in the game (0 until one is played with the ranking in place).</summary>
+    public int Score { get; set; }
+    public int Stars { get; set; }
+    /// <summary>The game that was played: the ranking counts it while that game is marked as counting.</summary>
+    public Guid? GameModuleId { get; set; }
 }
 
 public sealed class ParticipationCertificateEntity
@@ -91,6 +96,7 @@ public sealed class LearningActivityOutcomeConfiguration : IEntityTypeConfigurat
         builder.HasKey(item => new { item.TenantId, item.ParticipantId, item.RevisionId, item.ActivityId });
         builder.Property(item => item.ActivityId).HasMaxLength(100);
         builder.Property(item => item.Outcome).HasMaxLength(20).IsRequired();
+        builder.HasIndex(item => item.GameModuleId);
         builder.HasOne<LearningTrackRevisionEntity>().WithMany().HasForeignKey(item => item.RevisionId).OnDelete(DeleteBehavior.Restrict);
     }
 }

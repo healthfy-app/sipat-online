@@ -32,7 +32,8 @@ public sealed class GameModuleService(
         IReadOnlyList<GameQuestion>? questions,
         CancellationToken cancellationToken,
         GameContent? content = null,
-        Guid? ownerTenantId = null)
+        Guid? ownerTenantId = null,
+        bool countsForRanking = false)
     {
         var permission = EnsurePlatformOperator();
         if (!permission.IsSuccess)
@@ -53,7 +54,8 @@ public sealed class GameModuleService(
             validated.Value.Questions,
             timeProvider.GetUtcNow(),
             content,
-            ownerTenantId);
+            ownerTenantId,
+            countsForRanking);
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         await moduleStore.AddAsync(module, cancellationToken);
         await WriteAuditAsync("learning.game_module.created", "game_module", module.Id, cancellationToken);
@@ -67,7 +69,8 @@ public sealed class GameModuleService(
         GamificationGameType gameType,
         IReadOnlyList<GameQuestion>? questions,
         CancellationToken cancellationToken,
-        GameContent? content = null)
+        GameContent? content = null,
+        bool? countsForRanking = null)
     {
         var permission = EnsurePlatformOperator();
         if (!permission.IsSuccess)
@@ -92,7 +95,8 @@ public sealed class GameModuleService(
             Title = validated.Value.Title,
             GameType = gameType,
             Questions = validated.Value.Questions,
-            Content = content
+            Content = content,
+            CountsForRanking = countsForRanking ?? existing.CountsForRanking
         };
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         await moduleStore.UpdateAsync(module, cancellationToken);

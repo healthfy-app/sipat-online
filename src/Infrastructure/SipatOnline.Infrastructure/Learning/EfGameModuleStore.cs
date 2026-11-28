@@ -46,7 +46,8 @@ public sealed class EfGameModuleStore(PlatformDbContext dbContext) : IGameModule
             QuestionsJson = JsonSerializer.Serialize(module.Questions, JsonOptions),
             ContentJson = module.Content is null ? null : JsonSerializer.Serialize(module.Content, JsonOptions),
             CreatedAt = module.CreatedAt,
-            TenantId = module.TenantId
+            TenantId = module.TenantId,
+            CountsForRanking = module.CountsForRanking
         });
         await dbContext.SaveChangesAsync(cancellationToken);
     }
@@ -64,6 +65,7 @@ public sealed class EfGameModuleStore(PlatformDbContext dbContext) : IGameModule
         entity.GameType = (int)module.GameType;
         entity.QuestionsJson = JsonSerializer.Serialize(module.Questions, JsonOptions);
         entity.ContentJson = module.Content is null ? null : JsonSerializer.Serialize(module.Content, JsonOptions);
+        entity.CountsForRanking = module.CountsForRanking;
         await dbContext.SaveChangesAsync(cancellationToken);
         return true;
     }
@@ -146,5 +148,6 @@ public sealed class EfGameModuleStore(PlatformDbContext dbContext) : IGameModule
             JsonSerializer.Deserialize<GameQuestion[]>(entity.QuestionsJson, JsonOptions) ?? [],
             entity.CreatedAt,
             entity.ContentJson is null ? null : JsonSerializer.Deserialize<GameContent>(entity.ContentJson, JsonOptions),
-            entity.TenantId);
+            entity.TenantId,
+            entity.CountsForRanking);
 }

@@ -18,6 +18,7 @@ public sealed class TenantEntityConfiguration : IEntityTypeConfiguration<TenantE
         builder.Property(tenant => tenant.PrimaryColor).HasMaxLength(7).IsRequired();
         builder.Property(tenant => tenant.SecondaryColor).HasMaxLength(7).IsRequired();
         builder.Property(tenant => tenant.CustomDomain).HasMaxLength(253);
+        builder.Property(tenant => tenant.RankingPrize).HasMaxLength(200);
         builder.Property(tenant => tenant.CreatedAt).IsRequired();
         builder.Property(tenant => tenant.IsActive).IsRequired();
         builder.HasIndex(tenant => tenant.Key).IsUnique();

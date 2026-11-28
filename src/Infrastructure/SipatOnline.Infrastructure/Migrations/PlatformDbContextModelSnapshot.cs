@@ -519,6 +519,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<string>("ContentJson")
                         .HasColumnType("text");
 
+                    b.Property<bool>("CountsForRanking")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -557,6 +560,9 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid?>("GameModuleId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Outcome")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -565,7 +571,15 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("RecordedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("Score")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Stars")
+                        .HasColumnType("integer");
+
                     b.HasKey("TenantId", "ParticipantId", "RevisionId", "ActivityId");
+
+                    b.HasIndex("GameModuleId");
 
                     b.HasIndex("RevisionId");
 
@@ -1617,6 +1631,19 @@ namespace SipatOnline.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(7)
                         .HasColumnType("character varying(7)");
+
+                    b.Property<bool>("RankingFirstNameOnly")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("RankingGroupsHidden")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("RankingHidden")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("RankingPrize")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("SecondaryColor")
                         .IsRequired()

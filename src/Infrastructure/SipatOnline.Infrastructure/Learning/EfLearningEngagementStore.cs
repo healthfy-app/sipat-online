@@ -60,13 +60,19 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
         return new LearningActivities(revisionId, activities);
     }
 
-    public Task SaveOutcomeAsync(Guid tenantId, Guid participantId, Guid revisionId, string activityId, string outcome, CancellationToken token) =>
+    public Task SaveOutcomeAsync(Guid tenantId, Guid participantId, Guid revisionId, string activityId, string outcome,
+        Guid gameModuleId, int score, int stars, CancellationToken token) =>
         db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO learning."LearningActivityOutcomes" ("TenantId","ParticipantId","RevisionId","ActivityId","Outcome","RecordedAt")
-            VALUES ({tenantId},{participantId},{revisionId},{activityId},{outcome},{clock.GetUtcNow()})
+            INSERT INTO learning."LearningActivityOutcomes" ("TenantId","ParticipantId","RevisionId","ActivityId","Outcome","RecordedAt","Score","Stars","GameModuleId")
+            VALUES ({tenantId},{participantId},{revisionId},{activityId},{outcome},{clock.GetUtcNow()},{score},{stars},{gameModuleId})
             ON CONFLICT ("TenantId","ParticipantId","RevisionId","ActivityId")
             DO UPDATE SET "Outcome" = CASE WHEN learning."LearningActivityOutcomes"."Outcome" = 'completed' THEN 'completed' ELSE EXCLUDED."Outcome" END,
-            "RecordedAt" = EXCLUDED."RecordedAt"
+            "RecordedAt" = CASE WHEN learning."LearningActivityOutcomes"."Outcome" = 'completed' AND EXCLUDED."Score" <= learning."LearningActivityOutcomes"."Score"
+                THEN learning."LearningActivityOutcomes"."RecordedAt" ELSE EXCLUDED."RecordedAt" END,
+            "Stars" = CASE WHEN EXCLUDED."Score" > learning."LearningActivityOutcomes"."Score" THEN EXCLUDED."Stars"
+                ELSE GREATEST(learning."LearningActivityOutcomes"."Stars", EXCLUDED."Stars") END,
+            "Score" = GREATEST(learning."LearningActivityOutcomes"."Score", EXCLUDED."Score"),
+            "GameModuleId" = EXCLUDED."GameModuleId"
             """, token);
 
     public async Task<IReadOnlyList<CertificateCandidate>> GetCertificateCandidatesAsync(Guid tenantId, Guid participantId, CancellationToken token)

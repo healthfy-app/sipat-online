@@ -27,7 +27,9 @@ public sealed record CertificateCandidate(ParticipationCertificate Snapshot, int
 public interface ILearningEngagementStore
 {
     Task<LearningActivities?> GetActivitiesAsync(Guid tenantId, Guid participantId, Guid trackId, CancellationToken token);
-    Task SaveOutcomeAsync(Guid tenantId, Guid participantId, Guid revisionId, string activityId, string outcome, CancellationToken token);
+    /// <summary>Keeps the best points of the game: a later, weaker attempt changes nothing.</summary>
+    Task SaveOutcomeAsync(Guid tenantId, Guid participantId, Guid revisionId, string activityId, string outcome,
+        Guid gameModuleId, int score, int stars, CancellationToken token);
     Task<IReadOnlyList<CertificateCandidate>> GetCertificateCandidatesAsync(Guid tenantId, Guid participantId, CancellationToken token);
     Task<Result<ParticipationCertificate>> IssueAsync(ParticipationCertificate certificate, CancellationToken token);
     Task<ParticipationCertificate?> FindCertificateAsync(Guid tenantId, Guid participantId, Guid certificateId, bool administrator, CancellationToken token);
@@ -42,6 +44,9 @@ public sealed class LearningEngagementService(
     ITenantContext tenantContext, ICurrentActor actor, ILearningEngagementStore store,
     IAuditTrail audit, TimeProvider timeProvider)
 {
+    /// <summary>More than any game gives: what the page sends above it is cut.</summary>
+    public const int MaximumScore = 20_000;
+
     private bool TryIdentity(out Guid tenantId, out Guid participantId)
     {
         tenantId = tenantContext.CurrentTenantId?.Value ?? Guid.Empty;
@@ -64,7 +69,7 @@ public sealed class LearningEngagementService(
     /// video's place, so after extras moved the videos a page opened before could name another video's game.
     /// </param>
     public async Task<Result<bool>> SaveOutcomeAsync(Guid trackId, string activityId, string outcome, Guid? lessonId,
-        CancellationToken token)
+        CancellationToken token, int score = 0, int stars = 0)
     {
         var activities = await GetActivitiesAsync(trackId, token);
         if (!activities.IsSuccess) return Result<bool>.Failure(activities.Error);
@@ -74,7 +79,10 @@ public sealed class LearningEngagementService(
         if (lessonId is Guid shown && activity.LessonId is Guid actual && shown != actual)
             return Failure<bool>("learning.activity.stale", "A lista de atividades mudou. Atualize a página.");
         TryIdentity(out var tenantId, out var participantId);
-        await store.SaveOutcomeAsync(tenantId, participantId, activities.Value.RevisionId, activityId, outcome, token);
+        // the page sends the points; a skipped game has none, and no game gives more than the limit
+        var completed = outcome == "completed";
+        await store.SaveOutcomeAsync(tenantId, participantId, activities.Value.RevisionId, activityId, outcome,
+            activity.Module.Id, completed ? Math.Clamp(score, 0, MaximumScore) : 0, completed ? Math.Clamp(stars, 0, 3) : 0, token);
         return Result<bool>.Success(true);
     }
 

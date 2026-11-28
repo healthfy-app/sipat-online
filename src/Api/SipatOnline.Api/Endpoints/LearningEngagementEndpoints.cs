@@ -36,6 +36,7 @@ public static class LearningEngagementEndpoints
                         item.Module.Questions,
                         item.Module.Content,
                         item.Module.CreatedAt,
+                        item.Module.CountsForRanking,
                         UsageCount = 0
                     }
                 })
@@ -45,7 +46,7 @@ public static class LearningEngagementEndpoints
             Guid trackId, string activityId, ActivityOutcomeRequest request, HttpContext context,
             LearningEngagementService service, CancellationToken token) =>
         {
-            var result = await service.SaveOutcomeAsync(trackId, activityId, request.Outcome, request.LessonId, token);
+            var result = await service.SaveOutcomeAsync(trackId, activityId, request.Outcome, request.LessonId, token, request.Score ?? 0, request.Stars ?? 0);
             return result.IsSuccess ? Results.Ok(new { saved = true }) : Problem(result.Error);
         });
         learning.MapGet("/certificates", async (LearningEngagementService service, CancellationToken token) =>
@@ -265,4 +266,4 @@ public static class LearningEngagementEndpoints
 }
 
 /// <summary>An answer to a game; <paramref name="LessonId"/> is the video a game in the middle of a video was shown in (optional).</summary>
-public sealed record ActivityOutcomeRequest(string Outcome, Guid? LessonId = null);
+public sealed record ActivityOutcomeRequest(string Outcome, Guid? LessonId = null, int? Score = null, int? Stars = null);
