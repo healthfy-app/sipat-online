@@ -353,6 +353,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
   screenWatch.observe(container);
 
   let headTurn = 0;
+  let headApplied = 0;
   let squash = 1;
   let give = 0;
   let landedAt = 0;
@@ -369,6 +370,9 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
     const step = Math.min(elapsed, 0.033);
 
     if (!calm && mixer) {
+      // the animation only rewrites a bone when its value changes, so the turn given to the head last frame is taken
+      // back first: added again on top of it, the head would keep turning until it faced backwards
+      if (headBone) headBone.rotation.y -= headApplied;
       mixer.update(elapsed);
       if (landing) {
         // the fall speeds up; on touching the platform it bends the knees and the body gives a little
@@ -396,6 +400,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
       if (headBone) {
         headTurn += (lookHead - headTurn) * Math.min(1, elapsed * 6);
         headBone.rotation.y += headTurn;
+        headApplied = headTurn;
       }
     }
     // a marker gives a little hop when it lights; while the character is still coming, they ripple one after the other
