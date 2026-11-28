@@ -5,7 +5,7 @@ import { getRanking } from '@/api';
 import { cn } from '@/lib/utils';
 
 /** Where the participant stands in the company: no position yet when they have not finished a game that counts. */
-interface Standing { position: number | null; points: number }
+export interface Standing { position: number | null; points: number }
 
 /** What the badge last showed, by person: it is back at once on the next visit, without waiting for the answer. */
 const storageKey = (participantId: string) => `sipat:ranking-badge:${participantId}`;
@@ -25,11 +25,10 @@ function remember(participantId: string | undefined, standing: Standing | null) 
 }
 
 /**
- * The participant's place in the games ranking of the whole company, on the welcome card: a tap opens the ranking.
- * It does not show while the company keeps the ranking closed or nobody has made a point yet. It moves with CSS only,
- * so the page everyone opens does not download the animation library for it.
+ * Where the participant stands, read once for the welcome card (which shows it in one of two places, by the width of
+ * the screen). Null while the company keeps the ranking closed or nobody has made a point yet: no badge shows.
  */
-export default function RankingBadge({ participantId, className }: { participantId?: string; className?: string }) {
+export function useRankingStanding(participantId?: string): Standing | null {
   const [standing, setStanding] = useState<Standing | null>(() => remembered(participantId));
 
   useEffect(() => {
@@ -43,7 +42,14 @@ export default function RankingBadge({ participantId, className }: { participant
     }, () => undefined);
     return () => { active = false; };
   }, [participantId]);
+  return standing;
+}
 
+/**
+ * The participant's place in the games ranking of the whole company, on the welcome card: a tap opens the ranking.
+ * It moves with CSS only, so the page everyone opens does not download the animation library for it.
+ */
+export default function RankingBadge({ standing, className }: { standing: Standing | null; className?: string }) {
   if (!standing) return null;
   const ranked = standing.position !== null;
   const points = standing.points.toLocaleString('pt-BR');

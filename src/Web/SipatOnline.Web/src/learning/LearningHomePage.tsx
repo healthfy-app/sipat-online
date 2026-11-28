@@ -39,7 +39,7 @@ import { orderTrainings, pickDefaultTraining } from '@/trainings/defaultTraining
 import WeekVideos from './WeekVideos';
 import { sipatPhase } from '@/sipatBuilder/sipatPhase';
 import ProgressBar from './ProgressBar';
-import RankingBadge from '@/ranking/RankingBadge';
+import RankingBadge, { useRankingStanding } from '@/ranking/RankingBadge';
 import './CourseCards.css';
 import './LearningHero.css';
 
@@ -96,6 +96,8 @@ export default function LearningHomePage({ participantName, participantId, setSu
   const [category, setCategory] = useState<CourseCategory>('all');
   const [sortMode, setSortMode] = useState<CourseSort>('recommended');
   const [shownMilestone, setShownMilestone] = useState<number | null>(null);
+  // the place in the games ranking, for the badge on the welcome card
+  const rankingStanding = useRankingStanding(participantId);
   // the first arrival of the session opens in a short cascade; later visits show the page at once
   const [isFirstArrival] = useState(() => readSessionFlag(firstArrivalKey) !== '1');
   const isArriving = isFirstArrival && !isLoading && !error;
@@ -442,7 +444,7 @@ export default function LearningHomePage({ participantName, participantId, setSu
         {startedAnyCourse && (
           <section
             aria-label={isFormationComplete ? 'Treinamento concluído' : 'Treinamento em andamento'}
-            className={`learning-resume-hero learning-formation-hero relative${isFormationComplete ? '' : ' is-in-progress'}`}
+            className={`learning-resume-hero learning-formation-hero${isFormationComplete ? '' : ' is-in-progress'}`}
           >
             <div className="learning-resume-content">
               <div className="learning-hero-greeting">
@@ -453,11 +455,8 @@ export default function LearningHomePage({ participantName, participantId, setSu
                     ? 'Você terminou todos os cursos do seu treinamento. Seus certificados estão disponíveis.'
                     : 'Continue de onde parou e avance no seu ritmo.'}
                 </p>
-                {/* the place in the games ranking: under the greeting, and in the card's top corner where there is room for it */}
-                <RankingBadge
-                  className="mt-2 justify-self-start min-[1200px]:absolute min-[1200px]:top-[clamp(1.25rem,2.5vw,2rem)] min-[1200px]:right-[clamp(1.25rem,2.5vw,2rem)] min-[1200px]:mt-0"
-                  participantId={participantId}
-                />
+                {/* the place in the games ranking, on a narrow screen: under the greeting (a wide one has it on the right, see below) */}
+                <RankingBadge className="mt-2 justify-self-start min-[801px]:hidden" standing={rankingStanding} />
               </div>
               <div className="learning-completion-progress">
                 <div className="learning-completion-progress-heading">
@@ -493,8 +492,15 @@ export default function LearningHomePage({ participantName, participantId, setSu
                 </>
               )}
             </div>
+            {/* the right of the card: the place in the ranking stays in the top corner. The picture of what comes next keeps
+                its place in the middle of what is left under it; the trophy sits right under the badge, centred on it.
+                Without a badge, and on a narrow screen, this box steps aside and its pieces sit in the card as they always did. */}
+            <div className={!rankingStanding ? 'contents'
+              : isFormationComplete ? 'grid w-fit min-w-0 content-start gap-3 self-start justify-self-end max-[800px]:contents'
+                : 'grid min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-4 self-stretch max-[800px]:contents'}>
+            <RankingBadge className="justify-self-end max-[800px]:hidden" standing={rankingStanding} />
             {!isFormationComplete && continueTrack && (
-              <Link aria-hidden="true" className="learning-resume-cover learning-hero-cover" tabIndex={-1} to={continuePath}>
+              <Link aria-hidden="true" className="learning-resume-cover learning-hero-cover self-center" tabIndex={-1} to={continuePath}>
                 <LessonPicture cover={continueTrack.coverUrl ?? getCourseCover(continueTrack.title)} eager
                   lesson={resumeTrack ? resumeLesson : null} />
                 <span className="learning-resume-play">
@@ -504,7 +510,7 @@ export default function LearningHomePage({ participantName, participantId, setSu
               </Link>
             )}
             {isFormationComplete && (
-              <div aria-hidden="true" className="learning-completion-illustration">
+              <div aria-hidden="true" className={`learning-completion-illustration${rankingStanding ? ' min-[801px]:w-0 min-[801px]:min-w-full' : ''}`}>
                 <svg viewBox="0 0 140 140">
                   <circle cx="70" cy="70" r="62" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeOpacity="0.24" />
                   <path d="M48 30h44v24c0 18-9 29-22 29S48 72 48 54V30Z" fill="currentColor" />
@@ -514,6 +520,7 @@ export default function LearningHomePage({ participantName, participantId, setSu
                 </svg>
               </div>
             )}
+            </div>
           </section>
         )}
 

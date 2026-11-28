@@ -173,6 +173,8 @@ function Board({ ranking, reduced }: { ranking: Shown; reduced: boolean }) {
   const podium = entries.length >= 3 && entries[2].position === 3 ? entries.slice(0, 3) : [];
   const rows = entries.slice(podium.length);
   const best = Math.max(1, people ? 0 : ranking.best ?? entries[0]?.value ?? 0);
+  // how the participant's own row is marked
+  const mine = people ? 'você' : head.by === 'unit' ? 'sua unidade' : 'seu setor';
   // someone of the podium is the participant: the page celebrates it, once per view
   const onPodium = people && podium.some(entry => entry.mine);
 
@@ -187,13 +189,13 @@ function Board({ ranking, reduced }: { ranking: Shown; reduced: boolean }) {
     <motion.div animate={{ opacity: 1 }} className="relative grid gap-5" exit={{ opacity: 0, transition: { duration: 0.12 } }} initial={reduced ? false : { opacity: 0 }} key={view}>
       {onPodium && !reduced && <Confetti />}
       {podium.length === 3 && <ol aria-label="Os três primeiros" className="m-0 grid list-none grid-cols-[1fr_1.12fr_1fr] items-end gap-2 p-0 pt-8 sm:gap-3">
-        {[podium[1], podium[0], podium[2]].map(entry => <PodiumPlace entry={entry} key={entry.key} people={people} reduced={reduced} />)}
+        {[podium[1], podium[0], podium[2]].map(entry => <PodiumPlace entry={entry} key={entry.key} mine={mine} people={people} reduced={reduced} />)}
       </ol>}
       {rows.length > 0 && <ol aria-label={podium.length ? 'Demais colocados' : 'Colocados'} className="m-0 list-none overflow-hidden rounded-3xl bg-white p-0 py-1.5 text-forest shadow-[0_28px_56px_-30px_rgb(0_0_0/80%)]">
         {rows.map((entry, index) => {
           const previous = index === 0 ? podium[podium.length - 1] : rows[index - 1];
           const jumped = !!previous && entry.position !== previous.position + 1;
-          return <Row best={best} entry={entry} first={index === 0} index={index} jumped={jumped} key={entry.key} people={people} reduced={reduced} />;
+          return <Row best={best} entry={entry} first={index === 0} index={index} jumped={jumped} key={entry.key} mine={mine} people={people} reduced={reduced} />;
         })}
       </ol>}
       <p className="m-0 text-center text-sm text-white/55">
@@ -211,7 +213,7 @@ const steps = {
   3: { order: 0, height: '4.5rem', avatar: 'size-14 text-base ring-2 ring-mint/50', step: 'bg-white/9 text-white' },
 } as const;
 
-function PodiumPlace({ entry, people, reduced }: { entry: Entry; people: boolean; reduced: boolean }) {
+function PodiumPlace({ entry, people, mine, reduced }: { entry: Entry; people: boolean; mine: string; reduced: boolean }) {
   const place = steps[entry.position as 1 | 2 | 3];
   // third arrives, then second, then the first
   const delay = 0.15 + place.order * 0.16;
@@ -229,9 +231,8 @@ function PodiumPlace({ entry, people, reduced }: { entry: Entry; people: boolean
       </>}
       <Avatar className={cn(place.avatar, entry.mine ? 'bg-signal text-forest-deep' : 'bg-white/14 text-white')} name={entry.name} />
     </motion.div>
-    <strong className="mt-2 line-clamp-2 max-w-full text-[0.9375rem] leading-tight font-bold [overflow-wrap:anywhere] text-white">
-      {entry.name}{entry.mine && <span className="font-normal text-signal"> {people ? '(você)' : '(o seu)'}</span>}
-    </strong>
+    <strong className="mt-2 line-clamp-2 max-w-full text-[0.9375rem] leading-tight font-bold [overflow-wrap:anywhere] text-white">{entry.name}</strong>
+    {entry.mine && <span className="mt-1 rounded-full bg-signal px-2 py-0.5 text-[0.6875rem] leading-tight font-bold tracking-[0.04em] text-forest-deep uppercase">{mine}</span>}
     {entry.detail && <span className="mt-0.5 line-clamp-1 max-w-full text-xs text-white/60">{entry.detail}</span>}
     <motion.div animate={{ height: place.height }} className={cn('mt-2.5 grid w-full content-start justify-items-center overflow-hidden rounded-t-2xl pt-2.5', place.step)}
       initial={reduced ? false : { height: 0 }} transition={{ delay, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}>
@@ -242,8 +243,8 @@ function PodiumPlace({ entry, people, reduced }: { entry: Entry; people: boolean
   </li>;
 }
 
-function Row({ entry, index, first, jumped, people, best, reduced }: {
-  entry: Entry; index: number; first: boolean; jumped: boolean; people: boolean; best: number; reduced: boolean;
+function Row({ entry, index, first, jumped, people, mine, best, reduced }: {
+  entry: Entry; index: number; first: boolean; jumped: boolean; people: boolean; mine: string; best: number; reduced: boolean;
 }) {
   const delay = 0.3 + Math.min(index, 10) * 0.045;
   return <>
@@ -256,8 +257,9 @@ function Row({ entry, index, first, jumped, people, best, reduced }: {
       <span className="w-9 shrink-0 font-display text-base font-bold tabular-nums text-[#4a5d56]">{entry.position}º</span>
       <Avatar className={cn('size-10 text-sm', entry.mine ? 'bg-[#0f7a3d] text-white' : 'bg-forest text-white')} name={entry.name} />
       <span className="grid min-w-0 flex-1 gap-0.5">
-        <strong className="truncate text-base leading-tight font-bold">
-          {entry.name}{entry.mine && <span className="font-semibold text-[#0f7a3d]"> {people ? '(você)' : '(o seu)'}</span>}
+        <strong className="flex min-w-0 items-center gap-1.5 text-base leading-tight font-bold">
+          <span className="truncate">{entry.name}</span>
+          {entry.mine && <span className="shrink-0 rounded-full bg-[#0f7a3d] px-2 py-0.5 text-[0.6875rem] leading-tight font-bold tracking-[0.04em] text-white uppercase">{mine}</span>}
         </strong>
         <span className="flex min-w-0 items-center gap-1 text-[0.8125rem] leading-tight text-[#4a5d56]">
           {people && !!entry.stars && <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-[#8a6100]">
