@@ -96,8 +96,6 @@ export default function LearningHomePage({ participantName, participantId, setSu
   const [category, setCategory] = useState<CourseCategory>('all');
   const [sortMode, setSortMode] = useState<CourseSort>('recommended');
   const [shownMilestone, setShownMilestone] = useState<number | null>(null);
-  // the place in the games ranking, for the badge on the welcome card
-  const rankingStanding = useRankingStanding(participantId);
   // the first arrival of the session opens in a short cascade; later visits show the page at once
   const [isFirstArrival] = useState(() => readSessionFlag(firstArrivalKey) !== '1');
   const isArriving = isFirstArrival && !isLoading && !error;
@@ -361,6 +359,8 @@ export default function LearningHomePage({ participantName, participantId, setSu
   const firstName = participantName?.split(' ')[0];
   // once the formation has started, the greeting lives inside the green card instead of floating above it
   const heroGreets = startedAnyCourse && !isLoading && !error && tracks.length > 0;
+  // the place in the games ranking, for the badge on the welcome card: asked for only when that card shows
+  const rankingStanding = useRankingStanding(participantId, heroGreets);
 
   return (
     <main className={`learning-page learning-catalog${startedAnyCourse ? ' is-returning' : ''}${isArriving ? ' is-arriving' : ''}`}>

@@ -27,11 +27,14 @@ function remember(participantId: string | undefined, standing: Standing | null) 
 /**
  * Where the participant stands, read once for the welcome card (which shows it in one of two places, by the width of
  * the screen). Null while the company keeps the ranking closed or nobody has made a point yet: no badge shows.
+ * It is asked for only once the card that shows it is on screen (`enabled`): a participant with no training started
+ * does not ask.
  */
-export function useRankingStanding(participantId?: string): Standing | null {
+export function useRankingStanding(participantId?: string, enabled = true): Standing | null {
   const [standing, setStanding] = useState<Standing | null>(() => remembered(participantId));
 
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     getRanking().then(ranking => {
       if (!active) return;
@@ -41,8 +44,8 @@ export function useRankingStanding(participantId?: string): Standing | null {
       remember(participantId, next);
     }, () => undefined);
     return () => { active = false; };
-  }, [participantId]);
-  return standing;
+  }, [participantId, enabled]);
+  return enabled ? standing : null;
 }
 
 /**
