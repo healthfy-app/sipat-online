@@ -15,8 +15,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  /* one type for the whole product: the ranking's text face in the management and operation screens too */
-  --font-sans: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* the work screens keep their own type; the ranking and the games bring theirs (font-rank, font-display) */
+  --font-sans: 'Geist', system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, monospace;
   /* the games ranking: its own display and text faces, on the participant's forest green */
   --font-display: 'Outfit', 'Segoe UI', system-ui, sans-serif;
