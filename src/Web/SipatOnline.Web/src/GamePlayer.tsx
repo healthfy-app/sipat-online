@@ -1,9 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import type { GameModule } from './api';
-import { Button } from '@/components/ui/button';
 import { prefersReducedMotion, useElapsedSeconds, useGameScore, type GameOutcome, type GameResult } from '@/games/gameKit';
-import { GameCountdown, GameFrame, GameHud, GameIntro, GameVictory, useTitleId, type HudProgress } from '@/games/GameShell';
+import { GameCountdown, GameFrame, GameHud, GameIntro, GameSurface, GameVictory, stageButton, useTitleId, type HudProgress } from '@/games/GameShell';
 import MemoryGame from '@/games/MemoryGame';
 import OrderingGame from '@/games/OrderingGame';
 import PuzzleGame from '@/games/PuzzleGame';
@@ -12,6 +11,9 @@ import RiskSpottingGame from '@/games/RiskSpottingGame';
 import SafeOrRiskyGame from '@/games/SafeOrRiskyGame';
 
 export type { GameOutcome } from '@/games/gameKit';
+
+/** The games drawn straight on the green stage; the others play on a white card over it. */
+const onStage = new Set<GameModule['gameType']>(['Quiz', 'Scenario', 'SafeOrRisky']);
 
 const boards = {
   Quiz: QuizGame, Scenario: QuizGame, RiskSpotting: RiskSpottingGame, Memory: MemoryGame, Puzzle: PuzzleGame, Ordering: OrderingGame, SafeOrRisky: SafeOrRiskyGame,
@@ -73,22 +75,23 @@ function GameSession({ module, onClose, onReplay, replay, onResult, ranked, onRe
   const skip = () => onClose('skipped');
 
   if (!isPlayable(module)) return <GameFrame module={module} onSkip={skip} showSkip={false} titleId={titleId}>
-    <div className="grid justify-items-start gap-3 p-5" role="alert">
-      <p className="m-0">Este jogo precisa de conteúdo. Peça à operação para revisar a configuração.</p>
-      <Button onClick={skip} variant="outline">Pular atividade</Button>
+    <div className="grid justify-items-start gap-4 px-5 pt-1 pb-6 @lg:px-6" role="alert">
+      <p className="m-0 text-white/85">Este jogo precisa de conteúdo. Peça à operação para revisar a configuração.</p>
+      <button className={stageButton.quiet} onClick={skip} type="button">Pular atividade</button>
     </div>
   </GameFrame>;
 
   const Board = boards[module.gameType];
+  const board = <Board module={module} onFinish={outcome => {
+    const finished = { ...outcome, seconds };
+    setResult(finished); setStanding(onResult(finished)); setPhase('done');
+  }} onProgress={onProgress} score={score} />;
   return <GameFrame module={module} onSkip={skip} showSkip={phase !== 'done'} titleId={titleId}>
     {phase === 'intro' && <GameIntro module={module} onStart={() => setPhase(prefersReducedMotion() ? 'play' : 'countdown')} ranked={ranked} />}
     {phase === 'countdown' && <GameCountdown onDone={startPlaying} />}
     {phase === 'play' && <>
       <GameHud gainId={score.gainId} lastGain={score.lastGain} progress={progress} score={score.score} seconds={seconds} streak={score.streak} />
-      <Board module={module} onFinish={outcome => {
-        const finished = { ...outcome, seconds };
-        setResult(finished); setStanding(onResult(finished)); setPhase('done');
-      }} onProgress={onProgress} score={score} />
+      {onStage.has(module.gameType) ? board : <GameSurface>{board}</GameSurface>}
     </>}
     {phase === 'done' && result && <GameVictory onContinue={() => onClose('completed')} onReact={onReact} onReplay={onReplay}
       ranking={ranked && standing ? standing : undefined} result={result} />}

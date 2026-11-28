@@ -2,14 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Check, ShieldAlert, X } from 'lucide-react';
 import type { GameModule } from '@/api';
-import { Button } from '@/components/ui/button';
+import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
 import { prefersReducedMotion, starsFor, type FinishGame, type GameAnswer, type useGameScore } from './gameKit';
-import { GameMessage, type HudProgress } from './GameShell';
+import { stageButton, type HudProgress } from './GameShell';
 
 const fastWindowSeconds = 10;
 
-/** Quiz and Scenario share the flow: one question at a time, instant feedback, combo and speed bonus. */
+/**
+ * Quiz and Scenario share the flow: one question at a time, instant feedback, combo and speed bonus. The question is a
+ * card on the green stage and each alternative a row of its own, like the places of the ranking.
+ */
 export default function QuizGame({ module, score, onProgress, onFinish }: {
   module: GameModule; score: ReturnType<typeof useGameScore>;
   onProgress: (progress: HudProgress) => void; onFinish: FinishGame;
@@ -62,44 +65,63 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
   }
 
   const reduced = prefersReducedMotion();
-  return <div className="grid gap-4 p-4 @lg:p-6" key={index}>
-    <motion.div animate={{ opacity: 1, y: 0 }} className={cn('rounded-2xl', scenario ? 'game-scene p-5 text-white' : 'bg-muted p-5')}
-      initial={reduced ? false : { opacity: 0, y: 12 }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}>
-      <p className={cn('m-0 mb-2 text-xs font-semibold tracking-[0.08em] uppercase', scenario ? 'text-signal' : 'text-muted-foreground')}>
+  return <div className="grid gap-3 px-3 pb-4 @lg:gap-4 @lg:px-5 @lg:pb-5" key={index}>
+    {/* the question arrives from the side, as the next card of a deck */}
+    <motion.div animate={{ opacity: 1, x: 0 }}
+      className={cn('relative overflow-hidden rounded-3xl p-5 @lg:p-7',
+        scenario ? 'bg-white/8 text-white ring-1 ring-white/14 ring-inset' : 'bg-white text-forest shadow-[0_24px_48px_-28px_rgb(0_0_0/85%)]')}
+      initial={reduced ? false : { opacity: 0, x: 32 }} transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}>
+      {/* a golden light in the corner of a situation: the moment to decide */}
+      {scenario && <span aria-hidden="true" className="pointer-events-none absolute -top-16 -right-16 size-44 rounded-full bg-signal/20 blur-2xl" />}
+      <p className={cn('relative m-0 mb-2 text-xs font-bold tracking-[0.08em] uppercase', scenario ? 'text-signal' : 'text-[#4a5d56]')}>
         {scenario ? <span className="inline-flex items-center gap-1.5"><ShieldAlert aria-hidden="true" className="size-4" />Situação {index + 1} de {questions.length}</span>
           : `Pergunta ${index + 1} de ${questions.length}`}
       </p>
-      <h4 className={cn('m-0 text-lg leading-snug font-semibold outline-none @lg:text-xl', scenario && 'text-white')} ref={heading} tabIndex={-1}>{question.text}</h4>
-      {scenario && <p className="m-0 mt-2 text-sm text-white/75">O que você faz?</p>}
+      <h4 className={cn('relative m-0 font-display text-xl leading-snug font-bold text-balance outline-none @lg:text-2xl', scenario ? 'text-white' : 'text-forest-deep')}
+        ref={heading} tabIndex={-1}>{question.text}</h4>
+      {scenario && <p className="relative m-0 mt-2 text-[0.9375rem] text-white/70">O que você faz?</p>}
     </motion.div>
-    <div aria-label="Alternativas" className="grid gap-2 @lg:grid-cols-2" role="group">
+
+    <div aria-label="Alternativas" className="grid gap-2 @lg:grid-cols-2 @lg:gap-2.5" role="group">
       {question.options.map((option, optionIndex) => {
         const isAnswer = optionIndex === question.correctIndex;
         const isPicked = optionIndex === selected;
         const state = !answered ? 'idle' : isAnswer ? 'right' : isPicked ? 'wrong' : 'dim';
+        const rest = { opacity: state === 'dim' ? 0.55 : 1, y: 0 };
         return <motion.button
-          animate={state === 'wrong' && !reduced ? { x: [0, -8, 8, -5, 5, 0] } : state === 'right' && isPicked && !reduced ? { scale: [1, 1.04, 1] } : {}}
-          className={cn('game-option-tile group relative flex min-h-16 w-full items-center gap-3 rounded-xl border-2 bg-card px-3.5 py-3 text-left text-[0.9375rem] font-medium',
-            state === 'idle' && 'border-border hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-card-hover',
-            state === 'right' && 'border-success bg-success-soft',
-            state === 'wrong' && 'border-destructive bg-destructive-soft',
-            state === 'dim' && 'border-border opacity-55')}
-          disabled={answered} key={option} onClick={() => choose(optionIndex)} transition={{ duration: 0.4 }} type="button">
-          <span aria-hidden="true" className={cn('grid size-8 shrink-0 place-items-center rounded-lg text-sm font-bold',
-            state === 'right' ? 'bg-success text-white' : state === 'wrong' ? 'bg-destructive text-white' : 'bg-muted text-foreground group-hover:bg-primary group-hover:text-white')}>
+          animate={reduced ? rest : state === 'wrong' ? { ...rest, x: [0, -8, 8, -5, 5, 0] } : state === 'right' && isPicked ? { ...rest, scale: [1, 1.04, 1] } : rest}
+          className={cn('group relative m-0 flex min-h-16 w-full items-center gap-3 rounded-2xl border-0 px-3.5 py-3 text-left font-rank text-base leading-snug font-semibold text-forest ring-2 ring-inset',
+            'transition-[translate,box-shadow,background-color] duration-150 ease-out-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-signal',
+            state === 'idle' && 'cursor-pointer bg-white ring-transparent hover:-translate-y-0.5 hover:ring-signal hover:shadow-[0_16px_30px_-18px_rgb(0_0_0/80%)]',
+            state === 'right' && 'bg-[#e3f7ea] ring-[#0f7a3d]',
+            state === 'wrong' && 'bg-[#fde9e7] ring-destructive',
+            state === 'dim' && 'bg-white ring-transparent')}
+          disabled={answered} initial={reduced ? false : { opacity: 0, y: 14 }} key={option} onClick={() => choose(optionIndex)}
+          transition={answered ? { duration: 0.4 } : { delay: 0.1 + optionIndex * 0.06, duration: 0.35, ease: [0.16, 1, 0.3, 1] }} type="button">
+          <span aria-hidden="true" className={cn('relative grid size-9 shrink-0 place-items-center rounded-full font-display text-sm font-bold transition-colors duration-150',
+            state === 'right' ? 'bg-[#0f7a3d] text-white' : state === 'wrong' ? 'bg-destructive text-white'
+              : state === 'idle' ? 'bg-forest text-white group-hover:bg-signal group-hover:text-forest-deep' : 'bg-forest text-white')}>
             {state === 'right' ? <Check className="size-4" /> : state === 'wrong' ? <X className="size-4" /> : String.fromCharCode(65 + optionIndex)}
+            {state === 'right' && isPicked && <>
+              <Sparkle className="absolute -top-2 -right-2 size-3 text-[#f5b301] opacity-0 motion-safe:animate-twinkle" />
+              <Sparkle className="absolute -bottom-1.5 -left-2 size-2 text-[#0f7a3d] opacity-0 motion-safe:animate-twinkle [animation-delay:700ms]" />
+            </>}
           </span>
           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{option}</span>
         </motion.button>;
       })}
     </div>
-    <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
-      <GameMessage tone={!answered ? 'neutral' : correct ? 'good' : 'bad'}>
+
+    <div className="flex min-h-12 flex-wrap items-center justify-between gap-3">
+      <p aria-live="polite" className={cn('m-0 min-w-0 flex-[1_1_14rem] text-[0.9375rem] leading-snug font-semibold', correct ? 'text-mint' : 'text-[#ffb4ab]')} role="status">
         {!answered ? '' : correct
           ? (scenario ? 'Boa decisão! Essa é a atitude segura.' : 'Resposta correta!')
           : (scenario ? `Atitude arriscada. O mais seguro: ${question.options[question.correctIndex]}` : `A resposta correta é: ${question.options[question.correctIndex]}`)}
-      </GameMessage>
-      {answered && <Button autoFocus onClick={next}>{isLast ? 'Ver resultado' : scenario ? 'Próxima situação' : 'Próxima pergunta'}<ArrowRight className="size-4" /></Button>}
+      </p>
+      {answered && <motion.button animate={{ opacity: 1, scale: 1 }} autoFocus className={stageButton.gold} initial={reduced ? false : { opacity: 0, scale: 0.9 }}
+        onClick={next} transition={{ type: 'spring', stiffness: 420, damping: 24 }} type="button">
+        {isLast ? 'Ver resultado' : scenario ? 'Próxima situação' : 'Próxima pergunta'}<ArrowRight aria-hidden="true" className="size-4" />
+      </motion.button>}
     </div>
   </div>;
 }
