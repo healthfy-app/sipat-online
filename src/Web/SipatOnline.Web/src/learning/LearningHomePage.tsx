@@ -475,7 +475,7 @@ export default function LearningHomePage({ participantName, participantId, setSu
             <div className="learning-resume-content relative">
               {/* in the middle of what is free between the text and the picture on the right */}
               {roomy && <LearnerBuddy {...buddyProgress} stage
-                className={`absolute top-1/2 left-[calc(35rem+(100%-35rem)/2)] -translate-x-1/2 -translate-y-1/2 ${isFormationComplete ? 'h-[15.5rem] w-[19rem]' : 'h-[23rem] w-[24rem]'}`} />}
+                className={`absolute top-1/2 left-[calc(35rem+(100%-35rem)/2)] -translate-x-1/2 -translate-y-1/2 ${isFormationComplete ? 'h-[14rem] w-[18rem]' : 'h-[23rem] w-[24rem]'}`} />}
               <div className="learning-hero-greeting">
                 {firstName && <p className="learning-hero-hello">Olá, {firstName}.</p>}
                 <h1>{isFormationComplete ? 'Treinamento concluído. Parabéns!' : 'Bom te ver de volta.'}</h1>

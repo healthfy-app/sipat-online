@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import type { BuddyScene } from './buddyScene';
+import modelUrl from './buddy.glb?url';
 
 /**
  * The 3D only comes where it is welcome: a device that draws it and a person who has not asked to save data.
@@ -32,7 +33,7 @@ function writeSeen(key: string, done: number) {
  * The character of the participant's home. It arrives after the page is already on the screen, waves, jumps when tapped
  * and cheers when the person comes back with one more day done than the last time this device saw.
  */
-export default function LearnerBuddy({ done, total, storageKey, className, fallback, stage = false }: {
+export default function LearnerBuddy({ done, total, storageKey, className, stage = false }: {
   done: number;
   total: number;
   /** who and which training: the memory of what was already celebrated is kept by this */
@@ -40,10 +41,10 @@ export default function LearnerBuddy({ done, total, storageKey, className, fallb
   className?: string;
   /** on its platform, with one marker for each day: for where there is room to show it large */
   stage?: boolean;
-  /** what stays in the place of the character where the 3D does not come */
-  fallback?: ReactNode;
 }) {
   const [supported] = useState(canShowBuddy);
+  // shown: the scene is on the screen (the platform, when there is one); ready: the character has arrived
+  const [shown, setShown] = useState(false);
   const [ready, setReady] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const scene = useRef<BuddyScene | null>(null);
@@ -54,13 +55,15 @@ export default function LearnerBuddy({ done, total, storageKey, className, fallb
     if (!supported || !box.current) return;
     const container = box.current;
     let cancelled = false;
-    // the page comes first: the 3D is fetched when the browser has a free moment
+    // the page comes first, and right after it the 3D; the character's file is asked for at the same time as the code
+    void fetch(modelUrl).catch(() => undefined);
     const start = (attempt = 1) => {
       void import('./buddyScene').then(({ createBuddyScene }) => {
         if (cancelled) return;
         try {
           scene.current = createBuddyScene(container, () => { if (!cancelled) setReady(true); },
             { calm: wantsCalm(), days: stage ? progress.current : undefined });
+          setShown(true);
         } catch (reason) {
           // the device refused the 3D: the card stays without the character
           console.warn('Personagem 3D indisponível neste aparelho.', reason);
@@ -71,7 +74,7 @@ export default function LearnerBuddy({ done, total, storageKey, className, fallb
         else console.warn('Personagem 3D não carregou.', reason);
       });
     };
-    const idle = window.requestIdleCallback ? window.requestIdleCallback(() => start(), { timeout: 2500 }) : window.setTimeout(() => start(), 600);
+    const idle = window.requestIdleCallback ? window.requestIdleCallback(() => start(), { timeout: 300 }) : window.setTimeout(() => start(), 50);
     return () => {
       cancelled = true;
       if (window.cancelIdleCallback) window.cancelIdleCallback(idle); else window.clearTimeout(idle);
@@ -92,11 +95,18 @@ export default function LearnerBuddy({ done, total, storageKey, className, fallb
     if (seen !== done) writeSeen(storageKey, done);
   }, [ready, done, total, storageKey]);
 
-  if (!supported) return fallback ? <>{fallback}</> : null;
+  if (!supported) return null;
+  // while it comes: a soft shape of the character breathing in its place. On the platform, the markers take over as soon
+  // as the scene is up, rippling until the character lands.
+  const waiting = !ready && !(shown && stage);
   return (
     <div aria-hidden="true" className={cn('relative shrink-0', className)}>
-      {!ready && fallback && <div className="absolute inset-0 grid place-items-center">{fallback}</div>}
-      <div className={cn('absolute inset-0 transition-opacity duration-500', ready ? 'opacity-100' : 'opacity-0')} ref={box} />
+      <div className={cn('pointer-events-none absolute inset-0 flex flex-col items-center justify-end gap-[3%] pb-[9%] transition-opacity duration-300',
+        waiting ? 'opacity-100' : 'opacity-0')}>
+        <span className="h-[44%] w-[28%] animate-pulse rounded-[45%] bg-white/10" />
+        <span className="h-[5%] w-[52%] animate-pulse rounded-[50%] bg-white/15" />
+      </div>
+      <div className={cn('absolute inset-0 transition-opacity duration-500', shown ? 'opacity-100' : 'opacity-0')} ref={box} />
     </div>
   );
 }

@@ -26,6 +26,7 @@ import {
   Vector3,
   WebGLRenderer,
   type AnimationAction,
+  type Object3D,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import modelUrl from './buddy.glb?url';
@@ -47,6 +48,11 @@ export type BuddyScene = {
 const colors = { deep: 0x0b241f, action: 0x0f7a3d, mint: 0x7fe0a6, gold: 0xffd166, white: 0xffffff };
 const height = 2;
 const restYaw = 0;
+/** the hard hat against the head: how wide (of the head's half width) and how far down from its top the rim sits */
+const hatSize = 0.86;
+const hatDepth = 0.5;
+const dropHeight = 2.7;
+const dropTime = 430;
 
 function hardHat(radius: number) {
   const shell = new MeshStandardMaterial({ color: 0xf7a600, roughness: 0.3, metalness: 0, envMapIntensity: 0.6 });
@@ -181,14 +187,19 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
   let current: AnimationAction | null = null;
   let pending: (() => void) | null = null;
   let disposed = false;
+  let headBone: Object3D | null = null;
+  // arriving: it falls onto the platform, lands, and only then waves or cheers
+  let landing = false;
+  let settled = false;
+  let arrived = 0;
 
   const play = (name: string, repeats = 0) => {
     const action = actions[name];
     if (!action) return;
     action.reset();
     if (repeats) { action.setLoop(repeats === 1 ? LoopOnce : LoopRepeat, repeats); action.clampWhenFinished = true; }
-    action.fadeIn(0.18).play();
-    if (current && current !== action) current.fadeOut(0.18);
+    action.fadeIn(0.25).play();
+    if (current && current !== action) current.fadeOut(0.25);
     current = action;
   };
   const idle = () => current === actions.Idle;
@@ -214,15 +225,23 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
   });
 
   let turns = 0;
+  // after a while with nothing to do it sits on the platform, and gets up when tapped or when there is something to cheer
+  let sitting = false;
+  let sitUntil = 0;
+  let idleTurns = 0;
   const greet = () => { if (!calm) play('Interact', 1); };
+  const fidget = () => play(Math.random() < 0.5 ? 'Interact' : 'Use_Item', 1);
+  const sit = (now: number) => { sitting = true; sitUntil = now + 12000; play('Sit_Floor_Down', 1); };
+  const standUp = () => { sitting = false; play('Sit_Floor_StandUp', 1); };
   const celebrate = (kind: BuddyCelebration) => {
     if (calm) return;
+    sitting = false;
     play('Cheer', kind === 'all' ? 3 : 1);
     burst(kind === 'all' ? 1.25 : 1);
     if (kind === 'all') turns = Math.PI * 2;
   };
   // what is asked before the character has loaded happens as soon as it arrives
-  const whenLoaded = (act: () => void) => { if (mixer) act(); else pending = act; };
+  const whenLoaded = (act: () => void) => { if (settled) act(); else pending = act; };
 
   const texture = new TextureLoader().load(textureUrl, () => { stale = true; });
   texture.flipY = false;
@@ -252,44 +271,60 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
 
     // the hard hat rides the head bone, so it follows every animation
     const head = model.getObjectByName('Rogue_Head');
-    const headBone = model.getObjectByName('head');
+    headBone = model.getObjectByName('head') ?? null;
     if (head && headBone) {
       const headBox = new Box3().setFromObject(head);
       const size = headBox.getSize(new Vector3());
       const center = headBox.getCenter(new Vector3());
-      const radius = Math.max(size.x, size.z) * 0.5 * 0.8;
+      // a little narrower than the head, resting on its top with the crown well above it
+      const radius = Math.max(size.x, size.z) * 0.5 * hatSize;
       const hat = hardHat(radius);
-      hat.position.set(center.x, headBox.max.y - radius * 0.82, center.z);
+      hat.position.set(center.x, headBox.max.y - radius * hatDepth, center.z);
       hat.rotation.y = stand.rotation.y;
       scene.add(hat);
       hat.updateMatrixWorld(true);
       headBone.attach(hat);
     }
-    stand.scale.setScalar(0.001);
 
     mixer = new AnimationMixer(model);
     gltf.animations.forEach(clip => { actions[clip.name] = mixer!.clipAction(clip); });
-    mixer.addEventListener('finished', () => play('Idle'));
-    play('Idle');
-    // standing still, the pose has to be already whole: past the fade that brings an animation in
-    mixer.update(calm ? 0.6 : 0);
-    arrived = calm ? -1000 : performance.now();
+    // sitting down ends seated; everything else ends standing
+    mixer.addEventListener('finished', event => play(sitting && event.action === actions.Sit_Floor_Down ? 'Sit_Floor_Idle' : 'Idle'));
+    if (calm) {
+      play('Idle');
+      // standing still, the pose has to be already whole: past the fade that brings an animation in
+      mixer.update(0.6);
+      settled = true;
+      if (pending) { pending(); pending = null; }
+    } else {
+      // it arrives falling onto the platform, instead of showing up out of nothing
+      play('Jump_Idle');
+      mixer.update(0.3);
+      stand.position.y = dropHeight;
+      landing = true;
+      arrived = performance.now();
+    }
     stale = true;
-    if (pending) { pending(); pending = null; }
     onReady();
   });
 
-  // a tap makes it jump
-  const jump = () => { if (!calm && idle()) play('Jump_Full_Short', 1); };
+  // a tap makes it jump, or get up when it is sitting
+  const jump = () => {
+    if (calm || !settled) return;
+    if (sitting) standUp();
+    else if (idle()) play('Jump_Full_Short', 1);
+  };
   canvas.addEventListener('click', jump);
 
-  // on a computer it turns a little toward the pointer
+  // on a computer the head follows the pointer and the body turns a little after it
   let lookYaw = restYaw;
+  let lookHead = 0;
   const look = (event: PointerEvent) => {
     if (calm || event.pointerType !== 'mouse') return;
     const bounds = canvas.getBoundingClientRect();
-    const offset = (event.clientX - (bounds.left + bounds.width / 2)) / 500;
-    lookYaw = Math.max(-0.75, Math.min(0.75, offset));
+    const across = (event.clientX - (bounds.left + bounds.width / 2)) / 500;
+    lookYaw = Math.max(-0.35, Math.min(0.35, across * 0.45));
+    lookHead = Math.max(-0.55, Math.min(0.55, across * 0.7));
   };
   window.addEventListener('pointermove', look, { passive: true });
 
@@ -317,7 +352,10 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
   const screenWatch = new IntersectionObserver(entries => { onScreen = entries[entries.length - 1].isIntersecting; });
   screenWatch.observe(container);
 
-  let arrived = 0;
+  let headTurn = 0;
+  let squash = 1;
+  let give = 0;
+  let landedAt = 0;
   let last = performance.now();
   let nextFidget = last + 9000;
   let frame = 0;
@@ -326,27 +364,51 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
     const elapsed = Math.min((now - last) / 1000, 0.05);
     last = now;
     if (!onScreen || document.hidden) return;
-    if (calm && !stale) return;
+    if (calm && !stale && mixer) return;
     stale = false;
+    const step = Math.min(elapsed, 0.033);
 
-    if (!calm) mixer?.update(elapsed);
-    if (mixer) {
-      // arrival: grows with a small overshoot
-      const t = Math.min(1, (now - arrived) / 520);
-      const back = 1.6;
-      stand.scale.setScalar(Math.max(0.001, 1 + (back + 1) * (t - 1) ** 3 + back * (t - 1) ** 2));
-      if (idle() && now > nextFidget) { greet(); nextFidget = now + 11000 + Math.random() * 6000; }
+    if (!calm && mixer) {
+      mixer.update(elapsed);
+      if (landing) {
+        // the fall speeds up; on touching the platform it bends the knees and the body gives a little
+        const t = (now - arrived) / dropTime;
+        stand.position.y = t < 1 ? dropHeight * (1 - t * t) : 0;
+        if (t >= 1) { landing = false; landedAt = now; give = -2.4; play('Jump_Land', 1); }
+      } else if (!settled && now > landedAt + 420) {
+        settled = true;
+        nextFidget = now + 7000;
+        if (pending) { pending(); pending = null; }
+      }
+      give += (-210 * (squash - 1) - 13 * give) * step;
+      squash += give * step;
+      stand.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
+
+      // small things a person does while waiting: a gesture, a look at something in the hand, sitting for a while
+      if (settled && idle() && now > nextFidget) {
+        idleTurns += 1;
+        if (idleTurns % 3 === 0) sit(now); else fidget();
+        nextFidget = now + 8000 + Math.random() * 5000;
+      }
+      if (sitting && current === actions.Sit_Floor_Idle && now > sitUntil) { standUp(); nextFidget = now + 9000; }
+
+      // the head goes first, on top of whatever the animation is doing
+      if (headBone) {
+        headTurn += (lookHead - headTurn) * Math.min(1, elapsed * 6);
+        headBone.rotation.y += headTurn;
+      }
     }
-    // a marker gives a little hop when it lights
-    markers.forEach(marker => {
-      marker.speed += (-160 * (marker.size - 1) - 9 * marker.speed) * Math.min(elapsed, 0.033);
-      marker.size += marker.speed * Math.min(elapsed, 0.033);
-      marker.part.scale.set(marker.size, 1 + (marker.size - 1) * 3, marker.size);
+    // a marker gives a little hop when it lights; while the character is still coming, they ripple one after the other
+    markers.forEach((marker, index) => {
+      marker.speed += (-160 * (marker.size - 1) - 9 * marker.speed) * step;
+      marker.size += marker.speed * step;
+      const ripple = mixer ? 0 : Math.max(0, Math.sin(now / 170 - index * 0.8));
+      marker.part.scale.set(marker.size, 1 + (marker.size - 1) * 3 + ripple * 2.2, marker.size);
     });
     if (turns > 0.001) {
-      const step = Math.min(turns, elapsed * 5);
-      turns -= step;
-      stand.rotation.y += step;
+      const turn = Math.min(turns, elapsed * 5);
+      turns -= turn;
+      stand.rotation.y += turn;
     } else {
       stand.rotation.y += (lookYaw - stand.rotation.y) * Math.min(1, elapsed * 4);
     }
