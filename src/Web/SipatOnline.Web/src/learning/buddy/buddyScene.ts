@@ -17,6 +17,7 @@ import {
   MeshStandardMaterial,
   PerspectiveCamera,
   PlaneGeometry,
+  PCFSoftShadowMap,
   PMREMGenerator,
   Scene,
   SphereGeometry,
@@ -132,6 +133,11 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
+  // on the platform the character casts a real shadow, as in the prototype; the small one keeps only the soft spot
+  if (days) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = PCFSoftShadowMap;
+  }
   const canvas = renderer.domElement;
   canvas.style.cssText = `display:block;width:100%;height:100%;touch-action:manipulation;cursor:${calm ? 'default' : 'pointer'}`;
   container.appendChild(canvas);
@@ -141,6 +147,16 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
   scene.add(new HemisphereLight(0xffffff, 0x2a6b58, 0.8));
   const sun = new DirectionalLight(0xfff6e0, 2.8);
   sun.position.set(3, 6, 4);
+  if (days) {
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -2.2;
+    sun.shadow.camera.right = 2.2;
+    sun.shadow.camera.top = 3.4;
+    sun.shadow.camera.bottom = -2.2;
+    sun.shadow.bias = -0.002;
+    sun.shadow.radius = 4;
+  }
   scene.add(sun);
   const rim = new DirectionalLight(colors.mint, 3);
   rim.position.set(-3, 3, -5);
@@ -156,6 +172,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
   if (days) {
     const top = new Mesh(new CylinderGeometry(1.3, 1.2, 0.26, 56), new MeshStandardMaterial({ color: colors.white, roughness: 0.85, metalness: 0 }));
     top.position.y = -0.13;
+    top.receiveShadow = true;
     scene.add(top);
     const base = new Mesh(new CylinderGeometry(1.45, 1.35, 0.16, 56), new MeshStandardMaterial({ color: colors.action, roughness: 0.7, metalness: 0 }));
     base.position.y = -0.34;
@@ -253,6 +270,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
     model.traverse(part => {
       if (!(part instanceof Mesh)) return;
       part.frustumCulled = false;
+      part.castShadow = true;
       const material = part.material as MeshStandardMaterial;
       material.map = texture;
       material.roughness = 0.72;
@@ -279,6 +297,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
       // a little narrower than the head, resting on its top with the crown well above it
       const radius = Math.max(size.x, size.z) * 0.5 * hatSize;
       const hat = hardHat(radius);
+      hat.traverse(piece => { piece.castShadow = true; });
       hat.position.set(center.x, headBox.max.y - radius * hatDepth, center.z);
       hat.rotation.y = stand.rotation.y;
       scene.add(hat);
