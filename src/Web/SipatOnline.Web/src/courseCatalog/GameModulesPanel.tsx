@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Building2, Copy, Play, Puzzle, Tags } from 'lucide-react';
+import { Building2, Copy, Play, Puzzle, Tags, Trophy } from 'lucide-react';
 import type { GameModule } from '@/api';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/page';
@@ -22,6 +22,7 @@ export default function GameModulesPanel({
   onDelete,
   canChange = () => true,
   onDuplicate,
+  onToggleRanking,
   ownerLabel = () => null,
 }: {
   modules: GameModule[];
@@ -37,6 +38,8 @@ export default function GameModulesPanel({
   canChange?: (module: GameModule) => boolean;
   /** Makes a copy of the game that is the company's own (offered on the games it cannot change). */
   onDuplicate?: (module: GameModule) => void;
+  /** Turns "Vale para o ranking" on or off for a game, from its row (offered on the games that can be changed). */
+  onToggleRanking?: (module: GameModule) => void;
   /** Whose the game is, said on its row: a company's name in the operation's list, "Da operação" in a company's. */
   ownerLabel?: (module: GameModule) => string | null | undefined;
 }) {
@@ -67,6 +70,7 @@ export default function GameModulesPanel({
                 <strong className="flex min-w-0 items-center gap-2 text-[0.9375rem] font-semibold">
                   <span className="truncate">{module.title}</span>
                   {ownerLabel(module) && <span className="inline-flex shrink-0 items-center gap-1 rounded-[0.3125rem] bg-accent px-1.5 text-[0.6875rem] font-bold text-primary"><Building2 aria-hidden="true" className="size-3" />{ownerLabel(module)}</span>}
+                  {module.countsForRanking && <span className="inline-flex shrink-0 items-center gap-1 rounded-[0.3125rem] bg-warning-soft px-1.5 text-[0.6875rem] font-bold text-warning"><Trophy aria-hidden="true" className="size-3" />Vale para o ranking</span>}
                 </strong>
                 <span className="text-[0.8125rem] text-muted-foreground">
                   {gameTypeLabel(module)}
@@ -87,6 +91,13 @@ export default function GameModulesPanel({
                 </Button>
                 {onDuplicate && <Button aria-label={`Duplicar jogo ${module.title}`} disabled={busy} onClick={() => onDuplicate(module)} size="sm" variant="ghost">
                   <Copy /> Duplicar
+                </Button>}
+                {onToggleRanking && canChange(module) && <Button
+                  aria-label={module.countsForRanking ? `Tirar o jogo ${module.title} do ranking` : `Fazer o jogo ${module.title} valer para o ranking`}
+                  aria-pressed={!!module.countsForRanking} disabled={busy} onClick={() => onToggleRanking(module)} size="sm"
+                  title={module.countsForRanking ? 'Vale para o ranking. Clique para tirar.' : 'Fazer valer para o ranking'}
+                  variant={module.countsForRanking ? 'secondary' : 'ghost'}>
+                  <Trophy className={module.countsForRanking ? 'text-warning' : undefined} /> Ranking
                 </Button>}
                 {canChange(module) && <>
                   <Button aria-label={`Editar jogo ${module.title}`} disabled={busy} onClick={() => onEdit(module)} size="sm" variant="outline">

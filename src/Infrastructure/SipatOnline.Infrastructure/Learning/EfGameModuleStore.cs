@@ -91,6 +91,10 @@ public sealed class EfGameModuleStore(PlatformDbContext dbContext) : IGameModule
         await dbContext.GameModules.CountAsync(module => moduleIds.Contains(module.Id), cancellationToken) ==
         moduleIds.Count;
 
+    public Task<int> SetCountsForRankingAsync(IReadOnlyCollection<Guid> moduleIds, bool counts, CancellationToken cancellationToken) =>
+        dbContext.GameModules.Where(module => moduleIds.Contains(module.Id) && module.CountsForRanking != counts)
+            .ExecuteUpdateAsync(change => change.SetProperty(module => module.CountsForRanking, counts), cancellationToken);
+
     public async Task SetCoursePlacementsAsync(
         Guid courseId,
         IReadOnlyList<CourseModulePlacement> placements,

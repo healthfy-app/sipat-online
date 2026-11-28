@@ -611,6 +611,17 @@ public static partial class PlatformCourseCatalogEndpoints
         })
         .WithName("UpdateGameModule");
 
+        // many games at once: they count for the ranking, or stop counting
+        catalog.MapPut("/modules/ranking", async (
+            SetGamesRankingRequest request,
+            GameModuleService moduleService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await moduleService.SetCountsForRankingAsync(request.Ids, request.Counts, cancellationToken);
+            return result.IsSuccess ? Results.Ok(new { changed = result.Value }) : ToProblem(result.Error);
+        })
+        .WithName("SetGamesRanking");
+
         catalog.MapDelete("/modules/{moduleId:guid}", async (
             Guid moduleId,
             HttpContext context,
@@ -1124,6 +1135,8 @@ public sealed record SaveGameModuleRequest(
     IReadOnlyList<GameQuestionDto>? Questions,
     GameContent? Content = null,
     bool? CountsForRanking = null);
+
+public sealed record SetGamesRankingRequest(IReadOnlyList<Guid>? Ids, bool Counts);
 
 public sealed record GameModuleResponse(
     Guid Id,
