@@ -111,8 +111,11 @@ export default function RankingPage({ tenantName, tenantLogo, back = { to: '/lea
             <ArrowLeft aria-hidden="true" className="size-4 transition-transform duration-200 group-hover:-translate-x-0.5" />
             {back.label}
           </Link>
-          <div className="flex min-w-0 items-center gap-2.5 text-sm font-semibold text-white/75">
-            {tenantLogo && <img alt="" className="h-8 w-auto max-w-24 rounded-md bg-white object-contain p-1" src={tenantLogo} />}
+          {/* whose ranking this is, and the product it runs on */}
+          <div className="flex min-w-0 items-center gap-3 text-sm font-semibold text-white/75">
+            <img alt="SIPAT Online" className="size-11 shrink-0 rounded-xl bg-white object-contain p-0.5" height={44} src="/sipat-online-logo.png" width={44} />
+            <span aria-hidden="true" className="h-6 w-px shrink-0 bg-white/20" />
+            {tenantLogo && <img alt="" className="h-11 w-auto max-w-28 shrink-0 rounded-xl bg-white object-contain p-1.5" src={tenantLogo} />}
             <span className="truncate max-sm:hidden">{tenantName}</span>
           </div>
         </header>
