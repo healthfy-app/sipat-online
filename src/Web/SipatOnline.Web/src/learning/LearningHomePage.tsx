@@ -39,10 +39,24 @@ import { orderTrainings, pickDefaultTraining } from '@/trainings/defaultTraining
 import WeekVideos from './WeekVideos';
 import { sipatPhase } from '@/sipatBuilder/sipatPhase';
 import ProgressBar from './ProgressBar';
+import LearnerBuddy from './buddy/LearnerBuddy';
 import './CourseCards.css';
 import './LearningHero.css';
 
 const firstArrivalKey = 'sipat:learning-arrived';
+const roomyScreen = '(min-width: 1500px)';
+/** whether the screen is wide enough for the character to stand in the middle of the card */
+function useRoomyScreen() {
+  const [roomy, setRoomy] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia(roomyScreen).matches);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia(roomyScreen);
+    const update = () => setRoomy(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return roomy;
+}
 // the training the participant picked stays picked for the session, also after opening a day and coming back
 
 function readSessionFlag(key: string): string | null {
@@ -303,6 +317,7 @@ export default function LearningHomePage({ participantName, participantId, setSu
 
   const dayGroups = groupTracksByDay(visibleTracks, tracks);
   const weekDays = groupTracksByDay(tracks, tracks);
+  const roomy = useRoomyScreen();
   const dayMode = weekDays !== null;
   const programDays = weekDays?.filter(day => day.position !== null) ?? [];
   const completedDays = programDays.filter(day => day.total > 0 && day.completed === day.total).length;
@@ -354,6 +369,16 @@ export default function LearningHomePage({ participantName, participantId, setSu
       </div>
     </article>;
   };
+
+  const buddyProgress = {
+    done: dayMode ? completedDays : completedCourses,
+    storageKey: `${participantId ?? 'device'}:${currentSipat?.id ?? 'all'}`,
+    total: dayMode ? programDays.length : tracks.length,
+  };
+  // a wide screen has an empty middle in the card: the character stands there, large, on its platform.
+  // On a narrower one it goes beside the main button, rising over the lines above instead of making the card taller.
+  const sideBuddy = roomy ? null : <LearnerBuddy {...buddyProgress}
+    className="-mt-28 h-44 w-40 max-[860px]:-mt-10 max-[860px]:h-24 max-[860px]:w-[5.25rem]" />;
 
   const firstName = participantName?.split(' ')[0];
   // once the formation has started, the greeting lives inside the green card instead of floating above it
@@ -427,13 +452,17 @@ export default function LearningHomePage({ participantName, participantId, setSu
                 <p className="learning-catalog-first-note">{getMotivation(overallProgress)}</p>
               </div>
             </div>
-            <div className="learning-catalog-first-next">
+            <div className="learning-catalog-first-next relative">
+              {roomy && <LearnerBuddy {...buddyProgress} stage className="absolute top-1/2 right-6 h-[13.5rem] w-[17rem] -translate-y-1/2" />}
               <p className="learning-catalog-eyebrow">Comece por aqui</p>
               <h2>{recommendedTitle ?? recommendedTrack.title}</h2>
               <p>{getTrackMetadata(recommendedTrack)}</p>
-              <Link className="learning-catalog-feature-action" to={getTrackPath(recommendedTrack, tracks)}>
-                Começar agora <span aria-hidden="true">→</span>
-              </Link>
+              <div className="flex items-end justify-between gap-3 self-stretch">
+                <Link className="learning-catalog-feature-action" to={getTrackPath(recommendedTrack, tracks)}>
+                  Começar agora <span aria-hidden="true">→</span>
+                </Link>
+                {sideBuddy}
+              </div>
             </div>
           </section>
         )}
@@ -443,7 +472,9 @@ export default function LearningHomePage({ participantName, participantId, setSu
             aria-label={isFormationComplete ? 'Treinamento concluído' : 'Treinamento em andamento'}
             className={`learning-resume-hero learning-formation-hero${isFormationComplete ? '' : ' is-in-progress'}`}
           >
-            <div className="learning-resume-content">
+            <div className="learning-resume-content relative">
+              {roomy && !isFormationComplete && continueTrack
+                && <LearnerBuddy {...buddyProgress} stage className="absolute top-1/2 right-4 h-[20rem] w-[23rem] -translate-y-1/2" />}
               <div className="learning-hero-greeting">
                 {firstName && <p className="learning-hero-hello">Olá, {firstName}.</p>}
                 <h1>{isFormationComplete ? 'Treinamento concluído. Parabéns!' : 'Bom te ver de volta.'}</h1>
@@ -481,9 +512,12 @@ export default function LearningHomePage({ participantName, participantId, setSu
                       : resumeTrack && resumeError
                         ? <p role="status">{resumeError} Abra o curso para continuar.</p>
                         : <p>{resumeTrack ? 'Continue seu curso no seu ritmo.' : 'Comece por este curso para avançar no treinamento.'}</p>}
-                  <Link className="learning-catalog-feature-action" to={continuePath}>
-                    {resumeTrack ? 'Continuar vídeo' : dayMode ? 'Começar o dia' : 'Começar curso'} <span aria-hidden="true">→</span>
-                  </Link>
+                  <div className="flex items-end justify-between gap-3 self-stretch">
+                    <Link className="learning-catalog-feature-action" to={continuePath}>
+                      {resumeTrack ? 'Continuar vídeo' : dayMode ? 'Começar o dia' : 'Começar curso'} <span aria-hidden="true">→</span>
+                    </Link>
+                    {sideBuddy}
+                  </div>
                 </>
               )}
             </div>
@@ -499,13 +533,17 @@ export default function LearningHomePage({ participantName, participantId, setSu
             )}
             {isFormationComplete && (
               <div aria-hidden="true" className="learning-completion-illustration">
-                <svg viewBox="0 0 140 140">
+                {/* the character takes the place of the trophy; where the 3D does not come, the trophy stays */}
+                <LearnerBuddy {...buddyProgress} stage
+                  className="h-56 w-64"
+                  fallback={<svg viewBox="0 0 140 140">
                   <circle cx="70" cy="70" r="62" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeOpacity="0.24" />
                   <path d="M48 30h44v24c0 18-9 29-22 29S48 72 48 54V30Z" fill="currentColor" />
                   <path d="M48 39H32v11c0 14 8 22 21 23M92 39h16v11c0 14-8 22-21 23" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="7" />
                   <path d="M70 84v17M51 108h38" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="7" />
                   <path d="m70 42 3.5 7 7.5 1-5.5 5.2 1.3 7.3-6.8-3.6-6.8 3.6 1.3-7.3-5.5-5.2 7.5-1L70 42Z" fill="var(--learner-deep)" />
-                </svg>
+                </svg>}
+                />
               </div>
             )}
           </section>
