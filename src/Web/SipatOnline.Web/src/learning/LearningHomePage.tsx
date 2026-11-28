@@ -44,7 +44,7 @@ import './CourseCards.css';
 import './LearningHero.css';
 
 const firstArrivalKey = 'sipat:learning-arrived';
-const roomyScreen = '(min-width: 1500px)';
+const roomyScreen = '(min-width: 1600px)';
 /** whether the screen is wide enough for the character to stand in the middle of the card */
 function useRoomyScreen() {
   const [roomy, setRoomy] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia(roomyScreen).matches);
@@ -473,8 +473,9 @@ export default function LearningHomePage({ participantName, participantId, setSu
             className={`learning-resume-hero learning-formation-hero${isFormationComplete ? '' : ' is-in-progress'}`}
           >
             <div className="learning-resume-content relative">
-              {roomy && !isFormationComplete && continueTrack
-                && <LearnerBuddy {...buddyProgress} stage className="absolute top-1/2 right-4 h-[20rem] w-[23rem] -translate-y-1/2" />}
+              {/* in the middle of what is free between the text and the picture on the right */}
+              {roomy && <LearnerBuddy {...buddyProgress} stage
+                className={`absolute top-1/2 left-[calc(35rem+(100%-35rem)/2)] -translate-x-1/2 -translate-y-1/2 ${isFormationComplete ? 'h-[15.5rem] w-[19rem]' : 'h-[23rem] w-[24rem]'}`} />}
               <div className="learning-hero-greeting">
                 {firstName && <p className="learning-hero-hello">Olá, {firstName}.</p>}
                 <h1>{isFormationComplete ? 'Treinamento concluído. Parabéns!' : 'Bom te ver de volta.'}</h1>
@@ -533,17 +534,13 @@ export default function LearningHomePage({ participantName, participantId, setSu
             )}
             {isFormationComplete && (
               <div aria-hidden="true" className="learning-completion-illustration">
-                {/* the character takes the place of the trophy; where the 3D does not come, the trophy stays */}
-                <LearnerBuddy {...buddyProgress} stage
-                  className="h-56 w-64"
-                  fallback={<svg viewBox="0 0 140 140">
+                <svg viewBox="0 0 140 140">
                   <circle cx="70" cy="70" r="62" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeOpacity="0.24" />
                   <path d="M48 30h44v24c0 18-9 29-22 29S48 72 48 54V30Z" fill="currentColor" />
                   <path d="M48 39H32v11c0 14 8 22 21 23M92 39h16v11c0 14-8 22-21 23" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="7" />
                   <path d="M70 84v17M51 108h38" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="7" />
                   <path d="m70 42 3.5 7 7.5 1-5.5 5.2 1.3 7.3-6.8-3.6-6.8 3.6 1.3-7.3-5.5-5.2 7.5-1L70 42Z" fill="var(--learner-deep)" />
-                </svg>}
-                />
+                </svg>
               </div>
             )}
           </section>

@@ -46,7 +46,7 @@ export type BuddyScene = {
 
 const colors = { deep: 0x0b241f, action: 0x0f7a3d, mint: 0x7fe0a6, gold: 0xffd166, white: 0xffffff };
 const height = 2;
-const restYaw = -0.32;
+const restYaw = 0;
 
 function hardHat(radius: number) {
   const shell = new MeshStandardMaterial({ color: 0xf7a600, roughness: 0.3, metalness: 0, envMapIntensity: 0.6 });
@@ -301,10 +301,10 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
     camera.aspect = width / tall;
     // room above the head for the jump and the confetti, on any shape of box
     const half = Math.tan((camera.fov * Math.PI) / 360);
-    const fitHeight = (height * (days ? 1.72 : 1.3)) / (2 * half);
+    const fitHeight = (height * (days ? 1.64 : 1.3)) / (2 * half);
     const fitWidth = (days ? 3.1 : height * 0.95) / (2 * half * camera.aspect);
-    camera.position.set(0, height * (days ? 0.95 : 0.72), Math.max(fitHeight, fitWidth));
-    camera.lookAt(0, height * (days ? 0.47 : 0.64), 0);
+    camera.position.set(0, height * (days ? 0.82 : 0.72), Math.max(fitHeight, fitWidth));
+    camera.lookAt(0, height * (days ? 0.44 : 0.64), 0);
     camera.updateProjectionMatrix();
     stale = true;
   };
