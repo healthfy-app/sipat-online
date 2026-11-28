@@ -39,6 +39,7 @@ import { orderTrainings, pickDefaultTraining } from '@/trainings/defaultTraining
 import WeekVideos from './WeekVideos';
 import { sipatPhase } from '@/sipatBuilder/sipatPhase';
 import ProgressBar from './ProgressBar';
+import RankingBadge from '@/ranking/RankingBadge';
 import './CourseCards.css';
 import './LearningHero.css';
 
@@ -441,7 +442,7 @@ export default function LearningHomePage({ participantName, participantId, setSu
         {startedAnyCourse && (
           <section
             aria-label={isFormationComplete ? 'Treinamento concluído' : 'Treinamento em andamento'}
-            className={`learning-resume-hero learning-formation-hero${isFormationComplete ? '' : ' is-in-progress'}`}
+            className={`learning-resume-hero learning-formation-hero relative${isFormationComplete ? '' : ' is-in-progress'}`}
           >
             <div className="learning-resume-content">
               <div className="learning-hero-greeting">
@@ -452,6 +453,11 @@ export default function LearningHomePage({ participantName, participantId, setSu
                     ? 'Você terminou todos os cursos do seu treinamento. Seus certificados estão disponíveis.'
                     : 'Continue de onde parou e avance no seu ritmo.'}
                 </p>
+                {/* the place in the games ranking: under the greeting, and in the card's top corner where there is room for it */}
+                <RankingBadge
+                  className="mt-2 justify-self-start min-[1200px]:absolute min-[1200px]:top-[clamp(1.25rem,2.5vw,2rem)] min-[1200px]:right-[clamp(1.25rem,2.5vw,2rem)] min-[1200px]:mt-0"
+                  participantId={participantId}
+                />
               </div>
               <div className="learning-completion-progress">
                 <div className="learning-completion-progress-heading">

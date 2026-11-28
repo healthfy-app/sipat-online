@@ -30,6 +30,8 @@ vi.mock('./api', () => ({
   sendPlaybackQuality: sendQuality,
   primeAntiforgeryToken: primeToken,
   getLearningActivities: vi.fn().mockResolvedValue({ revisionId: 'revision-1', items: [] }),
+  // the welcome card asks for the place in the games ranking: closed here, so no badge shows
+  getRanking: () => Promise.resolve({ visible: false }),
 }));
 
 afterEach(() => {
