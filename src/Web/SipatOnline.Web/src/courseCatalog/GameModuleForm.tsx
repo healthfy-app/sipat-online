@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Play, Plus } from 'lucide-react';
+import { ArrowLeft, Check, Play, Plus, Trophy } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
   createGameModule,
@@ -64,6 +64,7 @@ export default function GameModuleForm({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [testing, setTesting] = useState(false);
+  const [countsForRanking, setCountsForRanking] = useState(module?.countsForRanking ?? false);
   const [chosenSubjects, setChosenSubjects] = useState<Set<string>>(() => new Set(subjectIds));
   const toggleSubject = (id: string) => setChosenSubjects((current) => {
     const next = new Set(current);
@@ -79,6 +80,7 @@ export default function GameModuleForm({
     return {
       title: title.trim(),
       gameType,
+      countsForRanking,
       questions: usesQuestions(gameType) ? questions.map(toQuestion) : [],
       content: usesQuestions(gameType) ? null : {
         ...content,
@@ -128,8 +130,8 @@ export default function GameModuleForm({
   return (
     <form className="grid gap-4" onSubmit={handleSubmit}>
       <p className="m-0 text-sm text-muted-foreground">
-        Jogos entram no treinamento ou param um vídeo num momento escolhido. O participante vê pontos e estrelas só como
-        incentivo (nada é salvo) e sempre pode pular.
+        Jogos entram no treinamento ou param um vídeo num momento escolhido. O participante ganha pontos e estrelas e
+        sempre pode pular.
       </p>
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -146,6 +148,24 @@ export default function GameModuleForm({
           </NativeSelect>
         </Field>
       </div>
+
+      <label className={cn(
+        'flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 transition-colors focus-within:ring-2 focus-within:ring-ring',
+        countsForRanking ? 'border-[#e9b93a] bg-warning-soft' : 'border-border hover:bg-muted/60',
+      )}>
+        <span aria-hidden="true" className={cn('grid size-9 shrink-0 place-items-center rounded-md transition-colors',
+          countsForRanking ? 'bg-signal text-forest' : 'bg-muted text-muted-foreground')}>
+          <Trophy className="size-4" />
+        </span>
+        <span className="grid min-w-0 flex-1 gap-0.5">
+          <span className="text-sm font-semibold">Vale para o ranking</span>
+          <span className="text-[0.8125rem] text-muted-foreground">
+            Os pontos deste jogo entram no ranking dos jogos da empresa, esteja ele no meio de um vídeo ou no fim do dia.
+          </span>
+        </span>
+        <input checked={countsForRanking} className="peer sr-only" id="game-module-ranking" onChange={(event) => setCountsForRanking(event.target.checked)} type="checkbox" />
+        <span aria-hidden="true" className="relative h-6 w-11 shrink-0 rounded-full bg-[#c9d3cf] transition-colors peer-checked:bg-primary after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
+      </label>
 
       {subjects.length > 0 && (
         <fieldset className="m-0 grid gap-2 border-0 p-0">

@@ -14,6 +14,9 @@ public interface IGameModuleStore
 
     Task<bool> AllExistAsync(IReadOnlyCollection<Guid> moduleIds, CancellationToken cancellationToken);
 
+    /// <summary>Makes the given games count for the ranking, or stop counting; says how many changed.</summary>
+    Task<int> SetCountsForRankingAsync(IReadOnlyCollection<Guid> moduleIds, bool counts, CancellationToken cancellationToken);
+
     Task SetCoursePlacementsAsync(
         Guid courseId,
         IReadOnlyList<CourseModulePlacement> placements,

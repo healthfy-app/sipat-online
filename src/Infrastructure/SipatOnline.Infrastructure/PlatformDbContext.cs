@@ -76,6 +76,7 @@ public sealed class PlatformDbContext(
     public DbSet<PlatformVideoCheckpointEntity> PlatformVideoCheckpoints => Set<PlatformVideoCheckpointEntity>();
     public DbSet<LearningContentSnapshotEntity> LearningContentSnapshots => Set<LearningContentSnapshotEntity>();
     public DbSet<LearningActivityOutcomeEntity> LearningActivityOutcomes => Set<LearningActivityOutcomeEntity>();
+    public DbSet<GameQuestionAnswerEntity> GameQuestionAnswers => Set<GameQuestionAnswerEntity>();
     public DbSet<ParticipationCertificateEntity> ParticipationCertificates => Set<ParticipationCertificateEntity>();
     public DbSet<CertificateTemplateEntity> CertificateTemplates => Set<CertificateTemplateEntity>();
 

@@ -40,6 +40,7 @@ import WeekVideos from './WeekVideos';
 import { sipatPhase } from '@/sipatBuilder/sipatPhase';
 import ProgressBar from './ProgressBar';
 import LearnerBuddy from './buddy/LearnerBuddy';
+import RankingBadge, { useRankingStanding } from '@/ranking/RankingBadge';
 import './CourseCards.css';
 import './LearningHero.css';
 
@@ -383,6 +384,8 @@ export default function LearningHomePage({ participantName, participantId, setSu
   const firstName = participantName?.split(' ')[0];
   // once the formation has started, the greeting lives inside the green card instead of floating above it
   const heroGreets = startedAnyCourse && !isLoading && !error && tracks.length > 0;
+  // the place in the games ranking, for the badge on the welcome card: asked for only when that card shows
+  const rankingStanding = useRankingStanding(participantId, heroGreets);
 
   return (
     <main className={`learning-page learning-catalog${startedAnyCourse ? ' is-returning' : ''}${isArriving ? ' is-arriving' : ''}`}>
@@ -484,6 +487,8 @@ export default function LearningHomePage({ participantName, participantId, setSu
                     ? 'Você terminou todos os cursos do seu treinamento. Seus certificados estão disponíveis.'
                     : 'Continue de onde parou e avance no seu ritmo.'}
                 </p>
+                {/* the place in the games ranking, on a narrow screen: under the greeting (a wide one has it on the right, see below) */}
+                <RankingBadge className="mt-2 justify-self-start min-[801px]:hidden" standing={rankingStanding} />
               </div>
               <div className="learning-completion-progress">
                 <div className="learning-completion-progress-heading">
@@ -522,8 +527,15 @@ export default function LearningHomePage({ participantName, participantId, setSu
                 </>
               )}
             </div>
+            {/* the right of the card: the place in the ranking stays in the top corner. The picture of what comes next keeps
+                its place in the middle of what is left under it; the trophy sits right under the badge, centred on it.
+                Without a badge, and on a narrow screen, this box steps aside and its pieces sit in the card as they always did. */}
+            <div className={!rankingStanding ? 'contents'
+              : isFormationComplete ? 'grid w-fit min-w-0 content-start gap-3 self-start justify-self-end max-[800px]:contents'
+                : 'grid min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-4 self-stretch max-[800px]:contents'}>
+            <RankingBadge className="justify-self-end max-[800px]:hidden" standing={rankingStanding} />
             {!isFormationComplete && continueTrack && (
-              <Link aria-hidden="true" className="learning-resume-cover learning-hero-cover" tabIndex={-1} to={continuePath}>
+              <Link aria-hidden="true" className="learning-resume-cover learning-hero-cover self-center" tabIndex={-1} to={continuePath}>
                 <LessonPicture cover={continueTrack.coverUrl ?? getCourseCover(continueTrack.title)} eager
                   lesson={resumeTrack ? resumeLesson : null} />
                 <span className="learning-resume-play">
@@ -533,7 +545,7 @@ export default function LearningHomePage({ participantName, participantId, setSu
               </Link>
             )}
             {isFormationComplete && (
-              <div aria-hidden="true" className="learning-completion-illustration">
+              <div aria-hidden="true" className={`learning-completion-illustration${rankingStanding ? ' min-[801px]:w-0 min-[801px]:min-w-full' : ''}`}>
                 <svg viewBox="0 0 140 140">
                   <circle cx="70" cy="70" r="62" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeOpacity="0.24" />
                   <path d="M48 30h44v24c0 18-9 29-22 29S48 72 48 54V30Z" fill="currentColor" />
@@ -543,6 +555,7 @@ export default function LearningHomePage({ participantName, participantId, setSu
                 </svg>
               </div>
             )}
+            </div>
           </section>
         )}
 

@@ -52,7 +52,8 @@ describe('course activities during playback', () => {
     await user.click(screen.getByRole('button', { name: 'Ver resultado' }));
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(save).toHaveBeenCalledExactlyOnceWith('track-1', 'checkpoint-0-0', 'completed', 'lesson-1');
+    expect(save).toHaveBeenCalledExactlyOnceWith('track-1', 'checkpoint-0-0', 'completed', 'lesson-1',
+      { score: expect.any(Number), stars: 3, answers: [{ index: 0, correct: true, chosen: 0 }] });
     expect(video.play).toHaveBeenCalledTimes(1);
     fireEvent.timeUpdate(video);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
