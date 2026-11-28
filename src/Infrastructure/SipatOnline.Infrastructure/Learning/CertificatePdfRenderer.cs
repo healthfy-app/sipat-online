@@ -9,6 +9,8 @@ namespace SipatOnline.Infrastructure.Learning;
 public sealed class CertificatePdfRenderer : ICertificatePdfRenderer
 {
     private static readonly object FontLock = new();
+    // the column the text is set in, on an A4 standing page
+    private const double TextLeft = 52, TextWidth = 491;
     public CertificatePdfRenderer()
     {
         lock (FontLock)
@@ -23,8 +25,9 @@ public sealed class CertificatePdfRenderer : ICertificatePdfRenderer
         document.Info.Title = $"Certificado de participação - {certificate.EventTitle}";
         document.Info.Author = "SIPAT Online";
         var page = document.AddPage();
-        page.Width = XUnit.FromPoint(842);
-        page.Height = XUnit.FromPoint(595);
+        // A4 standing
+        page.Width = XUnit.FromPoint(595);
+        page.Height = XUnit.FromPoint(842);
         using var graphics = XGraphics.FromPdfPage(page);
         PdfAccentGlyphs.Embed(graphics, "SipatCertificate");
         PdfAccentGlyphs.Embed(graphics, "SipatCertificate", bold: true);
@@ -62,20 +65,20 @@ public sealed class CertificatePdfRenderer : ICertificatePdfRenderer
         var emblem = template?.Emblem;
         // a clean white page: the company's cover, when there is one, takes the top, in the place of the row of logos
         graphics.DrawRectangle(XBrushes.White, 0, 0, page.Width.Point, page.Height.Point);
-        if (cover is not null) Picture(cover, new XRect(40, 28, 774, 106), fill: true);
+        if (cover is not null) Picture(cover, new XRect(36, 28, 523, 140), fill: true);
 
         if (cover is null)
         {
             // without a cover the top carries only what is the company's: its emblem in the centre and its logo on the right
-            if (certificate.CompanyLogo is { } companyLogo) Picture(companyLogo, new XRect(590, 50, 200, 58), right: true);
-            if (emblem is not null) Picture(emblem, new XRect(392, 50, 58, 58));
+            if (certificate.CompanyLogo is { } companyLogo) Picture(companyLogo, new XRect(375, 50, 180, 58), right: true);
+            if (emblem is not null) Picture(emblem, new XRect(268.5, 50, 58, 58));
         }
         else if (emblem is not null)
         {
             // the emblem sits on the lower edge of the cover, on a white disc with a gold ring
-            graphics.DrawEllipse(XBrushes.White, 383, 96, 76, 76);
-            graphics.DrawEllipse(new XPen(goldColor, 1.5), 383, 96, 76, 76);
-            Picture(emblem, new XRect(387, 100, 68, 68), round: true);
+            graphics.DrawEllipse(XBrushes.White, 259.5, 130, 76, 76);
+            graphics.DrawEllipse(new XPen(goldColor, 1.5), 259.5, 130, 76, 76);
+            Picture(emblem, new XRect(263.5, 134, 68, 68), round: true);
         }
         var small = new XFont("SipatCertificate", 9);
         // draws the text inside its room, in a smaller letter when it needs more lines, and says how tall it came out
@@ -90,13 +93,13 @@ public sealed class CertificatePdfRenderer : ICertificatePdfRenderer
                 foreach (var word in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
                 {
                     var candidate = line.Length == 0 ? word : $"{line} {word}";
-                    if (graphics.MeasureString(candidate, font).Width <= 690) { line = candidate; continue; }
+                    if (graphics.MeasureString(candidate, font).Width <= TextWidth) { line = candidate; continue; }
                     if (line.Length > 0) { lines.Add(line); line = ""; }
                     var elements = StringInfo.GetTextElementEnumerator(word);
                     while (elements.MoveNext())
                     {
                         var element = elements.GetTextElement();
-                        if (graphics.MeasureString(line + element, font).Width > 690 && line.Length > 0)
+                        if (graphics.MeasureString(line + element, font).Width > TextWidth && line.Length > 0)
                         { lines.Add(line); line = ""; }
                         line += element;
                     }
@@ -105,7 +108,7 @@ public sealed class CertificatePdfRenderer : ICertificatePdfRenderer
                 if (lines.Count * lineHeight > height) continue;
                 for (var index = 0; index < lines.Count; index++)
                     graphics.DrawString(lines[index], font, brush ?? ink,
-                        new XRect(76, top + index * lineHeight, 690, lineHeight), XStringFormats.TopCenter);
+                        new XRect(TextLeft, top + index * lineHeight, TextWidth, lineHeight), XStringFormats.TopCenter);
                 return lines.Count * lineHeight;
             }
             throw new InvalidOperationException("Certificate text exceeds its bounded layout.");
@@ -115,7 +118,7 @@ public sealed class CertificatePdfRenderer : ICertificatePdfRenderer
         // three. What still does not fit is counted in the last place, and a name wider than its column is cut short.
         void Checklist(IReadOnlyList<string> courses, double top)
         {
-            const double bottom = 474, left = 76, width = 690, headingHeight = 18, gap = 32;
+            const double bottom = 690, left = TextLeft, width = TextWidth, headingHeight = 18, gap = 28;
             // long names above may have left no room for even one line: the certificate goes out without the list
             if (bottom - top < headingHeight + 15) return;
             graphics.DrawString("CONTEÚDOS CONCLUÍDOS", new XFont("SipatCertificate", 8, XFontStyleEx.Bold), green,
@@ -176,37 +179,37 @@ public sealed class CertificatePdfRenderer : ICertificatePdfRenderer
         var period = Period(certificate.StartsAt, certificate.EndsAt);
         var courses = certificate.Courses is { Count: > 0 } listed ? listed : null;
         // the text starts under the logos, the cover or the emblem; with no contents to list it sits a little lower
-        var top = (cover is null ? 116d : emblem is null ? 150d : 180d) + (courses is null ? emblem is null || cover is null ? 30 : 10 : 0);
+        var top = (cover is null ? 150d : emblem is null ? 200d : 230d) + (courses is null ? emblem is null || cover is null ? 40 : 20 : 0);
         Block(certificate.IsDemonstration ? "Certificado demonstrativo de" : "Certificado de", top, 26, 20);
         Block("Participação", top + 24, 44, 34, bold: true);
         Block("Este certificado reconhece que", top + 78, 18, 12, muted);
         // from the name down each line starts where the one above ended: a long name or company takes more lines and
         // pushes the rest, and even with every one at its tallest the last line stays above the footer
         var next = top + 98;
-        next += Block(certificate.ParticipantName, next, 52, 24, bold: true) + 14;
-        next += Block($"da empresa {certificate.CompanyName}, participou do treinamento", next, 36, 12) + 14;
-        next += Block(certificate.EventTitle, next, 44, 16, green, bold: true) + 14;
+        next += Block(certificate.ParticipantName, next, 80, 24, bold: true) + 14;
+        next += Block($"da empresa {certificate.CompanyName}, participou do treinamento", next, 54, 12) + 14;
+        next += Block(certificate.EventTitle, next, 66, 16, green, bold: true) + 14;
         next += Block($"{period}, com {Duration(certificate.DurationMilliseconds)} de conteúdo.", next, 18, 11, muted) + 14;
         if (courses is not null) Checklist(courses, next);
 
         // footer: issue date on the left, the code on the right, the notice in the middle
-        graphics.DrawLine(new XPen(XColor.FromArgb(200, 214, 206), 0.6), 64, 478, 790, 478);
+        graphics.DrawLine(new XPen(XColor.FromArgb(200, 214, 206), 0.6), 48, 706, 547, 706);
         var label = new XFont("SipatCertificate", 8);
         var value = new XFont("SipatCertificate", 12);
-        graphics.DrawString("EMITIDO EM", label, muted, new XRect(64, 490, 220, 12), XStringFormats.TopLeft);
-        graphics.DrawString(certificate.IssuedAt.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), value, ink, new XRect(64, 503, 220, 18), XStringFormats.TopLeft);
-        graphics.DrawString("IDENTIFICADOR", label, muted, new XRect(540, 490, 250, 12), XStringFormats.TopRight);
-        graphics.DrawString(certificate.Id.ToString("D"), small, ink, new XRect(540, 506, 250, 14), XStringFormats.TopRight);
-        // the middle of the footer: the demonstration notice, or the company's picture (its logo when a cover took the logo's place)
+        graphics.DrawString("EMITIDO EM", label, muted, new XRect(48, 718, 200, 12), XStringFormats.TopLeft);
+        graphics.DrawString(certificate.IssuedAt.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), value, ink, new XRect(48, 731, 200, 18), XStringFormats.TopLeft);
+        graphics.DrawString("IDENTIFICADOR", label, muted, new XRect(297, 718, 250, 12), XStringFormats.TopRight);
+        graphics.DrawString(certificate.Id.ToString("D"), small, ink, new XRect(297, 734, 250, 14), XStringFormats.TopRight);
+        // under the footer line: the demonstration notice, or the company's picture (its logo when a cover took the logo's place)
         var footer = template?.Footer ?? (cover is null ? null : certificate.CompanyLogo);
-        if (!certificate.IsDemonstration && footer is not null) Picture(footer, new XRect(321, 484, 200, 42));
+        if (!certificate.IsDemonstration && footer is not null) Picture(footer, new XRect(197.5, 760, 200, 42));
         if (certificate.IsDemonstration)
         {
-            graphics.DrawString("Demonstração de software.", small, muted, new XRect(270, 494, 302, 14), XStringFormats.TopCenter);
-            graphics.DrawString("Não comprova participação oficial ou capacitação regulamentada.", small, muted, new XRect(270, 507, 302, 14), XStringFormats.TopCenter);
+            graphics.DrawString("Demonstração de software.", small, muted, new XRect(97.5, 766, 400, 14), XStringFormats.TopCenter);
+            graphics.DrawString("Não comprova participação oficial ou capacitação regulamentada.", small, muted, new XRect(97.5, 779, 400, 14), XStringFormats.TopCenter);
         }
         graphics.DrawString("SIPAT Online · Documento de participação, sem assinatura ou habilitação profissional presumida.",
-            small, muted, new XRect(60, 545, 722, 14), XStringFormats.TopCenter);
+            small, muted, new XRect(30, 812, 535, 14), XStringFormats.TopCenter);
         using var output = new MemoryStream();
         document.Save(output, false);
         return output.ToArray();

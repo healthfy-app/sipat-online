@@ -19,6 +19,13 @@ import {
 
 export const dropId = (dayIndex: number) => `theme-day-${dayIndex}`;
 
+/**
+ * The shelves of videos, games and subjects scroll sideways, and a box that scrolls cuts what goes past its edges: they
+ * keep room around the cards for a card that lifts under the pointer, its border and its shadow, and take that room back
+ * with negative margins, so the cards stay where they were.
+ */
+const shelf = 'm-0 -mx-1.5 -mt-1.5 flex list-none gap-2 overflow-x-auto px-1.5 pt-1.5 pb-2.5';
+
 function Cover({ subject, className }: { subject: Subject; className?: string }) {
   if (subject.coverUrl) return <img alt="" className={cn('shrink-0 rounded-md object-cover', className)} src={subject.coverUrl} />;
   const initials = subject.title.trim().split(/\s+/).slice(0, 2).map(word => word[0]?.toUpperCase() ?? '').join('');
@@ -111,19 +118,19 @@ export function ThemeTray({ subjects, videos = [], games = [], canCustomizeGrid 
     {current === 'games'
       ? shownGames.length === 0
         ? <p className="m-0 py-3 text-sm text-muted-foreground">Nenhum jogo encontrado.</p>
-        : <ul className="m-0 flex list-none gap-2 overflow-x-auto p-0 pb-1">
+        : <ul className={shelf}>
           {shownGames.map(game => <li className="shrink-0" key={game.id}><GameCard game={game} onOpen={onOpenGame} place={gamesUsedIn?.get(game.id)} /></li>)}
         </ul>
     : current === 'videos'
       ? empty
         ? <p className="m-0 py-3 text-sm text-muted-foreground">{videos.length === 0 ? 'A biblioteca ainda não tem vídeos prontos. Envie em Biblioteca de vídeos.'
           : 'Nenhum vídeo encontrado.'}</p>
-          : <ul className="m-0 flex list-none gap-2 overflow-x-auto p-0 pb-1">
+          : <ul className={shelf}>
             {shownVideos.map(video => <li className="shrink-0" key={video.id}><VideoCard onPlay={setPlaying} place={usedIn?.get(video.id)} video={video} /></li>)}
           </ul>
       : shownSubjects.length === 0
         ? <p className="m-0 py-3 text-sm text-muted-foreground">{subjects.length === 0 ? 'Ainda não há assuntos no acervo. Crie em Conteúdo.' : 'Nenhum assunto encontrado.'}</p>
-        : <ul className="m-0 flex list-none gap-2 overflow-x-auto p-0 pb-1">{shownSubjects.map(subject => <li className="shrink-0" key={subject.id}><TrayCard subject={subject} /></li>)}</ul>}
+        : <ul className={shelf}>{shownSubjects.map(subject => <li className="shrink-0" key={subject.id}><TrayCard subject={subject} /></li>)}</ul>}
     {playing?.source && <Dialog description={<>{videoTime(playing)}{usedIn?.get(playing.id) && <> · já está no {usedIn.get(playing.id)}</>}</>} onClose={() => setPlaying(null)} size="lg" title={playing.title}>
       <div className="aspect-video overflow-hidden rounded-xl bg-[#0b1f19] [&_.video-preview]:size-full [&_video]:size-full [&_video]:object-contain">
         {isExternal(playing.source)

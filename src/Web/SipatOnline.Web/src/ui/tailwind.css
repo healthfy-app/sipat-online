@@ -15,8 +15,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  /* one type for the whole product: the ranking's text face in the management and operation screens too */
-  --font-sans: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* the work screens keep their own type; the ranking and the games bring theirs (font-rank, font-display) */
+  --font-sans: 'Geist', system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, monospace;
   /* the games ranking: its own display and text faces, on the participant's forest green */
   --font-display: 'Outfit', 'Segoe UI', system-ui, sans-serif;
@@ -92,9 +92,6 @@ select[data-slot="select"] {
 
 /* diálogos, menus e painéis renderizam fora do layout: levam a fonte do design system */
 [data-slot="dialog"], [data-slot="dropdown-menu"], [data-slot="sheet"], [data-slot="tooltip"] { font-family: var(--font-sans); }
-
-/* títulos das telas de gestão e de operação (e dos diálogos e painéis): a fonte de título do ranking e dos jogos */
-:is(.portal-layout:not(.portal-layout-learner), [data-slot="dialog"], [data-slot="sheet"]) :is(h1, h2, h3) { font-family: var(--font-display); }
 
 /* ---------- Ponte para as telas de gestão ainda não reescritas ----------
  * As classes antigas (.button, .field, .form-card...) ganham as medidas e cores do design
