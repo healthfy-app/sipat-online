@@ -257,9 +257,9 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
       const headBox = new Box3().setFromObject(head);
       const size = headBox.getSize(new Vector3());
       const center = headBox.getCenter(new Vector3());
-      const radius = Math.max(size.x, size.z) * 0.5 * 0.92;
+      const radius = Math.max(size.x, size.z) * 0.5 * 0.8;
       const hat = hardHat(radius);
-      hat.position.set(center.x, headBox.max.y - radius * 0.7, center.z);
+      hat.position.set(center.x, headBox.max.y - radius * 0.82, center.z);
       hat.rotation.y = stand.rotation.y;
       scene.add(hat);
       hat.updateMatrixWorld(true);
