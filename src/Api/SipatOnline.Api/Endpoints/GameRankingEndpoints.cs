@@ -16,7 +16,10 @@ public static class GameRankingEndpoints
         {
             if (tenant.CurrentTenantId is not { } tenantId || !Guid.TryParse(actor.UserId, out var userId)) return Results.Forbid();
             var settings = await ranking.SettingsAsync(tenantId.Value, token);
-            if (!settings.Visible) return Results.Ok(new { visible = false });
+            // who manages the company sees the ranking even while it is closed to the participants
+            var manages = actor.IsInRole(PlatformRoles.ClientAdmin) || actor.IsInRole(PlatformRoles.SuperAdmin) ||
+                actor.IsInRole(PlatformRoles.Supervisor) || actor.IsInRole(PlatformRoles.PlatformOperator);
+            if (!settings.Visible && !manages) return Results.Ok(new { visible = false });
             var chosen = GameRankingService.Period(period);
             var board = await ranking.BoardAsync(tenantId.Value, chosen, token);
             var me = board.Players.FirstOrDefault(player => player.Id == userId);
@@ -102,7 +105,12 @@ public static class GameRankingEndpoints
                     isMe = item.Player.Id == userId
                 })
             });
-        }).RequireAuthorization("ParticipateInLearning").WithTags("Game ranking");
+        }).RequireAuthorization().WithTags("Game ranking");
+
+        // the operation's library: how each game goes in every company together
+        endpoints.MapGet("/api/platform/catalog/modules/metrics", async (GameRankingService ranking, CancellationToken token) =>
+            Results.Ok(await ranking.LibraryAsync(token)))
+            .RequireAuthorization("ManagePlatform").WithTags("Game ranking");
 
         var admin = endpoints.MapGroup("/api/admin/learning/ranking").WithTags("Game ranking");
         // the people come a page at a time (skip, take) and can be searched by name (q): a company can have thousands

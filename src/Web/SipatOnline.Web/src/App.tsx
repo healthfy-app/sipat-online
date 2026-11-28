@@ -226,9 +226,10 @@ export default function App() {
           <Route
             path="/learning/ranking"
             element={!state.session ? <Navigate to="/login" replace />
-              : state.session.roles.includes('Participant')
+              : state.session.roles.includes('Participant') || canViewCompany(state.session)
                 ? <Suspense fallback={<div className="min-h-dvh bg-forest-deep" />}>
-                    <RankingPage tenantLogo={state.tenant.logoReference} tenantName={state.tenant.tenantName} />
+                    <RankingPage back={state.session.roles.includes('Participant') ? { to: '/learning', label: 'Meus treinamentos' } : { to: '/admin/dashboard', label: 'Visão geral' }}
+                      tenantLogo={state.tenant.logoReference} tenantName={state.tenant.tenantName} />
                   </Suspense>
                 : <Navigate to="/" replace />}
           />
@@ -300,7 +301,9 @@ export default function App() {
             />
             <Route
               path="/admin/ranking"
-              element={state.session && canViewCompany(state.session) ? <CompanyRankingPage readOnly={!hasAdminRole(state.session)} /> : <AccessDenied />}
+              element={!state.session || !canViewCompany(state.session) ? <AccessDenied />
+                // the operation, inside the company, reads every number; the company's own people see the ranking as a participant does
+                : state.session.roles.includes('PlatformOperator') ? <CompanyRankingPage /> : <Navigate replace to="/learning/ranking" />}
             />
             <Route
               path="/platform/companies/:companyId/ranking"
@@ -728,7 +731,7 @@ function ProtectedPortal({
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/learning">
             {hasAdminRole(session) ? 'Colaboradores' : 'Acompanhamento'}
           </NavLink>
-          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/ranking">Ranking dos jogos</NavLink>
+          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to={isPlatformOperator ? '/admin/ranking' : '/learning/ranking'}>Ranking dos jogos</NavLink>
         </>
       )}
       {isPlatformOperator && !isPlatformCompanyContext && companyWorkspaceId && <CompanyNav companyId={companyWorkspaceId} />}

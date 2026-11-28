@@ -253,6 +253,12 @@ export function getCompanyGameMetrics(unitId?: string | null, sectorId?: string 
   return requestJson<GameMetric[]>(`/api/admin/learning/ranking/games${rankingQuery({ unitId, sectorId })}`);
 }
 
+/** How a game of the library goes in every company together (the operation's list). */
+export interface LibraryGameMetric { id: string; players: number; averageStars: number; likes: number; dislikes: number }
+export function getLibraryGameMetrics(): Promise<LibraryGameMetric[]> {
+  return requestJson<LibraryGameMetric[]>(`${platformCatalog}/modules/metrics`);
+}
+
 /** What the company lets its participants see of the ranking. */
 export interface RankingSettings { visible: boolean; showGroups: boolean; firstNameOnly: boolean; prize: string | null }
 export function getRankingSettings(): Promise<RankingSettings> {

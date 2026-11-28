@@ -37,6 +37,9 @@ public sealed record QuestionMetric(int Index, string Text, int Answered, int Co
 public sealed record GameMetric(Guid Id, string Title, string GameType, bool CountsForRanking, int Players, double AverageStars,
     int AveragePoints, int Likes, int Dislikes, IReadOnlyList<QuestionMetric> Questions);
 
+/// <summary>How a game of the library goes in every company together.</summary>
+public sealed record LibraryGameMetric(Guid Id, int Players, double AverageStars, int Likes, int Dislikes);
+
 /// <summary>
 /// The games ranking of a company. Only the games marked as counting enter it, wherever they are in the training; each
 /// game enters with the participant's best points. The whole company is added up at once and kept for a few seconds,
@@ -80,6 +83,22 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
     /// <summary>How each game went, for the people of a unit or a sector when one is given.</summary>
     public Task<IReadOnlyList<GameMetric>> GamesAsync(Guid tenantId, Guid? unitId, Guid? sectorId, CancellationToken token) =>
         KeptAsync($"game-metrics:{tenantId:N}:{unitId:N}:{sectorId:N}", () => LoadGamesAsync(tenantId, unitId, sectorId, token), token);
+
+    /// <summary>Every game that was played, in all companies: who finished it, the stars and whether it was liked.</summary>
+    public Task<IReadOnlyList<LibraryGameMetric>> LibraryAsync(CancellationToken token) =>
+        KeptAsync("game-library-metrics", async () => (IReadOnlyList<LibraryGameMetric>)(await db.LearningActivityOutcomes.AsNoTracking()
+            .Where(item => item.Outcome == "completed" && item.GameModuleId != null)
+            .GroupBy(item => item.GameModuleId!.Value)
+            .Select(group => new
+            {
+                Id = group.Key,
+                Players = group.Select(item => item.ParticipantId).Distinct().Count(),
+                Stars = group.Average(item => (double)item.Stars),
+                Likes = group.Count(item => item.Liked == true),
+                Dislikes = group.Count(item => item.Liked == false)
+            })
+            .ToListAsync(token))
+            .Select(item => new LibraryGameMetric(item.Id, item.Players, Math.Round(item.Stars, 1), item.Likes, item.Dislikes)).ToArray(), token);
 
     private async Task<T> KeptAsync<T>(string key, Func<Task<T>> load, CancellationToken token) where T : class
     {

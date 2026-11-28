@@ -12,6 +12,8 @@ import {
   launchSipat,
   reactivateSipatEvent,
   setGamesRanking,
+  getLibraryGameMetrics,
+  type LibraryGameMetric,
   listGameSubjects,
   listSubjects,
   type VideoSubject,
@@ -209,6 +211,14 @@ export default function CourseCatalog({
     }
   }
   const rankedShown = shownModules.filter(module => module.countsForRanking).length;
+  // how each game goes with the participants of every company; the list works without it
+  const [gameMetrics, setGameMetrics] = useState<ReadonlyMap<string, LibraryGameMetric>>();
+  useEffect(() => {
+    if (tab !== 'modules') return;
+    let current = true;
+    getLibraryGameMetrics().then(list => { if (current && Array.isArray(list)) setGameMetrics(new Map(list.map(item => [item.id, item]))); }, () => undefined);
+    return () => { current = false; };
+  }, [tab]);
 
   /** One change to a training from the list: the list reloads and says what happened, or says why it could not. */
   async function change(action: () => Promise<string>) {
@@ -355,6 +365,7 @@ export default function CourseCatalog({
             <GameModulesPanel
               busy={isDeleting}
               hasModules={modules.length > 0}
+              metrics={gameMetrics}
               modules={shownModules}
               subjectNames={subjectNames}
               onClearFilters={clearFilters}

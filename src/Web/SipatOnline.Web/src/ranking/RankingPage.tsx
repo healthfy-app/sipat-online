@@ -71,7 +71,11 @@ const rise: Variants = {
  * learning area. It opens on the whole company; the participant can look at their unit or sector, at today only, and
  * at how the sectors and the units are doing against each other.
  */
-export default function RankingPage({ tenantName, tenantLogo }: { tenantName: string; tenantLogo?: string | null }) {
+export default function RankingPage({ tenantName, tenantLogo, back = { to: '/learning', label: 'Meus treinamentos' } }: {
+  tenantName: string; tenantLogo?: string | null;
+  /** Where the page came from: the trainings for a participant, the company's overview for who only manages it. */
+  back?: { to: string; label: string };
+}) {
   const [by, setBy] = useState<RankingBy>('people');
   const [scope, setScope] = useState<RankingScope>('all');
   const [period, setPeriod] = useState<RankingPeriod>('all');
@@ -103,9 +107,9 @@ export default function RankingPage({ tenantName, tenantLogo }: { tenantName: st
 
       <div className="mx-auto w-full max-w-6xl px-4 pt-5 pb-16 sm:px-6 lg:px-8 lg:pt-8">
         <header className="flex items-center justify-between gap-4">
-          <Link className="group -ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-display text-[0.9375rem] font-medium text-white/80 no-underline transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" to="/learning">
+          <Link className="group -ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-display text-[0.9375rem] font-medium text-white/80 no-underline transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" to={back.to}>
             <ArrowLeft aria-hidden="true" className="size-4 transition-transform duration-200 group-hover:-translate-x-0.5" />
-            Meus treinamentos
+            {back.label}
           </Link>
           <div className="flex min-w-0 items-center gap-2.5 text-sm font-semibold text-white/75">
             {tenantLogo && <img alt="" className="h-8 w-auto max-w-24 rounded-md bg-white object-contain p-1" src={tenantLogo} />}
@@ -113,39 +117,39 @@ export default function RankingPage({ tenantName, tenantLogo }: { tenantName: st
           </div>
         </header>
 
-        <div className="mt-5 grid gap-8 lg:mt-8 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-14">
-          <motion.div animate="shown" className="grid content-start gap-5 lg:sticky lg:top-8 lg:self-start" initial={reduced ? false : 'hidden'}
+        <div className="mt-4 grid gap-5 lg:mt-8 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-14">
+          <motion.div animate="shown" className="grid content-start gap-5 max-lg:contents lg:sticky lg:top-8 lg:self-start" initial={reduced ? false : 'hidden'}
             transition={{ staggerChildren: 0.07 }}>
-            <motion.div className="grid justify-items-start gap-3" variants={rise}>
+            <motion.div className="grid justify-items-start gap-2.5 max-lg:order-1" variants={rise}>
               <p className="m-0 inline-flex max-w-full items-center gap-1.5 rounded-full bg-mint px-3 py-1 text-xs font-bold tracking-[0.06em] text-forest-deep uppercase">
                 <Trophy aria-hidden="true" className="size-3.5 shrink-0" /><span className="truncate">{tenantName}</span>
               </p>
               <h1 className="m-0 font-display text-[clamp(2rem,7vw,2.875rem)] leading-[1.04] font-bold tracking-[-0.02em] text-balance text-white">Ranking dos jogos</h1>
-              <p className="m-0 max-w-prose text-[1.0625rem] text-white/75">
+              <p className="m-0 max-w-prose text-[1.0625rem] leading-snug text-white/75 max-sm:text-base">
                 Cada jogo concluído soma pontos para você{head?.showGroups && head.hasSectors ? ', para o seu setor' : ''}{head?.showGroups && head.hasUnits ? ' e para a sua unidade' : ''}.
               </p>
             </motion.div>
 
-            {shown && <motion.div variants={rise}><Standing ranking={shown} /></motion.div>}
+            {shown && <motion.div className="max-lg:order-2" variants={rise}><Standing ranking={shown} /></motion.div>}
 
-            {shown && <motion.div className="grid justify-items-start gap-2" variants={rise}>
+            {shown && <motion.div className="grid justify-items-start gap-2 max-lg:order-3" variants={rise}>
               {byOptions.length > 1 && <Segmented label="O que comparar" onChange={chooseBy} options={byOptions} value={by} />}
               {scopeOptions.length > 1 && <Segmented label="Onde comparar" onChange={setScope} options={scopeOptions} size="sm" value={scope} />}
               <Segmented label="Período" onChange={setPeriod} options={[{ value: 'all', label: 'Geral' }, { value: 'today', label: 'Hoje' }]} size="sm" value={period} />
             </motion.div>}
 
-            {head?.prize && <motion.p className="m-0 flex items-start gap-3 rounded-2xl bg-white/8 p-4 text-[0.9375rem] text-white/90 ring-1 ring-white/12 ring-inset" variants={rise}>
+            {head?.prize && <motion.p className="m-0 flex items-start gap-3 max-lg:order-5 rounded-2xl bg-white/8 p-4 text-[0.9375rem] text-white/90 ring-1 ring-white/12 ring-inset" variants={rise}>
               <Gift aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-signal" />{head.prize}
             </motion.p>}
 
-            {shown && <motion.ul className="m-0 grid list-none gap-2 p-0 text-sm text-white/65" variants={rise}>
+            {shown && <motion.ul className="m-0 grid list-none gap-2 p-0 text-sm text-white/65 max-lg:order-6" variants={rise}>
               <Rule icon={Trophy}>Valem os jogos marcados com o troféu.</Rule>
               <Rule icon={Star}>Conta o seu melhor resultado em cada jogo.</Rule>
               {head?.showGroups && (head.hasSectors || head.hasUnits) && <Rule icon={Users}>Setores e unidades disputam pela média de pontos por pessoa.</Rule>}
             </motion.ul>}
           </motion.div>
 
-          <section aria-busy={loading} aria-label="Classificação" className="min-w-0">
+          <section aria-busy={loading} aria-label="Classificação" className="min-w-0 max-lg:order-4">
             {error && <Message action={<ActionButton onClick={reload}><RefreshCw aria-hidden="true" className="size-4" />Tentar de novo</ActionButton>}
               text={error} title="O ranking não abriu" />}
             {data?.visible === false && <Message text="A empresa ainda não abriu o ranking. Seus pontos continuam sendo contados nos jogos que valem."
@@ -347,7 +351,7 @@ function Segmented<T extends string>({ label, options, value, onChange, size = '
       return <button aria-pressed={active} key={option.value} onClick={() => onChange(option.value)} type="button"
         className={cn('relative isolate m-0 inline-flex cursor-pointer items-center justify-center rounded-full border-0 bg-transparent font-display transition-colors duration-200',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
-          size === 'md' ? 'min-h-10 px-4 text-[0.9375rem]' : 'min-h-9 px-3.5 text-sm',
+          size === 'md' ? 'min-h-10 px-4 text-[0.9375rem]' : 'min-h-9 px-3.5 text-sm max-sm:px-2.5 max-sm:text-[0.8125rem]',
           active ? 'font-bold text-forest-deep' : 'font-medium text-white/75 hover:text-white')}>
         {active && <motion.span className="absolute inset-0 -z-10 rounded-full bg-signal" layoutId={`${id}-chosen`} transition={{ type: 'spring', stiffness: 480, damping: 38 }} />}
         {option.label}
