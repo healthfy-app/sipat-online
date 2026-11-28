@@ -21,29 +21,55 @@ public static class GameRankingEndpoints
             var board = await ranking.BoardAsync(tenantId.Value, chosen, token);
             var me = board.Players.FirstOrDefault(player => player.Id == userId);
             by = settings.ShowGroups && by is "sector" or "unit" ? by : "people";
-            scope = scope is "unit" && me?.UnitId is not null ? "unit"
+            // "my sector" is the sector inside my unit: the people I work with
+            scope = by == "unit" ? "all"
+                : scope is "unit" && me?.UnitId is not null ? "unit"
                 : scope is "sector" && me?.SectorId is not null && by == "people" ? "sector" : "all";
-            var within = board.Players.Where(player =>
-                scope == "all" || (scope == "unit" ? player.UnitId == me!.UnitId : player.SectorId == me!.SectorId)).ToArray();
+            var within = board.Players.Where(player => scope == "all" || (player.UnitId == me!.UnitId &&
+                (scope == "unit" || player.SectorId == me.SectorId))).ToArray();
             string? Unit(Guid? id) => id is Guid value ? board.Units.GetValueOrDefault(value) : null;
             string? Sector(Guid? id) => id is Guid value ? board.Sectors.GetValueOrDefault(value) : null;
             string Shown(RankingPlayer player) => settings.FirstNameOnly && player.Id != userId
                 ? player.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? player.Name : player.Name;
-            var head = new { visible = true, settings.ShowGroups, settings.Prize, by, scope, period = chosen,
-                myUnit = Unit(me?.UnitId), mySector = Sector(me?.SectorId) };
+            var head = new
+            {
+                visible = true,
+                settings.ShowGroups,
+                settings.Prize,
+                by,
+                scope,
+                period = chosen,
+                myUnit = Unit(me?.UnitId),
+                mySector = Sector(me?.SectorId),
+                // the choices this person has: nobody without a unit can ask for "my unit"
+                canScopeUnit = me?.UnitId is not null && board.Units.Count > 1,
+                canScopeSector = me?.SectorId is not null,
+                hasUnits = board.Units.Count > 1,
+                hasSectors = board.Sectors.Count > 0
+            };
 
             if (by != "people")
             {
-                var groups = by == "unit"
-                    ? GameRankingService.RankGroups(board.Players, player => player.UnitId, board.Units)
-                    : GameRankingService.RankGroups(within, player => player.SectorId, board.Sectors);
-                var mine = by == "unit" ? me?.UnitId : me?.SectorId;
+                var groups = by == "unit" ? GameRankingService.RankUnits(board.Players, board) : GameRankingService.RankSectors(within, board);
+                bool Mine(RankedGroup group) => me is not null && (by == "unit" ? group.UnitId == me.UnitId
+                    : group.SectorId == me.SectorId && group.UnitId == (me.UnitId is Guid unit && board.Units.ContainsKey(unit) ? unit : (Guid?)null));
+                var mine = groups.FirstOrDefault(Mine);
+                var listed = Around(groups, mine?.Position);
                 return Results.Ok(new
                 {
                     head,
-                    groups = groups.Select(group => new
+                    ranked = groups.Count,
+                    best = groups.Count > 0 ? groups[0].Average : 0,
+                    myGroup = mine is null ? null : new { mine.Position, mine.Name, mine.Within, mine.Members, mine.Players, mine.Average },
+                    groups = listed.Select(group => new
                     {
-                        group.Position, group.Name, group.Members, group.Players, group.Average, isMine = group.Id == mine
+                        group.Position,
+                        group.Name,
+                        group.Within,
+                        group.Members,
+                        group.Players,
+                        group.Average,
+                        isMine = Mine(group)
                     })
                 });
             }
@@ -51,24 +77,29 @@ public static class GameRankingEndpoints
             // the whole company is already in order; a part of it is put in order here
             var ranked = scope == "all" ? board.Ranked : GameRankingService.Rank(within);
             var place = ranked.FirstOrDefault(item => item.Player.Id == userId);
-            // the first ones, and the participant with the two around them when further down
-            var shown = ranked.Take(Top).ToList();
-            if (place is not null && place.Position > Top)
-                shown.AddRange(ranked.Skip(Math.Max(Top, place.Position - 2)).Take(place.Position - Math.Max(Top, place.Position - 2) + 1));
             var ahead = place is { Position: > 1 } ? ranked[place.Position - 2] : null;
             return Results.Ok(new
             {
                 head,
                 ranked = ranked.Count,
+                participants = within.Length,
                 me = place is null ? null : new
                 {
-                    place.Position, place.Player.Points, place.Player.Stars, place.Player.Games,
+                    place.Position,
+                    place.Player.Points,
+                    place.Player.Stars,
+                    place.Player.Games,
                     ahead = ahead is null ? null : new { name = Shown(ahead.Player), points = ahead.Player.Points }
                 },
-                people = shown.Select(item => new
+                people = Around(ranked, place?.Position).Select(item => new
                 {
-                    item.Position, name = Shown(item.Player), unit = Unit(item.Player.UnitId), sector = Sector(item.Player.SectorId),
-                    item.Player.Points, isMe = item.Player.Id == userId
+                    item.Position,
+                    name = Shown(item.Player),
+                    unit = Unit(item.Player.UnitId),
+                    sector = Sector(item.Player.SectorId),
+                    item.Player.Points,
+                    item.Player.Stars,
+                    isMe = item.Player.Id == userId
                 })
             });
         }).RequireAuthorization("ParticipateInLearning").WithTags("Game ranking");
@@ -88,7 +119,15 @@ public static class GameRankingEndpoints
                 : ranked.Where(item => item.Player.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)).ToArray();
             object Groups(IReadOnlyList<RankedGroup> groups) => groups.Select(group => new
             {
-                group.Position, group.Id, group.Name, group.Members, group.Players, group.Points, group.Average
+                group.Position,
+                group.UnitId,
+                group.SectorId,
+                group.Name,
+                group.Within,
+                group.Members,
+                group.Players,
+                group.Points,
+                group.Average
             });
             return Results.Ok(new
             {
@@ -100,17 +139,25 @@ public static class GameRankingEndpoints
                 found = found.Count,
                 people = found.Skip(Math.Max(0, skip ?? 0)).Take(Math.Clamp(take ?? 50, 1, 200)).Select(item => new
                 {
-                    item.Position, item.Player.Id, item.Player.Name,
+                    item.Position,
+                    item.Player.Id,
+                    item.Player.Name,
                     unit = item.Player.UnitId is Guid unit ? board.Units.GetValueOrDefault(unit) : null,
                     sector = item.Player.SectorId is Guid sector ? board.Sectors.GetValueOrDefault(sector) : null,
-                    item.Player.Games, item.Player.Stars, item.Player.Points
+                    item.Player.Games,
+                    item.Player.Stars,
+                    item.Player.Points
                 }),
-                // a sector's place among the sectors of the chosen unit; a unit's place among all of them
-                sectors = Groups(GameRankingService.RankGroups(
-                    board.Players.Where(player => unitId == null || player.UnitId == unitId), player => player.SectorId, board.Sectors)),
-                units = Groups(GameRankingService.RankGroups(board.Players, player => player.UnitId, board.Units))
+                // the sectors of the chosen unit (or every sector, each inside its unit); a unit's place is among all of them
+                sectors = Groups(GameRankingService.RankSectors(board.Players.Where(player => unitId == null || player.UnitId == unitId), board)),
+                units = Groups(GameRankingService.RankUnits(board.Players, board))
             });
         }).RequireAuthorization("ViewTenantLearning");
+
+        // how each game went: who played, the stars, whether they liked it, and every question with its right answers
+        admin.MapGet("/games", async (Guid? unitId, Guid? sectorId, ITenantContext tenant, GameRankingService ranking, CancellationToken token) =>
+            tenant.CurrentTenantId is { } tenantId ? Results.Ok(await ranking.GamesAsync(tenantId.Value, unitId, sectorId, token)) : Results.Forbid())
+            .RequireAuthorization("ViewTenantLearning");
 
         admin.MapGet("/settings", async (ITenantContext tenant, GameRankingService ranking, CancellationToken token) =>
             tenant.CurrentTenantId is { } tenantId ? Results.Ok(await ranking.SettingsAsync(tenantId.Value, token)) : Results.Forbid())
@@ -121,5 +168,14 @@ public static class GameRankingEndpoints
             .RequireAuthorization("ManageTenantSipats");
 
         return endpoints;
+    }
+
+    /// <summary>The first ones of a list in order and, when the one asked for is further down, that one with its two neighbours.</summary>
+    private static IEnumerable<T> Around<T>(IReadOnlyList<T> ordered, int? position)
+    {
+        var shown = ordered.Take(Top);
+        if (position is not int place || place <= Top) return shown;
+        var from = Math.Max(Top, place - 2);
+        return shown.Concat(ordered.Skip(from).Take(place - from + 1));
     }
 }

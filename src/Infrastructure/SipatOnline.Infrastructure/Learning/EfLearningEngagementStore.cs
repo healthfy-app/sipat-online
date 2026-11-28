@@ -60,11 +60,13 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
         return new LearningActivities(revisionId, activities);
     }
 
-    public Task SaveOutcomeAsync(Guid tenantId, Guid participantId, Guid revisionId, string activityId, string outcome,
-        Guid gameModuleId, int score, int stars, CancellationToken token) =>
-        db.Database.ExecuteSqlInterpolatedAsync($"""
+    public async Task SaveOutcomeAsync(Guid tenantId, Guid participantId, Guid revisionId, string activityId, string outcome,
+        Guid gameModuleId, int score, int stars, IReadOnlyList<GameAnswer> answers, CancellationToken token)
+    {
+        var now = clock.GetUtcNow();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO learning."LearningActivityOutcomes" ("TenantId","ParticipantId","RevisionId","ActivityId","Outcome","RecordedAt","Score","Stars","GameModuleId")
-            VALUES ({tenantId},{participantId},{revisionId},{activityId},{outcome},{clock.GetUtcNow()},{score},{stars},{gameModuleId})
+            VALUES ({tenantId},{participantId},{revisionId},{activityId},{outcome},{now},{score},{stars},{gameModuleId})
             ON CONFLICT ("TenantId","ParticipantId","RevisionId","ActivityId")
             DO UPDATE SET "Outcome" = CASE WHEN learning."LearningActivityOutcomes"."Outcome" = 'completed' THEN 'completed' ELSE EXCLUDED."Outcome" END,
             "RecordedAt" = CASE WHEN learning."LearningActivityOutcomes"."Outcome" = 'completed' AND EXCLUDED."Score" <= learning."LearningActivityOutcomes"."Score"
@@ -73,6 +75,27 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
                 ELSE GREATEST(learning."LearningActivityOutcomes"."Stars", EXCLUDED."Stars") END,
             "Score" = GREATEST(learning."LearningActivityOutcomes"."Score", EXCLUDED."Score"),
             "GameModuleId" = EXCLUDED."GameModuleId"
+            """, token);
+        if (answers.Count == 0) return;
+        // the first answer to each question stays: a second try of the game changes nothing here
+        var questions = answers.Select(answer => answer.Index).ToArray();
+        var correct = answers.Select(answer => answer.Correct).ToArray();
+        var chosen = answers.Select(answer => answer.Chosen ?? -1).ToArray();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO learning."GameQuestionAnswers" ("TenantId","ParticipantId","GameModuleId","QuestionIndex","Correct","Chosen","AnsweredAt")
+            SELECT {tenantId},{participantId},{gameModuleId}, answer.question, answer.correct, NULLIF(answer.chosen, -1), {now}
+            FROM unnest({questions}, {correct}, {chosen}) AS answer(question, correct, chosen)
+            ON CONFLICT DO NOTHING
+            """, token);
+    }
+
+    // the question comes on the result screen, so the game was finished: a row that is not there yet is made as completed
+    public Task SaveReactionAsync(Guid tenantId, Guid participantId, Guid revisionId, string activityId, Guid gameModuleId, bool? liked, CancellationToken token) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO learning."LearningActivityOutcomes" ("TenantId","ParticipantId","RevisionId","ActivityId","Outcome","RecordedAt","Score","Stars","GameModuleId","Liked")
+            VALUES ({tenantId},{participantId},{revisionId},{activityId},'completed',{clock.GetUtcNow()},0,0,{gameModuleId},{liked})
+            ON CONFLICT ("TenantId","ParticipantId","RevisionId","ActivityId")
+            DO UPDATE SET "Liked" = EXCLUDED."Liked", "Outcome" = 'completed'
             """, token);
 
     public async Task<IReadOnlyList<CertificateCandidate>> GetCertificateCandidatesAsync(Guid tenantId, Guid participantId, CancellationToken token)

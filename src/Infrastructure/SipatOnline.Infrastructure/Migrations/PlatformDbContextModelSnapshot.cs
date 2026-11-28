@@ -563,6 +563,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<Guid?>("GameModuleId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool?>("Liked")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Outcome")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1139,6 +1142,36 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.HasIndex("VideoId");
 
                     b.ToTable("VideoSubjectLinks", "learning");
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.GameQuestionAnswerEntity", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ParticipantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("GameModuleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("QuestionIndex")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("AnsweredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Chosen")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Correct")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("TenantId", "ParticipantId", "GameModuleId", "QuestionIndex");
+
+                    b.HasIndex("TenantId", "GameModuleId");
+
+                    b.ToTable("GameQuestionAnswers", "learning");
                 });
 
             modelBuilder.Entity("SipatOnline.Infrastructure.Learning.GameSubjectLinkEntity", b =>

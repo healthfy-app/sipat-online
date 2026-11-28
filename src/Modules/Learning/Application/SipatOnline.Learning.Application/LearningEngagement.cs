@@ -6,6 +6,8 @@ namespace SipatOnline.Learning.Application;
 
 public sealed record LearningActivity(string Id, GameModule Module, int AfterVideoCount,
     Guid? LessonId, long? TimeMilliseconds, string? Outcome);
+/// <summary>How one question of a game was answered: its place in the game, whether it was right, and the alternative chosen.</summary>
+public sealed record GameAnswer(int Index, bool Correct, int? Chosen = null);
 public sealed record LearningActivities(Guid RevisionId, IReadOnlyList<LearningActivity> Items);
 public sealed record CertificateLogo(byte[] Data, string ContentType);
 public sealed record ParticipationCertificate(Guid Id, Guid TenantId, Guid ParticipantId, Guid SipatEventId,
@@ -29,7 +31,9 @@ public interface ILearningEngagementStore
     Task<LearningActivities?> GetActivitiesAsync(Guid tenantId, Guid participantId, Guid trackId, CancellationToken token);
     /// <summary>Keeps the best points of the game: a later, weaker attempt changes nothing.</summary>
     Task SaveOutcomeAsync(Guid tenantId, Guid participantId, Guid revisionId, string activityId, string outcome,
-        Guid gameModuleId, int score, int stars, CancellationToken token);
+        Guid gameModuleId, int score, int stars, IReadOnlyList<GameAnswer> answers, CancellationToken token);
+    /// <summary>What the participant said of a game they finished: liked it, did not, or took it back (null).</summary>
+    Task SaveReactionAsync(Guid tenantId, Guid participantId, Guid revisionId, string activityId, Guid gameModuleId, bool? liked, CancellationToken token);
     Task<IReadOnlyList<CertificateCandidate>> GetCertificateCandidatesAsync(Guid tenantId, Guid participantId, CancellationToken token);
     Task<Result<ParticipationCertificate>> IssueAsync(ParticipationCertificate certificate, CancellationToken token);
     Task<ParticipationCertificate?> FindCertificateAsync(Guid tenantId, Guid participantId, Guid certificateId, bool administrator, CancellationToken token);
@@ -69,7 +73,7 @@ public sealed class LearningEngagementService(
     /// video's place, so after extras moved the videos a page opened before could name another video's game.
     /// </param>
     public async Task<Result<bool>> SaveOutcomeAsync(Guid trackId, string activityId, string outcome, Guid? lessonId,
-        CancellationToken token, int score = 0, int stars = 0)
+        CancellationToken token, int score = 0, int stars = 0, IReadOnlyList<GameAnswer>? answers = null)
     {
         var activities = await GetActivitiesAsync(trackId, token);
         if (!activities.IsSuccess) return Result<bool>.Failure(activities.Error);
@@ -82,7 +86,36 @@ public sealed class LearningEngagementService(
         // the page sends the points; a skipped game has none, and no game gives more than the limit
         var completed = outcome == "completed";
         await store.SaveOutcomeAsync(tenantId, participantId, activities.Value.RevisionId, activityId, outcome,
-            activity.Module.Id, completed ? Math.Clamp(score, 0, MaximumScore) : 0, completed ? Math.Clamp(stars, 0, 3) : 0, token);
+            activity.Module.Id, completed ? Math.Clamp(score, 0, MaximumScore) : 0, completed ? Math.Clamp(stars, 0, 3) : 0,
+            completed ? Answers(activity.Module, answers) : [], token);
+        return Result<bool>.Success(true);
+    }
+
+    /// <summary>Only what the game really asks: a question it has, once, and an alternative that question has.</summary>
+    private static IReadOnlyList<GameAnswer> Answers(GameModule module, IReadOnlyList<GameAnswer>? answers)
+    {
+        if (answers is null) return [];
+        int[] options = module.GameType switch
+        {
+            GamificationGameType.Quiz or GamificationGameType.Scenario => module.Questions.Select(question => question.Options.Count).ToArray(),
+            GamificationGameType.SafeOrRisky => (module.Content?.Cards ?? []).Select(_ => 2).ToArray(),
+            _ => []
+        };
+        return answers.Where(answer => answer is not null && answer.Index >= 0 && answer.Index < options.Length)
+            .GroupBy(answer => answer.Index)
+            .Select(group => group.First())
+            .Select(answer => answer with { Chosen = answer.Chosen is int chosen && chosen >= 0 && chosen < options[answer.Index] ? chosen : null })
+            .ToArray();
+    }
+
+    public async Task<Result<bool>> SaveReactionAsync(Guid trackId, string activityId, bool? liked, CancellationToken token)
+    {
+        var activities = await GetActivitiesAsync(trackId, token);
+        if (!activities.IsSuccess) return Result<bool>.Failure(activities.Error);
+        var activity = activities.Value.Items.FirstOrDefault(item => item.Id == activityId);
+        if (activity is null) return Failure<bool>("learning.activity_invalid", "A atividade informada não é válida.");
+        TryIdentity(out var tenantId, out var participantId);
+        await store.SaveReactionAsync(tenantId, participantId, activities.Value.RevisionId, activityId, activity.Module.Id, liked, token);
         return Result<bool>.Success(true);
     }
 
