@@ -233,7 +233,7 @@ export default function CourseEditor({
       )}
 
       {step === 'edit' && (
-        <div className="grid min-h-0 grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)_minmax(16rem,20rem)] max-[1180px]:min-h-auto max-[1180px]:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)] max-[860px]:grid-cols-1">
+        <div className="grid min-h-0 grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)_minmax(16rem,20rem)] motion-safe:*:animate-arrive *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] max-[1180px]:min-h-auto max-[1180px]:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)] max-[860px]:grid-cols-1">
           <CourseOutlinePanel
             actions={outlineActions}
             busy={busy}

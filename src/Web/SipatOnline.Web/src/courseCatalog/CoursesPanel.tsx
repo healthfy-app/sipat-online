@@ -3,6 +3,7 @@ import { coursePhase, type CourseOwner } from './catalogFilters';
 import type { CourseCategory, PlatformCourse } from '@/api';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/page';
+import { cascade } from '@/ui/motion';
 import { extrasSuffix, houseVideos, pluralize } from '@/courseEditor/courseFormat';
 import { phaseLabel } from '@/sipatBuilder/sipatPhase';
 import TrainingCard from '@/trainings/TrainingCard';
@@ -48,7 +49,7 @@ export default function CoursesPanel({
           title="Nenhum treinamento corresponde aos filtros."
         />
       ) : (
-        <ul className="m-0 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className={`m-0 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 xl:grid-cols-3 ${cascade}`}>
           {courses.map((course) => {
             const owner = owners?.get(course.id);
             const phase = coursePhase(course, owner);

@@ -1,0 +1,22 @@
+/**
+ * Movement shared by the screens, as classes. Everything here stays still where movement is not welcome
+ * (`motion-safe`), showing the content as it is.
+ */
+
+/** The blocks of a page arrive one after the other, a little apart. */
+export const pageArrival = [
+  'motion-safe:*:animate-arrive',
+  '*:nth-2:[animation-delay:50ms]', '*:nth-3:[animation-delay:100ms]', '*:nth-4:[animation-delay:150ms]',
+  '*:nth-5:[animation-delay:200ms]', '*:nth-[n+6]:[animation-delay:250ms]',
+].join(' ');
+
+/** The items of a list, a grid or a table arrive in a cascade: the first ones a step apart, the rest together. */
+export const cascade = [
+  'motion-safe:*:animate-arrive',
+  '*:nth-2:[animation-delay:35ms]', '*:nth-3:[animation-delay:70ms]', '*:nth-4:[animation-delay:105ms]', '*:nth-5:[animation-delay:140ms]',
+  '*:nth-6:[animation-delay:175ms]', '*:nth-7:[animation-delay:210ms]', '*:nth-8:[animation-delay:245ms]', '*:nth-9:[animation-delay:280ms]',
+  '*:nth-10:[animation-delay:315ms]', '*:nth-[n+11]:[animation-delay:350ms]',
+].join(' ');
+
+/** A card that can be opened lifts a little under the pointer. */
+export const lift = 'transition-[translate,box-shadow] duration-200 ease-out-soft motion-safe:hover:-translate-y-0.5 hover:shadow-card-hover';

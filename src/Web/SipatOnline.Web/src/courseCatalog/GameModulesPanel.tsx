@@ -8,6 +8,7 @@ import { gameTypeLabel } from '@/courseEditor/courseTrack';
 import GameStage from '@/games/GameStage';
 import LazyGamePlayer from '@/games/LazyGamePlayer';
 import { cn } from '@/lib/utils';
+import { cascade } from '@/ui/motion';
 
 const warmTypes = new Set(['RiskSpotting', 'Scenario', 'SafeOrRisky']);
 
@@ -54,7 +55,7 @@ export default function GameModulesPanel({
           ? <EmptyState action={<Button onClick={onClearFilters} variant="outline">Limpar filtros</Button>} title="Nenhum jogo corresponde à busca." />
           : <EmptyState action={<Button onClick={onCreate}>Criar o primeiro jogo</Button>} title="Nenhum jogo ainda." />
       ) : (
-        <ul className="m-0 grid list-none overflow-hidden rounded-lg bg-card p-0 shadow-card">
+        <ul className={cn('m-0 grid list-none overflow-hidden rounded-lg bg-card p-0 shadow-card', cascade)}>
           {modules.map((module) => (
             <li
               className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-border px-4 py-3.5 transition-colors last:border-0 hover:bg-muted/60 max-sm:grid-cols-[auto_minmax(0,1fr)]"
