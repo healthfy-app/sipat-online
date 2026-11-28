@@ -93,9 +93,6 @@ select[data-slot="select"] {
 /* diálogos, menus e painéis renderizam fora do layout: levam a fonte do design system */
 [data-slot="dialog"], [data-slot="dropdown-menu"], [data-slot="sheet"], [data-slot="tooltip"] { font-family: var(--font-sans); }
 
-/* títulos das telas de gestão e de operação (e dos diálogos e painéis): a fonte de título do ranking e dos jogos */
-:is(.portal-layout:not(.portal-layout-learner), [data-slot="dialog"], [data-slot="sheet"]) :is(h1, h2, h3) { font-family: var(--font-display); }
-
 /* ---------- Ponte para as telas de gestão ainda não reescritas ----------
  * As classes antigas (.button, .field, .form-card...) ganham as medidas e cores do design
  * system, para todas as telas de gestão terem a mesma cara. A área do participante
