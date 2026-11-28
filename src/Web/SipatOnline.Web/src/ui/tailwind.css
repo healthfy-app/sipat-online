@@ -15,7 +15,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: 'Geist', system-ui, sans-serif;
+  /* one type for the whole product: the ranking's text face in the management and operation screens too */
+  --font-sans: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, monospace;
   /* the games ranking: its own display and text faces, on the participant's forest green */
   --font-display: 'Outfit', 'Segoe UI', system-ui, sans-serif;
@@ -68,10 +69,13 @@
   --animate-twinkle: twinkle 2.4s ease-in-out infinite;
   --animate-shine: shine 5s ease-in-out infinite;
   --animate-rise-in: rise-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  /* only until it has arrived: an animation left in place would trap the fixed layers inside the block */
+  --animate-arrive: arrive 440ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 
   @keyframes twinkle { 0%, 100% { opacity: 0.2; transform: scale(0.55) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(18deg); } }
   @keyframes shine { 0%, 62% { transform: translateX(-140%) skewX(-18deg); } 100% { transform: translateX(420%) skewX(-18deg); } }
   @keyframes rise-in { from { opacity: 0; transform: translateY(0.5rem) scale(0.96); } }
+  @keyframes arrive { from { opacity: 0; transform: translateY(0.625rem); } }
   @keyframes overlay-in { from { opacity: 0; } }
   @keyframes tooltip-in { from { opacity: 0; transform: scale(0.96); } }
   @keyframes dialog-in { from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); } }
@@ -88,6 +92,9 @@ select[data-slot="select"] {
 
 /* diálogos, menus e painéis renderizam fora do layout: levam a fonte do design system */
 [data-slot="dialog"], [data-slot="dropdown-menu"], [data-slot="sheet"], [data-slot="tooltip"] { font-family: var(--font-sans); }
+
+/* títulos das telas de gestão e de operação (e dos diálogos e painéis): a fonte de título do ranking e dos jogos */
+:is(.portal-layout:not(.portal-layout-learner), [data-slot="dialog"], [data-slot="sheet"]) :is(h1, h2, h3) { font-family: var(--font-display); }
 
 /* ---------- Ponte para as telas de gestão ainda não reescritas ----------
  * As classes antigas (.button, .field, .form-card...) ganham as medidas e cores do design

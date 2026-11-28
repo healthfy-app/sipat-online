@@ -15,6 +15,7 @@ import { formatBytes, formatDuration, getErrorMessage, pluralize } from '@/cours
 import InlineText from '@/courseEditor/InlineText';
 import { ExternalVideoFrame } from '@/ExternalVideoPreview';
 import LoadingState from '@/LoadingState';
+import { cascade } from '@/ui/motion';
 import { cn } from '@/lib/utils';
 import { SipatVideoPlayer } from '@sipat/video-player';
 import { videoVersions } from '@/videoVersions';
@@ -266,7 +267,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
 
     {all.length > 0 && shown.length === 0 && <EmptyState description="Tente outro nome ou outro assunto." title="Nenhum vídeo encontrado." />}
 
-    {(sending.length > 0 || shown.length > 0) && <ul aria-label="Vídeos" className="m-0 grid list-none gap-x-6 gap-y-8 p-0 sm:grid-cols-2 lg:grid-cols-3">
+    {(sending.length > 0 || shown.length > 0) && <ul aria-label="Vídeos" className={cn('m-0 grid list-none gap-x-6 gap-y-8 p-0 sm:grid-cols-2 lg:grid-cols-3', cascade)}>
       {sending.map(item => <li key={item.id}><SendingCard item={item} /></li>)}
       {shown.map(item => <li key={item.video.id}>
         <VideoCard checked={selected.has(item.video.id)} item={item} onCheck={checked => toggle(item.video.id, checked)}
@@ -410,7 +411,7 @@ function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbn
   const nameField = useRef<HTMLDivElement>(null);
   const length = isExtra(video) && video.durationMilliseconds <= 0 ? videoProvider(video) : formatDuration(video.durationMilliseconds);
   const facts = [isExternal(video) && video.durationMilliseconds > 0 ? videoProvider(video) : '', length, !isExternal(video) && video.sizeBytes > 0 ? formatBytes(video.sizeBytes) : ''].filter(Boolean);
-  return <article className={cn('group/card flex h-full min-w-0 flex-col overflow-hidden rounded-[1.25rem] border bg-card shadow-[0_1px_2px_rgb(18_51_44/0.05)] transition-[box-shadow,border-color] duration-200 hover:shadow-[0_14px_30px_-18px_rgb(18_51_44/0.45)]',
+  return <article className={cn('group/card flex h-full min-w-0 flex-col overflow-hidden rounded-[1.25rem] border bg-card shadow-[0_1px_2px_rgb(18_51_44/0.05)] transition-[box-shadow,border-color,translate] duration-200 ease-out-soft hover:shadow-[0_14px_30px_-18px_rgb(18_51_44/0.45)] motion-safe:hover:-translate-y-0.5',
     checked ? 'border-primary ring-1 ring-primary' : 'border-[#dfe6e3] hover:border-[#12332c]/40')}>
     <div className={cn(tile, 'rounded-none')}>
       {!ready
