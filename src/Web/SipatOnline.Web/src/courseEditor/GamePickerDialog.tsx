@@ -58,6 +58,16 @@ export default function GamePickerDialog({ modules, target, busy, error, onPick,
   const listing = term !== '' || type !== null;
   const typeLabel = gameTypeOptions.find((option) => option.value === type)?.label;
 
+  // the game on test takes the screen by itself: a dialog open under it would keep every click and the focus for itself.
+  // Closing it brings the choice back as it was (the kind, the search, the moment).
+  if (testing) {
+    return (
+      <GameStage label={testing.title} onClose={() => setTesting(null)}>
+        <LazyGamePlayer module={testing} onClose={() => setTesting(null)} />
+      </GameStage>
+    );
+  }
+
   if (creating) {
     return (
       <Dialog busy={saving} onClose={onClose} size="lg" title="Novo jogo">
@@ -148,9 +158,6 @@ export default function GamePickerDialog({ modules, target, busy, error, onPick,
           </div>
         )}
       </div>
-      {testing && <GameStage label={testing.title} onClose={() => setTesting(null)}>
-        <LazyGamePlayer module={testing} onClose={() => setTesting(null)} />
-      </GameStage>}
     </Dialog>
   );
 }
