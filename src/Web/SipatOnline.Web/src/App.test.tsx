@@ -6,6 +6,7 @@ import { configureCompanyAdministration } from './api';
 
 // the chat asks the server for its own state on every page; these tests count and order the portal's own calls
 vi.mock('./chat/ChatWidget', () => ({ ChatWidget: () => null }));
+vi.mock('./comments/CommentsBadge', () => ({ CommentsBadge: () => null, commentsChanged: 'sipat:comments-changed' }));
 
 beforeEach(() => {
   configureCompanyAdministration(null);

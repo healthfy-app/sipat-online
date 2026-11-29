@@ -16,6 +16,31 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.8.0', date: '29/11/2026', title: 'Curtir os vídeos',
+    changes: [
+      { kind: 'novo', text: 'Ao lado do nome de cada vídeo, o botão Curtir, com um coração e quantos colegas já curtiram. Não existe “não curti”: tocar de novo desfaz.' },
+      { kind: 'novo', text: 'Feedback do vídeo: ao curtir, uma caixinha pergunta o que a pessoa achou. Ela aparece a cada curtida enquanto o feedback estiver vazio, some sozinha e não cobre o vídeo. O feedback é só da pessoa e da operação, separado dos comentários do vídeo.' },
+      { kind: 'novo', text: 'Na lista de vídeos do treinamento, os vídeos curtidos ganham um coração, e os que têm feedback um balão. Passando o mouse, aparece o feedback que a pessoa deixou.' },
+      { kind: 'novo', text: 'Curtir comentários: cada comentário e cada resposta embaixo do vídeo tem um coração com quantos colegas curtiram.' },
+      { kind: 'melhoria', text: 'Os comentários embaixo do vídeo ficaram mais bonitos: cada conversa no seu cartão, as respostas destacadas, o nome e a hora na mesma linha.' },
+      { kind: 'melhoria', text: 'Os comentários abrem bem mais rápido em empresas que comentam muito: num vídeo com milhares de comentários, de 0,1 s para 0,02 s.' },
+      { kind: 'novo', text: 'Curtidas dos vídeos, no menu da operação: os vídeos mais curtidos em todas as empresas ou em uma, por período, com curtidas por dia, a taxa de curtida de quem assistiu, os feedbacks, os comentários de cada vídeo, o ranking dos comentários mais curtidos, onde mais curtiram e os vídeos muito vistos e pouco curtidos.' },
+    ],
+  },
+  {
+    version: '1.7.0', date: '29/11/2026', title: 'Comentários nos vídeos e Meu perfil',
+    changes: [
+      { kind: 'novo', text: 'Embaixo de cada vídeo, os participantes comentam, contam uma experiência e respondem uns aos outros. Só quem é da empresa e tem o treinamento vê.' },
+      { kind: 'novo', text: 'Comentários, no menu da empresa: a administração lê tudo num lugar só, responde com a marca “Administração”, remove, analisa denúncias e silencia quem desrespeita. Um número no menu avisa o que espera resposta.' },
+      { kind: 'novo', text: 'As perguntas sem resposta ficam numa aba própria, para nenhuma se perder.' },
+      { kind: 'novo', text: 'Os comentários passam pelo mesmo filtro do chat: palavras bloqueadas, links e textos que travam o celular não entram. Racismo, assédio e ameaça denunciados saem da tela na hora.' },
+      { kind: 'novo', text: 'Cada empresa liga ou desliga os comentários quando quiser. Valem em todos os planos.' },
+      { kind: 'novo', text: 'Meu perfil: cada pessoa tem a sua página no menu para escolher a foto, ver o cadastro e baixar os próprios dados.' },
+      { kind: 'melhoria', text: 'A foto saiu de dentro do chat: agora é da pessoa, e aparece nos comentários e no chat, mesmo na empresa que não usa o chat.' },
+      { kind: 'melhoria', text: 'Quem está escrevendo um comentário não é levado para o próximo vídeo no meio da frase.' },
+    ],
+  },
+  {
     version: '1.6.3', date: '29/11/2026', title: 'Treinamento publicado atualiza para todos',
     changes: [
       { kind: 'correcao', text: 'Vídeos e jogos colocados num treinamento publicado chegam aos participantes ao sair do editor, também nos dias que alguém já começou. O que cada pessoa já fez continua valendo.' },

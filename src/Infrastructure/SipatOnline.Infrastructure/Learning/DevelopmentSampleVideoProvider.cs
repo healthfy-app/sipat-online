@@ -30,6 +30,9 @@ public sealed class DevelopmentSampleVideoProvider(TimeProvider timeProvider) :
                 5_055)
         };
 
+    /// <summary>The public address of a sample video, for a frame of it on a card; null for any other video.</summary>
+    public static string? UrlOf(string reference) => SampleVideos.TryGetValue(reference, out var sample) ? sample.Url : null;
+
     private static readonly TimeSpan SessionLifetime = TimeSpan.FromMinutes(30);
     private readonly ConcurrentDictionary<Guid, PlaybackGrant> grants = new();
 

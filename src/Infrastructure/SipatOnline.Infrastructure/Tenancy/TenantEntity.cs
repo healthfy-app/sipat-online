@@ -57,4 +57,7 @@ public sealed class TenantEntity
 
     /// <summary>The operation turned the chat on for the company (its plan has to have it too). Starts off.</summary>
     public bool ChatEnabled { get; set; }
+
+    /// <summary>The company turned off the comments under its videos. Starts on, in every plan.</summary>
+    public bool CommentsDisabled { get; set; }
 }

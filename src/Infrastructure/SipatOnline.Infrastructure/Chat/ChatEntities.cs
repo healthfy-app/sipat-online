@@ -126,20 +126,6 @@ public sealed class ChatBlockedWordEntity
     public Guid CreatedBy { get; set; }
 }
 
-/// <summary>The profile picture a person chose: a small JPEG without metadata. Apart from the user, so reading a user never carries it.</summary>
-public sealed class UserPictureEntity
-{
-    public Guid UserId { get; set; }
-
-    public Guid? TenantId { get; set; }
-
-    public byte[] Data { get; set; } = [];
-
-    public string Version { get; set; } = string.Empty;
-
-    public DateTimeOffset UpdatedAt { get; set; }
-}
-
 public sealed class ChatMessageEntityConfiguration : IEntityTypeConfiguration<ChatMessageEntity>
 {
     public void Configure(EntityTypeBuilder<ChatMessageEntity> builder)
@@ -211,18 +197,5 @@ public sealed class ChatBlockedWordEntityConfiguration : IEntityTypeConfiguratio
         builder.Property(word => word.Word).HasMaxLength(60).IsRequired();
         builder.Property(word => word.WordKey).HasMaxLength(60).IsRequired();
         builder.HasIndex(word => word.WordKey).IsUnique();
-    }
-}
-
-public sealed class UserPictureEntityConfiguration : IEntityTypeConfiguration<UserPictureEntity>
-{
-    public void Configure(EntityTypeBuilder<UserPictureEntity> builder)
-    {
-        builder.ToTable("UserPictures", "identity");
-        builder.HasKey(picture => picture.UserId);
-        builder.Property(picture => picture.UserId).ValueGeneratedNever();
-        builder.Property(picture => picture.Data).IsRequired();
-        builder.Property(picture => picture.Version).HasMaxLength(16).IsRequired();
-        builder.HasIndex(picture => picture.TenantId);
     }
 }

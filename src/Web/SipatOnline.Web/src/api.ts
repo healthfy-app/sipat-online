@@ -2131,10 +2131,120 @@ export const setChatMuted = (userId: string, muted: boolean, reason?: string): P
   request(`${chatBase()}/muted/${userId}`, json('PUT', { muted, reason }));
 export const listChatAudit = (): Promise<ChatAuditLine[]> => requestJson<ChatAuditLine[]>(`${chatBase()}/audit`);
 
+// ---------- Perfil de cada pessoa ----------
+
+/** Who is signed in, as their own profile page shows it; what the company did not fill in is null. */
+export interface MyProfile {
+  name: string; login: string; registration: string | null; email: string | null; phone: string | null; unit: string | null; sector: string | null;
+  company: string | null; picture: string | null;
+}
+export const getMyProfile = (): Promise<MyProfile> => requestJson<MyProfile>('/api/profile');
+/** Who administers the company takes down a picture that should not be there. */
+export const removePictureOf = (userId: string): Promise<unknown> => request(`/api/admin/profile/pictures/${userId}`, { method: 'DELETE' });
 export const saveProfilePicture = (pictureBase64: string): Promise<{ picture: string }> =>
   requestJson<{ picture: string }>('/api/profile/picture', json('PUT', { pictureBase64 }));
 export const removeProfilePicture = (): Promise<unknown> => request('/api/profile/picture', { method: 'DELETE' });
 export const getMyData = (): Promise<unknown> => requestJson<unknown>('/api/privacy/my-data');
+
+// ---------- Comentários nos vídeos ----------
+
+/** A comment under a video, with its first answers and how many there are (an answer has none of its own). */
+export interface VideoComment {
+  id: number; author: string; picture: string | null; mine: boolean; fromOperation: boolean; fromCompany: boolean;
+  body: string; sentAt: string; replyCount: number; replies: VideoComment[];
+  /** How many liked the comment, and whether the person did. */
+  likes: number; liked: boolean;
+}
+/** `available` false: the company has its comments off, and nothing of them shows. */
+export interface VideoCommentPage {
+  available: boolean; muted: boolean; moderates: boolean; myName: string; myPicture: string | null; total: number; items: VideoComment[]; more: boolean;
+}
+const commentsOf = (trackId: string, lessonId: string): string => `/api/learning/tracks/${trackId}/lessons/${lessonId}/comments`;
+/** The comments of a video, the newest first; with `before`, the ones older than that one. */
+export const listVideoComments = (trackId: string, lessonId: string, before?: number): Promise<VideoCommentPage> =>
+  requestJson<VideoCommentPage>(`${commentsOf(trackId, lessonId)}${before === undefined ? '' : `?before=${before}`}`);
+export const sendVideoComment = (trackId: string, lessonId: string, text: string, parentId?: number): Promise<VideoComment> =>
+  requestJson<VideoComment>(commentsOf(trackId, lessonId), json('POST', { text, parentId }));
+export const listVideoCommentReplies = (id: number, after?: number): Promise<VideoComment[]> =>
+  requestJson<VideoComment[]>(`/api/learning/comments/${id}/replies${after === undefined ? '' : `?after=${after}`}`);
+export const removeVideoComment = (id: number): Promise<unknown> => request(`/api/learning/comments/${id}/remove`, json('POST'));
+export const reportVideoComment = (id: number, category: string): Promise<unknown> => request(`/api/learning/comments/${id}/report`, json('POST', { category }));
+/** Likes a comment (or an answer) or takes the like back; says how many like it now. */
+export const likeVideoComment = (id: number, liked: boolean): Promise<{ liked: boolean; likes: number }> =>
+  requestJson<{ liked: boolean; likes: number }>(`/api/learning/comments/${id}/like`, json('PUT', { liked }));
+
+/**
+ * The like beside a video (there is no dislike). `count`: how many people of the company liked it. `comment`: the
+ * feedback of the person's like (the box after liking), apart from the comments under the video.
+ */
+export interface VideoLike { liked: boolean; count: number; comment: string | null }
+const likeOf = (trackId: string, lessonId: string): string => `/api/learning/tracks/${trackId}/lessons/${lessonId}/like`;
+export const getVideoLike = (trackId: string, lessonId: string): Promise<VideoLike> => requestJson<VideoLike>(likeOf(trackId, lessonId));
+export const saveVideoLike = (trackId: string, lessonId: string, liked: boolean): Promise<VideoLike> =>
+  requestJson<VideoLike>(likeOf(trackId, lessonId), json('PUT', { liked }));
+/** Keeps the feedback of the like: only the person and the operation read it. */
+export const saveVideoLikeComment = (trackId: string, lessonId: string, text: string): Promise<VideoLike> =>
+  requestJson<VideoLike>(`${likeOf(trackId, lessonId)}/comment`, json('PUT', { text }));
+/** A video the person liked, with the feedback of the like when they wrote one. */
+export interface MyVideoReaction { lessonId: string; liked: boolean; comment: string | null; commentedAt: string | null }
+export const listMyVideoReactions = (): Promise<MyVideoReaction[]> => requestJson<MyVideoReaction[]>('/api/learning/video-reactions');
+
+/** The operation's view of the likes. `comments`: under the videos; `feedbacks`: of the likes (the box after liking). */
+export interface VideoLikeCompany { id: string; name: string; likes: number }
+export interface VideoLikeWords { author: string; company: string; body: string; sentAt: string; video: string | null; likes: number }
+export interface VideoLikeRow {
+  reference: string; title: string; picture: string | null; frame: string | null; provider: string; likes: number; viewers: number; rate: number;
+  comments: number; feedbacks: number; lastLikedAt: string; companies: VideoLikeCompany[];
+}
+/** Everything said about one video: every feedback of its likes and every comment under it, with its answers. */
+export interface VideoLikeThread { author: string; company: string; body: string; sentAt: string; replies: VideoLikeWords[]; likes: number }
+export interface VideoLikeConversation { feedback: VideoLikeWords[]; comments: VideoLikeThread[] }
+export const getVideoLikeConversation = (reference: string, companyId?: string): Promise<VideoLikeConversation> => {
+  const query = new URLSearchParams({ reference });
+  if (companyId) query.set('companyId', companyId);
+  return requestJson<VideoLikeConversation>(`/api/platform/video-likes/conversation?${query.toString()}`);
+};
+/** A comment (or an answer) among the most liked, with the video it is under. */
+export interface VideoLikeTopComment {
+  author: string; company: string; body: string; sentAt: string; likes: number; answer: boolean; video: string; picture: string | null; frame: string | null;
+}
+export interface VideoLikeAttention { reference: string; title: string; picture: string | null; frame: string | null; viewers: number; likes: number; rate: number }
+export interface VideoLikeReport {
+  likes: number; previousLikes: number | null; videos: number; people: number; comments: number; replies: number; commentLikes: number; feedbacks: number; rate: number;
+  days: { day: string; likes: number }[]; companies: VideoLikeCompany[]; rows: VideoLikeRow[]; attention: VideoLikeAttention[]; latestFeedback: VideoLikeWords[];
+  topComments: VideoLikeTopComment[];
+}
+export const getVideoLikeReport = (companyId?: string, days?: number): Promise<VideoLikeReport> => {
+  const query = new URLSearchParams();
+  if (companyId) query.set('companyId', companyId);
+  if (days) query.set('days', String(days));
+  const text = query.toString();
+  return requestJson<VideoLikeReport>(`/api/platform/video-likes${text ? `?${text}` : ''}`);
+};
+
+export type CommentView = 'all' | 'questions' | 'reported' | 'removed';
+/** A comment as the company's moderation sees it; `reports`: what the open reports are about, never who reported; `removedBy`: null when the author took it back. */
+export interface ModeratedComment {
+  id: number; authorId: string; author: string; picture: string | null; unit: string | null; mine: boolean; fromOperation: boolean; fromCompany: boolean;
+  muted: boolean; body: string; sentAt: string; video: string; training: string; removed: boolean; removedBy: string | null; hidden: boolean;
+  preserved: boolean; reports: string[]; parent: { author: string; body: string } | null; replies: ModeratedComment[];
+}
+export interface CommentDesk {
+  enabled: boolean; operation: boolean; counts: Record<CommentView, number>; trainings: { id: string; title: string }[]; items: ModeratedComment[]; more: boolean;
+}
+export interface CommentMuted { userId: string; name: string; mutedAt: string }
+export interface CommentQuery { view: CommentView; trainingId?: string | null; unitId?: string | null; q?: string; before?: number }
+const commentDesk = '/api/admin/comments';
+export const listComments = (query: CommentQuery): Promise<CommentDesk> => requestJson<CommentDesk>(`${commentDesk}${rankingQuery({ ...query })}`);
+/** What waits for someone of the company: comments reported, and questions nobody of it answered. */
+export const getCommentAttention = (): Promise<{ reported: number; questions: number }> => requestJson(`${commentDesk}/attention`);
+export const saveCommentSettings = (enabled: boolean): Promise<{ enabled: boolean }> => requestJson(`${commentDesk}/settings`, json('PUT', { enabled }));
+export const replyToComment = (id: number, text: string): Promise<ModeratedComment> => requestJson<ModeratedComment>(`${commentDesk}/${id}/replies`, json('POST', { text }));
+export const removeComment = (id: number): Promise<unknown> => request(`${commentDesk}/${id}/remove`, json('POST'));
+export const keepComment = (id: number): Promise<unknown> => request(`${commentDesk}/${id}/keep`, json('POST'));
+export const releaseComment = (id: number): Promise<unknown> => request(`${commentDesk}/${id}/release`, json('POST'));
+export const listCommentMuted = (): Promise<CommentMuted[]> => requestJson<CommentMuted[]>(`${commentDesk}/muted`);
+export const setCommentMuted = (userId: string, muted: boolean): Promise<unknown> => request(`${commentDesk}/muted/${userId}`, json('PUT', { muted }));
 
 export const listChatCompanies = (): Promise<ChatCompanySwitch[]> => requestJson<ChatCompanySwitch[]>('/api/platform/chat/companies');
 export const setChatCompany = (companyId: string, enabled: boolean): Promise<unknown> =>

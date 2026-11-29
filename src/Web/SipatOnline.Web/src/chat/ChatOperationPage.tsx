@@ -185,7 +185,7 @@ export default function ChatOperationPage() {
         <div className="grid gap-1">
           <h2 className="m-0 text-lg font-semibold tracking-tight" id="chat-words">Palavras bloqueadas</h2>
           <p className="m-0 text-sm text-muted-foreground">
-            Vale para todas as empresas. Uma mensagem com uma destas palavras não é enviada, mesmo escrita com acento, letra repetida,
+            Vale para o chat e para os comentários dos vídeos, em todas as empresas. Um texto com uma destas palavras não é enviado, mesmo escrito com acento, letra repetida,
             número no lugar de letra ou letras separadas. Palavras de até quatro letras bloqueiam só quando aparecem inteiras.
           </p>
         </div>

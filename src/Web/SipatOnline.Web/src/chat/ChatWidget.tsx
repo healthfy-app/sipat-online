@@ -1,15 +1,15 @@
-import { ArrowLeft, Camera, ChevronRight, Flag, MessageCircle, MoreHorizontal, Send, ShieldCheck, Trash2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Flag, MessageCircle, MoreHorizontal, Send, ShieldCheck, Trash2, VolumeX, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  acceptChatNotice, dismissChatReport, getChatMessages, getChatState, getMyData, listChatAudit, listChatMuted, listChatReports, markChatRead,
-  removeChatMessage, removeProfilePicture, reportChatMessage, saveProfilePicture, sendChatMessage, setChatMuted,
+  acceptChatNotice, dismissChatReport, getChatMessages, getChatState, listChatAudit, listChatMuted, listChatReports, markChatRead,
+  removeChatMessage, reportChatMessage, sendChatMessage, setChatMuted,
   type ChatAuditLine, type ChatGroup, type ChatMessage, type ChatMuted, type ChatReport, type ChatState,
 } from '@/api';
 import { Button } from '@/components/ui/button';
-import { saveFile } from '@/lib/saveFile';
 import { cn } from '@/lib/utils';
-import { initials, profilePictureBase64 } from './chatPicture';
+import { Avatar } from '@/profile/Avatar';
+import { hidesAtOnce, kindName, reportKinds } from './reportKinds';
 
 const CLOSED_EVERY = 60_000;
 const OPEN_EVERY = 4_000;
@@ -21,9 +21,6 @@ const hour = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digi
 const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
 const moment = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const sameDay = (a: string, b: string): boolean => new Date(a).toDateString() === new Date(b).toDateString();
-
-const reportKinds = [['racismo', 'Racismo ou discriminação'], ['assedio', 'Assédio'], ['ameaca', 'Ameaça'], ['ofensa', 'Ofensa'], ['outro', 'Outro']] as const;
-const kindName = (category: string): string => reportKinds.find(([id]) => id === category)?.[1] ?? 'Outro';
 
 const auditWords: Record<string, string> = {
   'chat.enabled': 'ligou o chat da empresa',
@@ -54,7 +51,7 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
   const [state, setState] = useState<ChatState | null>(null);
   const [open, setOpen] = useState(false);
   const [group, setGroup] = useState<ChatGroup | null>(null);
-  const [view, setView] = useState<'groups' | 'moderation' | 'me'>('groups');
+  const [view, setView] = useState<'groups' | 'moderation'>('groups');
 
   const refresh = useCallback(() => getChatState().then(setState, () => undefined), []);
   useEffect(() => {
@@ -111,7 +108,7 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
             )}
             <div className="grid min-w-0 flex-1 gap-0.5 px-1">
               <strong className="truncate text-[0.9375rem] font-semibold leading-tight">
-                {group ? group.name : view === 'moderation' ? 'Moderação' : view === 'me' ? 'Minha foto e meus dados' : 'Chat'}
+                {group ? group.name : view === 'moderation' ? 'Moderação' : 'Chat'}
               </strong>
               <span className="truncate text-xs font-medium text-white/90">
                 {group ? (group.id === 'geral' ? 'Toda a empresa' : 'Grupo da unidade') : state.operation ? 'Você fala como Equipe SIPAT Online' : state.myName}
@@ -125,9 +122,7 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
               ? <Conversation group={group} key={group.id} state={state} />
               : view === 'moderation'
                 ? <Moderation onChanged={refresh} />
-                : view === 'me'
-                  ? <Me onChanged={refresh} state={state} />
-                  : <Groups onMe={() => setView('me')} onModeration={() => setView('moderation')} onOpen={setGroup} state={state} />}
+                : <Groups onModeration={() => setView('moderation')} onOpen={setGroup} state={state} />}
         </section>
       )}
     </>
@@ -139,15 +134,6 @@ function HeaderButton({ label, onClick, children }: { label: string; onClick: ()
     <button aria-label={label} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white [&_svg]:size-5"
       onClick={onClick} type="button">{children}</button>
   );
-}
-
-function Avatar({ name, picture, operation = false, className }: { name: string; picture: string | null; operation?: boolean; className?: string }) {
-  const [broken, setBroken] = useState(false);
-  return picture && !broken
-    ? <img alt="" className={cn('size-9 shrink-0 rounded-full object-cover', className)} loading="lazy" onError={() => setBroken(true)} src={picture} />
-    : <span aria-hidden="true" className={cn('grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold', operation ? 'bg-[#12332c] text-signal' : 'bg-accent text-accent-foreground', className)}>
-        {operation ? <ShieldCheck className="size-4" /> : initials(name)}
-      </span>;
 }
 
 function Notice({ onAccepted }: { onAccepted: () => Promise<unknown> }) {
@@ -173,7 +159,7 @@ function Notice({ onAccepted }: { onAccepted: () => Promise<unknown> }) {
   );
 }
 
-function Groups({ state, onOpen, onModeration, onMe }: { state: ChatState; onOpen: (group: ChatGroup) => void; onModeration: () => void; onMe: () => void }) {
+function Groups({ state, onOpen, onModeration }: { state: ChatState; onOpen: (group: ChatGroup) => void; onModeration: () => void }) {
   const row = 'flex min-h-16 w-full cursor-pointer items-center gap-3 border-0 border-b border-border bg-card px-4 py-2.5 text-left text-foreground transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
   return (
     <div className="flex flex-1 flex-col overflow-y-auto">
@@ -194,22 +180,15 @@ function Groups({ state, onOpen, onModeration, onMe }: { state: ChatState; onOpe
           </li>
         ))}
       </ul>
-      <div className="mt-auto grid gap-px border-t border-border bg-border">
-        {state.moderates && (
+      {state.moderates && (
+        <div className="mt-auto border-t border-border">
           <button className={cn(row, 'min-h-13 border-b-0')} onClick={onModeration} type="button">
             <ShieldCheck aria-hidden="true" className="size-5 text-primary" />
             <span className="flex-1 text-sm font-semibold">Moderação</span>
             {state.reports > 0 && <span className="rounded-full bg-signal px-2 py-1 text-xs font-bold leading-none text-[#3d2c00]">{state.reports} {state.reports === 1 ? 'denúncia' : 'denúncias'}</span>}
           </button>
-        )}
-        {!state.operation && (
-          <button className={cn(row, 'min-h-13 border-b-0')} onClick={onMe} type="button">
-            <Avatar className="size-7" name={state.myName} picture={state.myPicture} />
-            <span className="flex-1 text-sm font-semibold">Minha foto e meus dados</span>
-            <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
-          </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -328,7 +307,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
                     <Button onClick={() => void act(() => removeChatMessage(item.id), () => merge([], [item.id]))} size="sm" variant="destructive"><Trash2 aria-hidden="true" />{item.mine ? 'Apagar' : 'Remover'}</Button>
                   )}
                   {!item.mine && !state.moderates && (
-                    <><span className="flex w-full items-center gap-1 text-xs font-semibold text-muted-foreground"><Flag aria-hidden="true" className="size-3.5" />Denunciar por:</span>{reportKinds.map(([kind, label]) => <Button key={kind} onClick={() => void act(() => reportChatMessage(item.id, kind), () => { if (kind === 'racismo' || kind === 'assedio' || kind === 'ameaca') merge([], [item.id]); setError('Denúncia enviada. Seu nome não é mostrado a ninguém.'); })} size="sm" variant="outline">{label}</Button>)}</>
+                    <><span className="flex w-full items-center gap-1 text-xs font-semibold text-muted-foreground"><Flag aria-hidden="true" className="size-3.5" />Denunciar por:</span>{reportKinds.map(([kind, label]) => <Button key={kind} onClick={() => void act(() => reportChatMessage(item.id, kind), () => { if (hidesAtOnce(kind)) merge([], [item.id]); setError('Denúncia enviada. Seu nome não é mostrado a ninguém.'); })} size="sm" variant="outline">{label}</Button>)}</>
                   )}
                   {!item.mine && state.moderates && !item.fromOperation && (
                     <Button onClick={() => void act(() => setChatMuted(item.authorId, true, 'Silenciado a partir de uma mensagem'), () => setSilenced({ id: item.authorId, name: item.author }))} size="sm" variant="outline"><VolumeX aria-hidden="true" />Silenciar</Button>
@@ -342,7 +321,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
       {error && <p className="m-0 border-t border-border bg-warning-soft px-4 py-2 text-[0.8125rem] text-warning" role="status">{error}</p>}
       {silenced && (
         <div className="flex flex-wrap items-center gap-2 border-t border-border bg-warning-soft px-4 py-2 text-[0.8125rem] text-warning" role="status">
-          <span className="min-w-0 flex-1">{silenced.name} não escreve mais no chat. Depois, você libera em Moderação › Silenciados.</span>
+          <span className="min-w-0 flex-1">{silenced.name} não escreve mais no chat nem nos comentários. Depois, você libera em Moderação › Silenciados.</span>
           <Button onClick={() => void act(() => setChatMuted(silenced.id, false), () => setSilenced(null))} size="sm" variant="outline">Liberar</Button>
           <Button aria-label="Fechar o aviso" onClick={() => setSilenced(null)} size="icon-sm" variant="ghost"><X aria-hidden="true" /></Button>
         </div>
@@ -436,47 +415,6 @@ export function Moderation({ onChanged }: { onChanged: () => Promise<unknown> })
           </ul>
         ))}
       </div>
-    </div>
-  );
-}
-
-function Me({ state, onChanged }: { state: ChatState; onChanged: () => Promise<unknown> }) {
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState('');
-  const input = useRef<HTMLInputElement>(null);
-  const run = async (action: () => Promise<unknown>, done: string) => {
-    setBusy(true);
-    setNote('');
-    try { await action(); await onChanged(); setNote(done); }
-    catch (failure) { setNote(message(failure)); }
-    finally { setBusy(false); }
-  };
-  const download = async () => {
-    saveFile(new Blob([JSON.stringify(await getMyData(), null, 2)], { type: 'application/json' }), 'meus-dados-sipat-online.json');
-  };
-  return (
-    <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-5">
-      <div className="grid justify-items-center gap-3">
-        <Avatar className="size-24 text-2xl" name={state.myName} picture={state.myPicture} />
-        <strong className="text-base">{state.myName}</strong>
-        <input accept="image/*" className="sr-only" onChange={event => {
-          const file = event.target.files?.[0];
-          event.target.value = '';
-          if (file) void run(async () => saveProfilePicture(await profilePictureBase64(file)), 'Foto atualizada.');
-        }} ref={input} tabIndex={-1} type="file" />
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button disabled={busy} onClick={() => input.current?.click()}><Camera aria-hidden="true" />{state.myPicture ? 'Trocar foto' : 'Escolher foto'}</Button>
-          {state.myPicture && <Button disabled={busy} onClick={() => void run(removeProfilePicture, 'Foto removida.')} variant="outline">Remover</Button>}
-        </div>
-        <p className="m-0 text-center text-xs text-muted-foreground">A foto é opcional e aparece ao lado do seu nome para os colegas da empresa. Você pode remover quando quiser.</p>
-      </div>
-      <div className="grid gap-2 rounded-xl bg-[#f3f5f4] p-4">
-        <strong className="text-sm">Meus dados</strong>
-        <p className="m-0 text-[0.8125rem] text-muted-foreground">Baixe um arquivo com o que a plataforma guarda sobre você: cadastro, mensagens e treinamentos.</p>
-        <Button className="justify-self-start" disabled={busy} onClick={() => void run(download, 'Arquivo baixado.')} variant="outline">Baixar meus dados</Button>
-        <Link className="text-[0.8125rem] text-primary underline underline-offset-2" to="/privacidade">Ler o aviso de privacidade</Link>
-      </div>
-      {note && <p className="m-0 text-center text-sm text-muted-foreground" role="status">{note}</p>}
     </div>
   );
 }

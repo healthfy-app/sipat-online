@@ -1,6 +1,7 @@
-import { ArrowLeft, ArrowRight, CalendarDays, Check, Gamepad2, Play, Trophy } from 'lucide-react';
-import { Fragment, type CSSProperties, type ReactNode } from 'react';
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Gamepad2, Play, Trophy, X } from 'lucide-react';
+import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 import type { LearningLessonProgress } from '@/api';
+import { cn } from '@/lib/utils';
 import { formatDuration } from '../learningHelpers';
 import { extraLabel, type DayStanding } from './dayLessons';
 import '../DayPage.css';
@@ -45,8 +46,23 @@ export function DayTop({ back, word, position, date, title, subtitle, standing, 
 }
 
 /** Every video of the day watched: the trophy, and where to go next. */
-export function DayDone({ word, position, action }: { word: string; position: number | null; action: ReactNode }) {
-  return <section aria-label={position !== null ? `${word} concluído` : 'Tudo assistido'} className="day-done" role="status">
+export function DayDone({ word, position, action, closeKey }: {
+  word: string; position: number | null; action: ReactNode;
+  /** When given, the card has an X, and once closed it stays closed for this key (the day) in this browser. */
+  closeKey?: string;
+}) {
+  const stored = closeKey ? `sipat:day-done-closed:${closeKey}` : null;
+  const [closed, setClosed] = useState(() => {
+    if (!stored) return false;
+    try { return localStorage.getItem(stored) === '1'; } catch { return false; }
+  });
+  if (closed) return null;
+  return <section aria-label={position !== null ? `${word} concluído` : 'Tudo assistido'} className={cn('day-done relative', stored && 'pr-12!')} role="status">
+    {stored && <button aria-label="Fechar o aviso" className="absolute top-2 right-2 grid size-9 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-current opacity-70 transition hover:bg-black/5 hover:opacity-100 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--learner-progress-accent)]"
+      onClick={() => {
+        setClosed(true);
+        try { localStorage.setItem(stored, '1'); } catch { /* closed for now only */ }
+      }} title="Fechar" type="button"><X aria-hidden="true" className="size-5" /></button>}
     <span aria-hidden="true" className="day-done-icon"><Trophy /></span>
     <div>
       <strong>{position !== null ? `${word} ${position} concluído!` : 'Tudo assistido!'}</strong>
@@ -57,8 +73,8 @@ export function DayDone({ word, position, action }: { word: string; position: nu
 }
 
 /** The name of the video on stage, under "Vídeo 2 de 5" (or the mark of an extra). Give it the lesson as `key`. */
-export function DayStageHead({ lesson, standing }: { lesson: LearningLessonProgress; standing: DayStanding }) {
-  return <header className="day-stage-head">
+export function DayStageHead({ lesson, standing, className }: { lesson: LearningLessonProgress; standing: DayStanding; className?: string }) {
+  return <header className={cn('day-stage-head', className)}>
     <p>{lesson.isBonus ? extraLabel(lesson) : `Vídeo ${standing.numberOf(lesson)} de ${standing.counted.length}`}</p>
     <h2>{lesson.title}</h2>
   </header>;
