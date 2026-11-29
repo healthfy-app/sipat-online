@@ -96,7 +96,9 @@ export default function App() {
       try {
         configureCompanyAdministration(null);
         const portalTenant = await getTenantBranding();
-        const platformPortal = portalTenant.tenantKey === 'platform';
+        // whose address this is comes from the server, not from the look: the operation's address painted as a company
+        // still signs in as the operation (taken for a company's, it refused the operator and hid a session that was on)
+        const platformPortal = portalTenant.platformPortal ?? portalTenant.tenantKey === 'platform';
         const session = await getSession(platformPortal);
         let tenant = portalTenant;
         if (platformPortal && session?.roles.includes('PlatformOperator') &&
