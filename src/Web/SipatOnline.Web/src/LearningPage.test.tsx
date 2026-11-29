@@ -30,6 +30,8 @@ vi.mock('./api', () => ({
   sendPlaybackQuality: sendQuality,
   primeAntiforgeryToken: primeToken,
   getLearningActivities: vi.fn().mockResolvedValue({ revisionId: 'revision-1', items: [] }),
+  // the company has its comments off here, so nothing of them shows under the video
+  listVideoComments: () => Promise.resolve({ available: false, muted: false, moderates: false, myName: '', myPicture: null, total: 0, items: [], more: false }),
   // the welcome card asks for the place in the games ranking: closed here, so no badge shows
   getRanking: () => Promise.resolve({ visible: false }),
 }));

@@ -36,6 +36,7 @@ import LearningPage, { type LearningSummary } from './LearningPage';
 import { isCompanyPanelMode } from './companies/companyContextMode';
 import { linkedTraining } from './trainings/trainingLink';
 
+import { CommentsBadge } from './comments/CommentsBadge';
 import CompanyNav from './companies/CompanyNav';
 import PlanMedal from './companies/PlanMedal';
 import { BrandThemeContext, tenantTheme } from './branding';
@@ -77,6 +78,7 @@ const CertificatesPage = lazy(() => import('./CertificatesPage').catch(reloadFor
 const BrandingPage = lazy(() => import('./BrandingPage').catch(reloadForNewVersion));
 const RankingPage = lazy(() => import('./ranking/RankingPage').catch(reloadForNewVersion));
 const CompanyRankingPage = lazy(() => import('./ranking/CompanyRankingPage').catch(reloadForNewVersion));
+const CommentsPage = lazy(() => import('./comments/CommentsPage').catch(reloadForNewVersion));
 const PatchNotesPage = lazy(() => import('./patchNotes/PatchNotesPage').catch(reloadForNewVersion));
 const ChatOperationPage = lazy(() => import('./chat/ChatOperationPage').catch(reloadForNewVersion));
 const LegalPage = lazy(() => import('./legal/LegalPage').catch(reloadForNewVersion));
@@ -343,6 +345,16 @@ export default function App() {
               path="/platform/companies/:companyId/ranking"
               element={state.tenant.tenantKey === 'platform' && state.session?.roles.includes('PlatformOperator')
                 ? <CompanyContext>{() => <CompanyRankingPage />}</CompanyContext>
+                : <AccessDenied />}
+            />
+            <Route
+              path="/admin/comentarios"
+              element={state.session && hasAdminRole(state.session) ? <CommentsPage /> : <AccessDenied />}
+            />
+            <Route
+              path="/platform/companies/:companyId/comentarios"
+              element={state.tenant.tenantKey === 'platform' && state.session?.roles.includes('PlatformOperator')
+                ? <CompanyContext>{() => <CommentsPage />}</CompanyContext>
                 : <AccessDenied />}
             />
             <Route
@@ -775,6 +787,7 @@ function ProtectedPortal({
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/learning">
             {hasAdminRole(session) ? 'Colaboradores' : 'Acompanhamento'}
           </NavLink>
+          {hasAdminRole(session) && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/comentarios">Comentários<CommentsBadge /></NavLink>}
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to={isPlatformOperator ? '/admin/ranking' : '/learning/ranking'}>Ranking dos jogos</NavLink>
         </>
       )}

@@ -9,7 +9,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { saveFile } from '@/lib/saveFile';
 import { cn } from '@/lib/utils';
-import { initials, profilePictureBase64 } from './chatPicture';
+import { Avatar } from './Avatar';
+import { profilePictureBase64 } from './chatPicture';
+import { hidesAtOnce, kindName, reportKinds } from './reportKinds';
 
 const CLOSED_EVERY = 60_000;
 const OPEN_EVERY = 4_000;
@@ -21,9 +23,6 @@ const hour = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digi
 const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
 const moment = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const sameDay = (a: string, b: string): boolean => new Date(a).toDateString() === new Date(b).toDateString();
-
-const reportKinds = [['racismo', 'Racismo ou discriminação'], ['assedio', 'Assédio'], ['ameaca', 'Ameaça'], ['ofensa', 'Ofensa'], ['outro', 'Outro']] as const;
-const kindName = (category: string): string => reportKinds.find(([id]) => id === category)?.[1] ?? 'Outro';
 
 const auditWords: Record<string, string> = {
   'chat.enabled': 'ligou o chat da empresa',
@@ -139,15 +138,6 @@ function HeaderButton({ label, onClick, children }: { label: string; onClick: ()
     <button aria-label={label} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white [&_svg]:size-5"
       onClick={onClick} type="button">{children}</button>
   );
-}
-
-function Avatar({ name, picture, operation = false, className }: { name: string; picture: string | null; operation?: boolean; className?: string }) {
-  const [broken, setBroken] = useState(false);
-  return picture && !broken
-    ? <img alt="" className={cn('size-9 shrink-0 rounded-full object-cover', className)} loading="lazy" onError={() => setBroken(true)} src={picture} />
-    : <span aria-hidden="true" className={cn('grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold', operation ? 'bg-[#12332c] text-signal' : 'bg-accent text-accent-foreground', className)}>
-        {operation ? <ShieldCheck className="size-4" /> : initials(name)}
-      </span>;
 }
 
 function Notice({ onAccepted }: { onAccepted: () => Promise<unknown> }) {
@@ -328,7 +318,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
                     <Button onClick={() => void act(() => removeChatMessage(item.id), () => merge([], [item.id]))} size="sm" variant="destructive"><Trash2 aria-hidden="true" />{item.mine ? 'Apagar' : 'Remover'}</Button>
                   )}
                   {!item.mine && !state.moderates && (
-                    <><span className="flex w-full items-center gap-1 text-xs font-semibold text-muted-foreground"><Flag aria-hidden="true" className="size-3.5" />Denunciar por:</span>{reportKinds.map(([kind, label]) => <Button key={kind} onClick={() => void act(() => reportChatMessage(item.id, kind), () => { if (kind === 'racismo' || kind === 'assedio' || kind === 'ameaca') merge([], [item.id]); setError('Denúncia enviada. Seu nome não é mostrado a ninguém.'); })} size="sm" variant="outline">{label}</Button>)}</>
+                    <><span className="flex w-full items-center gap-1 text-xs font-semibold text-muted-foreground"><Flag aria-hidden="true" className="size-3.5" />Denunciar por:</span>{reportKinds.map(([kind, label]) => <Button key={kind} onClick={() => void act(() => reportChatMessage(item.id, kind), () => { if (hidesAtOnce(kind)) merge([], [item.id]); setError('Denúncia enviada. Seu nome não é mostrado a ninguém.'); })} size="sm" variant="outline">{label}</Button>)}</>
                   )}
                   {!item.mine && state.moderates && !item.fromOperation && (
                     <Button onClick={() => void act(() => setChatMuted(item.authorId, true, 'Silenciado a partir de uma mensagem'), () => setSilenced({ id: item.authorId, name: item.author }))} size="sm" variant="outline"><VolumeX aria-hidden="true" />Silenciar</Button>

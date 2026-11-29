@@ -2128,6 +2128,52 @@ export const saveProfilePicture = (pictureBase64: string): Promise<{ picture: st
 export const removeProfilePicture = (): Promise<unknown> => request('/api/profile/picture', { method: 'DELETE' });
 export const getMyData = (): Promise<unknown> => requestJson<unknown>('/api/privacy/my-data');
 
+// ---------- Comentários nos vídeos ----------
+
+/** A comment under a video, with its first answers and how many there are (an answer has none of its own). */
+export interface VideoComment {
+  id: number; author: string; picture: string | null; mine: boolean; fromOperation: boolean; fromCompany: boolean;
+  body: string; sentAt: string; replyCount: number; replies: VideoComment[];
+}
+/** `available` false: the company has its comments off, and nothing of them shows. */
+export interface VideoCommentPage {
+  available: boolean; muted: boolean; moderates: boolean; myName: string; myPicture: string | null; total: number; items: VideoComment[]; more: boolean;
+}
+const commentsOf = (trackId: string, lessonId: string): string => `/api/learning/tracks/${trackId}/lessons/${lessonId}/comments`;
+/** The comments of a video, the newest first; with `before`, the ones older than that one. */
+export const listVideoComments = (trackId: string, lessonId: string, before?: number): Promise<VideoCommentPage> =>
+  requestJson<VideoCommentPage>(`${commentsOf(trackId, lessonId)}${before === undefined ? '' : `?before=${before}`}`);
+export const sendVideoComment = (trackId: string, lessonId: string, text: string, parentId?: number): Promise<VideoComment> =>
+  requestJson<VideoComment>(commentsOf(trackId, lessonId), json('POST', { text, parentId }));
+export const listVideoCommentReplies = (id: number, after?: number): Promise<VideoComment[]> =>
+  requestJson<VideoComment[]>(`/api/learning/comments/${id}/replies${after === undefined ? '' : `?after=${after}`}`);
+export const removeVideoComment = (id: number): Promise<unknown> => request(`/api/learning/comments/${id}/remove`, json('POST'));
+export const reportVideoComment = (id: number, category: string): Promise<unknown> => request(`/api/learning/comments/${id}/report`, json('POST', { category }));
+
+export type CommentView = 'all' | 'questions' | 'reported' | 'removed';
+/** A comment as the company's moderation sees it; `reports`: what the open reports are about, never who reported. */
+export interface ModeratedComment {
+  id: number; authorId: string; author: string; picture: string | null; unit: string | null; mine: boolean; fromOperation: boolean; fromCompany: boolean;
+  muted: boolean; body: string; sentAt: string; video: string; training: string; removed: boolean; removedBy: string | null; hidden: boolean;
+  preserved: boolean; reports: string[]; parent: { author: string; body: string } | null; replies: ModeratedComment[];
+}
+export interface CommentDesk {
+  enabled: boolean; operation: boolean; counts: Record<CommentView, number>; trainings: { id: string; title: string }[]; items: ModeratedComment[]; more: boolean;
+}
+export interface CommentMuted { userId: string; name: string; mutedAt: string }
+export interface CommentQuery { view: CommentView; trainingId?: string | null; unitId?: string | null; q?: string; before?: number }
+const commentDesk = '/api/admin/comments';
+export const listComments = (query: CommentQuery): Promise<CommentDesk> => requestJson<CommentDesk>(`${commentDesk}${rankingQuery({ ...query })}`);
+/** What waits for someone of the company: comments reported, and questions nobody of it answered. */
+export const getCommentAttention = (): Promise<{ reported: number; questions: number }> => requestJson(`${commentDesk}/attention`);
+export const saveCommentSettings = (enabled: boolean): Promise<{ enabled: boolean }> => requestJson(`${commentDesk}/settings`, json('PUT', { enabled }));
+export const replyToComment = (id: number, text: string): Promise<ModeratedComment> => requestJson<ModeratedComment>(`${commentDesk}/${id}/replies`, json('POST', { text }));
+export const removeComment = (id: number): Promise<unknown> => request(`${commentDesk}/${id}/remove`, json('POST'));
+export const keepComment = (id: number): Promise<unknown> => request(`${commentDesk}/${id}/keep`, json('POST'));
+export const releaseComment = (id: number): Promise<unknown> => request(`${commentDesk}/${id}/release`, json('POST'));
+export const listCommentMuted = (): Promise<CommentMuted[]> => requestJson<CommentMuted[]>(`${commentDesk}/muted`);
+export const setCommentMuted = (userId: string, muted: boolean): Promise<unknown> => request(`${commentDesk}/muted/${userId}`, json('PUT', { muted }));
+
 export const listChatCompanies = (): Promise<ChatCompanySwitch[]> => requestJson<ChatCompanySwitch[]>('/api/platform/chat/companies');
 export const setChatCompany = (companyId: string, enabled: boolean): Promise<unknown> =>
   request(`/api/platform/chat/companies/${companyId}`, json('PUT', { enabled }));
