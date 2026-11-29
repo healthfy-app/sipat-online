@@ -284,7 +284,7 @@ describe('learning experience', () => {
     await waitFor(() => expect(timeline).toHaveAttribute('aria-valuetext', '0:12 de 1:00'));
     fireEvent.keyDown(timeline, { key: 'ArrowRight' });
     expect(video.currentTime).toBe(12);
-    expect(screen.getByText(/não é possível avançar além do que você já viu/)).toBeVisible();
+    expect(screen.getByText(/não é possível avançar além do que já assistiu/)).toBeVisible();
     fireEvent.keyDown(timeline, { key: 'ArrowLeft' });
     expect(video.currentTime).toBe(7);
     fireEvent.keyDown(timeline, { key: 'End' });
