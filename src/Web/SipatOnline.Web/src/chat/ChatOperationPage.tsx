@@ -12,11 +12,13 @@ const message = (error: unknown): string => (error instanceof Error ? error.mess
 
 function Switch({ checked, disabled, label, onChange }: { checked: boolean; disabled?: boolean; label: string; onChange: (next: boolean) => void }) {
   return (
-    <button aria-checked={checked} aria-label={label} className={cn(
-      'relative h-6.5 w-11 shrink-0 cursor-pointer rounded-full border-0 p-0 transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40',
-      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring', checked ? 'bg-[#14694b]' : 'bg-input')}
+    <button aria-checked={checked} aria-label={label} className="flex min-h-0 shrink-0 cursor-pointer items-center gap-2 rounded-full border-0 bg-transparent p-1 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       disabled={disabled} onClick={() => onChange(!checked)} role="switch" type="button">
-      <span className={cn('absolute top-0.75 left-0.75 size-5 rounded-full bg-white shadow-panel transition-transform duration-200 ease-out-soft', checked && 'translate-x-4.5')} />
+      <span className={cn('w-16 text-right text-xs font-semibold', checked ? 'text-[#14694b]' : 'text-muted-foreground')}>{checked ? 'Ligado' : 'Desligado'}</span>
+      {/* the track is a plain block with its own measures: the old screens' rules for buttons do not reach it */}
+      <span className={cn('relative block h-5 w-9 rounded-full transition-colors duration-200', checked ? 'bg-[#14694b]' : 'bg-input')}>
+        <span className={cn('absolute top-0.5 left-0.5 block size-4 rounded-full bg-white shadow-panel transition-transform duration-200 ease-out-soft', checked && 'translate-x-4')} />
+      </span>
     </button>
   );
 }
