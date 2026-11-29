@@ -13,7 +13,8 @@ namespace SipatOnline.Infrastructure.Learning;
 
 public sealed record DistributionEvent(Guid Id, string Title);
 public sealed record DistributionCourse(Guid TrackId, Guid? SourceCourseId, string Title, Guid SipatEventId);
-public sealed record ProgramApplication(int Days, int Created, int Updated, int Kept);
+/// <param name="Over">The training is over: the days somebody started stayed as they were.</param>
+public sealed record ProgramApplication(int Days, int Created, int Updated, int Kept, bool Over = false);
 public sealed record CompanyLearningCatalog(IReadOnlyList<DistributionEvent> Events, IReadOnlyList<DistributionCourse> Courses);
 
 /// <summary>Where a person was before a change of unit or sector.</summary>
@@ -142,8 +143,8 @@ public sealed class LearningDistributionService(PlatformDbContext db, ICurrentAc
 
     /// <summary>
     /// Applies a whole program to a company's SIPAT: each day becomes one track made of the videos picked for
-    /// it, with the day's games delivered after the last video. Applying again is safe: a day nobody has started
-    /// is refreshed with the program's current content, and a day with progress is left as it is.
+    /// it, with the day's games delivered after the last video. Applying again is safe: every day takes the program's
+    /// current content, and in a day with progress nothing anyone did is lost.
     /// </summary>
     public async Task<Result<ProgramApplication>> ApplyProgramAsync(Guid tenantId, Guid sipatId, Guid programId, CancellationToken token)
     {
@@ -159,7 +160,7 @@ public sealed class LearningDistributionService(PlatformDbContext db, ICurrentAc
     /// <summary>
     /// Delivers the days of a SIPAT (the company's own plan, or a program applied to it): each day becomes a track with
     /// its videos, and each game of the day opens after the video the editor put it after (a program, with no training
-    /// behind it, has no such place: after the day's last video). Safe to repeat: a day nobody started is refreshed.
+    /// behind it, has no such place: after the day's last video). Safe to repeat: each day is brought to what it has now.
     /// </summary>
     public async Task<Result<ProgramApplication>> ApplyDaysAsync(Guid tenantId, Guid sipatId, IReadOnlyList<ProgramDay> days,
         Guid auditSubjectId, string auditAction, string auditSubjectType, CancellationToken token, Guid? contentCourseId = null)
@@ -243,6 +244,8 @@ public sealed class LearningDistributionService(PlatformDbContext db, ICurrentAc
         List<PlatformCourse> courses, Guid auditSubjectId, string auditAction, string auditSubjectType, CancellationToken token)
     {
         int created = 0, updated = 0, kept = 0;
+        var now = clock.GetUtcNow();
+        var over = await db.SipatEvents.AnyAsync(item => item.Id == sipatId && item.TenantId == tenantId && item.EndsAt <= now, token);
         for (var index = 0; index < courses.Count; index++)
         {
             var course = courses[index];
@@ -256,7 +259,7 @@ public sealed class LearningDistributionService(PlatformDbContext db, ICurrentAc
                 track = await db.LearningTracks.SingleAsync(item => item.Id == trackId.Value && item.TenantId == tenantId, token);
                 created++;
             }
-            else if (await RefreshDayTrackAsync(track, course, token)) updated++;
+            else if (await RefreshDayTrackAsync(track, course, over, token)) updated++;
             else kept++;
 
             track.DayTitle = day.Title;
@@ -271,7 +274,7 @@ public sealed class LearningDistributionService(PlatformDbContext db, ICurrentAc
         await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", new TenantId(tenantId), auditAction,
             auditSubjectType, auditSubjectId.ToString("D"), clock.GetUtcNow()), token);
         await db.SaveChangesAsync(token);
-        return Result<ProgramApplication>.Success(new ProgramApplication(courses.Count, created, updated, kept));
+        return Result<ProgramApplication>.Success(new ProgramApplication(courses.Count, created, updated, kept, over));
     }
 
     /// <summary>
@@ -428,14 +431,17 @@ public sealed class LearningDistributionService(PlatformDbContext db, ICurrentAc
     private sealed record PlacedParticipant(Guid Id, Guid? UnitId, Guid? SectorId);
 
     /// <summary>
-    /// Replaces the lessons and activities of a day's track. Once some participant has progress in it, only extras
-    /// added or taken out are applied (see <see cref="MergeBonusLessonsAsync"/>).
+    /// Brings a day's track to what the training has now. Once some participant watched or played something in it, the
+    /// change goes in around what was done (see <see cref="MergeDayAsync"/>), instead of replacing everything; in a
+    /// training that is over, such a day is history and takes no more than extras.
     /// </summary>
-    private async Task<bool> RefreshDayTrackAsync(LearningTrackEntity track, PlatformCourse course, CancellationToken token)
+    private async Task<bool> RefreshDayTrackAsync(LearningTrackEntity track, PlatformCourse course, bool over, CancellationToken token)
     {
         if (track.CurrentRevisionId is not Guid revisionId) return false;
-        if (await db.LearningProgress.AnyAsync(item => item.TrackId == track.Id, token))
-            return await MergeBonusLessonsAsync(track, revisionId, course, token);
+        if (await db.LearningProgress.AnyAsync(item => item.TrackId == track.Id, token)
+            || await db.LearningActivityOutcomes.AnyAsync(item => item.TenantId == track.TenantId && item.RevisionId == revisionId, token))
+            return await MergeBonusLessonsAsync(track, revisionId, course, token)
+                || (!over && await MergeDayAsync(track, revisionId, course, token));
 
         var snapshot = await CreateSnapshotAsync(course, token);
         if (!snapshot.IsSuccess) return false;
@@ -475,7 +481,7 @@ public sealed class LearningDistributionService(PlatformDbContext db, ICurrentAc
     /// Vimeo extras that now have their length and start to count. Every house lesson
     /// keeps its row (id, progress, completion, certificate), extras are matched by their link, and the answers given
     /// to the games in the middle of a house video follow that video to its new place. Anything else (a house video
-    /// added, removed or moved, other games, nothing changed at all) leaves the track exactly as it is and returns false.
+    /// added, removed or moved, other games, nothing changed at all) is not for this: it touches nothing and returns false.
     /// </summary>
     private async Task<bool> MergeBonusLessonsAsync(LearningTrackEntity track, Guid revisionId, PlatformCourse course, CancellationToken token)
     {
@@ -590,6 +596,216 @@ public sealed class LearningDistributionService(PlatformDbContext db, ICurrentAc
         if (transaction is not null) await transaction.CommitAsync(token);
         return true;
     }
+
+    /// <summary>
+    /// Brings a day people already started to what the training has now: videos and games added, moved or taken out.
+    /// Nothing anyone did is lost. A video that stays keeps its row (progress, completion); one taken out with progress
+    /// leaves the day with that progress kept, and has it back if it returns; the answers follow their game to its new
+    /// place, and those of a game taken out are kept aside. False when there is nothing to change.
+    /// </summary>
+    private async Task<bool> MergeDayAsync(LearningTrackEntity track, Guid revisionId, PlatformCourse course, CancellationToken token)
+    {
+        var tenantId = track.TenantId;
+        var next = course.Videos;
+        var nextReferences = next.Select(LessonReference.For).ToArray();
+        var old = (await db.LearningLessons.Where(item => item.TenantId == tenantId && item.RevisionId == revisionId).ToListAsync(token))
+            .OrderBy(item => item.Position).ToList();
+        var oldReferences = old.Select(item => item.ProviderAssetReference).ToArray();
+        // lessons are told apart by what they play: the same thing twice in a day cannot be followed
+        if (oldReferences.Distinct().Count() != old.Count || nextReferences.Distinct().Count() != next.Count) return false;
+
+        var snapshot = await CreateSnapshotAsync(course, token);
+        if (!snapshot.IsSuccess) return false;
+        var stored = await db.LearningContentSnapshots.SingleOrDefaultAsync(item => item.TenantId == tenantId && item.RevisionId == revisionId, token);
+        if (stored is null) return false;
+        var previous = JsonSerializer.Deserialize<LearningContentSnapshot>(stored.ContentJson, EfLearningEngagementStore.JsonOptions);
+        if (previous?.Placements is null || previous.Videos is null || previous.Videos.Any(item => item?.Checkpoints is null)) return false;
+
+        var content = JsonSerializer.Serialize(snapshot.Value, EfLearningEngagementStore.JsonOptions);
+        var sameVideos = oldReferences.SequenceEqual(nextReferences)
+            && old.Select(item => item.IsBonus).SequenceEqual(next.Select(IsBonus));
+        if (sameVideos && stored.ContentJson == content) return false;
+
+        // what a new video needs to become a lesson is checked before anything is touched
+        var scratch = LearningTrackRevision.CreateDraft(track.Id, new TenantId(tenantId), 1, clock.GetUtcNow()).Value;
+        foreach (var video in next)
+            if (!scratch.AddLesson(video.Title, null, LessonReference.For(video), video.DurationMilliseconds, IsBonus(video)).IsSuccess) return false;
+
+        await using var transaction = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(token) : null;
+        if (!sameVideos) await MergeLessonsAsync(track, revisionId, course, old, scratch.Lessons, token);
+
+        var answered = await db.LearningActivityOutcomes.AsNoTracking()
+            .Where(item => item.TenantId == tenantId && item.RevisionId == revisionId)
+            .Select(item => item.ActivityId).Distinct().ToListAsync(token);
+        var moves = ActivityMoves(previous, oldReferences, snapshot.Value, nextReferences, answered);
+        track.Title = course.Title;
+        track.Description = course.Description;
+        stored.ContentJson = content;
+        await db.SaveChangesAsync(token);
+
+        // an answer is known by its game's place: first every one that moves steps out, then each lands in its new place
+        foreach (var (from, _) in moves) await RenameActivityAsync(tenantId, revisionId, from, MovingPrefix + from, token);
+        foreach (var (from, to) in moves) await RenameActivityAsync(tenantId, revisionId, MovingPrefix + from, to, token);
+
+        if (transaction is not null) await transaction.CommitAsync(token);
+        return true;
+    }
+
+    /// <summary>The lessons of a day people already started, as the training has its videos now.</summary>
+    private async Task MergeLessonsAsync(LearningTrackEntity track, Guid revisionId, PlatformCourse course, List<LearningLessonEntity> old,
+        IReadOnlyList<LearningLesson> fresh, CancellationToken token)
+    {
+        var tenantId = track.TenantId;
+        var wanted = fresh.Select(item => item.ProviderAssetReference).ToHashSet();
+        var leaving = old.Where(item => !wanted.Contains(item.ProviderAssetReference)).ToArray();
+        var leavingIds = leaving.Select(item => item.Id).ToArray();
+        var watched = (await db.LearningProgress.AsNoTracking().Where(item => item.TenantId == tenantId && leavingIds.Contains(item.LessonId))
+            .Select(item => item.LessonId).Distinct().ToListAsync(token)).ToHashSet();
+        // the lessons that left this day with progress: one whose video comes back takes its place again, progress and all
+        var aside = await db.LearningTrackRevisions.SingleOrDefaultAsync(item =>
+            item.TenantId == tenantId && item.TrackId == track.Id && item.RevisionNumber == AsideRevisionNumber, token);
+        if (aside is null && watched.Count > 0)
+        {
+            aside = new LearningTrackRevisionEntity
+            {
+                Id = Guid.NewGuid(),
+                TrackId = track.Id,
+                TenantId = tenantId,
+                RevisionNumber = AsideRevisionNumber,
+                Status = nameof(LearningTrackRevisionStatus.Published),
+                CreatedAt = clock.GetUtcNow(),
+                PublishedAt = clock.GetUtcNow()
+            };
+            db.LearningTrackRevisions.Add(aside);
+        }
+        var asideId = aside?.Id;
+        var waiting = asideId is null ? []
+            : await db.LearningLessons.Where(item => item.TenantId == tenantId && item.RevisionId == asideId).ToListAsync(token);
+
+        // positions are unique per revision: first everything parks past both lists, then lands in its place
+        var parking = Math.Max(old.Select(item => item.Position).DefaultIfEmpty(0).Max(), fresh.Count);
+        for (var index = 0; index < old.Count; index++) old[index].Position = parking + index + 1;
+        await db.SaveChangesAsync(token);
+
+        var asidePosition = waiting.Select(item => item.Position).DefaultIfEmpty(0).Max();
+        foreach (var lesson in leaving)
+        {
+            if (watched.Contains(lesson.Id))
+            {
+                lesson.RevisionId = asideId!.Value;
+                lesson.Position = ++asidePosition;
+            }
+            else db.LearningLessons.Remove(lesson);
+        }
+
+        var sections = SectionTitles(course);
+        var kept = old.Except(leaving).Concat(waiting.Where(item => wanted.Contains(item.ProviderAssetReference)))
+            .GroupBy(item => item.ProviderAssetReference).ToDictionary(group => group.Key, group => group.First());
+        for (var index = 0; index < fresh.Count; index++)
+        {
+            var section = sections.GetValueOrDefault(course.Videos[index].Id);
+            if (kept.TryGetValue(fresh[index].ProviderAssetReference, out var lesson))
+            {
+                lesson.RevisionId = revisionId;
+                lesson.Position = index + 1;
+                // what was watched was measured against the length the lesson has: only an extra, never measured, changes it
+                if (!lesson.IsBonus) continue;
+                lesson.IsBonus = fresh[index].IsBonus;
+                lesson.Title = fresh[index].Title;
+                lesson.DurationMilliseconds = fresh[index].DurationMilliseconds;
+                lesson.SectionTitle = section;
+                continue;
+            }
+            db.LearningLessons.Add(new LearningLessonEntity
+            {
+                Id = fresh[index].Id,
+                TenantId = tenantId,
+                TrackId = track.Id,
+                RevisionId = revisionId,
+                Title = fresh[index].Title,
+                Description = fresh[index].Description,
+                Position = index + 1,
+                ProviderAssetReference = fresh[index].ProviderAssetReference,
+                DurationMilliseconds = fresh[index].DurationMilliseconds,
+                IsBonus = fresh[index].IsBonus,
+                SectionTitle = section
+            });
+        }
+        await db.SaveChangesAsync(token);
+    }
+
+    /// <summary>
+    /// Where the answers given so far go when a day's games change: each follows its game (in the same spot first, then
+    /// wherever the game is now). Those of a game that left are kept aside, and come back with it.
+    /// </summary>
+    private static List<(string From, string To)> ActivityMoves(LearningContentSnapshot previous, IReadOnlyList<string> oldReferences,
+        LearningContentSnapshot next, IReadOnlyList<string> nextReferences, IReadOnlyCollection<string> answered)
+    {
+        var places = Activities(previous, oldReferences).ToDictionary(item => item.Id);
+        // an answer with no place in the day was kept aside by an earlier change: its game may be back
+        var answers = answered.Order(StringComparer.Ordinal)
+            .Select(id => places.TryGetValue(id, out var place) ? place : new ActivityPlace(id, AsideGame(id), null)).ToArray();
+        var free = Activities(next, nextReferences);
+        var landing = new Dictionary<string, string>();
+        foreach (var sameSpot in new[] { true, false })
+        {
+            foreach (var answer in answers.Where(item => item.Game is not null && !landing.ContainsKey(item.Id)))
+            {
+                var at = free.FindIndex(place => place.Game == answer.Game && (!sameSpot || place.Spot == answer.Spot));
+                if (at < 0) continue;
+                landing[answer.Id] = free[at].Id;
+                free.RemoveAt(at);
+            }
+        }
+
+        var used = answered.ToHashSet();
+        var moves = new List<(string From, string To)>();
+        foreach (var answer in answers)
+        {
+            if (landing.TryGetValue(answer.Id, out var place))
+            {
+                if (place != answer.Id) moves.Add((answer.Id, place));
+            }
+            else if (!answer.Id.StartsWith(AsidePrefix, StringComparison.Ordinal))
+            {
+                var number = 0;
+                while (!used.Add($"{AsidePrefix}{answer.Game ?? Guid.Empty:N}-{number}")) number++;
+                moves.Add((answer.Id, $"{AsidePrefix}{answer.Game ?? Guid.Empty:N}-{number}"));
+            }
+        }
+        return moves;
+    }
+
+    /// <summary>A game of a day: its id for the participant, which game it is, and where it is (between the videos, or in one of them).</summary>
+    private sealed record ActivityPlace(string Id, Guid? Game, string? Spot);
+
+    private static List<ActivityPlace> Activities(LearningContentSnapshot content, IReadOnlyList<string> references)
+    {
+        var result = content.Placements.Select((item, index) => new ActivityPlace($"placement-{index}", item.ModuleId, "between")).ToList();
+        for (var video = 0; video < content.Videos.Count && video < references.Count; video++)
+            foreach (var (checkpoint, index) in content.Videos[video].Checkpoints.Select((item, index) => (item, index)))
+                result.Add(new ActivityPlace($"{CheckpointPrefix}{video}-{index}", checkpoint.ModuleId, references[video]));
+        return result;
+    }
+
+    private Task<int> RenameActivityAsync(Guid tenantId, Guid revisionId, string from, string to, CancellationToken token) =>
+        db.LearningActivityOutcomes
+            .Where(item => item.TenantId == tenantId && item.RevisionId == revisionId && item.ActivityId == from)
+            .ExecuteUpdateAsync(update => update.SetProperty(item => item.ActivityId, to), token);
+
+    /// <summary>The game of an answer kept aside (<c>aside-{game}-{n}</c>), or null when the id is not one.</summary>
+    private static Guid? AsideGame(string activityId) =>
+        activityId.StartsWith(AsidePrefix, StringComparison.Ordinal)
+            && Guid.TryParseExact(activityId[AsidePrefix.Length..].Split('-')[0], "N", out var game) && game != Guid.Empty ? game : null;
+
+    /// <summary>The answers of a game that left the day: no game of a day has such an id, so they wait there.</summary>
+    private const string AsidePrefix = "aside-";
+
+    /// <summary>An answer on its way from one place to another, inside the transaction that moves it.</summary>
+    private const string MovingPrefix = "moving-";
+
+    /// <summary>The revision that holds the lessons taken out of a track with progress; a real revision never gets this far.</summary>
+    private const int AsideRevisionNumber = int.MaxValue;
 
     private const string CheckpointPrefix = "checkpoint-";
 

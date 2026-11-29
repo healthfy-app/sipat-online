@@ -73,19 +73,20 @@ public sealed class LearningEngagementService(
     /// video's place, so after extras moved the videos a page opened before could name another video's game.
     /// </param>
     public async Task<Result<bool>> SaveOutcomeAsync(Guid trackId, string activityId, string outcome, Guid? lessonId,
-        CancellationToken token, int score = 0, int stars = 0, IReadOnlyList<GameAnswer>? answers = null)
+        CancellationToken token, int score = 0, int stars = 0, IReadOnlyList<GameAnswer>? answers = null, Guid? gameId = null)
     {
         var activities = await GetActivitiesAsync(trackId, token);
         if (!activities.IsSuccess) return Result<bool>.Failure(activities.Error);
-        var activity = activities.Value.Items.FirstOrDefault(item => item.Id == activityId);
-        if (outcome is not ("completed" or "skipped") || activity is null)
+        var activity = Find(activities.Value.Items, activityId, gameId, lessonId);
+        if (outcome is not ("completed" or "skipped") || (activity is null && gameId is null))
             return Failure<bool>("learning.activity_invalid", "A atividade ou o resultado informado não é válido.");
-        if (lessonId is Guid shown && activity.LessonId is Guid actual && shown != actual)
+        // the game left the day while the page was open, or the place now is of another video
+        if (activity is null || (lessonId is Guid shown && activity.LessonId is Guid actual && shown != actual))
             return Failure<bool>("learning.activity.stale", "A lista de atividades mudou. Atualize a página.");
         TryIdentity(out var tenantId, out var participantId);
         // the page sends the points; a skipped game has none, and no game gives more than the limit
         var completed = outcome == "completed";
-        await store.SaveOutcomeAsync(tenantId, participantId, activities.Value.RevisionId, activityId, outcome,
+        await store.SaveOutcomeAsync(tenantId, participantId, activities.Value.RevisionId, activity.Id, outcome,
             activity.Module.Id, completed ? Math.Clamp(score, 0, MaximumScore) : 0, completed ? Math.Clamp(stars, 0, 3) : 0,
             completed ? Answers(activity.Module, answers) : [], token);
         return Result<bool>.Success(true);
@@ -108,15 +109,27 @@ public sealed class LearningEngagementService(
             .ToArray();
     }
 
-    public async Task<Result<bool>> SaveReactionAsync(Guid trackId, string activityId, bool? liked, CancellationToken token)
+    public async Task<Result<bool>> SaveReactionAsync(Guid trackId, string activityId, bool? liked, CancellationToken token, Guid? gameId = null)
     {
         var activities = await GetActivitiesAsync(trackId, token);
         if (!activities.IsSuccess) return Result<bool>.Failure(activities.Error);
-        var activity = activities.Value.Items.FirstOrDefault(item => item.Id == activityId);
+        var activity = Find(activities.Value.Items, activityId, gameId, null);
         if (activity is null) return Failure<bool>("learning.activity_invalid", "A atividade informada não é válida.");
         TryIdentity(out var tenantId, out var participantId);
-        await store.SaveReactionAsync(tenantId, participantId, activities.Value.RevisionId, activityId, activity.Module.Id, liked, token);
+        await store.SaveReactionAsync(tenantId, participantId, activities.Value.RevisionId, activity.Id, activity.Module.Id, liked, token);
         return Result<bool>.Success(true);
+    }
+
+    /// <summary>
+    /// The activity the page means. A game is known by its place in the day, and the company may change the day while the
+    /// page is open: a page that says which game it showed has the answer kept for that game, wherever it is now.
+    /// </summary>
+    private static LearningActivity? Find(IReadOnlyList<LearningActivity> items, string activityId, Guid? gameId, Guid? lessonId)
+    {
+        var named = items.FirstOrDefault(item => item.Id == activityId);
+        if (gameId is not Guid game || named?.Module.Id == game) return named;
+        return items.FirstOrDefault(item => item.Module.Id == game && item.LessonId == lessonId)
+            ?? items.FirstOrDefault(item => item.Module.Id == game);
     }
 
     public async Task<Result<IReadOnlyList<CertificateEligibility>>> ListCertificatesAsync(CancellationToken token)

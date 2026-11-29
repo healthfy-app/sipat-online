@@ -86,7 +86,7 @@ public static class SipatPlanEndpoints
         {
             var result = await service.LaunchAsync(sipatId, token);
             return result.IsSuccess
-                ? Results.Ok(new { days = result.Value.Days, created = result.Value.Created, updated = result.Value.Updated, kept = result.Value.Kept })
+                ? Results.Ok(new { days = result.Value.Days, created = result.Value.Created, updated = result.Value.Updated, kept = result.Value.Kept, over = result.Value.Over })
                 : ToProblem(result.Error);
         })
         .WithName("LaunchSipat");
