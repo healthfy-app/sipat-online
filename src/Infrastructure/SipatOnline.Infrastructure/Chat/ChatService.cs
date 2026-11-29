@@ -156,7 +156,8 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
         var place = await GroupAsync(viewer, group, token);
         if (!place.IsSuccess) return Result<ChatMessage>.Failure(place.Error);
 
-        var body = (text ?? string.Empty).Trim();
+        if (text is { Length: > MaximumLength * 2 }) return Failure<ChatMessage>("chat.message.too_long", $"A mensagem pode ter até {MaximumLength} caracteres.");
+        var body = ChatTextGuard.Clean(text);
         if (body.Length == 0) return Failure<ChatMessage>("chat.message.empty", "Escreva a mensagem antes de enviar.");
         if (body.Length > MaximumLength) return Failure<ChatMessage>("chat.message.too_long", $"A mensagem pode ter até {MaximumLength} caracteres.");
         if (!viewer.Operation)
@@ -169,6 +170,13 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
 
         if (!pulse.MayWrite(viewer.User))
             return Failure<ChatMessage>("chat.too_fast", "Muitas mensagens em pouco tempo. Espere um instante e envie de novo.");
+        if (ChatTextGuard.Refusal(body) is { } refusal)
+        {
+            await WriteAsync(viewer, "chat.message.refused", "user", viewer.User.ToString("D"), token);
+            await db.SaveChangesAsync(token);
+            return Failure<ChatMessage>("chat.message.unsafe", refusal);
+        }
+
         if (ChatWordFilter.Find(body, await WordsAsync(token)) is not null)
         {
             // the attempt is written down; what was typed is not
@@ -455,7 +463,7 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
 
     private static string? Short(string? text, int length)
     {
-        var value = text?.Trim();
+        var value = ChatTextGuard.Clean(text);
         return string.IsNullOrEmpty(value) ? null : value.Length > length ? value[..length] : value;
     }
 

@@ -61,7 +61,7 @@ public static class ChatWordFilter
             apart.Clear();
         }
 
-        foreach (var character in text.Normalize(NormalizationForm.FormD))
+        foreach (var character in text.Normalize(NormalizationForm.FormKD))
         {
             if (CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.NonSpacingMark) continue;
             var letter = Letter(character);
@@ -91,7 +91,23 @@ public static class ChatWordFilter
             '4' or '@' => 'a',
             '5' or '$' => 's',
             '7' => 't',
-            'ç' => 'c',
+            // letters of other alphabets that look like ours
+            'а' or 'α' => 'a',
+            'е' or 'ε' => 'e',
+            'о' or 'ο' => 'o',
+            'р' or 'ρ' => 'p',
+            'с' => 'c',
+            'у' => 'y',
+            'υ' => 'u',
+            'х' or 'χ' => 'x',
+            'і' or 'ι' or 'ı' => 'i',
+            'м' => 'm',
+            'т' or 'τ' => 't',
+            'к' or 'κ' => 'k',
+            'в' => 'b',
+            'н' => 'h',
+            'ѕ' => 's',
+            'ԁ' => 'd',
             _ => '\0'
         };
     }

@@ -34,6 +34,7 @@ const auditWords: Record<string, string> = {
   'chat.message.removed': 'removeu uma mensagem',
   'chat.message.removed_by_author': 'apagou a própria mensagem',
   'chat.message.reported': 'denunciou uma mensagem',
+  'chat.message.refused': 'teve recusada uma mensagem com link ou texto que trava o celular',
   'chat.message.blocked': 'tentou enviar palavra bloqueada',
   'chat.exported': 'exportou conversas',
   'chat.exported_and_preserved': 'exportou e preservou conversas',

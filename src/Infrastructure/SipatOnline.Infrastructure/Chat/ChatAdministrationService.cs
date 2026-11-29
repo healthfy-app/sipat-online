@@ -133,12 +133,14 @@ public sealed class ChatAdministrationService(PlatformDbContext db, ITenantConte
 }
 
 /// <summary>The profile picture of whoever is signed in, and of the people of the same company.</summary>
-public sealed class ProfilePictureService(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, IAuditTrail audit, TimeProvider clock)
+public sealed class ProfilePictureService(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, IAuditTrail audit,
+    ChatPulse pulse, TimeProvider clock)
 {
     /// <summary>Keeps the picture (a JPEG up to 400 KB and 1024 px, cleaned of its metadata) and gives its address.</summary>
     public async Task<Result<string>> SaveAsync(string? base64, CancellationToken token)
     {
         if (!Guid.TryParse(actor.UserId, out var userId)) return Failure("picture.forbidden", "Entre de novo para trocar a foto.");
+        if (!pulse.MayWrite(userId)) return Failure("chat.too_fast", "Muitas trocas em pouco tempo. Espere um minuto.");
         byte[] sent;
         try { sent = Convert.FromBase64String(base64 ?? string.Empty); }
         catch (FormatException) { return Failure("picture.invalid", "O arquivo da foto não é válido."); }

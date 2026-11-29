@@ -32,12 +32,23 @@ public static class JpegPicture
             var length = (data[position + 2] << 8) | data[position + 3];
             if (length < 2 || position + 2 + length > data.Length) return null;
 
-            // the image itself starts here: everything from this point on is kept as it is
+            // the image itself: its data runs to the next marker. The file ends where the image ends, so nothing (a
+            // program, another file) travels hidden after it
             if (marker == 0xDA)
             {
                 if (!sized) return null;
-                clean.Write(data, position, data.Length - position);
-                return clean.ToArray();
+                var end = position + 2 + length;
+                while (end + 1 < data.Length && !(data[end] == 0xFF && data[end + 1] is not (0x00 or 0xFF or (>= 0xD0 and <= 0xD7)))) end++;
+                if (end + 1 >= data.Length) return null;
+                clean.Write(data, position, end - position);
+                if (data[end + 1] == 0xD9)
+                {
+                    clean.Write(data, end, 2);
+                    return clean.ToArray();
+                }
+
+                position = end;
+                continue;
             }
 
             // the frame header carries the size: height and width after the precision byte
