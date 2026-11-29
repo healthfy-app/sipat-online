@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.5.1', date: '29/11/2026', title: 'Marca nas notas de versão e no ranking',
+    changes: [
+      { kind: 'correcao', text: 'As notas de versão e o ranking dos jogos mostram a marca nova do SIPAT Online, a mesma do ícone da aba.' },
+      { kind: 'correcao', text: 'O quadro “Como ler o número da versão” lê certo uma versão com sufixo, como a do ambiente de testes.' },
+    ],
+  },
+  {
     version: '1.5.0', date: '29/11/2026', title: 'Jogos por tipo e notas de versão',
     changes: [
       { kind: 'novo', text: 'Jogos e perguntas abre em quadrados, um para cada tipo de jogo. Clicar em um mostra só os jogos daquele tipo.' },
