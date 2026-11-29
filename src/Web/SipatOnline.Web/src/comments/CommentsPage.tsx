@@ -1,10 +1,10 @@
-import { Archive, Check, EyeOff, Flag, Reply, Search, ShieldCheck, Trash2, Volume2, VolumeX } from 'lucide-react';
+import { Archive, Check, EyeOff, Flag, ImageOff, Reply, Search, ShieldCheck, Trash2, Volume2, VolumeX } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
-  keepComment, listCommentMuted, listComments, releaseComment, removeComment, replyToComment, saveCommentSettings, setCommentMuted,
+  keepComment, listCommentMuted, listComments, releaseComment, removeComment, removePictureOf, replyToComment, saveCommentSettings, setCommentMuted,
   type CommentDesk, type CommentMuted, type CommentView, type ModeratedComment,
 } from '@/api';
-import { Avatar } from '@/chat/Avatar';
+import { Avatar } from '@/profile/Avatar';
 import { kindName } from '@/chat/reportKinds';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -87,15 +87,17 @@ export default function CommentsPage() {
   };
   const without = (id: number) => (list: ModeratedComment[]) =>
     list.filter(item => item.id !== id).map(item => ({ ...item, replies: item.replies.filter(reply => reply.id !== id) }));
-  const silence = (authorId: string, on: boolean) => (list: ModeratedComment[]) => {
-    const marked = (item: ModeratedComment): ModeratedComment => ({ ...item, muted: item.authorId === authorId ? on : item.muted, replies: item.replies.map(marked) });
+  /** Every comment of one person, where it is, changed the same way. */
+  const ofPerson = (authorId: string, change: Partial<ModeratedComment>) => (list: ModeratedComment[]) => {
+    const marked = (item: ModeratedComment): ModeratedComment => ({ ...item, ...(item.authorId === authorId ? change : {}), replies: item.replies.map(marked) });
     return list.map(marked);
   };
 
   const row = (item: ModeratedComment) => (
     <Row item={item} key={item.id} operation={desk?.operation ?? false} view={view === 'muted' ? 'all' : view}
       onKeep={target => act(() => keepComment(target.id), target.removed ? 'Denúncia encerrada.' : 'Comentário mantido. Ele está de volta para os participantes.', without(target.id))}
-      onMute={(target, on) => act(() => setCommentMuted(target.authorId, on), on ? `${target.author} não escreve mais nos comentários nem no chat.` : `${target.author} voltou a poder escrever.`, silence(target.authorId, on))}
+      onMute={(target, on) => act(() => setCommentMuted(target.authorId, on), on ? `${target.author} não escreve mais nos comentários nem no chat.` : `${target.author} voltou a poder escrever.`, ofPerson(target.authorId, { muted: on }))}
+      onPicture={target => act(() => removePictureOf(target.authorId), `A foto de ${target.author} foi removida.`, ofPerson(target.authorId, { picture: null }))}
       onRelease={target => act(() => releaseComment(target.id), 'Caso encerrado. O comentário volta ao prazo normal de 180 dias.',
         list => list.map(other => (other.id === target.id ? { ...other, preserved: false } : other)))}
       onRemove={target => act(() => removeComment(target.id), target.mine ? 'Comentário apagado.' : 'Comentário removido.', without(target.id))}
@@ -192,6 +194,7 @@ function Enabled({ enabled, onChanged }: { enabled: boolean; onChanged: (enabled
 interface RowActions {
   onKeep: (item: ModeratedComment) => Promise<void>;
   onMute: (item: ModeratedComment, muted: boolean) => Promise<void>;
+  onPicture: (item: ModeratedComment) => Promise<void>;
   onRelease: (item: ModeratedComment) => Promise<void>;
   onRemove: (item: ModeratedComment) => Promise<void>;
 }
@@ -238,7 +241,7 @@ function Row({ item, view, operation, onReply, ...actions }: RowActions & {
   );
 }
 
-function Entry({ item, view, operation, place = false, children, onKeep, onMute, onRelease, onRemove }: RowActions & {
+function Entry({ item, view, operation, place = false, children, onKeep, onMute, onPicture, onRelease, onRemove }: RowActions & {
   item: ModeratedComment;
   view: CommentView;
   operation: boolean;
@@ -286,6 +289,10 @@ function Entry({ item, view, operation, place = false, children, onKeep, onMute,
               </Button>}
               {person && <Button disabled={busy} onClick={() => void run(onMute(item, !item.muted))} size="sm" variant="ghost">
                 {item.muted ? <><Volume2 aria-hidden="true" />Liberar</> : <><VolumeX aria-hidden="true" />Silenciar</>}
+              </Button>}
+              {person && item.picture && <Button disabled={busy} size="sm" variant="ghost"
+                onClick={() => { if (window.confirm(`Remover a foto de perfil de ${item.author}? A pessoa pode escolher outra.`)) void run(onPicture(item)); }}>
+                <ImageOff aria-hidden="true" />Remover foto
               </Button>}
               {operation && item.removed && item.preserved && <Button disabled={busy} onClick={() => void run(onRelease(item))} size="sm" variant="outline"><Archive aria-hidden="true" />Encerrar o caso</Button>}
             </div>}

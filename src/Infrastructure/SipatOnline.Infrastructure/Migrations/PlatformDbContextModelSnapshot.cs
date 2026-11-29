@@ -1974,7 +1974,7 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CommentReports", "comments");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Chat.UserPictureEntity", b =>
+            modelBuilder.Entity("SipatOnline.Infrastructure.Profile.UserPictureEntity", b =>
                 {
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");

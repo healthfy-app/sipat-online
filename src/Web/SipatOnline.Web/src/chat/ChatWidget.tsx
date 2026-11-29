@@ -1,16 +1,14 @@
-import { ArrowLeft, Camera, ChevronRight, Flag, MessageCircle, MoreHorizontal, Send, ShieldCheck, Trash2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Flag, MessageCircle, MoreHorizontal, Send, ShieldCheck, Trash2, VolumeX, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  acceptChatNotice, dismissChatReport, getChatMessages, getChatState, getMyData, listChatAudit, listChatMuted, listChatReports, markChatRead,
-  removeChatMessage, removeProfilePicture, reportChatMessage, saveProfilePicture, sendChatMessage, setChatMuted,
+  acceptChatNotice, dismissChatReport, getChatMessages, getChatState, listChatAudit, listChatMuted, listChatReports, markChatRead,
+  removeChatMessage, reportChatMessage, sendChatMessage, setChatMuted,
   type ChatAuditLine, type ChatGroup, type ChatMessage, type ChatMuted, type ChatReport, type ChatState,
 } from '@/api';
 import { Button } from '@/components/ui/button';
-import { saveFile } from '@/lib/saveFile';
 import { cn } from '@/lib/utils';
-import { Avatar } from './Avatar';
-import { profilePictureBase64 } from './chatPicture';
+import { Avatar } from '@/profile/Avatar';
 import { hidesAtOnce, kindName, reportKinds } from './reportKinds';
 
 const CLOSED_EVERY = 60_000;
@@ -53,7 +51,7 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
   const [state, setState] = useState<ChatState | null>(null);
   const [open, setOpen] = useState(false);
   const [group, setGroup] = useState<ChatGroup | null>(null);
-  const [view, setView] = useState<'groups' | 'moderation' | 'me'>('groups');
+  const [view, setView] = useState<'groups' | 'moderation'>('groups');
 
   const refresh = useCallback(() => getChatState().then(setState, () => undefined), []);
   useEffect(() => {
@@ -110,7 +108,7 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
             )}
             <div className="grid min-w-0 flex-1 gap-0.5 px-1">
               <strong className="truncate text-[0.9375rem] font-semibold leading-tight">
-                {group ? group.name : view === 'moderation' ? 'Moderação' : view === 'me' ? 'Minha foto e meus dados' : 'Chat'}
+                {group ? group.name : view === 'moderation' ? 'Moderação' : 'Chat'}
               </strong>
               <span className="truncate text-xs font-medium text-white/90">
                 {group ? (group.id === 'geral' ? 'Toda a empresa' : 'Grupo da unidade') : state.operation ? 'Você fala como Equipe SIPAT Online' : state.myName}
@@ -124,9 +122,7 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
               ? <Conversation group={group} key={group.id} state={state} />
               : view === 'moderation'
                 ? <Moderation onChanged={refresh} />
-                : view === 'me'
-                  ? <Me onChanged={refresh} state={state} />
-                  : <Groups onMe={() => setView('me')} onModeration={() => setView('moderation')} onOpen={setGroup} state={state} />}
+                : <Groups onModeration={() => setView('moderation')} onOpen={setGroup} state={state} />}
         </section>
       )}
     </>
@@ -163,7 +159,7 @@ function Notice({ onAccepted }: { onAccepted: () => Promise<unknown> }) {
   );
 }
 
-function Groups({ state, onOpen, onModeration, onMe }: { state: ChatState; onOpen: (group: ChatGroup) => void; onModeration: () => void; onMe: () => void }) {
+function Groups({ state, onOpen, onModeration }: { state: ChatState; onOpen: (group: ChatGroup) => void; onModeration: () => void }) {
   const row = 'flex min-h-16 w-full cursor-pointer items-center gap-3 border-0 border-b border-border bg-card px-4 py-2.5 text-left text-foreground transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
   return (
     <div className="flex flex-1 flex-col overflow-y-auto">
@@ -184,22 +180,15 @@ function Groups({ state, onOpen, onModeration, onMe }: { state: ChatState; onOpe
           </li>
         ))}
       </ul>
-      <div className="mt-auto grid gap-px border-t border-border bg-border">
-        {state.moderates && (
+      {state.moderates && (
+        <div className="mt-auto border-t border-border">
           <button className={cn(row, 'min-h-13 border-b-0')} onClick={onModeration} type="button">
             <ShieldCheck aria-hidden="true" className="size-5 text-primary" />
             <span className="flex-1 text-sm font-semibold">Moderação</span>
             {state.reports > 0 && <span className="rounded-full bg-signal px-2 py-1 text-xs font-bold leading-none text-[#3d2c00]">{state.reports} {state.reports === 1 ? 'denúncia' : 'denúncias'}</span>}
           </button>
-        )}
-        {!state.operation && (
-          <button className={cn(row, 'min-h-13 border-b-0')} onClick={onMe} type="button">
-            <Avatar className="size-7" name={state.myName} picture={state.myPicture} />
-            <span className="flex-1 text-sm font-semibold">Minha foto e meus dados</span>
-            <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
-          </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -426,47 +415,6 @@ export function Moderation({ onChanged }: { onChanged: () => Promise<unknown> })
           </ul>
         ))}
       </div>
-    </div>
-  );
-}
-
-function Me({ state, onChanged }: { state: ChatState; onChanged: () => Promise<unknown> }) {
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState('');
-  const input = useRef<HTMLInputElement>(null);
-  const run = async (action: () => Promise<unknown>, done: string) => {
-    setBusy(true);
-    setNote('');
-    try { await action(); await onChanged(); setNote(done); }
-    catch (failure) { setNote(message(failure)); }
-    finally { setBusy(false); }
-  };
-  const download = async () => {
-    saveFile(new Blob([JSON.stringify(await getMyData(), null, 2)], { type: 'application/json' }), 'meus-dados-sipat-online.json');
-  };
-  return (
-    <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-5">
-      <div className="grid justify-items-center gap-3">
-        <Avatar className="size-24 text-2xl" name={state.myName} picture={state.myPicture} />
-        <strong className="text-base">{state.myName}</strong>
-        <input accept="image/*" className="sr-only" onChange={event => {
-          const file = event.target.files?.[0];
-          event.target.value = '';
-          if (file) void run(async () => saveProfilePicture(await profilePictureBase64(file)), 'Foto atualizada.');
-        }} ref={input} tabIndex={-1} type="file" />
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button disabled={busy} onClick={() => input.current?.click()}><Camera aria-hidden="true" />{state.myPicture ? 'Trocar foto' : 'Escolher foto'}</Button>
-          {state.myPicture && <Button disabled={busy} onClick={() => void run(removeProfilePicture, 'Foto removida.')} variant="outline">Remover</Button>}
-        </div>
-        <p className="m-0 text-center text-xs text-muted-foreground">A foto é opcional e aparece ao lado do seu nome para os colegas da empresa. Você pode remover quando quiser.</p>
-      </div>
-      <div className="grid gap-2 rounded-xl bg-[#f3f5f4] p-4">
-        <strong className="text-sm">Meus dados</strong>
-        <p className="m-0 text-[0.8125rem] text-muted-foreground">Baixe um arquivo com o que a plataforma guarda sobre você: cadastro, mensagens e treinamentos.</p>
-        <Button className="justify-self-start" disabled={busy} onClick={() => void run(download, 'Arquivo baixado.')} variant="outline">Baixar meus dados</Button>
-        <Link className="text-[0.8125rem] text-primary underline underline-offset-2" to="/privacidade">Ler o aviso de privacidade</Link>
-      </div>
-      {note && <p className="m-0 text-center text-sm text-muted-foreground" role="status">{note}</p>}
     </div>
   );
 }

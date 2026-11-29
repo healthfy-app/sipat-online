@@ -1,7 +1,7 @@
 import { ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { initials } from './chatPicture';
+import { initials } from './profilePicture';
 
 /** The picture a person chose, or the initials of their name; the operation's team shows the shield. */
 export function Avatar({ name, picture, operation = false, className }: { name: string; picture: string | null; operation?: boolean; className?: string }) {

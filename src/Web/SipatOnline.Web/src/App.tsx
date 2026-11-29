@@ -79,6 +79,7 @@ const BrandingPage = lazy(() => import('./BrandingPage').catch(reloadForNewVersi
 const RankingPage = lazy(() => import('./ranking/RankingPage').catch(reloadForNewVersion));
 const CompanyRankingPage = lazy(() => import('./ranking/CompanyRankingPage').catch(reloadForNewVersion));
 const CommentsPage = lazy(() => import('./comments/CommentsPage').catch(reloadForNewVersion));
+const ProfilePage = lazy(() => import('./profile/ProfilePage').catch(reloadForNewVersion));
 const PatchNotesPage = lazy(() => import('./patchNotes/PatchNotesPage').catch(reloadForNewVersion));
 const ChatOperationPage = lazy(() => import('./chat/ChatOperationPage').catch(reloadForNewVersion));
 const LegalPage = lazy(() => import('./legal/LegalPage').catch(reloadForNewVersion));
@@ -388,6 +389,8 @@ export default function App() {
                 )
               }
             />
+            {/* each person's own page; the operation's accounts belong to no company and have none */}
+            <Route path="/perfil" element={state.session && !state.session.roles.includes('PlatformOperator') ? <ProfilePage /> : <AccessDenied />} />
             <Route path="/learning/certificates" element={state.session?.roles.includes('Participant') ? <CertificatesPage /> : <AccessDenied />} />
             <Route
               path="/learning/tracks/:trackId"
@@ -829,7 +832,7 @@ function ProtectedPortal({
             <Link aria-label={`${tenant.tenantName} - início`} className="brand-link" to="/learning">
               <TenantIdentity tenant={tenant} compact />
             </Link>
-            <nav aria-label="Seções da área do aluno" className="learner-sidebar-nav">
+            <nav aria-label="Seções da área do aluno" className="learner-sidebar-nav max-[860px]:grid-cols-3!">
               <Link aria-current={location.pathname === '/learning' || location.pathname.startsWith('/learning/tracks/') ? 'page' : undefined}
                 className={`learner-sidebar-link${location.pathname === '/learning' || location.pathname.startsWith('/learning/tracks/') ? ' active' : ''}`}
                 aria-label="Meus treinamentos"
@@ -843,6 +846,13 @@ function ProtectedPortal({
                 to="/learning/certificates">
                 <span className="learner-nav-desktop-label">Meus certificados</span>
                 <span aria-hidden="true" className="learner-nav-mobile-label">Certificados</span>
+              </NavLink>
+              <NavLink
+                aria-label="Meu perfil"
+                className={({ isActive }) => `learner-sidebar-link${isActive ? ' active' : ''}`}
+                to="/perfil">
+                <span className="learner-nav-desktop-label">Meu perfil</span>
+                <span aria-hidden="true" className="learner-nav-mobile-label">Perfil</span>
               </NavLink>
             </nav>
             {location.pathname === '/learning' && (
@@ -922,6 +932,7 @@ function ProtectedPortal({
           </button>
           <div className="sidebar-account max-[861px]:hidden!">
             <span className="user-name">{session.displayName}</span>
+            {!isPlatformOperator && <Link className="-mt-2 w-fit rounded-sm text-[0.8125rem] font-semibold text-primary underline-offset-4 hover:underline" to="/perfil">Meu perfil</Link>}
             <button
               className="sidebar-signout"
               disabled={isSigningOut}
@@ -952,6 +963,7 @@ function ProtectedPortal({
               {sidebarNav}
               <div className="mt-auto grid gap-2.5 border-t border-border pt-4 text-sm font-bold text-foreground">
                 <span>{session.displayName}</span>
+                {!isPlatformOperator && <Button asChild variant="outline"><Link to="/perfil">Meu perfil</Link></Button>}
                 <Button disabled={isSigningOut} onClick={handleSignOut} type="button" variant="outline">
                   {isSigningOut ? 'Saindo...' : 'Sair'}
                 </Button>

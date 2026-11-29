@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure.Profile;
 using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Infrastructure.Chat;
@@ -142,7 +143,7 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
 
         var messages = rows.Select(item => new ChatMessage(item.Id, item.AuthorId,
             item.FromOperation ? OperationName : names.GetValueOrDefault(item.AuthorId, "Colaborador"),
-            item.FromOperation || !pictures.TryGetValue(item.AuthorId, out var version) ? null : PictureLink(item.AuthorId, version),
+            item.FromOperation || !pictures.TryGetValue(item.AuthorId, out var version) ? null : UserPictureEntity.Link(item.AuthorId, version),
             item.AuthorId == viewer.User, item.FromOperation,
             (item.RemovedAt is null && item.HiddenAt is null) || viewer.Moderates ? item.Body : null, item.SentAt, item.RemovedAt is not null || item.HiddenAt is not null)).ToArray();
         return Result<ChatPage>.Success(new ChatPage(messages, removed, more));
@@ -370,11 +371,9 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
             row.SubjectType == "user" ? Name(row.SubjectId) : row.SubjectId)).ToArray());
     }
 
-    internal static string PictureLink(Guid userId, string version) => $"/api/profile/picture/{userId:D}?v={version}";
-
     private async Task<string?> PictureOfAsync(Guid userId, CancellationToken token) =>
         await db.UserPictures.AsNoTracking().Where(item => item.UserId == userId).Select(item => item.Version).SingleOrDefaultAsync(token) is { } version
-            ? PictureLink(userId, version) : null;
+            ? UserPictureEntity.Link(userId, version) : null;
 
     private async Task<long> LastAsync(Guid tenant, Guid? unit, CancellationToken token)
     {

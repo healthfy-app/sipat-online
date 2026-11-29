@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Chat;
+using SipatOnline.Infrastructure.Profile;
 
 namespace SipatOnline.Infrastructure.Comments;
 
@@ -46,7 +47,7 @@ public sealed class CommentRules(PlatformDbContext db, ITenantContext tenantCont
             return Failure<CommentViewer>("comments.forbidden", "Você não participa dos comentários desta empresa.");
         var moderates = operation || actor.IsInRole(PlatformRoles.ClientAdmin) || actor.IsInRole(PlatformRoles.SuperAdmin);
         return Result<CommentViewer>.Success(new CommentViewer(tenantId, userId, operation ? ChatService.OperationName : found.DisplayName,
-            operation || found.Picture is null ? null : ChatService.PictureLink(userId, found.Picture), operation, moderates,
+            operation || found.Picture is null ? null : UserPictureEntity.Link(userId, found.Picture), operation, moderates,
             !operation && found.Muted, found.Enabled));
     }
 
@@ -149,7 +150,7 @@ public sealed class CommentRules(PlatformDbContext db, ITenantContext tenantCont
             Picture = db.UserPictures.Where(picture => picture.UserId == user.Id).Select(picture => picture.Version).FirstOrDefault()
         }).ToListAsync(token);
         return people.ToDictionary(person => person.Id, person =>
-            new CommentAuthor(person.DisplayName, person.Picture is null ? null : ChatService.PictureLink(person.Id, person.Picture), person.UnitId));
+            new CommentAuthor(person.DisplayName, person.Picture is null ? null : UserPictureEntity.Link(person.Id, person.Picture), person.UnitId));
     }
 
     /// <summary>The author as everyone reads it.</summary>

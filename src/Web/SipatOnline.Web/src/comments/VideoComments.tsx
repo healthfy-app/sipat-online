@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import {
   listVideoCommentReplies, listVideoComments, removeVideoComment, reportVideoComment, sendVideoComment, type VideoComment, type VideoCommentPage,
 } from '@/api';
-import { Avatar } from '@/chat/Avatar';
+import { Avatar } from '@/profile/Avatar';
 import { hidesAtOnce, reportKinds } from '@/chat/reportKinds';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';

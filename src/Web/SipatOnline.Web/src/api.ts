@@ -2123,6 +2123,16 @@ export const setChatMuted = (userId: string, muted: boolean, reason?: string): P
   request(`${chatBase()}/muted/${userId}`, json('PUT', { muted, reason }));
 export const listChatAudit = (): Promise<ChatAuditLine[]> => requestJson<ChatAuditLine[]>(`${chatBase()}/audit`);
 
+// ---------- Perfil de cada pessoa ----------
+
+/** Who is signed in, as their own profile page shows it; what the company did not fill in is null. */
+export interface MyProfile {
+  name: string; login: string; registration: string | null; email: string | null; phone: string | null; unit: string | null; sector: string | null;
+  company: string | null; picture: string | null;
+}
+export const getMyProfile = (): Promise<MyProfile> => requestJson<MyProfile>('/api/profile');
+/** Who administers the company takes down a picture that should not be there. */
+export const removePictureOf = (userId: string): Promise<unknown> => request(`/api/admin/profile/pictures/${userId}`, { method: 'DELETE' });
 export const saveProfilePicture = (pictureBase64: string): Promise<{ picture: string }> =>
   requestJson<{ picture: string }>('/api/profile/picture', json('PUT', { pictureBase64 }));
 export const removeProfilePicture = (): Promise<unknown> => request('/api/profile/picture', { method: 'DELETE' });
