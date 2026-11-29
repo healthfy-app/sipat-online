@@ -45,18 +45,19 @@ public static class CommentEndpoints
             Fresh(context, await service.MineAsync(token)));
 
         // the operation sees the likes of every company: which videos are liked, how much, where, and what was said
-        endpoints.MapGet("/api/platform/video-likes", async (Guid? companyId, int? days, HttpContext context, VideoLikeReportService service,
+        endpoints.MapGet("/api/platform/video-likes", async (string? companyId, string? days, HttpContext context, VideoLikeReportService service,
             CancellationToken token) =>
         {
             context.Response.Headers.CacheControl = "no-store";
-            return Results.Ok(await service.ReportAsync(companyId, days, token));
+            // what does not read as a company or a number of days is no filter at all, never an error
+            return Results.Ok(await service.ReportAsync(CompanyOf(companyId), int.TryParse(days, out var length) ? length : null, token));
         }).RequireAuthorization("ManagePlatform").WithTags("Video likes");
         // everything said about one video: every feedback of its likes and every comment under it, with the answers
-        endpoints.MapGet("/api/platform/video-likes/conversation", async (string reference, Guid? companyId, HttpContext context,
+        endpoints.MapGet("/api/platform/video-likes/conversation", async (string? reference, string? companyId, HttpContext context,
             VideoLikeReportService service, CancellationToken token) =>
         {
             context.Response.Headers.CacheControl = "no-store";
-            return Results.Ok(await service.ConversationAsync(reference, companyId, token));
+            return Results.Ok(await service.ConversationAsync(reference ?? string.Empty, CompanyOf(companyId), token));
         }).RequireAuthorization("ManagePlatform").WithTags("Video likes");
 
         var admin = endpoints.MapGroup("/api/admin/comments").RequireAuthorization("ManageTenantSipats").WithTags("Comments moderation");
@@ -84,6 +85,8 @@ public static class CommentEndpoints
 
         return endpoints;
     }
+
+    private static Guid? CompanyOf(string? value) => Guid.TryParse(value, out var id) ? id : null;
 
     private static IResult Fresh<T>(HttpContext context, Result<T> result) where T : notnull
     {
