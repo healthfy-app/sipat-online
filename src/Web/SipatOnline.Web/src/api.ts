@@ -2169,7 +2169,7 @@ export const removeVideoComment = (id: number): Promise<unknown> => request(`/ap
 export const reportVideoComment = (id: number, category: string): Promise<unknown> => request(`/api/learning/comments/${id}/report`, json('POST', { category }));
 
 export type CommentView = 'all' | 'questions' | 'reported' | 'removed';
-/** A comment as the company's moderation sees it; `reports`: what the open reports are about, never who reported. */
+/** A comment as the company's moderation sees it; `reports`: what the open reports are about, never who reported; `removedBy`: null when the author took it back. */
 export interface ModeratedComment {
   id: number; authorId: string; author: string; picture: string | null; unit: string | null; mine: boolean; fromOperation: boolean; fromCompany: boolean;
   muted: boolean; body: string; sentAt: string; video: string; training: string; removed: boolean; removedBy: string | null; hidden: boolean;

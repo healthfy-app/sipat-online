@@ -143,7 +143,8 @@ export default function CommentsPage() {
       </div>}
       {!desk && loading && <LoadingState className="list-state">Carregando os comentários...</LoadingState>}
 
-      {desk && <Tabs onValueChange={value => { setView(value as CommentView | 'muted'); setNotice(''); }} value={view}>
+      {/* the rows of one tab never show under another, with that one's buttons */}
+      {desk && <Tabs onValueChange={value => { setView(value as CommentView | 'muted'); setItems([]); setLoading(true); setNotice(''); }} value={view}>
         <TabsList aria-label="Quais comentários ver">
           {views.map(item => <TabsTrigger key={item.id} value={item.id}>
             {item.label} <TabCount className={cn(desk.counts[item.id] > 0 && (item.id === 'questions' || item.id === 'reported') && 'bg-signal! font-bold text-[#3d2c00]!')}>{desk.counts[item.id].toLocaleString('pt-BR')}</TabCount>
@@ -301,7 +302,7 @@ function Entry({ item, view, operation, place = false, children, onKeep, onMute,
             return <Badge key={kind} variant="warning"><Flag aria-hidden="true" />{kindName(kind)}{count > 1 && ` (${count})`}</Badge>;
           })}
           {item.hidden && !item.removed && <Badge variant="destructive"><EyeOff aria-hidden="true" />Oculto até a decisão</Badge>}
-          {item.removed && <Badge variant="neutral"><Trash2 aria-hidden="true" />Removido por {item.removedBy ?? 'alguém da moderação'}</Badge>}
+          {item.removed && <Badge variant="neutral"><Trash2 aria-hidden="true" />{item.removedBy === null ? 'Apagado pela própria pessoa' : `Removido por ${item.removedBy}`}</Badge>}
           {item.preserved && item.removed && <Badge variant="outline"><Archive aria-hidden="true" />Guardado como prova</Badge>}
         </p>}
         {!decides && <p className="m-0 text-[0.8125rem] text-muted-foreground">O comentário é seu: outra pessoa da administração ou a operação decide.</p>}

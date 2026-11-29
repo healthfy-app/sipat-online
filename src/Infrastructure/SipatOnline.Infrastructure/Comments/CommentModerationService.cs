@@ -9,7 +9,7 @@ public sealed record CommentContext(string Author, string Body);
 
 /// <summary>A comment as the moderation sees it: who wrote it, where, and what was done or said about it.</summary>
 /// <param name="Reports">What the open reports are about; never who reported.</param>
-/// <param name="RemovedBy">Who removed it: "a própria pessoa" when it was the author.</param>
+/// <param name="RemovedBy">Who of the moderation removed it; null when the author took it back.</param>
 public sealed record ModeratedComment(long Id, Guid AuthorId, string Author, string? Picture, string? Unit, bool Mine, bool FromOperation,
     bool FromCompany, bool Muted, string Body, DateTimeOffset SentAt, string Video, string Training, bool Removed, string? RemovedBy,
     bool Hidden, bool Preserved, IReadOnlyList<string> Reports, CommentContext? Parent, IReadOnlyList<ModeratedComment> Replies);
@@ -99,7 +99,7 @@ public sealed class CommentModerationService(PlatformDbContext db, CommentRules 
             return new ModeratedComment(item.Id, item.AuthorId, author.Name, author.Picture,
                 author.UnitId is { } unit ? units.GetValueOrDefault(unit) : null, item.AuthorId == viewer.User, item.FromOperation, item.FromCompany,
                 muted.Contains(item.AuthorId), item.Body, item.SentAt, item.VideoTitle, titles.GetValueOrDefault(item.SipatEventId, "Treinamento excluído"),
-                item.RemovedAt is not null, item.RemovedBy is not { } by ? null : by == item.AuthorId ? "a própria pessoa" : removers.GetValueOrDefault(by, "a moderação"),
+                item.RemovedAt is not null, item.RemovedBy is not { } by || by == item.AuthorId ? null : removers.GetValueOrDefault(by, "alguém da moderação"),
                 item.HiddenAt is not null, item.PreservedAt is not null, reports[item.Id].ToArray(),
                 parent is null ? null : new CommentContext(CommentRules.AuthorOf(parent, authors).Name, parent.Body),
                 conversation && item.ParentId is null ? replies.Where(reply => reply.ParentId == item.Id).Select(Shown).ToArray() : []);
