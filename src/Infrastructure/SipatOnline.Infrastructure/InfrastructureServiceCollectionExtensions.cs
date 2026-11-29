@@ -311,8 +311,17 @@ public static class InfrastructureServiceCollectionExtensions
                 PublicBaseUrl = configuration[$"{R2StorageOptions.SectionName}:{nameof(R2StorageOptions.PublicBaseUrl)}"]
                     ?.Trim().TrimEnd('/') ?? string.Empty,
                 UrlSigningKey = configuration[$"{R2StorageOptions.SectionName}:{nameof(R2StorageOptions.UrlSigningKey)}"]
-                    ?? string.Empty
+                    ?? string.Empty,
+                LocalCopyPath = configuration[$"{R2StorageOptions.SectionName}:{nameof(R2StorageOptions.LocalCopyPath)}"]
+                    ?.Trim() ?? string.Empty,
+                KeepLocalCopy = configuration.GetValue<bool>(
+                    $"{R2StorageOptions.SectionName}:{nameof(R2StorageOptions.KeepLocalCopy)}")
             };
+            if (configuration.GetValue<int?>($"{R2StorageOptions.SectionName}:LocalCopyMinFreeGb") is { } minFreeGb and >= 0)
+            {
+                options.LocalCopyMinFreeBytes = minFreeGb * 1024L * 1024 * 1024;
+            }
+
             SignedVideoUrl.Validate(options.PublicBaseUrl, options.UrlSigningKey);
             services.AddSingleton(options);
             services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(

@@ -72,18 +72,20 @@ public sealed class CatalogVideoPlaybackProvider(
         var hdUrl = hd?.ToString() ?? media;
         var several = video.HasSd480 || video.HasFhd1080;
         // Best first. R2 signs a link even for a missing object, so a version is offered only once it exists.
+        // A link to the storage comes with the same file through the API (?via=server), which the player turns to
+        // by itself when the viewer's network does not reach the storage.
         var sources = new List<PlaybackSource>(3);
         if (video.HasFhd1080)
         {
             var fhd = await storage.GetPlaybackUrlAsync(videoId, VideoRendition.Fhd1080, linkLifetime, cancellationToken);
-            sources.Add(new(fhd?.ToString() ?? $"{media}?quality=1080p", "1080p"));
+            sources.Add(new(fhd?.ToString() ?? $"{media}?quality=1080p", "1080p", fhd is null ? null : $"{media}?quality=1080p&via=server"));
         }
 
-        sources.Add(new(hdUrl, several ? "720p" : null));
+        sources.Add(new(hdUrl, several ? "720p" : null, hd is null ? null : $"{media}?via=server"));
         if (video.HasSd480)
         {
             var sd = await storage.GetPlaybackUrlAsync(videoId, VideoRendition.Sd480, linkLifetime, cancellationToken);
-            sources.Add(new(sd?.ToString() ?? $"{media}?quality=480p", "480p"));
+            sources.Add(new(sd?.ToString() ?? $"{media}?quality=480p", "480p", sd is null ? null : $"{media}?quality=480p&via=server"));
         }
 
         return Result<PlaybackSession>.Success(

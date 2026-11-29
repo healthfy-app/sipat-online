@@ -1,4 +1,5 @@
 import type { PlayerQualitySummary } from '@sipat/video-player';
+import { fitPicture } from './pictures/fitPicture';
 import { reportFailedRequest } from './telemetry';
 
 export interface TenantBranding {
@@ -16,6 +17,8 @@ export interface IdentitySession {
   loginIdentifier: string;
   displayName: string;
   roles: string[];
+  /** Where the video files come from: the address of the storage, or null when our own server hands them over. */
+  videoStorageOrigin?: string | null;
 }
 
 export interface PlatformCompany {
@@ -711,8 +714,10 @@ export interface LearningPlaybackSession {
   expiresAt: string;
   sessionId: string;
   isDevelopmentDemo: boolean;
-  sources?: { url: string; quality: '1080p' | '720p' | '480p' | null }[];
+  /** `fallbackUrl`: the same file through our server, for a network that does not reach the storage `url` points to. */
+  sources?: { url: string; quality: '1080p' | '720p' | '480p' | null; fallbackUrl?: string | null }[];
 }
+
 
 export interface LearningProgress {
   lessonId: string;
@@ -972,7 +977,8 @@ export interface TrainingEditorData { course: PlatformCourse; access: TrainingAc
  */
 export async function setTrainingCover(courseId: string, image: File): Promise<void> {
   const form = new FormData();
-  form.append('cover', image);
+  // sent no larger than it is ever shown (see fitPicture): the cards and the participants' phones get a light picture
+  form.append('cover', await fitPicture(image));
   await request(`${trainingEditor}/courses/${courseId}/cover`, { method: 'PUT', body: form });
 }
 export async function removeTrainingCover(courseId: string): Promise<void> {
@@ -1489,9 +1495,9 @@ export function createExternalPlatformVideo(data: {
   });
 }
 
-export function setPlatformCourseCover(courseId: string, file: File): Promise<PlatformCourse> {
+export async function setPlatformCourseCover(courseId: string, file: File): Promise<PlatformCourse> {
   const formData = new FormData();
-  formData.append('cover', file);
+  formData.append('cover', await fitPicture(file));
   return requestJson<PlatformCourse>(`${editorBase}/courses/${courseId}/cover`, {
     method: 'PUT',
     body: formData,
@@ -1912,6 +1918,8 @@ export interface CompanyPlaybackQuality {
   sipats: { id: string; title: string; startsAt: string }[]; sipatId: string | null; day: number | null; days: number[];
   indicators: QualityIndicators; byHour: { hour: number; sessions: number; stalledSessions: number }[];
   byConnection: QualityBreakdownItem[]; byDevice: QualityBreakdownItem[]; byQuality: QualityBreakdownItem[]; byDay: QualityBreakdownItem[];
+  /** Which way the videos came: 'storage' (straight from it), 'server' (through ours) or null (before this was measured). */
+  byDelivery?: QualityBreakdownItem[];
   videos: { videoId: string | null; title: string; indicators: QualityIndicators }[];
   people: { participantId: string; displayName: string; loginIdentifier: string; sessions: number; neverStarted: number; stalledTimePercent: number }[];
 }

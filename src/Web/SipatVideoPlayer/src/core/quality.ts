@@ -1,6 +1,8 @@
 // Measures the quality of one video playback session. Pure TypeScript: no React and no
 // imports from the app; the player knows nothing about lessons or API sessions.
 
+import type { Delivery, FallbackReason } from './delivery';
+
 export type QualityLabel = 'single' | '1080p' | '720p' | '480p';
 export type PlaybackDevice = 'phone' | 'tablet' | 'desktop';
 
@@ -27,6 +29,10 @@ export interface PlayerQualitySummary {
   connectionType: PlaybackEnvironment['connectionType'];
   downlinkMbps: number | null;
   device: PlaybackDevice;
+  /** The way the file is coming now: straight from the storage, or through our server. */
+  delivery: Delivery;
+  /** Why this playback went through the server; null when it never did. */
+  fallbackReason: FallbackReason | null;
 }
 
 export type FlushReason = 'interval' | 'paused' | 'ended' | 'hidden' | 'leave' | 'stop';
@@ -36,6 +42,11 @@ export interface QualityTracker {
   stop(): void;
   /** The source changed: counts a switch and ignores the waiting it causes until the next 'playing'. */
   setQuality(quality: QualityLabel): void;
+  /**
+   * The same file is asked again by the other way. What failed was the way, not the playback: the error it gave
+   * is forgotten, and the wait for the new file is not a stall. `reason` is kept as why the server was needed.
+   */
+  setDelivery(delivery: Delivery, reason: FallbackReason | null): void;
 }
 
 const NEVER_STARTED_MS = 30_000;
@@ -147,6 +158,10 @@ export function trackPlaybackQuality(
   video: HTMLVideoElement,
   options: {
     quality: QualityLabel;
+    /** The way the first file is asked. Default 'storage'. */
+    delivery?: Delivery;
+    /** Why it starts through the server, when it does. */
+    fallbackReason?: FallbackReason | null;
     environment?: PlaybackEnvironment;
     /** Called when a counted stall (500 ms or more) ends. */
     onStall?: (durationMs: number) => void;
@@ -171,6 +186,9 @@ export function trackPlaybackQuality(
   let quality = options.quality;
   let qualitySwitches = 0;
   let switching = false; // a source change is loading: its waiting is not a stall
+  let delivery: Delivery = options.delivery ?? 'storage';
+  let fallbackReason: FallbackReason | null = options.fallbackReason ?? null;
+  let startedByError = false; // the session was opened by an error, with no play asked yet
 
   let neverStartedTimer: ReturnType<typeof setTimeout> | null = null;
   let intervalTimer: ReturnType<typeof setInterval> | null = null;
@@ -220,6 +238,8 @@ export function trackPlaybackQuality(
       connectionType: environment.connectionType,
       downlinkMbps: environment.downlinkMbps,
       device: environment.device,
+      delivery,
+      fallbackReason,
     };
   }
 
@@ -237,11 +257,8 @@ export function trackPlaybackQuality(
     intervalTimer = setInterval(() => flush('interval'), INTERVAL_MS);
   }
 
-  function onPlay() {
-    clearPaused();
-    if (startedAt !== null) return;
-    startedAt = new Date().toISOString();
-    playRequestedAt = now();
+  function armNeverStarted() {
+    clearNeverStarted();
     neverStartedTimer = setTimeout(() => {
       neverStartedTimer = null;
       if (!hasPlayed) {
@@ -249,6 +266,14 @@ export function trackPlaybackQuality(
         flush('interval');
       }
     }, NEVER_STARTED_MS);
+  }
+
+  function onPlay() {
+    clearPaused();
+    if (startedAt !== null) return;
+    startedAt = new Date().toISOString();
+    playRequestedAt = now();
+    armNeverStarted();
   }
 
   function onPlaying() {
@@ -304,7 +329,7 @@ export function trackPlaybackQuality(
 
   function onError() {
     errorKind = errorKindOf(video);
-    if (startedAt === null) onPlay(); // an error before play starts the session
+    if (startedAt === null) { onPlay(); startedByError = true; } // an error before play starts the session
     if (!hasPlayed) {
       neverStarted = true;
       clearNeverStarted();
@@ -313,7 +338,7 @@ export function trackPlaybackQuality(
   }
 
   const handlers: Array<[string, () => void]> = [
-    ['play', onPlay],
+    ['play', () => { startedByError = false; onPlay(); }],
     ['playing', onPlaying],
     ['waiting', onWaiting],
     ['pause', onPause],
@@ -354,6 +379,33 @@ export function trackPlaybackQuality(
       switching = true;
       closeWatched();
       waitingSince = null;
+    },
+    setDelivery(next, reason) {
+      if (stopped) return;
+      delivery = next;
+      if (reason) fallbackReason = reason;
+      closeWatched();
+      // the stop that led here was the viewer's to wait through: it counts, up to this moment (the wait for the other way does not)
+      if (waitingSince !== null && !switching) {
+        const duration = now() - waitingSince;
+        if (duration >= MIN_STALL_MS) {
+          stallCount += 1;
+          stallMs += duration;
+        }
+      }
+      switching = true;
+      waitingSince = null;
+      errorKind = null;
+      if (hasPlayed) return;
+      neverStarted = false;
+      if (startedByError) {
+        // nobody asked to play yet: the session opens when they do
+        startedByError = false;
+        startedAt = null;
+        clearNeverStarted();
+      } else if (startedAt !== null) {
+        armNeverStarted();
+      }
     },
     stop() {
       if (stopped) return;

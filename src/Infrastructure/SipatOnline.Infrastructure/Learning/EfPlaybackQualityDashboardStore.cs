@@ -71,6 +71,11 @@ public sealed class EfPlaybackQualityDashboardStore(PlatformDbContext dbContext)
             .Select(item => new QualityBucket(item.Key?.ToString(System.Globalization.CultureInfo.InvariantCulture), ToTotals(item)))
             .ToArray();
 
+        // straight from the storage, or through the API (a network that does not reach the storage)
+        var byDelivery = (await GroupTotals(filtered, item => item.Delivery)
+            .OrderByDescending(item => item.Totals.Sessions).ToListAsync(cancellationToken))
+            .Select(item => new QualityBucket(item.Key, ToTotals(item))).ToArray();
+
         var days = await sessions.Where(item => item.DayPosition != null)
             .Select(item => item.DayPosition!.Value)
             .Distinct()
@@ -86,7 +91,8 @@ public sealed class EfPlaybackQualityDashboardStore(PlatformDbContext dbContext)
             byDay,
             await VideosAsync(filtered, cancellationToken),
             await PeopleAsync(filtered, cancellationToken),
-            days);
+            days,
+            byDelivery);
     }
 
     public async Task<IReadOnlyList<CompanyQualityTotals>> CompareAsync(

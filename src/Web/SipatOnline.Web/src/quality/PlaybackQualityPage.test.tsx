@@ -25,6 +25,7 @@ function quality(overrides: Partial<api.CompanyPlaybackQuality> = {}): api.Compa
     byHour: Array.from({ length: 24 }, (_, hour) => ({ hour, sessions: 0, stalledSessions: 0 })),
     byConnection: [{ key: '4g', indicators: indicators() }], byDevice: [{ key: 'phone', indicators: indicators() }],
     byQuality: [{ key: 'single', indicators: indicators() }], byDay: [{ key: '1', indicators: indicators() }],
+    byDelivery: [{ key: 'storage', indicators: indicators({ sessions: 3 }) }, { key: 'server', indicators: indicators({ sessions: 1 }) }],
     videos: [{ videoId: 'v1', title: 'Uso de EPI', indicators: indicators() }],
     people: [{ participantId: 'p1', displayName: 'João Silva', loginIdentifier: 'joao.silva', sessions: 3, neverStarted: 2, stalledTimePercent: 0 }],
     ...overrides,
@@ -43,6 +44,22 @@ afterEach(cleanup);
 beforeEach(() => vi.mocked(api.getCompanyPlaybackQuality).mockReset().mockResolvedValue(quality()));
 
 describe('playback quality page', () => {
+  it('tells how many videos came straight from the storage and how many needed our server', async () => {
+    renderPage();
+    const card = within((await screen.findByText('Por caminho do vídeo')).closest('[data-slot="card"]') as HTMLElement ?? document.body);
+    expect(card.getByText('Direto do armazenamento')).toBeVisible();
+    expect(card.getByText(/· 3 sessões/)).toBeVisible();
+    expect(card.getByText('Pelo servidor')).toBeVisible();
+    expect(card.getByText(/· 1 sessão/)).toBeVisible();
+  });
+
+  it('leaves that card out for an answer from before the way was measured', async () => {
+    vi.mocked(api.getCompanyPlaybackQuality).mockResolvedValue(quality({ byDelivery: undefined }));
+    renderPage();
+    await screen.findByText('Por qualidade');
+    expect(screen.queryByText('Por caminho do vídeo')).not.toBeInTheDocument();
+  });
+
   it('shows the four indicators with their traffic lights', async () => {
     renderPage();
     const stalled = within(await screen.findByRole('group', { name: 'Sessões com travamento' }));

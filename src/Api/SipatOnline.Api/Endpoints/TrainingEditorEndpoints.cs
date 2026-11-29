@@ -140,12 +140,12 @@ public static partial class PlatformCourseCatalogEndpoints
         .WithName("RemoveTrainingEditorCover");
 
         editor.MapGet("/courses/{courseId:guid}/cover", async (
-            Guid courseId, HttpContext context, IPlatformCourseCatalogStore courses, CancellationToken token) =>
+            Guid courseId, string? v, HttpContext context, IPlatformCourseCatalogStore courses, CancellationToken token) =>
         {
             var (_, _, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.View, token);
             if (denied is not null) return denied;
             var cover = await courses.GetCoverAsync(courseId, token);
-            return cover is null ? Results.NotFound() : Results.File(cover.Data, cover.ContentType);
+            return cover is null ? Results.NotFound() : VersionedPicture.File(context, v, cover.Data, cover.ContentType);
         })
         .WithName("GetTrainingEditorCover");
 
@@ -242,16 +242,19 @@ public static partial class PlatformCourseCatalogEndpoints
 
         // the preview of a video the company can use
         editor.MapGet("/videos/{videoId:guid}/file", async (
-            Guid videoId, string? quality, SipatPlanService plan, CatalogAccessGrant grant, PlatformCourseCatalogService catalogService, CancellationToken token) =>
+            Guid videoId, string? quality, string? via, SipatPlanService plan, CatalogAccessGrant grant, PlatformCourseCatalogService catalogService,
+            IPlatformCourseVideoStorage storage, CancellationToken token) =>
         {
             if (VideoRenditions.FromQuality(quality) is not { } rendition) return Results.NotFound();
             if ((await plan.BlockedVideosAsync(token)).Contains(videoId)) return Results.NotFound();
             grant.Grant();
-            var result = await catalogService.GetVideoFileAsync(videoId, token, rendition);
+            // ?via=server: the player did not reach the storage, so the file comes through the API (see VideoRelay)
+            var throughServer = VideoRelay.Asked(via);
+            var result = await catalogService.GetVideoFileAsync(videoId, token, rendition, throughServer);
             if (!result.IsSuccess) return ToProblem(result.Error);
             return result.Value.RedirectTo is { } link
                 ? Results.Redirect(link.AbsoluteUri)
-                : Results.File(result.Value.Content!, result.Value.ContentType, enableRangeProcessing: true);
+                : VideoRelay.Serve(storage, videoId, result.Value.Rendition, result.Value.ContentType, throughServer);
         })
         .WithName("StreamTrainingEditorVideo");
 

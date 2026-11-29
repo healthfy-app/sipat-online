@@ -584,7 +584,7 @@ export default function LearningTrackPage({
                   ref={playerRef}
                   resumeAt={selectedLesson.lastPlaybackPositionMilliseconds / 1000}
                   rules={{ watchInOrder: true, fixedSpeed: true }}
-                  sources={(activeSession.sources ?? [{ url: activeSession.url, quality: null }]).map(source => ({ src: source.url, quality: source.quality ?? undefined }))}
+                  sources={(activeSession.sources ?? [{ url: activeSession.url, quality: null, fallbackUrl: null }]).map(source => ({ src: source.url, quality: source.quality ?? undefined, fallback: source.fallbackUrl ?? undefined }))}
                   title={selectedLesson.title}
                   videoRef={videoRef}
                 />

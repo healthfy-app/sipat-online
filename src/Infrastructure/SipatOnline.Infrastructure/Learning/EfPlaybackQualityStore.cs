@@ -100,6 +100,8 @@ public sealed class EfPlaybackQualityStore(PlatformDbContext dbContext, TimeProv
         entity.ConnectionType = report.ConnectionType;
         entity.DownlinkMbps = report.DownlinkMbps;
         entity.Device = report.Device.ToString();
+        entity.Delivery = report.Delivery;
+        entity.FallbackReason = report.FallbackReason;
         entity.ReceivedAt = clock.GetUtcNow();
     }
 }

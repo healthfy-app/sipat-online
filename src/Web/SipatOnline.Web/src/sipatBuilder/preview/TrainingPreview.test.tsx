@@ -53,9 +53,10 @@ describe('the preview of a training, from the board', () => {
   });
 
   it('offers the versions a participant gets, best first, so the 1080p plays in the preview too', () => {
+    // each one with its way through our server, for a network that does not reach the storage
     expect(videoVersions('/api/platform/catalog/videos/v/file', { hasFhd1080: true, hasSd480: false })).toEqual([
-      { src: '/api/platform/catalog/videos/v/file?quality=1080p', quality: '1080p' },
-      { src: '/api/platform/catalog/videos/v/file', quality: '720p' },
+      { src: '/api/platform/catalog/videos/v/file?quality=1080p', quality: '1080p', fallback: '/api/platform/catalog/videos/v/file?quality=1080p&via=server' },
+      { src: '/api/platform/catalog/videos/v/file', quality: '720p', fallback: '/api/platform/catalog/videos/v/file?via=server' },
     ]);
   });
 

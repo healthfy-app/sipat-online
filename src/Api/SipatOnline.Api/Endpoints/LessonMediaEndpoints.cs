@@ -7,9 +7,6 @@ namespace SipatOnline.Api.Endpoints;
 /// <summary>The video file of a lesson, for the participant it is assigned to.</summary>
 public static class LessonMediaEndpoints
 {
-    /// <summary>The 480p and the 1080p are always produced as MP4, whatever type the original was stored with.</summary>
-    private const string Mp4ContentType = "video/mp4";
-
     public static IEndpointRouteBuilder MapLessonMediaEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var learning = endpoints.MapGroup("/api/learning")
@@ -40,6 +37,7 @@ public static class LessonMediaEndpoints
         learning.MapGet("/lessons/{lessonId:guid}/media", async (
                 Guid lessonId,
                 string? quality,
+                string? via,
                 LessonMediaAccessService access,
                 IPlatformCourseVideoStorage storage,
                 CancellationToken cancellationToken) =>
@@ -63,17 +61,20 @@ public static class LessonMediaEndpoints
                     return Results.NotFound();
                 }
 
-                var signedUrl = await storage.GetPlaybackUrlAsync(
-                    media.VideoId, rendition.Value, TimeSpan.FromMinutes(10), cancellationToken);
-                if (signedUrl is not null)
+                // ?via=server: the player did not reach the storage (a blocked or filtered network), so the same file,
+                // after the same checks, comes through the API instead of a link
+                var throughServer = VideoRelay.Asked(via);
+                if (!throughServer)
                 {
-                    return Results.Redirect(signedUrl.AbsoluteUri);
+                    var signedUrl = await storage.GetPlaybackUrlAsync(
+                        media.VideoId, rendition.Value, TimeSpan.FromMinutes(10), cancellationToken);
+                    if (signedUrl is not null)
+                    {
+                        return Results.Redirect(signedUrl.AbsoluteUri);
+                    }
                 }
 
-                var stream = await storage.OpenReadAsync(media.VideoId, rendition.Value, cancellationToken);
-                return stream is null
-                    ? Results.Problem(statusCode: 503, detail: "O arquivo do vídeo não está disponível.")
-                    : Results.File(stream, rendition == VideoRendition.Hd720 ? media.ContentType : Mp4ContentType, enableRangeProcessing: true);
+                return VideoRelay.Serve(storage, media.VideoId, rendition.Value, media.ContentType, throughServer);
             });
         return endpoints;
     }

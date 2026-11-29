@@ -1329,6 +1329,10 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<int?>("DayPosition")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Delivery")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<string>("Device")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -1338,6 +1342,10 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasColumnType("double precision");
 
                     b.Property<string>("ErrorKind")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("FallbackReason")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 

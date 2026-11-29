@@ -267,7 +267,9 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
 
     {all.length > 0 && shown.length === 0 && <EmptyState description="Tente outro nome ou outro assunto." title="Nenhum vídeo encontrado." />}
 
-    {(sending.length > 0 || shown.length > 0) && <ul aria-label="Vídeos" className={cn('m-0 grid list-none gap-x-6 gap-y-8 p-0 sm:grid-cols-2 lg:grid-cols-3', cascade)}>
+    {(sending.length > 0 || shown.length > 0) && <ul aria-label="Vídeos" className={cn(
+      // on a phone the one column is bounded too: left to its content, a card playing its video (1920 px wide by nature) stretched the whole page
+      'm-0 grid list-none grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-8 p-0 sm:grid-cols-2 lg:grid-cols-3', cascade)}>
       {sending.map(item => <li key={item.id}><SendingCard item={item} /></li>)}
       {shown.map(item => <li key={item.video.id}>
         <VideoCard checked={selected.has(item.video.id)} item={item} onCheck={checked => toggle(item.video.id, checked)}

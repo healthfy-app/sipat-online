@@ -1,0 +1,10 @@
+[Unit]
+Description=Bring the copy of the R2 videos on this VM up to date every night at 04:30
+
+[Timer]
+# after the database backup of 03:00, and before anybody is watching
+OnCalendar=*-*-* 04:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
