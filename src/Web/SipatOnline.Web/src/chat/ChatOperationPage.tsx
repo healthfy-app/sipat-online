@@ -70,7 +70,7 @@ function Reader({ companies }: { companies: ChatCompanySwitch[] }) {
       </nav>
       <nav aria-label="Grupos da empresa" className="grid content-start gap-0.5 overflow-y-auto border-r border-border p-2 max-[980px]:max-h-44 max-[980px]:border-r-0 max-[980px]:border-b">
         <p className="m-0 px-3 py-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-muted-foreground">Grupos</p>
-        <button aria-pressed={moderating} className={cn(item, moderating && picked)} disabled={state === null} onClick={() => setModerating(true)} type="button">Denúncias e auditoria{state && state.reports > 0 ? ` (${state.reports})` : ''}</button>
+        <button aria-pressed={moderating} className={cn(item, moderating && picked)} disabled={state === null} onClick={() => setModerating(true)} type="button">Moderação{state && state.reports > 0 ? ` (${state.reports})` : ''}</button>
         {state === null && <p className="m-0 px-3 py-2 text-sm text-muted-foreground">Carregando…</p>}
         {state?.groups.map(entry => (
           <button aria-current={entry.id === group?.id} className={cn(item, entry.id === group?.id && picked)} key={entry.id} onClick={() => { setGroup(entry); setModerating(false); }} type="button">

@@ -220,6 +220,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<number | null>(null);
+  const [silenced, setSilenced] = useState<{ id: string; name: string } | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const last = useRef(0);
@@ -329,7 +330,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
                     <><span className="flex w-full items-center gap-1 text-xs font-semibold text-muted-foreground"><Flag aria-hidden="true" className="size-3.5" />Denunciar por:</span>{reportKinds.map(([kind, label]) => <Button key={kind} onClick={() => void act(() => reportChatMessage(item.id, kind), () => { if (kind === 'racismo' || kind === 'assedio' || kind === 'ameaca') merge([], [item.id]); setError('Denúncia enviada. Seu nome não é mostrado a ninguém.'); })} size="sm" variant="outline">{label}</Button>)}</>
                   )}
                   {!item.mine && state.moderates && !item.fromOperation && (
-                    <Button onClick={() => void act(() => setChatMuted(item.authorId, true, 'Silenciado a partir de uma mensagem'), () => setError(`${item.author} não escreve mais no chat. Para liberar, abra Moderação.`))} size="sm" variant="outline"><VolumeX aria-hidden="true" />Silenciar</Button>
+                    <Button onClick={() => void act(() => setChatMuted(item.authorId, true, 'Silenciado a partir de uma mensagem'), () => setSilenced({ id: item.authorId, name: item.author }))} size="sm" variant="outline"><VolumeX aria-hidden="true" />Silenciar</Button>
                   )}
                 </div>
               )}
@@ -338,6 +339,13 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
         })}
       </div>
       {error && <p className="m-0 border-t border-border bg-warning-soft px-4 py-2 text-[0.8125rem] text-warning" role="status">{error}</p>}
+      {silenced && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border bg-warning-soft px-4 py-2 text-[0.8125rem] text-warning" role="status">
+          <span className="min-w-0 flex-1">{silenced.name} não escreve mais no chat. Depois, você libera em Moderação › Silenciados.</span>
+          <Button onClick={() => void act(() => setChatMuted(silenced.id, false), () => setSilenced(null))} size="sm" variant="outline">Liberar</Button>
+          <Button aria-label="Fechar o aviso" onClick={() => setSilenced(null)} size="icon-sm" variant="ghost"><X aria-hidden="true" /></Button>
+        </div>
+      )}
       {state.muted
         ? <p className="m-0 border-t border-border px-4 py-3.5 text-center text-sm text-muted-foreground">Você pode ler, mas não pode escrever no chat.</p>
         : (
