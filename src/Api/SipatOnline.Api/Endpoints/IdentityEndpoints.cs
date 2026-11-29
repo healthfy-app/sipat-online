@@ -7,6 +7,7 @@ using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Api.Endpoints;
 
@@ -28,7 +29,8 @@ public static class IdentityEndpoints
         group.MapGet("/session", async (
             HttpContext context,
             UserManager<PlatformIdentityUser> userManager,
-            ITenantContext tenantContext) =>
+            ITenantContext tenantContext,
+            IPlatformCourseVideoStorage videoStorage) =>
         {
             context.Response.Headers.CacheControl = "no-store";
             var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -51,7 +53,8 @@ public static class IdentityEndpoints
                 user.Id,
                 user.EmployeeIdentifier,
                 user.DisplayName,
-                roles.ToArray()));
+                roles.ToArray(),
+                VideoRelay.StorageOrigin(videoStorage)));
         })
         .RequireAuthorization()
         .WithName("GetIdentitySession");
@@ -106,11 +109,13 @@ public sealed record LoginRequest(string? LoginIdentifier, string? Password);
 
 public sealed record AntiforgeryTokenResponse(string? RequestToken);
 
+/// <param name="VideoStorageOrigin">Where the video files come from (see <see cref="VideoRelay.StorageOrigin"/>); null when the API serves them.</param>
 public sealed record IdentitySessionResponse(
     Guid Id,
     string LoginIdentifier,
     string DisplayName,
-    IReadOnlyList<string> Roles);
+    IReadOnlyList<string> Roles,
+    string? VideoStorageOrigin = null);
 
 public sealed record UserResponse(
     Guid Id,

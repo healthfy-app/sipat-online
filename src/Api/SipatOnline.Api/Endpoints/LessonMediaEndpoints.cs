@@ -76,22 +76,8 @@ public static class LessonMediaEndpoints
 
                 return VideoRelay.Serve(storage, media.VideoId, rendition.Value, media.ContentType, throughServer);
             });
-
-        // where the video files come from, for the app to check early (before any video is opened) that this network
-        // reaches it; null when the API serves the files itself. Anyone signed in may ask: it is the host every link shows.
-        endpoints.MapGet("/api/media/delivery", (IPlatformCourseVideoStorage storage, HttpContext context) =>
-            {
-                context.Response.Headers.CacheControl = "private, max-age=600";
-                return Results.Ok(new MediaDeliveryResponse(storage.PlaybackOrigin?.GetLeftPart(UriPartial.Authority)));
-            })
-            .RequireAuthorization()
-            .WithTags("Learning activities")
-            .WithName("GetMediaDelivery");
         return endpoints;
     }
-
-    /// <param name="StorageOrigin">Scheme and host of the storage the video links point to, or null.</param>
-    public sealed record MediaDeliveryResponse(string? StorageOrigin);
 
     private static IResult ToProblem(DomainError error) =>
         Results.Problem(

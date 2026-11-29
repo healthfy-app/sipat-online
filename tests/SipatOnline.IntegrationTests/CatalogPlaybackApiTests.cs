@@ -520,11 +520,6 @@ public sealed class CatalogPlaybackApiTests
                 Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
             }
 
-            using (var anonymous = await platform.GetAsync("/api/media/delivery"))
-            {
-                Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
-            }
-
             await Call(platform, "/api/platform/identity/login", HttpMethod.Post,
                 new LoginRequest("platform-operator", "PlatformPassword123"), HttpStatusCode.NoContent);
             using (var preview = await platform.GetAsync($"/api/platform/catalog/videos/{seed.VideoId}/file?via=server"))
@@ -538,12 +533,13 @@ public sealed class CatalogPlaybackApiTests
                 Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
             }
 
-            // where the links point, for the app to check that the network reaches it before any video is opened
-            foreach (var signedIn in new[] { participant, platform })
-            {
-                var delivery = await signedIn.GetFromJsonAsync<JsonElement>("/api/media/delivery");
-                Assert.Equal("https://videos.example.test", delivery.GetProperty("storageOrigin").GetString());
-            }
+            // the session tells where the links point, for the app to check that the network reaches it before any video is opened
+            var ofParticipant = await participant.GetFromJsonAsync<JsonElement>("/api/identity/session");
+            Assert.Equal("https://videos.example.test", ofParticipant.GetProperty("videoStorageOrigin").GetString());
+            var ofOperator = await platform.GetFromJsonAsync<JsonElement>("/api/platform/identity/session");
+            Assert.Equal("https://videos.example.test", ofOperator.GetProperty("videoStorageOrigin").GetString());
+            Assert.Equal("platform-operator", ofOperator.GetProperty("loginIdentifier").GetString());
+            Assert.Equal("PlatformOperator", ofOperator.GetProperty("roles")[0].GetString());
         }
         finally { await Cleanup(factory, seed); }
     }
@@ -565,8 +561,8 @@ public sealed class CatalogPlaybackApiTests
                 Assert.Equal(JsonValueKind.Null, source.GetProperty("fallbackUrl").ValueKind);
             }
 
-            var delivery = await participant.GetFromJsonAsync<JsonElement>("/api/media/delivery");
-            Assert.Equal(JsonValueKind.Null, delivery.GetProperty("storageOrigin").ValueKind);
+            var session = await participant.GetFromJsonAsync<JsonElement>("/api/identity/session");
+            Assert.Equal(JsonValueKind.Null, session.GetProperty("videoStorageOrigin").ValueKind);
 
             // each version is handed over as itself: the 1080p is always MP4
             using var fhd = await participant.GetAsync($"/api/learning/lessons/{seed.LessonId}/media?quality=1080p&via=server");
