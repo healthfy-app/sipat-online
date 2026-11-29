@@ -311,7 +311,9 @@ public static class InfrastructureServiceCollectionExtensions
                 PublicBaseUrl = configuration[$"{R2StorageOptions.SectionName}:{nameof(R2StorageOptions.PublicBaseUrl)}"]
                     ?.Trim().TrimEnd('/') ?? string.Empty,
                 UrlSigningKey = configuration[$"{R2StorageOptions.SectionName}:{nameof(R2StorageOptions.UrlSigningKey)}"]
-                    ?? string.Empty
+                    ?? string.Empty,
+                LocalCopyPath = configuration[$"{R2StorageOptions.SectionName}:{nameof(R2StorageOptions.LocalCopyPath)}"]
+                    ?.Trim() ?? string.Empty
             };
             SignedVideoUrl.Validate(options.PublicBaseUrl, options.UrlSigningKey);
             services.AddSingleton(options);

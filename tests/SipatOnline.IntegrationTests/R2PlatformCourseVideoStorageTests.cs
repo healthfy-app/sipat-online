@@ -184,6 +184,86 @@ public sealed class R2PlatformCourseVideoStorageTests
     }
 
     [DockerFact]
+    public async Task Hands_a_video_over_from_the_copy_on_this_machine_before_going_to_the_bucket()
+    {
+        await using var minio = await MinioFixture.StartAsync();
+        var copy = Path.Combine(Path.GetTempPath(), $"sipat-video-copy-{Guid.NewGuid():N}");
+        try
+        {
+            var options = new R2StorageOptions
+            {
+                ServiceUrl = minio.Options.ServiceUrl,
+                AccessKeyId = minio.Options.AccessKeyId,
+                SecretAccessKey = minio.Options.SecretAccessKey,
+                Bucket = minio.Options.Bucket,
+                LocalCopyPath = copy
+            };
+            var storage = new R2PlatformCourseVideoStorage(minio.Client, options, TimeProvider.System);
+            var inBucket = Enumerable.Range(0, 1000).Select(index => (byte)(index % 251)).ToArray();
+            var onDisk = Enumerable.Range(0, 400).Select(index => (byte)(index % 97)).ToArray();
+
+            // only in the copy (the bucket is out, or the object was removed since the last copy): the disk answers
+            var copied = Guid.NewGuid();
+            var copiedFile = Path.Combine(copy, "videos", copied.ToString("N"), "720p.mp4");
+            Directory.CreateDirectory(Path.GetDirectoryName(copiedFile)!);
+            await File.WriteAllBytesAsync(copiedFile, onDisk);
+            await using (var whole = await storage.OpenRangeAsync(copied, VideoRendition.Hd720, null, null, default))
+            {
+                Assert.True(whole!.FromLocalCopy);
+                Assert.Equal((0L, 399L, 400L), (whole.From, whole.To, whole.TotalLength));
+                Assert.Equal(onDisk, await All(whole.Content));
+            }
+
+            await using (var middle = await storage.OpenRangeAsync(copied, VideoRendition.Hd720, 100, 199, default))
+            {
+                Assert.Equal((100L, 199L, 400L), (middle!.From, middle.To, middle.TotalLength));
+                Assert.Equal(onDisk[100..200], await All(middle.Content));
+            }
+
+            var beyond = await Assert.ThrowsAsync<VideoRangeNotSatisfiableException>(
+                () => storage.OpenRangeAsync(copied, VideoRendition.Hd720, 400, null, default));
+            Assert.Equal(400, beyond.TotalLength);
+
+            // a version the copy does not have yet comes from the bucket, as before
+            var fresh = Guid.NewGuid();
+            var source = Path.Combine(Path.GetTempPath(), $"sipat-fresh-{Guid.NewGuid():N}.mp4");
+            try
+            {
+                await File.WriteAllBytesAsync(source, inBucket);
+                await storage.SaveRenditionAsync(fresh, VideoRendition.Hd720, source, default);
+            }
+            finally
+            {
+                File.Delete(source);
+            }
+
+            await using (var fromBucket = await storage.OpenRangeAsync(fresh, VideoRendition.Hd720, 900, null, default))
+            {
+                Assert.False(fromBucket!.FromLocalCopy);
+                Assert.Equal((900L, 999L, 1000L), (fromBucket.From, fromBucket.To, fromBucket.TotalLength));
+                Assert.Equal(inBucket[900..], await All(fromBucket.Content));
+            }
+
+            // in neither: there is no such file
+            Assert.Null(await storage.OpenRangeAsync(Guid.NewGuid(), VideoRendition.Hd720, 0, null, default));
+
+            // a reader does not hold the copy back: the file can be replaced or removed while it is read
+            var reading = await storage.OpenRangeAsync(copied, VideoRendition.Hd720, 0, null, default);
+            File.Delete(copiedFile);
+            Assert.Equal(onDisk, await All(reading!.Content));
+            await reading.DisposeAsync();
+            Assert.Null(await storage.OpenRangeAsync(copied, VideoRendition.Hd720, 0, null, default));
+        }
+        finally
+        {
+            if (Directory.Exists(copy))
+            {
+                Directory.Delete(copy, recursive: true);
+            }
+        }
+    }
+
+    [DockerFact]
     public async Task Tells_where_its_links_point()
     {
         await using var minio = await MinioFixture.StartAsync();

@@ -22,6 +22,13 @@ public sealed class R2StorageOptions
     /// <summary>Secret shared with the Worker that signs the PublicBaseUrl links (at least 32 characters).</summary>
     public string UrlSigningKey { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Folder where this machine keeps a copy of the bucket's videos, with the bucket's own layout
+    /// (<c>videos/&lt;id&gt;/720p.mp4</c>), filled by deploy/scripts/copy-videos.sh. A file found there is handed over from
+    /// the disk when the API serves a video itself: no trip to R2, and it still works with R2 out. Empty: no copy.
+    /// </summary>
+    public string LocalCopyPath { get; set; } = string.Empty;
+
     /// <summary>True for the plain-HTTP MinIO of the tests; R2 itself is always HTTPS.</summary>
     public bool UsesHttp => ServiceUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
 }

@@ -139,22 +139,7 @@ public sealed class FilePlatformCourseVideoStorage(
         Guid videoId, VideoRendition rendition, long? from, long? to, CancellationToken cancellationToken)
     {
         var stream = await OpenReadAsync(videoId, rendition, cancellationToken);
-        if (stream is null)
-        {
-            return null;
-        }
-
-        var total = stream.Length;
-        var first = from ?? 0;
-        if (first < 0 || (from is not null && first >= total))
-        {
-            await stream.DisposeAsync();
-            throw new VideoRangeNotSatisfiableException(total);
-        }
-
-        var last = total == 0 ? -1 : Math.Min(to ?? total - 1, total - 1);
-        stream.Seek(first, SeekOrigin.Begin);
-        return new VideoByteRange(new StretchStream(stream, last - first + 1), first, last, total);
+        return stream is null ? null : await StretchStream.OfAsync(stream, from, to);
     }
 
     public Task<Uri?> GetPlaybackUrlAsync(
@@ -266,6 +251,26 @@ internal sealed class StretchStream : Stream
         this.inner = inner;
         this.length = length;
         remaining = length;
+    }
+
+    /// <summary>
+    /// The stretch <paramref name="from"/>..<paramref name="to"/> of a file open on this machine (null from: the whole
+    /// file; null to, or one beyond the end: up to the end). The file is closed here when the stretch cannot be given.
+    /// </summary>
+    /// <exception cref="VideoRangeNotSatisfiableException">The stretch starts at or beyond the end of the file.</exception>
+    public static async Task<VideoByteRange> OfAsync(Stream file, long? from, long? to, bool localCopy = false)
+    {
+        var total = file.Length;
+        var first = from ?? 0;
+        if (first < 0 || (from is not null && first >= total))
+        {
+            await file.DisposeAsync();
+            throw new VideoRangeNotSatisfiableException(total);
+        }
+
+        var last = total == 0 ? -1 : Math.Min(to ?? total - 1, total - 1);
+        file.Seek(first, SeekOrigin.Begin);
+        return new VideoByteRange(new StretchStream(file, last - first + 1), first, last, total) { FromLocalCopy = localCopy };
     }
 
     public override bool CanRead => true;

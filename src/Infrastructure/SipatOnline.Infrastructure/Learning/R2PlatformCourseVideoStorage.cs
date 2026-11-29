@@ -69,6 +69,12 @@ public sealed class R2PlatformCourseVideoStorage(
     public async Task<VideoByteRange?> OpenRangeAsync(
         Guid videoId, VideoRendition rendition, long? from, long? to, CancellationToken cancellationToken)
     {
+        // the copy this machine keeps comes first: it is faster than a trip to the storage, and it is there when the storage is not
+        if (OpenLocalCopy(videoId, rendition) is { } copy)
+        {
+            return await StretchStream.OfAsync(copy, from, to, localCopy: true);
+        }
+
         var request = new GetObjectRequest { BucketName = options.Bucket, Key = KeyFor(videoId, rendition) };
         if (from is { } start)
         {
@@ -97,6 +103,38 @@ public sealed class R2PlatformCourseVideoStorage(
         catch (AmazonS3Exception exception) when (exception.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
         {
             throw new VideoRangeNotSatisfiableException(null);
+        }
+    }
+
+    /// <summary>
+    /// The file in the copy of the bucket (see <see cref="R2StorageOptions.LocalCopyPath"/>), or null when there is no
+    /// copy or the file is not in it yet. The copy is written whole under another name and only then given its own, so
+    /// a file found here is never half a file.
+    /// </summary>
+    private FileStream? OpenLocalCopy(Guid videoId, VideoRendition rendition)
+    {
+        if (string.IsNullOrEmpty(options.LocalCopyPath))
+        {
+            return null;
+        }
+
+        var path = Path.Combine(options.LocalCopyPath, KeyFor(videoId, rendition).Replace('/', Path.DirectorySeparatorChar));
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            // the copy may be replacing or removing this very file: neither is held back by a reader
+            return new FileStream(
+                path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete,
+                128 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // removed between the look and the opening, or not readable: the storage answers
+            return null;
         }
     }
 
