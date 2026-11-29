@@ -264,6 +264,90 @@ public sealed class R2PlatformCourseVideoStorageTests
     }
 
     [DockerFact]
+    public async Task Puts_each_version_it_stores_in_the_copy_on_this_machine_right_then()
+    {
+        await using var minio = await MinioFixture.StartAsync();
+        var copy = Path.Combine(Path.GetTempPath(), $"sipat-video-copy-{Guid.NewGuid():N}");
+        var source = Path.Combine(Path.GetTempPath(), $"sipat-converted-{Guid.NewGuid():N}.mp4");
+        try
+        {
+            R2StorageOptions Options(bool keep, long? margin = null)
+            {
+                var options = new R2StorageOptions
+                {
+                    ServiceUrl = minio.Options.ServiceUrl,
+                    AccessKeyId = minio.Options.AccessKeyId,
+                    SecretAccessKey = minio.Options.SecretAccessKey,
+                    Bucket = minio.Options.Bucket,
+                    LocalCopyPath = copy,
+                    KeepLocalCopy = keep,
+                    LocalCopyMinFreeBytes = 0
+                };
+                if (margin is { } bytes)
+                {
+                    options.LocalCopyMinFreeBytes = bytes;
+                }
+
+                return options;
+            }
+
+            var converted = Enumerable.Range(0, 5000).Select(index => (byte)(index % 251)).ToArray();
+            await File.WriteAllBytesAsync(source, converted);
+            var storage = new R2PlatformCourseVideoStorage(minio.Client, Options(keep: true), TimeProvider.System);
+
+            // the conversion has just made the file: it goes to the bucket, and the copy has it at once
+            var id = Guid.NewGuid();
+            await storage.SaveRenditionAsync(id, VideoRendition.Hd720, source, default);
+            await storage.SaveRenditionAsync(id, VideoRendition.Fhd1080, source, default);
+            var folder = Path.Combine(copy, "videos", id.ToString("N"));
+            Assert.Equal(converted, await File.ReadAllBytesAsync(Path.Combine(folder, "720p.mp4")));
+            Assert.Equal(converted, await File.ReadAllBytesAsync(Path.Combine(folder, "1080p.mp4")));
+            Assert.Empty(Directory.GetFiles(folder, "*.partial"));
+            await using (var handed = await storage.OpenRangeAsync(id, VideoRendition.Fhd1080, 10, 19, default))
+            {
+                Assert.True(handed!.FromLocalCopy);
+                Assert.Equal(converted[10..20], await All(handed.Content));
+            }
+
+            // converted again: the copy is replaced, whole
+            var again = converted.Reverse().ToArray();
+            await File.WriteAllBytesAsync(source, again);
+            await storage.SaveRenditionAsync(id, VideoRendition.Hd720, source, default);
+            Assert.Equal(again, await File.ReadAllBytesAsync(Path.Combine(folder, "720p.mp4")));
+
+            // removed from the library: it leaves the bucket and the copy
+            await storage.DeleteAsync(id, default);
+            Assert.False(Directory.Exists(folder));
+            Assert.Null(await storage.OpenRangeAsync(id, VideoRendition.Hd720, null, null, default));
+
+            // a disk that would be left without its margin keeps the upload and skips the copy
+            var noRoom = new R2PlatformCourseVideoStorage(minio.Client, Options(keep: true, margin: long.MaxValue / 2), TimeProvider.System);
+            var crowded = Guid.NewGuid();
+            await noRoom.SaveRenditionAsync(crowded, VideoRendition.Hd720, source, default);
+            Assert.False(File.Exists(Path.Combine(copy, "videos", crowded.ToString("N"), "720p.mp4")));
+            await using (var fromBucket = await noRoom.OpenRangeAsync(crowded, VideoRendition.Hd720, null, null, default))
+            {
+                Assert.False(fromBucket!.FromLocalCopy);
+                Assert.Equal(again, await All(fromBucket.Content));
+            }
+
+            // without the setting the API only reads the copy: nothing is written
+            var readOnly = new R2PlatformCourseVideoStorage(minio.Client, Options(keep: false), TimeProvider.System);
+            var unkept = Guid.NewGuid();
+            await readOnly.SaveRenditionAsync(unkept, VideoRendition.Hd720, source, default);
+            Assert.False(Directory.Exists(Path.Combine(copy, "videos", unkept.ToString("N"))));
+        }
+        finally
+        {
+            File.Delete(source);
+            if (Directory.Exists(copy))
+            {
+                Directory.Delete(copy, recursive: true);
+            }
+        }
+    }
+
+    [DockerFact]
     public async Task Tells_where_its_links_point()
     {
         await using var minio = await MinioFixture.StartAsync();

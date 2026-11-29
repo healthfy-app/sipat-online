@@ -29,6 +29,16 @@ public sealed class R2StorageOptions
     /// </summary>
     public string LocalCopyPath { get; set; } = string.Empty;
 
+    /// <summary>
+    /// True: each version the API stores in the bucket is also put in <see cref="LocalCopyPath"/> right then (the
+    /// converted file is on this machine at that moment), so a new video is in the copy without waiting for the
+    /// nightly run of copy-videos.sh. False: the API only reads the copy.
+    /// </summary>
+    public bool KeepLocalCopy { get; set; }
+
+    /// <summary>The free space the disk must keep after a file is put in the copy; with less, the file is not copied.</summary>
+    public long LocalCopyMinFreeBytes { get; set; } = 10L * 1024 * 1024 * 1024;
+
     /// <summary>True for the plain-HTTP MinIO of the tests; R2 itself is always HTTPS.</summary>
     public bool UsesHttp => ServiceUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
 }

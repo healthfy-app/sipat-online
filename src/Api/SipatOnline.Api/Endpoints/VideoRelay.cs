@@ -117,6 +117,8 @@ internal static class VideoRelay
                 response.Headers.CacheControl = "private, no-store";
                 // the proxy passes it on as it comes: it must not read the whole file ahead into its own disk
                 response.Headers["X-Accel-Buffering"] = "no";
+                // "copy" or "storage": where this machine got the bytes, to check from a browser that the copy is in use
+                response.Headers["X-Video-Source"] = source;
 
                 if (asked && (from ?? 0) == 0)
                 {

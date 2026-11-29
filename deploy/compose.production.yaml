@@ -21,6 +21,10 @@ x-api-environment: &api-environment
   # copia dos videos do R2 guardada na VM (deploy/scripts/copy-videos.sh): quando a API entrega um video ela mesma
   # (?via=server), le daqui o arquivo que ja estiver copiado, sem ir ao R2. Pasta vazia = tudo vem do R2, como antes.
   SipatOnline__VideoStorage__R2__LocalCopyPath: /var/sipat/video-copy
+  # com VIDEO_COPY=true cada versao convertida vai para a copia na hora (o arquivo ja esta na VM nesse momento), sem
+  # esperar a rodada da noite, desde que o disco fique com a margem livre
+  SipatOnline__VideoStorage__R2__KeepLocalCopy: ${VIDEO_COPY:-false}
+  SipatOnline__VideoStorage__R2__LocalCopyMinFreeGb: ${VIDEO_COPY_MIN_FREE_GB:-10}
   # true = o navegador do operador envia o original direto ao R2 (precisa da regra CORS no bucket)
   SipatOnline__VideoStorage__R2__DirectUpload: ${R2_DIRECT_UPLOAD:-false}
   # cada envio vira 720p (e 1080p se o original tiver mais de 720 linhas) na propria API (ffmpeg na imagem), um por vez e em prioridade baixa;
@@ -102,8 +106,9 @@ services:
     volumes:
       - platform-videos:/var/sipat/videos
       - video-work:/var/sipat/video-work
-      # a pasta da VM onde copy-videos.sh guarda a copia dos videos do R2; a API so le
-      - ${VIDEO_COPY_PATH:-/var/lib/sipat-online/video-copy}:/var/sipat/video-copy:ro
+      # a pasta da VM onde fica a copia dos videos do R2: copy-videos.sh a preenche, a API le dela e, com
+      # VIDEO_COPY=true, guarda nela cada versao que acabou de converter
+      - ${VIDEO_COPY_PATH:-/var/lib/sipat-online/video-copy}:/var/sipat/video-copy
     expose:
       - "8080"
     depends_on:

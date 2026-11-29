@@ -145,7 +145,12 @@ O participante assiste direto do R2. Há redes que abrem o site e não alcançam
 
 O Monitor de Desempenho de cada empresa mostra, em "Por caminho do vídeo", quantas reproduções foram direto do armazenamento e quantas precisaram do servidor. No painel de telemetria, `sipat.video.relay.requests` e `sipat.video.relay.bytes` somam o que a API entregou.
 
-**Cópia dos vídeos na VM (contingência).** Com `VIDEO_COPY=true` no ambiente do deploy, a VM guarda uma cópia dos vídeos do bucket em `/var/lib/sipat-online/video-copy`, atualizada toda noite às 04:30 e depois de cada deploy (`deploy/scripts/copy-videos.sh`, unidade `sipat-video-copy`). A API entrega o plano B a partir dessa cópia, sem ir ao R2, e o vídeo continua tocando mesmo com o próprio R2 fora do ar. O que ainda não foi copiado vem do R2.
+**Cópia dos vídeos na VM (contingência).** Com `VIDEO_COPY=true` no ambiente do deploy, a VM guarda uma cópia dos vídeos do bucket em `/var/lib/sipat-online/video-copy`. A API entrega o plano B a partir dessa cópia, sem ir ao R2, e o vídeo continua tocando mesmo com o próprio R2 fora do ar. O que ainda não estiver na cópia vem do R2. A cópia é mantida de dois jeitos:
+
+- **Na hora, para vídeo novo.** Quando a conversão de um envio termina, a API manda a versão para o R2 e guarda o mesmo arquivo na cópia (ele já está na VM nesse momento). Excluir um vídeo tira da cópia também.
+- **Toda noite às 04:30 e depois de cada deploy**, `deploy/scripts/copy-videos.sh` (unidade `sipat-video-copy`) confere a cópia com o bucket: baixa o que falta, que é como a cópia se enche da primeira vez, e tira o que sobrou.
+
+Para saber de onde a API tirou um vídeo entregue pelo servidor, olhe o cabeçalho `X-Video-Source` da resposta (`copy` ou `storage`); o log e a métrica do repasse trazem o mesmo dado.
 
 - Antes de ligar, veja se cabe: `sudo deploy/scripts/copy-videos.sh --check` mede o bucket e o disco e não copia nada. O script se recusa a deixar o disco com menos de 10 GB livres (`VIDEO_COPY_MIN_FREE_GB`), porque o banco fica no mesmo disco.
 - Para copiar na hora: `sudo systemctl start sipat-video-copy.service`. Para acompanhar: `journalctl -u sipat-video-copy -f`.

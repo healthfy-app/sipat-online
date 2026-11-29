@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using Microsoft.Extensions.Logging;
 using Amazon.S3;
 using Amazon.S3.Model;
 using SipatOnline.BuildingBlocks.Domain;
@@ -10,7 +11,8 @@ namespace SipatOnline.Infrastructure.Learning;
 public sealed class R2PlatformCourseVideoStorage(
     IAmazonS3 s3,
     R2StorageOptions options,
-    TimeProvider clock) : IPlatformCourseVideoStorage
+    TimeProvider clock,
+    ILogger<R2PlatformCourseVideoStorage>? logger = null) : IPlatformCourseVideoStorage
 {
     private bool UsesHttp => options.UsesHttp;
 
@@ -118,7 +120,7 @@ public sealed class R2PlatformCourseVideoStorage(
             return null;
         }
 
-        var path = Path.Combine(options.LocalCopyPath, KeyFor(videoId, rendition).Replace('/', Path.DirectorySeparatorChar));
+        var path = LocalCopyFile(videoId, rendition);
         if (!File.Exists(path))
         {
             return null;
@@ -138,8 +140,59 @@ public sealed class R2PlatformCourseVideoStorage(
         }
     }
 
+    private string LocalCopyFile(Guid videoId, VideoRendition rendition) =>
+        Path.Combine(options.LocalCopyPath, KeyFor(videoId, rendition).Replace('/', Path.DirectorySeparatorChar));
+
+    /// <summary>
+    /// Puts the version just stored in the bucket in the copy this machine keeps, while the file is still here: a new
+    /// video is in the copy at once, without waiting for the nightly run. The bucket is what counts: anything that
+    /// goes wrong here (no room, no permission) is logged and left for that run to put right, never an error of the
+    /// upload. The file takes its place whole, in one step, so a reader never finds half of it.
+    /// </summary>
+    private void KeepLocalCopy(Guid videoId, VideoRendition rendition, string filePath)
+    {
+        if (!options.KeepLocalCopy || string.IsNullOrEmpty(options.LocalCopyPath))
+        {
+            return;
+        }
+
+        var destination = LocalCopyFile(videoId, rendition);
+        string? partial = null;
+        try
+        {
+            var folder = Path.GetDirectoryName(destination)!;
+            Directory.CreateDirectory(folder);
+            var size = new FileInfo(filePath).Length;
+            var free = new DriveInfo(Path.GetFullPath(options.LocalCopyPath)).AvailableFreeSpace;
+            if (free - size < options.LocalCopyMinFreeBytes)
+            {
+                logger?.LogWarning(
+                    "Video {VideoId} {Rendition} was not put in the copy on this machine: {Free} bytes free, {Size} to copy, {Margin} to keep",
+                    videoId, rendition, free, size, options.LocalCopyMinFreeBytes);
+                return;
+            }
+
+            partial = Path.Combine(folder, $".{Guid.NewGuid():N}.partial");
+            File.Copy(filePath, partial, overwrite: true);
+            File.Move(partial, destination, overwrite: true);
+            partial = null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            logger?.LogWarning(exception, "Video {VideoId} {Rendition} was not put in the copy on this machine", videoId, rendition);
+        }
+        finally
+        {
+            if (partial is not null)
+            {
+                try { File.Delete(partial); } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+            }
+        }
+    }
+
     public async Task SaveRenditionAsync(
-        Guid videoId, VideoRendition rendition, string filePath, CancellationToken cancellationToken) =>
+        Guid videoId, VideoRendition rendition, string filePath, CancellationToken cancellationToken)
+    {
         await s3.PutObjectAsync(new PutObjectRequest
         {
             BucketName = options.Bucket,
@@ -148,6 +201,8 @@ public sealed class R2PlatformCourseVideoStorage(
             ContentType = "video/mp4",
             DisablePayloadSigning = !UsesHttp
         }, cancellationToken);
+        KeepLocalCopy(videoId, rendition, filePath);
+    }
 
     public Task<Uri?> GetPlaybackUrlAsync(
         Guid videoId, VideoRendition rendition, TimeSpan validFor, CancellationToken cancellationToken)
@@ -175,6 +230,35 @@ public sealed class R2PlatformCourseVideoStorage(
         foreach (var rendition in Enum.GetValues<VideoRendition>())
         {
             await s3.DeleteObjectAsync(options.Bucket, KeyFor(videoId, rendition), cancellationToken);
+        }
+
+        RemoveLocalCopy(videoId);
+    }
+
+    /// <summary>A video removed from the bucket leaves the copy this machine keeps too (the nightly run would remove it anyway).</summary>
+    private void RemoveLocalCopy(Guid videoId)
+    {
+        if (!options.KeepLocalCopy || string.IsNullOrEmpty(options.LocalCopyPath))
+        {
+            return;
+        }
+
+        try
+        {
+            foreach (var rendition in Enum.GetValues<VideoRendition>())
+            {
+                File.Delete(LocalCopyFile(videoId, rendition));
+            }
+
+            var folder = Path.GetDirectoryName(LocalCopyFile(videoId, VideoRendition.Hd720))!;
+            if (Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
+            {
+                Directory.Delete(folder);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            logger?.LogWarning(exception, "The copy of video {VideoId} on this machine was not removed", videoId);
         }
     }
 }

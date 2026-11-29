@@ -5,8 +5,10 @@
 # API (?via=server), and the API hands it over from this copy when the file is here: no trip to R2, and it
 # still works with R2 itself out. A video the copy does not have yet is fetched from R2, as before.
 #
-# The bucket stays the one place where the videos live: this folder is only ever written from it, never the
-# other way round, and it can be thrown away and filled again at any time.
+# The bucket stays the one place where the videos live: this folder is only ever a copy of it, never the other
+# way round, and it can be thrown away and filled again at any time. With VIDEO_COPY=true the API itself puts
+# each version here the moment it finishes converting it; this script is what fills the folder the first time
+# and what puts right, every night, whatever is missing or left over.
 #
 # What it does:
 #   1. measures the bucket and the disk, and refuses to start if the copy would leave the disk with less
@@ -142,9 +144,11 @@ rm -rf "$incoming"
 mkdir -p "$incoming"
 
 echo "Downloading what is new or changed..."
-# --compare-dest: a file the copy already has, unchanged, is not downloaded again
+# --compare-dest: a file the copy already has is not downloaded again
+# --size-only: "has" is the same size. A version converted again never comes out with the very same number of
+# bytes, and the dates cannot be trusted here: a file the API put in the copy carries the time it was copied
 "${rclone_cmd[@]}" copy "${filters[@]}" "${limit[@]}" \
-  --compare-dest "$live" --transfers 4 --checkers 8 --modify-window 2s \
+  --compare-dest "$live" --size-only --transfers 4 --checkers 8 \
   --stats 60s --stats-one-line --stats-log-level NOTICE \
   "$source_path" "$incoming"
 
@@ -158,6 +162,8 @@ while IFS= read -r -d '' file; do
   arrived=$(( arrived + 1 ))
 done < <(find "$incoming" -type f -name '*.mp4' -print0)
 rm -rf "$incoming"
+# what the API left half written when it was stopped in the middle of a copy (it writes under this name first)
+find "$live" -type f -name '.*.partial' -mmin +60 -delete
 
 # What is no longer in the bucket leaves the copy, with two cautions. A listing that comes back empty while the
 # bucket was just measured with files is a listing that failed. And a run that would take away more than a fifth
