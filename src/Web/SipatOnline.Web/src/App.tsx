@@ -262,6 +262,8 @@ export default function App() {
                 ? <Suspense fallback={<div className="min-h-dvh bg-forest-deep" />}>
                     <RankingPage back={state.session.roles.includes('Participant') ? { to: '/learning', label: 'Meus treinamentos' } : { to: '/admin/dashboard', label: 'Visão geral' }}
                       tenantLogo={state.tenant.logoReference} tenantName={state.tenant.tenantName} />
+                    {/* the ranking has no side bar, but the chat stays one tap away */}
+                    {!state.session.roles.includes('PlatformOperator') && <ChatWidget />}
                   </Suspense>
                 : <Navigate to="/" replace />}
           />
