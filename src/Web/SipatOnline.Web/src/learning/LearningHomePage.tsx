@@ -107,12 +107,12 @@ export default function LearningHomePage({ participantName, participantId, setSu
   const sipats = Array.from(new Map(allTracks.map(track => [track.sipatEventId, track])).values())
     .map(track => {
       const event = { status: track.sipatStatus ?? 'Published', startsAt: track.sipatStartsAt ?? '', endsAt: track.sipatEndsAt ?? track.sipatStartsAt ?? '' };
-      // the parts of the training, in program order: the photo of the training is the first one a part has
       const parts = allTracks.filter(item => item.sipatEventId === track.sipatEventId);
       return {
         id: track.sipatEventId, title: track.sipatTitle ?? 'Treinamento', startsAt: event.startsAt, endsAt: event.endsAt, status: event.status,
         phase: sipatPhase(event, 1), hasDays: parts.some(item => !!item.dayTitle),
-        cover: parts.find(item => item.coverUrl)?.coverUrl ?? getCourseCover(parts[0]?.title ?? track.title),
+        // the training's cover, the same one its card in "Conteúdos" shows; without one, the same dark green as there
+        cover: parts.find(item => item.sipatCoverUrl)?.sipatCoverUrl ?? null,
       };
     })
     .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
@@ -548,7 +548,12 @@ export default function LearningHomePage({ participantName, participantId, setSu
           {orderTrainings(sipats).map(item => <button aria-pressed={item.id === currentSipat.id} key={item.id} type="button"
             className="group grid min-h-14 max-w-[19rem] shrink-0 cursor-pointer snap-start grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-[14px] border border-[var(--learner-border)] bg-[var(--learner-surface)] py-2 pr-4 pl-2 text-left text-[var(--learner-forest)] transition-colors hover:border-[var(--learner-forest)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--learner-progress-accent)] aria-pressed:border-[var(--learner-forest)] aria-pressed:bg-[var(--learner-forest)] aria-pressed:text-white"
             onClick={event => { setChosenSipat(item.id); event.currentTarget.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }); }}>
-            <img alt="" className="h-11 w-16 rounded-[10px] bg-[var(--learner-canvas)] object-cover" decoding="async" loading="lazy" src={item.cover} />
+            {item.cover
+              ? <img alt="" className="h-11 w-16 rounded-[10px] bg-[var(--learner-canvas)] object-cover" decoding="async" loading="lazy" src={item.cover} />
+              : <span aria-hidden="true"
+                  className="grid h-11 w-16 place-items-center rounded-[10px] bg-forest text-lg font-extrabold text-white group-aria-pressed:bg-forest-deep group-aria-pressed:ring-1 group-aria-pressed:ring-white/20">
+                  {item.title.trim().charAt(0).toLocaleUpperCase('pt-BR')}
+                </span>}
             <span className="grid min-w-0 gap-0.5">
               <strong className="truncate text-base font-extrabold" title={item.title}>{item.title}</strong>
               <span className="text-[0.8125rem] font-semibold text-[var(--learner-text-secondary)] group-aria-pressed:text-white/80">

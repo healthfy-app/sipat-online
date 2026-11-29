@@ -18,7 +18,9 @@ public sealed record LearningTrackCard(
     string? SipatTitle = null,
     DateTimeOffset? SipatStartsAt = null,
     string? SipatStatus = null,
-    DateTimeOffset? SipatEndsAt = null);
+    DateTimeOffset? SipatEndsAt = null,
+    // the cover of the training (as its "Conteúdos" card shows it), with its version; null when it has none
+    string? SipatCoverUrl = null);
 
 public sealed record LearningLessonProgress(
     Guid Id,

@@ -99,6 +99,23 @@ public static class LearningEngagementEndpoints
             return snapshot?.CoverData is null || snapshot.CoverContentType is null
                 ? Results.NotFound() : Results.File(snapshot.CoverData, snapshot.CoverContentType);
         });
+        // the cover of the training this day belongs to, as the company's "Conteúdos" shows it now (the day's own cover is
+        // the one the training had when the day was delivered). Anyone with the day may see it; the address carries the
+        // version, so each person fetches it once.
+        learning.MapGet("/tracks/{trackId:guid}/training-cover", async (Guid trackId, string? v, HttpContext context,
+            LearningService service, PlatformDbContext db, ITenantContext tenant, IPlatformCourseCatalogStore courses, CancellationToken token) =>
+        {
+            var access = await service.GetAssignedAsync(trackId, token);
+            if (!access.IsSuccess) return Problem(access.Error);
+            var tenantId = tenant.CurrentTenantId!.Value.Value;
+            var sipatId = access.Value.Track.SipatEventId;
+            var courseId = await db.SipatEvents.AsNoTracking()
+                .Where(sipat => sipat.TenantId == tenantId && sipat.Id == sipatId)
+                .Select(sipat => (Guid?)sipat.CourseId)
+                .SingleOrDefaultAsync(token);
+            var cover = courseId is Guid id ? await courses.GetCoverAsync(id, token) : null;
+            return cover is null ? Results.NotFound() : VersionedPicture.File(context, v, cover.Data, cover.ContentType);
+        });
         var platform = endpoints.MapGroup("/api/platform/companies/{companyId:guid}/learning").RequireAuthorization("ManagePlatform");
         platform.MapGet("/certificate-logo", async (Guid companyId, LearningDistributionService service,
             PlatformDbContext db, CancellationToken token) =>
