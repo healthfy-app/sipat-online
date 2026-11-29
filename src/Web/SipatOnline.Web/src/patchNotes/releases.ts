@@ -20,6 +20,7 @@ export const releases: Release[] = [
     changes: [
       { kind: 'novo', text: 'Jogos e perguntas abre em quadrados, um para cada tipo de jogo. Clicar em um mostra só os jogos daquele tipo.' },
       { kind: 'novo', text: 'No editor do treinamento, o vídeo selecionado oferece um jogo no meio dele (você escolhe o momento) ou depois dele, e cada aula oferece um jogo no fim.' },
+      { kind: 'novo', text: 'Para o participante, os jogos que ficam entre os vídeos e depois deles aparecem na lista “Vídeos do dia”, no lugar em que acontecem, e um toque já abre o jogo.' },
       { kind: 'novo', text: 'Esta página: o histórico de todas as versões, aberta pelo número da versão no login e no menu.' },
       { kind: 'melhoria', text: 'A linha de cada jogo ficou mais limpa: Testar e Editar à vista, o troféu liga o ranking e o resto fica no menu de três pontos.' },
       { kind: 'melhoria', text: 'O formulário do jogo começa pelo tipo e mostra só os assuntos escolhidos.' },

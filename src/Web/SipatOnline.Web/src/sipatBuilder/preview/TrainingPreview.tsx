@@ -167,7 +167,9 @@ function PreviewDayPage({ day, days, word, session, onClose }: {
       </section>
 
       <aside aria-label="Conteúdo do dia" className="day-rail">
-        {lessons.length > 0 && <DayPlaylist currentId={current?.id ?? null} lessons={lessons} onSelect={lesson => session.select(lesson.id)} playing={session.playing} standing={standing} />}
+        {lessons.length > 0 && <DayPlaylist currentId={current?.id ?? null}
+          games={activities.map(item => ({ id: item.id, title: item.title, outcome: item.outcome, afterLessonId: standing.counted[item.afterHouse - 1]?.id ?? null }))}
+          onStartGame={session.startGame} lessons={lessons} onSelect={lesson => session.select(lesson.id)} playing={session.playing} standing={standing} />}
         <DayActivities activities={activities} listOpen={session.listOpen} onCloseList={session.closeList} onOpenList={session.openList} onStart={session.startGame}>
           {game && <GameStage label={game.title} onClose={() => session.closeGame('skipped')}>
             {/* closed before the end counts as skipped, as for the participant */}

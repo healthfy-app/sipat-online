@@ -7,7 +7,7 @@ import type { GameOutcome, GameResult } from '@/games/gameKit';
 import GameStage from '@/games/GameStage';
 import { createCheckpointWatcher, watchCheckpoints, type Checkpoint } from '@sipat/video-player';
 
-export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosition, boundaryBefore, playbackKey, videoRef, onActivities }: {
+export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosition, boundaryBefore, playbackKey, videoRef, onActivities, startRef }: {
   trackId: string; lessonId: string | null; playbackKey: string | undefined;
   lessonPosition: number;
   /** Position of the house video before this one (0 if none): extras in between are skipped. Defaults to `lessonPosition - 1`. */
@@ -15,6 +15,8 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
   videoRef: RefObject<HTMLVideoElement | null>;
   /** Lets the page draw the activities on the video timeline. */
   onActivities?: (activities: LearningActivity[]) => void;
+  /** Receives the way to start a game by its id, for who lists the games elsewhere on the page. */
+  startRef?: RefObject<((activityId: string) => void) | null>;
 }) {
   const [activities, setActivities] = useState<LearningActivity[]>([]);
   const [active, setActive] = useState<LearningActivity | null>(null);
@@ -39,6 +41,11 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
   }, [trackId, retry]);
 
   useEffect(() => { onActivities?.(activities); }, [activities, onActivities]);
+  useEffect(() => {
+    if (!startRef) return;
+    startRef.current = id => { const activity = activities.find(item => item.id === id); if (activity) open(activity); };
+    return () => { startRef.current = null; };
+  });
 
   function open(activity: LearningActivity, shouldResume?: boolean) {
     if (activeRef.current) return;

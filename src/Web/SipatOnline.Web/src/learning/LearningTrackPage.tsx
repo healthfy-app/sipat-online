@@ -74,6 +74,7 @@ export default function LearningTrackPage({
   const [seekNotice, setSeekNotice] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [activities, setActivities] = useState<LearningActivity[]>([]);
+  const startActivity = useRef<((activityId: string) => void) | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const playerRef = useRef<SipatVideoPlayerHandle>(null);
@@ -518,6 +519,11 @@ export default function LearningTrackPage({
   const markers = activities
     .filter(item => item.lessonId === selectedLesson?.id && item.timeMilliseconds !== null)
     .map(item => ({ id: item.id, seconds: item.timeMilliseconds! / 1000, title: item.module.title, done: item.outcome !== null }));
+  // the games between the videos and after them, each after the last video that comes before it
+  const playlistGames = activities.filter(item => item.timeMilliseconds === null).map(item => ({
+    id: item.id, title: item.module.title, outcome: item.outcome,
+    afterLessonId: experience.lessons.filter(lesson => lesson.position <= item.afterVideoCount).at(-1)?.id ?? null,
+  }));
   // where to go when the day is over: the next day of the same SIPAT, or back to the week
   const nextDay = dayPosition === null ? undefined : assignedTracks.find(track =>
     track.sipatEventId === experience.track.sipatEventId && track.dayPosition === dayPosition + 1);
@@ -663,7 +669,9 @@ export default function LearningTrackPage({
           <DayPlaylist
             busy={switchingLesson}
             currentId={selectedLesson?.id ?? null}
+            games={playlistGames}
             lessons={experience.lessons}
+            onStartGame={id => startActivity.current?.(id)}
             onSelect={lesson => void selectLesson(lesson)}
             playing={isPlaying}
             standing={standing}
@@ -674,6 +682,7 @@ export default function LearningTrackPage({
             lessonPosition={selectedLesson?.position ?? 1}
             boundaryBefore={boundaryBefore}
             onActivities={setActivities}
+            startRef={startActivity}
             playbackKey={activeSession?.sessionId}
             videoRef={videoRef}
           />
