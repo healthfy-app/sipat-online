@@ -42,7 +42,9 @@ public sealed class CommentService(PlatformDbContext db, CommentRules rules, Tim
                 ReplyCount = answers.Count(reply => reply.ParentId == item.Id),
                 Replies = answers.Where(reply => reply.ParentId == item.Id).OrderBy(reply => reply.Id).Take(FirstReplies).ToList()
             }).ToListAsync(token);
-        var total = await visible.CountAsync(item => item.ParentId == null, token);
+        // a first page that is also the last one says by itself how many there are
+        var total = before is null && rows.Count <= PageSize ? rows.Count
+            : await rules.TotalAsync(viewer, place, visible.Where(item => item.ParentId == null), token);
         var shown = rows.Take(PageSize).ToArray();
         var authors = await rules.AuthorsAsync(shown.SelectMany(row => row.Replies.Prepend(row.Comment)), token);
         return Result<VideoCommentPage>.Success(new VideoCommentPage(true, viewer.Muted, viewer.Moderates, viewer.Name, viewer.Picture, total,
@@ -142,6 +144,7 @@ public sealed class CommentService(PlatformDbContext db, CommentRules rules, Tim
             // the same person reported it twice at the same moment: the other one is kept, with all it does
         }
 
+        rules.ForgetTotal(comment);
         return Result<bool>.Success(true);
     }
 

@@ -980,7 +980,7 @@ function ProtectedPortal({
           {/* an administrator who also takes trainings keeps the admin menu, and the participant pages keep their look */}
           {/* a page that loads on demand shows this for the moment it takes; the menu around it stays */}
           <Suspense fallback={<LoadingState>Carregando...</LoadingState>}>
-            {!isLearnerOnly && location.pathname.startsWith('/learning')
+            {!isLearnerOnly && (location.pathname.startsWith('/learning') || location.pathname === '/perfil')
               ? <div className="portal-layout-learner contents"><Outlet /></div>
               : <Outlet context={isLearnerOnly ? setLearningSummary : undefined} />}
           </Suspense>

@@ -162,6 +162,7 @@ public sealed class CommentModerationService(PlatformDbContext db, CommentRules 
         if (comment.RemovedAt is null) comment.PreservedAt = null;
         await rules.WriteAsync(viewer, "comment.kept", commentId, token);
         await db.SaveChangesAsync(token);
+        rules.ForgetTotal(comment);
         return Result<bool>.Success(true);
     }
 

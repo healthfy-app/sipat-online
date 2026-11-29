@@ -82,7 +82,8 @@ public sealed class VideoCommentEntityConfiguration : IEntityTypeConfiguration<V
         // the comments of a video, the newest first: what every participant who reaches the section asks
         builder.HasIndex(comment => new { comment.TenantId, comment.SipatEventId, comment.VideoReference, comment.Id })
             .HasFilter("\"ParentId\" IS NULL");
-        builder.HasIndex(comment => comment.ParentId);
+        // only the answers: counting the comments of a video never walks through every company's
+        builder.HasIndex(comment => comment.ParentId).HasFilter("\"ParentId\" IS NOT NULL");
         builder.HasIndex(comment => new { comment.TenantId, comment.Id });
         builder.HasIndex(comment => comment.AuthorId);
         builder.HasIndex(comment => comment.SentAt);

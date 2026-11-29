@@ -53,7 +53,8 @@ namespace SipatOnline.Infrastructure.Migrations
                 });
             migrationBuilder.CreateIndex(name: "IX_Comments_TenantId_SipatEventId_VideoReference_Id", schema: "comments", table: "Comments",
                 columns: new[] { "TenantId", "SipatEventId", "VideoReference", "Id" }, filter: "\"ParentId\" IS NULL");
-            migrationBuilder.CreateIndex(name: "IX_Comments_ParentId", schema: "comments", table: "Comments", column: "ParentId");
+            migrationBuilder.CreateIndex(name: "IX_Comments_ParentId", schema: "comments", table: "Comments", column: "ParentId",
+                filter: "\"ParentId\" IS NOT NULL");
             migrationBuilder.CreateIndex(name: "IX_Comments_TenantId_Id", schema: "comments", table: "Comments",
                 columns: new[] { "TenantId", "Id" });
             migrationBuilder.CreateIndex(name: "IX_Comments_AuthorId", schema: "comments", table: "Comments", column: "AuthorId");

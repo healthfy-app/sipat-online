@@ -4,19 +4,22 @@ import { Link } from 'react-router-dom';
 import {
   listVideoCommentReplies, listVideoComments, removeVideoComment, reportVideoComment, sendVideoComment, type VideoComment, type VideoCommentPage,
 } from '@/api';
-import { Avatar } from '@/profile/Avatar';
 import { hidesAtOnce, reportKinds } from '@/chat/reportKinds';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { box, boxCount, boxHead, boxMenu, boxText, boxTitle, itemMeta, itemTitle } from '@/learning/box';
 import { cn } from '@/lib/utils';
+import { Avatar } from '@/profile/Avatar';
 import { commentTime, countOf, MAXIMUM, sayError } from './commentText';
 
-// the participant's own look: forest and white, 44 px to touch, text that is read at a glance. In the participant's area
-// every button inherits the font of the page (styles.css), so size and weight are said with !
-const card = 'grid gap-5 rounded-[1.25rem] border border-border bg-card p-[clamp(1rem,2vw,1.5rem)] text-foreground';
+// the box and the type of "Vídeos do dia", 44 px to touch, text that is read at a glance
+const card = cn('grid gap-4', box);
 const pressable = 'm-0 inline-flex cursor-pointer items-center justify-center gap-2 border font-bold! transition-[background-color,border-color,color,transform] duration-150 ease-out active:not-disabled:scale-[0.97] disabled:cursor-default';
 const solid = cn(pressable, 'min-h-11 rounded-xl border-transparent bg-(--learner-action,#0f7a3d) px-5 text-[0.9375rem]! text-white hover:not-disabled:bg-[#0b5a2c] disabled:bg-[#5d7c71]');
 const quiet = cn(pressable, 'min-h-11 rounded-xl border-border bg-card px-4 text-[0.9375rem]! text-foreground hover:not-disabled:border-foreground/40 disabled:opacity-60');
 const textual = cn(pressable, '-ml-2 min-h-10! rounded-lg border-transparent bg-transparent px-2 text-sm! text-muted-foreground hover:not-disabled:bg-secondary hover:not-disabled:text-foreground');
+
+/** The circle beside a name: the size of the one beside each video of the day. */
+const mark = 'size-9 text-[0.8125rem] font-extrabold';
 
 /** How many answers the server gives at a time (CommentService.ReplyPageSize). */
 const REPLY_PAGE = 50;
@@ -82,10 +85,10 @@ export default function VideoComments({ trackId, lessonId, drafts, onWriting, cl
     return <div className={cn(wereOpen || failure ? card : 'min-h-px', wereOpen && 'min-h-72 content-start', className)} ref={frame}>
       {failure
         ? <div className="flex flex-wrap items-center gap-3" role="alert">
-            <p className="m-0 text-[0.9375rem]">Não foi possível carregar os comentários. {failure}</p>
+            <p className={cn('m-0', boxText)}>Não foi possível carregar os comentários. {failure}</p>
             <button className={quiet} onClick={() => setAttempt(value => value + 1)} type="button">Tentar de novo</button>
           </div>
-        : wereOpen && <h2 className="m-0 text-lg font-extrabold">Comentários</h2>}
+        : wereOpen && <h2 className={boxTitle}>Comentários</h2>}
     </div>;
   }
 
@@ -119,30 +122,30 @@ export default function VideoComments({ trackId, lessonId, drafts, onWriting, cl
   return (
     <Writing.Provider value={handleWriting}>
     <section aria-labelledby="video-comments-title" className={cn(card, 'motion-safe:animate-arrive', className)}>
-      <header className="grid gap-0.5">
-        <h2 className="m-0 flex items-baseline gap-2 text-lg font-extrabold" id="video-comments-title">
-          Comentários
-          {page.total > 0 && <span className="text-sm font-bold tabular-nums text-muted-foreground"><span className="sr-only">, </span>{page.total.toLocaleString('pt-BR')}</span>}
-        </h2>
-        <p className="m-0 text-[0.9375rem] text-muted-foreground">Conte o que achou do vídeo ou uma experiência sua.</p>
+      <header className="grid gap-[0.15rem]">
+        <div className={boxHead}>
+          <h2 className={boxTitle} id="video-comments-title">Comentários</h2>
+          {page.total > 0 && <span aria-label={countOf(page.total, 'comentário', 'comentários')} className={boxCount}>{page.total.toLocaleString('pt-BR')}</span>}
+        </div>
+        <p className={cn('m-0', itemMeta)}>Conte o que achou do vídeo ou uma experiência sua.</p>
       </header>
 
       {page.muted
-        ? <p className="m-0 rounded-xl bg-secondary px-4 py-3 text-[0.9375rem]">Você pode ler os comentários, mas não pode escrever. Fale com a administração da sua empresa.</p>
+        ? <p className={cn('m-0 rounded-xl bg-secondary px-4 py-3', boxText)}>Você pode ler os comentários, mas não pode escrever. Fale com a administração da sua empresa.</p>
         : <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
-            <Avatar className="size-10 max-sm:hidden" name={page.myName} picture={page.myPicture} />
+            <Avatar className={cn(mark, 'max-sm:hidden')} name={page.myName} picture={page.myPicture} />
             <div className="grid min-w-0 gap-2 max-sm:col-span-2">
               <Composer action="Publicar" busyAction="Publicando…" label="Escreva um comentário" onSend={publish} onText={next => { setText(next); setNotice(''); }} placeholder="Escreva um comentário" text={text} />
-              <p className="m-0 text-[0.8125rem] leading-snug text-muted-foreground">
+              <p className="m-0 text-[0.8125rem] leading-snug font-medium text-muted-foreground">
                 Seu nome aparece para os colegas e para a administração da empresa. Não escreva senha, documento nem dado de saúde.{' '}
-                <Link className="font-semibold text-foreground underline underline-offset-2" rel="noreferrer" target="_blank" to="/privacidade">Privacidade</Link>
+                <Link className="font-bold text-foreground underline underline-offset-2" rel="noreferrer" target="_blank" to="/privacidade">Privacidade</Link>
               </p>
             </div>
           </div>}
       <p aria-live="polite" className={cn('m-0 text-sm font-semibold text-foreground', !notice && 'sr-only')} role="status">{notice}</p>
 
       {page.items.length === 0
-        ? <p className="m-0 border-t border-border pt-5 text-[0.9375rem] text-muted-foreground">Ninguém comentou este vídeo ainda.</p>
+        ? <p className={cn('m-0 border-t border-border pt-4 text-muted-foreground', boxText)}>Ninguém comentou este vídeo ainda.</p>
         : <ul className="m-0 grid list-none p-0">
             {page.items.map(item => (
               <li className={cn('border-t border-border py-4 last:pb-0', item.id === fresh && 'motion-safe:animate-arrive')} key={item.id}>
@@ -238,20 +241,22 @@ function Entry({ item, moderates, small = false, action, children, onGone }: {
   };
 
   if (reported === 'hidden') {
-    return <p className="m-0 text-[0.9375rem] text-muted-foreground" role="status">
+    return <p className={cn('m-0 text-muted-foreground', boxText)} role="status">
       Denúncia enviada. O comentário saiu da tela de todos até a moderação decidir. Seu nome não é mostrado a ninguém.
     </p>;
   }
   return (
     <article className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
-      <Avatar className={small ? 'size-8 text-[0.6875rem]' : 'size-10'} name={item.author} operation={item.fromOperation} picture={item.picture} />
+      <Avatar className={small ? 'size-8 text-[0.6875rem] font-extrabold' : mark} name={item.author} operation={item.fromOperation} picture={item.picture} />
       <div className="grid min-w-0 gap-1">
         <div className="flex items-start gap-1">
-          <p className="m-0 flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 pt-1.5 leading-tight">
-            <strong className="min-w-0 text-[0.9375rem] font-bold wrap-anywhere">{item.author}</strong>
-            {item.fromCompany && <span className="inline-flex items-center gap-1 rounded-full bg-signal px-2 py-0.5 text-xs font-bold text-[#3d2c00]"><ShieldCheck aria-hidden="true" className="size-3" />Administração</span>}
-            <time className="text-[0.8125rem] font-medium text-muted-foreground" dateTime={item.sentAt} title={new Date(item.sentAt).toLocaleString('pt-BR')}>{commentTime(item.sentAt)}</time>
-          </p>
+          <div className="grid min-w-0 flex-1 gap-[0.15rem]">
+            <p className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+              <strong className={cn('min-w-0', itemTitle)}>{item.author}</strong>
+              {item.fromCompany && <span className="inline-flex items-center gap-1 rounded-full bg-signal px-2 py-0.5 text-xs font-bold text-[#3d2c00]"><ShieldCheck aria-hidden="true" className="size-3" />Administração</span>}
+            </p>
+            <time className={itemMeta} dateTime={item.sentAt} title={new Date(item.sentAt).toLocaleString('pt-BR')}>{commentTime(item.sentAt)}</time>
+          </div>
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <button aria-label={`Opções do comentário de ${item.mine ? 'você' : item.author}`}
@@ -259,14 +264,14 @@ function Entry({ item, moderates, small = false, action, children, onGone }: {
                 <MoreHorizontal aria-hidden="true" className="size-4.5" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent>
+            <DropdownMenuContent className={boxMenu}>
               {(item.mine || moderates) && <DropdownMenuItem onSelect={() => setAsking('remove')} variant="destructive"><Trash2 aria-hidden="true" />{item.mine ? 'Apagar' : 'Remover'}</DropdownMenuItem>}
               {!item.mine && reported === null && <DropdownMenuItem onSelect={() => setAsking('report')}><Flag aria-hidden="true" />Denunciar</DropdownMenuItem>}
               {!item.mine && reported === 'sent' && <DropdownMenuItem disabled><Flag aria-hidden="true" />Denúncia enviada</DropdownMenuItem>}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <p className="m-0 text-base leading-normal whitespace-pre-wrap wrap-anywhere">{item.body}</p>
+        <p className={cn('m-0 whitespace-pre-wrap wrap-anywhere', boxText)}>{item.body}</p>
         {asking === 'remove' && (
           <Ask label={item.mine ? 'Apagar este comentário?' : `Remover o comentário de ${item.author}?`} note={item.replyCount > 0 ? 'As respostas somem junto.' : undefined}>
             <button className={cn(quiet, 'border-destructive/40 text-destructive')} disabled={busy} onClick={() => void run(() => removeVideoComment(item.id), onGone)} type="button">{item.mine ? 'Apagar' : 'Remover'}</button>
@@ -293,7 +298,7 @@ function Entry({ item, moderates, small = false, action, children, onGone }: {
 function Ask({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
   return (
     <div aria-label={label} className="mt-1 grid gap-2.5 rounded-xl bg-secondary p-3 motion-safe:animate-arrive" role="group">
-      <p className="m-0 text-[0.9375rem]"><strong className="font-bold">{label}</strong>{note && ` ${note}`}</p>
+      <p className={cn('m-0', boxText)}><strong className="font-bold">{label}</strong>{note && ` ${note}`}</p>
       <div className="flex flex-wrap gap-2">{children}</div>
     </div>
   );
@@ -334,7 +339,7 @@ function Composer({ label, placeholder, action, busyAction, text, onText, onSend
       <label className="sr-only" htmlFor={id}>{label}</label>
       <textarea
         aria-describedby={error ? `${id}-error` : undefined} aria-invalid={error ? true : undefined}
-        className="m-0 field-sizing-content max-h-72 min-h-20 w-full resize-none rounded-2xl border border-input bg-card px-4 py-3 text-base! leading-normal text-foreground transition-[border-color] duration-150 placeholder:text-muted-foreground focus:border-foreground aria-invalid:border-destructive"
+        className="m-0 field-sizing-content max-h-72 min-h-20 w-full resize-none rounded-2xl border border-input bg-card px-4 py-3 text-base! leading-normal font-medium! text-foreground transition-[border-color] duration-150 placeholder:text-muted-foreground focus:border-foreground aria-invalid:border-destructive"
         id={id} maxLength={MAXIMUM} onBlur={() => setFocused(false)} onChange={event => { onText(event.target.value); setError(''); }} onFocus={() => setFocused(true)}
         onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void send(); } }}
         placeholder={placeholder} ref={field} rows={2} value={text}

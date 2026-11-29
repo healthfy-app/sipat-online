@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Chat;
@@ -21,12 +22,14 @@ public sealed record CommentPlace(Guid Training, string Video, string Title);
 /// own text guard, blocked words, pace and list of silenced people) and whose words each comment is.
 /// </summary>
 public sealed class CommentRules(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, IAuditTrail audit,
-    ChatPulse pulse, TimeProvider clock)
+    ChatPulse pulse, IMemoryCache cache, TimeProvider clock)
 {
     public const int MaximumLength = 1000;
 
     /// <summary>The same words again within this time are the same comment: a second tap, or a retry on a bad connection.</summary>
     private static readonly TimeSpan SameComment = TimeSpan.FromMinutes(2);
+
+    private static readonly TimeSpan TotalKept = TimeSpan.FromSeconds(15);
 
     public async Task<Result<CommentViewer>> ViewerAsync(CancellationToken token)
     {
@@ -106,8 +109,30 @@ public sealed class CommentRules(PlatformDbContext db, ITenantContext tenantCont
         };
         db.VideoComments.Add(row);
         await db.SaveChangesAsync(token);
+        ForgetTotal(row);
         return row;
     }
+
+    /// <summary>
+    /// How many comments a video has. Everyone opens the same video in the same week, so a number that had to be counted
+    /// is kept for a few seconds, and forgotten the moment one is written, taken away or brought back.
+    /// </summary>
+    public async Task<int> TotalAsync(CommentViewer viewer, CommentPlace place, IQueryable<VideoCommentEntity> comments, CancellationToken token)
+    {
+        var key = TotalKey(viewer.Tenant, place.Training, place.Video);
+        if (cache.TryGetValue(key, out int kept)) return kept;
+        var total = await comments.CountAsync(token);
+        cache.Set(key, total, TotalKept);
+        return total;
+    }
+
+    /// <summary>Said by whatever changes how many comments of a video are in sight.</summary>
+    public void ForgetTotal(VideoCommentEntity comment)
+    {
+        if (comment.ParentId is null) cache.Remove(TotalKey(comment.TenantId, comment.SipatEventId, comment.VideoReference));
+    }
+
+    private static string TotalKey(Guid tenant, Guid training, string video) => $"video-comments:{tenant:N}:{training:N}:{video}";
 
     /// <summary>
     /// Takes a comment out of sight: the author's own, or anyone's for who moderates. Its answers go with it. What was
@@ -125,6 +150,7 @@ public sealed class CommentRules(PlatformDbContext db, ITenantContext tenantCont
         if (!own) await ResolveReportsAsync(viewer, comment.Id, now, token);
         await WriteAsync(viewer, own ? "comment.removed_by_author" : "comment.removed", comment.Id, token);
         await db.SaveChangesAsync(token);
+        ForgetTotal(comment);
         return Result<bool>.Success(true);
     }
 
