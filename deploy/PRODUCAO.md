@@ -130,10 +130,28 @@ Com `DEPLOY_ENVIRONMENT=production`, o script **para** se faltar alguma variáve
 
 ## 4. Antes da SIPAT de cada cliente
 
-- **Rede da fábrica:** peça à TI do cliente para liberar `*.<domínio>` e `*.r2.cloudflarestorage.com`. Sem o segundo, o site abre dentro da empresa, mas o vídeo não toca.
+- **Rede da fábrica:** peça à TI do cliente para liberar `*.<domínio>` e `*.r2.cloudflarestorage.com`. Sem o segundo o vídeo ainda toca, porque o player percebe sozinho e busca o arquivo pelo nosso servidor (veja "Quando a rede não alcança o R2", abaixo), mas aí todo o vídeo dessa empresa passa pela banda da VM. Com o R2 liberado ele vai direto, que é mais rápido e não pesa no servidor.
 - **Vídeos prontos:** nenhum vídeo da programação em "Processando" ou "Falhou". Um vídeo "Processando" não entra num Dia.
 - **Teste na rede do cliente:** se possível, peça a alguém de lá para abrir um vídeo no celular, no Wi-Fi da fábrica.
 - **Sem deploy na semana**, salvo correção urgente, e sempre fora do horário dos turnos.
+
+### Quando a rede não alcança o R2
+
+O participante assiste direto do R2. Há redes que abrem o site e não alcançam o R2: um provedor que descarta a rota, um firewall que só libera o nosso domínio. Nelas o player troca de caminho sozinho e pede o mesmo arquivo à API (`?via=server`), sem a pessoa perceber:
+
+- o app testa o R2 assim que a pessoa entra; se não houver resposta, o primeiro vídeo já começa pelo servidor;
+- se o vídeo der erro, não começar ou travar no meio, o player troca e continua do mesmo ponto;
+- quando o R2 volta a responder, os vídeos voltam para ele.
+
+O Monitor de Desempenho de cada empresa mostra, em "Por caminho do vídeo", quantas reproduções foram direto do armazenamento e quantas precisaram do servidor. No painel de telemetria, `sipat.video.relay.requests` e `sipat.video.relay.bytes` somam o que a API entregou.
+
+**Cópia dos vídeos na VM (contingência).** Com `VIDEO_COPY=true` no ambiente do deploy, a VM guarda uma cópia dos vídeos do bucket em `/var/lib/sipat-online/video-copy`, atualizada toda noite às 04:30 e depois de cada deploy (`deploy/scripts/copy-videos.sh`, unidade `sipat-video-copy`). A API entrega o plano B a partir dessa cópia, sem ir ao R2, e o vídeo continua tocando mesmo com o próprio R2 fora do ar. O que ainda não foi copiado vem do R2.
+
+- Antes de ligar, veja se cabe: `sudo deploy/scripts/copy-videos.sh --check` mede o bucket e o disco e não copia nada. O script se recusa a deixar o disco com menos de 10 GB livres (`VIDEO_COPY_MIN_FREE_GB`), porque o banco fica no mesmo disco.
+- Para copiar na hora: `sudo systemctl start sipat-video-copy.service`. Para acompanhar: `journalctl -u sipat-video-copy -f`.
+- O bucket continua sendo o lugar dos vídeos. A cópia só é escrita a partir dele e pode ser apagada e refeita a qualquer momento.
+- Se o bucket aparecer vazio ou muito menor (mais de um quinto da cópia sumindo de uma vez), o script não apaga nada e avisa: a cópia pode ser o que restou dos vídeos. Uma limpeza grande feita de propósito roda uma vez com `VIDEO_COPY_ALLOW_PURGE=true`.
+- A banda da VM é o limite do plano B. Se o R2 cair no meio de uma SIPAT, todos os participantes passam pelo servidor ao mesmo tempo: nesse caminho o player começa em 720p (metade dos bytes do 1080p), e quem quiser escolhe 1080p no menu.
 
 ## 5. Atualizar
 
@@ -163,7 +181,7 @@ Com a variável `ASPIRE_DASHBOARD=true` no ambiente `production` do GitHub (ou n
 
 - **A versão nova quebrou e a versão não teve migração de banco:** volte para a tag anterior e rode o script de novo (`git switch --detach prod-<data anterior>` e o passo 2.2). Volte para a `main` depois.
 - **A versão teve migração:** **não** volte o código. A versão antiga não conhece as tabelas novas. Corrija para frente (um commit com a correção, pelo mesmo caminho). Se o banco em si ficou ruim, restaure o backup da noite ([CLOUDFLARE-VM.md](CLOUDFLARE-VM.md), passo 7 do backup) sabendo que se perde o que aconteceu desde as 03:00.
-- **O R2 ficou fora do ar:** existe o plano B `VIDEO_STORAGE_PROVIDER=File`, mas os vídeos enviados com o R2 só existem no R2. Leia o aviso em [CLOUDFLARE-VM.md](CLOUDFLARE-VM.md), seção 5, antes de usar.
+- **O R2 ficou fora do ar:** com a cópia dos vídeos na VM (`VIDEO_COPY=true`, seção 4) os vídeos já copiados continuam tocando, pelo servidor, sem ninguém fazer nada; envio e conversão de vídeo novo esperam o R2 voltar. Sem a cópia, os vídeos enviados com o R2 só existem no R2: existe `VIDEO_STORAGE_PROVIDER=File`, mas leia o aviso em [CLOUDFLARE-VM.md](CLOUDFLARE-VM.md), seção 5, antes de usar.
 - **Logs e saúde:** `curl -f https://ops.<domínio>/health` e `docker compose ... logs --tail 200 api web postgres`. Para ver traces e erros do navegador num painel, ligue o Grafana Cloud grátis ([CLOUDFLARE-VM.md](CLOUDFLARE-VM.md), seção 7). É recomendado antes da primeira SIPAT.
 
 ## 7. Limites conhecidos e próximo passo
