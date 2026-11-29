@@ -39,6 +39,7 @@ import {
   type SipatVideoPlayerHandle,
   type WatchedRange,
 } from '@sipat/video-player';
+import VideoComments from '@/comments/VideoComments';
 import { partWord } from '@/trainings/partWord';
 import { formatDayDate } from './WeekVideos';
 import UpNextCard from './UpNextCard';
@@ -91,6 +92,13 @@ export default function LearningTrackPage({
   /** The video that starts by itself when the countdown over the finished one closes. */
   const [upNextId, setUpNextId] = useState<string | null>(null);
   useEffect(() => { setUpNextId(null); }, [selectedLessonId]);
+  // who is writing a comment is not taken to the next video: the countdown stops, and does not start
+  const commentDrafts = useRef(new Map<string, string>());
+  const writingComment = useRef(false);
+  const handleWriting = useCallback((writing: boolean) => {
+    writingComment.current = writing;
+    if (writing) setUpNextId(null);
+  }, []);
   const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
@@ -453,7 +461,7 @@ export default function LearningTrackPage({
       ?? selectedLessonRef.current;
     const next = currentLesson && experienceRef.current ? nextUnfinished(experienceRef.current.lessons, currentLesson) : undefined;
     // not at once: a countdown over the finished video, then the next one starts by itself
-    if (next) {
+    if (next && !writingComment.current) {
       setUpNextId(next.id);
     }
   }
@@ -539,12 +547,14 @@ export default function LearningTrackPage({
           action={nextDay
             ? <Link className="day-done-action" to={getTrackPath(nextDay, assignedTracks)}>Ir para o {word} {nextDay.dayPosition} <ArrowRight aria-hidden="true" /></Link>
             : <Link className="day-done-action" to="/learning">Voltar ao seu treinamento <ArrowRight aria-hidden="true" /></Link>}
+          closeKey={trackId}
+          key={trackId}
           position={dayPosition}
           word={word}
         />
       )}
 
-      <div className="day-layout">
+      <div className="day-layout min-[1101px]:grid-rows-[auto_1fr]">
         <section aria-label="Vídeo" className="day-stage">
           {selectedLesson && <DayStageHead key={selectedLesson.id} lesson={selectedLesson} standing={standing} />}
 
@@ -653,7 +663,7 @@ export default function LearningTrackPage({
           {selectedLesson?.description && <DayAbout description={selectedLesson.description} key={`about-${selectedLesson.id}`} />}
         </section>
 
-        <aside aria-label="Conteúdo do dia" className="day-rail">
+        <aside aria-label="Conteúdo do dia" className="day-rail min-[1101px]:row-span-2">
           <DayPlaylist
             busy={switchingLesson}
             currentId={selectedLesson?.id ?? null}
@@ -676,6 +686,18 @@ export default function LearningTrackPage({
             videoRef={videoRef}
           />
         </aside>
+
+        {/* under the video; on a phone, after the videos of the day */}
+        {selectedLesson && apiTrackId && (
+          <VideoComments
+            className="min-w-0 max-[860px]:mb-14 min-[1101px]:col-start-1"
+            drafts={commentDrafts.current}
+            key={`comments-${selectedLesson.id}`}
+            lessonId={selectedLesson.id}
+            onWriting={handleWriting}
+            trackId={apiTrackId}
+          />
+        )}
       </div>
     </main>
   );

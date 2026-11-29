@@ -316,6 +316,7 @@ public sealed class SipatPlanService(
             await db.LearningTracks.Where(item => trackIds.Contains(item.Id)).ExecuteDeleteAsync(token);
         }
 
+        await Comments.CommentRetention.OfTrainingAsync(db, sipat.TenantId, sipatId, token);
         var course = await db.PlatformCourses.SingleOrDefaultAsync(item => item.Id == sipat.CourseId, token);
         db.SipatEvents.Remove(sipat);
         await db.SaveChangesAsync(token);

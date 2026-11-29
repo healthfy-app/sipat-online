@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Microsoft.EntityFrameworkCore;
 
 namespace SipatOnline.Infrastructure.Chat;
 
@@ -44,4 +45,13 @@ public sealed class ChatPulse(TimeProvider clock)
     public void KeepWords(IReadOnlyCollection<string> keys) => words = (keys, clock.GetUtcNow());
 
     public void ForgetWords() => words = null;
+
+    /// <summary>The blocked words as they are compared, read again only when the ones in memory are old.</summary>
+    public async Task<IReadOnlyCollection<string>> WordsAsync(PlatformDbContext db, CancellationToken token)
+    {
+        if (Words() is { } kept) return kept;
+        var keys = await db.ChatBlockedWords.AsNoTracking().Select(item => item.WordKey).ToArrayAsync(token);
+        KeepWords(keys);
+        return keys;
+    }
 }

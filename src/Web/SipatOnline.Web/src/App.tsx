@@ -36,6 +36,7 @@ import LearningPage, { type LearningSummary } from './LearningPage';
 import { isCompanyPanelMode } from './companies/companyContextMode';
 import { linkedTraining } from './trainings/trainingLink';
 
+import { CommentsBadge } from './comments/CommentsBadge';
 import CompanyNav from './companies/CompanyNav';
 import PlanMedal from './companies/PlanMedal';
 import { BrandThemeContext, tenantTheme } from './branding';
@@ -77,6 +78,8 @@ const CertificatesPage = lazy(() => import('./CertificatesPage').catch(reloadFor
 const BrandingPage = lazy(() => import('./BrandingPage').catch(reloadForNewVersion));
 const RankingPage = lazy(() => import('./ranking/RankingPage').catch(reloadForNewVersion));
 const CompanyRankingPage = lazy(() => import('./ranking/CompanyRankingPage').catch(reloadForNewVersion));
+const CommentsPage = lazy(() => import('./comments/CommentsPage').catch(reloadForNewVersion));
+const ProfilePage = lazy(() => import('./profile/ProfilePage').catch(reloadForNewVersion));
 const PatchNotesPage = lazy(() => import('./patchNotes/PatchNotesPage').catch(reloadForNewVersion));
 const ChatOperationPage = lazy(() => import('./chat/ChatOperationPage').catch(reloadForNewVersion));
 const LegalPage = lazy(() => import('./legal/LegalPage').catch(reloadForNewVersion));
@@ -346,6 +349,16 @@ export default function App() {
                 : <AccessDenied />}
             />
             <Route
+              path="/admin/comentarios"
+              element={state.session && hasAdminRole(state.session) ? <CommentsPage /> : <AccessDenied />}
+            />
+            <Route
+              path="/platform/companies/:companyId/comentarios"
+              element={state.tenant.tenantKey === 'platform' && state.session?.roles.includes('PlatformOperator')
+                ? <CompanyContext>{() => <CommentsPage />}</CompanyContext>
+                : <AccessDenied />}
+            />
+            <Route
               path="/admin/cadastro"
               element={state.session && hasAdminRole(state.session) ? <RegistryPage /> : <AccessDenied />}
             />
@@ -376,6 +389,8 @@ export default function App() {
                 )
               }
             />
+            {/* each person's own page; the operation's accounts belong to no company and have none */}
+            <Route path="/perfil" element={state.session && !state.session.roles.includes('PlatformOperator') ? <ProfilePage /> : <AccessDenied />} />
             <Route path="/learning/certificates" element={state.session?.roles.includes('Participant') ? <CertificatesPage /> : <AccessDenied />} />
             <Route
               path="/learning/tracks/:trackId"
@@ -775,6 +790,7 @@ function ProtectedPortal({
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/learning">
             {hasAdminRole(session) ? 'Colaboradores' : 'Acompanhamento'}
           </NavLink>
+          {hasAdminRole(session) && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/comentarios">Comentários<CommentsBadge /></NavLink>}
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to={isPlatformOperator ? '/admin/ranking' : '/learning/ranking'}>Ranking dos jogos</NavLink>
         </>
       )}
@@ -816,7 +832,7 @@ function ProtectedPortal({
             <Link aria-label={`${tenant.tenantName} - início`} className="brand-link" to="/learning">
               <TenantIdentity tenant={tenant} compact />
             </Link>
-            <nav aria-label="Seções da área do aluno" className="learner-sidebar-nav">
+            <nav aria-label="Seções da área do aluno" className="learner-sidebar-nav max-[860px]:grid-cols-3!">
               <Link aria-current={location.pathname === '/learning' || location.pathname.startsWith('/learning/tracks/') ? 'page' : undefined}
                 className={`learner-sidebar-link${location.pathname === '/learning' || location.pathname.startsWith('/learning/tracks/') ? ' active' : ''}`}
                 aria-label="Meus treinamentos"
@@ -830,6 +846,13 @@ function ProtectedPortal({
                 to="/learning/certificates">
                 <span className="learner-nav-desktop-label">Meus certificados</span>
                 <span aria-hidden="true" className="learner-nav-mobile-label">Certificados</span>
+              </NavLink>
+              <NavLink
+                aria-label="Meu perfil"
+                className={({ isActive }) => `learner-sidebar-link${isActive ? ' active' : ''}`}
+                to="/perfil">
+                <span className="learner-nav-desktop-label">Meu perfil</span>
+                <span aria-hidden="true" className="learner-nav-mobile-label">Perfil</span>
               </NavLink>
             </nav>
             {location.pathname === '/learning' && (
@@ -909,6 +932,7 @@ function ProtectedPortal({
           </button>
           <div className="sidebar-account max-[861px]:hidden!">
             <span className="user-name">{session.displayName}</span>
+            {!isPlatformOperator && <Link className="-mt-2 w-fit rounded-sm text-[0.8125rem] font-semibold text-primary underline-offset-4 hover:underline" to="/perfil">Meu perfil</Link>}
             <button
               className="sidebar-signout"
               disabled={isSigningOut}
@@ -939,6 +963,7 @@ function ProtectedPortal({
               {sidebarNav}
               <div className="mt-auto grid gap-2.5 border-t border-border pt-4 text-sm font-bold text-foreground">
                 <span>{session.displayName}</span>
+                {!isPlatformOperator && <Button asChild variant="outline"><Link to="/perfil">Meu perfil</Link></Button>}
                 <Button disabled={isSigningOut} onClick={handleSignOut} type="button" variant="outline">
                   {isSigningOut ? 'Saindo...' : 'Sair'}
                 </Button>
@@ -955,7 +980,7 @@ function ProtectedPortal({
           {/* an administrator who also takes trainings keeps the admin menu, and the participant pages keep their look */}
           {/* a page that loads on demand shows this for the moment it takes; the menu around it stays */}
           <Suspense fallback={<LoadingState>Carregando...</LoadingState>}>
-            {!isLearnerOnly && location.pathname.startsWith('/learning')
+            {!isLearnerOnly && (location.pathname.startsWith('/learning') || location.pathname === '/perfil')
               ? <div className="portal-layout-learner contents"><Outlet /></div>
               : <Outlet context={isLearnerOnly ? setLearningSummary : undefined} />}
           </Suspense>

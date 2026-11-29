@@ -1,0 +1,86 @@
+using Microsoft.AspNetCore.Mvc;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure.Comments;
+
+namespace SipatOnline.Api.Endpoints;
+
+/// <summary>
+/// The comments under the videos: what a participant reads and writes while taking a training, and the company's
+/// moderation of them (its administrators, or the operation inside the company).
+/// </summary>
+public static class CommentEndpoints
+{
+    // a thousand characters with every one of them escaped still fits
+    private const int BodyLimit = 32 * 1024;
+
+    public static IEndpointRouteBuilder MapCommentEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        var participant = endpoints.MapGroup("/api/learning").RequireAuthorization("ParticipateInLearning").WithTags("Comments");
+        participant.MapGet("/tracks/{trackId:guid}/lessons/{lessonId:guid}/comments", async (Guid trackId, Guid lessonId, long? before,
+            HttpContext context, CommentService service, CancellationToken token) =>
+            Fresh(context, await service.ListAsync(trackId, lessonId, before, token)));
+        participant.MapPost("/tracks/{trackId:guid}/lessons/{lessonId:guid}/comments", async (Guid trackId, Guid lessonId,
+            CommentSendRequest request, CommentService service, CancellationToken token) =>
+            Answer(await service.SendAsync(trackId, lessonId, request.Text, request.ParentId, token)))
+            .WithMetadata(new RequestSizeLimitAttribute(BodyLimit));
+        participant.MapGet("/comments/{commentId:long}/replies", async (long commentId, long? after, HttpContext context,
+            CommentService service, CancellationToken token) => Fresh(context, await service.RepliesAsync(commentId, after, token)));
+        participant.MapPost("/comments/{commentId:long}/remove", async (long commentId, CommentService service, CancellationToken token) =>
+            Answer(await service.RemoveAsync(commentId, token)));
+        participant.MapPost("/comments/{commentId:long}/report", async (long commentId, CommentReportRequest request, CommentService service,
+            CancellationToken token) => Answer(await service.ReportAsync(commentId, request.Category, token)));
+
+        var admin = endpoints.MapGroup("/api/admin/comments").RequireAuthorization("ManageTenantSipats").WithTags("Comments moderation");
+        // view: all | questions | reported | removed
+        admin.MapGet("", async (string? view, Guid? trainingId, Guid? unitId, string? q, long? before, HttpContext context,
+            CommentModerationService service, CancellationToken token) =>
+            Fresh(context, await service.ListAsync(view, trainingId, unitId, q, before, token)));
+        admin.MapGet("/attention", async (HttpContext context, CommentModerationService service, CancellationToken token) =>
+            Fresh(context, await service.AttentionAsync(token)));
+        admin.MapPut("/settings", async (CommentSettings request, CommentModerationService service, CancellationToken token) =>
+            Answer(await service.SaveSettingsAsync(request, token)));
+        admin.MapPost("/{commentId:long}/replies", async (long commentId, CommentSendRequest request, CommentModerationService service,
+            CancellationToken token) => Answer(await service.ReplyAsync(commentId, request.Text, token)))
+            .WithMetadata(new RequestSizeLimitAttribute(BodyLimit));
+        admin.MapPost("/{commentId:long}/remove", async (long commentId, CommentModerationService service, CancellationToken token) =>
+            Answer(await service.RemoveAsync(commentId, token)));
+        admin.MapPost("/{commentId:long}/keep", async (long commentId, CommentModerationService service, CancellationToken token) =>
+            Answer(await service.KeepAsync(commentId, token)));
+        admin.MapPost("/{commentId:long}/release", async (long commentId, CommentModerationService service, CancellationToken token) =>
+            Answer(await service.ReleaseAsync(commentId, token)));
+        admin.MapGet("/muted", async (HttpContext context, CommentModerationService service, CancellationToken token) =>
+            Fresh(context, await service.MutedAsync(token)));
+        admin.MapPut("/muted/{userId:guid}", async (Guid userId, CommentMuteRequest request, CommentModerationService service,
+            CancellationToken token) => Answer(await service.MuteAsync(userId, request.Muted, token)));
+
+        return endpoints;
+    }
+
+    private static IResult Fresh<T>(HttpContext context, Result<T> result) where T : notnull
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return Answer(result);
+    }
+
+    private static IResult Answer<T>(Result<T> result) where T : notnull =>
+        result.IsSuccess ? result.Value is bool ? Results.NoContent() : Results.Ok(result.Value) : ToProblem(result.Error);
+
+    private static IResult ToProblem(DomainError error) => Results.Problem(
+        statusCode: error.Code switch
+        {
+            "comments.unavailable" or "comments.forbidden" or "comments.muted" => StatusCodes.Status403Forbidden,
+            "comments.not_found" => StatusCodes.Status404NotFound,
+            "comments.word.blocked" or "comments.unsafe" => StatusCodes.Status422UnprocessableEntity,
+            "comments.too_fast" => StatusCodes.Status429TooManyRequests,
+            _ => StatusCodes.Status400BadRequest
+        },
+        title: error.Code,
+        detail: error.Message,
+        extensions: new Dictionary<string, object?> { ["code"] = error.Code });
+}
+
+public sealed record CommentSendRequest(string? Text, long? ParentId = null);
+
+public sealed record CommentReportRequest(string? Category);
+
+public sealed record CommentMuteRequest(bool Muted);

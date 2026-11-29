@@ -64,16 +64,16 @@ public static partial class ChatTextGuard
         return clean.ToString().Normalize(NormalizationForm.FormC).Trim();
     }
 
-    /// <summary>Why a cleaned text cannot be sent, or null when it can.</summary>
-    public static string? Refusal(string text)
+    /// <summary>Why a cleaned text cannot be sent, or null when it can. <paramref name="place"/>: who refuses a link, as it is said.</summary>
+    public static string? Refusal(string text, string place = "o chat não aceita")
     {
         if (text.Count(character => character == '\n') >= MaximumLines)
-            return $"A mensagem tem linhas demais (até {MaximumLines}).";
+            return $"O texto tem linhas demais (até {MaximumLines}).";
         if (text.EnumerateRunes().Count(rune => Rune.GetUnicodeCategory(rune) is UnicodeCategory.OtherSymbol) > MaximumSymbols)
-            return $"A mensagem tem emojis demais (até {MaximumSymbols}).";
+            return $"O texto tem emojis demais (até {MaximumSymbols}).";
         // the compatibility form, so a link in full-width or fancy letters is still a link
         if (Link().IsMatch(text.Normalize(NormalizationForm.FormKC)))
-            return "Por segurança, o chat não aceita links nem e-mails. Escreva a mensagem sem o endereço.";
+            return $"Por segurança, {place} links nem e-mails. Escreva sem o endereço.";
         return null;
     }
 

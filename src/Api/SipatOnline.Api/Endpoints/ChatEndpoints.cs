@@ -42,27 +42,6 @@ public static class ChatEndpoints
         platform.MapPost("/companies/{companyId:guid}/release", async (Guid companyId, ChatReleaseRequest request, ChatExportService service, CancellationToken token) =>
             Answer(await service.ReleaseAsync(companyId, request.From, request.To, token)));
 
-        var profile = endpoints.MapGroup("/api/profile").RequireAuthorization().WithTags("Profile");
-        profile.MapGet("/picture/{userId:guid}", async (Guid userId, string? v, HttpContext context, ProfilePictureService pictures, CancellationToken token) =>
-        {
-            if (await pictures.ReadAsync(userId, token) is not { } data) return Results.NotFound();
-            context.Response.Headers.XContentTypeOptions = "nosniff";
-            return VersionedPicture.File(context, v, data, "image/jpeg");
-        });
-        profile.MapPut("/picture", async (ProfilePictureRequest request, ProfilePictureService pictures, CancellationToken token) =>
-        {
-            var result = await pictures.SaveAsync(request.PictureBase64, token);
-            return result.IsSuccess ? Results.Ok(new { picture = result.Value }) : ToProblem(result.Error);
-        }).WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(700_000));
-        profile.MapDelete("/picture", async (ProfilePictureService pictures, CancellationToken token) => Answer(await pictures.RemoveAsync(null, token)));
-
-        // LGPD, art. 18: the person reads and keeps what the platform has about them
-        endpoints.MapGet("/api/privacy/my-data", async (HttpContext context, PersonalDataService data, CancellationToken token) =>
-        {
-            context.Response.Headers.CacheControl = "no-store";
-            return await data.MineAsync(token) is { } mine ? Results.Ok(mine) : Results.Unauthorized();
-        }).RequireAuthorization().WithTags("Privacy");
-
         return endpoints;
     }
 
@@ -94,8 +73,6 @@ public static class ChatEndpoints
         chat.MapPut("/muted/{userId:guid}", async (Guid userId, ChatMuteRequest request, ChatService service, CancellationToken token) =>
             Answer(await service.MuteAsync(userId, request.Muted, request.Reason, token)));
         chat.MapGet("/audit", async (ChatService service, CancellationToken token) => Answer(await service.AuditAsync(token)));
-        chat.MapDelete("/pictures/{userId:guid}", async (Guid userId, ProfilePictureService pictures, CancellationToken token) =>
-            Answer(await pictures.RemoveAsync(userId, token)));
     }
 
     private static IResult Answer<T>(Result<T> result) where T : notnull =>
@@ -104,7 +81,7 @@ public static class ChatEndpoints
     private static IResult ToProblem(DomainError error) => Results.Problem(
         statusCode: error.Code switch
         {
-            "chat.unavailable" or "chat.forbidden" or "chat.muted" or "picture.forbidden" => StatusCodes.Status403Forbidden,
+            "chat.unavailable" or "chat.forbidden" or "chat.muted" => StatusCodes.Status403Forbidden,
             "chat.not_found" => StatusCodes.Status404NotFound,
             "chat.notice.required" or "chat.plan.required" => StatusCodes.Status409Conflict,
             "chat.word.blocked" => StatusCodes.Status422UnprocessableEntity,
@@ -129,5 +106,3 @@ public sealed record ChatMuteRequest(bool Muted, string? Reason = null);
 public sealed record ChatSwitchRequest(bool Enabled);
 
 public sealed record ChatWordsRequest(IReadOnlyList<string>? Words);
-
-public sealed record ProfilePictureRequest(string? PictureBase64);

@@ -6,7 +6,8 @@ const SIDE = 512;
  * again as a JPEG. Drawing it again leaves behind what the camera wrote in the file (place, date, phone).
  */
 export async function profilePictureBase64(file: File): Promise<string> {
-  const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const image = await createImageBitmap(file, { imageOrientation: 'from-image' })
+    .catch(() => { throw new Error('Não foi possível ler essa imagem. Escolha uma foto em JPG ou PNG.'); });
   try {
     const side = Math.min(image.width, image.height);
     const canvas = document.createElement('canvas');
