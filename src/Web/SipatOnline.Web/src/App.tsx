@@ -16,6 +16,7 @@ import {
   ApiError,
   configureCompanyAdministration,
   getCompanyCapabilities,
+  isInsideCompany,
   setUploadScope,
   type CompanyCapabilities,
   getCompanyAdministrationId,
@@ -77,6 +78,9 @@ const BrandingPage = lazy(() => import('./BrandingPage').catch(reloadForNewVersi
 const RankingPage = lazy(() => import('./ranking/RankingPage').catch(reloadForNewVersion));
 const CompanyRankingPage = lazy(() => import('./ranking/CompanyRankingPage').catch(reloadForNewVersion));
 const PatchNotesPage = lazy(() => import('./patchNotes/PatchNotesPage').catch(reloadForNewVersion));
+const ChatOperationPage = lazy(() => import('./chat/ChatOperationPage').catch(reloadForNewVersion));
+const LegalPage = lazy(() => import('./legal/LegalPage').catch(reloadForNewVersion));
+const ChatWidget = lazy(() => import('./chat/ChatWidget').then(module => ({ default: module.ChatWidget })).catch(reloadForNewVersion));
 const VideoLibraryPage = lazy(() => import('./videoLibrary/VideoLibraryPage').catch(reloadForNewVersion));
 
 type AppState =
@@ -235,6 +239,13 @@ export default function App() {
               )
             }
           />
+          {/* the legal notice is open to anyone, signed in or not */}
+          <Route
+            path="/privacidade"
+            element={<Suspense fallback={<div className="min-h-dvh bg-background" />}>
+              <LegalPage back={state.session ? getLandingPage(state.session) : '/login'} tenantName={isPlatformPortal ? 'A sua empresa' : state.tenant.tenantName} />
+            </Suspense>}
+          />
           {/* the version notes: only for who is signed in, on a page of their own */}
           <Route
             path="/novidades"
@@ -251,6 +262,8 @@ export default function App() {
                 ? <Suspense fallback={<div className="min-h-dvh bg-forest-deep" />}>
                     <RankingPage back={state.session.roles.includes('Participant') ? { to: '/learning', label: 'Meus treinamentos' } : { to: '/admin/dashboard', label: 'Visão geral' }}
                       tenantLogo={state.tenant.logoReference} tenantName={state.tenant.tenantName} />
+                    {/* the ranking has no side bar, but the chat stays one tap away */}
+                    {!state.session.roles.includes('PlatformOperator') && <ChatWidget />}
                   </Suspense>
                 : <Navigate to="/" replace />}
           />
@@ -480,6 +493,10 @@ export default function App() {
               }
             />
             <Route
+              path="/platform/chat"
+              element={state.session?.roles.includes('PlatformOperator') ? <ChatOperationPage /> : <AccessDenied />}
+            />
+            <Route
               path="/platform/settings"
               element={
                 state.tenant.tenantKey === 'platform' && state.session?.roles.includes('PlatformOperator') ? (
@@ -651,6 +668,9 @@ function LoginPage({
               ? 'Acesso exclusivo para a equipe de operação.'
               : 'Precisa de ajuda? Fale com o administrador da sua empresa.'}
           </p>
+          <p className="m-0 text-center text-[0.6875rem] text-muted-foreground/70">
+            <Link className="rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" to="/privacidade">Aviso legal e privacidade (LGPD)</Link>
+          </p>
           {appVersion && <p className="m-0 text-center text-[0.6875rem] text-muted-foreground/70">
             <Link className="rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" title="Ver o que mudou em cada versão" to="/novidades">Versão {appVersion} · o que mudou</Link>
           </p>}
@@ -766,6 +786,7 @@ function ProtectedPortal({
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform/courses">Conteúdos</NavLink>
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform/videos">Biblioteca de vídeos</NavLink>
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform/qualidade">Monitor de Desempenho</NavLink>
+          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform/chat">Chat</NavLink>
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform/settings">Configurações</NavLink>
         </>
       )}
@@ -775,6 +796,8 @@ function ProtectedPortal({
   return (
     <UnitScopeProvider companyId={isPlatformOperator && !isPlatformCompanyContext ? companyWorkspaceId ?? undefined : undefined} enabled={companyPages}
       scopeKey={unitScopeCompany ? `company:${unitScopeCompany}` : tenant.tenantKey}>
+    {/* the chat: for the people of a company, and for the operation while it is inside one */}
+    {(!isPlatformOperator || isInsideCompany()) && <Suspense fallback={null}><ChatWidget aboveBottomBar={isLearnerOnly} key={isPlatformOperator ? location.pathname.split('/').slice(0, 4).join('/') : 'company'} /></Suspense>}
     <div className={`portal-layout${isLearnerOnly ? ' portal-layout-learner' : ''}${isPlatformOperator ? ' portal-layout-platform' : ''}${isPlatformCompanyContext ? ' portal-layout-company-context' : ''}${/^\/platform\/courses\/[^/]+\/edit$/.test(location.pathname) ? ' portal-layout-course-editor' : ''}`}>
       {!isLearnerOnly && isPlatformCompanyContext && (
         <aside aria-label="Modo de administração da empresa" className="company-context-banner" role="status">
@@ -858,6 +881,7 @@ function ProtectedPortal({
             >
               {isSigningOut ? 'Saindo...' : 'Sair'}
             </button>
+            <Link className="mt-2 rounded-sm text-center text-[0.6875rem] text-muted-foreground underline-offset-4 hover:text-primary hover:underline max-[900px]:hidden" to="/privacidade">Aviso legal e privacidade</Link>
           </aside>
         )}
         {!isLearnerOnly && <aside aria-label="Navegação principal" className="sidebar">
@@ -897,7 +921,8 @@ function ProtectedPortal({
           <div className="sidebar-footer">
             <span className="tenant-indicator" />
             <span>{tenant.tenantKey === 'platform' ? 'Operação SIPAT Online' : 'Portal da empresa'}</span>
-            <Link className="ml-auto rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline" title="Ver o que mudou em cada versão" to="/novidades">{appVersion ? `v${appVersion}` : 'Novidades'}</Link>
+            <Link className="ml-auto rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline" to="/privacidade">Aviso legal</Link>
+            <Link className="rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline" title="Ver o que mudou em cada versão" to="/novidades">{appVersion ? `v${appVersion}` : 'Novidades'}</Link>
           </div>
         </aside>}
         {!isLearnerOnly && isMenuOpen && (

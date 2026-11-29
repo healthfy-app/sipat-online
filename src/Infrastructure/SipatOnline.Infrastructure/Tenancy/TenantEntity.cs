@@ -54,4 +54,7 @@ public sealed class TenantEntity
 
     /// <summary>What the company tells the participants about the prize, under the ranking.</summary>
     public string? RankingPrize { get; set; }
+
+    /// <summary>The operation turned the chat on for the company (its plan has to have it too). Starts off.</summary>
+    public bool ChatEnabled { get; set; }
 }
