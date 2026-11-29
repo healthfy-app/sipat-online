@@ -75,6 +75,8 @@ export default function LearningTrackPage({
   const [isPlaying, setIsPlaying] = useState(false);
   const [activities, setActivities] = useState<LearningActivity[]>([]);
   const startActivity = useRef<((activityId: string) => void) | null>(null);
+  // a game is open over the page: the next video waits for it to close before its countdown starts
+  const [playingGame, setPlayingGame] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const playerRef = useRef<SipatVideoPlayerHandle>(null);
@@ -594,7 +596,7 @@ export default function LearningTrackPage({
                   title={selectedLesson.title}
                   videoRef={videoRef}
                 />
-                {upNextLesson && (
+                {upNextLesson && !playingGame && (
                   <UpNextCard
                     key={upNextLesson.id}
                     onCancel={() => setUpNextId(null)}
@@ -682,6 +684,7 @@ export default function LearningTrackPage({
             lessonPosition={selectedLesson?.position ?? 1}
             boundaryBefore={boundaryBefore}
             onActivities={setActivities}
+            onPlayingGame={setPlayingGame}
             startRef={startActivity}
             playbackKey={activeSession?.sessionId}
             videoRef={videoRef}
