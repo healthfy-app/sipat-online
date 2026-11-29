@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { availableQualities, chooseSource, createDowngradeWatch, lowerQuality, readQualityPreference, saveQualityPreference, type VideoSource } from '../../src/core/sources';
+import { availableQualities, chooseSource, createDowngradeWatch, lighterForServer, lowerQuality, readQualityPreference, saveQualityPreference, type VideoSource } from '../../src/core/sources';
 
 const both: VideoSource[] = [{ src: '/720.mp4', quality: '720p' }, { src: '/480.mp4', quality: '480p' }];
 const throwing = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } };
@@ -74,6 +74,39 @@ describe('a video in 1080p and 720p (new uploads)', () => {
     expect(watch.recordStall(3_000, '720p')).toBe(true);
     expect(watch.recordStall(4_000, '480p')).toBe(false);
     expect(watch.recordStall(5_000, '480p')).toBe(false);
+  });
+});
+
+describe('through our server', () => {
+  const made: VideoSource[] = [{ src: '/1080.mp4', quality: '1080p' }, { src: '/720.mp4', quality: '720p' }];
+  const all: VideoSource[] = [...made, { src: '/480.mp4', quality: '480p' }];
+
+  it('starts in 720p where it would start in 1080p: every byte crosses our server, and the 1080p is twice the bytes', () => {
+    expect(chooseSource(made, 'auto', null, 'server').quality).toBe('720p');
+    expect(chooseSource(made, 'auto', { effectiveType: '4g', downlink: 50 }, 'server').quality).toBe('720p');
+    // straight from the storage nothing changes
+    expect(chooseSource(made, 'auto', null).quality).toBe('1080p');
+    expect(chooseSource(made, 'auto', null, 'storage').quality).toBe('1080p');
+  });
+
+  it('still starts lower on a slow network, and gives the viewer the version they picked', () => {
+    expect(chooseSource(all, 'auto', { effectiveType: '3g' }, 'server').quality).toBe('480p');
+    expect(chooseSource(made, '1080p', null, 'server').quality).toBe('1080p');
+    expect(chooseSource(all, '480p', null, 'server').quality).toBe('480p');
+  });
+
+  it('a video with one version is that version', () => {
+    const only = [{ src: '/a.mp4' }];
+    expect(chooseSource(only, 'auto', null, 'server')).toBe(only[0]);
+  });
+
+  it('offers the 720p in place of the 1080p only when the quality is left to the player', () => {
+    expect(lighterForServer(made, '1080p', 'auto')).toBe('720p');
+    expect(lighterForServer(made, '1080p', '1080p')).toBeNull();
+    expect(lighterForServer(made, '720p', 'auto')).toBeNull();
+    expect(lighterForServer(all, '480p', 'auto')).toBeNull();
+    expect(lighterForServer([{ src: '/1080.mp4', quality: '1080p' }], '1080p', 'auto')).toBeNull();
+    expect(lighterForServer(made, undefined, 'auto')).toBeNull();
   });
 });
 

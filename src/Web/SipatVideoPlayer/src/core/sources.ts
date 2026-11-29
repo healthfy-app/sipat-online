@@ -73,11 +73,23 @@ export function lowerQuality(sources: VideoSource[], current: SourceQuality | un
 }
 
 /**
+ * The version to play through our server when the quality is left to the player: the 720p in place of the
+ * 1080p. On that way every byte crosses our own server, and the 1080p is twice the bytes; with many viewers
+ * on it at once (the storage out for everybody) that is what keeps the video playing for all of them. The
+ * viewer who picks 1080p in the menu gets it. Null: nothing lighter to offer, or the choice is the viewer's.
+ */
+export function lighterForServer(sources: VideoSource[], current: SourceQuality | undefined, preference: QualityPreference): SourceQuality | null {
+  if (preference !== 'auto' || current !== '1080p') return null;
+  return sources.some(source => source.quality === '720p') ? '720p' : null;
+}
+
+/**
  * What plays first. A choice the viewer made wins when the video has it. "Automática" starts at the best
  * version the connection carries: 1080p on a fast or unknown network (the iPhone does not tell; stalls
- * step it down), 720p from 2 to 5 Mbps, and the lowest one on a slow network.
+ * step it down), 720p from 2 to 5 Mbps, and the lowest one on a slow network. Through our server
+ * (`delivery` 'server') "Automática" starts at 720p at the most (see lighterForServer).
  */
-export function chooseSource(sources: VideoSource[], preference: QualityPreference, connection: ConnectionInfo | null): VideoSource {
+export function chooseSource(sources: VideoSource[], preference: QualityPreference, connection: ConnectionInfo | null, delivery: Delivery = 'storage'): VideoSource {
   if (sources.length === 1) return sources[0];
   const named = (quality: SourceQuality) => sources.find(source => source.quality === quality);
   if (preference !== 'auto') {
@@ -90,7 +102,7 @@ export function chooseSource(sources: VideoSource[], preference: QualityPreferen
   const slow = !!connection && ((connection.effectiveType !== undefined && SLOW_TYPES.includes(connection.effectiveType))
     || (downlink !== null && downlink < 2));
   if (slow) return named(present[present.length - 1])!;
-  const fast = downlink === null || downlink >= FHD_MIN_DOWNLINK;
+  const fast = (downlink === null || downlink >= FHD_MIN_DOWNLINK) && delivery !== 'server';
   const start = present.find(quality => quality !== '1080p' || fast) ?? present[present.length - 1];
   return named(start)!;
 }
