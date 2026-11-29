@@ -26,7 +26,7 @@ const changes: Partial<Record<GamificationGameType, Partial<Record<GameDifficult
   Scenario: { Easy: 'Menos atitudes erradas em cada situação.', Hard: `${hardSeconds.question} segundos para cada resposta.` },
   SafeOrRisky: { Hard: `${hardSeconds.card} segundos para cada carta.` },
   Memory: { Easy: 'As cartas aparecem por 4 segundos antes de começar.', Hard: 'As cartas erradas viram de volta mais rápido.' },
-  Puzzle: { Easy: 'Menos peças.', Hard: 'Mais peças e sem ver o modelo.' },
+  Puzzle: { Easy: 'Menos peças, até o mínimo de 4.', Hard: 'Mais peças e sem ver o modelo.' },
   Ordering: { Easy: 'A primeira etapa já vem no lugar.', Hard: 'Não mostra quais etapas estão no lugar certo.' },
 };
 
