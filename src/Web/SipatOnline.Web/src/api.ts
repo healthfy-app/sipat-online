@@ -226,7 +226,8 @@ export type ParticipantRanking =
   | { visible: false }
   | {
     visible?: undefined; head: RankingHead; ranked: number; participants?: number;
-    me?: { position: number; points: number; stars: number; games: number; ahead: { name: string; points: number } | null } | null;
+    /** The participant's own card; no position while they have no points. */
+    me?: { position: number | null; points: number; stars: number; games: number; ahead: { name: string; points: number } | null } | null;
     people?: RankingPerson[];
     best?: number; myGroup?: RankingGroup | null; groups?: RankingGroup[];
   };
