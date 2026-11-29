@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Bug, Rocket, Sparkles, Wrench, type LucideIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CountUp } from '@/components/ui/count-up';
@@ -6,11 +6,11 @@ import { cn } from '@/lib/utils';
 import { cascade, pageArrival } from '@/ui/motion';
 import { releases, type ChangeKind, type Release } from './releases';
 
-/** How each kind of change is told apart: a quiet word with a small dot, in the colours the work screens already use. */
-const kinds: Record<ChangeKind, { label: string; dot: string }> = {
-  novo: { label: 'Novo', dot: 'bg-primary' },
-  melhoria: { label: 'Melhoria', dot: 'bg-foreground/40' },
-  correcao: { label: 'Correção', dot: 'bg-[#c58f0a]' },
+/** How each kind of change is told apart: its picture and a soft tint, in the colours the work screens already use. */
+const kinds: Record<ChangeKind, { label: string; icon: LucideIcon; tone: string }> = {
+  novo: { label: 'Novo', icon: Sparkles, tone: 'bg-success-soft text-success' },
+  melhoria: { label: 'Melhoria', icon: Wrench, tone: 'bg-[#e6eefc] text-[#1d4a9c]' },
+  correcao: { label: 'Correção', icon: Bug, tone: 'bg-warning-soft text-warning' },
 };
 
 type Filter = 'tudo' | ChangeKind;
@@ -55,7 +55,7 @@ export default function PatchNotesPage({ current, back }: { current: string; bac
         </header>
 
         <section className="grid justify-items-start gap-2.5">
-          <p className={cn('m-0 bg-accent text-accent-foreground', tag)}>Versão {running}</p>
+          <p className={cn('m-0 inline-flex items-center gap-1.5 bg-accent text-accent-foreground', tag)}><Rocket aria-hidden="true" className="size-3.5" />Versão {running}</p>
           <h1 className="m-0 text-[clamp(1.75rem,5vw,2.25rem)] leading-[1.1] font-extrabold tracking-[-0.03em] text-balance">O que mudou no SIPAT Online</h1>
           <p className="m-0 max-w-prose text-base text-muted-foreground">
             Todas as versões desde que a plataforma foi ao ar: {releases.length} versões e {total} mudanças, da mais nova para a mais antiga.
@@ -73,13 +73,14 @@ export default function PatchNotesPage({ current, back }: { current: string; bac
               { name: 'Novidade', text: 'Sobe quando chega uma funcionalidade nova.' },
               { name: 'Correção', text: 'Sobe sozinho a cada publicação de ajustes e correções.' },
             ].map((part, index) => (
-              <li className="grid content-start gap-1.5 rounded-xl bg-muted p-4" key={part.name}>
+              // the one touch of the product's green on the page: the three numbers
+              <li className="grid content-start gap-1.5 rounded-xl bg-forest p-4 text-white" key={part.name}>
                 <span className="flex items-baseline gap-2">
-                  <CountUp className="text-3xl leading-none font-bold tabular-nums text-primary" delay={0.15 + index * 0.12} value={digits[index] ?? 0} />
-                  <span className="text-[0.6875rem] font-bold tracking-[0.06em] text-muted-foreground uppercase">{index + 1}º número</span>
+                  <CountUp className="text-3xl leading-none font-bold tabular-nums" delay={0.15 + index * 0.12} value={digits[index] ?? 0} />
+                  <span className="text-[0.6875rem] font-bold tracking-[0.06em] text-white/60 uppercase">{index + 1}º número</span>
                 </span>
                 <strong className="text-[0.9375rem] font-semibold">{part.name}</strong>
-                <span className="text-sm leading-snug text-muted-foreground">{part.text}</span>
+                <span className="text-sm leading-snug text-white/75">{part.text}</span>
               </li>
             ))}
           </ol>
@@ -140,10 +141,11 @@ function ReleaseCard({ release, isRunning }: { release: Release; isRunning: bool
         <ul className="m-0 grid list-none gap-2 border-t border-border p-0 pt-3">
           {release.changes.map((change) => {
             const kind = kinds[change.kind];
+            const Icon = kind.icon;
             return (
-              <li className="grid grid-cols-[5.25rem_minmax(0,1fr)] items-baseline gap-x-3 leading-snug max-sm:grid-cols-1 max-sm:gap-y-0.5" key={change.text}>
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                  <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', kind.dot)} />{kind.label}
+              <li className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 leading-snug max-sm:grid-cols-1 max-sm:gap-y-1" key={change.text}>
+                <span className={cn('mt-px inline-flex min-w-[5.75rem] items-center gap-1 justify-self-start rounded-full px-2 py-0.5 text-xs font-semibold', kind.tone)}>
+                  <Icon aria-hidden="true" className="size-3.5 shrink-0" />{kind.label}
                 </span>
                 <span>{change.text}</span>
               </li>
