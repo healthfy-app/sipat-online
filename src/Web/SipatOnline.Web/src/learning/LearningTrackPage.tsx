@@ -547,6 +547,8 @@ export default function LearningTrackPage({
           action={nextDay
             ? <Link className="day-done-action" to={getTrackPath(nextDay, assignedTracks)}>Ir para o {word} {nextDay.dayPosition} <ArrowRight aria-hidden="true" /></Link>
             : <Link className="day-done-action" to="/learning">Voltar ao seu treinamento <ArrowRight aria-hidden="true" /></Link>}
+          closeKey={trackId}
+          key={trackId}
           position={dayPosition}
           word={word}
         />
