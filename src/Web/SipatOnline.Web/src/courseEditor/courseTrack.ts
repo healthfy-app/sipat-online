@@ -121,6 +121,16 @@ export function courseLessons(course: PlatformCourse) {
 }
 
 /**
+ * The título a game placed after that many videos belongs to, as the days are delivered: the one of the video right
+ * before it, and the first one for a game that comes before every video.
+ */
+export function lessonAt(course: PlatformCourse, afterVideoCount: number) {
+  const lessons = courseLessons(course);
+  const before = course.videos[Math.min(afterVideoCount, course.videos.length) - 1];
+  return (before && lessons.find((lesson) => lesson.videoIds.includes(before.id))) ?? lessons[0];
+}
+
+/**
  * Agrupa a trilha por aula, como o servidor entrega os dias: uma atividade fica na aula do vídeo que vem logo antes
  * dela (a atividade "depois do vídeo N" é do dia que tem o vídeo N), e uma atividade antes do primeiro vídeo fica na
  * primeira aula, mesmo sem vídeos. Assim ela não troca de aula quando se põe ou tira um vídeo de uma aula vazia.

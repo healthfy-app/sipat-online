@@ -1,5 +1,5 @@
-import { ChevronRight, CirclePlus, Gamepad2 } from 'lucide-react';
-import { useState, type Ref } from 'react';
+import { ChevronRight, CirclePlus, CornerDownRight, Gamepad2 } from 'lucide-react';
+import { Fragment, useState, type Ref } from 'react';
 import { isExtra, type PlatformCourse, type PlatformCourseStatus } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { durationLabel, extrasSuffix, formatDuration, houseVideos, pluralize, st
 import ExtraBadge from './ExtraBadge';
 import { gameTypeLabel, placementOf, type LessonGroup } from './courseTrack';
 import InlineText from './InlineText';
+import { maxGameRows } from '@/sipatBuilder/model';
 
 export const editorPanel = 'relative z-[1] flex min-h-0 min-w-0 flex-col overflow-y-auto bg-card shadow-panel max-[1180px]:min-h-auto max-[1180px]:overflow-visible';
 
@@ -37,8 +38,11 @@ export interface OutlineActions {
 
 /** What a título offers at its end: one more video, one more game. */
 const addLink = 'm-0 inline-flex min-h-8 cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-sm text-primary hover:underline hover:underline-offset-4 disabled:cursor-default disabled:no-underline disabled:opacity-50';
-/** The arrows and the cross of a row: over it or with it selected, and always where there is no pointer. */
-const rowActions = 'relative z-[1] col-start-3 row-start-1 hidden gap-0.5 group-hover/item:flex group-focus-within/item:flex max-[860px]:flex';
+/**
+ * The arrows and the cross of a row show on the row in hand (and always where there is no pointer), in the cell its
+ * duration has: a click on a row never lands on a cross that came under the pointer, and the row keeps its height.
+ */
+const rowActions = 'relative z-[1] col-start-3 row-start-1 hidden gap-0.5 max-[860px]:flex';
 
 /**
  * The training as a list: its títulos, and in each the videos and the games in the order the participant gets them.
@@ -138,6 +142,8 @@ export default function CourseOutlinePanel({
             // a game is placed by the videos that come before it: a new one goes after the last video of the título
             const lastVideo = [...group.items].reverse().find((item) => item.kind === 'video');
             const endSlot = lastVideo?.kind === 'video' ? lastVideo.videoIndex + 1 : null;
+            // as on the board of days: a título takes so many games between its videos
+            const full = group.items.filter((item) => item.kind === 'activity').length >= maxGameRows;
             return (
               <section aria-label={group.title} className="grid gap-0.5" key={groupKey}>
                 <div className="group/title flex items-center gap-1 rounded-md bg-accent py-1.5 pl-1 pr-2">
@@ -188,13 +194,13 @@ export default function CourseOutlinePanel({
                         const selected = item.key === selectedKey;
                         const flatIndex = item.kind === 'video' ? flatVideoIds.indexOf(item.video.id) : flatItems.indexOf(item);
                         return (
-                          // the whole row takes the item to the preview; its name, arrows and cross keep their own click
+                          <Fragment key={item.key}>
+                          {/* the whole row takes the item to the preview; its name, arrows and cross keep their own click */}
                           <li
                             className={cn(
                               'group/item relative grid min-h-8 cursor-pointer grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-1 rounded-sm px-1 transition-colors',
                               selected ? 'bg-accent' : 'hover:bg-background',
                             )}
-                            key={item.key}
                             onClick={() => actions.onSelect(item.key)}
                           >
                             <span aria-hidden="true" className={cn('grid place-items-center text-xs tabular-nums', item.kind === 'activity' ? 'text-[#b07d00]' : 'text-muted-foreground')}>
@@ -213,17 +219,10 @@ export default function CourseOutlinePanel({
                               </div>
                               <span
                                 className={cn(
-                                  'inline-flex items-center gap-1.5 whitespace-nowrap text-xs tabular-nums text-muted-foreground',
-                                  'group-hover/item:invisible group-focus-within/item:invisible max-[860px]:hidden',
+                                  'col-start-3 row-start-1 inline-flex items-center justify-self-end gap-1.5 whitespace-nowrap text-xs tabular-nums text-muted-foreground max-[860px]:hidden',
                                   selected && 'invisible',
                                 )}
                               >
-                                {/* a video that stops for a game says so; which and when is over its preview */}
-                                {item.checkpoints.length > 0 && (
-                                  <span className="inline-flex items-center gap-0.5 font-medium text-[#b07d00]" title={`${pluralize(item.checkpoints.length, 'jogo', 'jogos')} no meio do vídeo`}>
-                                    <Gamepad2 aria-hidden="true" className="size-3.5" />{item.checkpoints.length}
-                                  </span>
-                                )}
                                 {durationLabel(item.video)}
                               </span>
                               <span className={cn(rowActions, selected && 'flex')}>
@@ -249,6 +248,23 @@ export default function CourseOutlinePanel({
                               </span>
                             </>}
                           </li>
+                          {/* the games that stop this video, under it, each at its moment: taking the video to the preview is where they are changed */}
+                          {item.kind === 'video' && item.checkpoints.map((checkpoint) => (
+                            <li key={checkpoint.id}>
+                              <button
+                                aria-label={`Jogo no meio de ${item.title}, aos ${momentOf(checkpoint.timeMilliseconds)}: ${checkpoint.module.title}`}
+                                className="m-0 flex min-h-6 w-full cursor-pointer items-center gap-1.5 rounded-sm border-0 bg-transparent py-0.5 pl-6 pr-1 text-left text-xs text-muted-foreground transition-colors hover:text-foreground"
+                                onClick={() => actions.onSelect(item.key)}
+                                title={`No meio do vídeo, aos ${momentOf(checkpoint.timeMilliseconds)}: ${checkpoint.module.title}`}
+                                type="button"
+                              >
+                                <CornerDownRight aria-hidden="true" className="size-3.5 shrink-0 opacity-50" />
+                                <span className="shrink-0 rounded-full bg-warning-soft px-1.5 font-mono text-[0.6875rem] font-semibold tabular-nums text-warning">{momentOf(checkpoint.timeMilliseconds)}</span>
+                                <span className="min-w-0 truncate">{checkpoint.module.title}</span>
+                              </button>
+                            </li>
+                          ))}
+                          </Fragment>
                         );
                       })}
                     </ol>
@@ -257,7 +273,8 @@ export default function CourseOutlinePanel({
                         <CirclePlus aria-hidden="true" className="size-4" /> Novo vídeo
                       </button>
                       {endSlot !== null && (
-                        <button className={addLink} disabled={actBusy} onClick={() => actions.onAddActivity(endSlot)} title="O jogo entra no fim; as setas levam para onde você quiser" type="button">
+                        <button className={addLink} disabled={actBusy || full} onClick={() => actions.onAddActivity(endSlot)}
+                          title={full ? `Já são ${maxGameRows} jogos aqui, o máximo` : 'O jogo entra no fim; as setas levam para onde você quiser'} type="button">
                           <Gamepad2 aria-hidden="true" className="size-4" /> Novo jogo
                         </button>
                       )}
@@ -279,6 +296,11 @@ export default function CourseOutlinePanel({
     </section>
   );
 }
+
+const momentOf = (milliseconds: number) => {
+  const total = Math.floor(milliseconds / 1000);
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+};
 
 function MiniButton({ label, danger = false, disabled, onClick, children }: {
   label: string;
