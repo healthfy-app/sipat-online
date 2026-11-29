@@ -58,6 +58,9 @@ public sealed record VideoByteRange(Stream Content, long From, long To, long Tot
 {
     public long Length => To - From + 1;
 
+    /// <summary>True when it comes from the copy this machine keeps of the storage, not from the storage itself.</summary>
+    public bool FromLocalCopy { get; init; }
+
     public async ValueTask DisposeAsync()
     {
         await Content.DisposeAsync();

@@ -98,7 +98,9 @@ internal static class VideoRelay
             }
 
             var logger = httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(VideoRelay));
-            var tags = new KeyValuePair<string, object?>[] { new("rendition", rendition.ToString()), new("asked", asked) };
+            // "copy": from the copy this machine keeps of the storage; "storage": fetched from the storage for this request
+            var source = range.FromLocalCopy ? "copy" : "storage";
+            var tags = new KeyValuePair<string, object?>[] { new("rendition", rendition.ToString()), new("asked", asked), new("source", source) };
             long sent = 0;
             await using (range)
             {
@@ -115,13 +117,15 @@ internal static class VideoRelay
                 response.Headers.CacheControl = "private, no-store";
                 // the proxy passes it on as it comes: it must not read the whole file ahead into its own disk
                 response.Headers["X-Accel-Buffering"] = "no";
+                // "copy" or "storage": where this machine got the bytes, to check from a browser that the copy is in use
+                response.Headers["X-Video-Source"] = source;
 
                 if (asked && (from ?? 0) == 0)
                 {
                     // once per playback (its first stretch): how many videos needed the server shows in the logs
                     logger.LogInformation(
-                        "Video {VideoId} {Rendition} goes through the server: the viewer's network did not reach the storage",
-                        videoId, rendition);
+                        "Video {VideoId} {Rendition} goes through the server, read from the {Source}: the viewer's network did not reach the storage",
+                        videoId, rendition, source);
                 }
 
                 var buffer = ArrayPool<byte>.Shared.Rent(CopyBufferBytes);

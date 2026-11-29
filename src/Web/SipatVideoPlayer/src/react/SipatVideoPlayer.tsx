@@ -56,10 +56,11 @@ export default function SipatVideoPlayer({
   const [fired, setFired] = useState<ReadonlySet<string>>(new Set());
   const [preference, setPreference] = useState<QualityPreference>(() => readQualityPreference());
   // The rendition playing (label and meter). Chosen once from the saved choice and the connection; after that attachPlayer changes it and tells us.
-  const [initial] = useState<VideoSource>(() => chooseSource(sources, preference, readConnection()));
   // Asked through our server from the start when this tab already found that its network does not reach the storage
   // (see core/delivery.ts); attachPlayer reads the way from the element and changes it by itself when it has to.
-  const [initialAddress] = useState(() => addressOf(initial, readServerHold() ? 'server' : 'storage'));
+  const [startDelivery] = useState(() => (readServerHold() ? 'server' as const : 'storage' as const));
+  const [initial] = useState<VideoSource>(() => chooseSource(sources, preference, readConnection(), startDelivery));
+  const [initialAddress] = useState(() => addressOf(initial, startDelivery));
   const [current, setCurrent] = useState<VideoSource>(initial);
   // True after the player stepped down by itself: picking Automática again then keeps that rendition instead of climbing back.
   const steppedDown = useRef(false);
@@ -132,7 +133,7 @@ export default function SipatVideoPlayer({
     setPreference(value);
     saveQualityPreference(value);
     if (value === 'auto' && steppedDown.current) return;
-    const target = chooseSource(sources, value, readConnection());
+    const target = chooseSource(sources, value, readConnection(), attached.current?.delivery() ?? 'storage');
     if (target.quality && target.quality !== current.quality) attached.current?.switchQuality(target.quality);
   }
 

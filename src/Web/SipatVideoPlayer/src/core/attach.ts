@@ -8,7 +8,7 @@ import type { PlayerErrorKind, PlayerEvent, PlayerEventHandler, SaveReason, Watc
 import { bounceNativeSeek, clampSeek, enforcedRate, unlockedSeconds, type PlayerRules } from './rules';
 import { trackPlaybackQuality, type QualityLabel } from './quality';
 import { SAVE_INTERVAL_MS, planSave } from './saveSchedule';
-import { addressOf, availableQualities, createDowngradeWatch, lowerQuality, type QualityPreference, type SourceQuality, type VideoSource } from './sources';
+import { addressOf, availableQualities, createDowngradeWatch, lighterForServer, lowerQuality, type QualityPreference, type SourceQuality, type VideoSource } from './sources';
 
 export interface AttachOptions {
   /** Opt-in rules. Leave out for free playback (previews); the lesson page passes both. */
@@ -230,6 +230,15 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
    */
   function reroute(to: Delivery, reason: FallbackReason): boolean {
     if (!canReroute(to)) return false;
+    // through our server the 720p takes the place of the 1080p, in this same change of file (see lighterForServer)
+    const lighter = to === 'server' && currentQuality !== 'single'
+      ? lighterForServer(options.sources ?? [], currentQuality, options.preference?.() ?? 'auto')
+      : null;
+    if (lighter && sourceOf(lighter)?.fallback) {
+      tracker.setQuality(lighter);
+      currentQuality = lighter;
+    }
+    const steppedTo = lighter && currentQuality === lighter ? lighter : null;
     const source = sourceOf(currentQuality)!;
     stop('start', 'startHard', 'waiting', 'waitingHard');
     starting = false; stalledEvent = false; waitingNow = false; waitingLong = false;
@@ -247,6 +256,7 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
     arriving = { delivery: to, reason };
     tracker.setDelivery(to, to === 'server' ? reason : null);
     video.src = addressOf(source, to);
+    if (steppedTo) emit({ type: 'qualityChange', quality: steppedTo, automatic: true });
     emit({ type: 'delivery', delivery: to, reason });
     return true;
   }
@@ -328,6 +338,9 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
     const resumeAt = options.resumeAt ?? 0;
     if (resumeAt > 0 && resumeAt < video.duration) video.currentTime = resumeAt;
     if (rules.fixedSpeed) video.playbackRate = 1;
+    // The viewer pressed play while the file was still being asked: the start is over, and from here on it is the
+    // wait for data that is watched (the browser does not say "waiting" a second time for the same wait).
+    if (waitingNow && !video.paused) watchWaiting();
   };
   on('loadedmetadata', onMetadata);
   if (video.readyState >= 1) onMetadata(); // metadata may have arrived before we attached

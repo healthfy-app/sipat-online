@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import SipatVideoPlayer from '../../src/react/SipatVideoPlayer';
-import { holdServer, resetDelivery } from '../../src/core/delivery';
+import { holdServer, liftServerHold, resetDelivery } from '../../src/core/delivery';
 import type { PlayerEventHandler } from '../../src/core/events';
 
 afterEach(() => { cleanup(); resetDelivery(); });
@@ -71,6 +71,20 @@ describe('SipatVideoPlayer', () => {
     // a source with no other way is asked where it is
     const plain = render(<SipatVideoPlayer sources={[{ src: 'https://storage.test/a.mp4' }]} title="Aula" />);
     expect(plain.container.querySelector('video')).toHaveAttribute('src', 'https://storage.test/a.mp4');
+    plain.unmount();
+
+    // with several versions and the quality left to the player, through the server it is the 720p, not the 1080p
+    localStorage.removeItem('sipat-player-quality');
+    const versions = [
+      { src: 'https://storage.test/1080.mp4', quality: '1080p' as const, fallback: '/api/media?quality=1080p&via=server' },
+      { src: 'https://storage.test/720.mp4', quality: '720p' as const, fallback: '/api/media?via=server' },
+    ];
+    const lighter = render(<SipatVideoPlayer sources={versions} title="Aula" />);
+    expect(lighter.container.querySelector('video')).toHaveAttribute('src', '/api/media?via=server');
+    lighter.unmount();
+    liftServerHold();
+    const usual = render(<SipatVideoPlayer sources={versions} title="Aula" />);
+    expect(usual.container.querySelector('video')).toHaveAttribute('src', 'https://storage.test/1080.mp4');
   });
 
   it('shows no error when the storage fails and the server can still answer, and shows it when both failed', () => {

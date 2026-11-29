@@ -269,6 +269,57 @@ describe('attachPlayer: a file the storage does not deliver', () => {
     expect(of(events, 'seekBlocked')).toHaveLength(1);
   });
 
+  it('a video that got its first bytes and then nothing, before it ever played, is not left waiting', async () => {
+    const events: PlayerEvent[] = []; const h = open(events);
+    fire(h, 'loadstart');
+    h.video.play(); fire(h, 'play'); fire(h, 'waiting'); // the viewer pressed play while the file was being asked
+    fire(h, 'loadedmetadata');                           // the start of the file came...
+    await vi.advanceTimersByTimeAsync(WAITING_HARD_MS - 1);
+    expect(player!.delivery()).toBe('storage');
+    await vi.advanceTimersByTimeAsync(1);                // ...and nothing else, with the storage still answering the check
+    expect(h.video.src).toBe(throughServer);
+    expect(of(events, 'delivery')).toEqual([{ type: 'delivery', delivery: 'server', reason: 'stall' }]);
+  });
+
+  it('and goes at once when the storage stops answering right after the first bytes', async () => {
+    const events: PlayerEvent[] = []; const h = open(events);
+    fire(h, 'loadstart');
+    h.video.play(); fire(h, 'play'); fire(h, 'waiting');
+    await vi.advanceTimersByTimeAsync(PROBE_RECHECK_MS + 1);
+    fire(h, 'loadedmetadata');
+    reachable = false;
+    await vi.advanceTimersByTimeAsync(WAITING_CHECK_MS);
+    expect(h.video.src).toBe(throughServer);
+    expect(of(events, 'delivery')).toEqual([{ type: 'delivery', delivery: 'server', reason: 'stall' }]);
+  });
+
+  it('a video that starts playing right after its first bytes is left alone', async () => {
+    const events: PlayerEvent[] = []; const h = open(events);
+    fire(h, 'loadstart');
+    h.video.play(); fire(h, 'play'); fire(h, 'waiting');
+    fire(h, 'loadedmetadata');
+    await vi.advanceTimersByTimeAsync(500);
+    playTo(h, 0, 2);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(player!.delivery()).toBe('storage');
+    expect(of(events, 'delivery')).toEqual([]);
+  });
+
+  it('a viewer without a connection at all is not sent to the server: there is nothing better there', async () => {
+    // a tunnel, a lift: neither the storage nor our own server answers
+    resetDelivery(prober, () => Promise.resolve(false));
+    reachable = false;
+    const events: PlayerEvent[] = []; const h = open(events);
+    fire(h, 'loadstart'); fire(h, 'loadedmetadata'); h.video.play(); playTo(h, 20, 22);
+    await vi.advanceTimersByTimeAsync(PROBE_RECHECK_MS + 1);
+    fire(h, 'stalled');
+    await flush();
+    // what is already loaded keeps playing; nothing is thrown away to ask a server that is just as far
+    expect(player!.delivery()).toBe('storage');
+    expect(of(events, 'delivery')).toEqual([]);
+    expect(readServerHold()).toBeNull();
+  });
+
   it('a short stop is the connection, not the way', async () => {
     const events: PlayerEvent[] = []; const h = open(events);
     fire(h, 'loadstart'); fire(h, 'loadedmetadata'); h.video.play(); playTo(h, 0, 5);
@@ -358,6 +409,47 @@ describe('attachPlayer: a file the storage does not deliver', () => {
     expect(h.video.src).toBe(`${location.origin}/api/media?quality=480p&via=server`);
     newFile(h); fire(h, 'loadedmetadata');
     expect(h.video.currentTime).toBe(12);
+  });
+
+  it('goes to the 720p through the server when it was playing the 1080p by itself, in the same change of file', async () => {
+    const made = [
+      { src: `${STORAGE}/1080.mp4?sig=a`, quality: '1080p' as const, fallback: '/api/media?quality=1080p&via=server' },
+      { src: `${STORAGE}/720.mp4?sig=b`, quality: '720p' as const, fallback: '/api/media?via=server' },
+    ];
+    const assigned: string[] = [];
+    const events: PlayerEvent[] = [];
+    const h = makeVideo();
+    h.video.src = made[0].src;
+    const descriptor = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src')!;
+    Object.defineProperty(h.video, 'src', {
+      configurable: true, get() { return descriptor.get!.call(this); },
+      set(value: string) { assigned.push(value); descriptor.set!.call(this, value); },
+    });
+    player = attachPlayer(h.video, { sources: made, quality: '1080p', preference: () => 'auto', onEvent: saving(events) });
+    fire(h, 'loadstart'); fire(h, 'loadedmetadata'); h.video.play(); fire(h, 'play'); playTo(h, 30, 32);
+    fail(h);
+    // one file asked, not two: the lighter version, through the server
+    expect(assigned).toEqual(['/api/media?via=server']);
+    expect(of(events, 'qualityChange')).toEqual([{ type: 'qualityChange', quality: '720p', automatic: true }]);
+    expect(of(events, 'delivery')).toEqual([{ type: 'delivery', delivery: 'server', reason: 'error' }]);
+    newFile(h); fire(h, 'loadedmetadata');
+    expect(h.video.currentTime).toBe(32);
+    fire(h, 'seeking'); fire(h, 'seeked'); h.define('paused', false); fire(h, 'playing');
+    await player!.requestSave('leave');
+    expect(lastReport(events)).toMatchObject({ quality: '720p', qualitySwitches: 1, delivery: 'server', fallbackReason: 'error' });
+  });
+
+  it('keeps the 1080p through the server for the viewer who picked it', async () => {
+    const made = [
+      { src: `${STORAGE}/1080.mp4?sig=a`, quality: '1080p' as const, fallback: '/api/media?quality=1080p&via=server' },
+      { src: `${STORAGE}/720.mp4?sig=b`, quality: '720p' as const, fallback: '/api/media?via=server' },
+    ];
+    const events: PlayerEvent[] = []; const h = makeVideo();
+    h.video.src = made[0].src;
+    player = attachPlayer(h.video, { sources: made, quality: '1080p', preference: () => '1080p', onEvent: saving(events) });
+    fire(h, 'loadstart'); fail(h);
+    expect(h.video.src).toBe(`${location.origin}/api/media?quality=1080p&via=server`);
+    expect(of(events, 'qualityChange')).toEqual([]);
   });
 
   it('a tab that already found the storage out of reach starts through the server, and is not watched there', async () => {

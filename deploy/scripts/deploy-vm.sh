@@ -31,6 +31,9 @@
 #           R2_BACKUP_BUCKET R2_BACKUP_ACCESS_KEY_ID R2_BACKUP_SECRET_ACCESS_KEY (the key falls back to
 #           R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY, for a key that can also write the backup bucket)
 #           RESTORE_BACKUP (latest | sipat-online-YYYYMMDD-HHMMSS.dump: only on a new, empty VM)
+#           VIDEO_COPY (true, with R2: the VM keeps a copy of the videos of the bucket for contingency, brought up
+#           to date every night and after each deploy; see deploy/scripts/copy-videos.sh)
+#           VIDEO_COPY_MIN_FREE_GB (free space the disk keeps after that copy; default 10)
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -134,6 +137,21 @@ if [ -n "${R2_BACKUP_BUCKET:-}" ]; then
   # rclone reads the key from here (deploy/scripts/r2-backup-env.sh): a new VM needs no `rclone config`
   put R2_BACKUP_ACCESS_KEY_ID "$backup_key_id"
   put R2_BACKUP_SECRET_ACCESS_KEY "$backup_secret"
+fi
+if [ "${VIDEO_COPY:-}" = "true" ]; then
+  if [ "$provider" != "R2" ]; then
+    echo "VIDEO_COPY=true only makes sense with VIDEO_STORAGE_PROVIDER=R2: with File the videos already live on the VM." >&2
+    exit 1
+  fi
+  # read by deploy/scripts/copy-videos.sh and by the step below that turns its timer on
+  put VIDEO_COPY true
+  if [ -n "${VIDEO_COPY_MIN_FREE_GB:-}" ]; then
+    if ! [[ "$VIDEO_COPY_MIN_FREE_GB" =~ ^[0-9]+$ ]]; then
+      echo "VIDEO_COPY_MIN_FREE_GB must be a whole number of gigabytes." >&2
+      exit 1
+    fi
+    put VIDEO_COPY_MIN_FREE_GB "$VIDEO_COPY_MIN_FREE_GB"
+  fi
 fi
 if [ "${ASPIRE_DASHBOARD:-}" = "true" ]; then
   # the API sends its telemetry to the Aspire Dashboard container on the VM (compose service aspire-dashboard)
@@ -257,7 +275,7 @@ fi
 "${compose[@]}" up -d --no-build --remove-orphans api web
 
 # HTTPS by HTTP-01 (no wildcard zone): issue now and keep the company hosts in the certificate
-for unit in sipat-certificates sipat-certbot-renew sipat-backup; do
+for unit in sipat-certificates sipat-certbot-renew sipat-backup sipat-video-copy; do
   sudo install -m 0644 "deploy/systemd/$unit.service" "deploy/systemd/$unit.timer" /etc/systemd/system/
   sudo sed -i "s#/opt/sipat-online/app#$1#g" "/etc/systemd/system/$unit.service"
 done
@@ -269,6 +287,14 @@ if grep -q '^R2_BACKUP_BUCKET=' deploy/.env.production; then
   sudo systemctl enable --now sipat-backup.timer
 else
   sudo systemctl disable --now sipat-backup.timer 2>/dev/null || true
+fi
+if grep -q '^VIDEO_COPY=true$' deploy/.env.production; then
+  sudo systemctl enable --now sipat-video-copy.timer
+  # the copy starts now, aside (it may take long the first time): the deploy does not wait for it, and a copy that
+  # does not fit on the disk only fails its own unit (journalctl -u sipat-video-copy)
+  sudo systemctl start --no-block sipat-video-copy.service
+else
+  sudo systemctl disable --now sipat-video-copy.timer 2>/dev/null || true
 fi
 if grep -q '^CERTIFICATE_MODE=http01$' deploy/.env.production; then
   # through systemd, so a run started by the timer and this one never call certbot at the same time;

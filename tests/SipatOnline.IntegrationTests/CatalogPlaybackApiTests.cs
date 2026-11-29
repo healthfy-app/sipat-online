@@ -410,6 +410,7 @@ public sealed class CatalogPlaybackApiTests
                 Assert.Equal(VideoBytes.Length, whole.Content.Headers.ContentLength);
                 Assert.Equal("video/mp4", whole.Content.Headers.ContentType?.MediaType);
                 Assert.Equal("no", whole.Headers.GetValues("X-Accel-Buffering").Single());
+                Assert.Equal("storage", whole.Headers.GetValues("X-Video-Source").Single());
                 Assert.True(whole.Headers.CacheControl is { NoStore: true, Private: true });
                 Assert.Equal(VideoBytes, await whole.Content.ReadAsByteArrayAsync());
             }
