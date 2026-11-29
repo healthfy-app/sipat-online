@@ -526,7 +526,9 @@ public static partial class PlatformCourseCatalogEndpoints
         catalog.MapGet("/videos/{videoId:guid}/file", async (
             Guid videoId,
             string? quality,
+            string? via,
             PlatformCourseCatalogService catalogService,
+            IPlatformCourseVideoStorage storage,
             CancellationToken cancellationToken) =>
         {
             // the previews offer the versions a participant gets: ?quality=1080p, 720p (none) or 480p
@@ -535,21 +537,17 @@ public static partial class PlatformCourseCatalogEndpoints
                 return Results.NotFound();
             }
 
-            var result = await catalogService.GetVideoFileAsync(videoId, cancellationToken, rendition);
+            // ?via=server: the player did not reach the storage, so the file comes through the API (see VideoRelay)
+            var throughServer = VideoRelay.Asked(via);
+            var result = await catalogService.GetVideoFileAsync(videoId, cancellationToken, rendition, throughServer);
             if (!result.IsSuccess)
             {
                 return ToProblem(result.Error);
             }
 
-            if (result.Value.RedirectTo is { } link)
-            {
-                return Results.Redirect(link.AbsoluteUri);
-            }
-
-            return Results.File(
-                result.Value.Content!,
-                result.Value.ContentType,
-                enableRangeProcessing: true);
+            return result.Value.RedirectTo is { } link
+                ? Results.Redirect(link.AbsoluteUri)
+                : VideoRelay.Serve(storage, videoId, result.Value.Rendition, result.Value.ContentType, throughServer);
         })
         .WithName("StreamPlatformCourseVideo");
 

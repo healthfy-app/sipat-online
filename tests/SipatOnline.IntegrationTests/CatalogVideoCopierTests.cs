@@ -233,6 +233,12 @@ public sealed class CatalogVideoCopierTests
         public Task<Stream?> OpenReadAsync(Guid videoId, VideoRendition rendition, CancellationToken cancellationToken) =>
             inner.OpenReadAsync(videoId, rendition, cancellationToken);
 
+        public Task<VideoByteRange?> OpenRangeAsync(
+            Guid videoId, VideoRendition rendition, long? from, long? to, CancellationToken cancellationToken) =>
+            inner.OpenRangeAsync(videoId, rendition, from, to, cancellationToken);
+
+        public Uri? PlaybackOrigin => inner.PlaybackOrigin;
+
         public Task<Uri?> GetPlaybackUrlAsync(
             Guid videoId, VideoRendition rendition, TimeSpan validFor, CancellationToken cancellationToken) =>
             inner.GetPlaybackUrlAsync(videoId, rendition, validFor, cancellationToken);

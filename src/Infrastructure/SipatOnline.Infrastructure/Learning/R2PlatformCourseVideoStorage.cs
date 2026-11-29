@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using Amazon.S3;
 using Amazon.S3.Model;
 using SipatOnline.BuildingBlocks.Domain;
@@ -12,6 +13,11 @@ public sealed class R2PlatformCourseVideoStorage(
     TimeProvider clock) : IPlatformCourseVideoStorage
 {
     private bool UsesHttp => options.UsesHttp;
+
+    /// <summary>The domain of the videos when there is one; otherwise the storage's own address, where the signed links point.</summary>
+    public Uri? PlaybackOrigin { get; } = new(
+        new Uri(string.IsNullOrEmpty(options.PublicBaseUrl) ? options.ServiceUrl : options.PublicBaseUrl)
+            .GetLeftPart(UriPartial.Authority));
 
     public static string KeyFor(Guid videoId, VideoRendition rendition) => rendition switch
     {
@@ -57,6 +63,40 @@ public sealed class R2PlatformCourseVideoStorage(
         catch (AmazonS3Exception exception) when (exception.StatusCode == HttpStatusCode.NotFound)
         {
             return null;
+        }
+    }
+
+    public async Task<VideoByteRange?> OpenRangeAsync(
+        Guid videoId, VideoRendition rendition, long? from, long? to, CancellationToken cancellationToken)
+    {
+        var request = new GetObjectRequest { BucketName = options.Bucket, Key = KeyFor(videoId, rendition) };
+        if (from is { } start)
+        {
+            // the storage trims an end beyond the file by itself
+            request.ByteRange = to is { } end ? new ByteRange(start, end) : new ByteRange($"bytes={start}-");
+        }
+
+        try
+        {
+            var response = await s3.GetObjectAsync(request, cancellationToken);
+            // "bytes 100-199/1000": the stretch the storage really sends, and the size of the whole file
+            if (from is not null
+                && ContentRangeHeaderValue.TryParse(response.ContentRange, out var sent)
+                && sent is { From: { } first, To: { } last, Length: { } whole })
+            {
+                return new VideoByteRange(response.ResponseStream, first, last, whole, response);
+            }
+
+            var length = response.ContentLength;
+            return new VideoByteRange(response.ResponseStream, 0, length - 1, length, response);
+        }
+        catch (AmazonS3Exception exception) when (exception.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+        catch (AmazonS3Exception exception) when (exception.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
+        {
+            throw new VideoRangeNotSatisfiableException(null);
         }
     }
 
