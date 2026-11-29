@@ -16,6 +16,19 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.7.0', date: '29/11/2026', title: 'Comentários nos vídeos e Meu perfil',
+    changes: [
+      { kind: 'novo', text: 'Embaixo de cada vídeo, os participantes comentam, contam uma experiência e respondem uns aos outros. Só quem é da empresa e tem o treinamento vê.' },
+      { kind: 'novo', text: 'Comentários, no menu da empresa: a administração lê tudo num lugar só, responde com a marca “Administração”, remove, analisa denúncias e silencia quem desrespeita. Um número no menu avisa o que espera resposta.' },
+      { kind: 'novo', text: 'As perguntas sem resposta ficam numa aba própria, para nenhuma se perder.' },
+      { kind: 'novo', text: 'Os comentários passam pelo mesmo filtro do chat: palavras bloqueadas, links e textos que travam o celular não entram. Racismo, assédio e ameaça denunciados saem da tela na hora.' },
+      { kind: 'novo', text: 'Cada empresa liga ou desliga os comentários quando quiser. Valem em todos os planos.' },
+      { kind: 'novo', text: 'Meu perfil: cada pessoa tem a sua página no menu para escolher a foto, ver o cadastro e baixar os próprios dados.' },
+      { kind: 'melhoria', text: 'A foto saiu de dentro do chat: agora é da pessoa, e aparece nos comentários e no chat, mesmo na empresa que não usa o chat.' },
+      { kind: 'melhoria', text: 'Quem está escrevendo um comentário não é levado para o próximo vídeo no meio da frase.' },
+    ],
+  },
+  {
     version: '1.6.3', date: '29/11/2026', title: 'Treinamento publicado atualiza para todos',
     changes: [
       { kind: 'correcao', text: 'Vídeos e jogos colocados num treinamento publicado chegam aos participantes ao sair do editor, também nos dias que alguém já começou. O que cada pessoa já fez continua valendo.' },

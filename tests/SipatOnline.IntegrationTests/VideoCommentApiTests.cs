@@ -52,6 +52,12 @@ public sealed class VideoCommentApiTests
         Assert.Equal(["Concordo", "Valeu"], shown.GetProperty("replies").EnumerateArray().Select(item => item.GetProperty("body").GetString()));
         Assert.Equal(2, (await GetAsync(beto, $"/api/learning/comments/{firstId}/replies")).GetArrayLength());
 
+        // each person's own page depends on nothing else: the chat of this company is off
+        var profile = await GetAsync(ana, "/api/profile");
+        Assert.Equal("ana", profile.GetProperty("name").GetString());
+        Assert.Equal("Fábrica", profile.GetProperty("unit").GetString());
+        Assert.Equal(JsonValueKind.Null, profile.GetProperty("picture").ValueKind);
+
         // what is refused, and why
         Assert.Equal("comments.empty", await CodeAsync(ana, comments, new { text = " ​ " }, HttpStatusCode.BadRequest));
         Assert.Equal("comments.too_long", await CodeAsync(ana, comments, new { text = string.Concat(Enumerable.Repeat("ab", 501)) }, HttpStatusCode.BadRequest));

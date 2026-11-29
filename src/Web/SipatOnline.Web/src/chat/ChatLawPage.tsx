@@ -95,7 +95,7 @@ const rules: { what: string; why: string; law: string }[] = [
   { what: 'Quem é denunciado não fecha a própria denúncia', why: 'A apuração tem de ser isenta. Se o denunciado for o administrador, outra pessoa da moderação ou a operação decide.', law: 'LGPD, art. 6º, X (prestação de contas)' },
   { what: 'Toda ação de moderação fica na auditoria, sem o texto da mensagem', why: 'É a prova de que agimos, sem copiar dado pessoal para outro lugar.', law: 'LGPD, arts. 6º, X e 37' },
   { what: 'Exportação com período, motivo e código SHA-256', why: 'Mostra quem extraiu, quando, por quê e que o arquivo não mudou. Print de tela é prova fraca. Ajuda, mas não garante que a Justiça aceite.', law: 'CPP, arts. 158-A a 158-F (cadeia de custódia)' },
-  { what: 'Baixar “Meus dados” e trocar ou apagar a foto', why: 'A pessoa tem direito de ver e corrigir o que guardamos. Pedido de exclusão não apaga prova preservada.', law: 'LGPD, arts. 18 e 19' },
+  { what: 'Em “Meu perfil”, baixar os próprios dados e trocar ou apagar a foto', why: 'A pessoa tem direito de ver e corrigir o que guardamos. Pedido de exclusão não apaga prova preservada.', law: 'LGPD, arts. 18 e 19' },
 ];
 
 const steps = [

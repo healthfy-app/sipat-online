@@ -1,5 +1,5 @@
 import { Flag, MoreHorizontal, Reply, ShieldCheck, Trash2 } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import {
   listVideoCommentReplies, listVideoComments, removeVideoComment, reportVideoComment, sendVideoComment, type VideoComment, type VideoCommentPage,
@@ -23,6 +23,9 @@ const REPLY_PAGE = 50;
 /** The answers together, each one once, the oldest first. */
 const inOrder = (some: VideoComment[], others: VideoComment[]): VideoComment[] =>
   [...new Map([...some, ...others].map(item => [item.id, item])).values()].sort((a, b) => a.id - b.id);
+
+/** Each field of the section says whether someone is writing in it: the cursor is there, or words not published yet. */
+const Writing = createContext<(field: string, writing: boolean) => void>(() => undefined);
 
 /** Whether the company had its comments on the last time they were asked: the next video's keep their place while they load. */
 let wereOpen = false;
@@ -64,13 +67,15 @@ export default function VideoComments({ trackId, lessonId, drafts, onWriting, cl
 
   useEffect(() => { if (text) drafts.set(lessonId, text); else drafts.delete(lessonId); }, [drafts, lessonId, text]);
 
-  // writing is having the cursor in a field of the section, or words not published yet
-  const [focused, setFocused] = useState(false);
   const tell = useRef(onWriting);
   tell.current = onWriting;
-  const writing = focused || text.trim().length > 0;
-  useEffect(() => { tell.current?.(writing); }, [writing]);
-  useEffect(() => () => tell.current?.(false), []);
+  const fields = useRef(new Set<string>());
+  const handleWriting = useCallback((field: string, writing: boolean) => {
+    const before = fields.current.size > 0;
+    if (writing) fields.current.add(field); else fields.current.delete(field);
+    const now = fields.current.size > 0;
+    if (before !== now) tell.current?.(now);
+  }, []);
 
   if (page && !page.available) return null;
   if (!page) {
@@ -112,9 +117,8 @@ export default function VideoComments({ trackId, lessonId, drafts, onWriting, cl
   };
 
   return (
-    <section aria-labelledby="video-comments-title" className={cn(card, 'motion-safe:animate-arrive', className)}
-      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
-      onFocus={event => setFocused(event.target instanceof HTMLTextAreaElement)}>
+    <Writing.Provider value={handleWriting}>
+    <section aria-labelledby="video-comments-title" className={cn(card, 'motion-safe:animate-arrive', className)}>
       <header className="grid gap-0.5">
         <h2 className="m-0 flex items-baseline gap-2 text-lg font-extrabold" id="video-comments-title">
           Comentários
@@ -131,7 +135,7 @@ export default function VideoComments({ trackId, lessonId, drafts, onWriting, cl
               <Composer action="Publicar" busyAction="Publicando…" label="Escreva um comentário" onSend={publish} onText={next => { setText(next); setNotice(''); }} placeholder="Escreva um comentário" text={text} />
               <p className="m-0 text-[0.8125rem] leading-snug text-muted-foreground">
                 Seu nome aparece para os colegas e para a administração da empresa. Não escreva senha, documento nem dado de saúde.{' '}
-                <Link className="font-semibold text-foreground underline underline-offset-2" to="/privacidade">Privacidade</Link>
+                <Link className="font-semibold text-foreground underline underline-offset-2" rel="noreferrer" target="_blank" to="/privacidade">Privacidade</Link>
               </p>
             </div>
           </div>}
@@ -151,6 +155,7 @@ export default function VideoComments({ trackId, lessonId, drafts, onWriting, cl
         {loadingMore ? 'Carregando…' : 'Ver mais comentários'}
       </button>}
     </section>
+    </Writing.Provider>
   );
 }
 
@@ -310,6 +315,10 @@ function Composer({ label, placeholder, action, busyAction, text, onText, onSend
   const field = useRef<HTMLTextAreaElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [focused, setFocused] = useState(false);
+  const tell = useContext(Writing);
+  const writing = focused || text.trim().length > 0;
+  useEffect(() => { tell(id, writing); return () => tell(id, false); }, [tell, id, writing]);
   // the field that comes with a tap on "Responder" takes the cursor
   useEffect(() => { if (autoFocus) field.current?.focus(); }, [autoFocus]);
 
@@ -326,7 +335,7 @@ function Composer({ label, placeholder, action, busyAction, text, onText, onSend
       <textarea
         aria-describedby={error ? `${id}-error` : undefined} aria-invalid={error ? true : undefined}
         className="m-0 field-sizing-content max-h-72 min-h-20 w-full resize-none rounded-2xl border border-input bg-card px-4 py-3 text-base! leading-normal text-foreground transition-[border-color] duration-150 placeholder:text-muted-foreground focus:border-foreground aria-invalid:border-destructive"
-        id={id} maxLength={MAXIMUM} onChange={event => { onText(event.target.value); setError(''); }}
+        id={id} maxLength={MAXIMUM} onBlur={() => setFocused(false)} onChange={event => { onText(event.target.value); setError(''); }} onFocus={() => setFocused(true)}
         onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void send(); } }}
         placeholder={placeholder} ref={field} rows={2} value={text}
       />

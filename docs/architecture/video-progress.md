@@ -12,7 +12,7 @@ Esta decisão define a arquitetura para conteúdo em vídeo e progresso no SIPAT
 - A administração já permite criar trilhas vinculadas à programação da SIPAT, adicionar vídeos a rascunhos retomáveis, publicá-las e atribuir trilhas publicadas individualmente.
 - Em `Development`, o perfil de participante separado recebe três trilhas com vídeos de referência em domínio público do NIOSH/CDC e uma trilha técnica isolada com o vídeo CC0 de flores da MDN para validar reprodução MP4 e salvamento de progresso. Nenhum desses vídeos representa o catálogo proprietário da SIPAT Online. A verificação continua local/em memória e não deve ser usada como participação oficial. Fora de `Development`, sem provider configurado, playback retorna indisponibilidade explícita.
 
-O escopo implementado inclui trilhas versionadas, vídeos em qualquer ordem, progresso por participante/item, autoria/publicação, atribuição individual, atividades opcionais e certificados de participação por SIPAT. Grupos/subgrupos, comentários, relatórios completos, ranking e regras oficiais de carga horária seguem pendentes.
+O escopo implementado inclui trilhas versionadas, vídeos em qualquer ordem, progresso por participante/item, autoria/publicação, atribuição individual, atividades opcionais e certificados de participação por SIPAT. Comentários nos vídeos e a moderação deles existem desde a 1.7.0 (docs/superpowers/specs/2026-11-29-comentarios-design.md). Grupos/subgrupos, relatórios completos e regras oficiais de carga horária seguem pendentes.
 
 ### MVP demonstrável
 

@@ -81,11 +81,16 @@ public sealed class ProfilePictureService(PlatformDbContext db, ITenantContext t
         return Result<bool>.Success(true);
     }
 
-    /// <summary>The picture of a person of the company of the request; null when there is none or it is of another company.</summary>
+    /// <summary>
+    /// The picture of a person of the company of the request; null when there is none or it is of another company. The
+    /// operation, which moderates every company, reads it by the person alone: an image cannot say which company it is of.
+    /// </summary>
     public async Task<byte[]?> ReadAsync(Guid userId, CancellationToken token)
     {
-        if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return null;
-        return await db.UserPictures.AsNoTracking().Where(item => item.UserId == userId && item.TenantId == tenant.Value)
+        var operation = actor.IsInRole(PlatformRoles.PlatformOperator);
+        var tenant = tenantContext.CurrentTenantId?.Value;
+        if (!operation && tenant is null) return null;
+        return await db.UserPictures.AsNoTracking().Where(item => item.UserId == userId && (operation || item.TenantId == tenant))
             .Select(item => item.Data).SingleOrDefaultAsync(token);
     }
 

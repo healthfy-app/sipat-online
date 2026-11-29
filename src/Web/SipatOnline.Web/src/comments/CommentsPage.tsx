@@ -62,6 +62,9 @@ export default function CommentsPage() {
       (failure: unknown) => { if (turn === asked.current) { setError(sayError(failure)); setLoading(false); } });
   }, [ask, view]);
   useEffect(() => { load(); }, [load]);
+  // the last one of the page was dealt with, and there are more: they come
+  const emptied = !loading && !error && view !== 'muted' && items.length === 0 && (desk?.more ?? false);
+  useEffect(() => { if (emptied) load(); }, [emptied, load]);
 
   const older = async () => {
     const turn = asked.current;

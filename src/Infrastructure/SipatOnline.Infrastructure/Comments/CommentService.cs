@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Chat;
 
@@ -132,7 +133,15 @@ public sealed class CommentService(PlatformDbContext db, CommentRules rules, Tim
             CreatedAt = now
         });
         await rules.WriteAsync(viewer, "comment.reported", commentId, token);
-        await db.SaveChangesAsync(token);
+        try
+        {
+            await db.SaveChangesAsync(token);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // the same person reported it twice at the same moment: the other one is kept, with all it does
+        }
+
         return Result<bool>.Success(true);
     }
 
