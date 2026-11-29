@@ -23,6 +23,23 @@ public static class CertificateTemplates
         return row is null ? null : From(row);
     }
 
+    /// <summary>
+    /// The template of a certificate with its empty places taken by the company's pictures of now: a banner sent after
+    /// the certificate was issued appears on it. What the certificate already had stays. Nothing is added when the plan
+    /// has no personalized certificate.
+    /// </summary>
+    public static async Task<CertificateTemplate?> CompleteAsync(PlatformDbContext db, Guid tenantId, CertificateTemplate? issued, CancellationToken token)
+    {
+        if (issued is { Cover: not null, Emblem: not null, Footer: not null }) return issued;
+        var company = await db.Tenants.AsNoTracking().Where(item => item.Id == tenantId)
+            .Select(item => new { item.Plan, item.CertificateTemplateId }).SingleAsync(token);
+        if (!Enum.IsDefined(typeof(Tenancy.CompanyPlan), company.Plan) ||
+            !Tenancy.CompanyCapabilities.For((Tenancy.CompanyPlan)company.Plan).CustomCertificate) return issued;
+        var current = await FindAsync(db, tenantId, company.CertificateTemplateId, token);
+        if (current is null || issued is null) return current ?? issued;
+        return new CertificateTemplate(issued.Cover ?? current.Cover, issued.Emblem ?? current.Emblem, issued.Footer ?? current.Footer);
+    }
+
     /// <summary>"image/png" or "image/jpeg" when the PDF can draw the picture, null otherwise.</summary>
     public static string? DetectContentType(byte[] data, int maximumBytes) => DetectContentType(data, maximumBytes, out _);
 

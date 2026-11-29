@@ -19,6 +19,7 @@ import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { gameTypeOptions } from '@/gamificationGames';
 import GameContentEditor, { emptyGameContent } from './GameContentEditor';
 import LazyGamePlayer from '@/games/LazyGamePlayer';
+import { difficulties, levelHint, levelOf } from '@/games/difficulty';
 import { cn } from '@/lib/utils';
 
 interface QuestionDraft {
@@ -72,6 +73,7 @@ export default function GameModuleForm({
   const [error, setError] = useState('');
   const [testing, setTesting] = useState(false);
   const [countsForRanking, setCountsForRanking] = useState(module?.countsForRanking ?? false);
+  const [difficulty, setDifficulty] = useState(() => levelOf(module ?? {}));
   const [chosenSubjects, setChosenSubjects] = useState<Set<string>>(() => new Set(subjectIds));
   const toggleSubject = (id: string) => setChosenSubjects((current) => {
     const next = new Set(current);
@@ -88,6 +90,7 @@ export default function GameModuleForm({
       title: title.trim(),
       gameType,
       countsForRanking,
+      difficulty,
       questions: usesQuestions(gameType) ? questions.map(toQuestion) : [],
       content: usesQuestions(gameType) ? null : {
         ...content,
@@ -163,6 +166,25 @@ export default function GameModuleForm({
       <Field htmlFor="game-module-title" label="Nome do jogo">
         <Input data-autofocus id="game-module-title" maxLength={200} required value={title} onChange={(event) => setTitle(event.target.value)} />
       </Field>
+
+      <fieldset className="m-0 grid gap-2 border-0 p-0">
+        <legend className="mb-2 p-0 text-[0.8125rem] font-semibold">Nível</legend>
+        <div className="flex flex-wrap gap-2">
+          {difficulties.map((item) => (
+            <label
+              className={cn(
+                'flex min-h-9 cursor-pointer items-center rounded-full border px-4 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ring',
+                difficulty === item.value ? 'border-primary bg-accent text-accent-foreground' : 'border-border text-muted-foreground hover:bg-muted/60',
+              )}
+              key={item.value}
+            >
+              <input checked={difficulty === item.value} className="sr-only" name="game-module-difficulty" onChange={() => setDifficulty(item.value)} type="radio" value={item.value} />
+              {item.label}
+            </label>
+          ))}
+        </div>
+        <p className="m-0 text-[0.8125rem] text-muted-foreground">{levelHint(gameType, difficulty)}</p>
+      </fieldset>
 
       <label className={cn(
         'flex cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-2.5 transition-colors focus-within:ring-2 focus-within:ring-ring',

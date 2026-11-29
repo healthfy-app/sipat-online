@@ -203,7 +203,7 @@ function Board({ ranking, reduced }: { ranking: Shown; reduced: boolean }) {
       </ol>}
       <p className="m-0 text-center text-sm text-white/55">
         {people
-          ? `${plural(ranking.ranked, 'pessoa', 'pessoas')} no ranking${ranking.participants ? ` · ${whole(Math.max(0, ranking.participants - ranking.ranked))} ainda sem jogar` : ''}`
+          ? `${plural(ranking.ranked, 'pessoa', 'pessoas')} no ranking${ranking.participants ? ` · ${whole(Math.max(0, ranking.participants - ranking.ranked))} ainda sem pontos` : ''}`
           : plural(ranking.ranked, head.by === 'unit' ? 'unidade' : 'setor', head.by === 'unit' ? 'unidades' : 'setores')}
       </p>
     </motion.div>
@@ -307,8 +307,10 @@ function Standing({ ranking }: { ranking: Shown }) {
   }
 
   const me = ranking.me;
-  if (!me) return <Aside title="Você ainda não entrou no ranking">
-    Conclua um jogo que vale pontos, os marcados com o troféu, e apareça aqui{head.period === 'today' ? ' hoje' : ''}.
+  // the administration reads the ranking without playing: it has no card
+  if (!me) return null;
+  if (me.position === null) return <Aside title={`Você tem 0 pontos${head.period === 'today' ? ' hoje' : ''}`}>
+    Conclua um jogo que vale pontos, os marcados com o troféu, para entrar na lista{head.period === 'today' ? ' de hoje' : ''}.
   </Aside>;
   const gap = me.ahead ? Math.max(1, me.ahead.points - me.points + 1) : 0;
   return <Gold position={me.position}>

@@ -23,6 +23,7 @@ import AddCollaboratorsDialog from '@/collaborators/AddCollaboratorsDialog';
 import AddAdministratorDialog from './AddAdministratorDialog';
 import CompanyAddress from './CompanyAddress';
 import CompanyAvatar from './CompanyAvatar';
+import PeopleLimitButton from './PeopleLimitButton';
 
 const pageSize = 50;
 const searchDelay = 300;
@@ -200,7 +201,10 @@ export default function CompanyPage() {
               <h2 className="m-0 text-lg font-semibold tracking-tight" id="company-participants-title">
                 Participantes <span className="font-normal text-muted-foreground tabular-nums">· {participantCount.toLocaleString('pt-BR')}</span>
               </h2>
-              <Button onClick={() => setImporting(true)} size="sm" variant="outline"><FileSpreadsheet /> Importar participantes</Button>
+              <div className="flex flex-wrap items-center gap-2">
+                {overview && <PeopleLimitButton company={overview} onChanged={() => setRefreshKey((value) => value + 1)} />}
+                <Button onClick={() => setImporting(true)} size="sm" variant="outline"><FileSpreadsheet /> Importar participantes</Button>
+              </div>
             </div>
             {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
             <div aria-label="Filtros de participantes" className="flex flex-wrap items-center justify-between gap-3" role="group">

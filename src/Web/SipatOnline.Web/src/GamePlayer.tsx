@@ -3,6 +3,7 @@ import { MotionConfig } from 'motion/react';
 import type { GameModule } from './api';
 import { prefersReducedMotion, useElapsedSeconds, useGameScore, type GameOutcome, type GameResult } from '@/games/gameKit';
 import { GameCountdown, GameFrame, GameHud, GameIntro, GameSurface, GameVictory, stageButton, useTitleId, type HudProgress } from '@/games/GameShell';
+import { levelOf } from '@/games/difficulty';
 import MemoryGame from '@/games/MemoryGame';
 import OrderingGame from '@/games/OrderingGame';
 import PuzzleGame from '@/games/PuzzleGame';
@@ -68,7 +69,7 @@ function GameSession({ module, onClose, onReplay, replay, onResult, ranked, onRe
   const [result, setResult] = useState<GameResult | null>(null);
   const [standing, setStanding] = useState<{ points: number; improved: boolean } | null>(null);
   const [progress, setProgress] = useState<HudProgress | null>(null);
-  const score = useGameScore();
+  const score = useGameScore(levelOf(module));
   const seconds = useElapsedSeconds(phase === 'play');
   const onProgress = useCallback((next: HudProgress) => setProgress(next), []);
   const startPlaying = useCallback(() => setPhase('play'), []);

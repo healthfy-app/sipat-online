@@ -129,6 +129,9 @@ public sealed class GameModuleEntity
 
     /// <summary>The points made in this game count for the company's ranking.</summary>
     public bool CountsForRanking { get; set; }
+
+    /// <summary>The level (see GameDifficulty): easy, medium or hard.</summary>
+    public int Difficulty { get; set; } = 1;
 }
 
 public sealed class PlatformCourseModuleLinkEntity

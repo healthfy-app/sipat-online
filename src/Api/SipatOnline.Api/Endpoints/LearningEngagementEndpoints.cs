@@ -37,6 +37,7 @@ public static class LearningEngagementEndpoints
                         item.Module.Content,
                         item.Module.CreatedAt,
                         item.Module.CountsForRanking,
+                        Difficulty = item.Module.Difficulty.ToString(),
                         UsageCount = 0
                     }
                 })

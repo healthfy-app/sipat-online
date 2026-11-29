@@ -41,6 +41,8 @@ export interface PlatformCompanyOverview extends PlatformCompany {
   totalUserCount: number;
   /** The company's portal logo; absent when it has none. */
   logoReference?: string | null;
+  /** How many participants the company may have, as it was sold; absent or null is no limit. */
+  maxPeople?: number | null;
 }
 
 export interface PlatformCompanyEmployee {
@@ -109,6 +111,9 @@ export interface VideoCheckpoint {
   moduleId: string;
 }
 
+/** How hard a game plays; medium is how every game was before the levels. */
+export type GameDifficulty = 'Easy' | 'Medium' | 'Hard';
+
 export interface GameQuestion {
   text: string;
   options: string[];
@@ -129,6 +134,7 @@ export interface GameModule {
   content?: GameContent | null;
   /** The points made in this game count for the company's ranking. */
   countsForRanking?: boolean;
+  difficulty?: GameDifficulty;
 }
 
 export interface GameContent {
@@ -150,6 +156,7 @@ export interface GameModuleData {
   content?: GameContent | null;
   /** Absent on a save: the game keeps what it had. */
   countsForRanking?: boolean;
+  difficulty?: GameDifficulty;
 }
 
 export interface LearningActivity {
@@ -226,7 +233,8 @@ export type ParticipantRanking =
   | { visible: false }
   | {
     visible?: undefined; head: RankingHead; ranked: number; participants?: number;
-    me?: { position: number; points: number; stars: number; games: number; ahead: { name: string; points: number } | null } | null;
+    /** The participant's own card; no position while they have no points. */
+    me?: { position: number | null; points: number; stars: number; games: number; ahead: { name: string; points: number } | null } | null;
     people?: RankingPerson[];
     best?: number; myGroup?: RankingGroup | null; groups?: RankingGroup[];
   };
@@ -472,6 +480,7 @@ export interface PlatformCompanyData {
   adminDisplayName: string;
   adminPassword: string;
   plan?: CompanyPlan;
+  maxPeople?: number | null;
 }
 
 export interface PlatformUserSummary {
@@ -1580,6 +1589,11 @@ export function changeCompanyPlan(companyId: string, plan: CompanyPlan): Promise
   return requestJson<{ plan: CompanyPlan }>(`/api/platform/companies/${companyId}/plan`, { method: 'PUT', body: JSON.stringify({ plan }) });
 }
 
+/** The operator sets how many participants the company may have; null takes the limit away. */
+export function changePeopleLimit(companyId: string, maxPeople: number | null): Promise<{ maxPeople: number | null }> {
+  return requestJson<{ maxPeople: number | null }>(`/api/platform/companies/${companyId}/people-limit`, { method: 'PUT', body: JSON.stringify({ maxPeople }) });
+}
+
 /** The operator turns a company off (its address stops answering) or back on. */
 export function changeCompanyStatus(companyId: string, isActive: boolean): Promise<{ isActive: boolean }> {
   return requestJson<{ isActive: boolean }>(`/api/platform/companies/${companyId}/status`, { method: 'PUT', body: JSON.stringify({ isActive }) });
@@ -1972,7 +1986,7 @@ export interface ProfileRules {
 }
 /** A sector that exists inside a unit (the HR of Minas), and how many people of that unit are in it. */
 export interface UnitSector { unitId: string; sectorId: string; peopleCount: number }
-export interface CompanyRegistry { units: RegistryItem[]; sectors: RegistryItem[]; rules: ProfileRules; unitSectors?: UnitSector[] }
+export interface CompanyRegistry { units: RegistryItem[]; sectors: RegistryItem[]; rules: ProfileRules; unitSectors?: UnitSector[]; maxPeople?: number | null }
 export type RegistryKind = 'units' | 'sectors';
 
 /**

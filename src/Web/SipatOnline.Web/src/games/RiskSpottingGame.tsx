@@ -4,6 +4,7 @@ import { Check, Lightbulb } from 'lucide-react';
 import type { GameModule } from '@/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { levelOf } from './difficulty';
 import { prefersReducedMotion, starsFor, type FinishGame, type useGameScore } from './gameKit';
 import { GameMessage, type HudProgress } from './GameShell';
 
@@ -59,7 +60,7 @@ export default function RiskSpottingGame({ module, score, onProgress, onFinish }
     setMessage({ text: `Risco identificado: ${risks[index].label}`, tone: 'good' });
     if (next.length === risks.length) {
       const { score: points, hits, misses: wrong } = score.current();
-      timers.current.push(window.setTimeout(() => onFinish({ score: points, hits, misses: wrong, stars: starsFor(hits, wrong) }), reduced ? 0 : 900));
+      timers.current.push(window.setTimeout(() => onFinish({ score: points, hits, misses: wrong, stars: starsFor(hits, wrong, levelOf(module)) }), reduced ? 0 : 900));
     }
   }
 

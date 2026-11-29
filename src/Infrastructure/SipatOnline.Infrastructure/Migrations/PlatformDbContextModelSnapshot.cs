@@ -528,6 +528,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("Difficulty")
+                        .HasColumnType("integer");
+
                     b.Property<int>("GameType")
                         .HasColumnType("integer");
 
@@ -2095,6 +2098,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<string>("LogoReference")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
+
+                    b.Property<int?>("MaxPeople")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Name")
                         .IsRequired()

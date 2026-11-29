@@ -390,6 +390,7 @@ describe('Platform course catalog', () => {
       questions: [{ text: 'Qual EPI protege a cabeça?', options: ['Capacete', 'Luva'], correctIndex: 0 }],
       content: null,
       countsForRanking: false,
+      difficulty: 'Medium',
     });
     expect(await screen.findByRole('status')).toHaveTextContent('O jogo "Quiz de EPI" foi criado.');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

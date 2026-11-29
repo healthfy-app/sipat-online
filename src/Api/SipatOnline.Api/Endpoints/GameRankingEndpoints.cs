@@ -86,12 +86,13 @@ public static class GameRankingEndpoints
                 head,
                 ranked = ranked.Count,
                 participants = within.Length,
-                me = place is null ? null : new
+                // a participant always sees their own card; without a point it has no position and is not in the list
+                me = me is null ? null : new
                 {
-                    place.Position,
-                    place.Player.Points,
-                    place.Player.Stars,
-                    place.Player.Games,
+                    position = place?.Position,
+                    me.Points,
+                    me.Stars,
+                    me.Games,
                     ahead = ahead is null ? null : new { name = Shown(ahead.Player), points = ahead.Player.Points }
                 },
                 people = Around(ranked, place?.Position).Select(item => new

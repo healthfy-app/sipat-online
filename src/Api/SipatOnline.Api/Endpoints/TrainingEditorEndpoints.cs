@@ -192,7 +192,7 @@ public static partial class PlatformCourseCatalogEndpoints
             var (tenant, denied) = await OwnGamesAsync(context, null, token);
             if (denied is not null) return denied;
             if (!TryParseGameType(request.GameType, out var gameType)) return ToProblem(GameTypeInvalid);
-            var result = await moduleService.CreateAsync(request.Title, gameType, ToQuestions(request.Questions), token, request.Content, tenant, request.CountsForRanking ?? false);
+            var result = await moduleService.CreateAsync(request.Title, gameType, ToQuestions(request.Questions), token, request.Content, tenant, request.CountsForRanking ?? false, request.Level ?? GameDifficulty.Medium);
             return result.IsSuccess ? Results.Created($"/api/admin/training-editor/modules/{result.Value.Id:D}", ToResponse(result.Value, 0)) : ToProblem(result.Error);
         })
         .WithName("CreateCompanyGame");
@@ -202,7 +202,7 @@ public static partial class PlatformCourseCatalogEndpoints
             var (_, denied) = await OwnGamesAsync(context, moduleId, token);
             if (denied is not null) return denied;
             if (!TryParseGameType(request.GameType, out var gameType)) return ToProblem(GameTypeInvalid);
-            var result = await moduleService.UpdateAsync(moduleId, request.Title, gameType, ToQuestions(request.Questions), token, request.Content, request.CountsForRanking);
+            var result = await moduleService.UpdateAsync(moduleId, request.Title, gameType, ToQuestions(request.Questions), token, request.Content, request.CountsForRanking, request.Level);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value, 0)) : ToProblem(result.Error);
         })
         .WithName("UpdateCompanyGame");
@@ -225,7 +225,7 @@ public static partial class PlatformCourseCatalogEndpoints
             if (source is null || (source.TenantId is not null && source.TenantId != tenant))
                 return Denied(StatusCodes.Status404NotFound, "learning.game_module.not_found", "O jogo não foi encontrado.");
             var title = $"{source.Title} (cópia)";
-            var result = await moduleService.CreateAsync(title.Length > 200 ? title[..200] : title, source.GameType, source.Questions, token, source.Content, tenant, source.CountsForRanking);
+            var result = await moduleService.CreateAsync(title.Length > 200 ? title[..200] : title, source.GameType, source.Questions, token, source.Content, tenant, source.CountsForRanking, source.Difficulty);
             return result.IsSuccess ? Results.Created($"/api/admin/training-editor/modules/{result.Value.Id:D}", ToResponse(result.Value, 0)) : ToProblem(result.Error);
         })
         .WithName("DuplicateCompanyGame");

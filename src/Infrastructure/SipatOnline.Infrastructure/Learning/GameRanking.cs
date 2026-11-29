@@ -159,9 +159,9 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
         return new RankingBoard(players, units, sectors, Rank(players));
     }
 
-    /// <summary>Who played, in order: more points, then more stars, then who got there first.</summary>
+    /// <summary>Who made points, in order: more points, then more stars, then who got there first. Without a point nobody is placed.</summary>
     public static IReadOnlyList<RankedPlayer> Rank(IEnumerable<RankingPlayer> players) =>
-        players.Where(player => player.Games > 0)
+        players.Where(player => player.Points > 0)
             .OrderByDescending(player => player.Points).ThenByDescending(player => player.Stars)
             .ThenBy(player => player.Reached).ThenBy(player => player.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select((player, index) => new RankedPlayer(index + 1, player)).ToArray();
