@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Monitor, Smartphone } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import GamePlayer from '@/games/LazyGamePlayer';
 import { cn } from '@/lib/utils';
@@ -16,12 +16,15 @@ export default function CoursePreviewCanvas({
   size,
   onSize,
   onSelectIndex,
+  containerRef,
 }: {
   track: TrackItem[];
   selectedIndex: number;
   size: PreviewSize;
   onSize: (size: PreviewSize) => void;
   onSelectIndex: (index: number) => void;
+  /** The canvas itself, for who needs the moment the video in it is at. */
+  containerRef?: Ref<HTMLElement>;
 }) {
   const [replay, setReplay] = useState(0);
   const item = track[selectedIndex];
@@ -31,6 +34,7 @@ export default function CoursePreviewCanvas({
   return (
     <section
       aria-label="Prévia do treinamento"
+      ref={containerRef}
       className={cn(
         'relative flex min-h-0 min-w-0 flex-col items-center justify-[safe_center] gap-5 overflow-y-auto px-6 pb-6 pt-14',
         'max-[1180px]:min-h-auto max-[1180px]:overflow-visible max-[860px]:order-first max-[860px]:px-4 max-[860px]:pb-4',

@@ -44,9 +44,9 @@ describe('testing games while creating them', () => {
   it('offers Seguro ou arriscado instead of Caça aos riscos for new games and tests the cards draft', async () => {
     const user = userEvent.setup();
     render(<GameModuleForm module={null} onBusyChange={vi.fn()} onCancel={vi.fn()} onSaved={vi.fn()} />);
-    const type = screen.getByLabelText('Tipo de jogo');
-    expect(screen.queryByRole('option', { name: 'Caça aos riscos' })).not.toBeInTheDocument();
-    await user.selectOptions(type, 'SafeOrRisky');
+    // a new game starts by its kind, from the squares
+    expect(screen.queryByRole('button', { name: 'Caça aos riscos' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Seguro ou arriscado?' }));
     expect(screen.getAllByRole('radiogroup')).toHaveLength(3);
     await user.type(screen.getByLabelText('Situação da carta 1'), 'Correr na escada');
     await user.click(screen.getAllByRole('radio', { name: 'Arriscado' })[0]);
@@ -63,6 +63,7 @@ describe('testing games while creating them', () => {
     render(<GameModuleForm module={{ ...quiz, gameType: 'RiskSpotting', questions: [], content: {
       imageUrl: '/risk-scene.svg', items: null, pairs: null, risks: [{ label: 'Cabo', x: 1, y: 1, width: 10, height: 10 }], columns: 2 } }}
       onBusyChange={vi.fn()} onCancel={vi.fn()} onSaved={vi.fn()} />);
-    expect(screen.getByRole('option', { name: 'Caça aos riscos' })).toBeInTheDocument();
+    expect(screen.getByText('Caça aos riscos')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nome do jogo')).toHaveValue('Quiz de EPI');
   });
 });

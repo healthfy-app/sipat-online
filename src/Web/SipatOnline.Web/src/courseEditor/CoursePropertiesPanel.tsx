@@ -1,4 +1,5 @@
 import { noLocks, type EditorLocks } from './CourseOutlinePanel';
+import { Clock, Gamepad2, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -17,6 +18,9 @@ export interface PropertiesActions {
   onAddVideo: (lessonId: string) => void;
   onRemoveVideo: (videoId: string) => void;
   onManageActivities: () => void;
+  onAddActivity: (afterVideoCount: number) => void;
+  onAddCheckpoint: (videoId: string) => void;
+  onRemoveCheckpoint: (videoId: string, index: number) => void;
 }
 
 export default function CoursePropertiesPanel({
@@ -25,7 +29,6 @@ export default function CoursePropertiesPanel({
   lessonIndex,
   position,
   total,
-  gamificationEnabled,
   busy,
   actions,
   locks = noLocks,
@@ -35,7 +38,6 @@ export default function CoursePropertiesPanel({
   lessonIndex: number;
   position: number;
   total: number;
-  gamificationEnabled: boolean;
   busy: boolean;
   actions: PropertiesActions;
   locks?: EditorLocks;
@@ -92,13 +94,34 @@ export default function CoursePropertiesPanel({
           )}
           <div className="grid grid-cols-2 gap-3">
             <PropField label="Duração">{durationLabel(item.video)}</PropField>
-            {!isExternal(item.video) && <PropField label="Perguntas">{item.video.checkpoints.length}</PropField>}
+            {!isExternal(item.video) && <PropField label="Jogos no vídeo">{item.checkpoints.length}</PropField>}
           </div>
           {isExternal(item.video)
             ? <p className="m-0 text-xs leading-relaxed text-muted-foreground">{isExtra(item.video)
               ? 'Vídeo extra: sem duração, não conta no progresso nem no certificado.'
               : `Vídeo do ${item.video.provider}: conta no progresso e no certificado.`}</p>
-            : <Button disabled={busy || locks.activities} onClick={actions.onManageActivities} variant="outline">Editar perguntas do vídeo</Button>}
+            : null}
+          <section aria-label="Jogos deste vídeo" className="grid gap-2 rounded-lg bg-muted/60 p-3">
+            <h3 className="m-0 text-[0.8125rem] font-semibold">Jogos deste vídeo</h3>
+            {item.checkpoints.length > 0 && (
+              <ul className="m-0 grid list-none gap-1 p-0">
+                {item.checkpoints.map((checkpoint, index) => (
+                  <li className="flex items-center gap-2 rounded-md bg-card px-2 py-1.5 text-[0.8125rem] motion-safe:animate-arrive" key={checkpoint.id}>
+                    <span className="shrink-0 rounded bg-accent px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-accent-foreground">{momentLabel(checkpoint.timeMilliseconds)}</span>
+                    <span className="min-w-0 flex-1 truncate" title={checkpoint.module.title}>{checkpoint.module.title}</span>
+                    <Button aria-label={`Tirar ${checkpoint.module.title} do vídeo`} disabled={busy || locks.activities} onClick={() => actions.onRemoveCheckpoint(item.video.id, index)} size="icon-sm" title="Tirar do vídeo" variant="ghost"><X /></Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              {!isExternal(item.video) && <Button disabled={busy || locks.activities} onClick={() => actions.onAddCheckpoint(item.video.id)} size="sm" variant="outline"><Clock /> No meio</Button>}
+              <Button className={cn(isExternal(item.video) && 'col-span-2')} disabled={busy || locks.activities} onClick={() => actions.onAddActivity(item.videoIndex + 1)} size="sm" variant="outline"><Gamepad2 /> Depois</Button>
+            </div>
+            <p className="m-0 text-xs leading-relaxed text-muted-foreground">
+              {isExternal(item.video) ? 'O jogo aparece quando o vídeo termina.' : 'No meio, o vídeo pausa no momento escolhido. Depois, o jogo aparece quando o vídeo termina.'}
+            </p>
+          </section>
           <Button disabled={busy || locks.grid} onClick={() => actions.onRemoveVideo(item.video.id)} variant="ghost">Remover do treinamento</Button>
         </>}
 
@@ -116,25 +139,15 @@ export default function CoursePropertiesPanel({
           <Button disabled={busy || locks.activities} onClick={actions.onManageActivities} variant="outline">Editar atividade</Button>
         </>}
 
-        <section aria-labelledby="ce-props-activities" className="grid gap-2 border-t border-border pt-4 max-[1180px]:col-span-full">
-          <h3 className="m-0 text-base font-medium" id="ce-props-activities">Atividades e perguntas</h3>
-          <p className="m-0 text-[0.8125rem] leading-relaxed text-muted-foreground">
-            Adicione atividades entre vídeos ou perguntas que aparecem durante a reprodução.
-          </p>
-          <Button className="w-full" disabled={busy || locks.activities} onClick={actions.onManageActivities} variant="outline">Configurar atividades</Button>
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 text-xs text-muted-foreground before:size-1.5 before:rounded-full before:content-['']",
-              gamificationEnabled ? 'before:bg-primary' : 'before:bg-border',
-            )}
-          >
-            Atividades opcionais · {gamificationEnabled ? 'gamificação ativada' : 'gamificação desativada'}
-          </span>
-        </section>
       </div>
     </aside>
   );
 }
+
+const momentLabel = (milliseconds: number) => {
+  const total = Math.floor(milliseconds / 1000);
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+};
 
 /** Campo que salva ao sair (blur); Esc desfaz. */
 function CommitField({ id, label, value, hint, multiline = false, disabled, onCommit }: {
