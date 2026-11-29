@@ -41,6 +41,8 @@ export interface PlatformCompanyOverview extends PlatformCompany {
   totalUserCount: number;
   /** The company's portal logo; absent when it has none. */
   logoReference?: string | null;
+  /** How many participants the company may have, as it was sold; absent or null is no limit. */
+  maxPeople?: number | null;
 }
 
 export interface PlatformCompanyEmployee {
@@ -473,6 +475,7 @@ export interface PlatformCompanyData {
   adminDisplayName: string;
   adminPassword: string;
   plan?: CompanyPlan;
+  maxPeople?: number | null;
 }
 
 export interface PlatformUserSummary {
@@ -1579,6 +1582,11 @@ export function setVideoCheckpoints(
 
 export function changeCompanyPlan(companyId: string, plan: CompanyPlan): Promise<{ plan: CompanyPlan }> {
   return requestJson<{ plan: CompanyPlan }>(`/api/platform/companies/${companyId}/plan`, { method: 'PUT', body: JSON.stringify({ plan }) });
+}
+
+/** The operator sets how many participants the company may have; null takes the limit away. */
+export function changePeopleLimit(companyId: string, maxPeople: number | null): Promise<{ maxPeople: number | null }> {
+  return requestJson<{ maxPeople: number | null }>(`/api/platform/companies/${companyId}/people-limit`, { method: 'PUT', body: JSON.stringify({ maxPeople }) });
 }
 
 /** The operator turns a company off (its address stops answering) or back on. */

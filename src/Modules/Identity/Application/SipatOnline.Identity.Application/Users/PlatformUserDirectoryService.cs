@@ -47,7 +47,13 @@ public sealed class PlatformUserDirectoryService(
         }
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var changed = await directoryStore.SetEmployeesActiveAsync(tenantId, ids, isActive, cancellationToken);
+        var outcome = await directoryStore.SetEmployeesActiveAsync(tenantId, ids, isActive, cancellationToken);
+        if (outcome is { IsSuccess: false })
+        {
+            return Result<PlatformEmployeeStatusChange>.Failure(outcome.Error);
+        }
+
+        var changed = outcome?.Value;
         if (changed is null)
         {
             return Result<PlatformEmployeeStatusChange>.Failure(

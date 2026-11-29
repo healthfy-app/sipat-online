@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Domain;
+
 namespace SipatOnline.Identity.Application.Users;
 
 public interface IPlatformUserDirectoryStore
@@ -15,9 +17,10 @@ public interface IPlatformUserDirectoryStore
 
     /// <summary>
     /// Activates or deactivates participants of one company. Only participants are touched; administrators are not.
-    /// Returns the ids whose state really changed, or null when the company does not exist.
+    /// Returns the ids whose state really changed, or null when the company does not exist. It fails, changing nobody,
+    /// when the ones coming back do not fit in the company's people limit.
     /// </summary>
-    Task<IReadOnlyList<Guid>?> SetEmployeesActiveAsync(
+    Task<Result<IReadOnlyList<Guid>>?> SetEmployeesActiveAsync(
         Guid tenantId,
         IReadOnlyCollection<Guid> userIds,
         bool isActive,
@@ -43,7 +46,9 @@ public sealed record PlatformCompanyOverview(
     int TotalUserCount,
     string Plan = "Diamante",
     // the company's portal logo, so the operator recognizes it in the list; null when it has none
-    string? LogoReference = null);
+    string? LogoReference = null,
+    // how many participants the company may have, as it was sold; null is no limit
+    int? MaxPeople = null);
 
 public sealed record PlatformCompanyEmployeePage(
     Guid CompanyId,
