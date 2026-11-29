@@ -111,6 +111,9 @@ export interface VideoCheckpoint {
   moduleId: string;
 }
 
+/** How hard a game plays; medium is how every game was before the levels. */
+export type GameDifficulty = 'Easy' | 'Medium' | 'Hard';
+
 export interface GameQuestion {
   text: string;
   options: string[];
@@ -131,6 +134,7 @@ export interface GameModule {
   content?: GameContent | null;
   /** The points made in this game count for the company's ranking. */
   countsForRanking?: boolean;
+  difficulty?: GameDifficulty;
 }
 
 export interface GameContent {
@@ -152,6 +156,7 @@ export interface GameModuleData {
   content?: GameContent | null;
   /** Absent on a save: the game keeps what it had. */
   countsForRanking?: boolean;
+  difficulty?: GameDifficulty;
 }
 
 export interface LearningActivity {
@@ -1981,7 +1986,7 @@ export interface ProfileRules {
 }
 /** A sector that exists inside a unit (the HR of Minas), and how many people of that unit are in it. */
 export interface UnitSector { unitId: string; sectorId: string; peopleCount: number }
-export interface CompanyRegistry { units: RegistryItem[]; sectors: RegistryItem[]; rules: ProfileRules; unitSectors?: UnitSector[] }
+export interface CompanyRegistry { units: RegistryItem[]; sectors: RegistryItem[]; rules: ProfileRules; unitSectors?: UnitSector[]; maxPeople?: number | null }
 export type RegistryKind = 'units' | 'sectors';
 
 /**
