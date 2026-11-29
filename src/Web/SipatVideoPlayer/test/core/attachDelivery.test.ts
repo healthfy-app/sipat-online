@@ -439,6 +439,25 @@ describe('attachPlayer: a file the storage does not deliver', () => {
     expect(lastReport(events)).toMatchObject({ quality: '720p', qualitySwitches: 1, delivery: 'server', fallbackReason: 'error' });
   });
 
+  it('counts the stop that led to the server even when the quality goes down in the same change', async () => {
+    const made = [
+      { src: `${STORAGE}/1080.mp4?sig=a`, quality: '1080p' as const, fallback: '/api/media?quality=1080p&via=server' },
+      { src: `${STORAGE}/720.mp4?sig=b`, quality: '720p' as const, fallback: '/api/media?via=server' },
+    ];
+    const events: PlayerEvent[] = []; const h = makeVideo();
+    h.video.src = made[0].src;
+    player = attachPlayer(h.video, { sources: made, quality: '1080p', preference: () => 'auto', onEvent: saving(events) });
+    fire(h, 'loadstart'); fire(h, 'loadedmetadata'); h.video.play(); fire(h, 'play'); playTo(h, 10, 12);
+    await vi.advanceTimersByTimeAsync(PROBE_RECHECK_MS + 1);
+    reachable = false;
+    fire(h, 'waiting');
+    await vi.advanceTimersByTimeAsync(WAITING_CHECK_MS);
+    expect(h.video.src).toBe(throughServer);
+    newFile(h); fire(h, 'loadedmetadata'); fire(h, 'seeking'); fire(h, 'seeked'); h.define('paused', false); fire(h, 'playing');
+    await player!.requestSave('leave');
+    expect(lastReport(events)).toMatchObject({ quality: '720p', delivery: 'server', fallbackReason: 'stall', stallCount: 1, stallMs: WAITING_CHECK_MS, qualitySwitches: 1 });
+  });
+
   it('keeps the 1080p through the server for the viewer who picked it', async () => {
     const made = [
       { src: `${STORAGE}/1080.mp4?sig=a`, quality: '1080p' as const, fallback: '/api/media?quality=1080p&via=server' },
