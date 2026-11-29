@@ -151,15 +151,8 @@ public sealed class CommentService(PlatformDbContext db, CommentRules rules, Tim
     private IQueryable<VideoCommentEntity> Visible(CommentViewer viewer) => db.VideoComments.AsNoTracking()
         .Where(item => item.TenantId == viewer.Tenant && item.RemovedAt == null && item.HiddenAt == null);
 
-    /// <summary>The video the person is watching, when the day is theirs; null when it is not.</summary>
-    private async Task<CommentPlace?> PlaceAsync(CommentViewer viewer, Guid trackId, Guid lessonId, CancellationToken token) =>
-        await (from assignment in db.LearningAssignments.AsNoTracking()
-               join track in db.LearningTracks.AsNoTracking() on assignment.TrackId equals track.Id
-               join lesson in db.LearningLessons.AsNoTracking() on track.CurrentRevisionId equals (Guid?)lesson.RevisionId
-               where assignment.TenantId == viewer.Tenant && assignment.ParticipantId == viewer.User && assignment.TrackId == trackId &&
-                   assignment.RevokedAt == null && track.TenantId == viewer.Tenant && lesson.TenantId == viewer.Tenant &&
-                   lesson.TrackId == trackId && lesson.Id == lessonId
-               select new CommentPlace(track.SipatEventId, lesson.ProviderAssetReference, lesson.Title)).FirstOrDefaultAsync(token);
+    private Task<CommentPlace?> PlaceAsync(CommentViewer viewer, Guid trackId, Guid lessonId, CancellationToken token) =>
+        rules.PlaceAsync(viewer, trackId, lessonId, token);
 
     private Task<bool> HasTrainingAsync(CommentViewer viewer, Guid trainingId, CancellationToken token) =>
         db.LearningAssignments.AsNoTracking().AnyAsync(assignment => assignment.TenantId == viewer.Tenant &&

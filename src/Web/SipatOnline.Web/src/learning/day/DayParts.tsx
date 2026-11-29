@@ -73,8 +73,8 @@ export function DayDone({ word, position, action, closeKey }: {
 }
 
 /** The name of the video on stage, under "Vídeo 2 de 5" (or the mark of an extra). Give it the lesson as `key`. */
-export function DayStageHead({ lesson, standing }: { lesson: LearningLessonProgress; standing: DayStanding }) {
-  return <header className="day-stage-head">
+export function DayStageHead({ lesson, standing, className }: { lesson: LearningLessonProgress; standing: DayStanding; className?: string }) {
+  return <header className={cn('day-stage-head', className)}>
     <p>{lesson.isBonus ? extraLabel(lesson) : `Vídeo ${standing.numberOf(lesson)} de ${standing.counted.length}`}</p>
     <h2>{lesson.title}</h2>
   </header>;

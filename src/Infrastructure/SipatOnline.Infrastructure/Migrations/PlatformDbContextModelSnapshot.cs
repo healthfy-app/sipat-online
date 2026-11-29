@@ -1975,6 +1975,31 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CommentReports", "comments");
                 });
 
+            modelBuilder.Entity("SipatOnline.Infrastructure.Comments.VideoLikeEntity", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SipatEventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("VideoReference")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LikedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("TenantId", "SipatEventId", "VideoReference", "UserId");
+
+                    b.HasIndex("TenantId", "UserId");
+
+                    b.ToTable("VideoLikes", "comments");
+                });
+
             modelBuilder.Entity("SipatOnline.Infrastructure.Profile.UserPictureEntity", b =>
                 {
                     b.Property<Guid>("UserId")

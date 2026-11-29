@@ -29,6 +29,21 @@ public static class CommentEndpoints
             Answer(await service.RemoveAsync(commentId, token)));
         participant.MapPost("/comments/{commentId:long}/report", async (long commentId, CommentReportRequest request, CommentService service,
             CancellationToken token) => Answer(await service.ReportAsync(commentId, request.Category, token)));
+        // the like under a video (there is no dislike), and the marks of what the person liked or wrote on their list of videos
+        participant.MapGet("/tracks/{trackId:guid}/lessons/{lessonId:guid}/like", async (Guid trackId, Guid lessonId, HttpContext context,
+            VideoLikeService service, CancellationToken token) => Fresh(context, await service.GetAsync(trackId, lessonId, token)));
+        participant.MapPut("/tracks/{trackId:guid}/lessons/{lessonId:guid}/like", async (Guid trackId, Guid lessonId, VideoLikeRequest request,
+            VideoLikeService service, CancellationToken token) => Answer(await service.SaveAsync(trackId, lessonId, request.Liked, token)));
+        participant.MapGet("/video-reactions", async (HttpContext context, VideoLikeService service, CancellationToken token) =>
+            Fresh(context, await service.MineAsync(token)));
+
+        // the operation sees the likes of every company: which videos are liked, how much, where, and what was said
+        endpoints.MapGet("/api/platform/video-likes", async (Guid? companyId, HttpContext context, VideoLikeReportService service,
+            CancellationToken token) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(await service.ReportAsync(companyId, token));
+        }).RequireAuthorization("ManagePlatform").WithTags("Video likes");
 
         var admin = endpoints.MapGroup("/api/admin/comments").RequireAuthorization("ManageTenantSipats").WithTags("Comments moderation");
         // view: all | questions | reported | removed
@@ -82,5 +97,7 @@ public static class CommentEndpoints
 public sealed record CommentSendRequest(string? Text, long? ParentId = null);
 
 public sealed record CommentReportRequest(string? Category);
+
+public sealed record VideoLikeRequest(bool Liked);
 
 public sealed record CommentMuteRequest(bool Muted);

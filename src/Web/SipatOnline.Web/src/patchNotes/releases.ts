@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.8.0', date: '29/11/2026', title: 'Curtir os vídeos',
+    changes: [
+      { kind: 'novo', text: 'Ao lado do nome de cada vídeo, o botão Curtir, com um coração e quantos colegas já curtiram. Não existe “não curti”: tocar de novo desfaz.' },
+      { kind: 'novo', text: 'Logo depois de curtir, uma caixinha pergunta se a pessoa quer contar o que achou. Ela não atrapalha: some sozinha, não aparece para quem já comentou o vídeo e para de aparecer depois de dois “Agora não”.' },
+      { kind: 'novo', text: 'Na lista de vídeos do treinamento, os vídeos curtidos ganham um coração, e os comentados um balão. Passando o mouse, aparece o comentário que a pessoa deixou.' },
+      { kind: 'novo', text: 'Curtidas dos vídeos, no menu da operação: os vídeos mais curtidos em todas as empresas ou em uma, quanto de quem assistiu curtiu, onde mais curtiram e o que disseram.' },
+    ],
+  },
+  {
     version: '1.7.0', date: '29/11/2026', title: 'Comentários nos vídeos e Meu perfil',
     changes: [
       { kind: 'novo', text: 'Embaixo de cada vídeo, os participantes comentam, contam uma experiência e respondem uns aos outros. Só quem é da empresa e tem o treinamento vê.' },

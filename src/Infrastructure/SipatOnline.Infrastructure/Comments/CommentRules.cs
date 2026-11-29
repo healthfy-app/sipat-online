@@ -54,6 +54,16 @@ public sealed class CommentRules(PlatformDbContext db, ITenantContext tenantCont
             !operation && found.Muted, found.Enabled));
     }
 
+    /// <summary>The video the person is watching, when the day is theirs; null when it is not.</summary>
+    public async Task<CommentPlace?> PlaceAsync(CommentViewer viewer, Guid trackId, Guid lessonId, CancellationToken token) =>
+        await (from assignment in db.LearningAssignments.AsNoTracking()
+               join track in db.LearningTracks.AsNoTracking() on assignment.TrackId equals track.Id
+               join lesson in db.LearningLessons.AsNoTracking() on track.CurrentRevisionId equals (Guid?)lesson.RevisionId
+               where assignment.TenantId == viewer.Tenant && assignment.ParticipantId == viewer.User && assignment.TrackId == trackId &&
+                   assignment.RevokedAt == null && track.TenantId == viewer.Tenant && lesson.TenantId == viewer.Tenant &&
+                   lesson.TrackId == trackId && lesson.Id == lessonId
+               select new CommentPlace(track.SipatEventId, lesson.ProviderAssetReference, lesson.Title)).FirstOrDefaultAsync(token);
+
     /// <summary>The text as it will be kept, or why it cannot be: the same guard as the chat's.</summary>
     public async Task<Result<string>> CheckAsync(CommentViewer viewer, string? text, CancellationToken token)
     {
@@ -209,9 +219,10 @@ public static class CommentRetention
         return DeleteAsync(db, db.VideoComments.Where(item => item.SentAt < limit), token);
     }
 
-    /// <summary>The comments of a training that is being deleted; what is kept as evidence stays.</summary>
-    public static Task<int> OfTrainingAsync(PlatformDbContext db, Guid tenantId, Guid trainingId, CancellationToken token) =>
-        DeleteAsync(db, db.VideoComments.Where(item => item.TenantId == tenantId && item.SipatEventId == trainingId), token);
+    /// <summary>The comments and likes of a training that is being deleted; what is kept as evidence stays.</summary>
+    public static async Task<int> OfTrainingAsync(PlatformDbContext db, Guid tenantId, Guid trainingId, CancellationToken token) =>
+        await DeleteAsync(db, db.VideoComments.Where(item => item.TenantId == tenantId && item.SipatEventId == trainingId), token) +
+        await VideoLikeService.OfTrainingAsync(db, tenantId, trainingId, token);
 
     private static Task<int> DeleteAsync(PlatformDbContext db, IQueryable<VideoCommentEntity> comments, CancellationToken token) =>
         comments.Where(item => item.ParentId == null && item.PreservedAt == null &&

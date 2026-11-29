@@ -1,7 +1,10 @@
-import { ArrowRight, Check, ChevronDown, Play } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { TooltipArrow } from '@radix-ui/react-tooltip';
+import { ArrowRight, Check, ChevronDown, Heart, MessageCircle, Play } from 'lucide-react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
-import { getAssignedLearningTrack, type LearningLessonProgress, type LearningTrackCard } from '@/api';
+import { getAssignedLearningTrack, listMyVideoReactions, type LearningLessonProgress, type LearningTrackCard, type MyVideoReaction } from '@/api';
+import { commentTime } from '@/comments/commentText';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { getCourseCover } from '@/courseCover';
 import LessonPicture from './LessonPicture';
 import { formatDuration, getTrackDisplayTitle, getTrackPath, type DayGroup } from './learningHelpers';
@@ -36,6 +39,15 @@ export default function WeekVideos({ days, allTracks, known }: {
   const trackIds = days.flatMap(day => day.tracks.map(track => track.id)).join(',');
   // "Dia" when the training has dates, "Módulo" when none of its parts has one
   const word = partWord(days.flatMap(day => day.tracks.map(track => track.dayDate)));
+  // the videos the person liked or wrote under: a mark on each, and their own words under the pointer
+  const [reactions, setReactions] = useState<ReadonlyMap<string, MyVideoReaction>>(new Map());
+  useEffect(() => {
+    let current = true;
+    listMyVideoReactions().then(
+      found => { if (current) setReactions(new Map(found.map(item => [item.lessonId, item]))); },
+      () => undefined);
+    return () => { current = false; };
+  }, []);
 
   useEffect(() => {
     let current = true;
@@ -50,7 +62,7 @@ export default function WeekVideos({ days, allTracks, known }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trackIds, known === undefined]);
 
-  return <section aria-labelledby="week-videos-title" className="week-videos">
+  return <TooltipProvider delayDuration={200}><section aria-labelledby="week-videos-title" className="week-videos">
     <div className="week-videos-heading">
       <h2 id="week-videos-title">Vídeos do treinamento</h2>
       <p>Vídeos e progresso organizados por dia.</p>
@@ -112,10 +124,13 @@ export default function WeekVideos({ days, allTracks, known }: {
                   // an extra is an appendix: no progress, no number
                   const houseNumber = items.slice(0, index + 1).filter(item => !item.isBonus).length;
                   const state = lesson.isBonus ? 'todo' : lesson.isCompleted ? 'done' : lesson.watchedPercentage > 0 ? 'progress' : lesson.id === nextId ? 'next' : 'todo';
+                  const reaction = reactions.get(lesson.id);
                   return <li key={lesson.id}>
+                    <WithMyComment reaction={reaction}>
                     <Link className={`week-video is-${state}${lesson.isBonus ? ' is-extra' : ''}`} to={`${path}?video=${encodeURIComponent(lesson.id)}`}>
                       <span className="week-video-cover">
                         <LessonPicture cover={cover} lesson={lesson} />
+                        {reaction && <ReactionMarks reaction={reaction} />}
                         <span aria-hidden="true" className="week-video-play">{lesson.isCompleted ? <Check /> : <Play />}</span>
                         {!lesson.isBonus && <span className="week-video-time">{formatDuration(lesson.durationMilliseconds)}</span>}
                         {state === 'progress' && <span aria-hidden="true" className="week-video-bar"><span style={{ width: `${lesson.watchedPercentage}%` }} /></span>}
@@ -125,9 +140,11 @@ export default function WeekVideos({ days, allTracks, known }: {
                         <strong>{lesson.title}</strong>
                         <span className="week-video-state">
                           {lesson.isBonus ? `Extra · ${lesson.provider ?? 'externo'}` : state === 'done' ? 'Assistido' : state === 'progress' ? `Continuar · ${Math.round(lesson.watchedPercentage)}%` : state === 'next' ? 'Próximo' : 'Para assistir'}
+                          {reaction && <span className="sr-only"> · {reactionLabel(reaction)}</span>}
                         </span>
                       </span>
                     </Link>
+                    </WithMyComment>
                   </li>;
                 })}
               </ol>}
@@ -138,5 +155,44 @@ export default function WeekVideos({ days, allTracks, known }: {
         </section>;
       })}
     </div>
-  </section>;
+  </section></TooltipProvider>;
+}
+
+/** The marks on the picture of a video: a heart when the person liked it, a balloon when they wrote under it. */
+function ReactionMarks({ reaction }: { reaction: MyVideoReaction }) {
+  return <span aria-hidden="true" className="absolute top-2 left-2 flex gap-1.5">
+    {reaction.liked && <span className="grid size-8 place-items-center rounded-full bg-white/95 shadow-[0_4px_12px_-4px_rgb(0_0_0/45%)] motion-safe:animate-rise-in">
+      <Heart className="size-4" fill="#ff4d6d" stroke="#ff4d6d" strokeWidth={2.25} />
+    </span>}
+    {reaction.comment && <span className="grid size-8 place-items-center rounded-full bg-white/95 text-[#0f7a3d] shadow-[0_4px_12px_-4px_rgb(0_0_0/45%)] motion-safe:animate-rise-in motion-safe:[animation-delay:60ms]">
+      <MessageCircle className="size-4" fill="currentColor" fillOpacity={0.15} strokeWidth={2.25} />
+    </span>}
+  </span>;
+}
+
+/** What is said about the person's reaction, for who does not see the marks. */
+function reactionLabel(reaction: MyVideoReaction | undefined): string {
+  if (!reaction) return '';
+  return [reaction.liked && 'Você curtiu', reaction.comment && 'Você comentou'].filter(Boolean).join(' · ');
+}
+
+/** Under the pointer (or the keyboard's focus), the card shows the last thing the person wrote under the video. */
+function WithMyComment({ reaction, children }: { reaction: MyVideoReaction | undefined; children: ReactElement }) {
+  if (!reaction?.comment) return children;
+  return <Tooltip>
+    <TooltipTrigger asChild>{children}</TooltipTrigger>
+    <TooltipContent
+      className="w-max max-w-[min(20rem,calc(100vw-2rem))] rounded-2xl border-0 bg-[#0b241f] px-4 py-3 text-white shadow-[0_24px_48px_-16px_rgb(11_36_31/60%),inset_0_0_0_1px_rgb(255_255_255/8%)]"
+      side="top"
+      sideOffset={10}
+    >
+      <span className="mb-1.5 flex items-center gap-2 text-xs font-bold tracking-[0.06em] text-[#ffd166] uppercase">
+        <MessageCircle aria-hidden="true" className="size-3.5" strokeWidth={2.5} />
+        Seu comentário
+        {reaction.commentedAt && <span className="font-semibold tracking-normal text-white/55 normal-case">· {commentTime(reaction.commentedAt)}</span>}
+      </span>
+      <span className="line-clamp-5 block text-[0.9375rem] leading-snug font-medium whitespace-pre-wrap text-white/92 wrap-anywhere">“{reaction.comment}”</span>
+      <TooltipArrow className="fill-[#0b241f]" height={7} width={14} />
+    </TooltipContent>
+  </Tooltip>;
 }
