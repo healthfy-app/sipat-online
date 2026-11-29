@@ -16,6 +16,16 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.6.0', date: '29/11/2026', title: 'Chat da empresa e aviso de privacidade',
+    changes: [
+      { kind: 'novo', text: 'Chat entre os colaboradores, no plano Diamante: um grupo geral da empresa e um grupo por unidade. Abre pela bolinha verde no canto da tela.' },
+      { kind: 'novo', text: 'A operação liga o chat por empresa e por unidade, entra em qualquer grupo como “Equipe SIPAT Online” e mantém a lista de palavras bloqueadas.' },
+      { kind: 'novo', text: 'A administração da empresa modera: remove mensagens, analisa denúncias, silencia quem desrespeita e consulta a auditoria do que foi feito.' },
+      { kind: 'novo', text: 'Cada pessoa pode escolher uma foto de perfil e baixar os próprios dados.' },
+      { kind: 'novo', text: 'Aviso legal e de privacidade (LGPD), no rodapé do login e do menu.' },
+    ],
+  },
+  {
     version: '1.5.2', date: '29/11/2026', title: 'Testar o jogo antes de adicionar',
     changes: [
       { kind: 'correcao', text: 'No editor do treinamento, o teste de um jogo aberto pela janela “Adicionar jogo” não respondia aos cliques. Agora o jogo abre sozinho na tela e, ao fechar, a escolha volta como estava.' },
