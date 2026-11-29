@@ -148,6 +148,17 @@ public sealed class PlatformCourseCatalogApiTests
         using var coverFile = await client.GetAsync($"https://{Host}/api/platform/catalog/courses/{courseId}/cover");
         Assert.Equal("image/png", coverFile.Content.Headers.ContentType?.MediaType);
         Assert.Equal(png, await coverFile.Content.ReadAsByteArrayAsync());
+        // asked without its version the picture is not kept: this address shows a new one the moment it is sent
+        Assert.Null(coverFile.Headers.CacheControl);
+        // with the version (the address every list gives) the browser keeps it for good, so it travels once
+        using var keptCover = await client.GetAsync($"https://{Host}/api/platform/catalog/courses/{courseId}/cover?v=1764300000000");
+        Assert.Equal(png, await keptCover.Content.ReadAsByteArrayAsync());
+        Assert.True(keptCover.Headers.CacheControl is { Private: true } kept
+            && kept.MaxAge == TimeSpan.FromDays(365) && kept.Extensions.Any(item => item.Name == "immutable"));
+        // a picture that is not there is never kept
+        using var noCover = await client.GetAsync($"https://{Host}/api/platform/catalog/courses/{Guid.NewGuid()}/cover?v=1");
+        Assert.Equal(HttpStatusCode.NotFound, noCover.StatusCode);
+        Assert.Null(noCover.Headers.CacheControl);
 
         using var duplicateResponse = await SendAsync(
             client,

@@ -140,12 +140,12 @@ public static partial class PlatformCourseCatalogEndpoints
         .WithName("RemoveTrainingEditorCover");
 
         editor.MapGet("/courses/{courseId:guid}/cover", async (
-            Guid courseId, HttpContext context, IPlatformCourseCatalogStore courses, CancellationToken token) =>
+            Guid courseId, string? v, HttpContext context, IPlatformCourseCatalogStore courses, CancellationToken token) =>
         {
             var (_, _, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.View, token);
             if (denied is not null) return denied;
             var cover = await courses.GetCoverAsync(courseId, token);
-            return cover is null ? Results.NotFound() : Results.File(cover.Data, cover.ContentType);
+            return cover is null ? Results.NotFound() : VersionedPicture.File(context, v, cover.Data, cover.ContentType);
         })
         .WithName("GetTrainingEditorCover");
 
