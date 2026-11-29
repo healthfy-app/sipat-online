@@ -2204,10 +2204,15 @@ export const getVideoLikeConversation = (reference: string, companyId?: string):
   if (companyId) query.set('companyId', companyId);
   return requestJson<VideoLikeConversation>(`/api/platform/video-likes/conversation?${query.toString()}`);
 };
+/** A comment (or an answer) among the most liked, with the video it is under. */
+export interface VideoLikeTopComment {
+  author: string; company: string; body: string; sentAt: string; likes: number; answer: boolean; video: string; picture: string | null; frame: string | null;
+}
 export interface VideoLikeAttention { reference: string; title: string; picture: string | null; frame: string | null; viewers: number; likes: number; rate: number }
 export interface VideoLikeReport {
   likes: number; previousLikes: number | null; videos: number; people: number; comments: number; commentLikes: number; feedbacks: number; rate: number;
   days: { day: string; likes: number }[]; companies: VideoLikeCompany[]; rows: VideoLikeRow[]; attention: VideoLikeAttention[]; latestFeedback: VideoLikeWords[];
+  topComments: VideoLikeTopComment[];
 }
 export const getVideoLikeReport = (companyId?: string, days?: number): Promise<VideoLikeReport> => {
   const query = new URLSearchParams();

@@ -37,7 +37,11 @@ public sealed record VideoLikeAttention(string Reference, string Title, string? 
 /// </summary>
 public sealed record VideoLikeReport(int Likes, int? PreviousLikes, int Videos, int People, int Comments, int CommentLikes, int Feedbacks, int Rate,
     IReadOnlyList<VideoLikeDay> Days, IReadOnlyList<VideoLikeCompany> Companies, IReadOnlyList<VideoLikeRow> Rows,
-    IReadOnlyList<VideoLikeAttention> Attention, IReadOnlyList<VideoLikeWords> LatestFeedback);
+    IReadOnlyList<VideoLikeAttention> Attention, IReadOnlyList<VideoLikeWords> LatestFeedback, IReadOnlyList<VideoLikeTopComment> TopComments);
+
+/// <summary>A comment (or an answer, <paramref name="Answer"/>) among the most liked, with the video it is under.</summary>
+public sealed record VideoLikeTopComment(string Author, string Company, string Body, DateTimeOffset SentAt, int Likes, bool Answer, string Video,
+    string? Picture, string? Frame);
 
 /// <summary>
 /// What the operation sees of the likes in every company: which videos people like, how much, where, the feedbacks
@@ -51,6 +55,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
     private const int ConversationLimit = 500;
     private const int LatestFeedbackCount = 8;
     private const int AttentionCount = 5;
+    private const int TopCommentCount = 10;
     /// <summary>Fewer people than this watching says too little about a video.</summary>
     private const int AttentionMinimumViewers = 5;
     /// <summary>The chart of "all the time" shows at most this many days.</summary>
@@ -123,7 +128,16 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
             .Select(item => (Reference: item.Key, Viewers: item.Value, Rate: RateOf(item.Key)))
             .OrderBy(item => item.Rate).ThenByDescending(item => item.Viewers).Take(AttentionCount).ToArray();
 
-        var references = perVideo.Select(item => item.Reference).Concat(attentionReferences.Select(item => item.Reference)).Distinct().ToArray();
+        // the comments (and answers) under the videos that got the most likes in the period
+        var topLiked = await db.CommentLikes.AsNoTracking()
+            .Where(like => (companyId == null || like.TenantId == companyId) && (since == null || like.LikedAt >= since))
+            .GroupBy(like => like.CommentId).Select(group => new { CommentId = group.Key, Likes = group.Count() })
+            .Join(db.VideoComments.AsNoTracking().Where(comment => comment.RemovedAt == null && comment.HiddenAt == null),
+                like => like.CommentId, comment => comment.Id,
+                (like, comment) => new { like.Likes, comment.Id, comment.TenantId, comment.AuthorId, comment.FromOperation, comment.Body, comment.SentAt, comment.VideoReference, comment.ParentId })
+            .OrderByDescending(item => item.Likes).ThenByDescending(item => item.Id).Take(TopCommentCount).ToListAsync(token);
+        var references = perVideo.Select(item => item.Reference).Concat(attentionReferences.Select(item => item.Reference))
+            .Concat(topLiked.Select(item => item.VideoReference)).Distinct().ToArray();
         var videoCompanies = (await likes.Where(item => references.Contains(item.VideoReference))
                 .GroupBy(item => new { item.VideoReference, item.TenantId })
                 .Select(group => new { group.Key.VideoReference, group.Key.TenantId, Likes = group.Count() }).ToListAsync(token))
@@ -140,7 +154,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
         var feedbackRows = await feedbacks.OrderByDescending(item => item.CommentedAt).Take(LatestFeedbackCount)
             .Select(item => new { item.VideoReference, item.TenantId, item.UserId, Body = item.Comment!, At = item.CommentedAt ?? item.LikedAt })
             .ToListAsync(token);
-        var authorIds = feedbackRows.Select(item => item.UserId).Distinct().ToArray();
+        var authorIds = feedbackRows.Select(item => item.UserId).Concat(topLiked.Select(item => item.AuthorId)).Distinct().ToArray();
         var authors = await db.Users.AsNoTracking().Where(user => authorIds.Contains(user.Id))
             .ToDictionaryAsync(user => user.Id, user => user.DisplayName, token);
         string Company(Guid id) => names.GetValueOrDefault(id) ?? "Empresa removida";
@@ -185,7 +199,10 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
             item.Viewers, likedEver.GetValueOrDefault(item.Reference), item.Rate)).ToArray();
         var latest = feedbackRows
             .Select(item => new VideoLikeWords(Person(item.UserId), Company(item.TenantId), item.Body, item.At, TitleOf(item.VideoReference))).ToArray();
-        return new VideoLikeReport(total, previous, perVideo.Count, people, commentTotal, commentLikes, feedbackTotal, rate, series, companies, rows, attention, latest);
+        var topComments = topLiked.Select(item => new VideoLikeTopComment(item.FromOperation ? ChatService.OperationName : Person(item.AuthorId), Company(item.TenantId),
+            item.Body, item.SentAt, item.Likes, item.ParentId != null, TitleOf(item.VideoReference), PictureOf(item.VideoReference), FrameOf(item.VideoReference))).ToArray();
+        return new VideoLikeReport(total, previous, perVideo.Count, people, commentTotal, commentLikes, feedbackTotal, rate, series, companies, rows, attention, latest,
+            topComments);
     }
 
     /// <summary>
