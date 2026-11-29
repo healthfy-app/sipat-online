@@ -6,7 +6,7 @@ import {
 } from '@/api';
 import { hidesAtOnce, reportKinds } from '@/chat/reportKinds';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { box, boxCount, boxHead, boxMenu, boxText, boxTitle, itemMeta, itemTitle } from '@/learning/box';
+import { box, boxCount, boxHead, boxMenu, boxText, boxTitle, itemMeta, personName } from '@/learning/box';
 import { cn } from '@/lib/utils';
 import { Avatar } from '@/profile/Avatar';
 import { commentTime, countOf, MAXIMUM, sayError } from './commentText';
@@ -252,7 +252,7 @@ function Entry({ item, moderates, small = false, action, children, onGone }: {
         <div className="flex items-start gap-1">
           <div className="grid min-w-0 flex-1 gap-[0.15rem]">
             <p className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-              <strong className={cn('min-w-0', itemTitle)}>{item.author}</strong>
+              <strong className={cn('min-w-0', small ? 'text-base leading-snug font-extrabold wrap-anywhere' : personName)}>{item.author}</strong>
               {item.fromCompany && <span className="inline-flex items-center gap-1 rounded-full bg-signal px-2 py-0.5 text-xs font-bold text-[#3d2c00]"><ShieldCheck aria-hidden="true" className="size-3" />Administração</span>}
             </p>
             <time className={itemMeta} dateTime={item.sentAt} title={new Date(item.sentAt).toLocaleString('pt-BR')}>{commentTime(item.sentAt)}</time>
