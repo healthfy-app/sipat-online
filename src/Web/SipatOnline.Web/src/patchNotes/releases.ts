@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.6.3', date: '29/11/2026', title: 'Treinamento publicado atualiza para todos',
+    changes: [
+      { kind: 'correcao', text: 'Vídeos e jogos colocados num treinamento publicado chegam aos participantes ao sair do editor, também nos dias que alguém já começou. O que cada pessoa já fez continua valendo.' },
+      { kind: 'correcao', text: 'Colocar ou tirar um vídeo no editor não empurra mais os jogos para outro dia.' },
+      { kind: 'novo', text: 'Num treinamento publicado, “Atualizar participantes” entrega de novo o que está salvo.' },
+      { kind: 'correcao', text: 'No ranking dos jogos, um nome de empresa muito longo esticava a tela: no celular o texto saía cortado e no computador o cartão dourado ficava por baixo do pódio. Agora o nome termina em “…” e tudo fica no lugar.' },
+    ],
+  },
+  {
     version: '1.6.2', date: '29/11/2026', title: 'Título do dia como foi escrito',
     changes: [
       { kind: 'correcao', text: 'Na tela do participante, o título de cada dia aparece como a empresa escreveu, sem repetir “Dia 1” na frente. O número do dia continua no círculo ao lado.' },

@@ -190,16 +190,22 @@ export function getLearningActivities(trackId: string): Promise<{ revisionId: st
 /** What a finished game gave: its points and stars, and each question as it was answered (for the ranking and the company's numbers). */
 export interface ActivityResult { score: number; stars: number; answers?: { index: number; correct: boolean; chosen?: number | null }[] }
 
-/** A checkpoint outcome names its lesson: the server refuses it (409 `learning.activity.stale`) when the list changed. */
-export function saveLearningActivityOutcome(trackId: string, activityId: string, outcome: string, lessonId?: string, result?: ActivityResult): Promise<{ saved: boolean }> {
+/**
+ * A checkpoint outcome names its lesson: the server refuses it (409 `learning.activity.stale`) when the list changed.
+ * `gameId` is the game that was on screen: the company may change the day meanwhile, and the answer goes to that game.
+ */
+export function saveLearningActivityOutcome(trackId: string, activityId: string, outcome: string, lessonId?: string, result?: ActivityResult, gameId?: string): Promise<{ saved: boolean }> {
   return requestJson(`/api/learning/tracks/${trackId}/activities/${activityId}/outcome`, {
-    method: 'PUT', body: JSON.stringify({ outcome, ...(lessonId ? { lessonId } : {}), ...(result ? { score: result.score, stars: result.stars, answers: result.answers ?? [] } : {}) }),
+    method: 'PUT', body: JSON.stringify({
+      outcome, ...(lessonId ? { lessonId } : {}), ...(gameId ? { gameId } : {}),
+      ...(result ? { score: result.score, stars: result.stars, answers: result.answers ?? [] } : {}),
+    }),
   });
 }
 
 /** What the participant says of a game on its result screen: liked it, did not, or took it back (null). */
-export function saveLearningActivityReaction(trackId: string, activityId: string, liked: boolean | null): Promise<{ saved: boolean }> {
-  return requestJson(`/api/learning/tracks/${trackId}/activities/${activityId}/reaction`, { method: 'PUT', body: JSON.stringify({ liked }) });
+export function saveLearningActivityReaction(trackId: string, activityId: string, liked: boolean | null, gameId?: string): Promise<{ saved: boolean }> {
+  return requestJson(`/api/learning/tracks/${trackId}/activities/${activityId}/reaction`, { method: 'PUT', body: JSON.stringify({ liked, ...(gameId ? { gameId } : {}) }) });
 }
 
 // ---------- the games ranking
@@ -381,6 +387,8 @@ export async function deleteSipatProgram(programId: string): Promise<void> {
   await request(`/api/platform/catalog/programs/${programId}`, { method: 'DELETE' });
 }
 export interface ProgramApplication {
+  /** The training is over: the days somebody started stayed as they were. */
+  over?: boolean;
   days: number;
   created: number;
   /** Days nobody had started, refreshed with the program's current content. */

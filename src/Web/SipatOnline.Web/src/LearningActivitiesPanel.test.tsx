@@ -53,7 +53,7 @@ describe('course activities during playback', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(save).toHaveBeenCalledExactlyOnceWith('track-1', 'checkpoint-0-0', 'completed', 'lesson-1',
-      { score: expect.any(Number), stars: 3, answers: [{ index: 0, correct: true, chosen: 0 }] });
+      { score: expect.any(Number), stars: 3, answers: [{ index: 0, correct: true, chosen: 0 }] }, 'quiz');
     expect(video.play).toHaveBeenCalledTimes(1);
     fireEvent.timeUpdate(video);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -110,7 +110,7 @@ describe('course activities during playback', () => {
     expect(video.play).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Pular' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(save).toHaveBeenNthCalledWith(2, 'track-1', 'checkpoint-0-0', 'skipped', 'lesson-1');
+    expect(save).toHaveBeenNthCalledWith(2, 'track-1', 'checkpoint-0-0', 'skipped', 'lesson-1', undefined, 'quiz');
     expect(video.play).toHaveBeenCalledTimes(1);
   });
 
@@ -128,12 +128,12 @@ describe('course activities during playback', () => {
     fireEvent.ended(video);
     expect(await screen.findByRole('dialog')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Pular' }));
-    await waitFor(() => expect(save).toHaveBeenCalledWith('track-1', 'placement-1', 'skipped'));
+    await waitFor(() => expect(save).toHaveBeenCalledWith('track-1', 'placement-1', 'skipped', undefined, undefined, 'quiz'));
     expect(screen.getByRole('dialog')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Pular' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(save).toHaveBeenCalledTimes(3);
-    expect(save).toHaveBeenLastCalledWith('track-1', 'placement-2', 'skipped');
+    expect(save).toHaveBeenLastCalledWith('track-1', 'placement-2', 'skipped', undefined, undefined, 'quiz');
     expect(video.play).toHaveBeenCalledTimes(1);
   });
 
@@ -177,10 +177,10 @@ describe('activities with extras in the list', () => {
     const { video } = await setup([checkpoint, placement('placement-9', 0)]);
     expect(await screen.findByRole('dialog')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Pular' }));
-    await waitFor(() => expect(save).toHaveBeenCalledWith('track-1', 'placement-9', 'skipped'));
+    await waitFor(() => expect(save).toHaveBeenCalledWith('track-1', 'placement-9', 'skipped', undefined, undefined, 'quiz'));
     video.currentTime = 2; fireEvent.timeUpdate(video);
     await user.click(await screen.findByRole('button', { name: 'Pular' }));
-    await waitFor(() => expect(save).toHaveBeenCalledWith('track-1', 'checkpoint-0-0', 'skipped', 'lesson-1'));
+    await waitFor(() => expect(save).toHaveBeenCalledWith('track-1', 'checkpoint-0-0', 'skipped', 'lesson-1', undefined, 'quiz'));
   });
 
   it('reloads the activities and warns, without marking the answer, when the list went stale', async () => {

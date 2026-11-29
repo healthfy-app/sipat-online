@@ -120,12 +120,12 @@ export default function RankingPage({ tenantName, tenantLogo, back = { to: '/lea
           </div>
         </header>
 
-        <div className="mt-4 grid gap-5 lg:mt-8 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-14">
-          <motion.div animate="shown" className="grid content-start gap-5 max-lg:contents lg:sticky lg:top-8 lg:self-start" initial={reduced ? false : 'hidden'}
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-5 lg:mt-8 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-14">
+          <motion.div animate="shown" className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 max-lg:contents lg:sticky lg:top-8 lg:self-start" initial={reduced ? false : 'hidden'}
             transition={{ staggerChildren: 0.07 }}>
-            <motion.div className="grid justify-items-start gap-2.5 max-lg:order-1" variants={rise}>
+            <motion.div className="grid min-w-0 grid-cols-[minmax(0,1fr)] justify-items-start gap-2.5 max-lg:order-1" variants={rise}>
               <p className="m-0 inline-flex max-w-full items-center gap-1.5 rounded-full bg-mint px-3 py-1 text-xs font-bold tracking-[0.06em] text-forest-deep uppercase">
-                <Trophy aria-hidden="true" className="size-3.5 shrink-0" /><span className="truncate">{tenantName}</span>
+                <Trophy aria-hidden="true" className="size-3.5 shrink-0" /><span className="min-w-0 truncate" title={tenantName}>{tenantName}</span>
               </p>
               <h1 className="m-0 font-display text-[clamp(2rem,7vw,2.875rem)] leading-[1.04] font-bold tracking-[-0.02em] text-balance text-white">Ranking dos jogos</h1>
               <p className="m-0 max-w-prose text-[1.0625rem] leading-snug text-white/75 max-sm:text-base">

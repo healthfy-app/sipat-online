@@ -121,8 +121,7 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
   // only a checkpoint (a moment of one video) names its lesson, so the server can refuse a list that went stale
   const send = (activity: LearningActivity, outcome: GameOutcome, result?: ActivityResult) => {
     const lesson = activity.lessonId && activity.timeMilliseconds !== null ? activity.lessonId : undefined;
-    return result ? saveLearningActivityOutcome(trackId, activity.id, outcome, lesson, result)
-      : lesson ? saveLearningActivityOutcome(trackId, activity.id, outcome, lesson) : saveLearningActivityOutcome(trackId, activity.id, outcome);
+    return saveLearningActivityOutcome(trackId, activity.id, outcome, lesson, result, activity.module.id);
   };
 
   // the game ended: its points go at once, so leaving the page on the result screen does not lose them
@@ -179,7 +178,7 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
     {active && <GameStage busy={busy} label={active.module.title} onClose={() => void close('skipped')}>
       <GamePlayer key={active.id} module={active.module} onClose={outcome => void close(outcome)}
         onFinished={best => finished(active, best)}
-        onReact={liked => void saveLearningActivityReaction(trackId, active.id, liked).catch(() => undefined)} />
+        onReact={liked => void saveLearningActivityReaction(trackId, active.id, liked, active.module.id).catch(() => undefined)} />
       {saveError && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-destructive-soft px-4 py-3 font-sans text-sm text-destructive" role="alert">
         <p className="m-0">{saveError}</p>
         <Button onClick={() => {

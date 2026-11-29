@@ -47,14 +47,14 @@ public static class LearningEngagementEndpoints
             LearningEngagementService service, CancellationToken token) =>
         {
             var result = await service.SaveOutcomeAsync(trackId, activityId, request.Outcome, request.LessonId, token, request.Score ?? 0, request.Stars ?? 0,
-                request.Answers?.Take(ActivityOutcomeRequest.MaximumAnswers).ToArray());
+                request.Answers?.Take(ActivityOutcomeRequest.MaximumAnswers).ToArray(), request.GameId);
             return result.IsSuccess ? Results.Ok(new { saved = true }) : Problem(result.Error);
         });
         // what the participant says of the game on its result screen: liked it, did not, or took it back
         learning.MapPut("/tracks/{trackId:guid}/activities/{activityId}/reaction", async (
             Guid trackId, string activityId, ActivityReactionRequest request, LearningEngagementService service, CancellationToken token) =>
         {
-            var result = await service.SaveReactionAsync(trackId, activityId, request.Liked, token);
+            var result = await service.SaveReactionAsync(trackId, activityId, request.Liked, token, request.GameId);
             return result.IsSuccess ? Results.Ok(new { saved = true }) : Problem(result.Error);
         });
         learning.MapGet("/certificates", async (LearningEngagementService service, CancellationToken token) =>
@@ -293,12 +293,13 @@ public static class LearningEngagementEndpoints
 /// <summary>
 /// An answer to a game; <paramref name="LessonId"/> is the video a game in the middle of a video was shown in (optional);
 /// <paramref name="Score"/> and <paramref name="Stars"/>: what the game gave; <paramref name="Answers"/>: each question as it was answered.
+/// <paramref name="GameId"/>: the game the page showed (optional), so the answer is kept for it even when the day changed meanwhile.
 /// </summary>
 public sealed record ActivityOutcomeRequest(string Outcome, Guid? LessonId = null, int? Score = null, int? Stars = null,
-    IReadOnlyList<GameAnswer>? Answers = null)
+    IReadOnlyList<GameAnswer>? Answers = null, Guid? GameId = null)
 {
     /// <summary>More than any game asks: a longer list is cut.</summary>
     public const int MaximumAnswers = 60;
 }
 
-public sealed record ActivityReactionRequest(bool? Liked);
+public sealed record ActivityReactionRequest(bool? Liked, Guid? GameId = null);
