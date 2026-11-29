@@ -4,6 +4,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   cancelSipatEvent,
   copySipatPlan,
+  createGameModule,
   createSipatEvent,
   deleteGameModule,
   deletePlatformCourse,
@@ -16,7 +17,9 @@ import {
   type LibraryGameMetric,
   listGameSubjects,
   listSubjects,
+  setGameSubjects as fileGame,
   type VideoSubject,
+  type GameDifficulty,
   type GameModule,
   type GamificationGameType,
   type PlatformCourse,
@@ -40,6 +43,7 @@ import GameModuleForm from './GameModuleForm';
 import GameModulesPanel from './GameModulesPanel';
 import GameTypeGrid, { GameTypeIcon, gameTypeLook } from './GameTypeGrid';
 import { gameTypeOptions } from '@/gamificationGames';
+import { levelLabel } from '@/games/difficulty';
 import PlanSubjectsPanel from './PlanSubjectsPanel';
 import '@/OpsIdentity.css';
 
@@ -194,6 +198,23 @@ export default function CourseCatalog({
       await onModulesChanged(`O jogo "${module.title}" foi removido.`);
     } catch (deleteError) {
       onError(getErrorMessage(deleteError));
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
+  /** The same game at another level: a game of its own, with the same content and assuntos. */
+  async function createVersion(module: GameModule, level: GameDifficulty) {
+    onError('');
+    setIsDeleting(true);
+    try {
+      const { title, gameType, questions, content, countsForRanking } = module;
+      const saved = await createGameModule({ title, gameType, questions, content, countsForRanking, difficulty: level });
+      const filed = gameSubjects.get(module.id) ?? [];
+      if (filed.length > 0) await fileGame(saved.id, filed);
+      await onModulesChanged(`"${title}" agora também existe no nível ${levelLabel(level).toLowerCase()}.`);
+    } catch (failure) {
+      onError(getErrorMessage(failure));
     } finally {
       setIsDeleting(false);
     }
@@ -391,6 +412,7 @@ export default function CourseCatalog({
                 onDelete={(module) => void removeGame(module)}
                 onEdit={(module) => setDialog({ kind: 'game', module })}
                 onToggleRanking={(module) => void markRanking([module], !module.countsForRanking)}
+                onVersion={(module, level) => void createVersion(module, level)}
                 ownerLabel={(module) => module.companyName}
               />
             </div>)}

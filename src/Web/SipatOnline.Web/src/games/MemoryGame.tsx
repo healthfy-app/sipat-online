@@ -6,6 +6,7 @@ import type { GameModule } from '@/api';
 import { cn } from '@/lib/utils';
 import { shuffled, starsFor, type FinishGame, type useGameScore } from './gameKit';
 import { GameMessage, type HudProgress } from './GameShell';
+import { levelOf } from './difficulty';
 
 /** Picks a safety icon from the card text; unknown words get a neutral one. */
 const iconRules: [RegExp, LucideIcon][] = [
@@ -35,6 +36,14 @@ export default function MemoryGame({ module, score, onProgress, onFinish }: {
   const [shaking, setShaking] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
   const [message, setMessage] = useState<{ text: string; tone: 'neutral' | 'good' | 'bad' }>({ text: '', tone: 'neutral' });
+  const level = levelOf(module);
+  // the easy level shows every card for a moment before the game starts
+  const [peeking, setPeeking] = useState(level === 'Easy');
+  useEffect(() => {
+    if (!peeking) return;
+    const timer = window.setTimeout(() => setPeeking(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [peeking]);
   const revealedRef = useRef<number[]>([]);
   const matchedRef = useRef(new Set<number>());
 
@@ -58,7 +67,7 @@ export default function MemoryGame({ module, score, onProgress, onFinish }: {
           const { score: points, hits, misses } = score.current();
           // Memory always has some misses; judge by moves against the perfect run instead.
           const extra = Math.max(0, misses - pairs.length);
-          onFinish({ score: points, hits, misses, stars: starsFor(pairs.length, extra) });
+          onFinish({ score: points, hits, misses, stars: starsFor(pairs.length, extra, level) });
         }
       } else {
         score.miss();
@@ -66,14 +75,14 @@ export default function MemoryGame({ module, score, onProgress, onFinish }: {
       }
       setShaking([]);
       revealedRef.current = []; setRevealed([]);
-    }, isPair ? 550 : 900);
+    }, isPair ? 550 : level === 'Hard' ? 450 : 900);
     return () => window.clearTimeout(timer);
   // score and onFinish are stable for the life of the board
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealed, cards.length, pairs]);
 
   function flip(card: number) {
-    if (revealedRef.current.length >= 2 || revealedRef.current.includes(card) || matchedRef.current.has(card)) return;
+    if (peeking || revealedRef.current.length >= 2 || revealedRef.current.includes(card) || matchedRef.current.has(card)) return;
     revealedRef.current = [...revealedRef.current, card];
     setRevealed(revealedRef.current);
     if (revealedRef.current.length === 2) setMoves(value => value + 1);
@@ -89,7 +98,7 @@ export default function MemoryGame({ module, score, onProgress, onFinish }: {
     <div className={cn('memory-board grid gap-2.5 @lg:gap-3', columns)}>
       {cards.map((card, position) => {
         const isMatched = matched.includes(card);
-        const visible = revealed.includes(card) || isMatched;
+        const visible = peeking || revealed.includes(card) || isMatched;
         const pair = pairs[Math.floor(card / 2)];
         const isFirst = card % 2 === 0;
         const text = isFirst ? pair?.first : pair?.second;

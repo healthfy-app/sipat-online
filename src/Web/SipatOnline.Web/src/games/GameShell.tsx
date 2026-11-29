@@ -6,6 +6,7 @@ import { CountUp } from '@/components/ui/count-up';
 import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
 import { formatSeconds, prefersReducedMotion, type GameResult } from './gameKit';
+import { LevelBadge, levelOf, levelRule } from './difficulty';
 import { gameLooks } from './gameTypes';
 import './games.css';
 
@@ -86,12 +87,15 @@ export function GameIntro({ module, onStart, ranked = false }: {
     <motion.div className="grid justify-items-center gap-1.5" variants={rise}>
       <p className="m-0 text-sm text-white/65">Atividade opcional · não bloqueia seu progresso</p>
       <p className="m-0 font-display text-3xl leading-tight font-bold tracking-tight text-white">{look.label}</p>
-      {ranked && <p className="m-0 mt-1 inline-flex items-center gap-1.5 rounded-full bg-signal/15 px-3 py-1 text-xs font-bold text-signal ring-1 ring-signal/40 ring-inset">
-        <Trophy aria-hidden="true" className="size-3.5" />Vale pontos no ranking
-      </p>}
+      <div className="mt-1 flex flex-wrap justify-center gap-1.5">
+        <LevelBadge level={levelOf(module)} />
+        {ranked && <p className="m-0 inline-flex items-center gap-1.5 rounded-full bg-signal/15 px-3 py-1 text-xs font-bold text-signal ring-1 ring-signal/40 ring-inset">
+          <Trophy aria-hidden="true" className="size-3.5" />Vale pontos no ranking
+        </p>}
+      </div>
     </motion.div>
     <motion.ol className="m-0 grid w-full max-w-md list-none gap-2 p-0 text-left" variants={rise}>
-      {look.howTo.map((step, index) => <li className="flex items-start gap-3 rounded-2xl bg-white/8 px-3.5 py-3 text-[0.9375rem] leading-snug text-white/90 ring-1 ring-white/10 ring-inset" key={step}>
+      {[...look.howTo, ...(levelRule(module.gameType, levelOf(module)) ? [levelRule(module.gameType, levelOf(module))!] : [])].map((step, index) => <li className="flex items-start gap-3 rounded-2xl bg-white/8 px-3.5 py-3 text-[0.9375rem] leading-snug text-white/90 ring-1 ring-white/10 ring-inset" key={step}>
         <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-mint font-display text-xs font-bold text-forest-deep">{index + 1}</span>
         <span className="pt-px">{step}</span>
       </li>)}

@@ -528,6 +528,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("Difficulty")
+                        .HasColumnType("integer");
+
                     b.Property<int>("GameType")
                         .HasColumnType("integer");
 

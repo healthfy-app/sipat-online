@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { prefersReducedMotion, starsFor, type FinishGame, type GameAnswer, type useGameScore } from './gameKit';
 import { stageButton, type HudProgress } from './GameShell';
+import { AnswerClock, hardSeconds, levelOf, useAnswerClock } from './difficulty';
 
 const swipeDistance = 110;
 const swipeSpeed = 600;
@@ -36,6 +37,15 @@ export default function SafeOrRiskyGame({ module, score, onProgress, onFinish }:
 
   useEffect(() => { onProgress({ done: index + (answered ? 1 : 0), total: cards.length, label: 'cartas' }); }, [index, answered, cards.length, onProgress]);
 
+  const level = levelOf(module);
+  const [timedOut, setTimedOut] = useState(false);
+  const clock = useAnswerClock(level === 'Hard' ? hardSeconds.card : null, index, !answered, () => {
+    if (answered || deciding.current) return;
+    score.miss();
+    given.current.push({ index: card.place, correct: false, chosen: null });
+    setTimedOut(true); setAnswer(!card.safe);
+  });
+
   async function decide(safe: boolean) {
     if (answered || deciding.current) return;
     deciding.current = true;
@@ -47,9 +57,9 @@ export default function SafeOrRiskyGame({ module, score, onProgress, onFinish }:
   }
 
   function next() {
-    if (!isLast) { x.set(0); setAnswer(null); setIndex(index + 1); return; }
+    if (!isLast) { x.set(0); setAnswer(null); setTimedOut(false); setIndex(index + 1); return; }
     const { score: points, hits, misses } = score.current();
-    onFinish({ score: points, hits, misses, stars: starsFor(hits, misses), answers: given.current });
+    onFinish({ score: points, hits, misses, stars: starsFor(hits, misses, level), answers: given.current });
   }
 
   function release(_: unknown, info: PanInfo) {
@@ -72,6 +82,7 @@ export default function SafeOrRiskyGame({ module, score, onProgress, onFinish }:
   });
 
   return <div className="grid gap-4 overflow-hidden p-4 @lg:p-6">
+    {clock !== null && <div className="mx-auto w-full max-w-sm"><AnswerClock left={clock} total={hardSeconds.card} /></div>}
     <div className="relative mx-auto grid h-72 w-full max-w-sm @lg:h-80">
       {/* the next cards peek from behind, so the deck reads as a stack */}
       {[2, 1].map(depth => index + depth < cards.length && <div aria-hidden="true"
@@ -98,7 +109,7 @@ export default function SafeOrRiskyGame({ module, score, onProgress, onFinish }:
           {correct ? <Check className="size-6" /> : <X className="size-6" />}
         </span>
         <p className={cn('m-0 text-lg font-bold', correct ? 'text-success' : 'text-destructive')}>
-          {correct ? 'Acertou!' : 'Não foi dessa vez.'} {card.safe ? 'É seguro.' : 'É arriscado.'}
+          {correct ? 'Acertou!' : timedOut ? 'O tempo acabou.' : 'Não foi dessa vez.'} {card.safe ? 'É seguro.' : 'É arriscado.'}
         </p>
         <p className="m-0 text-sm font-medium [text-wrap:balance]">{card.text}</p>
         {card.explanation && <p className="m-0 text-sm text-muted-foreground [text-wrap:balance]">{card.explanation}</p>}
