@@ -50,7 +50,7 @@ export default function PatchNotesPage({ current, back }: { current: string; bac
           <Link className="group -ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-display text-[0.9375rem] font-medium text-white/80 no-underline transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" to={back.to}>
             <ArrowLeft aria-hidden="true" className="size-4 transition-transform duration-200 group-hover:-translate-x-0.5" />{back.label}
           </Link>
-          <img alt="SIPAT Online" className="size-11 shrink-0 rounded-xl bg-white object-contain p-0.5" height={44} src="/sipat-online-logo.png" width={44} />
+          <img alt="SIPAT Online" className="size-11 shrink-0 rounded-xl bg-white object-contain p-1.5" height={44} src="/favicon.svg" width={44} />
         </header>
 
         <section className="relative grid justify-items-start gap-3">
