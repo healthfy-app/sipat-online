@@ -234,11 +234,8 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
     const lighter = to === 'server' && currentQuality !== 'single'
       ? lighterForServer(options.sources ?? [], currentQuality, options.preference?.() ?? 'auto')
       : null;
-    if (lighter && sourceOf(lighter)?.fallback) {
-      tracker.setQuality(lighter);
-      currentQuality = lighter;
-    }
-    const steppedTo = lighter && currentQuality === lighter ? lighter : null;
+    const steppedTo = lighter && sourceOf(lighter)?.fallback ? lighter : null;
+    if (steppedTo) currentQuality = steppedTo;
     const source = sourceOf(currentQuality)!;
     stop('start', 'startHard', 'waiting', 'waitingHard');
     starting = false; stalledEvent = false; waitingNow = false; waitingLong = false;
@@ -254,7 +251,9 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
     delivery = to;
     tried.add(to);
     arriving = { delivery: to, reason };
+    // the way first: it is what counts the stop that led here, which a change of quality alone would put aside
     tracker.setDelivery(to, to === 'server' ? reason : null);
+    if (steppedTo) tracker.setQuality(steppedTo);
     video.src = addressOf(source, to);
     if (steppedTo) emit({ type: 'qualityChange', quality: steppedTo, automatic: true });
     emit({ type: 'delivery', delivery: to, reason });
