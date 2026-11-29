@@ -10,7 +10,7 @@ const quiz: GameModule = {
   id: 'quiz', title: 'Quiz do vídeo', gameType: 'Quiz', createdAt: '', usageCount: 0,
   questions: [{ text: 'Qual a opção segura?', options: ['Usar EPI', 'Ignorar'], correctIndex: 0 }],
 };
-const checkpoints = [{ id: 'cp-1', timeMilliseconds: 2000, module: quiz }];
+const checkpoints = [{ id: 'cp-1', index: 0, timeMilliseconds: 2000, module: quiz }];
 
 function setup() {
   const view = render(<VideoPreview checkpoints={checkpoints} src="/demo.mp4" title="Vídeo de teste" />);

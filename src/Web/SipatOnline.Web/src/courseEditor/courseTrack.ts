@@ -1,8 +1,8 @@
 import type { CourseModulePlacement, GameModule, PlatformCourse, PlatformCourseVideo } from '../api';
 import { gameTypeOptions } from '../gamificationGames';
 
-/** A game that pauses a video at a given moment, with its module already resolved. */
-export interface PreviewCheckpoint { id: string; timeMilliseconds: number; module: GameModule }
+/** A game that pauses a video at a given moment, with its module already resolved and its turn in the video's own list. */
+export interface PreviewCheckpoint { id: string; index: number; timeMilliseconds: number; module: GameModule }
 
 export type TrackItem =
   | { kind: 'video'; key: string; title: string; video: PlatformCourseVideo; videoIndex: number; checkpoints: PreviewCheckpoint[] }
@@ -35,7 +35,7 @@ export function buildTrack(course: PlatformCourse, modules: GameModule[]): Track
     items.push(...activitiesAt(videoIndex));
     const checkpoints = video.checkpoints.flatMap((checkpoint, index) => {
       const module = moduleById.get(checkpoint.moduleId);
-      return module ? [{ id: `${video.id}-${index}-${module.id}`, timeMilliseconds: checkpoint.timeMilliseconds, module }] : [];
+      return module ? [{ id: `${video.id}-${index}-${module.id}`, index, timeMilliseconds: checkpoint.timeMilliseconds, module }] : [];
     });
     items.push({ kind: 'video', key: `video-${video.id}`, title: video.title, video, videoIndex, checkpoints });
   });
@@ -48,14 +48,13 @@ export function placementOf(item: Extract<TrackItem, { kind: 'activity' }>): num
   return Number(/^activity-(\d+)-/.exec(item.key)?.[1] ?? -1);
 }
 
-/**
- * The training's activities after one moves a step in the participant's order: past a video it changes place (before
- * or after that video), past another activity the two change turns. Null when it is already at that end.
- */
-export function moveActivity(course: PlatformCourse, placementIndex: number, delta: -1 | 1): CourseModulePlacement[] | null {
+type Step = { kind: 'video' } | { kind: 'activity'; index: number };
+
+/** The participant's order (videos, and activities by their placement) after one activity moves a step; null at an end. */
+function movedSteps(course: PlatformCourse, placementIndex: number, delta: -1 | 1): Step[] | null {
   const lastSlot = course.videos.length;
   // the order the participant gets them in: by place, then in the training's order
-  const steps: ({ kind: 'video' } | { kind: 'activity'; index: number })[] = [];
+  const steps: Step[] = [];
   const at = (slot: number) => course.modules.forEach((placement, index) => {
     if (Math.min(placement.afterVideoCount, lastSlot) === slot) steps.push({ kind: 'activity', index });
   });
@@ -65,6 +64,16 @@ export function moveActivity(course: PlatformCourse, placementIndex: number, del
   const to = from + delta;
   if (from < 0 || to < 0 || to >= steps.length) return null;
   [steps[from], steps[to]] = [steps[to], steps[from]];
+  return steps;
+}
+
+/**
+ * The training's activities after one moves a step in the participant's order: past a video it changes place (before
+ * or after that video), past another activity the two change turns. Null when it is already at that end.
+ */
+export function moveActivity(course: PlatformCourse, placementIndex: number, delta: -1 | 1): CourseModulePlacement[] | null {
+  const steps = movedSteps(course, placementIndex, delta);
+  if (!steps) return null;
   // written back in the new order, each after as many videos as come before it
   let videos = 0;
   const placements: CourseModulePlacement[] = [];
@@ -73,6 +82,17 @@ export function moveActivity(course: PlatformCourse, placementIndex: number, del
     else placements.push({ moduleId: course.modules[step.index].moduleId, afterVideoCount: videos });
   }
   return placements;
+}
+
+/**
+ * Where each placement is in the list that `moveActivity` gives: the activities are written back in the participant's
+ * order, so a placement can change its index there even when it is another one that moved.
+ */
+export function placementsAfterMove(course: PlatformCourse, placementIndex: number, delta: -1 | 1): ((index: number) => number) | null {
+  const steps = movedSteps(course, placementIndex, delta);
+  if (!steps) return null;
+  const order = steps.flatMap(step => (step.kind === 'activity' ? [step.index] : []));
+  return index => order.indexOf(index);
 }
 
 /** The training's activities without one placement; the others stay where they are. */
