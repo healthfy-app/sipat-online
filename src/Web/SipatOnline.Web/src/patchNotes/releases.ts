@@ -16,8 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.5.1', date: '29/11/2026', title: 'Marca nas notas de versão e no ranking',
+    version: '1.5.1', date: '29/11/2026', title: 'Editor do treinamento mais limpo',
     changes: [
+      { kind: 'melhoria', text: 'No editor do treinamento, “Novo jogo” fica ao lado de “Novo vídeo”. O jogo entra no fim da aula e as setas da lista levam para onde você quiser.' },
+      { kind: 'melhoria', text: '“Jogo no meio do vídeo” fica numa barra em cima da prévia e vale para o vídeo que estiver selecionado: pause no momento que quiser e adicione.' },
+      { kind: 'melhoria', text: 'A barra da direita e a janela “Atividades e perguntas” saíram do editor. O que elas faziam está na lista e em cima da prévia, num lugar só.' },
+      { kind: 'melhoria', text: 'O que você move na lista continua selecionado, com as setas à mão para o próximo passo.' },
+      { kind: 'melhoria', text: 'As notas de versão ficaram mais sóbrias, no visual claro das telas de trabalho.' },
       { kind: 'correcao', text: 'As notas de versão e o ranking dos jogos mostram a marca nova do SIPAT Online, a mesma do ícone da aba.' },
       { kind: 'correcao', text: 'O quadro “Como ler o número da versão” lê certo uma versão com sufixo, como a do ambiente de testes.' },
     ],
