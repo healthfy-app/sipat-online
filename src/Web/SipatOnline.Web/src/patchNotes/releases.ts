@@ -24,6 +24,8 @@ export const releases: Release[] = [
       { kind: 'melhoria', text: 'O player de vídeo ganhou o visual do ranking: botão de play dourado, barra de controles escura e linha do tempo dourada, com os jogos marcados nela.' },
       { kind: 'melhoria', text: 'Quem tenta pular a parte ainda não assistida vê o aviso em cima do vídeo, também em tela cheia.' },
       { kind: 'novo', text: 'No celular, dois toques no lado esquerdo do vídeo voltam 10 segundos, e a tela não apaga enquanto o vídeo toca.' },
+      { kind: 'melhoria', text: 'Um treinamento liberado antes de existirem os dias aparece no mesmo formato dos outros, com cada parte num bloco.' },
+      { kind: 'melhoria', text: 'O chat ficou mais fácil de ler: mensagens com borda sobre um fundo mais escuro, horários, datas e botões em cores mais fortes.' },
     ],
   },
   {
