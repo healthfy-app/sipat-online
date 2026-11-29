@@ -28,8 +28,11 @@ export default function WeekVideos({ days, allTracks, known }: {
 }) {
   const [asked, setLessons] = useState<LessonsByTrack>({});
   const lessons: LessonsByTrack = { ...asked, ...known };
-  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
-  const toggle = (key: string) => setClosed(known => { const next = new Set(known); if (!next.delete(key)) next.add(key); return next; });
+  // the days start closed but one: the day to watch now (the first with a video left; the first day once all is watched).
+  // The participant opens and closes any of them as they like; `toggled` keeps the days they changed.
+  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (key: string) => setToggled(known => { const next = new Set(known); if (!next.delete(key)) next.add(key); return next; });
+  const startsOpen = (days.find(day => day.tracks.some(track => track.completedLessonCount < track.lessonCount)) ?? days[0])?.key;
   const trackIds = days.flatMap(day => day.tracks.map(track => track.id)).join(',');
   // "Dia" when the training has dates, "Módulo" when none of its parts has one
   const word = partWord(days.flatMap(day => day.tracks.map(track => track.dayDate)));
@@ -61,7 +64,7 @@ export default function WeekVideos({ days, allTracks, known }: {
         const complete = total > 0 && done === total;
         const headingId = `week-day-${dayIndex}`;
         const bodyId = `week-day-body-${dayIndex}`;
-        const open = !closed.has(day.key);
+        const open = (day.key === startsOpen) !== toggled.has(day.key);
         return <section aria-labelledby={headingId} className={`week-day${open ? '' : ' is-collapsed'}`} key={day.key}>
           <header className="week-day-header">
             <span aria-hidden="true" className={`week-day-number${complete ? ' is-done' : done > 0 ? ' is-progress' : ''}`}>
