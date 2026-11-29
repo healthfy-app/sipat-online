@@ -489,9 +489,47 @@ public sealed class EfPlatformCourseCatalogStore(PlatformDbContext dbContext) :
         }
 
         dbContext.PlatformCourseLessons.RemoveRange(oldLessons.Where(lesson => !kept.Contains(lesson.Id)));
+        await MoveGamesAsync(courseId, oldLinks, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
         await PruneCheckpointsAsync(dbContext, courseId, cancellationToken);
         return true;
+    }
+
+    /// <summary>
+    /// Keeps each game beside the video it comes after when the videos of a training change. A game's place is a count of
+    /// videos, so a video put in or taken out before it would send it to another day. Without its video a game stays in
+    /// its Título, beside what is left there; a Título left without videos has no place for games, and they leave with them.
+    /// </summary>
+    private async Task MoveGamesAsync(Guid courseId, IReadOnlyCollection<PlatformCourseVideoLinkEntity> oldLinks, CancellationToken cancellationToken)
+    {
+        var before = oldLinks.OrderBy(link => link.Position).ToList();
+        var after = dbContext.ChangeTracker.Entries<PlatformCourseVideoLinkEntity>()
+            .Where(entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Unchanged && entry.Entity.CourseId == courseId)
+            .Select(entry => entry.Entity).OrderBy(link => link.Position).ToList();
+        if (before.Count == 0 || before.Select(link => link.VideoId).SequenceEqual(after.Select(link => link.VideoId))) return;
+
+        var games = await dbContext.PlatformCourseModuleLinks
+            .Where(link => link.CourseId == courseId && link.AfterVideoCount > 0)
+            .ToListAsync(cancellationToken);
+        foreach (var game in games)
+        {
+            var place = PlaceAfter(Math.Min(game.AfterVideoCount, before.Count) - 1);
+            if (place > 0) game.AfterVideoCount = place;
+            else dbContext.PlatformCourseModuleLinks.Remove(game);
+        }
+
+        // how many videos now come before a game that came after the video at that index (0: there is no place left for it)
+        int PlaceAfter(int index)
+        {
+            var own = after.FindIndex(link => link.VideoId == before[index].VideoId);
+            if (own >= 0) return own + 1;
+            var lesson = before[index].LessonId;
+            // the nearest of its Título that stays there: the ones before it first, then the ones after it
+            var beside = before.Take(index).Reverse().Concat(before.Skip(index + 1)).Where(link => link.LessonId == lesson)
+                .Select(link => after.FindIndex(item => item.VideoId == link.VideoId && item.LessonId == lesson))
+                .FirstOrDefault(at => at >= 0, -1);
+            return (beside >= 0 ? beside : after.FindLastIndex(link => link.LessonId == lesson)) + 1;
+        }
     }
 
     public async Task<bool> SetCourseVideosAsync(
@@ -528,6 +566,7 @@ public sealed class EfPlatformCourseCatalogStore(PlatformDbContext dbContext) :
             });
         }
 
+        await MoveGamesAsync(courseId, links, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
         await PruneCheckpointsAsync(dbContext, courseId, cancellationToken);
         return true;

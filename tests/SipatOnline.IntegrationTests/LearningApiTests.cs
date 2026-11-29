@@ -450,32 +450,97 @@ public sealed class LearningApiTests
     }
 
     [DockerFact]
-    public async Task House_change_in_a_day_in_progress_is_still_kept()
+    public async Task House_change_in_a_day_in_progress_keeps_what_was_done()
     {
         await using var scenario = await BonusLessonScenario.StartEmptyAsync();
         var a = await scenario.SeedHouseVideoAsync("Vídeo A");
         var b = await scenario.SeedHouseVideoAsync("Vídeo B");
         var c = await scenario.SeedHouseVideoAsync("Vídeo C");
         var x = await scenario.CreateExternalAsync("Extra do YouTube", 0);
+        await scenario.PlaceCheckpointAsync(b);
         await scenario.ApplyDayAsync(a, b);
         var before = await scenario.LessonIdsAsync();
         await scenario.CompleteAsync(before[0]);
+        await scenario.AnswerAsync("checkpoint-1-0");
 
-        var changed = await scenario.ApplyDayAsync(a, c);
-        var changedWithExtra = await scenario.ApplyDayAsync(a, x, c);
-        // answers are kept by the place of the game, so an extra never comes in together with other games
-        await scenario.PlaceCheckpointAsync(a);
-        var gamesChangedWithExtra = await scenario.ApplyDayAsync(a, x, b);
-
-        foreach (var applied in new[] { changed, changedWithExtra, gamesChangedWithExtra })
-        {
-            Assert.Equal(1, applied.GetProperty("kept").GetInt32());
-            Assert.Equal(0, applied.GetProperty("updated").GetInt32());
-        }
+        // a video and a game come in, before what was answered
+        await scenario.PlaceCheckpointAsync(c);
+        Assert.Equal(1, (await scenario.ApplyDayAsync(c, a, x, b)).GetProperty("updated").GetInt32());
         var lessons = (await scenario.Experience()).GetProperty("lessons").EnumerateArray().ToArray();
-        Assert.Equal(before, lessons.Select(item => item.GetProperty("id").GetGuid()));
-        Assert.Equal(["Vídeo A", "Vídeo B"], lessons.Select(item => item.GetProperty("title").GetString()));
+        Assert.Equal(["Vídeo C", "Vídeo A", "Extra do YouTube", "Vídeo B"], lessons.Select(item => item.GetProperty("title").GetString()));
+        Assert.Equal([before[0], before[1]], new[] { lessons[1], lessons[3] }.Select(item => item.GetProperty("id").GetGuid()));
+        Assert.True(lessons[1].GetProperty("isCompleted").GetBoolean());
+        Assert.Equal(["checkpoint-0-0 ", "checkpoint-3-0 completed"], await OutcomesAsync());
+
+        // the watched and answered videos leave, and come back with everything
+        Assert.Equal(1, (await scenario.ApplyDayAsync(c)).GetProperty("updated").GetInt32());
+        Assert.Single(await scenario.LessonIdsAsync());
+        Assert.Equal(["checkpoint-0-0 "], await OutcomesAsync());
+        Assert.Equal(1, (await scenario.ApplyDayAsync(a, b, c)).GetProperty("updated").GetInt32());
+        lessons = (await scenario.Experience()).GetProperty("lessons").EnumerateArray().ToArray();
+        Assert.Equal(before[0], lessons[0].GetProperty("id").GetGuid());
         Assert.True(lessons[0].GetProperty("isCompleted").GetBoolean());
+        Assert.Equal(["checkpoint-1-0 completed", "checkpoint-2-0 "], await OutcomesAsync());
+        Assert.Equal(1, (await scenario.ApplyDayAsync(a, b, c)).GetProperty("kept").GetInt32());
+
+        async Task<string[]> OutcomesAsync() => (await scenario.Activities()).GetProperty("items").EnumerateArray()
+            .Select(item => $"{item.GetProperty("id").GetString()} {item.GetProperty("outcome").GetString()}").ToArray();
+    }
+
+    [DockerFact]
+    public async Task Day_in_progress_of_a_training_that_is_over_is_not_rewritten()
+    {
+        await using var scenario = await BonusLessonScenario.StartEmptyAsync();
+        var a = await scenario.SeedHouseVideoAsync("Vídeo A");
+        var b = await scenario.SeedHouseVideoAsync("Vídeo B");
+        await scenario.ApplyDayAsync(a);
+        await scenario.CompleteAsync((await scenario.LessonIdsAsync())[0]);
+        await using (var scope = scenario.Factory.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().SipatEvents.Where(item => item.Id == scenario.SipatId)
+                .ExecuteUpdateAsync(update => update
+                    .SetProperty(item => item.StartsAt, DateTimeOffset.UtcNow.AddDays(-3))
+                    .SetProperty(item => item.EndsAt, DateTimeOffset.UtcNow.AddDays(-1)));
+
+        Assert.Equal(1, (await scenario.ApplyDayAsync(a, b)).GetProperty("kept").GetInt32());
+    }
+
+    [DockerFact]
+    public async Task Games_stay_beside_their_video_when_the_structure_changes()
+    {
+        await using var scenario = await BonusLessonScenario.StartEmptyAsync();
+        var a = await scenario.SeedHouseVideoAsync("Vídeo A");
+        var b = await scenario.SeedHouseVideoAsync("Vídeo B");
+        var c = await scenario.SeedHouseVideoAsync("Vídeo C");
+        var courseId = await scenario.CreateCourseAsync();
+        var path = $"/api/platform/catalog/courses/{courseId}";
+        var first = await SaveAsync(null, null, [a], [b]);
+        var days = first.GetProperty("lessons").EnumerateArray().Select(item => item.GetProperty("id").GetGuid()).ToArray();
+        var gameA = await scenario.CreateQuizAsync("Jogo do dia 1");
+        var gameB = await scenario.CreateQuizAsync("Jogo do dia 2");
+        await scenario.Call(scenario.Platform, $"{path}/modules", HttpMethod.Put, new
+        {
+            items = new[] { new { moduleId = gameA, afterVideoCount = 1 }, new { moduleId = gameB, afterVideoCount = 2 } }
+        });
+
+        Assert.Equal([(gameA, 2), (gameB, 3)], Places(await SaveAsync(days[0], days[1], [c, a], [b])));
+        // without its video the game stays on its day; a day without videos loses it
+        Assert.Equal([(gameA, 1), (gameB, 2)], Places(await SaveAsync(days[0], days[1], [c], [b])));
+        Assert.Equal([(gameA, 1)], Places(await SaveAsync(days[0], days[1], [c], [])));
+
+        Task<JsonElement> SaveAsync(Guid? day1, Guid? day2, Guid[] videos1, Guid[] videos2) =>
+            scenario.Call(scenario.Platform, $"{path}/structure", HttpMethod.Put, new
+            {
+                lessons = new[] { (Id: day1, Title: "Dia 1", Videos: videos1), (Id: day2, Title: "Dia 2", Videos: videos2) }.Select(day => new
+                {
+                    id = day.Id,
+                    title = day.Title,
+                    description = (string?)null,
+                    videos = day.Videos.Select(video => new { videoId = video, title = (string?)null })
+                })
+            });
+
+        static (Guid, int)[] Places(JsonElement course) => course.GetProperty("modules").EnumerateArray()
+            .Select(item => (item.GetProperty("moduleId").GetGuid(), item.GetProperty("afterVideoCount").GetInt32())).ToArray();
     }
 
     [DockerFact]
