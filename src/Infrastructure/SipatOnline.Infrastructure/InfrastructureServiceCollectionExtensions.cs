@@ -222,6 +222,13 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<SipatOnline.Infrastructure.Identity.CompanyRegistryService>();
         services.AddScoped<SipatOnline.Infrastructure.Identity.ParticipantImportService>();
         services.AddScoped<SipatOnline.Infrastructure.Tenancy.TenantPlanService>();
+        // the company's chat: what it keeps in memory is one for the whole API
+        services.AddSingleton<SipatOnline.Infrastructure.Chat.ChatPulse>();
+        services.AddScoped<SipatOnline.Infrastructure.Chat.ChatService>();
+        services.AddScoped<SipatOnline.Infrastructure.Chat.ChatAdministrationService>();
+        services.AddScoped<SipatOnline.Infrastructure.Chat.ProfilePictureService>();
+        services.AddScoped<SipatOnline.Infrastructure.Chat.PersonalDataService>();
+        services.AddHostedService<SipatOnline.Infrastructure.Chat.ChatRetentionWorker>();
         services.AddSingleton<ICertificatePdfRenderer, CertificatePdfRenderer>();
         // the PDFs of the certificates in R2 (or the local folder), in the tree company / unit / sector / person / date
         services.AddSingleton<CertificateArchiveSignal>();

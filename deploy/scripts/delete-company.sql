@@ -40,6 +40,12 @@ declare
     'delete from learning."CertificateTemplates" where "TenantId" = $1',
     'delete from tenancy."CompanySubjects" where "TenantId" = $1',
     'delete from tenancy."CompanyVideos" where "TenantId" = $1',
+    -- the chat (the reports go with their messages) and the profile pictures
+    'delete from chat."Messages" where "TenantId" = $1',
+    'delete from chat."Mutes" where "TenantId" = $1',
+    'delete from chat."Acceptances" where "TenantId" = $1',
+    'delete from chat."Reads" where "TenantId" = $1',
+    'delete from identity."UserPictures" where "TenantId" = $1',
     -- the people and where they work (roles, claims, logins and tokens go with each user)
     'delete from identity."Users" where "TenantId" = $1',
     'delete from identity."CompanyProfileRules" where "TenantId" = $1',
