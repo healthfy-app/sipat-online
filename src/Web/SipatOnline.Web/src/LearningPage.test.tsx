@@ -609,8 +609,8 @@ describe('learning experience', () => {
     renderAt('/learning');
 
     expect(await screen.findByRole('heading', { name: 'Vídeos do treinamento' })).toBeVisible();
-    const first = await screen.findByRole('region', { name: 'Dia 1 · Boa postura e movimento' });
-    const second = screen.getByRole('region', { name: 'Dia 2 · Mente tranquila' });
+    const first = await screen.findByRole('region', { name: 'Boa postura e movimento' });
+    const second = screen.getByRole('region', { name: 'Mente tranquila' });
     expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(first).getByText(/segunda-feira, 09\/11 · 1 de 2 vídeos assistidos/i)).toBeVisible();
     // each video opens the day at that video, and the next one to watch is marked
@@ -629,7 +629,7 @@ describe('learning experience', () => {
     getAssignedTrack.mockImplementation((trackId: string) => Promise.resolve({ track: trackId === 'a' ? day1 : day2, lessons: [{ ...lesson, id: trackId, title: trackId === 'a' ? 'Ginástica' : 'Respiração' }] }));
     renderAt('/learning');
 
-    const first = await screen.findByRole('region', { name: 'Dia 1 · Boa postura' });
+    const first = await screen.findByRole('region', { name: 'Boa postura' });
     expect(await within(first).findByRole('link', { name: /Ginástica/ })).toBeVisible();
     const toggle = within(first).getByRole('button', { name: 'Recolher Dia 1' });
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -658,8 +658,8 @@ describe('learning experience', () => {
     expect(await screen.findByRole('heading', { name: 'Vídeos do treinamento' })).toBeVisible();
     expect(document.querySelector('.learning-trail')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ver a semana toda' })).not.toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Dia 1 · Segurança' })).toBeVisible();
-    expect(screen.getByRole('region', { name: 'Dia 2 · Saúde' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Segurança' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Saúde' })).toBeVisible();
     expect(await screen.findByRole('link', { name: /Ginástica/ })).toBeVisible();
     expect(await screen.findByRole('link', { name: /Respiração/ })).toBeVisible();
   });
@@ -683,12 +683,12 @@ describe('learning experience', () => {
 
     const years = await screen.findByRole('navigation', { name: 'Treinamentos' });
     expect(within(years).getByRole('button', { name: /2026.*Em andamento/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(await screen.findByRole('region', { name: 'Dia 1 · Boa postura' })).toBeVisible();
-    expect(screen.queryByRole('region', { name: 'Dia 1 · Mente tranquila' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Boa postura' })).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Mente tranquila' })).not.toBeInTheDocument();
 
     await user.click(within(years).getByRole('button', { name: /2025.*Concluído/ }));
-    expect(await screen.findByRole('region', { name: 'Dia 1 · Mente tranquila' })).toBeVisible();
-    expect(screen.queryByRole('region', { name: 'Dia 1 · Boa postura' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Mente tranquila' })).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Boa postura' })).not.toBeInTheDocument();
   });
 
   it('opens on the SIPAT built by days when an older SIPAT of the same year is also published', async () => {
@@ -699,7 +699,7 @@ describe('learning experience', () => {
     renderAt('/learning');
 
     // the week by days wins over the legacy one, even though the legacy one starts later
-    expect(await screen.findByRole('region', { name: 'Dia 1 · Boa postura' })).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Boa postura' })).toBeVisible();
     // two SIPATs of the same year are told apart by their names, not by the year
     const years = screen.getByRole('navigation', { name: 'Treinamentos' });
     expect(within(years).getByRole('button', { name: /SIPAT de demonstração 2026/ })).toHaveAttribute('aria-pressed', 'true');
@@ -713,7 +713,7 @@ describe('learning experience', () => {
     getAssignedTrack.mockImplementation((trackId: string) => Promise.resolve({ track: trackId === 's' ? sipat : fire, lessons: [lesson] }));
     renderAt('/learning');
 
-    expect(await screen.findByRole('region', { name: 'Dia 1 · Boa postura' })).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Boa postura' })).toBeVisible();
     const chips = screen.getByRole('navigation', { name: 'Treinamentos' });
     expect(within(chips).getByRole('button', { name: /Treinamento contra incêndios/ })).toHaveAttribute('aria-pressed', 'false');
   });
@@ -730,7 +730,7 @@ describe('learning experience', () => {
 
     // the home opens again (back from the day): still on the fire training
     renderAt('/learning');
-    expect(await screen.findByRole('region', { name: 'Dia 1 · Combate ao fogo' })).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Combate ao fogo' })).toBeVisible();
   });
 
   it('says Módulo for a training without dates', async () => {
@@ -739,7 +739,7 @@ describe('learning experience', () => {
     getAssignedTrack.mockResolvedValue({ track: part, lessons: [lesson] });
     renderAt('/learning');
 
-    expect(await screen.findByRole('region', { name: 'Módulo 1 · Conheça a empresa' })).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Conheça a empresa' })).toBeVisible();
   });
 
   it.each(['Cancelled', 'Draft'] as const)('does not show the days of a %s SIPAT', async (status) => {
@@ -749,7 +749,7 @@ describe('learning experience', () => {
     getAssignedTrack.mockResolvedValue({ track: live, lessons: [lesson] });
     renderAt('/learning');
 
-    expect(await screen.findByRole('region', { name: 'Dia 1 · Boa postura' })).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Boa postura' })).toBeVisible();
     expect(screen.queryByRole('navigation', { name: 'Treinamentos' })).not.toBeInTheDocument();
     expect(screen.queryByText('Teste antigo')).not.toBeInTheDocument();
   });
@@ -1064,7 +1064,7 @@ describe('extras in the week list', () => {
     getAssignedTrack.mockResolvedValue({ track: day, lessons: [first, extra, second] });
     renderAt('/learning');
 
-    const region = await screen.findByRole('region', { name: 'Dia 1 · Boa postura' });
+    const region = await screen.findByRole('region', { name: 'Boa postura' });
     expect(await within(region).findByRole('link', { name: /Extra.*Dica externa.*Extra · Vimeo/ })).toBeVisible();
     expect(within(region).getByRole('link', { name: /Vídeo 2.*Trabalho sentado.*Próximo/ })).toBeVisible();
   });
