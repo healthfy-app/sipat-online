@@ -1,0 +1,136 @@
+/** What one line of a release is: something new, something that got better, or something fixed. */
+export type ChangeKind = 'novo' | 'melhoria' | 'correcao';
+
+export interface Release {
+  /** MAJOR.MINOR.PATCH, as the login screen shows it. */
+  version: string;
+  /** The day it went to production, dd/mm/aaaa. */
+  date: string;
+  title: string;
+  changes: { kind: ChangeKind; text: string }[];
+}
+
+/**
+ * Every version that went to production, the newest first. A release gets its entry here in the same change that
+ * makes it: a new functionality raises the middle number (the VERSION file), a fix raises the last one by itself.
+ */
+export const releases: Release[] = [
+  {
+    version: '1.5.0', date: '29/11/2026', title: 'Jogos por tipo e notas de versão',
+    changes: [
+      { kind: 'novo', text: 'Jogos e perguntas abre em quadrados, um para cada tipo de jogo. Clicar em um mostra só os jogos daquele tipo.' },
+      { kind: 'novo', text: 'No editor do treinamento, o vídeo selecionado oferece um jogo no meio dele (você escolhe o momento) ou depois dele, e cada aula oferece um jogo no fim.' },
+      { kind: 'novo', text: 'Para o participante, os jogos que ficam entre os vídeos e depois deles aparecem na lista “Vídeos do dia”, no lugar em que acontecem, e um toque já abre o jogo.' },
+      { kind: 'melhoria', text: 'Quando um vídeo termina e há um jogo depois dele, o jogo abre primeiro; a contagem para o próximo vídeo só começa quando o jogo fecha.' },
+      { kind: 'novo', text: 'Esta página: o histórico de todas as versões, aberta pelo número da versão no login e no menu.' },
+      { kind: 'melhoria', text: 'A linha de cada jogo ficou mais limpa: Testar e Editar à vista, o troféu liga o ranking e o resto fica no menu de três pontos.' },
+      { kind: 'melhoria', text: 'O formulário do jogo começa pelo tipo e mostra só os assuntos escolhidos.' },
+      { kind: 'melhoria', text: 'Dá para testar um jogo antes de colocá-lo no treinamento, e buscar por nome em todos os tipos.' },
+    ],
+  },
+  {
+    version: '1.4.2', date: '29/11/2026', title: 'Login da operação',
+    changes: [
+      { kind: 'correcao', text: 'O endereço da operação sempre entra como operação, mesmo quando a tela foi carregada com a aparência de uma empresa.' },
+    ],
+  },
+  {
+    version: '1.4.1', date: '29/11/2026', title: 'Contagem do monitor de vídeos',
+    changes: [
+      { kind: 'correcao', text: 'A travada que levou o vídeo a vir pelo nosso servidor é contada mesmo quando a qualidade baixa na mesma troca.' },
+    ],
+  },
+  {
+    version: '1.4.0', date: '29/11/2026', title: 'Vídeo que não para: caminho reserva pelo servidor',
+    changes: [
+      { kind: 'novo', text: 'Quando o armazenamento dos vídeos não responde na rede da pessoa, o vídeo vem pelo nosso servidor, sem ela precisar fazer nada.' },
+      { kind: 'novo', text: 'O servidor guarda uma cópia dos vídeos, e um vídeo novo entra nessa cópia assim que termina de ser convertido.' },
+      { kind: 'novo', text: 'O monitor de desempenho mostra por qual caminho cada vídeo chegou.' },
+      { kind: 'melhoria', text: 'As capas dos treinamentos carregam mais rápido: vão no tamanho em que aparecem e ficam guardadas no navegador.' },
+      { kind: 'correcao', text: 'Um vídeo tocando no cartão da biblioteca não estica mais a tela no celular.' },
+      { kind: 'correcao', text: 'A página Conteúdos da empresa mostra só os treinamentos.' },
+    ],
+  },
+  {
+    version: '1.3.1', date: '28/11/2026', title: 'Certificado em pé',
+    changes: [
+      { kind: 'correcao', text: 'Conferência automática de que o certificado sai em uma página A4 em pé.' },
+    ],
+  },
+  {
+    version: '1.3.0', date: '28/11/2026', title: 'Ranking dos jogos',
+    changes: [
+      { kind: 'novo', text: 'Ranking dos jogos da empresa: os jogos marcados com “Vale para o ranking” guardam a melhor pontuação de cada pessoa.' },
+      { kind: 'novo', text: 'O participante vê a sua posição no cartão de boas-vindas e numa página própria do ranking.' },
+      { kind: 'novo', text: 'Ao terminar um jogo, a pessoa diz se gostou. A operação vê como cada jogo e cada pergunta está indo.' },
+      { kind: 'novo', text: 'O certificado passou a ser A4 em pé, no PDF e na prévia do modelo.' },
+      { kind: 'melhoria', text: 'Os jogos ganharam o visual do ranking: palco verde, dourado e estrelas.' },
+      { kind: 'melhoria', text: 'As telas da operação e da gestão chegam de forma mais suave.' },
+    ],
+  },
+  {
+    version: '1.2.4', date: '28/11/2026', title: 'Planos como no site',
+    changes: [
+      { kind: 'correcao', text: 'Todo plano monta o próprio treinamento. No Bronze, cada dia é um módulo pronto, inteiro.' },
+      { kind: 'correcao', text: 'As instruções do jogo da memória servem para qualquer assunto, não só equipamentos de proteção.' },
+    ],
+  },
+  {
+    version: '1.2.3', date: '28/11/2026', title: 'Lista de empresas',
+    changes: [
+      { kind: 'melhoria', text: 'A lista de empresas abre mostrando as ativas.' },
+    ],
+  },
+  {
+    version: '1.2.2', date: '28/11/2026', title: 'Empresas inativas',
+    changes: [
+      { kind: 'correcao', text: 'Um vídeo que já está em um dia não pode ser colocado em outro.' },
+      { kind: 'correcao', text: 'Uma empresa inativa sai dos números do topo, vai para o fim da lista e aparece como desligada.' },
+    ],
+  },
+  {
+    version: '1.2.1', date: '28/11/2026', title: 'Ligar e desligar empresa',
+    changes: [
+      { kind: 'novo', text: 'Uma empresa pode ser desligada e religada pelo menu dela. Desligada, o endereço dela para de responder.' },
+    ],
+  },
+  {
+    version: '1.2.0', date: '28/11/2026', title: 'Certificados por unidade, setor e pessoa',
+    changes: [
+      { kind: 'novo', text: 'O PDF de cada certificado fica guardado, organizado por empresa, unidade, setor, pessoa e data.' },
+      { kind: 'novo', text: 'A Visão geral tem a coluna Certificado, e o certificado abre no navegador.' },
+      { kind: 'novo', text: 'A operação vê os certificados de todas as empresas.' },
+      { kind: 'novo', text: 'A Identidade visual tem duas abas: o portal e o modelo do certificado.' },
+      { kind: 'melhoria', text: 'Um dia do treinamento recebe vídeos também por um menu, além de arrastar.' },
+      { kind: 'melhoria', text: 'A Visão geral aguenta empresas de 5.000 pessoas sem demorar.' },
+      { kind: 'correcao', text: 'Qualquer imagem PNG, JPEG ou WebP é ajustada ao certificado, e cada recusa diz o motivo.' },
+    ],
+  },
+  {
+    version: '1.1.0', date: '27/11/2026', title: 'Rascunho que salva sozinho e visão do participante',
+    changes: [
+      { kind: 'novo', text: 'O rascunho do treinamento salva sozinho.' },
+      { kind: 'novo', text: '“Visão do participante” mostra o dia exatamente como a pessoa vai ver, em tela cheia.' },
+      { kind: 'novo', text: 'Os jogos são arrastados para os dias e movidos entre os vídeos, como os vídeos.' },
+      { kind: 'novo', text: 'Todo player oferece o vídeo em 1080p, como o participante recebe.' },
+      { kind: 'melhoria', text: 'O filtro de fase ficou só com Rascunho, Publicado e Encerrado.' },
+      { kind: 'melhoria', text: 'Um vídeo aparece como “Enviando” na biblioteca enquanto sobe.' },
+      { kind: 'correcao', text: 'Cada jogo de um dia fica entre os vídeos, no lugar em que o participante o recebe.' },
+      { kind: 'correcao', text: 'Um treinamento encerrado continua na lista, com o aviso de que foi encerrado.' },
+    ],
+  },
+  {
+    version: '1.0.1', date: '27/11/2026', title: 'Painel de monitoramento',
+    changes: [
+      { kind: 'correcao', text: 'O painel de monitoramento do servidor deixou de voltar para o login.' },
+    ],
+  },
+  {
+    version: '1.0.0', date: '27/11/2026', title: 'A plataforma no ar',
+    changes: [
+      { kind: 'novo', text: 'Primeira versão em produção: portal de cada empresa, treinamentos em dias com vídeos e jogos, e a área do participante.' },
+      { kind: 'novo', text: 'Empresa organizada por unidade e setor, com o treinamento chegando sozinho a quem é dele.' },
+      { kind: 'novo', text: 'Biblioteca de vídeos, certificados, identidade visual por empresa e a operação da plataforma.' },
+    ],
+  },
+];

@@ -76,6 +76,7 @@ const CertificatesPage = lazy(() => import('./CertificatesPage').catch(reloadFor
 const BrandingPage = lazy(() => import('./BrandingPage').catch(reloadForNewVersion));
 const RankingPage = lazy(() => import('./ranking/RankingPage').catch(reloadForNewVersion));
 const CompanyRankingPage = lazy(() => import('./ranking/CompanyRankingPage').catch(reloadForNewVersion));
+const PatchNotesPage = lazy(() => import('./patchNotes/PatchNotesPage').catch(reloadForNewVersion));
 const VideoLibraryPage = lazy(() => import('./videoLibrary/VideoLibraryPage').catch(reloadForNewVersion));
 
 type AppState =
@@ -228,11 +229,19 @@ export default function App() {
             path="/login"
             element={
               state.session ? (
-                <Navigate to={getLandingPage(state.session)} replace />
+                <Navigate to={new URLSearchParams(window.location.search).get('depois') === 'novidades' ? '/novidades' : getLandingPage(state.session)} replace />
               ) : (
                 <LoginPage tenant={state.tenant} onSignIn={handleSignIn} />
               )
             }
+          />
+          {/* the version notes: only for who is signed in, on a page of their own */}
+          <Route
+            path="/novidades"
+            element={!state.session ? <Navigate to="/login?depois=novidades" replace />
+              : <Suspense fallback={<div className="min-h-dvh bg-forest-deep" />}>
+                  <PatchNotesPage back={{ to: getLandingPage(state.session), label: 'Voltar' }} current={appVersion} />
+                </Suspense>}
           />
           {/* the games ranking is a page of its own, without the portal's side bar */}
           <Route
@@ -642,7 +651,10 @@ function LoginPage({
               ? 'Acesso exclusivo para a equipe de operação.'
               : 'Precisa de ajuda? Fale com o administrador da sua empresa.'}
           </p>
-          {appVersion && <p className="m-0 text-center text-[0.6875rem] text-muted-foreground/70">Versão {appVersion}</p>}
+          {appVersion && <p className="m-0 text-center text-[0.6875rem] text-muted-foreground/70">
+            <Link className="rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" title="Ver o que mudou em cada versão" to="/novidades">Versão {appVersion} · o que mudou</Link>
+          </p>}
+          {new URLSearchParams(window.location.search).get('depois') === 'novidades' && <p className="m-0 text-center text-xs text-muted-foreground motion-safe:animate-arrive" role="status">Entre para ver o histórico das versões.</p>}
         </form>
       </div>
     </section>
@@ -885,6 +897,7 @@ function ProtectedPortal({
           <div className="sidebar-footer">
             <span className="tenant-indicator" />
             <span>{tenant.tenantKey === 'platform' ? 'Operação SIPAT Online' : 'Portal da empresa'}</span>
+            <Link className="ml-auto rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline" title="Ver o que mudou em cada versão" to="/novidades">{appVersion ? `v${appVersion}` : 'Novidades'}</Link>
           </div>
         </aside>}
         {!isLearnerOnly && isMenuOpen && (
