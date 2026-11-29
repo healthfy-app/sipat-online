@@ -328,12 +328,14 @@ public static partial class PlatformCourseCatalogEndpoints
 
         catalog.MapGet("/courses/{courseId:guid}/cover", async (
             Guid courseId,
+            string? v,
+            HttpContext context,
             PlatformCourseCatalogService catalogService,
             CancellationToken cancellationToken) =>
         {
             var result = await catalogService.GetCoverAsync(courseId, cancellationToken);
             return result.IsSuccess
-                ? Results.File(result.Value.Data, result.Value.ContentType)
+                ? VersionedPicture.File(context, v, result.Value.Data, result.Value.ContentType)
                 : ToProblem(result.Error);
         })
         .WithName("GetPlatformCourseCover");
@@ -833,11 +835,13 @@ public static partial class PlatformCourseCatalogEndpoints
 
         group.MapGet("/courses/{courseId:guid}/cover", async (
             Guid courseId,
+            string? v,
+            HttpContext context,
             IPlatformCourseCatalogStore courses,
             CancellationToken cancellationToken) =>
         {
             var cover = await courses.GetCoverAsync(courseId, cancellationToken);
-            return cover is null ? Results.NotFound() : Results.File(cover.Data, cover.ContentType);
+            return cover is null ? Results.NotFound() : VersionedPicture.File(context, v, cover.Data, cover.ContentType);
         })
         .WithName("GetSipatCatalogCover");
 
