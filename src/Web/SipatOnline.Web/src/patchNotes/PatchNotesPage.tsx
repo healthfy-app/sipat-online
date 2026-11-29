@@ -32,7 +32,9 @@ const stepName = ['Geração', 'Novidade', 'Correção'] as const;
 export default function PatchNotesPage({ current, back }: { current: string; back: { to: string; label: string } }) {
   const [filter, setFilter] = useState<Filter>('tudo');
   const running = current || releases[0].version;
-  const digits = running.split('.').map(Number);
+  // an environment may add a word to the version (1.5.0-dev): the three numbers are read without it
+  const plain = /\d+\.\d+\.\d+/.exec(running)?.[0] ?? releases[0].version;
+  const digits = plain.split('.').map(Number);
   const shown = useMemo(() => (filter === 'tudo' ? releases
     : releases.flatMap((release) => {
       const changes = release.changes.filter((change) => change.kind === filter);
@@ -112,7 +114,7 @@ export default function PatchNotesPage({ current, back }: { current: string; bac
           </div>
 
           <ol className={cn('relative m-0 grid list-none gap-4 p-0 before:absolute before:top-3 before:bottom-3 before:left-[0.6875rem] before:w-px before:bg-white/15 max-sm:before:hidden', cascade)} key={filter}>
-            {shown.map((release) => <ReleaseCard isRunning={release.version === running} key={release.version} release={release} />)}
+            {shown.map((release) => <ReleaseCard isRunning={release.version === plain} key={release.version} release={release} />)}
           </ol>
           {shown.length === 0 && <p className="m-0 rounded-2xl bg-white/8 p-5 text-center text-white/75">Nada desse tipo ainda.</p>}
         </section>
