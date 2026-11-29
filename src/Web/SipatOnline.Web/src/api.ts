@@ -16,6 +16,8 @@ export interface IdentitySession {
   loginIdentifier: string;
   displayName: string;
   roles: string[];
+  /** Where the video files come from: the address of the storage, or null when our own server hands them over. */
+  videoStorageOrigin?: string | null;
 }
 
 export interface PlatformCompany {
@@ -711,8 +713,10 @@ export interface LearningPlaybackSession {
   expiresAt: string;
   sessionId: string;
   isDevelopmentDemo: boolean;
-  sources?: { url: string; quality: '1080p' | '720p' | '480p' | null }[];
+  /** `fallbackUrl`: the same file through our server, for a network that does not reach the storage `url` points to. */
+  sources?: { url: string; quality: '1080p' | '720p' | '480p' | null; fallbackUrl?: string | null }[];
 }
+
 
 export interface LearningProgress {
   lessonId: string;
@@ -1912,6 +1916,8 @@ export interface CompanyPlaybackQuality {
   sipats: { id: string; title: string; startsAt: string }[]; sipatId: string | null; day: number | null; days: number[];
   indicators: QualityIndicators; byHour: { hour: number; sessions: number; stalledSessions: number }[];
   byConnection: QualityBreakdownItem[]; byDevice: QualityBreakdownItem[]; byQuality: QualityBreakdownItem[]; byDay: QualityBreakdownItem[];
+  /** Which way the videos came: 'storage' (straight from it), 'server' (through ours) or null (before this was measured). */
+  byDelivery?: QualityBreakdownItem[];
   videos: { videoId: string | null; title: string; indicators: QualityIndicators }[];
   people: { participantId: string; displayName: string; loginIdentifier: string; sessions: number; neverStarted: number; stalledTimePercent: number }[];
 }

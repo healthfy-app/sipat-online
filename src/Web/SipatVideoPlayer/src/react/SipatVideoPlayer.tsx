@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import { attachPlayer, type AttachedPlayer } from '../core/attach';
-import { availableQualities, chooseSource, readConnection, readQualityPreference, saveQualityPreference, type QualityPreference, type VideoSource } from '../core/sources';
+import { readServerHold } from '../core/delivery';
+import { addressOf, availableQualities, chooseSource, readConnection, readQualityPreference, saveQualityPreference, type QualityPreference, type VideoSource } from '../core/sources';
 import type { Checkpoint } from '../core/checkpoints';
 import type { PlayerEvent, PlayerEventHandler, SaveReason } from '../core/events';
 import type { QualityLabel } from '../core/quality';
@@ -56,6 +57,9 @@ export default function SipatVideoPlayer({
   const [preference, setPreference] = useState<QualityPreference>(() => readQualityPreference());
   // The rendition playing (label and meter). Chosen once from the saved choice and the connection; after that attachPlayer changes it and tells us.
   const [initial] = useState<VideoSource>(() => chooseSource(sources, preference, readConnection()));
+  // Asked through our server from the start when this tab already found that its network does not reach the storage
+  // (see core/delivery.ts); attachPlayer reads the way from the element and changes it by itself when it has to.
+  const [initialAddress] = useState(() => addressOf(initial, readServerHold() ? 'server' : 'storage'));
   const [current, setCurrent] = useState<VideoSource>(initial);
   // True after the player stepped down by itself: picking Automática again then keeps that rendition instead of climbing back.
   const steppedDown = useRef(false);
@@ -152,7 +156,7 @@ export default function SipatVideoPlayer({
     overlay={overlay} unlocked={() => attached.current?.unlocked() ?? 0} videoRef={video}>
     <video
       aria-label={title} className="sipat-player-video" disablePictureInPicture playsInline preload={preload} slot="media"
-      ref={setVideo} src={initial.src} /* fixed: attachPlayer swaps the file; a re-render with a new src would load it twice */>
+      ref={setVideo} src={initialAddress} /* fixed: attachPlayer swaps the file; a re-render with a new src would load it twice */>
       {texts.unsupported}
     </video>
   </PlayerChrome>;

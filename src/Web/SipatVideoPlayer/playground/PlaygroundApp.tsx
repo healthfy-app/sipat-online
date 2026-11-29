@@ -1,10 +1,23 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { ExternalVideoLink, ExternalVideoPlayer, SipatVideoPlayer, type Checkpoint, type PlayerEvent, type PlayerQualitySummary } from '../src';
+import {
+  ExternalVideoLink, ExternalVideoPlayer, SipatVideoPlayer, liftServerHold, readServerHold, watchStorage,
+  type Checkpoint, type PlayerEvent, type PlayerQualitySummary, type VideoSource,
+} from '../src';
 import { fileSampleId, fileSampleTitle, samples } from './samples';
 
 interface LogItem { key: number; time: string; event: PlayerEvent }
 
 const maxLog = 200;
+
+// To try the change of way (core/delivery.ts): the file is asked first at a "storage" this network does not reach,
+// and the real address of the video becomes the other way, the one "through our server".
+type StorageChoice = 'open' | 'silent' | 'refused';
+const blockedStorage: Record<Exclude<StorageChoice, 'open'>, string> = {
+  // an address reserved for documentation: nothing ever answers, as on a network that drops the route to the storage
+  silent: 'https://192.0.2.1',
+  // a name that does not exist: the request fails at once, as behind a firewall that refuses the storage
+  refused: 'https://storage.invalid',
+};
 const number = (value: string) => { const parsed = Number(value); return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0; };
 
 export default function PlaygroundApp() {
@@ -21,12 +34,31 @@ export default function PlaygroundApp() {
   const [log, setLog] = useState<LogItem[]>([]);
   const [quality, setQuality] = useState<PlayerQualitySummary | null>(null);
   const [showExternal, setShowExternal] = useState(false);
+  const [storage, setStorage] = useState<StorageChoice>('open');
+  const [checkFirst, setCheckFirst] = useState(false);
+  const [round, setRound] = useState(0);
   const counter = useRef(0);
 
   useEffect(() => () => { if (fileUrl) URL.revokeObjectURL(fileUrl); }, [fileUrl]);
 
   const src = sampleId === fileSampleId ? fileUrl : samples.find(item => item.id === sampleId)?.src ?? null;
   const title = sampleId === fileSampleId ? fileSampleTitle : samples.find(item => item.id === sampleId)?.title ?? 'Vídeo';
+  const sources: VideoSource[] = !src ? [] : storage === 'open'
+    ? [{ src, quality: '720p' }, { src, quality: '480p' }]
+    : [
+        { src: `${blockedStorage[storage]}/720p.mp4`, quality: '720p', fallback: src },
+        { src: `${blockedStorage[storage]}/480p.mp4`, quality: '480p', fallback: src },
+      ];
+  const hold = readServerHold();
+
+  /** What the tab knows is forgotten and the video is mounted again, with the storage checked first or not, as chosen. */
+  function tryStorage(next: StorageChoice, check: boolean) {
+    liftServerHold();
+    setStorage(next);
+    setCheckFirst(check);
+    if (check && next !== 'open') watchStorage(blockedStorage[next]);
+    setRound(current => current + 1);
+  }
 
   function onEvent(event: PlayerEvent) {
     counter.current += 1;
@@ -80,6 +112,26 @@ export default function PlaygroundApp() {
     </fieldset>
 
     <fieldset>
+      <legend>Armazenamento</legend>
+      <label>O armazenamento, desta rede{' '}
+        <select onChange={event => tryStorage(event.target.value as StorageChoice, checkFirst)} value={storage}>
+          <option value="open">responde (o caminho normal)</option>
+          <option value="silent">não responde (a rota é descartada)</option>
+          <option value="refused">é recusado na hora (firewall)</option>
+        </select>
+      </label>{' '}
+      <label><input checked={checkFirst} onChange={event => tryStorage(storage, event.target.checked)} type="checkbox" /> Verificar antes de abrir o vídeo, como o app faz ao entrar</label>{' '}
+      <button onClick={() => tryStorage(storage, checkFirst)} type="button">Começar de novo</button>{' '}
+      <button onClick={() => setRound(current => current + 1)} type="button">Abrir outro vídeo nesta aba</button>
+      <p><small>
+        {storage === 'open'
+          ? 'O vídeo vem direto do endereço dele.'
+          : 'O vídeo é pedido primeiro a um armazenamento fora do alcance; o player tem que chegar ao arquivo pelo outro caminho, sozinho. Veja o evento "delivery" no registro. "Começar de novo" esquece o que a aba sabe; "Abrir outro vídeo" mostra o seguinte já começando pelo caminho que funcionou.'}
+        {' '}Esta aba {hold ? `está indo pelo servidor (motivo: ${hold.reason})` : 'não tem nada guardado sobre o armazenamento'}.
+      </small></p>
+    </fieldset>
+
+    <fieldset>
       <legend>Regras e posição</legend>
       <label><input checked={watchInOrder} onChange={event => setWatchInOrder(event.target.checked)} type="checkbox" /> Assistir em ordem</label>{' '}
       <label><input checked={fixedSpeed} onChange={event => setFixedSpeed(event.target.checked)} type="checkbox" /> Velocidade fixa</label>{' '}
@@ -108,8 +160,8 @@ export default function PlaygroundApp() {
 
     {src
       ? <SipatVideoPlayer
-          activity={activity} checkpoints={checkpoints} furthest={number(furthest)} key={src} onEvent={onEvent}
-          resumeAt={number(resumeAt)} rules={{ watchInOrder, fixedSpeed }} sources={[{ src, quality: '720p' }, { src, quality: '480p' }]} title={title} />
+          activity={activity} checkpoints={checkpoints} furthest={number(furthest)} key={`${src}-${storage}-${round}`} onEvent={onEvent}
+          resumeAt={number(resumeAt)} rules={{ watchInOrder, fixedSpeed }} sources={sources} title={title} />
       : <p>Escolha um vídeo.</p>}
 
     <fieldset>

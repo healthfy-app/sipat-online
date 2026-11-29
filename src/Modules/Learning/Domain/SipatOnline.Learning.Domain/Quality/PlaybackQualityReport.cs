@@ -34,8 +34,16 @@ public sealed record PlaybackQualityReport(
     int QualitySwitches,
     string? ConnectionType,
     double? DownlinkMbps,
-    PlaybackDevice Device)
+    PlaybackDevice Device,
+    string? Delivery = null,
+    string? FallbackReason = null)
 {
+    /// <summary>The file came straight from the storage.</summary>
+    public const string StorageDelivery = "storage";
+
+    /// <summary>The file came through the API: the viewer's network did not get it from the storage.</summary>
+    public const string ServerDelivery = "server";
+
     public const string InvalidCode = "learning.playback_quality_invalid";
 
     private const long MaxStartupMilliseconds = 600_000;
@@ -46,6 +54,10 @@ public sealed record PlaybackQualityReport(
 
     private static readonly string[] Qualities = ["single", "1080p", "720p", "480p"];
     private static readonly string[] ConnectionTypes = ["slow-2g", "2g", "3g", "4g"];
+    private static readonly string[] Deliveries = [StorageDelivery, ServerDelivery];
+
+    /// <summary>Why the server was needed: the check before playing, an error, a file that did not start, or one that stopped.</summary>
+    private static readonly string[] FallbackReasons = ["probe", "error", "timeout", "stall"];
 
     public static Result<PlaybackQualityReport> Create(
         Guid id,
@@ -64,7 +76,9 @@ public sealed record PlaybackQualityReport(
         string? connectionType,
         double? downlinkMbps,
         PlaybackDevice device,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        string? delivery = null,
+        string? fallbackReason = null)
     {
         var valid =
             id != Guid.Empty
@@ -82,7 +96,10 @@ public sealed record PlaybackQualityReport(
             && qualitySwitches is >= 0 and <= MaxQualitySwitches
             && (connectionType is null || ConnectionTypes.Contains(connectionType, StringComparer.Ordinal))
             && (downlinkMbps is null || downlinkMbps is >= 0 and <= MaxDownlinkMbps)
-            && Enum.IsDefined(device);
+            && Enum.IsDefined(device)
+            // an app opened before this was measured sends neither
+            && (delivery is null || Deliveries.Contains(delivery, StringComparer.Ordinal))
+            && (fallbackReason is null || FallbackReasons.Contains(fallbackReason, StringComparer.Ordinal));
 
         if (!valid)
         {
@@ -106,6 +123,8 @@ public sealed record PlaybackQualityReport(
             qualitySwitches,
             connectionType,
             downlinkMbps,
-            device));
+            device,
+            delivery,
+            fallbackReason));
     }
 }

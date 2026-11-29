@@ -120,6 +120,88 @@ public sealed class R2PlatformCourseVideoStorageTests
         Assert.EndsWith("/480p.mp4", url!.AbsolutePath);
     }
 
+    [DockerFact]
+    public async Task Reads_only_the_stretch_asked_for()
+    {
+        await using var minio = await MinioFixture.StartAsync();
+        var storage = CreateStorage(minio);
+        var id = Guid.NewGuid();
+        var bytes = Enumerable.Range(0, 1000).Select(index => (byte)(index % 251)).ToArray();
+        var source = Path.Combine(Path.GetTempPath(), $"sipat-stretch-{Guid.NewGuid():N}.mp4");
+        try
+        {
+            await File.WriteAllBytesAsync(source, bytes);
+            await storage.SaveRenditionAsync(id, VideoRendition.Hd720, source, default);
+        }
+        finally
+        {
+            File.Delete(source);
+        }
+
+        await using (var whole = await storage.OpenRangeAsync(id, VideoRendition.Hd720, null, null, default))
+        {
+            Assert.Equal((0L, 999L, 1000L, 1000L), (whole!.From, whole.To, whole.TotalLength, whole.Length));
+            Assert.Equal(bytes, await All(whole.Content));
+        }
+
+        await using (var middle = await storage.OpenRangeAsync(id, VideoRendition.Hd720, 100, 199, default))
+        {
+            Assert.Equal((100L, 199L, 1000L, 100L), (middle!.From, middle.To, middle.TotalLength, middle.Length));
+            Assert.Equal(bytes[100..200], await All(middle.Content));
+        }
+
+        // how a player asks for "from here on"
+        await using (var onwards = await storage.OpenRangeAsync(id, VideoRendition.Hd720, 900, null, default))
+        {
+            Assert.Equal((900L, 999L, 1000L), (onwards!.From, onwards.To, onwards.TotalLength));
+            Assert.Equal(bytes[900..], await All(onwards.Content));
+        }
+
+        await using (var start = await storage.OpenRangeAsync(id, VideoRendition.Hd720, 0, null, default))
+        {
+            Assert.Equal((0L, 999L, 1000L), (start!.From, start.To, start.TotalLength));
+        }
+
+        // an end beyond the file is trimmed to it
+        await using (var trimmed = await storage.OpenRangeAsync(id, VideoRendition.Hd720, 100, 5000, default))
+        {
+            Assert.Equal((100L, 999L, 1000L), (trimmed!.From, trimmed.To, trimmed.TotalLength));
+            Assert.Equal(bytes[100..], await All(trimmed.Content));
+        }
+
+        await Assert.ThrowsAsync<VideoRangeNotSatisfiableException>(
+            () => storage.OpenRangeAsync(id, VideoRendition.Hd720, 1000, null, default));
+
+        Assert.Null(await storage.OpenRangeAsync(Guid.NewGuid(), VideoRendition.Hd720, 0, null, default));
+        Assert.Null(await storage.OpenRangeAsync(id, VideoRendition.Sd480, null, null, default));
+
+        // a stretch left in the middle (the viewer jumped elsewhere) does not hold the storage
+        var abandoned = await storage.OpenRangeAsync(id, VideoRendition.Hd720, 0, null, default);
+        Assert.Equal(1, await abandoned!.Content.ReadAsync(new byte[1]));
+        await abandoned.DisposeAsync();
+        await storage.DeleteAsync(id, default);
+        Assert.Null(await storage.OpenRangeAsync(id, VideoRendition.Hd720, null, null, default));
+    }
+
+    [DockerFact]
+    public async Task Tells_where_its_links_point()
+    {
+        await using var minio = await MinioFixture.StartAsync();
+        var storage = CreateStorage(minio);
+
+        var link = await storage.GetPlaybackUrlAsync(Guid.NewGuid(), VideoRendition.Hd720, TimeSpan.FromHours(2), default);
+
+        // the browser checks this address before any video is opened: it has to be the one the links use
+        Assert.Equal(link!.GetLeftPart(UriPartial.Authority), storage.PlaybackOrigin!.GetLeftPart(UriPartial.Authority));
+    }
+
+    private static async Task<byte[]> All(Stream stream)
+    {
+        using var copy = new MemoryStream();
+        await stream.CopyToAsync(copy);
+        return copy.ToArray();
+    }
+
     private static async Task<byte[]?> Read(R2PlatformCourseVideoStorage storage, Guid id, VideoRendition rendition)
     {
         await using var stream = await storage.OpenReadAsync(id, rendition, default);

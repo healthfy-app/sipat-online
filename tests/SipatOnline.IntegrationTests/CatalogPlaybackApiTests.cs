@@ -391,6 +391,195 @@ public sealed class CatalogPlaybackApiTests
         finally { await Cleanup(factory, seed); }
     }
 
+    [DockerFact]
+    public async Task Hands_the_file_over_in_the_stretch_the_player_asks_for()
+    {
+        await using var postgres = await StartPostgres();
+        await using var factory = CatalogFactory(postgres.GetConnectionString());
+        var seed = await Seed(factory);
+        try
+        {
+            using var participant = Client(factory);
+            await Login(participant, "participant-demo");
+            var media = $"/api/learning/lessons/{seed.LessonId}/media?via=server";
+
+            using (var whole = await participant.GetAsync(media))
+            {
+                Assert.Equal(HttpStatusCode.OK, whole.StatusCode);
+                Assert.Equal("bytes", whole.Headers.AcceptRanges.Single());
+                Assert.Equal(VideoBytes.Length, whole.Content.Headers.ContentLength);
+                Assert.Equal("video/mp4", whole.Content.Headers.ContentType?.MediaType);
+                Assert.Equal("no", whole.Headers.GetValues("X-Accel-Buffering").Single());
+                Assert.True(whole.Headers.CacheControl is { NoStore: true, Private: true });
+                Assert.Equal(VideoBytes, await whole.Content.ReadAsByteArrayAsync());
+            }
+
+            using (var middle = await Ranged(participant, media, "bytes=10-13"))
+            {
+                Assert.Equal(HttpStatusCode.PartialContent, middle.StatusCode);
+                Assert.Equal("bytes 10-13/16", middle.Content.Headers.ContentRange?.ToString());
+                Assert.Equal(VideoBytes[10..14], await middle.Content.ReadAsByteArrayAsync());
+            }
+
+            // how a player asks for "from here on", and the first thing an iPhone asks ("bytes=0-1")
+            using (var onwards = await Ranged(participant, media, "bytes=10-"))
+            {
+                Assert.Equal(HttpStatusCode.PartialContent, onwards.StatusCode);
+                Assert.Equal("bytes 10-15/16", onwards.Content.Headers.ContentRange?.ToString());
+                Assert.Equal(VideoBytes[10..], await onwards.Content.ReadAsByteArrayAsync());
+            }
+
+            using (var probe = await Ranged(participant, media, "bytes=0-1"))
+            {
+                Assert.Equal(HttpStatusCode.PartialContent, probe.StatusCode);
+                Assert.Equal("bytes 0-1/16", probe.Content.Headers.ContentRange?.ToString());
+                Assert.Equal(VideoBytes[..2], await probe.Content.ReadAsByteArrayAsync());
+            }
+
+            using (var beyondTheEnd = await Ranged(participant, media, "bytes=10-5000"))
+            {
+                Assert.Equal(HttpStatusCode.PartialContent, beyondTheEnd.StatusCode);
+                Assert.Equal("bytes 10-15/16", beyondTheEnd.Content.Headers.ContentRange?.ToString());
+            }
+
+            using (var afterTheEnd = await Ranged(participant, media, "bytes=16-"))
+            {
+                Assert.Equal(HttpStatusCode.RequestedRangeNotSatisfiable, afterTheEnd.StatusCode);
+                Assert.Equal("bytes */16", afterTheEnd.Content.Headers.ContentRange?.ToString());
+            }
+
+            // the forms no player uses get the whole file, which every player accepts
+            foreach (var unusual in new[] { "bytes=-5", "bytes=0-1,5-6", "items=0-3" })
+            {
+                using var answer = await Ranged(participant, media, unusual);
+                Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+                Assert.Equal(VideoBytes, await answer.Content.ReadAsByteArrayAsync());
+            }
+        }
+        finally { await Cleanup(factory, seed); }
+    }
+
+    [DockerFact]
+    public async Task A_network_that_does_not_reach_the_storage_gets_the_file_through_the_api_after_the_same_checks()
+    {
+        await using var postgres = await StartPostgres();
+        await using var factory = SignedLinkFactory(postgres.GetConnectionString());
+        var seed = await Seed(factory, "second-participant");
+        try
+        {
+            using var participant = Client(factory);
+            await Login(participant, "participant-demo");
+
+            // the session names, for each version, the same file through the API
+            var playback = await Call(participant, $"/api/learning/tracks/{seed.TrackId}/lessons/{seed.LessonId}/playback", HttpMethod.Post, new { });
+            var source = playback.GetProperty("sources")[0];
+            Assert.Equal(SignedLinkStorage.Link.ToString(), source.GetProperty("url").GetString());
+            Assert.Equal($"/api/learning/lessons/{seed.LessonId}/media?via=server", source.GetProperty("fallbackUrl").GetString());
+
+            // without the word, or with another one, the answer is the link to the storage as always
+            foreach (var usual in new[] { "", "?via=", "?via=other", "?via=SERVER" })
+            {
+                using var link = await participant.GetAsync($"/api/learning/lessons/{seed.LessonId}/media{usual}");
+                Assert.Equal(HttpStatusCode.Redirect, link.StatusCode);
+                Assert.Equal(SignedLinkStorage.Link, link.Headers.Location);
+            }
+
+            using (var file = await participant.GetAsync(source.GetProperty("fallbackUrl").GetString()))
+            {
+                Assert.Equal(HttpStatusCode.OK, file.StatusCode);
+                Assert.Null(file.Headers.Location);
+                Assert.Equal(SignedLinkStorage.RelayedBytes, await file.Content.ReadAsByteArrayAsync());
+            }
+
+            // a version the video does not have is not there through the API either
+            using (var missing = await participant.GetAsync($"/api/learning/lessons/{seed.LessonId}/media?quality=1080p&via=server"))
+            {
+                Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+            }
+
+            await using (var scope = factory.Services.CreateAsyncScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+                var outsiderId = await db.Users
+                    .Where(user => user.EmployeeIdentifier == "second-participant")
+                    .Select(user => user.Id).SingleAsync();
+                await db.LearningAssignments.Where(item => item.ParticipantId == outsiderId)
+                    .ExecuteUpdateAsync(update => update.SetProperty(item => item.RevokedAt, DateTimeOffset.UtcNow));
+            }
+
+            using var outsider = Client(factory);
+            await Login(outsider, "second-participant");
+            using (var refused = await outsider.GetAsync($"/api/learning/lessons/{seed.LessonId}/media?via=server"))
+            {
+                Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+            }
+
+            using var platform = Client(factory, "ops.localhost");
+            using (var anonymous = await platform.GetAsync($"/api/platform/catalog/videos/{seed.VideoId}/file?via=server"))
+            {
+                Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+            }
+
+            await Call(platform, "/api/platform/identity/login", HttpMethod.Post,
+                new LoginRequest("platform-operator", "PlatformPassword123"), HttpStatusCode.NoContent);
+            using (var preview = await platform.GetAsync($"/api/platform/catalog/videos/{seed.VideoId}/file?via=server"))
+            {
+                Assert.Equal(HttpStatusCode.OK, preview.StatusCode);
+                Assert.Equal(SignedLinkStorage.RelayedBytes, await preview.Content.ReadAsByteArrayAsync());
+            }
+
+            using (var unknown = await platform.GetAsync($"/api/platform/catalog/videos/{Guid.NewGuid()}/file?via=server"))
+            {
+                Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+            }
+
+            // the session tells where the links point, for the app to check that the network reaches it before any video is opened
+            var ofParticipant = await participant.GetFromJsonAsync<JsonElement>("/api/identity/session");
+            Assert.Equal("https://videos.example.test", ofParticipant.GetProperty("videoStorageOrigin").GetString());
+            var ofOperator = await platform.GetFromJsonAsync<JsonElement>("/api/platform/identity/session");
+            Assert.Equal("https://videos.example.test", ofOperator.GetProperty("videoStorageOrigin").GetString());
+            Assert.Equal("platform-operator", ofOperator.GetProperty("loginIdentifier").GetString());
+            Assert.Equal("PlatformOperator", ofOperator.GetProperty("roles")[0].GetString());
+        }
+        finally { await Cleanup(factory, seed); }
+    }
+
+    [DockerFact]
+    public async Task A_storage_served_by_the_api_has_no_other_address_to_offer()
+    {
+        await using var postgres = await StartPostgres();
+        await using var factory = CatalogFactory(postgres.GetConnectionString());
+        var seed = await Seed(factory, hasFhd1080: true);
+        try
+        {
+            using var participant = Client(factory);
+            await Login(participant, "participant-demo");
+            var playback = await Call(participant, $"/api/learning/tracks/{seed.TrackId}/lessons/{seed.LessonId}/playback", HttpMethod.Post, new { });
+            foreach (var source in playback.GetProperty("sources").EnumerateArray())
+            {
+                Assert.StartsWith("/api/learning/lessons/", source.GetProperty("url").GetString());
+                Assert.Equal(JsonValueKind.Null, source.GetProperty("fallbackUrl").ValueKind);
+            }
+
+            var session = await participant.GetFromJsonAsync<JsonElement>("/api/identity/session");
+            Assert.Equal(JsonValueKind.Null, session.GetProperty("videoStorageOrigin").ValueKind);
+
+            // each version is handed over as itself: the 1080p is always MP4
+            using var fhd = await participant.GetAsync($"/api/learning/lessons/{seed.LessonId}/media?quality=1080p&via=server");
+            Assert.Equal(HttpStatusCode.OK, fhd.StatusCode);
+            Assert.Equal("video/mp4", fhd.Content.Headers.ContentType?.MediaType);
+            Assert.Equal(Fhd1080Bytes, await fhd.Content.ReadAsByteArrayAsync());
+        }
+        finally { await Cleanup(factory, seed); }
+    }
+
+    private static async Task<HttpResponseMessage> Ranged(HttpClient client, string path, string range)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        Assert.True(request.Headers.TryAddWithoutValidation("Range", range));
+        return await client.SendAsync(request);
+    }
+
     [Fact]
     public void Startup_fails_when_an_r2_field_is_missing()
     {
@@ -461,6 +650,14 @@ public sealed class CatalogPlaybackApiTests
 
         public Task<Stream?> OpenReadAsync(Guid videoId, VideoRendition rendition, CancellationToken cancellationToken) =>
             Task.FromResult<Stream?>(new MemoryStream());
+
+        public Task<VideoByteRange?> OpenRangeAsync(
+            Guid videoId, VideoRendition rendition, long? from, long? to, CancellationToken cancellationToken) =>
+            Task.FromResult<VideoByteRange?>(new VideoByteRange(new MemoryStream(RelayedBytes), 0, RelayedBytes.Length - 1, RelayedBytes.Length));
+
+        public static readonly byte[] RelayedBytes = [1, 2, 3, 4, 5, 6, 7, 8];
+
+        public Uri? PlaybackOrigin => new("https://videos.example.test");
 
         public Task SaveRenditionAsync(
             Guid videoId, VideoRendition rendition, string filePath, CancellationToken cancellationToken) =>

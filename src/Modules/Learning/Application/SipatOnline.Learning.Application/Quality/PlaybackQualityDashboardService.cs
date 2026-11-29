@@ -57,7 +57,8 @@ public sealed class PlaybackQualityDashboardService(
             aggregate.Videos
                 .Select(item => new VideoQualityItem(item.VideoId, item.Title, PlaybackQualityThresholds.Evaluate(item.Totals)))
                 .ToArray(),
-            aggregate.People));
+            aggregate.People,
+            Evaluate(aggregate.ByDelivery ?? [])));
     }
 
     public async Task<Result<(byte[] Pdf, string FileName)>> RenderSummaryAsync(

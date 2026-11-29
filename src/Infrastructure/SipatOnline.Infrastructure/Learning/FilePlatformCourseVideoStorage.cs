@@ -135,9 +135,34 @@ public sealed class FilePlatformCourseVideoStorage(
         return Task.FromResult(stream);
     }
 
+    public async Task<VideoByteRange?> OpenRangeAsync(
+        Guid videoId, VideoRendition rendition, long? from, long? to, CancellationToken cancellationToken)
+    {
+        var stream = await OpenReadAsync(videoId, rendition, cancellationToken);
+        if (stream is null)
+        {
+            return null;
+        }
+
+        var total = stream.Length;
+        var first = from ?? 0;
+        if (first < 0 || (from is not null && first >= total))
+        {
+            await stream.DisposeAsync();
+            throw new VideoRangeNotSatisfiableException(total);
+        }
+
+        var last = total == 0 ? -1 : Math.Min(to ?? total - 1, total - 1);
+        stream.Seek(first, SeekOrigin.Begin);
+        return new VideoByteRange(new StretchStream(stream, last - first + 1), first, last, total);
+    }
+
     public Task<Uri?> GetPlaybackUrlAsync(
         Guid videoId, VideoRendition rendition, TimeSpan validFor, CancellationToken cancellationToken) =>
         Task.FromResult<Uri?>(null);
+
+    /// <summary>The API serves these files itself: there is no other address for the browser to reach.</summary>
+    public Uri? PlaybackOrigin => null;
 
     public Task SaveRenditionAsync(
         Guid videoId, VideoRendition rendition, string filePath, CancellationToken cancellationToken)
@@ -227,4 +252,63 @@ public sealed class FilePlatformCourseVideoStorage(
 
     private static Result<StoredPlatformVideo> Failure(string code, string message) =>
         Result<StoredPlatformVideo>.Failure(new DomainError(code, message));
+}
+
+/// <summary>Reads at most a number of bytes of the stream it wraps, from where that one is.</summary>
+internal sealed class StretchStream : Stream
+{
+    private readonly Stream inner;
+    private readonly long length;
+    private long remaining;
+
+    public StretchStream(Stream inner, long length)
+    {
+        this.inner = inner;
+        this.length = length;
+        remaining = length;
+    }
+
+    public override bool CanRead => true;
+    public override bool CanSeek => false;
+    public override bool CanWrite => false;
+    public override long Length => length;
+    public override long Position { get => length - remaining; set => throw new NotSupportedException(); }
+
+    public override int Read(byte[] buffer, int offset, int count)
+    {
+        var read = inner.Read(buffer, offset, (int)Math.Min(count, remaining));
+        remaining -= read;
+        return read;
+    }
+
+    public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+    {
+        var read = await inner.ReadAsync(buffer[..(int)Math.Min(buffer.Length, remaining)], cancellationToken);
+        remaining -= read;
+        return read;
+    }
+
+    public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+        ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+    public override void Flush() { }
+    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+    public override void SetLength(long value) => throw new NotSupportedException();
+    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            inner.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        await inner.DisposeAsync();
+        await base.DisposeAsync();
+    }
 }

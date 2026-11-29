@@ -2,6 +2,7 @@ using System.Security.Claims;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Tenancy.Application.Provisioning;
 
 namespace SipatOnline.Api.Endpoints;
@@ -46,6 +47,7 @@ public static class PlatformEndpoints
         identity.MapGet("/session", async (
             HttpContext context,
             PlatformOperatorAuthenticationService authenticationService,
+            IPlatformCourseVideoStorage videoStorage,
             CancellationToken cancellationToken) =>
         {
             context.Response.Headers.CacheControl = "no-store";
@@ -56,7 +58,10 @@ public static class PlatformEndpoints
             }
 
             var session = await authenticationService.GetSessionAsync(id, cancellationToken);
-            return session is null ? Results.Unauthorized() : Results.Ok(session);
+            return session is null
+                ? Results.Unauthorized()
+                : Results.Ok(new IdentitySessionResponse(
+                    session.Id, session.LoginIdentifier, session.DisplayName, session.Roles, VideoRelay.StorageOrigin(videoStorage)));
         })
         .RequireAuthorization("ManagePlatform")
         .WithName("GetPlatformOperatorSession");
