@@ -40,14 +40,19 @@ public sealed class CommentService(PlatformDbContext db, CommentRules rules, Tim
 
         var visible = Visible(viewer).Where(item => item.SipatEventId == place.Training && item.VideoReference == place.Video);
         var answers = Visible(viewer);
-        var rows = await visible.Where(item => item.ParentId == null && (before == null || item.Id < before))
+        var roots = await visible.Where(item => item.ParentId == null && (before == null || item.Id < before))
             .OrderByDescending(item => item.Id).Take(PageSize + 1)
-            .Select(item => new
-            {
-                Comment = item,
-                ReplyCount = answers.Count(reply => reply.ParentId == item.Id),
-                Replies = answers.Where(reply => reply.ParentId == item.Id).OrderBy(reply => reply.Id).Take(FirstReplies).ToList()
-            }).ToListAsync(token);
+            .Select(item => new { Comment = item, ReplyCount = answers.Count(reply => reply.ParentId == item.Id) }).ToListAsync(token);
+        // the first answers of the comments of this page only: asked together with the page, the database numbered
+        // every answer of the company on every visit, slower each day the company comments more
+        var pageIds = roots.Take(PageSize).Select(row => row.Comment.Id).ToArray();
+        var firstAnswers = pageIds.Length == 0 ? [] : await answers
+            .Where(reply => reply.ParentId != null && pageIds.Contains(reply.ParentId.Value))
+            .GroupBy(reply => reply.ParentId)
+            .Select(group => group.OrderBy(reply => reply.Id).Take(FirstReplies).ToList())
+            .ToListAsync(token);
+        var answersOf = firstAnswers.SelectMany(items => items).ToLookup(reply => reply.ParentId!.Value);
+        var rows = roots.Select(row => new { row.Comment, row.ReplyCount, Replies = answersOf[row.Comment.Id].ToList() }).ToList();
         // a first page that is also the last one says by itself how many there are
         var total = before is null && rows.Count <= PageSize ? rows.Count
             : await rules.TotalAsync(viewer, place, visible.Where(item => item.ParentId == null), token);

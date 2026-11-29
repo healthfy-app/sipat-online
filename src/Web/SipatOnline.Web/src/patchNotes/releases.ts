@@ -23,6 +23,7 @@ export const releases: Release[] = [
       { kind: 'novo', text: 'Na lista de vídeos do treinamento, os vídeos curtidos ganham um coração, e os que têm feedback um balão. Passando o mouse, aparece o feedback que a pessoa deixou.' },
       { kind: 'novo', text: 'Curtir comentários: cada comentário e cada resposta embaixo do vídeo tem um coração com quantos colegas curtiram.' },
       { kind: 'melhoria', text: 'Os comentários embaixo do vídeo ficaram mais bonitos: cada conversa no seu cartão, as respostas destacadas, o nome e a hora na mesma linha.' },
+      { kind: 'melhoria', text: 'Os comentários abrem bem mais rápido em empresas que comentam muito: num vídeo com milhares de comentários, de 0,1 s para 0,02 s.' },
       { kind: 'novo', text: 'Curtidas dos vídeos, no menu da operação: os vídeos mais curtidos em todas as empresas ou em uma, por período, com curtidas por dia, a taxa de curtida de quem assistiu, os feedbacks, os comentários de cada vídeo, o ranking dos comentários mais curtidos, onde mais curtiram e os vídeos muito vistos e pouco curtidos.' },
     ],
   },
