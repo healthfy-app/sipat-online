@@ -16,6 +16,21 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.5.1', date: '29/11/2026', title: 'Editor do treinamento mais limpo',
+    changes: [
+      { kind: 'melhoria', text: 'No editor do treinamento, “Novo jogo” fica ao lado de “Novo vídeo”. O jogo entra no fim da aula e as setas da lista levam para onde você quiser.' },
+      { kind: 'melhoria', text: '“Jogo no meio do vídeo” fica numa barra em cima da prévia e vale para o vídeo que estiver selecionado: pause no momento que quiser e adicione.' },
+      { kind: 'melhoria', text: 'A barra da direita e a janela “Atividades e perguntas” saíram do editor. O que elas faziam está na lista e em cima da prévia, num lugar só.' },
+      { kind: 'melhoria', text: 'O que você move na lista continua selecionado, com as setas à mão para o próximo passo.' },
+      { kind: 'melhoria', text: 'Um vídeo com jogo no meio mostra isso na lista: uma linha embaixo dele com o minuto e o nome do jogo.' },
+      { kind: 'melhoria', text: 'As setas e o “×” de cada linha aparecem só na linha selecionada, para um clique na lista não tirar um vídeo sem querer. Tirar um vídeo que tem jogos no meio pede confirmação.' },
+      { kind: 'melhoria', text: 'As notas de versão ficaram mais sóbrias: fundo claro, com o verde só nos três números da versão.' },
+      { kind: 'correcao', text: 'No editor, um jogo entra uma vez só em cada dia e cada dia leva até 5 jogos, como no quadro do treinamento. Antes o editor deixava repetir e o quadro mostrava só um.' },
+      { kind: 'correcao', text: 'As notas de versão e o ranking dos jogos mostram a marca nova do SIPAT Online, a mesma do ícone da aba.' },
+      { kind: 'correcao', text: 'O quadro “Como ler o número da versão” lê certo uma versão com sufixo, como a do ambiente de testes.' },
+    ],
+  },
+  {
     version: '1.5.0', date: '29/11/2026', title: 'Jogos por tipo e notas de versão',
     changes: [
       { kind: 'novo', text: 'Jogos e perguntas abre em quadrados, um para cada tipo de jogo. Clicar em um mostra só os jogos daquele tipo.' },

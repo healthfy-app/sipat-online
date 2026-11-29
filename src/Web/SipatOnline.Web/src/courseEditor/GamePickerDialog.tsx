@@ -14,10 +14,13 @@ import GameTypeGrid, { GameTypeIcon } from '../courseCatalog/GameTypeGrid';
 import { pluralize } from './courseFormat';
 import { gameTypeLabel } from './courseTrack';
 
-/** Where the chosen game goes: after a number of videos, or at a moment of one video. */
+/**
+ * Where the chosen game goes: after a number of videos, or at a moment of one video. `taken` are the games that place
+ * already has (the título for the first, the video for the second): a game sits there once, as on the board of days.
+ */
 export type GameTarget =
-  | { kind: 'after'; position: number; label: string }
-  | { kind: 'during'; videoId: string; videoTitle: string; durationSeconds: number; startSeconds: number };
+  | { kind: 'after'; position: number; label: string; taken: string[]; takenNote: string }
+  | { kind: 'during'; videoId: string; videoTitle: string; durationSeconds: number; startSeconds: number; taken: string[] };
 
 const clock = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 const fold = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -49,6 +52,8 @@ export default function GamePickerDialog({ modules, target, busy, error, onPick,
     () => modules.filter((module) => (term ? fold(module.title).includes(term) : module.gameType === type)),
     [modules, term, type],
   );
+  const taken = useMemo(() => new Set(target.taken), [target.taken]);
+  const takenNote = target.kind === 'after' ? target.takenNote : 'Já está neste vídeo';
   const pick = (moduleId: string) => onPick(moduleId, target.kind === 'during' ? seconds * 1000 : undefined);
   const listing = term !== '' || type !== null;
   const typeLabel = gameTypeOptions.find((option) => option.value === type)?.label;
@@ -119,9 +124,9 @@ export default function GamePickerDialog({ modules, target, busy, error, onPick,
                 {shown.map((module) => (
                   <li className="flex items-stretch gap-1.5 [contain-intrinsic-size:auto_3.25rem] [content-visibility:auto]" key={module.id}>
                     <button
-                      aria-label={`Adicionar ${module.title}`}
+                      aria-label={taken.has(module.id) ? `${module.title}: ${takenNote}` : `Adicionar ${module.title}`}
                       className="m-0 flex min-h-0 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md border border-border bg-card px-3 py-2 text-left transition-[border-color,background-color,scale] hover:border-primary hover:bg-accent active:scale-[0.99] disabled:cursor-default disabled:opacity-50"
-                      disabled={busy}
+                      disabled={busy || taken.has(module.id)}
                       onClick={() => pick(module.id)}
                       type="button"
                     >
@@ -133,7 +138,7 @@ export default function GamePickerDialog({ modules, target, busy, error, onPick,
                             .filter(Boolean).join(' · ') || gameTypeLabel(module)}
                         </span>
                       </span>
-                      <span className="ml-auto shrink-0 text-xs font-semibold text-primary">Adicionar</span>
+                      <span className={cn('ml-auto shrink-0 text-xs font-semibold', taken.has(module.id) ? 'text-muted-foreground' : 'text-primary')}>{taken.has(module.id) ? takenNote : 'Adicionar'}</span>
                     </button>
                     <Button aria-label={`Testar jogo ${module.title}`} className="h-auto" onClick={() => setTesting(module)} size="sm" title="Testar antes de adicionar" variant="ghost"><Play /></Button>
                   </li>

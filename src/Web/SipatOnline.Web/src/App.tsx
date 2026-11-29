@@ -239,7 +239,7 @@ export default function App() {
           <Route
             path="/novidades"
             element={!state.session ? <Navigate to="/login?depois=novidades" replace />
-              : <Suspense fallback={<div className="min-h-dvh bg-forest-deep" />}>
+              : <Suspense fallback={<div className="min-h-dvh bg-background" />}>
                   <PatchNotesPage back={{ to: getLandingPage(state.session), label: 'Voltar' }} current={appVersion} />
                 </Suspense>}
           />
