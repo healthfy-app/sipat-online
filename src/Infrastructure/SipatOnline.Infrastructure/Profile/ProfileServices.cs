@@ -148,7 +148,7 @@ public sealed class PersonalDataService(PlatformDbContext db, ICurrentActor acto
             treinamentos = new { videosComAndamento = videos, jogosEAtividades = games, certificados = certificates },
             mensagensDoChat = messages,
             comentariosNosVideos = comments,
-            videosCurtidos = await Comments.VideoLikeService.CountOfAsync(db, userId, token)
+            curtidasNosVideos = await Comments.VideoLikeService.OfPersonAsync(db, userId, token)
         };
     }
 }

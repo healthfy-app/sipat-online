@@ -19,9 +19,9 @@ export const releases: Release[] = [
     version: '1.8.0', date: '29/11/2026', title: 'Curtir os vídeos',
     changes: [
       { kind: 'novo', text: 'Ao lado do nome de cada vídeo, o botão Curtir, com um coração e quantos colegas já curtiram. Não existe “não curti”: tocar de novo desfaz.' },
-      { kind: 'novo', text: 'Logo depois de curtir, uma caixinha pergunta se a pessoa quer contar o que achou. Ela não atrapalha: some sozinha, não aparece para quem já comentou o vídeo e para de aparecer depois de dois “Agora não”.' },
-      { kind: 'novo', text: 'Na lista de vídeos do treinamento, os vídeos curtidos ganham um coração, e os comentados um balão. Passando o mouse, aparece o comentário que a pessoa deixou.' },
-      { kind: 'novo', text: 'Curtidas dos vídeos, no menu da operação: os vídeos mais curtidos em todas as empresas ou em uma, quanto de quem assistiu curtiu, onde mais curtiram e o que disseram.' },
+      { kind: 'novo', text: 'Feedback do vídeo: ao curtir, uma caixinha pergunta o que a pessoa achou. Ela aparece a cada curtida enquanto o feedback estiver vazio, some sozinha e não cobre o vídeo. O feedback é só da pessoa e da operação, separado dos comentários do vídeo.' },
+      { kind: 'novo', text: 'Na lista de vídeos do treinamento, os vídeos curtidos ganham um coração, e os que têm feedback um balão. Passando o mouse, aparece o feedback que a pessoa deixou.' },
+      { kind: 'novo', text: 'Curtidas dos vídeos, no menu da operação: os vídeos mais curtidos em todas as empresas ou em uma, por período, com curtidas por dia, a taxa de curtida de quem assistiu, os feedbacks, os comentários de cada vídeo, onde mais curtiram e os vídeos muito vistos e pouco curtidos.' },
     ],
   },
   {

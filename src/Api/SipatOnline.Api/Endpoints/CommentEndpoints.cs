@@ -34,15 +34,27 @@ public static class CommentEndpoints
             VideoLikeService service, CancellationToken token) => Fresh(context, await service.GetAsync(trackId, lessonId, token)));
         participant.MapPut("/tracks/{trackId:guid}/lessons/{lessonId:guid}/like", async (Guid trackId, Guid lessonId, VideoLikeRequest request,
             VideoLikeService service, CancellationToken token) => Answer(await service.SaveAsync(trackId, lessonId, request.Liked, token)));
+        // the comment of the like: private to the person and the operation, not one of the comments under the video
+        participant.MapPut("/tracks/{trackId:guid}/lessons/{lessonId:guid}/like/comment", async (Guid trackId, Guid lessonId,
+            CommentSendRequest request, VideoLikeService service, CancellationToken token) =>
+            Answer(await service.CommentAsync(trackId, lessonId, request.Text, token)))
+            .WithMetadata(new RequestSizeLimitAttribute(BodyLimit));
         participant.MapGet("/video-reactions", async (HttpContext context, VideoLikeService service, CancellationToken token) =>
             Fresh(context, await service.MineAsync(token)));
 
         // the operation sees the likes of every company: which videos are liked, how much, where, and what was said
-        endpoints.MapGet("/api/platform/video-likes", async (Guid? companyId, HttpContext context, VideoLikeReportService service,
+        endpoints.MapGet("/api/platform/video-likes", async (Guid? companyId, int? days, HttpContext context, VideoLikeReportService service,
             CancellationToken token) =>
         {
             context.Response.Headers.CacheControl = "no-store";
-            return Results.Ok(await service.ReportAsync(companyId, token));
+            return Results.Ok(await service.ReportAsync(companyId, days, token));
+        }).RequireAuthorization("ManagePlatform").WithTags("Video likes");
+        // everything said about one video: every feedback of its likes and every comment under it, with the answers
+        endpoints.MapGet("/api/platform/video-likes/conversation", async (string reference, Guid? companyId, HttpContext context,
+            VideoLikeReportService service, CancellationToken token) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(await service.ConversationAsync(reference, companyId, token));
         }).RequireAuthorization("ManagePlatform").WithTags("Video likes");
 
         var admin = endpoints.MapGroup("/api/admin/comments").RequireAuthorization("ManageTenantSipats").WithTags("Comments moderation");

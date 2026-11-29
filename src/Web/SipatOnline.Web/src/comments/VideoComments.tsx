@@ -38,11 +38,9 @@ let wereOpen = false;
  * answer each other. They are asked only when the person gets near them, so who never scrolls there costs nothing;
  * where the company has them off, nothing shows. Give it the lesson as `key`.
  */
-export default function VideoComments({ trackId, lessonId, drafts, onWriting, arrived, className }: {
+export default function VideoComments({ trackId, lessonId, drafts, onWriting, className }: {
   trackId: string;
   lessonId: string;
-  /** A comment the person published elsewhere (the box under the like): it joins the list at once. */
-  arrived?: VideoComment | null;
   /** What was being written under each video: going to another one and back does not lose it. */
   drafts: Map<string, string>;
   /** The person is writing (or stopped): the countdown to the next video does not run over them. */
@@ -71,16 +69,6 @@ export default function VideoComments({ trackId, lessonId, drafts, onWriting, ar
   }, [near, trackId, lessonId, attempt]);
 
   useEffect(() => { if (text) drafts.set(lessonId, text); else drafts.delete(lessonId); }, [drafts, lessonId, text]);
-
-  // not loaded yet: it comes with the list when the person gets near it
-  useEffect(() => {
-    if (!arrived) return;
-    setPage(current => {
-      if (!current || current.items.some(item => item.id === arrived.id)) return current;
-      return { ...current, total: current.total + 1, items: [arrived, ...current.items] };
-    });
-    setFresh(arrived.id);
-  }, [arrived]);
 
   const tell = useRef(onWriting);
   tell.current = onWriting;

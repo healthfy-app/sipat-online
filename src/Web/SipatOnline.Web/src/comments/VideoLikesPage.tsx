@@ -1,7 +1,10 @@
-import { Building2, ChevronDown, Heart, MessageCircle, Play, Quote, Users, Video, type LucideIcon } from 'lucide-react';
+import { Building2, ChevronDown, Heart, Lightbulb, MessageCircle, MessageSquareHeart, Percent, Play, Quote, TrendingDown, TrendingUp, Users, Video, type LucideIcon } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useCallback, useEffect, useState } from 'react';
-import { getVideoLikeReport, type VideoLikeReport, type VideoLikeRow } from '@/api';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  getVideoLikeConversation, getVideoLikeReport, type VideoLikeAttention, type VideoLikeConversation, type VideoLikeReport, type VideoLikeRow, type VideoLikeThread,
+  type VideoLikeWords,
+} from '@/api';
 import { Button } from '@/components/ui/button';
 import { CountUp } from '@/components/ui/count-up';
 import { Field } from '@/components/ui/field';
@@ -16,26 +19,33 @@ import { commentTime } from './commentText';
 const heartRed = '#ff4d6d';
 const whole = (value: number) => value.toLocaleString('pt-BR');
 const plural = (count: number, one: string, many: string) => `${whole(count)} ${count === 1 ? one : many}`;
-/** How much of who watched the video liked it. */
-const rateOf = (row: VideoLikeRow) => (row.viewers > 0 ? Math.round(row.likes / row.viewers * 100) : 0);
 /** Gold, silver and bronze for the first three, as in the ranking. */
 const medals = ['bg-signal text-forest', 'bg-[#dfe6e3] text-foreground', 'bg-[#f1d9c2] text-[#6b3c12]'];
+const periods = [{ value: '', label: 'Todo o período' }, { value: '7', label: 'Últimos 7 dias' }, { value: '30', label: 'Últimos 30 dias' }, { value: '90', label: 'Últimos 90 dias' }];
+type Order = 'likes' | 'rate' | 'feedbacks';
+const orders: { value: Order; label: string }[] = [{ value: 'likes', label: 'Mais curtidos' }, { value: 'rate', label: 'Maior taxa' }, { value: 'feedbacks', label: 'Mais feedbacks' }];
+const dayLabel = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+const shortDay = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 
 /**
- * The operation's view of the likes: which videos people like the most, in every company or in one, how much of who
- * watched them liked them, where, and the last things said under them.
+ * The operation's view of the likes: which videos people like the most, in every company or in one, over a period;
+ * how much of who watched liked them, the feedbacks of the likes (the box after liking) and the comments under the
+ * videos, the days with more likes, and the videos many watched and few liked.
  */
 export default function VideoLikesPage() {
   const [companyId, setCompanyId] = useState('');
+  const [period, setPeriod] = useState('');
   const [report, setReport] = useState<VideoLikeReport | null>(null);
   const [companies, setCompanies] = useState<VideoLikeReport['companies']>([]);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<string | null>(null);
+  const [order, setOrder] = useState<Order>('likes');
 
   const load = useCallback(() => {
     let current = true;
     setError('');
-    getVideoLikeReport(companyId || undefined).then(
+    getVideoLikeReport(companyId || undefined, period ? Number(period) : undefined).then(
       loaded => {
         if (!current) return;
         setReport(loaded);
@@ -44,7 +54,7 @@ export default function VideoLikesPage() {
       },
       (failure: unknown) => { if (current) setError(failure instanceof Error ? failure.message : 'Não foi possível carregar as curtidas.'); });
     return () => { current = false; };
-  }, [companyId]);
+  }, [companyId, period]);
   useEffect(() => load(), [load]);
 
   const choose = (reference: string) => {
@@ -53,16 +63,28 @@ export default function VideoLikesPage() {
     window.requestAnimationFrame(() => document.getElementById(`like-row-${reference}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   };
   const companyName = companies.find(item => item.id === companyId)?.name;
+  const periodName = periods.find(item => item.value === period)?.label.toLowerCase() ?? '';
+  const sorted = report ? [...report.rows].sort((a, b) =>
+    order === 'rate' ? b.rate - a.rate || b.likes - a.likes
+      : order === 'feedbacks' ? b.feedbacks - a.feedbacks || b.likes - a.likes
+        : 0) : [];
 
   return (
     <Page>
       <PageHeader
-        actions={companies.length > 0 && <Field className="min-w-56" htmlFor="likes-company" label="Empresa">
-          <NativeSelect id="likes-company" onChange={event => { setCompanyId(event.target.value); setOpen(null); }} value={companyId}>
-            <option value="">Todas as empresas</option>
-            {companies.map(company => <option key={company.id} value={company.id}>{company.name} ({whole(company.likes)})</option>)}
-          </NativeSelect>
-        </Field>}
+        actions={<>
+          {companies.length > 0 && <Field className="min-w-56" htmlFor="likes-company" label="Empresa">
+            <NativeSelect id="likes-company" onChange={event => { setCompanyId(event.target.value); setOpen(null); }} value={companyId}>
+              <option value="">Todas as empresas</option>
+              {companies.map(company => <option key={company.id} value={company.id}>{company.name} ({whole(company.likes)})</option>)}
+            </NativeSelect>
+          </Field>}
+          <Field className="min-w-44" htmlFor="likes-period" label="Período">
+            <NativeSelect id="likes-period" onChange={event => { setPeriod(event.target.value); setOpen(null); }} value={period}>
+              {periods.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </NativeSelect>
+          </Field>
+        </>}
         description={companyName ? `Os vídeos que as pessoas da ${companyName} mais curtiram.` : 'Os vídeos que as pessoas mais curtiram, em todas as empresas.'}
         eyebrow="OPERAÇÃO"
         title="Curtidas dos vídeos"
@@ -75,76 +97,189 @@ export default function VideoLikesPage() {
       {!report && !error && <LoadingState className="list-state">Carregando as curtidas...</LoadingState>}
 
       {report && <>
-        <Hero report={report} />
+        <Hero period={period} report={report} />
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <DaysChart days={report.days} title={period ? `Curtidas por dia · ${periodName}` : 'Curtidas por dia · últimos 90 dias'} />
+          <LatestFeedback items={report.latestFeedback} />
+        </div>
         {report.rows.length === 0
-          ? <EmptyState description="Quando os participantes curtirem os vídeos dos treinamentos, eles aparecem aqui, dos mais curtidos aos menos." title="Nenhuma curtida ainda" />
-          : <>
-              <section aria-labelledby="likes-top" className="grid gap-3">
-                <h2 className="m-0 text-base font-semibold" id="likes-top">Os mais curtidos</h2>
-                <ol className={cn('m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4 p-0', cascade)}>
-                  {report.rows.slice(0, 3).map((row, index) => <li key={row.reference}><TopCard onOpen={() => choose(row.reference)} position={index + 1} row={row} /></li>)}
-                </ol>
-              </section>
-              <section aria-labelledby="likes-all" className="grid gap-3">
-                <h2 className="m-0 text-base font-semibold" id="likes-all">Todos os vídeos curtidos <span className="font-normal text-muted-foreground">· {whole(report.rows.length)}</span></h2>
-                <ol className={cn('m-0 grid list-none gap-3 p-0', cascade)}>
-                  {report.rows.map((row, index) => <Row expanded={open === row.reference} key={row.reference} onToggle={() => setOpen(open === row.reference ? null : row.reference)}
-                    position={index + 1} row={row} showCompanies={!companyId} />)}
-                </ol>
-              </section>
-            </>}
+          ? <EmptyState description="Quando os participantes curtirem os vídeos dos treinamentos, eles aparecem aqui, dos mais curtidos aos menos." title={period ? 'Nenhuma curtida neste período' : 'Nenhuma curtida ainda'} />
+          : <section aria-labelledby="likes-top" className="grid gap-3">
+              <h2 className="m-0 text-base font-semibold" id="likes-top">Os mais curtidos</h2>
+              <ol className={cn('m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4 p-0', cascade)}>
+                {report.rows.slice(0, 3).map((row, index) => <li key={row.reference}><TopCard onOpen={() => choose(row.reference)} position={index + 1} row={row} /></li>)}
+              </ol>
+            </section>}
+        {report.attention.length > 0 && <Attention items={report.attention} />}
+        {report.rows.length > 0 && <section aria-labelledby="likes-all" className="grid gap-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 className="m-0 text-base font-semibold" id="likes-all">Todos os vídeos curtidos <span className="font-normal text-muted-foreground">· {whole(report.rows.length)}</span></h2>
+            <div aria-label="Ordenar os vídeos" className="inline-flex rounded-lg bg-muted p-1" role="group">
+              {orders.map(item => <button aria-pressed={order === item.value}
+                className={cn('m-0 min-h-8 cursor-pointer rounded-md border-0 px-3 text-[0.8125rem] font-medium transition-[background-color,color,box-shadow] duration-150',
+                  order === item.value ? 'bg-card text-foreground shadow-card' : 'bg-transparent text-muted-foreground hover:text-foreground')}
+                key={item.value} onClick={() => setOrder(item.value)} type="button">{item.label}</button>)}
+            </div>
+          </div>
+          <ol className={cn('m-0 grid list-none gap-3 p-0', cascade)}>
+            {sorted.map(row => <Row expanded={open === row.reference} key={row.reference} onToggle={() => setOpen(open === row.reference ? null : row.reference)}
+              companyId={companyId} position={report.rows.indexOf(row) + 1} row={row} />)}
+          </ol>
+        </section>}
       </>}
     </Page>
   );
 }
 
-/** The totals, on the dark green of the platform: how many likes, from how many people, on how many videos. */
-function Hero({ report }: { report: VideoLikeReport }) {
+/** The totals, on the dark green of the platform: how many likes (and how it moved), from how many people, on how many videos. */
+function Hero({ report, period }: { report: VideoLikeReport; period: string }) {
+  const change = report.previousLikes === null ? null
+    : report.previousLikes === 0 ? (report.likes > 0 ? 100 : 0) : Math.round((report.likes - report.previousLikes) / report.previousLikes * 100);
+  const withFeedback = report.likes > 0 ? Math.round(report.feedbacks / report.likes * 100) : 0;
   return <section aria-label="Números das curtidas"
-    className="relative grid items-center gap-6 overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,#1d4a3f_0%,var(--color-forest-deep)_62%)] p-6 text-white shadow-[0_24px_48px_-28px_rgb(11_36_31/70%)] md:grid-cols-[auto_minmax(0,1fr)] md:p-8">
+    className="relative grid items-center gap-6 overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,#1d4a3f_0%,var(--color-forest-deep)_62%)] p-6 text-white shadow-[0_24px_48px_-28px_rgb(11_36_31/70%)] md:p-8 xl:grid-cols-[auto_minmax(0,1fr)]">
     <div className="flex items-center gap-5">
       <span aria-hidden="true" className="relative grid size-16 shrink-0 place-items-center rounded-full bg-white/8 ring-1 ring-white/12 ring-inset">
         <Heart className="size-8" fill={heartRed} stroke={heartRed} />
         <Sparkle className="absolute -top-1 -right-1 size-3.5 text-signal opacity-0 motion-safe:animate-twinkle" />
         <Sparkle className="absolute -bottom-0.5 -left-1.5 size-2.5 text-white opacity-0 motion-safe:animate-twinkle motion-safe:[animation-delay:900ms]" />
       </span>
-      <div className="grid gap-0.5">
+      <div className="grid gap-1">
         <strong className="text-[clamp(2.25rem,5vw,3rem)] leading-none font-semibold tracking-tight tabular-nums"><CountUp value={report.likes} /></strong>
         <span className="text-[0.9375rem] text-white/70">{report.likes === 1 ? 'curtida' : 'curtidas'} nos vídeos</span>
+        {change !== null && <span className={cn('inline-flex w-max items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums',
+          change > 0 ? 'bg-mint/15 text-mint' : change < 0 ? 'bg-[#ff8fa3]/15 text-[#ffb3c0]' : 'bg-white/10 text-white/70')}>
+          {change > 0 ? <TrendingUp aria-hidden="true" className="size-3.5" /> : change < 0 ? <TrendingDown aria-hidden="true" className="size-3.5" /> : null}
+          {change > 0 ? '+' : ''}{change}% frente aos {period} dias anteriores
+        </span>}
       </div>
     </div>
-    <dl className="m-0 grid grid-cols-3 gap-3 max-sm:grid-cols-1">
+    <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3">
       <HeroFigure icon={Video} label="Vídeos curtidos" value={report.videos} />
       <HeroFigure icon={Users} label="Pessoas que curtiram" value={report.people} />
-      <HeroFigure icon={MessageCircle} label="Comentários" value={report.comments} />
+      <HeroFigure icon={Percent} label="Taxa de curtida" note="de quem assistiu" suffix="%" value={report.rate} />
+      <HeroFigure icon={MessageSquareHeart} label="Feedbacks" note={`${withFeedback}% das curtidas`} value={report.feedbacks} />
+      <HeroFigure icon={MessageCircle} label="Comentários" note="embaixo dos vídeos" value={report.comments} />
     </dl>
   </section>;
 }
 
-function HeroFigure({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: number }) {
-  return <div className="grid gap-1 rounded-xl bg-white/6 px-4 py-3 ring-1 ring-white/10 ring-inset">
+function HeroFigure({ icon: Icon, label, value, suffix = '', note }: { icon: LucideIcon; label: string; value: number; suffix?: string; note?: string }) {
+  return <div className="grid content-start gap-1 rounded-xl bg-white/6 px-4 py-3 ring-1 ring-white/10 ring-inset">
     <dt className="flex items-center gap-1.5 text-xs font-medium text-white/65"><Icon aria-hidden="true" className="size-3.5 text-mint" />{label}</dt>
-    <dd className="m-0 text-2xl leading-tight font-semibold tabular-nums"><CountUp delay={0.15} value={value} /></dd>
+    <dd className="m-0 text-2xl leading-tight font-semibold tabular-nums"><CountUp delay={0.15} value={value} />{suffix}</dd>
+    {note && <dd className="m-0 text-xs text-white/50">{note}</dd>}
   </div>;
 }
 
-/** The picture of a video, or the mark of a video when it has none. */
-function Picture({ row, className }: { row: VideoLikeRow; className?: string }) {
+/** The likes of each day as thin bars, with the number of the day under the pointer. A table says the same for screen readers. */
+function DaysChart({ days, title }: { days: VideoLikeReport['days']; title: string }) {
+  const reduced = useReducedMotion();
+  const [hover, setHover] = useState<number | null>(null);
+  const top = Math.max(1, ...days.map(day => day.likes));
+  const total = days.reduce((sum, day) => sum + day.likes, 0);
+  const best = days.reduce((found, day) => (day.likes > found.likes ? day : found), days[0] ?? { day: '', likes: 0 });
+  const marks = days.length > 1 ? [0, Math.floor((days.length - 1) / 2), days.length - 1] : [0];
+  const shown = hover === null ? null : days[hover];
+  return <section aria-labelledby="likes-days" className="grid gap-4 rounded-lg bg-card p-5 shadow-card">
+    <header className="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 className="m-0 text-base font-semibold" id="likes-days">{title}</h2>
+      <p className="m-0 text-[0.8125rem] text-muted-foreground">
+        {total === 0 ? 'Nenhuma curtida nestes dias' : <>Melhor dia: <strong className="font-semibold text-foreground">{dayLabel.format(asDate(best.day))}</strong> · {plural(best.likes, 'curtida', 'curtidas')}</>}
+      </p>
+    </header>
+    <div aria-hidden="true" className="relative">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 text-[0.6875rem] text-muted-foreground tabular-nums">
+        <span>{whole(top)}</span><span className="h-px flex-1 border-t border-dashed border-border" />
+      </div>
+      <div className="flex h-40 items-end gap-[2px] border-b border-border pt-5" onMouseLeave={() => setHover(null)}>
+        {days.map((day, index) => <div className="group relative flex h-full min-w-0 flex-1 cursor-default items-end" key={day.day} onMouseEnter={() => setHover(index)}>
+          <motion.span animate={{ height: day.likes ? `${Math.max(4, day.likes / top * 100)}%` : '2px' }}
+            className={cn('block w-full rounded-t-[4px] transition-colors duration-150', day.likes ? (hover === index ? 'bg-[#e0334f]' : 'bg-[#ff4d6d]') : 'bg-border')}
+            initial={reduced ? false : { height: 0 }} transition={{ duration: 0.6, delay: reduced ? 0 : Math.min(index * 0.008, 0.4), ease: [0.16, 1, 0.3, 1] }} />
+        </div>)}
+      </div>
+      {shown && hover !== null && <div className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-forest-deep px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-overlay"
+        style={{ left: `${(hover + 0.5) / days.length * 100}%` }}>
+        <strong className="font-semibold tabular-nums">{plural(shown.likes, 'curtida', 'curtidas')}</strong> · {dayLabel.format(asDate(shown.day))}
+      </div>}
+      <div className="relative mt-1.5 h-4 text-[0.6875rem] text-muted-foreground tabular-nums">
+        {marks.map((index, position) => days[index] && <span className={cn('absolute', position === 0 ? 'left-0' : position === marks.length - 1 ? 'right-0' : '-translate-x-1/2')}
+          key={index} style={position > 0 && position < marks.length - 1 ? { left: `${(index + 0.5) / days.length * 100}%` } : undefined}>{shortDay.format(asDate(days[index].day))}</span>)}
+      </div>
+    </div>
+    <table className="sr-only">
+      <caption>{title}</caption>
+      <thead><tr><th scope="col">Dia</th><th scope="col">Curtidas</th></tr></thead>
+      <tbody>{days.filter(day => day.likes > 0).map(day => <tr key={day.day}><td>{dayLabel.format(asDate(day.day))}</td><td>{day.likes}</td></tr>)}</tbody>
+    </table>
+  </section>;
+}
+
+/** The last feedbacks of the likes, from every video: what people said when they liked. */
+function LatestFeedback({ items }: { items: VideoLikeWords[] }) {
+  return <section aria-labelledby="likes-feedback" className="grid content-start gap-3 rounded-lg bg-card p-5 shadow-card">
+    <h2 className="m-0 flex items-center gap-1.5 text-base font-semibold" id="likes-feedback"><MessageSquareHeart aria-hidden="true" className="size-4 text-[#ff4d6d]" />Últimos feedbacks</h2>
+    {items.length === 0
+      ? <p className="m-0 text-sm text-muted-foreground">Quando alguém curtir um vídeo e contar o que achou, aparece aqui.</p>
+      : <ul className={cn('m-0 grid max-h-80 list-none gap-2.5 overflow-y-auto p-0 pr-1', cascade)}>
+          {items.map((words, index) => <li className="grid gap-1 rounded-lg bg-muted/50 p-3" key={`${words.sentAt}-${index}`}>
+            <p className="m-0 line-clamp-3 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">“{words.body}”</p>
+            <span className="text-xs text-muted-foreground"><strong className="font-semibold text-foreground">{words.author}</strong> · {words.company} · {commentTime(words.sentAt)}</span>
+            {words.video && <span className="truncate text-xs text-muted-foreground" title={words.video}><Video aria-hidden="true" className="mr-1 inline size-3 align-[-1px]" />{words.video}</span>}
+          </li>)}
+        </ul>}
+  </section>;
+}
+
+/** The videos many watched and few liked: the ones worth a look. */
+function Attention({ items }: { items: VideoLikeAttention[] }) {
+  return <section aria-labelledby="likes-attention" className="grid gap-3">
+    <div className="grid gap-0.5">
+      <h2 className="m-0 flex items-center gap-1.5 text-base font-semibold" id="likes-attention"><Lightbulb aria-hidden="true" className="size-4 text-warning" />Pedem atenção</h2>
+      <p className="m-0 text-[0.8125rem] text-muted-foreground">Muito assistidos e pouco curtidos: vale rever o vídeo ou o lugar dele no treinamento.</p>
+    </div>
+    <ul className={cn('m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-3 p-0', cascade)}>
+      {items.map(item => <li className="flex items-center gap-3 rounded-lg bg-card p-3 shadow-card" key={item.reference}>
+        <Picture className="w-24 shrink-0 rounded-md" frame={item.frame} picture={item.picture} />
+        <span className="grid min-w-0 gap-1.5">
+          <strong className="truncate text-sm font-semibold" title={item.title}>{item.title}</strong>
+          <RateBar rate={item.rate} />
+          <span className="text-xs text-muted-foreground tabular-nums">{item.rate}% curtiram · {plural(item.viewers, 'pessoa assistiu', 'pessoas assistiram')}</span>
+        </span>
+      </li>)}
+    </ul>
+  </section>;
+}
+
+/** The picture of a video; without one, a frame of the video itself (asked for only near the screen); else the mark of a video. */
+function Picture({ picture, frame, className }: { picture: string | null; frame: string | null; className?: string }) {
   const [broken, setBroken] = useState(false);
-  return <span className={cn('relative block aspect-video overflow-hidden bg-forest', className)}>
-    {row.picture && !broken
-      ? <img alt="" className="size-full object-cover" loading="lazy" onError={() => setBroken(true)} src={row.picture} />
-      : <span aria-hidden="true" className="grid size-full place-items-center bg-[radial-gradient(circle_at_30%_20%,#1d4a3f,var(--color-forest-deep))] text-white/50"><Play className="size-6" /></span>}
+  const box = useRef<HTMLSpanElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const node = box.current;
+    if (picture || !frame || !node) return undefined;
+    if (typeof IntersectionObserver === 'undefined') { setNear(true); return undefined; }
+    const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { setNear(true); observer.disconnect(); } }, { rootMargin: '200px' });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [picture, frame]);
+  return <span className={cn('relative block aspect-video overflow-hidden bg-forest', className)} ref={box}>
+    {picture && !broken
+      ? <img alt="" className="size-full object-cover" loading="lazy" onError={() => setBroken(true)} src={picture} />
+      : frame && !broken
+        ? near && <video aria-hidden="true" className="pointer-events-none size-full object-cover" muted onError={() => setBroken(true)} playsInline preload="metadata" src={`${frame}#t=1`} tabIndex={-1} />
+        : <span aria-hidden="true" className="grid size-full place-items-center bg-[radial-gradient(circle_at_30%_20%,#1d4a3f,var(--color-forest-deep))] text-white/50"><Play className="size-6" /></span>}
   </span>;
 }
 
 /** One of the three most liked: the picture with its medal, the name and how much it was liked. */
 function TopCard({ row, position, onOpen }: { row: VideoLikeRow; position: number; onOpen: () => void }) {
-  const rate = rateOf(row);
   return <button className={cn('m-0 grid w-full cursor-pointer overflow-hidden rounded-xl border-0 bg-card p-0 text-left shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring', lift)}
     onClick={onOpen} type="button">
     <span className="relative">
-      <Picture row={row} />
+      <Picture frame={row.frame} picture={row.picture} />
       <span className={cn('absolute top-3 left-3 inline-grid min-w-9 place-items-center rounded-full px-2.5 py-1 text-sm font-bold tabular-nums shadow-[0_6px_16px_-6px_rgb(0_0_0/50%)]', medals[position - 1])}>{position}º</span>
       <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-sm font-bold text-foreground tabular-nums shadow-[0_6px_16px_-6px_rgb(0_0_0/50%)]">
         <Heart aria-hidden="true" className="size-4" fill={heartRed} stroke={heartRed} />{whole(row.likes)}
@@ -152,8 +287,8 @@ function TopCard({ row, position, onOpen }: { row: VideoLikeRow; position: numbe
     </span>
     <span className="grid gap-2.5 p-4">
       <strong className="line-clamp-2 text-[0.9375rem] leading-snug font-semibold text-foreground [overflow-wrap:anywhere]">{row.title}</strong>
-      <RateBar rate={rate} />
-      <span className="text-[0.8125rem] text-muted-foreground">{rate}% de quem assistiu curtiu · {plural(row.comments, 'comentário', 'comentários')}</span>
+      <RateBar rate={row.rate} />
+      <span className="text-[0.8125rem] text-muted-foreground">{row.rate}% de quem assistiu curtiu · {plural(row.feedbacks, 'feedback', 'feedbacks')} · {plural(row.comments, 'comentário', 'comentários')}</span>
     </span>
   </button>;
 }
@@ -167,44 +302,38 @@ function RateBar({ rate }: { rate: number }) {
   </span>;
 }
 
-/** A video in the list: its place, how much it was liked, and, opened, where and what was said. */
-function Row({ row, position, expanded, showCompanies, onToggle }: {
-  row: VideoLikeRow; position: number; expanded: boolean; showCompanies: boolean; onToggle: () => void;
+/** A video in the list: its place, how much it was liked, and, opened, where, the feedbacks of the likes and what was said under it. */
+function Row({ row, position, expanded, companyId, onToggle }: {
+  row: VideoLikeRow; position: number; expanded: boolean; companyId: string; onToggle: () => void;
 }) {
   const reduced = useReducedMotion();
-  const rate = rateOf(row);
   const panel = `like-panel-${row.reference}`;
   return <li className={cn('overflow-hidden rounded-lg bg-card shadow-card transition-shadow duration-200', expanded && 'shadow-card-hover')} id={`like-row-${row.reference}`}>
     <button aria-controls={panel} aria-expanded={expanded}
       className="m-0 grid w-full cursor-pointer grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-0 bg-transparent px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:grid-cols-[auto_minmax(0,1fr)_auto]"
       onClick={onToggle} type="button">
       <span className={cn('inline-grid min-w-8 place-items-center rounded-full px-2 py-0.5 text-sm font-semibold tabular-nums', medals[position - 1] ?? 'text-muted-foreground')}>{position}º</span>
-      <Picture className="w-28 rounded-md max-sm:hidden" row={row} />
+      <Picture className="w-28 rounded-md max-sm:hidden" frame={row.frame} picture={row.picture} />
       <span className="grid min-w-0 gap-1.5">
         <strong className="truncate text-[0.9375rem] font-semibold text-foreground" title={row.title}>{row.title}</strong>
         <span className="flex items-center gap-3">
-          <span className="w-full max-w-56"><RateBar rate={rate} /></span>
-          <span className="shrink-0 text-[0.8125rem] text-muted-foreground tabular-nums">{rate}% de {plural(row.viewers, 'que assistiu', 'que assistiram')}</span>
+          <span className="w-full max-w-56"><RateBar rate={row.rate} /></span>
+          <span className="shrink-0 text-[0.8125rem] text-muted-foreground tabular-nums">{row.rate}% de {plural(row.viewers, 'que assistiu', 'que assistiram')}</span>
         </span>
       </span>
       <span className="flex items-center gap-4">
-        <span className="grid justify-items-end gap-0.5">
-          <span className="flex items-center gap-1 text-base font-semibold tabular-nums"><Heart aria-hidden="true" className="size-4" fill={heartRed} stroke={heartRed} />{whole(row.likes)}</span>
-          <span className="text-xs text-muted-foreground">curtidas</span>
-        </span>
-        <span className="grid justify-items-end gap-0.5 max-sm:hidden">
-          <span className="flex items-center gap-1 text-base font-semibold tabular-nums"><MessageCircle aria-hidden="true" className="size-4 text-primary" />{whole(row.comments)}</span>
-          <span className="text-xs text-muted-foreground">comentários</span>
-        </span>
+        <Figure icon={<Heart aria-hidden="true" className="size-4" fill={heartRed} stroke={heartRed} />} label="curtidas" value={row.likes} />
+        <Figure className="max-sm:hidden" icon={<MessageSquareHeart aria-hidden="true" className="size-4 text-[#ff4d6d]" />} label="feedbacks" value={row.feedbacks} />
+        <Figure className="max-sm:hidden" icon={<MessageCircle aria-hidden="true" className="size-4 text-primary" />} label="comentários" value={row.comments} />
         <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-200', expanded && 'rotate-180')} />
       </span>
     </button>
     <AnimatePresence initial={false}>
       {expanded && <motion.div animate={{ height: 'auto', opacity: 1 }} className="overflow-hidden" exit={{ height: 0, opacity: 0 }} id={panel}
         initial={reduced ? false : { height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}>
-        <div className="grid gap-5 border-t border-border bg-muted/40 p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <div className="grid gap-5 border-t border-border bg-muted/40 p-5 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <div className="grid content-start gap-2.5">
-            <h3 className="m-0 flex items-center gap-1.5 text-sm font-semibold"><Building2 aria-hidden="true" className="size-4 text-primary" />{showCompanies ? 'Onde mais curtiram' : 'Curtidas nesta empresa'}</h3>
+            <h3 className="m-0 flex items-center gap-1.5 text-sm font-semibold"><Building2 aria-hidden="true" className="size-4 text-primary" />{companyId ? 'Curtidas nesta empresa' : 'Onde mais curtiram'}</h3>
             <ul className="m-0 grid list-none gap-2 p-0">
               {row.companies.map(company => <li className="grid gap-1" key={company.id}>
                 <span className="flex items-baseline justify-between gap-3 text-sm">
@@ -212,25 +341,85 @@ function Row({ row, position, expanded, showCompanies, onToggle }: {
                   <span className="shrink-0 font-semibold tabular-nums">{whole(company.likes)}</span>
                 </span>
                 <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-card">
-                  <span className="block h-full rounded-full bg-primary/70" style={{ width: `${Math.round(company.likes / row.likes * 100)}%` }} />
+                  <span className="block h-full rounded-full bg-primary/70" style={{ width: `${Math.round(company.likes / Math.max(1, row.likes) * 100)}%` }} />
                 </span>
               </li>)}
             </ul>
             <p className="m-0 text-xs text-muted-foreground">Última curtida {commentTime(row.lastLikedAt)}.</p>
           </div>
-          <div className="grid content-start gap-2.5">
-            <h3 className="m-0 flex items-center gap-1.5 text-sm font-semibold"><Quote aria-hidden="true" className="size-4 text-primary" />O que disseram</h3>
-            {row.said.length === 0
-              ? <p className="m-0 text-sm text-muted-foreground">Ninguém comentou este vídeo ainda.</p>
-              : <ul className="m-0 grid list-none gap-2.5 p-0">
-                  {row.said.map((words, index) => <li className="grid gap-1 rounded-lg bg-card p-3.5 shadow-card" key={`${words.sentAt}-${index}`}>
-                    <p className="m-0 line-clamp-4 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">“{words.body}”</p>
-                    <span className="text-xs text-muted-foreground"><strong className="font-semibold text-foreground">{words.author}</strong> · {words.company} · {commentTime(words.sentAt)}</span>
-                  </li>)}
-                </ul>}
-          </div>
+          <Conversation companyId={companyId} reference={row.reference} />
         </div>
       </motion.div>}
     </AnimatePresence>
   </li>;
+}
+
+function Figure({ icon, label, value, className }: { icon: ReactNode; label: string; value: number; className?: string }) {
+  return <span className={cn('grid justify-items-end gap-0.5', className)}>
+    <span className="flex items-center gap-1 text-base font-semibold tabular-nums">{icon}{whole(value)}</span>
+    <span className="text-xs text-muted-foreground">{label}</span>
+  </span>;
+}
+
+/**
+ * Everything said about the video, asked for when its row opens: every feedback of its likes, and every comment under
+ * it with the whole conversation (the answers under each one).
+ */
+function Conversation({ reference, companyId }: { reference: string; companyId: string }) {
+  const [conversation, setConversation] = useState<VideoLikeConversation | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let current = true;
+    getVideoLikeConversation(reference, companyId || undefined).then(
+      loaded => { if (current) setConversation(loaded); },
+      (failure: unknown) => { if (current) setError(failure instanceof Error ? failure.message : 'Não foi possível carregar.'); });
+    return () => { current = false; };
+  }, [reference, companyId]);
+  const replies = conversation?.comments.reduce((sum, item) => sum + item.replies.length, 0) ?? 0;
+  return <>
+    <Words count={conversation?.feedback.length} empty="Ninguém deixou feedback ao curtir este vídeo." error={error}
+      icon={<MessageSquareHeart aria-hidden="true" className="size-4 text-[#ff4d6d]" />} title="Feedbacks">
+      {conversation?.feedback.map((words, index) => <Said key={`${words.sentAt}-${index}`} words={words} />)}
+    </Words>
+    <Words count={conversation?.comments.length} empty="Ninguém comentou este vídeo ainda." error={error}
+      icon={<Quote aria-hidden="true" className="size-4 text-primary" />} note={replies > 0 ? plural(replies, 'resposta', 'respostas') : undefined} title="O que disseram">
+      {conversation?.comments.map((thread, index) => <Said key={`${thread.sentAt}-${index}`} words={thread}>
+        {thread.replies.length > 0 && <ul className="m-0 mt-1 grid list-none gap-2 border-0 border-l-2 border-solid border-border p-0 pl-3">
+          {thread.replies.map((reply, position) => <li className="grid gap-0.5" key={`${reply.sentAt}-${position}`}>
+            <p className="m-0 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{reply.body}</p>
+            <Byline words={reply} />
+          </li>)}
+        </ul>}
+      </Said>)}
+    </Words>
+  </>;
+}
+
+/** A column of words about the video, the newest first. */
+function Words({ title, icon, count, note, empty, error, children }: {
+  title: string; icon: ReactNode; count: number | undefined; note?: string; empty: string; error: string; children: ReactNode;
+}) {
+  return <div className="grid content-start gap-2.5">
+    <h3 className="m-0 flex items-center gap-1.5 text-sm font-semibold">{icon}{title}
+      {count !== undefined && count > 0 && <span className="font-normal text-muted-foreground">· {whole(count)}{note && ` · ${note}`}</span>}</h3>
+    {error
+      ? <p className="m-0 text-sm text-destructive" role="alert">{error}</p>
+      : count === undefined
+        ? <p className="m-0 text-sm text-muted-foreground" role="status">Carregando...</p>
+        : count === 0
+          ? <p className="m-0 text-sm text-muted-foreground">{empty}</p>
+          : <ul className={cn('m-0 grid max-h-[28rem] list-none gap-2.5 overflow-y-auto p-0 pr-1', cascade)}>{children}</ul>}
+  </div>;
+}
+
+function Said({ words, children }: { words: VideoLikeWords | VideoLikeThread; children?: ReactNode }) {
+  return <li className="grid gap-1 rounded-lg bg-card p-3.5 shadow-card">
+    <p className="m-0 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">“{words.body}”</p>
+    <Byline words={words} />
+    {children}
+  </li>;
+}
+
+function Byline({ words }: { words: { author: string; company: string; sentAt: string } }) {
+  return <span className="text-xs text-muted-foreground"><strong className="font-semibold text-foreground">{words.author}</strong> · {words.company} · {commentTime(words.sentAt)}</span>;
 }

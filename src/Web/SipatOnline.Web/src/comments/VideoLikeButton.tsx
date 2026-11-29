@@ -1,27 +1,14 @@
 import { Check, Heart, X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { getVideoLike, saveVideoLike, sendVideoComment, type VideoComment, type VideoLike } from '@/api';
+import { getVideoLike, saveVideoLike, saveVideoLikeComment, type VideoLike } from '@/api';
 import { cn } from '@/lib/utils';
 import { MAXIMUM, sayError } from './commentText';
 
 /** The red of a heart: the one colour everybody reads as "liked". */
 const heartRed = '#ff4d6d';
-/** After this many "Agora não", the box does not come back in this browser. */
-const DECLINES_TO_STOP = 2;
-const declinedKey = 'sipat:like-ask-declined';
 /** The box goes away by itself when the person did not touch it. */
 const ASK_SECONDS = 9;
-
-/** The videos whose box already showed in this visit: liking again does not ask again. */
-const askedThisVisit = new Set<string>();
-
-function declines(): number {
-  try { return Number(localStorage.getItem(declinedKey)) || 0; } catch { return 0; }
-}
-function decline() {
-  try { localStorage.setItem(declinedKey, String(declines() + 1)); } catch { /* asked again next time, nothing more */ }
-}
 
 /** The little hearts and sparks that fly out of the button when it is liked. */
 const burst = [
@@ -29,17 +16,15 @@ const burst = [
 ];
 
 /**
- * The like under the video, on the dark stage. There is no dislike. Right after a like, and only then, a small box
- * offers to leave a comment: it does not take the cursor, goes away by itself, never comes back for the same video in
- * the visit, and stops coming once the person said "Agora não" twice. Give it the lesson as `key`.
+ * The like beside the name of the video, on the dark stage. There is no dislike. Every like whose comment is still
+ * empty opens a small box asking for the comment of the like: a few words that stay with the like, apart from the
+ * comments under the video. The box does not take the cursor and goes away by itself. Give it the lesson as `key`.
  */
-export default function VideoLikeButton({ trackId, lessonId, onWriting, onCommented }: {
+export default function VideoLikeButton({ trackId, lessonId, onWriting }: {
   trackId: string;
   lessonId: string;
   /** The person is writing in the box (or stopped): the countdown to the next video does not run over them. */
   onWriting?: (writing: boolean) => void;
-  /** A comment was published from the box: the comments under the video show it at once. */
-  onCommented?: (comment: VideoComment) => void;
 }) {
   const reduced = useReducedMotion();
   const [state, setState] = useState<VideoLike | null>(null);
@@ -61,22 +46,15 @@ export default function VideoLikeButton({ trackId, lessonId, onWriting, onCommen
     if (busy) return;
     const liked = !state.liked;
     const before = state;
-    // the tap answers at once; the server confirms, or the button goes back as it was
-    setState({ ...state, liked, count: Math.max(0, state.count + (liked ? 1 : -1)) });
+    // the tap answers at once; the server confirms, or the button goes back as it was. A like taken back takes its comment.
+    setState({ liked, count: Math.max(0, state.count + (liked ? 1 : -1)), comment: liked ? state.comment : null });
     setError('');
-    if (liked) {
-      setPopped(value => value + 1);
-      if (state.canComment && !state.commented && !askedThisVisit.has(lessonId) && declines() < DECLINES_TO_STOP) {
-        askedThisVisit.add(lessonId);
-        setAsking(true);
-      }
-    } else {
-      setAsking(false);
-    }
+    if (liked) setPopped(value => value + 1);
+    // every like whose comment is empty asks for it
+    setAsking(liked && !state.comment);
     setBusy(true);
     try {
-      const saved = await saveVideoLike(trackId, lessonId, liked);
-      setState(current => (current ? { ...saved, commented: saved.commented || current.commented } : saved));
+      setState(await saveVideoLike(trackId, lessonId, liked));
     } catch (failure) {
       setState(before);
       setAsking(false);
@@ -137,8 +115,8 @@ export default function VideoLikeButton({ trackId, lessonId, onWriting, onCommen
       <AnimatePresence>
         {asking && <CommentAsk
           lessonId={lessonId}
-          onClose={declined => { if (declined) decline(); setAsking(false); onWriting?.(false); }}
-          onPublished={sent => { setState(current => current && { ...current, commented: true }); onCommented?.(sent); }}
+          onClose={() => { setAsking(false); onWriting?.(false); }}
+          onPublished={saved => setState(saved)}
           onWriting={onWriting}
           reduced={!!reduced}
           trackId={trackId}
@@ -156,8 +134,8 @@ function CommentAsk({ trackId, lessonId, reduced, onClose, onPublished, onWritin
   trackId: string;
   lessonId: string;
   reduced: boolean;
-  onClose: (declined: boolean) => void;
-  onPublished: (comment: VideoComment) => void;
+  onClose: () => void;
+  onPublished: (state: VideoLike) => void;
   onWriting?: (writing: boolean) => void;
 }) {
   const id = useId();
@@ -176,18 +154,18 @@ function CommentAsk({ trackId, lessonId, reduced, onClose, onPublished, onWritin
   // untouched, it leaves by itself; once the person reaches it, it waits for them
   useEffect(() => {
     if (touched || sent) return undefined;
-    const timer = window.setTimeout(() => close.current(false), ASK_SECONDS * 1000);
+    const timer = window.setTimeout(() => close.current(), ASK_SECONDS * 1000);
     return () => window.clearTimeout(timer);
   }, [touched, sent]);
   useEffect(() => {
     if (!sent) return undefined;
-    const timer = window.setTimeout(() => close.current(false), 1800);
+    const timer = window.setTimeout(() => close.current(), 1800);
     return () => window.clearTimeout(timer);
   }, [sent]);
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !busy) close.current(!sent); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !busy) close.current(); };
     const onDown = (event: PointerEvent) => {
-      if (!frame.current?.contains(event.target as Node) && !text.trim() && !busy) close.current(false);
+      if (!frame.current?.contains(event.target as Node) && !text.trim() && !busy) close.current();
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('pointerdown', onDown);
@@ -201,10 +179,10 @@ function CommentAsk({ trackId, lessonId, reduced, onClose, onPublished, onWritin
     setBusy(true);
     setError('');
     try {
-      const comment = await sendVideoComment(trackId, lessonId, body);
+      const saved = await saveVideoLikeComment(trackId, lessonId, body);
       setSent(true);
       setText('');
-      onPublished(comment);
+      onPublished(saved);
     } catch (failure) { setError(sayError(failure)); } finally { setBusy(false); }
   };
 
@@ -225,7 +203,7 @@ function CommentAsk({ trackId, lessonId, reduced, onClose, onPublished, onWritin
       {sent
         ? <p className="m-0 flex items-center gap-2 text-[0.9375rem] font-bold" id={`${id}-title`} role="status">
             <span className="grid size-6 place-items-center rounded-full bg-(--learner-action,#0f7a3d) text-white"><Check aria-hidden="true" className="size-3.5" strokeWidth={3} /></span>
-            Comentário publicado. Obrigado!
+            Feedback enviado. Obrigado!
           </p>
         : <form className="grid gap-3" onSubmit={event => void publish(event)}>
             <div className="flex items-start gap-2">
@@ -234,9 +212,9 @@ function CommentAsk({ trackId, lessonId, reduced, onClose, onPublished, onWritin
                 <p className="m-0 text-sm leading-snug font-medium text-[#4a5e57]">Quer contar o que achou do vídeo?</p>
               </div>
               <button aria-label="Fechar" className="-mt-1 -mr-1 grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-[#4a5e57] transition-colors hover:bg-black/5 hover:text-[#10231d]"
-                onClick={() => onClose(true)} type="button"><X aria-hidden="true" className="size-4.5" /></button>
+                onClick={onClose} type="button"><X aria-hidden="true" className="size-4.5" /></button>
             </div>
-            <label className="sr-only" htmlFor={id}>Seu comentário sobre o vídeo</label>
+            <label className="sr-only" htmlFor={id}>Seu feedback sobre o vídeo</label>
             <textarea
               aria-describedby={error ? `${id}-error` : undefined} aria-invalid={error ? true : undefined}
               className="m-0 field-sizing-content max-h-40 min-h-[4.5rem] w-full resize-none rounded-xl border border-solid border-[#d5dfdb] bg-[#f7faf9] px-3 py-2.5 text-[0.9375rem] leading-normal font-medium text-[#10231d] transition-[border-color,background-color] duration-150 placeholder:text-[#7a8c86] focus:border-[#10231d] focus:bg-white aria-invalid:border-destructive"
@@ -248,9 +226,9 @@ function CommentAsk({ trackId, lessonId, reduced, onClose, onPublished, onWritin
             {error && <p className="m-0 text-sm font-semibold text-destructive" id={`${id}-error`} role="alert">{error}</p>}
             <div className="flex items-center justify-end gap-2">
               <button className="m-0 min-h-10 cursor-pointer rounded-xl border-0 bg-transparent px-3 text-sm font-bold text-[#4a5e57] transition-colors hover:bg-black/5 hover:text-[#10231d] disabled:opacity-60"
-                disabled={busy} onClick={() => onClose(true)} type="button">Agora não</button>
+                disabled={busy} onClick={onClose} type="button">Agora não</button>
               <button className="m-0 min-h-10 cursor-pointer rounded-xl border-0 bg-(--learner-action,#0f7a3d) px-4 text-sm font-bold text-white transition-[background-color,transform] duration-150 hover:not-disabled:bg-[#0b5a2c] active:not-disabled:scale-[0.97] disabled:cursor-default disabled:bg-[#9fb3ab]"
-                disabled={busy || text.trim().length === 0} type="submit">{busy ? 'Publicando…' : 'Publicar'}</button>
+                disabled={busy || text.trim().length === 0} type="submit">{busy ? 'Enviando…' : 'Enviar'}</button>
             </div>
           </form>}
     </motion.div>

@@ -39,7 +39,7 @@ export default function WeekVideos({ days, allTracks, known }: {
   const trackIds = days.flatMap(day => day.tracks.map(track => track.id)).join(',');
   // "Dia" when the training has dates, "Módulo" when none of its parts has one
   const word = partWord(days.flatMap(day => day.tracks.map(track => track.dayDate)));
-  // the videos the person liked or wrote under: a mark on each, and their own words under the pointer
+  // the videos the person liked: a heart on each, and the feedback of the like under the pointer
   const [reactions, setReactions] = useState<ReadonlyMap<string, MyVideoReaction>>(new Map());
   useEffect(() => {
     let current = true;
@@ -158,7 +158,7 @@ export default function WeekVideos({ days, allTracks, known }: {
   </section></TooltipProvider>;
 }
 
-/** The marks on the picture of a video: a heart when the person liked it, a balloon when they wrote under it. */
+/** The marks on the picture of a video: a heart when the person liked it, a balloon when the like has a feedback. */
 function ReactionMarks({ reaction }: { reaction: MyVideoReaction }) {
   return <span aria-hidden="true" className="absolute top-2 left-2 flex gap-1.5">
     {reaction.liked && <span className="grid size-8 place-items-center rounded-full bg-white/95 shadow-[0_4px_12px_-4px_rgb(0_0_0/45%)] motion-safe:animate-rise-in">
@@ -173,10 +173,10 @@ function ReactionMarks({ reaction }: { reaction: MyVideoReaction }) {
 /** What is said about the person's reaction, for who does not see the marks. */
 function reactionLabel(reaction: MyVideoReaction | undefined): string {
   if (!reaction) return '';
-  return [reaction.liked && 'Você curtiu', reaction.comment && 'Você comentou'].filter(Boolean).join(' · ');
+  return [reaction.liked && 'Você curtiu', reaction.comment && 'Você deixou um feedback'].filter(Boolean).join(' · ');
 }
 
-/** Under the pointer (or the keyboard's focus), the card shows the last thing the person wrote under the video. */
+/** Under the pointer (or the keyboard focus), the card shows the feedback of the person's like (never the comments under the video). */
 function WithMyComment({ reaction, children }: { reaction: MyVideoReaction | undefined; children: ReactElement }) {
   if (!reaction?.comment) return children;
   return <Tooltip>
@@ -188,7 +188,7 @@ function WithMyComment({ reaction, children }: { reaction: MyVideoReaction | und
     >
       <span className="mb-1.5 flex items-center gap-2 text-xs font-bold tracking-[0.06em] text-[#ffd166] uppercase">
         <MessageCircle aria-hidden="true" className="size-3.5" strokeWidth={2.5} />
-        Seu comentário
+        Seu feedback
         {reaction.commentedAt && <span className="font-semibold tracking-normal text-white/55 normal-case">· {commentTime(reaction.commentedAt)}</span>}
       </span>
       <span className="line-clamp-5 block text-[0.9375rem] leading-snug font-medium whitespace-pre-wrap text-white/92 wrap-anywhere">“{reaction.comment}”</span>
