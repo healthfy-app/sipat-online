@@ -98,7 +98,8 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
         var commentTotal = await comments.CountAsync(token);
         // the likes the comments under the videos got, in the period: a comment liked is one that people agree with
         var commentLikes = await db.CommentLikes.AsNoTracking().Where(like => (companyId == null || like.TenantId == companyId) && (since == null || like.LikedAt >= since) &&
-            db.VideoComments.Any(comment => comment.Id == like.CommentId && comment.RemovedAt == null && comment.HiddenAt == null)).CountAsync(token);
+            db.VideoComments.Any(comment => comment.Id == like.CommentId && comment.RemovedAt == null && comment.HiddenAt == null &&
+                (comment.ParentId == null || db.VideoComments.Any(parent => parent.Id == comment.ParentId && parent.RemovedAt == null && parent.HiddenAt == null)))).CountAsync(token);
         var feedbacks = likes.Where(item => item.Comment != null);
         var feedbackTotal = await feedbacks.CountAsync(token);
         var series = await DaysAsync(likes, today, days, token);
@@ -132,7 +133,9 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
         var topLiked = await db.CommentLikes.AsNoTracking()
             .Where(like => (companyId == null || like.TenantId == companyId) && (since == null || like.LikedAt >= since))
             .GroupBy(like => like.CommentId).Select(group => new { CommentId = group.Key, Likes = group.Count() })
-            .Join(db.VideoComments.AsNoTracking().Where(comment => comment.RemovedAt == null && comment.HiddenAt == null),
+            .Join(db.VideoComments.AsNoTracking().Where(comment => comment.RemovedAt == null && comment.HiddenAt == null &&
+                    // an answer counts while the comment it answers is still there
+                    (comment.ParentId == null || db.VideoComments.Any(parent => parent.Id == comment.ParentId && parent.RemovedAt == null && parent.HiddenAt == null))),
                 like => like.CommentId, comment => comment.Id,
                 (like, comment) => new { like.Likes, comment.Id, comment.TenantId, comment.AuthorId, comment.FromOperation, comment.Body, comment.SentAt, comment.VideoReference, comment.ParentId })
             .OrderByDescending(item => item.Likes).ThenByDescending(item => item.Id).Take(TopCommentCount).ToListAsync(token);

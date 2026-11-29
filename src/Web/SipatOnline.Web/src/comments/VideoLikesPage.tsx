@@ -20,6 +20,15 @@ const heartRed = '#ff4d6d';
 const whole = (value: number) => value.toLocaleString('pt-BR');
 const plural = (count: number, one: string, many: string) => `${whole(count)} ${count === 1 ? one : many}`;
 /** Gold, silver and bronze for the first three, as in the ranking. */
+/**
+ * The scroll of the lists inside the squares: a thin rounded bar in the green of the platform, stronger under the
+ * pointer, never the browser's grey one (the standard properties where they exist, the webkit ones elsewhere).
+ */
+const scroll = [
+  'overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgb(18_51_44/22%)_transparent] hover:[scrollbar-color:rgb(18_51_44/42%)_transparent]',
+  '[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[rgb(18_51_44/22%)]',
+  'hover:[&::-webkit-scrollbar-thumb]:bg-[rgb(18_51_44/42%)]',
+].join(' ');
 const medals = ['bg-signal text-forest', 'bg-[#dfe6e3] text-foreground', 'bg-[#f1d9c2] text-[#6b3c12]'];
 const periods = [{ value: '', label: 'Todo o período' }, { value: '7', label: 'Últimos 7 dias' }, { value: '30', label: 'Últimos 30 dias' }, { value: '90', label: 'Últimos 90 dias' }];
 type Order = 'likes' | 'rate' | 'feedbacks';
@@ -228,8 +237,19 @@ function DaysChart({ days, title }: { days: VideoLikeReport['days']; title: stri
  * away. Each one carries its video as a small card with its picture, so it is clear what the words are about.
  */
 function TopComments({ items }: { items: VideoLikeTopComment[] }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? items : items.slice(0, 3);
+  // only the first one in sight: the list is as tall as it, and the rest (up to ten) scroll under it, one at a time
+  const list = useRef<HTMLOListElement>(null);
+  const [height, setHeight] = useState<number>();
+  useEffect(() => {
+    const first = list.current?.firstElementChild as HTMLElement | null;
+    if (!first) return undefined;
+    const measure = () => setHeight(first.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(first);
+    return () => observer.disconnect();
+  }, [items]);
   return <section aria-labelledby="likes-top-comments" className="grid content-start gap-3 rounded-lg bg-card p-5 shadow-card lg:max-xl:col-span-2">
     <h2 className="m-0 flex items-center gap-1.5 text-base font-semibold" id="likes-top-comments">
       <MessageCircleHeart aria-hidden="true" className="size-4 text-[#ff4d6d]" />Comentários mais curtidos
@@ -237,8 +257,9 @@ function TopComments({ items }: { items: VideoLikeTopComment[] }) {
     {items.length === 0
       ? <p className="m-0 text-sm text-muted-foreground">Quando os colegas curtirem os comentários embaixo dos vídeos, os mais curtidos aparecem aqui.</p>
       : <>
-          <ol className={cn('m-0 grid list-none gap-2.5 p-0', cascade)}>
-            {shown.map((item, index) => <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-lg bg-muted/50 p-3" key={`${item.sentAt}-${index}`}>
+          <ol aria-label="Ranking dos comentários mais curtidos" className={cn('m-0 grid snap-y snap-mandatory list-none gap-2.5 p-0 pr-1.5', scroll)}
+            ref={list} style={height ? { maxHeight: height } : undefined} tabIndex={items.length > 1 ? 0 : undefined}>
+            {items.map((item, index) => <li className="grid snap-start grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-lg bg-muted/50 p-3" key={`${item.sentAt}-${index}`}>
               <span className={cn('inline-grid h-7 min-w-7 place-items-center self-start rounded-full px-1.5 text-xs font-bold tabular-nums', medals[index] ?? 'bg-card text-muted-foreground ring-1 ring-border ring-inset')}>{index + 1}º</span>
               <div className="grid min-w-0 gap-1">
                 <div className="flex items-start justify-between gap-2">
@@ -262,11 +283,9 @@ function TopComments({ items }: { items: VideoLikeTopComment[] }) {
               </div>
             </li>)}
           </ol>
-          {items.length > 3 && <button aria-expanded={all} className="m-0 inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 justify-self-center rounded-md border-0 bg-transparent px-3 text-[0.8125rem] font-semibold text-primary transition-colors hover:bg-muted"
-            onClick={() => setAll(value => !value)} type="button">
-            {all ? 'Mostrar só os 3 primeiros' : `Ver o ranking até ${items.length}`}
-            <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform duration-200', all && 'rotate-180')} />
-          </button>}
+          {items.length > 1 && <p className="m-0 flex items-center justify-center gap-1 text-xs text-muted-foreground">
+            <ChevronDown aria-hidden="true" className="size-3.5" />Role para ver o ranking até o {items.length}º
+          </p>}
         </>}
   </section>;
 }
@@ -277,7 +296,7 @@ function LatestFeedback({ items }: { items: VideoLikeWords[] }) {
     <h2 className="m-0 flex items-center gap-1.5 text-base font-semibold" id="likes-feedback"><MessageSquareHeart aria-hidden="true" className="size-4 text-[#ff4d6d]" />Últimos feedbacks</h2>
     {items.length === 0
       ? <p className="m-0 text-sm text-muted-foreground">Quando alguém curtir um vídeo e contar o que achou, aparece aqui.</p>
-      : <ul className={cn('m-0 grid max-h-80 list-none gap-2.5 overflow-y-auto p-0 pr-1', cascade)}>
+      : <ul className={cn('m-0 grid max-h-80 list-none gap-2.5 p-0 pr-1.5', scroll, cascade)}>
           {items.map((words, index) => <li className="grid gap-1 rounded-lg bg-muted/50 p-3" key={`${words.sentAt}-${index}`}>
             <p className="m-0 line-clamp-3 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">“{words.body}”</p>
             <span className="text-xs text-muted-foreground"><strong className="font-semibold text-foreground">{words.author}</strong> · {words.company} · {commentTime(words.sentAt)}</span>
@@ -463,7 +482,7 @@ function Words({ title, icon, count, note, empty, error, children }: {
         ? <p className="m-0 text-sm text-muted-foreground" role="status">Carregando...</p>
         : count === 0
           ? <p className="m-0 text-sm text-muted-foreground">{empty}</p>
-          : <ul className={cn('m-0 grid max-h-[24rem] list-none content-start gap-2.5 overflow-y-auto overscroll-contain p-0 pr-1.5 [scrollbar-width:thin]', cascade)}>{children}</ul>}
+          : <ul className={cn('m-0 grid max-h-[24rem] list-none content-start gap-2.5 p-0 pr-1.5', scroll, cascade)}>{children}</ul>}
   </div>;
 }
 
