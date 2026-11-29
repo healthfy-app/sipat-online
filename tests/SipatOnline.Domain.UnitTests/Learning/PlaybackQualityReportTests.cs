@@ -43,6 +43,43 @@ public sealed class PlaybackQualityReportTests
             device,
             Now);
 
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("storage", null)]
+    [InlineData("server", "probe")]
+    [InlineData("server", "error")]
+    [InlineData("server", "timeout")]
+    [InlineData("server", "stall")]
+    // back on the storage after the server failed: why the server was needed is still told
+    [InlineData("storage", "error")]
+    public void Keeps_the_way_the_file_came_and_why_the_server_was_needed(string? delivery, string? reason)
+    {
+        var result = PlaybackQualityReport.Create(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Now.AddMinutes(-5), -180, 1200, false, 0, 0, 60_000, null,
+            "720p", 0, "4g", 8.5, PlaybackDevice.Phone, Now, delivery, reason);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(delivery, result.Value.Delivery);
+        Assert.Equal(reason, result.Value.FallbackReason);
+    }
+
+    [Theory]
+    [InlineData("cdn", null)]
+    [InlineData("Server", null)]
+    [InlineData("", null)]
+    [InlineData("server", "because")]
+    [InlineData("server", "")]
+    [InlineData("server", "Stall")]
+    public void Refuses_a_way_or_a_reason_it_does_not_know(string? delivery, string? reason)
+    {
+        var result = PlaybackQualityReport.Create(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Now.AddMinutes(-5), -180, 1200, false, 0, 0, 60_000, null,
+            "720p", 0, "4g", 8.5, PlaybackDevice.Phone, Now, delivery, reason);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(PlaybackQualityReport.InvalidCode, result.Error.Code);
+    }
+
     [Fact]
     public void Accepts_a_typical_report()
     {
