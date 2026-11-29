@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.5.2', date: '29/11/2026', title: 'Testar o jogo antes de adicionar',
+    changes: [
+      { kind: 'correcao', text: 'No editor do treinamento, o teste de um jogo aberto pela janela “Adicionar jogo” não respondia aos cliques. Agora o jogo abre sozinho na tela e, ao fechar, a escolha volta como estava.' },
+    ],
+  },
+  {
     version: '1.5.1', date: '29/11/2026', title: 'Editor do treinamento mais limpo',
     changes: [
       { kind: 'melhoria', text: 'No editor do treinamento, “Novo jogo” fica ao lado de “Novo vídeo”. O jogo entra no fim da aula e as setas da lista levam para onde você quiser.' },
