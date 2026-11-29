@@ -2210,7 +2210,7 @@ export interface VideoLikeTopComment {
 }
 export interface VideoLikeAttention { reference: string; title: string; picture: string | null; frame: string | null; viewers: number; likes: number; rate: number }
 export interface VideoLikeReport {
-  likes: number; previousLikes: number | null; videos: number; people: number; comments: number; commentLikes: number; feedbacks: number; rate: number;
+  likes: number; previousLikes: number | null; videos: number; people: number; comments: number; replies: number; commentLikes: number; feedbacks: number; rate: number;
   days: { day: string; likes: number }[]; companies: VideoLikeCompany[]; rows: VideoLikeRow[]; attention: VideoLikeAttention[]; latestFeedback: VideoLikeWords[];
   topComments: VideoLikeTopComment[];
 }

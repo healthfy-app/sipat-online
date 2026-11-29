@@ -174,8 +174,10 @@ function Hero({ report, period }: { report: VideoLikeReport; period: string }) {
       <HeroFigure icon={Users} label="Pessoas que curtiram" value={report.people} />
       <HeroFigure icon={Percent} label="Taxa de curtida" note="de quem assistiu" suffix="%" value={report.rate} />
       <HeroFigure icon={MessageSquareHeart} label="Feedbacks" note={`${withFeedback}% das curtidas`} value={report.feedbacks} />
-      <HeroFigure icon={MessageCircle} label="Comentários" note="embaixo dos vídeos" value={report.comments} />
-      <HeroFigure icon={Heart} label="Curtidas em comentários" note={report.comments > 0 ? `${(report.commentLikes / report.comments).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por comentário` : undefined} value={report.commentLikes} />
+      <HeroFigure icon={MessageCircle} label="Comentários e respostas" note={`${plural(report.comments, 'comentário', 'comentários')} · ${plural(report.replies, 'resposta', 'respostas')}`}
+        value={report.comments + report.replies} />
+      <HeroFigure icon={Heart} label="Curtidas em comentários" value={report.commentLikes}
+        note={report.comments + report.replies > 0 ? `${(report.commentLikes / (report.comments + report.replies)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por comentário ou resposta` : 'nos comentários e respostas'} />
     </dl>
   </section>;
 }

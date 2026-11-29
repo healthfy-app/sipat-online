@@ -35,7 +35,7 @@ public sealed record VideoLikeAttention(string Reference, string Title, string? 
 /// The operation's view of the likes. <paramref name="PreviousLikes"/> is the period before, of the same length (null
 /// for all the time); <paramref name="Rate"/> is how much of who watched liked, over every watched video.
 /// </summary>
-public sealed record VideoLikeReport(int Likes, int? PreviousLikes, int Videos, int People, int Comments, int CommentLikes, int Feedbacks, int Rate,
+public sealed record VideoLikeReport(int Likes, int? PreviousLikes, int Videos, int People, int Comments, int Replies, int CommentLikes, int Feedbacks, int Rate,
     IReadOnlyList<VideoLikeDay> Days, IReadOnlyList<VideoLikeCompany> Companies, IReadOnlyList<VideoLikeRow> Rows,
     IReadOnlyList<VideoLikeAttention> Attention, IReadOnlyList<VideoLikeWords> LatestFeedback, IReadOnlyList<VideoLikeTopComment> TopComments);
 
@@ -96,6 +96,10 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
         var comments = db.VideoComments.AsNoTracking().Where(item => item.ParentId == null && item.RemovedAt == null && item.HiddenAt == null &&
             (companyId == null || item.TenantId == companyId) && (since == null || item.SentAt >= since));
         var commentTotal = await comments.CountAsync(token);
+        // the answers to them, in the same period, while the comment they answer is still there
+        var replyTotal = await db.VideoComments.AsNoTracking().Where(item => item.ParentId != null && item.RemovedAt == null && item.HiddenAt == null &&
+            (companyId == null || item.TenantId == companyId) && (since == null || item.SentAt >= since) &&
+            db.VideoComments.Any(parent => parent.Id == item.ParentId && parent.RemovedAt == null && parent.HiddenAt == null)).CountAsync(token);
         // the likes the comments under the videos got, in the period: a comment liked is one that people agree with
         var commentLikes = await db.CommentLikes.AsNoTracking().Where(like => (companyId == null || like.TenantId == companyId) && (since == null || like.LikedAt >= since) &&
             db.VideoComments.Any(comment => comment.Id == like.CommentId && comment.RemovedAt == null && comment.HiddenAt == null &&
@@ -204,7 +208,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
             .Select(item => new VideoLikeWords(Person(item.UserId), Company(item.TenantId), item.Body, item.At, TitleOf(item.VideoReference))).ToArray();
         var topComments = topLiked.Select(item => new VideoLikeTopComment(item.FromOperation ? ChatService.OperationName : Person(item.AuthorId), Company(item.TenantId),
             item.Body, item.SentAt, item.Likes, item.ParentId != null, TitleOf(item.VideoReference), PictureOf(item.VideoReference), FrameOf(item.VideoReference))).ToArray();
-        return new VideoLikeReport(total, previous, perVideo.Count, people, commentTotal, commentLikes, feedbackTotal, rate, series, companies, rows, attention, latest,
+        return new VideoLikeReport(total, previous, perVideo.Count, people, commentTotal, replyTotal, commentLikes, feedbackTotal, rate, series, companies, rows, attention, latest,
             topComments);
     }
 
