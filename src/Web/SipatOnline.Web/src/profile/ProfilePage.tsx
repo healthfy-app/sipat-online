@@ -29,7 +29,8 @@ export default function ProfilePage() {
   }, [attempt]);
 
   return <div className="page-content">
-    <Page className="mx-auto w-full max-w-2xl">
+    {/* in the participant's area every button inherits the weight of the page (styles.css): here they keep their own */}
+    <Page className="mx-auto w-full max-w-2xl [&_[data-slot=button]]:font-semibold!">
       <PageHeader description="Sua foto e os seus dados na plataforma." eyebrow="SUA CONTA" title="Meu perfil" />
       {failure && <EmptyState action={<Button onClick={() => setAttempt(value => value + 1)} size="lg" variant="outline">Tentar de novo</Button>} description={failure} title="Não foi possível abrir o seu perfil" />}
       {!profile && !failure && <LoadingState className="list-state">Carregando o seu perfil...</LoadingState>}

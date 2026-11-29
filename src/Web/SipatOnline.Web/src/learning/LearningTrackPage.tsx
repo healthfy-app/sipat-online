@@ -688,7 +688,7 @@ export default function LearningTrackPage({
         {/* under the video; on a phone, after the videos of the day */}
         {selectedLesson && apiTrackId && (
           <VideoComments
-            className="min-w-0 min-[1101px]:col-start-1"
+            className="min-w-0 max-[860px]:mb-14 min-[1101px]:col-start-1"
             drafts={commentDrafts.current}
             key={`comments-${selectedLesson.id}`}
             lessonId={selectedLesson.id}

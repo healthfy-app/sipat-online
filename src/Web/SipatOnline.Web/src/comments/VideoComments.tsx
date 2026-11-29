@@ -10,12 +10,13 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { cn } from '@/lib/utils';
 import { commentTime, countOf, MAXIMUM, sayError } from './commentText';
 
-// the participant's own look: forest and white, 44 px to touch, text that is read at a glance
+// the participant's own look: forest and white, 44 px to touch, text that is read at a glance. In the participant's area
+// every button inherits the font of the page (styles.css), so size and weight are said with !
 const card = 'grid gap-5 rounded-[1.25rem] border border-border bg-card p-[clamp(1rem,2vw,1.5rem)] text-foreground';
-const pressable = 'm-0 inline-flex cursor-pointer items-center justify-center gap-2 border font-bold transition-[background-color,border-color,color,transform] duration-150 ease-out active:not-disabled:scale-[0.97] disabled:cursor-default';
-const solid = cn(pressable, 'min-h-11 rounded-xl border-transparent bg-(--learner-action,#0f7a3d) px-5 text-[0.9375rem] text-white hover:not-disabled:bg-[#0b5a2c] disabled:bg-[#5d7c71]');
-const quiet = cn(pressable, 'min-h-11 rounded-xl border-border bg-card px-4 text-[0.9375rem] text-foreground hover:not-disabled:border-foreground/40 disabled:opacity-60');
-const textual = cn(pressable, '-ml-2 min-h-10! rounded-lg border-transparent bg-transparent px-2 text-sm text-muted-foreground hover:not-disabled:bg-secondary hover:not-disabled:text-foreground');
+const pressable = 'm-0 inline-flex cursor-pointer items-center justify-center gap-2 border font-bold! transition-[background-color,border-color,color,transform] duration-150 ease-out active:not-disabled:scale-[0.97] disabled:cursor-default';
+const solid = cn(pressable, 'min-h-11 rounded-xl border-transparent bg-(--learner-action,#0f7a3d) px-5 text-[0.9375rem]! text-white hover:not-disabled:bg-[#0b5a2c] disabled:bg-[#5d7c71]');
+const quiet = cn(pressable, 'min-h-11 rounded-xl border-border bg-card px-4 text-[0.9375rem]! text-foreground hover:not-disabled:border-foreground/40 disabled:opacity-60');
+const textual = cn(pressable, '-ml-2 min-h-10! rounded-lg border-transparent bg-transparent px-2 text-sm! text-muted-foreground hover:not-disabled:bg-secondary hover:not-disabled:text-foreground');
 
 /** How many answers the server gives at a time (CommentService.ReplyPageSize). */
 const REPLY_PAGE = 50;
@@ -324,7 +325,7 @@ function Composer({ label, placeholder, action, busyAction, text, onText, onSend
       <label className="sr-only" htmlFor={id}>{label}</label>
       <textarea
         aria-describedby={error ? `${id}-error` : undefined} aria-invalid={error ? true : undefined}
-        className="m-0 field-sizing-content max-h-72 min-h-20 w-full resize-none rounded-2xl border border-input bg-card px-4 py-3 text-base leading-normal text-foreground transition-[border-color] duration-150 placeholder:text-muted-foreground focus:border-foreground aria-invalid:border-destructive"
+        className="m-0 field-sizing-content max-h-72 min-h-20 w-full resize-none rounded-2xl border border-input bg-card px-4 py-3 text-base! leading-normal text-foreground transition-[border-color] duration-150 placeholder:text-muted-foreground focus:border-foreground aria-invalid:border-destructive"
         id={id} maxLength={MAXIMUM} onChange={event => { onText(event.target.value); setError(''); }}
         onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void send(); } }}
         placeholder={placeholder} ref={field} rows={2} value={text}

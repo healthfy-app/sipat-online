@@ -1,4 +1,4 @@
-import { Archive, Check, EyeOff, Flag, ImageOff, Reply, Search, ShieldCheck, Trash2, Volume2, VolumeX } from 'lucide-react';
+import { Archive, Check, EyeOff, Flag, ImageOff, MoreHorizontal, Reply, Search, ShieldCheck, Trash2, Volume2, VolumeX } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   keepComment, listCommentMuted, listComments, releaseComment, removeComment, removePictureOf, replyToComment, saveCommentSettings, setCommentMuted,
@@ -8,6 +8,7 @@ import { Avatar } from '@/profile/Avatar';
 import { kindName } from '@/chat/reportKinds';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Field, Switch } from '@/components/ui/field';
 import { Input, NativeSelect, Textarea } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
@@ -146,7 +147,7 @@ export default function CommentsPage() {
           </TabsTrigger>)}
           <TabsTrigger value="muted">Silenciados</TabsTrigger>
         </TabsList>
-        {views.map(item => <TabsContent key={item.id} value={item.id}>
+        {views.map(item => <TabsContent className="data-[state=inactive]:hidden" key={item.id} value={item.id}>
           {view === item.id && <>
             <p className="m-0 text-sm text-muted-foreground">{item.hint}</p>
             {items.length === 0
@@ -155,7 +156,7 @@ export default function CommentsPage() {
             {desk.more && items.length > 0 && <Button className="justify-self-center" disabled={loading} onClick={() => void older()} variant="outline">Ver mais</Button>}
           </>}
         </TabsContent>)}
-        <TabsContent value="muted">
+        <TabsContent className="data-[state=inactive]:hidden" value="muted">
           <p className="m-0 text-sm text-muted-foreground">Quem está silenciado lê, mas não escreve nos comentários nem no chat.</p>
           {muted === null ? <LoadingState className="list-state">Carregando...</LoadingState>
             : muted.length === 0 ? <EmptyState title="Ninguém está silenciado" />
@@ -252,11 +253,19 @@ function Entry({ item, view, operation, place = false, children, onKeep, onMute,
   const run = async (work: Promise<void>) => { setBusy(true); try { await work; } finally { setBusy(false); } };
   const reported = view === 'reported';
   const person = !item.fromOperation && !item.mine;
+  // who was reported does not decide about it
+  const decides = !(reported && item.mine);
+  const remove = () => {
+    if (reported || window.confirm(item.mine ? 'Apagar este comentário?' : `Remover o comentário de ${item.author}?${item.replies.length > 0 ? ' As respostas somem junto.' : ''}`)) void run(onRemove(item));
+  };
+  const release = operation && item.removed && item.preserved;
+  const menu = decides && (person || (!item.removed && !reported) || release);
   return (
     <article className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
       <Avatar className={place ? undefined : 'size-7 text-[0.625rem]'} name={item.author} operation={item.fromOperation} picture={item.picture} />
       <div className="grid min-w-0 gap-1.5">
-        <div className="grid gap-0.5">
+        <div className="flex items-start gap-2">
+        <div className="grid min-w-0 flex-1 gap-0.5">
           <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
             <strong className="font-semibold wrap-anywhere">{item.author}</strong>
             {item.fromCompany && <Badge><ShieldCheck aria-hidden="true" />Administração</Badge>}
@@ -266,6 +275,20 @@ function Entry({ item, view, operation, place = false, children, onKeep, onMute,
             </span>
           </p>
           {place && <p className="m-0 text-xs text-muted-foreground wrap-anywhere">No vídeo <strong className="font-semibold text-foreground">{item.video}</strong> · {item.training}</p>}
+        </div>
+        {menu && <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button aria-label={`Opções do comentário de ${item.mine ? 'você' : item.author}`} className="-my-1 rounded-full" disabled={busy} size="icon-sm" variant="ghost"><MoreHorizontal aria-hidden="true" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {!item.removed && !reported && <DropdownMenuItem onSelect={remove} variant="destructive"><Trash2 aria-hidden="true" />{item.mine ? 'Apagar' : 'Remover'}</DropdownMenuItem>}
+            {person && <DropdownMenuItem onSelect={() => void run(onMute(item, !item.muted))}>
+              {item.muted ? <><Volume2 aria-hidden="true" />Liberar para escrever</> : <><VolumeX aria-hidden="true" />Silenciar a pessoa</>}
+            </DropdownMenuItem>}
+            {person && item.picture && <DropdownMenuItem onSelect={() => { if (window.confirm(`Remover a foto de perfil de ${item.author}? A pessoa pode escolher outra.`)) void run(onPicture(item)); }}><ImageOff aria-hidden="true" />Remover a foto</DropdownMenuItem>}
+            {release && <DropdownMenuItem onSelect={() => void run(onRelease(item))}><Archive aria-hidden="true" />Encerrar o caso</DropdownMenuItem>}
+          </DropdownMenuContent>
+        </DropdownMenu>}
         </div>
         {item.parent && <p className="m-0 line-clamp-2 border-l-2 border-border pl-2.5 text-[0.8125rem] text-muted-foreground wrap-anywhere">Resposta a {item.parent.author}: “{item.parent.body}”</p>}
         <p className="m-0 text-[0.9375rem] leading-relaxed whitespace-pre-wrap wrap-anywhere">{item.body}</p>
@@ -278,24 +301,12 @@ function Entry({ item, view, operation, place = false, children, onKeep, onMute,
           {item.removed && <Badge variant="neutral"><Trash2 aria-hidden="true" />Removido por {item.removedBy ?? 'alguém da moderação'}</Badge>}
           {item.preserved && item.removed && <Badge variant="outline"><Archive aria-hidden="true" />Guardado como prova</Badge>}
         </p>}
-        {reported && item.mine
-          ? <p className="m-0 text-[0.8125rem] text-muted-foreground">O comentário é seu: outra pessoa da administração ou a operação decide.</p>
-          : <div className="flex flex-wrap gap-1.5">
-              {children}
-              {reported && <Button disabled={busy} onClick={() => void run(onKeep(item))} size="sm" variant="outline"><Check aria-hidden="true" />{item.removed ? 'Encerrar denúncia' : 'Manter'}</Button>}
-              {!item.removed && <Button disabled={busy} size="sm" variant="destructive"
-                onClick={() => { if (reported || window.confirm(item.mine ? 'Apagar este comentário?' : `Remover o comentário de ${item.author}?${item.replies.length > 0 ? ' As respostas somem junto.' : ''}`)) void run(onRemove(item)); }}>
-                <Trash2 aria-hidden="true" />{item.mine ? 'Apagar' : 'Remover'}
-              </Button>}
-              {person && <Button disabled={busy} onClick={() => void run(onMute(item, !item.muted))} size="sm" variant="ghost">
-                {item.muted ? <><Volume2 aria-hidden="true" />Liberar</> : <><VolumeX aria-hidden="true" />Silenciar</>}
-              </Button>}
-              {person && item.picture && <Button disabled={busy} size="sm" variant="ghost"
-                onClick={() => { if (window.confirm(`Remover a foto de perfil de ${item.author}? A pessoa pode escolher outra.`)) void run(onPicture(item)); }}>
-                <ImageOff aria-hidden="true" />Remover foto
-              </Button>}
-              {operation && item.removed && item.preserved && <Button disabled={busy} onClick={() => void run(onRelease(item))} size="sm" variant="outline"><Archive aria-hidden="true" />Encerrar o caso</Button>}
-            </div>}
+        {!decides && <p className="m-0 text-[0.8125rem] text-muted-foreground">O comentário é seu: outra pessoa da administração ou a operação decide.</p>}
+        {decides && (reported || children) && <div className="flex flex-wrap gap-1.5">
+          {children}
+          {reported && <Button disabled={busy} onClick={() => void run(onKeep(item))} size="sm" variant="outline"><Check aria-hidden="true" />{item.removed ? 'Encerrar denúncia' : 'Manter'}</Button>}
+          {reported && !item.removed && <Button disabled={busy} onClick={remove} size="sm" variant="destructive"><Trash2 aria-hidden="true" />Remover</Button>}
+        </div>}
       </div>
     </article>
   );
