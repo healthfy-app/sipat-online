@@ -25,7 +25,8 @@ import CoursePreviewCanvas, { type PreviewSize } from './CoursePreviewCanvas';
 import CourseItemBar, { type ItemBarActions } from './CourseItemBar';
 import CoursePublishStep from './CoursePublishStep';
 import { getCourseDescription, getErrorMessage } from './courseFormat';
-import { buildTrack, groupTrackByLesson, moveActivity, placementsAfterMove, removeActivity } from './courseTrack';
+import { buildTrack, groupTrackByLesson, lessonAt, moveActivity, placementsAfterMove, removeActivity } from './courseTrack';
+import { maxGameRows } from '@/sipatBuilder/model';
 import {
   addLesson, addVideoToLesson, moveLesson, moveVideoInStructure,
   removeLesson, removeVideo, renameLesson, retitleVideo, toDrafts,
@@ -149,6 +150,8 @@ export default function CourseEditor({
   }
 
   const drafts = () => toDrafts(course);
+  // what a título is called where it is said to the person: a day, in the week of a company's training
+  const place = week ? 'dia' : 'título';
 
   const outlineActions: OutlineActions = {
     onSelect: setSelectedKey,
@@ -172,12 +175,33 @@ export default function CourseEditor({
       setSelectedKey(`video-${videoId}`);
       void changeStructure(moveVideoInStructure(drafts(), videoId, offset), 'A ordem dos vídeos foi atualizada.');
     },
-    onRemoveVideo: (videoId) => void changeStructure(removeVideo(drafts(), videoId), 'O vídeo foi removido do treinamento; continua na biblioteca.'),
+    onRemoveVideo: (videoId) => {
+      const video = course.videos.find((item) => item.id === videoId);
+      const games = video?.checkpoints.length ?? 0;
+      // the games in the middle of a video leave the training with it: that is asked first
+      if (games > 0 && !window.confirm(`Tirar “${video?.title}” do treinamento? ${games === 1 ? 'O jogo que está no meio dele sai junto.' : `Os ${games} jogos que estão no meio dele saem junto.`}`)) return;
+      void changeStructure(removeVideo(drafts(), videoId), 'O vídeo foi removido do treinamento; continua na biblioteca.');
+    },
     onMoveActivity: (placementIndex, delta) => {
       const placements = moveActivity(course, placementIndex, delta);
       const after = placementsAfterMove(course, placementIndex, delta);
-      const moduleId = course.modules[placementIndex]?.moduleId;
-      if (placements && after) void saveActivities(placements, 'O jogo mudou de lugar.', () => setSelectedKey(`activity-${after(placementIndex)}-${moduleId}`));
+      const from = course.modules[placementIndex];
+      if (!placements || !after || !from) return;
+      const at = after(placementIndex);
+      // as on the board of days: a game sits on a título once, and a título takes so many games
+      const target = lessonAt(course, placements[at].afterVideoCount);
+      if (target && target.id !== lessonAt(course, from.afterVideoCount)?.id) {
+        const there = placements.filter((item, index) => index !== at && lessonAt(course, item.afterVideoCount)?.id === target.id);
+        if (there.some((item) => item.moduleId === from.moduleId)) {
+          onError(`Este jogo já está em “${target.title}”. Um jogo entra uma vez só em cada ${place}.`);
+          return;
+        }
+        if (there.length >= maxGameRows) {
+          onError(`“${target.title}” já tem ${maxGameRows} jogos, o máximo de um ${place}.`);
+          return;
+        }
+      }
+      void saveActivities(placements, 'O jogo mudou de lugar.', () => setSelectedKey(`activity-${at}-${from.moduleId}`));
     },
     onRemoveActivity: (placementIndex) => void saveActivities(removeActivity(course, placementIndex), 'O jogo saiu do treinamento; continua na lista de jogos.',
       // the games after it come one place up in the training's list; the selection goes with the one it was on
@@ -191,6 +215,8 @@ export default function CourseEditor({
       setGameTarget({
         kind: 'after', position: afterVideoCount,
         label: `O jogo entra no fim de “${titulo?.title ?? 'o treinamento'}”. Depois, as setas da lista levam para onde você quiser.`,
+        taken: titulo?.items.flatMap((item) => (item.kind === 'activity' ? [item.module.id] : [])) ?? [],
+        takenNote: `Já está neste ${place}`,
       });
     },
     onDuplicate: () => {
@@ -205,7 +231,10 @@ export default function CourseEditor({
       onError('');
       // starts at the moment the preview is paused at, or in the middle of a video that was not played yet
       const playing = preview.current?.querySelector('video')?.currentTime ?? 0;
-      setGameTarget({ kind: 'during', videoId, videoTitle: video.title, durationSeconds: video.durationMilliseconds / 1000, startSeconds: playing || video.durationMilliseconds / 2000 });
+      setGameTarget({
+        kind: 'during', videoId, videoTitle: video.title, durationSeconds: video.durationMilliseconds / 1000, startSeconds: playing || video.durationMilliseconds / 2000,
+        taken: video.checkpoints.map((checkpoint) => checkpoint.moduleId),
+      });
     },
     onRemoveCheckpoint: (videoId, index) => {
       const video = course.videos.find((item) => item.id === videoId);
