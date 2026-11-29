@@ -7,4 +7,7 @@ public sealed record TenantBrandingResponse(
     string PrimaryColor,
     string SecondaryColor,
     string? CustomDomain,
-    string? BannerReference = null);
+    string? BannerReference = null,
+    // the address is the operation's own, whatever look it is painted with (the operator inside a company gets the
+    // company's): the sign-in and the session of that address are always the operation's
+    bool PlatformPortal = false);

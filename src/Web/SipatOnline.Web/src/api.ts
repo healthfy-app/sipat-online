@@ -10,6 +10,8 @@ export interface TenantBranding {
   secondaryColor: string;
   customDomain: string | null;
   bannerReference?: string | null;
+  /** The address is the operation's own, whatever look came with it (the operator inside a company gets the company's). */
+  platformPortal?: boolean;
 }
 
 export interface IdentitySession {

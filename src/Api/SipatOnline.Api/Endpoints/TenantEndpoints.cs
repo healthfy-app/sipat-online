@@ -24,7 +24,8 @@ public static class TenantEndpoints
             PlatformDbContext db,
             CancellationToken cancellationToken) =>
         {
-            if (tenantOptions.Value.IsPlatformHost(context.Request.Host.Host) && tenantContext.CurrentTenantId is null)
+            var platformHost = tenantOptions.Value.IsPlatformHost(context.Request.Host.Host);
+            if (platformHost && tenantContext.CurrentTenantId is null)
             {
                 var branding = TenantBranding.Default;
                 return Results.Ok(new TenantBrandingResponse(
@@ -33,11 +34,14 @@ public static class TenantEndpoints
                     null,
                     branding.PrimaryColor.Value,
                     branding.SecondaryColor.Value,
-                    null));
+                    null,
+                    PlatformPortal: true));
             }
 
-            var result = await brandingService.GetAsync(cancellationToken);
-            if (!result.IsSuccess) return ToProblem(result.Error);
+            var found = await brandingService.GetAsync(cancellationToken);
+            if (!found.IsSuccess) return ToProblem(found.Error);
+            // the operator inside a company: the look is the company's, the address is still the operation's
+            var result = new { Value = found.Value with { PlatformPortal = platformHost } };
 
             // logo e cores da empresa são do plano Ouro em diante: nos outros planos o portal usa a identidade padrão
             var plan = await db.Tenants.AsNoTracking().Where(item => item.Key == result.Value.TenantKey)
