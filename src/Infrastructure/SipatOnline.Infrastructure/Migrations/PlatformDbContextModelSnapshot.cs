@@ -1975,6 +1975,61 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CommentReports", "comments");
                 });
 
+            modelBuilder.Entity("SipatOnline.Infrastructure.Comments.CommentLikeEntity", b =>
+                {
+                    b.Property<long>("CommentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LikedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("CommentId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("TenantId", "LikedAt");
+
+                    b.ToTable("CommentLikes", "comments");
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Comments.VideoLikeEntity", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SipatEventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("VideoReference")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("CommentedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("LikedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("TenantId", "SipatEventId", "VideoReference", "UserId");
+
+                    b.HasIndex("TenantId", "UserId");
+
+                    b.ToTable("VideoLikes", "comments");
+                });
+
             modelBuilder.Entity("SipatOnline.Infrastructure.Profile.UserPictureEntity", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -2169,6 +2224,15 @@ namespace SipatOnline.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("SipatOnline.Infrastructure.Comments.VideoCommentReportEntity", b =>
+                {
+                    b.HasOne("SipatOnline.Infrastructure.Comments.VideoCommentEntity", null)
+                        .WithMany()
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Comments.CommentLikeEntity", b =>
                 {
                     b.HasOne("SipatOnline.Infrastructure.Comments.VideoCommentEntity", null)
                         .WithMany()

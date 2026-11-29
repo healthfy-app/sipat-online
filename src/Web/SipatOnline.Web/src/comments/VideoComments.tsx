@@ -1,12 +1,13 @@
-import { Flag, MoreHorizontal, Reply, ShieldCheck, Trash2 } from 'lucide-react';
+import { Flag, Heart, MessageCircle, MessagesSquare, MoreHorizontal, Reply, ShieldCheck, Trash2 } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  listVideoCommentReplies, listVideoComments, removeVideoComment, reportVideoComment, sendVideoComment, type VideoComment, type VideoCommentPage,
+  likeVideoComment, listVideoCommentReplies, listVideoComments, removeVideoComment, reportVideoComment, sendVideoComment, type VideoComment, type VideoCommentPage,
 } from '@/api';
 import { hidesAtOnce, reportKinds } from '@/chat/reportKinds';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { box, boxCount, boxHead, boxMenu, boxText, boxTitle, itemMeta, personName } from '@/learning/box';
+import { box, boxHead, boxMenu, boxText, boxTitle, itemMeta, personName } from '@/learning/box';
 import { cn } from '@/lib/utils';
 import { Avatar } from '@/profile/Avatar';
 import { commentTime, countOf, MAXIMUM, sayError } from './commentText';
@@ -14,7 +15,7 @@ import { commentTime, countOf, MAXIMUM, sayError } from './commentText';
 // the box and the type of "Vídeos do dia", 44 px to touch, text that is read at a glance
 const card = cn('grid gap-4', box);
 const pressable = 'm-0 inline-flex cursor-pointer items-center justify-center gap-2 border font-bold! transition-[background-color,border-color,color,transform] duration-150 ease-out active:not-disabled:scale-[0.97] disabled:cursor-default';
-const solid = cn(pressable, 'min-h-11 rounded-xl border-transparent bg-(--learner-action,#0f7a3d) px-5 text-[0.9375rem]! text-white hover:not-disabled:bg-[#0b5a2c] disabled:bg-[#5d7c71]');
+const solid = cn(pressable, 'min-h-11 rounded-xl border-transparent bg-(--learner-action,#0f7a3d) px-5 text-[0.9375rem]! text-white shadow-[0_8px_18px_-12px_rgb(15_122_61/80%)] hover:not-disabled:bg-[#0b5a2c] disabled:opacity-40 disabled:shadow-none');
 const quiet = cn(pressable, 'min-h-11 rounded-xl border-border bg-card px-4 text-[0.9375rem]! text-foreground hover:not-disabled:border-foreground/40 disabled:opacity-60');
 const textual = cn(pressable, '-ml-2 min-h-10! rounded-lg border-transparent bg-transparent px-2 text-sm! text-muted-foreground hover:not-disabled:bg-secondary hover:not-disabled:text-foreground');
 
@@ -122,17 +123,22 @@ export default function VideoComments({ trackId, lessonId, drafts, onWriting, cl
   return (
     <Writing.Provider value={handleWriting}>
     <section aria-labelledby="video-comments-title" className={cn(card, 'motion-safe:animate-arrive', className)}>
-      <header className="grid gap-[0.15rem]">
+      <header className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-[0.15rem]">
+        {/* the dark mark of the stage, so the section reads as part of the day and not as a loose white page */}
+        <span aria-hidden="true" className="row-span-2 grid size-11 place-items-center rounded-2xl bg-(--learner-forest,#12332c) text-(--learner-highlight,#7fe0a6) shadow-[0_10px_20px_-12px_rgb(11_36_31/70%)] max-[640px]:size-10">
+          <MessagesSquare className="size-5" strokeWidth={2.25} />
+        </span>
         <div className={boxHead}>
           <h2 className={boxTitle} id="video-comments-title">Comentários</h2>
-          {page.total > 0 && <span aria-label={countOf(page.total, 'comentário', 'comentários')} className={boxCount}>{page.total.toLocaleString('pt-BR')}</span>}
+          {page.total > 0 && <span aria-label={countOf(page.total, 'comentário', 'comentários')}
+            className="inline-grid min-w-8 place-items-center rounded-full bg-(--learner-progress-accent,#ffd166) px-2.5 py-0.5 text-sm font-extrabold text-(--learner-forest,#12332c) tabular-nums">{page.total.toLocaleString('pt-BR')}</span>}
         </div>
         <p className={cn('m-0', itemMeta)}>Conte o que achou do vídeo ou uma experiência sua.</p>
       </header>
 
       {page.muted
         ? <p className={cn('m-0 rounded-xl bg-secondary px-4 py-3', boxText)}>Você pode ler os comentários, mas não pode escrever. Fale com a administração da sua empresa.</p>
-        : <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+        : <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-2xl border border-(--learner-border,#dfe6e3) bg-(--learner-canvas,#f4f6f5) p-3 sm:p-4">
             <Avatar className={cn(mark, 'max-sm:hidden')} name={page.myName} picture={page.myPicture} />
             <div className="grid min-w-0 gap-2 max-sm:col-span-2">
               <Composer action="Publicar" busyAction="Publicando…" label="Escreva um comentário" onSend={publish} onText={next => { setText(next); setNotice(''); }} placeholder="Escreva um comentário" text={text} />
@@ -145,10 +151,16 @@ export default function VideoComments({ trackId, lessonId, drafts, onWriting, cl
       <p aria-live="polite" className={cn('m-0 text-sm font-semibold text-foreground', !notice && 'sr-only')} role="status">{notice}</p>
 
       {page.items.length === 0
-        ? <p className={cn('m-0 border-t border-border pt-4 text-muted-foreground', boxText)}>Ninguém comentou este vídeo ainda.</p>
-        : <ul className="m-0 grid list-none p-0">
+        ? <div className="grid justify-items-center gap-1.5 rounded-2xl border border-dashed border-(--learner-border,#dfe6e3) px-4 py-7 text-center">
+            <MessageCircle aria-hidden="true" className="size-6 text-(--learner-action,#0f7a3d)" />
+            <p className={cn('m-0 font-bold!', boxText)}>Ninguém comentou este vídeo ainda.</p>
+            {!page.muted && <p className={cn('m-0', itemMeta)}>Seja a primeira pessoa a contar o que achou.</p>}
+          </div>
+        : <ul className="m-0 grid list-none gap-3 p-0">
             {page.items.map(item => (
-              <li className={cn('border-t border-border py-4 last:pb-0', item.id === fresh && 'motion-safe:animate-arrive')} key={item.id}>
+              // each conversation in its own card, on the soft green of the participant's screens
+              <li className={cn('rounded-2xl border border-(--learner-border,#dfe6e3) bg-(--learner-canvas,#f4f6f5) p-3.5 transition-[border-color,box-shadow] duration-200 hover:border-[#c9d6d1] hover:shadow-[0_10px_24px_-18px_rgb(18_51_44/45%)] sm:p-4',
+                item.id === fresh && 'motion-safe:animate-arrive')} key={item.id}>
                 <Thread comment={item} moderates={page.moderates} muted={page.muted} onChange={next => change(item.id, next)} onGone={() => drop(item.id)}
                   onReply={body => sendVideoComment(trackId, lessonId, body, item.id)} />
               </li>
@@ -204,7 +216,8 @@ function Thread({ comment, moderates, muted, onChange, onGone, onReply }: {
     <Entry item={comment} moderates={moderates} onGone={onGone}
       action={!muted && <button aria-expanded={answering} className={cn(textual, 'text-(--learner-action,#0f7a3d) hover:not-disabled:text-(--learner-action,#0f7a3d)')} onClick={() => setAnswering(value => !value)} type="button"><Reply aria-hidden="true" className="size-4" />Responder</button>}>
       {(comment.replies.length > 0 || hidden > 0 || answering) && (
-        <div className="mt-1 grid gap-3 border-l-2 border-border pl-3 sm:pl-4">
+        // the answers on white inside the card, with the mint line of the stage beside them
+        <div className="mt-2 grid gap-3 rounded-xl border border-l-[3px] border-(--learner-border,#dfe6e3) border-l-(--learner-highlight,#7fe0a6) bg-card p-3 sm:p-3.5">
           {comment.replies.map(item => (
             <Entry item={item} key={item.id} moderates={moderates} small
               onGone={() => onChange(current => ({ ...current, replyCount: Math.max(0, current.replyCount - 1), replies: current.replies.filter(other => other.id !== item.id) }))} />
@@ -251,11 +264,12 @@ function Entry({ item, moderates, small = false, action, children, onGone }: {
       <div className="grid min-w-0 gap-1">
         <div className="flex items-start gap-1">
           <div className="grid min-w-0 flex-1 gap-[0.15rem]">
-            <p className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+            {/* who and when on one line, the way a conversation is read */}
+            <p className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <strong className={cn('min-w-0', small ? 'text-base leading-snug font-extrabold wrap-anywhere' : personName)}>{item.author}</strong>
-              {item.fromCompany && <span className="inline-flex items-center gap-1 rounded-full bg-signal px-2 py-0.5 text-xs font-bold text-[#3d2c00]"><ShieldCheck aria-hidden="true" className="size-3" />Administração</span>}
+              {item.fromCompany && <span className="inline-flex items-center gap-1 self-center rounded-full bg-signal px-2 py-0.5 text-xs font-bold text-[#3d2c00]"><ShieldCheck aria-hidden="true" className="size-3" />Administração</span>}
+              <time className={itemMeta} dateTime={item.sentAt} title={new Date(item.sentAt).toLocaleString('pt-BR')}>{commentTime(item.sentAt)}</time>
             </p>
-            <time className={itemMeta} dateTime={item.sentAt} title={new Date(item.sentAt).toLocaleString('pt-BR')}>{commentTime(item.sentAt)}</time>
           </div>
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
@@ -287,11 +301,41 @@ function Entry({ item, moderates, small = false, action, children, onGone }: {
         )}
         {reported === 'sent' && <p className="m-0 text-sm font-semibold" role="status">Denúncia enviada. A moderação vai analisar.</p>}
         {error && <p className="m-0 text-sm font-semibold text-destructive" role="alert">{error}</p>}
-        {action && <div className="flex">{action}</div>}
+        <div className="-ml-1 flex flex-wrap items-center gap-1">
+          <CommentHeart item={item} />
+          {action}
+        </div>
         {children}
       </div>
     </article>
   );
+}
+
+/** The heart of a comment: a tap likes it (with a small pop), another takes the like back. The number says how many liked it. */
+function CommentHeart({ item }: { item: VideoComment }) {
+  const reduced = useReducedMotion();
+  const [state, setState] = useState({ liked: item.liked ?? false, likes: item.likes ?? 0 });
+  const [busy, setBusy] = useState(false);
+  const [popped, setPopped] = useState(0);
+  const toggle = async () => {
+    if (busy) return;
+    const before = state;
+    const liked = !state.liked;
+    setState({ liked, likes: Math.max(0, state.likes + (liked ? 1 : -1)) });
+    if (liked) setPopped(value => value + 1);
+    setBusy(true);
+    try { setState(await likeVideoComment(item.id, liked)); } catch { setState(before); } finally { setBusy(false); }
+  };
+  return <button aria-label={state.liked ? `Você curtiu. Tocar desfaz a curtida${state.likes > 1 ? ` (${state.likes} curtidas)` : ''}` : `Curtir o comentário${state.likes ? ` (${state.likes} curtidas)` : ''}`}
+    aria-pressed={state.liked} onClick={() => void toggle()} type="button"
+    className={cn(pressable, 'min-h-10! gap-1.5 rounded-full border-transparent px-2.5 text-sm!',
+      state.liked ? 'bg-[#ff4d6d]/10 text-[#d6284a] hover:not-disabled:bg-[#ff4d6d]/16' : 'bg-transparent text-muted-foreground hover:not-disabled:bg-secondary hover:not-disabled:text-foreground')}>
+    <motion.span animate={popped && state.liked && !reduced ? { scale: [1, 1.4, 0.9, 1] } : { scale: 1 }} className="grid place-items-center" key={popped}
+      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}>
+      <Heart aria-hidden="true" className="size-4" fill={state.liked ? '#ff4d6d' : 'none'} stroke={state.liked ? '#ff4d6d' : 'currentColor'} strokeWidth={2.25} />
+    </motion.span>
+    {state.likes > 0 ? <span className="tabular-nums">{state.likes.toLocaleString('pt-BR')}</span> : <span>Curtir</span>}
+  </button>;
 }
 
 /** A question about a comment, asked where the comment is, with the answers as buttons. */
@@ -339,7 +383,7 @@ function Composer({ label, placeholder, action, busyAction, text, onText, onSend
       <label className="sr-only" htmlFor={id}>{label}</label>
       <textarea
         aria-describedby={error ? `${id}-error` : undefined} aria-invalid={error ? true : undefined}
-        className="m-0 field-sizing-content max-h-72 min-h-20 w-full resize-none rounded-2xl border border-input bg-card px-4 py-3 text-base! leading-normal font-medium! text-foreground transition-[border-color] duration-150 placeholder:text-muted-foreground focus:border-foreground aria-invalid:border-destructive"
+        className="m-0 field-sizing-content max-h-72 min-h-20 w-full resize-none rounded-2xl border border-(--learner-border,#dfe6e3) bg-card px-4 py-3 text-base! leading-normal font-medium! text-foreground transition-[border-color,box-shadow] duration-150 placeholder:text-muted-foreground focus:border-(--learner-action,#0f7a3d) focus:shadow-[0_0_0_4px_rgb(15_122_61/12%)] focus:outline-none aria-invalid:border-destructive"
         id={id} maxLength={MAXIMUM} onBlur={() => setFocused(false)} onChange={event => { onText(event.target.value); setError(''); }} onFocus={() => setFocused(true)}
         onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void send(); } }}
         placeholder={placeholder} ref={field} rows={2} value={text}

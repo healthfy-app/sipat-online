@@ -34,6 +34,10 @@ vi.mock('./api', () => ({
   getLearningActivities: vi.fn().mockResolvedValue({ revisionId: 'revision-1', items: [] }),
   listVideoComments: listComments,
   sendVideoComment: sendComment,
+  // nobody liked anything yet
+  getVideoLike: () => Promise.resolve({ liked: false, count: 0, comment: null }),
+  saveVideoLike: () => Promise.resolve({ liked: true, count: 1, comment: null }),
+  listMyVideoReactions: () => Promise.resolve([]),
   // the welcome card asks for the place in the games ranking: closed here, so no badge shows
   getRanking: () => Promise.resolve({ visible: false }),
 }));

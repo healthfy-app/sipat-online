@@ -147,7 +147,8 @@ public sealed class PersonalDataService(PlatformDbContext db, ICurrentActor acto
             avisoDoChatConfirmadoEm = await db.ChatAcceptances.AsNoTracking().Where(item => item.UserId == userId).Select(item => (DateTimeOffset?)item.AcceptedAt).SingleOrDefaultAsync(token),
             treinamentos = new { videosComAndamento = videos, jogosEAtividades = games, certificados = certificates },
             mensagensDoChat = messages,
-            comentariosNosVideos = comments
+            comentariosNosVideos = comments,
+            curtidasNosVideos = await Comments.VideoLikeService.OfPersonAsync(db, userId, token)
         };
     }
 }

@@ -40,6 +40,7 @@ import {
   type WatchedRange,
 } from '@sipat/video-player';
 import VideoComments from '@/comments/VideoComments';
+import VideoLikeButton from '@/comments/VideoLikeButton';
 import { partWord } from '@/trainings/partWord';
 import { formatDayDate } from './WeekVideos';
 import UpNextCard from './UpNextCard';
@@ -95,10 +96,15 @@ export default function LearningTrackPage({
   // who is writing a comment is not taken to the next video: the countdown stops, and does not start
   const commentDrafts = useRef(new Map<string, string>());
   const writingComment = useRef(false);
-  const handleWriting = useCallback((writing: boolean) => {
-    writingComment.current = writing;
+  // two places to write: the comments under the video and the small box that comes after a like
+  const writingIn = useRef({ comments: false, likeBox: false });
+  const writingAt = useCallback((place: 'comments' | 'likeBox', writing: boolean) => {
+    writingIn.current[place] = writing;
+    writingComment.current = writingIn.current.comments || writingIn.current.likeBox;
     if (writing) setUpNextId(null);
   }, []);
+  const handleWriting = useCallback((writing: boolean) => writingAt('comments', writing), [writingAt]);
+  const handleLikeBoxWriting = useCallback((writing: boolean) => writingAt('likeBox', writing), [writingAt]);
   const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
@@ -556,7 +562,14 @@ export default function LearningTrackPage({
 
       <div className="day-layout min-[1101px]:grid-rows-[auto_1fr]">
         <section aria-label="Vídeo" className="day-stage">
-          {selectedLesson && <DayStageHead key={selectedLesson.id} lesson={selectedLesson} standing={standing} />}
+          {selectedLesson && (apiTrackId
+            // the like sits beside the name of the video, as people expect it
+            ? <div className="flex items-end justify-between gap-3">
+                <DayStageHead className="min-w-0 flex-1" key={selectedLesson.id} lesson={selectedLesson} standing={standing} />
+                <VideoLikeButton key={`like-${selectedLesson.id}`} lessonId={selectedLesson.id}
+                  onWriting={handleLikeBoxWriting} trackId={apiTrackId} />
+              </div>
+            : <DayStageHead key={selectedLesson.id} lesson={selectedLesson} standing={standing} />)}
 
           <div className="learning-player-frame day-player">
             {selectedLesson?.isBonus ? (
