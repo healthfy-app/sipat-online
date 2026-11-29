@@ -72,7 +72,9 @@
   --media-loading-indicator-icon-height: 56px;
   --media-tooltip-display: none;
 }
-.sipat-player-controller media-loading-indicator { --media-primary-color: var(--sipat-player-accent); }
+/* the spinner sits on the big play button instead of above it: in the middle column of Media Chrome both would stack,
+   and the hidden spinner pushed the button down onto the timeline */
+.sipat-player-controller media-loading-indicator { --media-primary-color: var(--sipat-player-accent); position: absolute; translate: 0 -44px; }
 .sipat-player .learning-video, .sipat-player .sipat-player-video {
   width: 100%; height: 100%; max-height: none; object-fit: contain; background: var(--sipat-player-surface);
 }
@@ -134,10 +136,13 @@
 .sipat-player-menuitem[aria-checked='true']::after { content: '\2713'; }
 
 /* ---------- botão central dourado: aparece pausado, some com um leve zoom ao tocar ---------- */
+/* it sits in the middle of the picture left above the dock (moved up by half the dock's ~88px), so a short video frame
+   never has it over the timeline. `translate`, not a margin: a margin squeezed it into an oval when the frame is short,
+   and `translate` adds to the zoom of `transform` instead of replacing it. */
 .sipat-player-bigplay {
   --media-button-icon-height: 36px;
   --media-primary-color: var(--sipat-player-accent-ink);
-  width: 84px; height: 84px; border-radius: 50%;
+  width: 84px; height: 84px; flex: none; translate: 0 -44px; border-radius: 50%;
   background: var(--sipat-player-accent);
   box-shadow: 0 0 0 9px var(--sipat-player-accent-soft), 0 18px 40px var(--sipat-player-shadow);
   transition: opacity 220ms ease, transform 220ms cubic-bezier(.2, .8, .2, 1);
@@ -259,8 +264,10 @@
 }
 @media (max-width: 480px) {
   .sipat-player-bar media-volume-range, .sipat-player-bar media-seek-backward-button { display: none; }
-  /* a 16:9 video is ~190px tall on a phone: a smaller button, lifted above the dock, so a tap on it plays instead of seeking */
-  .sipat-player-bigplay { --media-button-icon-height: 28px; width: 64px; height: 64px; margin-bottom: 58px; box-shadow: 0 0 0 7px var(--sipat-player-accent-soft), 0 14px 30px var(--sipat-player-shadow); }
+  /* a 16:9 video is ~190px tall on a phone: a smaller button, in the middle of the ~100px left above the dock (86px
+     there), so a tap on it plays and a tap on the timeline seeks */
+  .sipat-player-bigplay, .sipat-player-controller media-loading-indicator { translate: 0 -43px; }
+  .sipat-player-bigplay { --media-button-icon-height: 28px; width: 64px; height: 64px; box-shadow: 0 0 0 7px var(--sipat-player-accent-soft), 0 14px 30px var(--sipat-player-shadow); }
   .sipat-player-bigplay::after { top: -5px; right: -9px; width: 13px; height: 13px; }
   .sipat-player-rewind { width: 72px; height: 72px; }
 }
