@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.6.3', date: '29/11/2026', title: 'Ranking com nome longo de empresa',
+    changes: [
+      { kind: 'correcao', text: 'No ranking dos jogos, um nome de empresa muito longo esticava a tela: no celular o texto saía cortado e no computador o cartão dourado ficava por baixo do pódio. Agora o nome termina em “…” e tudo fica no lugar.' },
+    ],
+  },
+  {
     version: '1.6.2', date: '29/11/2026', title: 'Título do dia como foi escrito',
     changes: [
       { kind: 'correcao', text: 'Na tela do participante, o título de cada dia aparece como a empresa escreveu, sem repetir “Dia 1” na frente. O número do dia continua no círculo ao lado.' },
