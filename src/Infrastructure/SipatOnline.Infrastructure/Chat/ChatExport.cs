@@ -125,7 +125,7 @@ public sealed class ChatExportService(PlatformDbContext db, ITenantContext tenan
             ["Motivo", reason],
             ["Exportado por", people.TryGetValue(operatorId, out var me) ? me.DisplayName : operatorId.ToString("D")],
             ["Exportado em (horário de Brasília)", Moment(now)],
-            ["Integridade", "O código SHA-256 deste arquivo está na auditoria e na tela de exportações. Guarde o arquivo original sem abrir e salvar por cima: qualquer alteração muda o código."],
+            ["Integridade", "O código SHA-256 deste arquivo está registrado na tela de exportações da operação. Guarde o arquivo original sem abrir e salvar por cima: qualquer alteração muda o código."],
             ["Sigilo", "Contém dados pessoais. Entregue só a quem apura o caso e elimine quando não for mais necessário (LGPD, arts. 6º, 15 e 46)."]
         ];
         List<string[]> lines = [["Nº", "Data e hora (Brasília)", "Data e hora (UTC)", "Grupo", "Autor", "Login", "Mensagem", "Situação", "Removida em", "Removida por", "Motivo da remoção", "Preservada em"]];
