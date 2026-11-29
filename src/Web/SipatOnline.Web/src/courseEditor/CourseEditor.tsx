@@ -63,7 +63,8 @@ export default function CourseEditor({
   error: string;
   library: PlatformLibraryVideo[];
   modules: GameModule[];
-  onBack: () => void;
+  /** Leaves the editor; `saved` when it was by the button that saves. */
+  onBack: (saved: boolean) => void | Promise<void>;
   onChanged: (message: string) => Promise<void>;
   onDuplicate: () => void;
   onError: (message: string) => void;
@@ -135,6 +136,12 @@ export default function CourseEditor({
     }
   }
 
+  /** A published training is delivered on the way out: the editor waits for it. */
+  async function leave(saved: boolean) {
+    setIsSaving(true);
+    try { await onBack(saved); } finally { setIsSaving(false); }
+  }
+
   async function changeStructure(drafts: CourseLessonDraft[], message: string) {
     onError('');
     setIsMediaBusy(true);
@@ -178,6 +185,14 @@ export default function CourseEditor({
     onRemoveVideo: (videoId) => {
       const video = course.videos.find((item) => item.id === videoId);
       const games = video?.checkpoints.length ?? 0;
+      // the last video of a título takes the games that come after it too: without videos there is no place for them
+      const titulo = groups.find((group) => group.items.some((item) => item.kind === 'video' && item.video.id === videoId));
+      const alone = titulo?.items.filter((item) => item.kind === 'video').length === 1;
+      if (alone && titulo.items.some((item) => item.kind === 'activity')) {
+        if (!window.confirm(`Tirar “${video?.title}” do treinamento? “${titulo.title}” fica sem vídeos, e os jogos que estão nele saem junto.`)) return;
+        void changeStructure(removeVideo(drafts(), videoId), 'O vídeo foi removido do treinamento; continua na biblioteca.');
+        return;
+      }
       // the games in the middle of a video leave the training with it: that is asked first
       if (games > 0 && !window.confirm(`Tirar “${video?.title}” do treinamento? ${games === 1 ? 'O jogo que está no meio dele sai junto.' : `Os ${games} jogos que estão no meio dele saem junto.`}`)) return;
       void changeStructure(removeVideo(drafts(), videoId), 'O vídeo foi removido do treinamento; continua na biblioteca.');
@@ -312,9 +327,9 @@ export default function CourseEditor({
   }
 
   return (
-    <CourseEditorFrame busy={busy} dirty={dirty} onBack={onBack} onStep={setStep} step={step} week={week}
+    <CourseEditorFrame busy={busy} dirty={dirty} onBack={() => void leave(false)} onStep={setStep} step={step} week={week}
       // the structure (títulos, videos, activities) saves as it changes; the week button saves the rest and goes back
-      onSave={() => void (week ? (dirty ? saveCourse() : Promise.resolve(true)).then((ok) => { if (ok) onBack(); }) : saveCourse())}>
+      onSave={() => void (week ? (dirty ? saveCourse() : Promise.resolve(true)).then((ok) => { if (ok) void leave(true); }) : saveCourse())}>
       {error && !activeDialog && !gameTarget && (
         <p className="fixed left-1/2 top-[4.75rem] z-[25] m-0 max-w-[min(36rem,calc(100%-2rem))] -translate-x-1/2 rounded-md bg-destructive-soft px-4 py-2.5 text-sm font-medium text-destructive shadow-overlay" role="alert">{error}</p>
       )}
