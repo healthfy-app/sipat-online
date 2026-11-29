@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { chosenTrainingKey, clearLinkedTraining, linkedTraining } from '@/trainings/trainingLink';
 import { getCourseCover } from '@/courseCover';
@@ -107,9 +107,12 @@ export default function LearningHomePage({ participantName, participantId, setSu
   const sipats = Array.from(new Map(allTracks.map(track => [track.sipatEventId, track])).values())
     .map(track => {
       const event = { status: track.sipatStatus ?? 'Published', startsAt: track.sipatStartsAt ?? '', endsAt: track.sipatEndsAt ?? track.sipatStartsAt ?? '' };
+      // the parts of the training, in program order: the photo of the training is the first one a part has
+      const parts = allTracks.filter(item => item.sipatEventId === track.sipatEventId);
       return {
         id: track.sipatEventId, title: track.sipatTitle ?? 'Treinamento', startsAt: event.startsAt, endsAt: event.endsAt, status: event.status,
-        phase: sipatPhase(event, 1), hasDays: allTracks.some(item => item.sipatEventId === track.sipatEventId && !!item.dayTitle),
+        phase: sipatPhase(event, 1), hasDays: parts.some(item => !!item.dayTitle),
+        cover: parts.find(item => item.coverUrl)?.coverUrl ?? getCourseCover(parts[0]?.title ?? track.title),
       };
     })
     .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
@@ -356,6 +359,18 @@ export default function LearningHomePage({ participantName, participantId, setSu
     </article>;
   };
 
+  // on arrival, the training shown is in sight in its row, also when it is far to the right on a phone (the page itself
+  // does not move); a tap on another one brings that one into sight by itself
+  const trainingsRow = useRef<HTMLElement>(null);
+  const hasTrainingsRow = sipats.length > 1;
+  useEffect(() => {
+    const row = trainingsRow.current;
+    const chosen = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!row || !chosen) return;
+    const offset = chosen.getBoundingClientRect().left - row.getBoundingClientRect().left;
+    if (offset < 0 || offset + chosen.offsetWidth > row.clientWidth) row.scrollLeft += offset;
+  }, [isLoading, hasTrainingsRow]);
+
   const firstName = participantName?.split(' ')[0];
   // once the formation has started, the greeting lives inside the green card instead of floating above it
   const heroGreets = startedAnyCourse && !isLoading && !error && tracks.length > 0;
@@ -524,11 +539,22 @@ export default function LearningHomePage({ participantName, participantId, setSu
           </section>
         )}
 
-        {sipats.length > 1 && currentSipat && <nav aria-label="Treinamentos" className="sipat-years">
-          {orderTrainings(sipats).map(item => <button aria-pressed={item.id === currentSipat.id} className="sipat-year" key={item.id} type="button"
+        {/* the trainings of the participant, in one row, each with its photo: the current one is shown, the others are one
+            tap away. Many trainings scroll sideways (most participants are on a phone), and a bar in the portal's green says
+            there is more to the right: a rounded one where the browser lets it be drawn (Chrome, Edge, Safari), the thin
+            one in the same colors in Firefox. */}
+        {sipats.length > 1 && currentSipat && <nav aria-label="Treinamentos" ref={trainingsRow}
+          className="mb-4 flex snap-x snap-proximity gap-2 overflow-x-auto overscroll-x-contain pt-0.5 pb-3 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--learner-forest)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--learner-action)] [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-[var(--learner-border)] [@supports_not_selector(::-webkit-scrollbar)]:[scrollbar-color:var(--learner-forest)_var(--learner-border)] [@supports_not_selector(::-webkit-scrollbar)]:[scrollbar-width:thin]">
+          {orderTrainings(sipats).map(item => <button aria-pressed={item.id === currentSipat.id} key={item.id} type="button"
+            className="group grid min-h-14 max-w-[19rem] shrink-0 cursor-pointer snap-start grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-[14px] border border-[var(--learner-border)] bg-[var(--learner-surface)] py-2 pr-4 pl-2 text-left text-[var(--learner-forest)] transition-colors hover:border-[var(--learner-forest)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--learner-progress-accent)] aria-pressed:border-[var(--learner-forest)] aria-pressed:bg-[var(--learner-forest)] aria-pressed:text-white"
             onClick={event => { setChosenSipat(item.id); event.currentTarget.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }); }}>
-            <strong title={item.title}>{item.title}</strong>
-            <span>{item.phase === 'running' ? 'Em andamento' : item.phase === 'published' ? 'Em breve' : 'Concluído'}</span>
+            <img alt="" className="h-11 w-16 rounded-[10px] bg-[var(--learner-canvas)] object-cover" decoding="async" loading="lazy" src={item.cover} />
+            <span className="grid min-w-0 gap-0.5">
+              <strong className="truncate text-base font-extrabold" title={item.title}>{item.title}</strong>
+              <span className="text-[0.8125rem] font-semibold text-[var(--learner-text-secondary)] group-aria-pressed:text-white/80">
+                {item.phase === 'running' ? 'Em andamento' : item.phase === 'published' ? 'Em breve' : 'Concluído'}
+              </span>
+            </span>
           </button>)}
         </nav>}
 
@@ -542,7 +568,9 @@ export default function LearningHomePage({ participantName, participantId, setSu
           </p>
         )}
 
-        {dayMode && weekDays && <WeekVideos allTracks={tracks} days={weekDays} known={Object.keys(knownLessons).length > 0 ? knownLessons : undefined} />}
+        {/* one per training: another training opens with its own days closed, the first one open */}
+        {dayMode && weekDays && <WeekVideos allTracks={tracks} days={weekDays} key={currentSipat?.id ?? 'all'}
+          known={Object.keys(knownLessons).length > 0 ? knownLessons : undefined} />}
 
         {!dayMode && <section aria-labelledby="learning-catalog-title" className="learning-catalog-list-section">
           <div className="learning-catalog-list-heading">
