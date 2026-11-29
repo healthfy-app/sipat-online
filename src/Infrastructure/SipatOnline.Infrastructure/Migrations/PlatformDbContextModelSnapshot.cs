@@ -1975,6 +1975,29 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CommentReports", "comments");
                 });
 
+            modelBuilder.Entity("SipatOnline.Infrastructure.Comments.CommentLikeEntity", b =>
+                {
+                    b.Property<long>("CommentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LikedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("CommentId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("TenantId", "LikedAt");
+
+                    b.ToTable("CommentLikes", "comments");
+                });
+
             modelBuilder.Entity("SipatOnline.Infrastructure.Comments.VideoLikeEntity", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -2201,6 +2224,15 @@ namespace SipatOnline.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("SipatOnline.Infrastructure.Comments.VideoCommentReportEntity", b =>
+                {
+                    b.HasOne("SipatOnline.Infrastructure.Comments.VideoCommentEntity", null)
+                        .WithMany()
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Comments.CommentLikeEntity", b =>
                 {
                     b.HasOne("SipatOnline.Infrastructure.Comments.VideoCommentEntity", null)
                         .WithMany()

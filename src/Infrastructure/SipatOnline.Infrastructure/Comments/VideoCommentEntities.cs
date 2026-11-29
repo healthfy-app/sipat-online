@@ -104,3 +104,29 @@ public sealed class VideoCommentReportEntityConfiguration : IEntityTypeConfigura
         builder.HasOne<VideoCommentEntity>().WithMany().HasForeignKey(report => report.CommentId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+/// <summary>Someone liked a comment under a video (or an answer). A like taken back is simply gone.</summary>
+public sealed class CommentLikeEntity
+{
+    public long CommentId { get; set; }
+
+    public Guid UserId { get; set; }
+
+    public Guid TenantId { get; set; }
+
+    public DateTimeOffset LikedAt { get; set; }
+}
+
+public sealed class CommentLikeEntityConfiguration : IEntityTypeConfiguration<CommentLikeEntity>
+{
+    public void Configure(EntityTypeBuilder<CommentLikeEntity> builder)
+    {
+        builder.ToTable("CommentLikes", "comments");
+        // the likes of a comment are counted by the start of the key; a second tap is the same row
+        builder.HasKey(like => new { like.CommentId, like.UserId });
+        builder.HasIndex(like => new { like.TenantId, like.LikedAt });
+        builder.HasIndex(like => like.UserId);
+        // a comment that leaves (removed by time, or with its training) takes its likes
+        builder.HasOne<VideoCommentEntity>().WithMany().HasForeignKey(like => like.CommentId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

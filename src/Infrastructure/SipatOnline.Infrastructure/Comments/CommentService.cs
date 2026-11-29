@@ -5,9 +5,15 @@ using SipatOnline.Infrastructure.Chat;
 
 namespace SipatOnline.Infrastructure.Comments;
 
-/// <summary>A comment as a participant sees it, with its first answers and how many there are.</summary>
+/// <summary>
+/// A comment as a participant sees it, with its first answers and how many there are, how many liked it and whether
+/// the person did.
+/// </summary>
 public sealed record VideoComment(long Id, string Author, string? Picture, bool Mine, bool FromOperation, bool FromCompany, string Body,
-    DateTimeOffset SentAt, int ReplyCount, IReadOnlyList<VideoComment> Replies);
+    DateTimeOffset SentAt, int ReplyCount, IReadOnlyList<VideoComment> Replies, int Likes = 0, bool Liked = false);
+
+/// <summary>The like of a comment after a tap: whether the person likes it now and how many do.</summary>
+public sealed record CommentLike(bool Liked, int Likes);
 
 /// <summary>The comments of a video, the newest first. <paramref name="Available"/> false: the company has them off.</summary>
 public sealed record VideoCommentPage(bool Available, bool Muted, bool Moderates, string MyName, string? MyPicture, int Total,
@@ -47,11 +53,48 @@ public sealed class CommentService(PlatformDbContext db, CommentRules rules, Tim
             : await rules.TotalAsync(viewer, place, visible.Where(item => item.ParentId == null), token);
         var shown = rows.Take(PageSize).ToArray();
         var authors = await rules.AuthorsAsync(shown.SelectMany(row => row.Replies.Prepend(row.Comment)), token);
+        var likes = await LikesAsync(viewer, shown.SelectMany(row => row.Replies.Prepend(row.Comment)).Select(item => item.Id), token);
         return Result<VideoCommentPage>.Success(new VideoCommentPage(true, viewer.Muted, viewer.Moderates, viewer.Name, viewer.Picture, total,
-            shown.Select(row => Shown(row.Comment, viewer, authors, row.ReplyCount,
-                row.Replies.Select(reply => Shown(reply, viewer, authors)).ToArray())).ToArray(),
+            shown.Select(row => Liked(Shown(row.Comment, viewer, authors, row.ReplyCount,
+                row.Replies.Select(reply => Liked(Shown(reply, viewer, authors), likes)).ToArray()), likes)).ToArray(),
             rows.Count > PageSize));
     }
+
+    /// <summary>Likes a comment (or an answer) or takes the like back. Asking the same twice changes nothing.</summary>
+    public async Task<Result<CommentLike>> LikeAsync(long commentId, bool liked, CancellationToken token)
+    {
+        var found = await ReachedAsync(commentId, token);
+        if (!found.IsSuccess) return Result<CommentLike>.Failure(found.Error);
+        var (viewer, _) = found.Value;
+        if (liked)
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO comments."CommentLikes" ("CommentId","UserId","TenantId","LikedAt")
+                VALUES ({commentId},{viewer.User},{viewer.Tenant},{clock.GetUtcNow()})
+                ON CONFLICT DO NOTHING
+                """, token);
+        }
+        else
+        {
+            await db.CommentLikes.Where(item => item.CommentId == commentId && item.UserId == viewer.User).ExecuteDeleteAsync(token);
+        }
+
+        var count = await db.CommentLikes.AsNoTracking().CountAsync(item => item.CommentId == commentId, token);
+        return Result<CommentLike>.Success(new CommentLike(liked, count));
+    }
+
+    /// <summary>How many liked each of these comments, and which of them the person liked.</summary>
+    private async Task<IReadOnlyDictionary<long, (int Count, bool Mine)>> LikesAsync(CommentViewer viewer, IEnumerable<long> ids, CancellationToken token)
+    {
+        var asked = ids.Distinct().ToArray();
+        if (asked.Length == 0) return new Dictionary<long, (int, bool)>();
+        return (await db.CommentLikes.AsNoTracking().Where(item => asked.Contains(item.CommentId)).GroupBy(item => item.CommentId)
+                .Select(group => new { group.Key, Count = group.Count(), Mine = group.Any(item => item.UserId == viewer.User) }).ToListAsync(token))
+            .ToDictionary(item => item.Key, item => (item.Count, item.Mine));
+    }
+
+    private static VideoComment Liked(VideoComment comment, IReadOnlyDictionary<long, (int Count, bool Mine)> likes) =>
+        likes.TryGetValue(comment.Id, out var like) ? comment with { Likes = like.Count, Liked = like.Mine } : comment;
 
     /// <summary>The answers of a comment, the oldest first, after the one given.</summary>
     public async Task<Result<IReadOnlyList<VideoComment>>> RepliesAsync(long commentId, long? after, CancellationToken token)
@@ -62,7 +105,8 @@ public sealed class CommentService(PlatformDbContext db, CommentRules rules, Tim
         var rows = await Visible(viewer).Where(item => item.ParentId == commentId && (after == null || item.Id > after))
             .OrderBy(item => item.Id).Take(ReplyPageSize).ToListAsync(token);
         var authors = await rules.AuthorsAsync(rows, token);
-        return Result<IReadOnlyList<VideoComment>>.Success(rows.Select(item => Shown(item, viewer, authors)).ToArray());
+        var likes = await LikesAsync(viewer, rows.Select(item => item.Id), token);
+        return Result<IReadOnlyList<VideoComment>>.Success(rows.Select(item => Liked(Shown(item, viewer, authors), likes)).ToArray());
     }
 
     /// <summary>Writes a comment under the video, or an answer when <paramref name="parentId"/> is given.</summary>

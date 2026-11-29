@@ -29,6 +29,8 @@ public static class CommentEndpoints
             Answer(await service.RemoveAsync(commentId, token)));
         participant.MapPost("/comments/{commentId:long}/report", async (long commentId, CommentReportRequest request, CommentService service,
             CancellationToken token) => Answer(await service.ReportAsync(commentId, request.Category, token)));
+        participant.MapPut("/comments/{commentId:long}/like", async (long commentId, VideoLikeRequest request, CommentService service,
+            CancellationToken token) => Answer(await service.LikeAsync(commentId, request.Liked, token)));
         // the like under a video (there is no dislike), and the marks of what the person liked or wrote on their list of videos
         participant.MapGet("/tracks/{trackId:guid}/lessons/{lessonId:guid}/like", async (Guid trackId, Guid lessonId, HttpContext context,
             VideoLikeService service, CancellationToken token) => Fresh(context, await service.GetAsync(trackId, lessonId, token)));

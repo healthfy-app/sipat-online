@@ -133,8 +133,9 @@ export default function VideoLikesPage() {
 
 /** The totals, on the dark green of the platform: how many likes (and how it moved), from how many people, on how many videos. */
 function Hero({ report, period }: { report: VideoLikeReport; period: string }) {
-  const change = report.previousLikes === null ? null
-    : report.previousLikes === 0 ? (report.likes > 0 ? 100 : 0) : Math.round((report.likes - report.previousLikes) / report.previousLikes * 100);
+  // with nothing in the period before, a percentage would mean nothing: it says so in words
+  const change = report.previousLikes === null || report.previousLikes === 0 ? null
+    : Math.round((report.likes - report.previousLikes) / report.previousLikes * 100);
   const withFeedback = report.likes > 0 ? Math.round(report.feedbacks / report.likes * 100) : 0;
   return <section aria-label="Números das curtidas"
     className="relative grid items-center gap-6 overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,#1d4a3f_0%,var(--color-forest-deep)_62%)] p-6 text-white shadow-[0_24px_48px_-28px_rgb(11_36_31/70%)] md:p-8 xl:grid-cols-[auto_minmax(0,1fr)]">
@@ -152,6 +153,9 @@ function Hero({ report, period }: { report: VideoLikeReport; period: string }) {
           {change > 0 ? <TrendingUp aria-hidden="true" className="size-3.5" /> : change < 0 ? <TrendingDown aria-hidden="true" className="size-3.5" /> : null}
           {change > 0 ? '+' : ''}{change}% frente aos {period} dias anteriores
         </span>}
+        {report.previousLikes === 0 && <span className="inline-flex w-max rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-white/70">
+          Nenhuma nos {period} dias anteriores
+        </span>}
       </div>
     </div>
     <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3">
@@ -160,6 +164,7 @@ function Hero({ report, period }: { report: VideoLikeReport; period: string }) {
       <HeroFigure icon={Percent} label="Taxa de curtida" note="de quem assistiu" suffix="%" value={report.rate} />
       <HeroFigure icon={MessageSquareHeart} label="Feedbacks" note={`${withFeedback}% das curtidas`} value={report.feedbacks} />
       <HeroFigure icon={MessageCircle} label="Comentários" note="embaixo dos vídeos" value={report.comments} />
+      <HeroFigure icon={Heart} label="Curtidas em comentários" note={report.comments > 0 ? `${(report.commentLikes / report.comments).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por comentário` : undefined} value={report.commentLikes} />
     </dl>
   </section>;
 }
@@ -408,7 +413,7 @@ function Words({ title, icon, count, note, empty, error, children }: {
         ? <p className="m-0 text-sm text-muted-foreground" role="status">Carregando...</p>
         : count === 0
           ? <p className="m-0 text-sm text-muted-foreground">{empty}</p>
-          : <ul className={cn('m-0 grid max-h-[28rem] list-none gap-2.5 overflow-y-auto p-0 pr-1', cascade)}>{children}</ul>}
+          : <ul className={cn('m-0 grid max-h-[24rem] list-none content-start gap-2.5 overflow-y-auto overscroll-contain p-0 pr-1.5 [scrollbar-width:thin]', cascade)}>{children}</ul>}
   </div>;
 }
 
@@ -420,6 +425,8 @@ function Said({ words, children }: { words: VideoLikeWords | VideoLikeThread; ch
   </li>;
 }
 
-function Byline({ words }: { words: { author: string; company: string; sentAt: string } }) {
-  return <span className="text-xs text-muted-foreground"><strong className="font-semibold text-foreground">{words.author}</strong> · {words.company} · {commentTime(words.sentAt)}</span>;
+function Byline({ words }: { words: { author: string; company: string; sentAt: string; likes?: number } }) {
+  return <span className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground"><strong className="font-semibold text-foreground">{words.author}</strong> · {words.company} · {commentTime(words.sentAt)}
+    {(words.likes ?? 0) > 0 && <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-[#ff4d6d]/10 px-1.5 py-px font-semibold text-[#d6284a] tabular-nums"><Heart aria-hidden="true" className="size-3" fill={heartRed} stroke={heartRed} />{whole(words.likes ?? 0)}<span className="sr-only"> curtidas</span></span>}
+  </span>;
 }

@@ -9,7 +9,7 @@ namespace SipatOnline.Infrastructure.Comments;
 public sealed record VideoLikeCompany(Guid Id, string Name, int Likes);
 
 /// <summary>Words about a video, as the operation reads them: a comment under the video or the feedback of a like.</summary>
-public sealed record VideoLikeWords(string Author, string Company, string Body, DateTimeOffset SentAt, string? Video = null);
+public sealed record VideoLikeWords(string Author, string Company, string Body, DateTimeOffset SentAt, string? Video = null, int Likes = 0);
 
 /// <summary>How many likes came on one day (the day as it is in Brazil).</summary>
 public sealed record VideoLikeDay(DateOnly Day, int Likes);
@@ -23,7 +23,7 @@ public sealed record VideoLikeRow(string Reference, string Title, string? Pictur
     int Comments, int Feedbacks, DateTimeOffset LastLikedAt, IReadOnlyList<VideoLikeCompany> Companies);
 
 /// <summary>A comment under a video with every answer it got, the oldest answer first.</summary>
-public sealed record VideoLikeThread(string Author, string Company, string Body, DateTimeOffset SentAt, IReadOnlyList<VideoLikeWords> Replies);
+public sealed record VideoLikeThread(string Author, string Company, string Body, DateTimeOffset SentAt, IReadOnlyList<VideoLikeWords> Replies, int Likes = 0);
 
 /// <summary>Everything said about one video: every feedback of its likes and every comment under it, with the conversations.</summary>
 public sealed record VideoLikeConversation(IReadOnlyList<VideoLikeWords> Feedback, IReadOnlyList<VideoLikeThread> Comments);
@@ -35,7 +35,7 @@ public sealed record VideoLikeAttention(string Reference, string Title, string? 
 /// The operation's view of the likes. <paramref name="PreviousLikes"/> is the period before, of the same length (null
 /// for all the time); <paramref name="Rate"/> is how much of who watched liked, over every watched video.
 /// </summary>
-public sealed record VideoLikeReport(int Likes, int? PreviousLikes, int Videos, int People, int Comments, int Feedbacks, int Rate,
+public sealed record VideoLikeReport(int Likes, int? PreviousLikes, int Videos, int People, int Comments, int CommentLikes, int Feedbacks, int Rate,
     IReadOnlyList<VideoLikeDay> Days, IReadOnlyList<VideoLikeCompany> Companies, IReadOnlyList<VideoLikeRow> Rows,
     IReadOnlyList<VideoLikeAttention> Attention, IReadOnlyList<VideoLikeWords> LatestFeedback);
 
@@ -91,6 +91,9 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
         var comments = db.VideoComments.AsNoTracking().Where(item => item.ParentId == null && item.RemovedAt == null && item.HiddenAt == null &&
             (companyId == null || item.TenantId == companyId) && (since == null || item.SentAt >= since));
         var commentTotal = await comments.CountAsync(token);
+        // the likes the comments under the videos got, in the period: a comment liked is one that people agree with
+        var commentLikes = await db.CommentLikes.AsNoTracking().Where(like => (companyId == null || like.TenantId == companyId) && (since == null || like.LikedAt >= since) &&
+            db.VideoComments.Any(comment => comment.Id == like.CommentId && comment.RemovedAt == null && comment.HiddenAt == null)).CountAsync(token);
         var feedbacks = likes.Where(item => item.Comment != null);
         var feedbackTotal = await feedbacks.CountAsync(token);
         var series = await DaysAsync(likes, today, days, token);
@@ -182,7 +185,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
             item.Viewers, likedEver.GetValueOrDefault(item.Reference), item.Rate)).ToArray();
         var latest = feedbackRows
             .Select(item => new VideoLikeWords(Person(item.UserId), Company(item.TenantId), item.Body, item.At, TitleOf(item.VideoReference))).ToArray();
-        return new VideoLikeReport(total, previous, perVideo.Count, people, commentTotal, feedbackTotal, rate, series, companies, rows, attention, latest);
+        return new VideoLikeReport(total, previous, perVideo.Count, people, commentTotal, commentLikes, feedbackTotal, rate, series, companies, rows, attention, latest);
     }
 
     /// <summary>
@@ -201,7 +204,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
             .Select(item => new { item.Id, item.TenantId, item.AuthorId, item.FromOperation, item.Body, item.SentAt }).ToListAsync(token);
         var rootIds = roots.Select(item => item.Id).ToArray();
         var replies = (await visible.Where(item => item.ParentId != null && rootIds.Contains(item.ParentId.Value)).OrderBy(item => item.Id)
-                .Select(item => new { ParentId = item.ParentId!.Value, item.TenantId, item.AuthorId, item.FromOperation, item.Body, item.SentAt }).ToListAsync(token))
+                .Select(item => new { ParentId = item.ParentId!.Value, item.TenantId, item.AuthorId, item.FromOperation, item.Id, item.Body, item.SentAt }).ToListAsync(token))
             .ToLookup(item => item.ParentId);
 
         var companyIds = feedback.Select(item => item.TenantId).Concat(roots.Select(item => item.TenantId)).Distinct().ToArray();
@@ -211,14 +214,17 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
             .Concat(replies.SelectMany(group => group).Select(item => item.AuthorId)).Distinct().ToArray();
         var authors = await db.Users.AsNoTracking().Where(user => authorIds.Contains(user.Id))
             .ToDictionaryAsync(user => user.Id, user => user.DisplayName, token);
+        var commentIds = rootIds.Concat(replies.SelectMany(group => group).Select(item => item.Id)).ToArray();
+        var likes = await db.CommentLikes.AsNoTracking().Where(like => commentIds.Contains(like.CommentId)).GroupBy(like => like.CommentId)
+            .Select(group => new { group.Key, Count = group.Count() }).ToDictionaryAsync(item => item.Key, item => item.Count, token);
         string Company(Guid id) => names.GetValueOrDefault(id) ?? "Empresa removida";
         string Person(Guid id, bool operation = false) => operation ? ChatService.OperationName : authors.GetValueOrDefault(id) ?? "Pessoa removida";
 
         return new VideoLikeConversation(
             feedback.Select(item => new VideoLikeWords(Person(item.UserId), Company(item.TenantId), item.Body, item.At)).ToArray(),
             roots.Select(item => new VideoLikeThread(Person(item.AuthorId, item.FromOperation), Company(item.TenantId), item.Body, item.SentAt,
-                replies[item.Id].Select(reply => new VideoLikeWords(Person(reply.AuthorId, reply.FromOperation), Company(reply.TenantId), reply.Body, reply.SentAt))
-                    .ToArray())).ToArray());
+                replies[item.Id].Select(reply => new VideoLikeWords(Person(reply.AuthorId, reply.FromOperation), Company(reply.TenantId), reply.Body, reply.SentAt,
+                    Likes: likes.GetValueOrDefault(reply.Id))).ToArray(), likes.GetValueOrDefault(item.Id))).ToArray());
     }
 
     /// <summary>The likes of each day of the period (the last <see cref="ChartDays"/> for all the time), days without likes included.</summary>
