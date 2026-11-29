@@ -4,6 +4,8 @@ import {
   setCourseReadySipat,
   setPlatformCourseModules,
   setPlatformCourseStructure,
+  setVideoCheckpoints,
+  isExternal,
   type CourseLessonDraft,
   type CourseModulePlacement,
   updatePlatformCourse,
@@ -14,7 +16,7 @@ import {
 } from '../api';
 import { Dialog } from '@/components/ui/dialog';
 import CourseGamesSection from '../CourseGamesSection';
-import AddActivityDialog from './AddActivityDialog';
+import GamePickerDialog, { type GameTarget } from './GamePickerDialog';
 import AddVideoDialog from './AddVideoDialog';
 import CourseConfigureStep, { type CourseSettingsValues } from './CourseConfigureStep';
 import CourseEditorFrame, { type CourseEditorStep } from './CourseEditorFrame';
@@ -78,7 +80,8 @@ export default function CourseEditor({
   const [isMediaBusy, setIsMediaBusy] = useState(false);
   const [activeDialog, setActiveDialog] = useState<'video' | 'games' | null>(null);
   const [addTarget, setAddTarget] = useState<string | null>(null);
-  const [activityPosition, setActivityPosition] = useState<number | null>(null);
+  const [gameTarget, setGameTarget] = useState<GameTarget | null>(null);
+  const preview = useRef<HTMLElement>(null);
   const [previewSize, setPreviewSize] = useState<PreviewSize>('desktop');
   const [coverOpen, setCoverOpen] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(
@@ -176,7 +179,23 @@ export default function CourseEditor({
     onRemoveActivity: (placementIndex) => void saveActivities(removeActivity(course, placementIndex), 'A atividade saiu do treinamento; o jogo continua na lista de jogos.'),
     onAddActivity: (afterVideoCount) => {
       onError('');
-      setActivityPosition(afterVideoCount);
+      const before = course.videos[afterVideoCount - 1]?.title;
+      setGameTarget({
+        kind: 'after', position: afterVideoCount,
+        label: afterVideoCount === 0 ? 'Antes do primeiro vídeo.' : `Logo depois de “${before ?? `vídeo ${afterVideoCount}`}”. A pessoa joga e segue; nada bloqueia o treinamento.`,
+      });
+    },
+    onAddCheckpoint: (videoId) => {
+      const video = course.videos.find((item) => item.id === videoId);
+      if (!video || isExternal(video)) return;
+      onError('');
+      // starts at the moment the preview is showing, when it is this video that is in it
+      const playing = selectedItem?.kind === 'video' && selectedItem.video.id === videoId ? preview.current?.querySelector('video')?.currentTime ?? 0 : 0;
+      setGameTarget({ kind: 'during', videoId, videoTitle: video.title, durationSeconds: video.durationMilliseconds / 1000, startSeconds: playing || video.durationMilliseconds / 2000 });
+    },
+    onRemoveCheckpoint: (videoId, index) => {
+      const video = course.videos.find((item) => item.id === videoId);
+      if (video) void saveCheckpoints(videoId, video.checkpoints.filter((_, itemIndex) => itemIndex !== index), 'O jogo saiu do vídeo; continua na lista de jogos.');
     },
     onDuplicate: () => {
       if (!dirty || window.confirm('Há alterações não salvas. Deseja duplicar a versão salva?')) onDuplicate();
@@ -197,14 +216,35 @@ export default function CourseEditor({
     }
   }
 
-  async function addActivity(moduleId: string) {
-    if (activityPosition === null) return;
+  /** The games that stop a video, saved as given. */
+  async function saveCheckpoints(videoId: string, items: { timeMilliseconds: number; moduleId: string }[], message: string) {
     onError('');
     setIsMediaBusy(true);
     try {
-      await setPlatformCourseModules(course.id, [...course.modules, { moduleId, afterVideoCount: activityPosition }]);
-      await onChanged('A atividade foi adicionada ao treinamento.');
-      setActivityPosition(null);
+      await setVideoCheckpoints(course.id, videoId, items);
+      await onChanged(message);
+    } catch (checkpointError) {
+      onError(getErrorMessage(checkpointError));
+    } finally {
+      setIsMediaBusy(false);
+    }
+  }
+
+  async function addActivity(moduleId: string, timeMilliseconds?: number) {
+    if (!gameTarget) return;
+    onError('');
+    setIsMediaBusy(true);
+    try {
+      if (gameTarget.kind === 'during') {
+        const video = course.videos.find((item) => item.id === gameTarget.videoId);
+        const items = [...(video?.checkpoints ?? []), { timeMilliseconds: timeMilliseconds ?? 1000, moduleId }].sort((a, b) => a.timeMilliseconds - b.timeMilliseconds);
+        await setVideoCheckpoints(course.id, gameTarget.videoId, items);
+        await onChanged('O jogo foi colocado no meio do vídeo.');
+      } else {
+        await setPlatformCourseModules(course.id, [...course.modules, { moduleId, afterVideoCount: gameTarget.position }]);
+        await onChanged('A atividade foi adicionada ao treinamento.');
+      }
+      setGameTarget(null);
     } catch (activityError) {
       onError(getErrorMessage(activityError));
     } finally {
@@ -228,7 +268,7 @@ export default function CourseEditor({
     <CourseEditorFrame busy={busy} dirty={dirty} onBack={onBack} onStep={setStep} step={step} week={week}
       // the structure (títulos, videos, activities) saves as it changes; the week button saves the rest and goes back
       onSave={() => void (week ? (dirty ? saveCourse() : Promise.resolve(true)).then((ok) => { if (ok) onBack(); }) : saveCourse())}>
-      {error && !activeDialog && (
+      {error && !activeDialog && !gameTarget && (
         <p className="fixed left-1/2 top-[4.75rem] z-[25] m-0 max-w-[min(36rem,calc(100%-2rem))] -translate-x-1/2 rounded-md bg-destructive-soft px-4 py-2.5 text-sm font-medium text-destructive shadow-overlay" role="alert">{error}</p>
       )}
 
@@ -248,6 +288,7 @@ export default function CourseEditor({
             onCover={week ? () => setCoverOpen(true) : undefined}
           />
           <CoursePreviewCanvas
+            containerRef={preview}
             onSelectIndex={(index) => setSelectedKey(track[index]?.key ?? null)}
             onSize={setPreviewSize}
             selectedIndex={selectedIndex}
@@ -258,13 +299,15 @@ export default function CourseEditor({
             actions={{
               onAddVideo: outlineActions.onAddVideo,
               onDescribeLesson: (lessonId, description) => void changeStructure(describeLesson(drafts(), lessonId, description), 'A descrição do título foi atualizada.'),
+              onAddActivity: outlineActions.onAddActivity,
+              onAddCheckpoint: outlineActions.onAddCheckpoint,
+              onRemoveCheckpoint: outlineActions.onRemoveCheckpoint,
               onManageActivities: () => openDialog('games'),
               onRemoveVideo: outlineActions.onRemoveVideo,
               onRenameLesson: outlineActions.onRenameLesson,
               onRenameVideo: (videoId, title) => void changeStructure(retitleVideo(drafts(), videoId, title), 'O título do vídeo foi atualizado neste treinamento.'),
             }}
             busy={busy}
-            gamificationEnabled={values.gamificationEnabled}
             locks={locks}
             item={selectedItem}
             lesson={selectedLesson}
@@ -316,14 +359,14 @@ export default function CourseEditor({
         </Dialog>
       )}
 
-      {activityPosition !== null && (
-        <AddActivityDialog
+      {gameTarget && (
+        <GamePickerDialog
           busy={isMediaBusy}
           error={error}
           modules={modules}
-          onClose={() => setActivityPosition(null)}
-          onPick={(moduleId) => void addActivity(moduleId)}
-          position={activityPosition}
+          onClose={() => setGameTarget(null)}
+          onPick={(moduleId, time) => void addActivity(moduleId, time)}
+          target={gameTarget}
         />
       )}
 

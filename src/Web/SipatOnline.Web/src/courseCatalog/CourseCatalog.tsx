@@ -1,4 +1,4 @@
-import { Plus, Trophy } from 'lucide-react';
+import { ArrowLeft, Plus, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -18,6 +18,7 @@ import {
   listSubjects,
   type VideoSubject,
   type GameModule,
+  type GamificationGameType,
   type PlatformCourse,
 } from '@/api';
 import { Badge } from '@/components/ui/badge';
@@ -37,6 +38,8 @@ import ManageCategoriesDialog from './ManageCategoriesDialog';
 import { useCourseCategories } from './useCourseCategories';
 import GameModuleForm from './GameModuleForm';
 import GameModulesPanel from './GameModulesPanel';
+import GameTypeGrid, { GameTypeIcon, gameTypeLook } from './GameTypeGrid';
+import { gameTypeOptions } from '@/gamificationGames';
 import PlanSubjectsPanel from './PlanSubjectsPanel';
 import '@/OpsIdentity.css';
 
@@ -47,7 +50,7 @@ const viewKey = 'sipat-library-view';
 type CatalogDialog =
   | { kind: 'create' }
   | { kind: 'categories' }
-  | { kind: 'game'; module: GameModule | null }
+  | { kind: 'game'; module: GameModule | null; type?: GamificationGameType }
 
 
 export default function CourseCatalog({
@@ -93,6 +96,8 @@ export default function CourseCatalog({
   };
   // the games tab: '' every game, 'none' those without an assunto, or one assunto
   const subjectFilter = params.get('assunto') ?? '';
+  // the games tab opens on the kinds of game; one kind chosen shows its games
+  const gameType = gameTypeOptions.find((option) => option.value === params.get('tipo'));
 
   function patchParams(updates: Record<string, string | null>) {
     setParams((current) => {
@@ -106,7 +111,7 @@ export default function CourseCatalog({
   }
   // each tab has its own list: what was typed or filtered in one never follows to another
   const setTab = (next: CatalogTab) => patchParams({
-    aba: next === 'courses' ? null : next, q: null, status: null, categoria: null, empresa: null, assunto: null,
+    aba: next === 'courses' ? null : next, q: null, status: null, categoria: null, empresa: null, assunto: null, tipo: null,
   });
   const changeFilters = (patch: Partial<CatalogFilters>) => patchParams({
     ...('query' in patch ? { q: patch.query ?? '' } : {}),
@@ -156,14 +161,17 @@ export default function CourseCatalog({
   // the companies that have trainings, by name, for the filter
   const companies = useMemo(() => [...new Map([...owners.values()].map((owner) => [owner.tenantId, owner.companyName])).entries()]
     .map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')), [owners]);
-  const shownModules = useMemo(() => filterModules(modules, filters.query, subjectFilter, gameSubjects), [modules, filters.query, subjectFilter, gameSubjects]);
+  const typeModules = useMemo(() => (gameType ? modules.filter((module) => module.gameType === gameType.value) : modules), [modules, gameType]);
+  const shownModules = useMemo(() => filterModules(typeModules, filters.query, subjectFilter, gameSubjects), [typeModules, filters.query, subjectFilter, gameSubjects]);
+  // with nothing searched and no kind chosen, the tab shows the kinds instead of every game
+  const showGameTypes = !gameType && filters.query.trim() === '' && subjectFilter === '' && modules.length > 0;
   const knownCategories = new Set(categories.map((item) => item.id));
   const hasUncategorized = courses.some((course) => !course.categoryId || !knownCategories.has(course.categoryId));
   const isFiltered = tab === 'courses' ? hasCourseFilters(filters) : filters.query.trim() !== '' || (tab === 'modules' && subjectFilter !== '');
   const countText = {
     courses: isFiltered ? `${shownCourses.length} de ${courses.length}` : pluralize(courses.length, 'treinamento', 'treinamentos'),
     videos: '',
-    modules: isFiltered ? `${shownModules.length} de ${modules.length}` : pluralize(modules.length, 'jogo', 'jogos'),
+    modules: isFiltered ? `${shownModules.length} de ${typeModules.length}` : pluralize(typeModules.length, 'jogo', 'jogos'),
     plans: '',
   }[tab];
   const isEmptyCatalog = !isLoading && !error && courses.length === 0;
@@ -279,7 +287,7 @@ export default function CourseCatalog({
     courses: <Button className="ops-primary" onClick={() => setDialog({ kind: 'create' })}><Plus /> Criar treinamento</Button>,
     plans: undefined,
     videos: undefined,
-    modules: <Button className="ops-primary" onClick={() => setDialog({ kind: 'game', module: null })}><Plus /> Novo jogo</Button>,
+    modules: <Button className="ops-primary" onClick={() => setDialog({ kind: 'game', module: null, type: gameType?.value })}><Plus /> Novo jogo</Button>,
   }[tab];
 
   // the old Vídeos tab (links, the remembered view) now opens the video library
@@ -348,34 +356,44 @@ export default function CourseCatalog({
           {body ?? <PlanSubjectsPanel />}
         </TabsContent>
         <TabsContent value="modules">
-          {body ?? (<>
-            {shownModules.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-warning-soft px-4 py-2.5 text-sm">
-              <Trophy aria-hidden="true" className="size-4 shrink-0 text-warning" />
-              <p className="m-0 min-w-0 flex-1 basis-56 text-foreground">
-                <strong className="tabular-nums">{rankedShown} de {pluralize(shownModules.length, 'jogo', 'jogos')}</strong> desta lista
-                {rankedShown === 1 ? ' vale' : ' valem'} para o ranking. Use a busca e os assuntos para escolher quais marcar.
-              </p>
-              {rankedShown < shownModules.length && <Button disabled={isDeleting} onClick={() => void markRanking(shownModules.filter(module => !module.countsForRanking), true)} size="sm" variant="outline">
-                Marcar os {shownModules.length - rankedShown} da lista
-              </Button>}
-              {rankedShown > 0 && <Button disabled={isDeleting} onClick={() => void markRanking(shownModules.filter(module => module.countsForRanking), false)} size="sm" variant="ghost">
-                Desmarcar os {rankedShown}
-              </Button>}
-            </div>}
-            <GameModulesPanel
-              busy={isDeleting}
-              hasModules={modules.length > 0}
-              metrics={gameMetrics}
-              modules={shownModules}
-              subjectNames={subjectNames}
-              onClearFilters={clearFilters}
-              onCreate={() => setDialog({ kind: 'game', module: null })}
-              onDelete={(module) => void removeGame(module)}
-              onEdit={(module) => setDialog({ kind: 'game', module })}
-              onToggleRanking={(module) => void markRanking([module], !module.countsForRanking)}
-              ownerLabel={(module) => module.companyName}
-            />
-          </>)}
+          {body ?? (showGameTypes
+            ? <GameTypeGrid modules={modules} onPick={(type) => patchParams({ tipo: type })} />
+            : <div className="grid gap-3 motion-safe:animate-arrive" key={gameType?.value ?? 'search'}>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <Button onClick={() => patchParams({ tipo: null, q: null, assunto: null })} size="sm" variant="ghost"><ArrowLeft /> Tipos de jogo</Button>
+                {gameType && <span className="flex min-w-0 items-center gap-2.5">
+                  <GameTypeIcon type={gameType.value} />
+                  <span className="grid min-w-0">
+                    <strong className="text-[0.9375rem] font-semibold leading-snug">{gameType.label}</strong>
+                    <span className="text-[0.8125rem] text-muted-foreground">{gameTypeLook[gameType.value].short}</span>
+                  </span>
+                </span>}
+                {shownModules.length > 0 && <span className="ml-auto flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.8125rem] text-muted-foreground max-sm:ml-0">
+                  <Trophy aria-hidden="true" className="size-4 shrink-0 text-warning" />
+                  <span><strong className="tabular-nums text-foreground">{rankedShown} de {shownModules.length}</strong> {rankedShown === 1 ? 'vale' : 'valem'} para o ranking</span>
+                  {rankedShown < shownModules.length && <Button disabled={isDeleting} onClick={() => void markRanking(shownModules.filter(module => !module.countsForRanking), true)} size="sm" variant="ghost">
+                    Marcar os {shownModules.length - rankedShown} da lista
+                  </Button>}
+                  {rankedShown > 0 && <Button disabled={isDeleting} onClick={() => void markRanking(shownModules.filter(module => module.countsForRanking), false)} size="sm" variant="ghost">
+                    Desmarcar os {rankedShown}
+                  </Button>}
+                </span>}
+              </div>
+              <GameModulesPanel
+                busy={isDeleting}
+                hasModules={typeModules.length > 0}
+                metrics={gameMetrics}
+                modules={shownModules}
+                showType={!gameType}
+                subjectNames={subjectNames}
+                onClearFilters={clearFilters}
+                onCreate={() => setDialog({ kind: 'game', module: null, type: gameType?.value })}
+                onDelete={(module) => void removeGame(module)}
+                onEdit={(module) => setDialog({ kind: 'game', module })}
+                onToggleRanking={(module) => void markRanking([module], !module.countsForRanking)}
+                ownerLabel={(module) => module.companyName}
+              />
+            </div>)}
         </TabsContent>
       </Tabs>
 
@@ -394,6 +412,7 @@ export default function CourseCatalog({
       {dialog?.kind === 'game' && (
         <Dialog busy={dialogBusy} onClose={() => setDialog(null)} size="lg" title={dialog.module ? 'Editar jogo' : 'Novo jogo'}>
           <GameModuleForm
+            initialType={dialog.type}
             module={dialog.module}
             onBusyChange={setDialogBusy}
             onCancel={() => setDialog(null)}

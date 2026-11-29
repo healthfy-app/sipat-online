@@ -1,5 +1,5 @@
-import { ArrowLeft, ArrowRight, CalendarDays, Check, Play, Trophy } from 'lucide-react';
-import type { CSSProperties, ReactNode } from 'react';
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Gamepad2, Play, Trophy } from 'lucide-react';
+import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import type { LearningLessonProgress } from '@/api';
 import { formatDuration } from '../learningHelpers';
 import { extraLabel, type DayStanding } from './dayLessons';
@@ -100,8 +100,14 @@ export function DayAbout({ description }: { description: string }) {
   </section>;
 }
 
-/** "Vídeos do dia": every video in order, each with its number (or check) and how much of it was watched. */
-export function DayPlaylist({ lessons, standing, currentId, playing, busy = false, onSelect }: {
+/** A game of the day in the list of videos: it sits after one video (or before the first, with no video named). */
+export interface DayPlaylistGame { id: string; title: string; outcome: 'completed' | 'skipped' | null; afterLessonId: string | null }
+
+/**
+ * "Vídeos do dia": every video in order, each with its number (or check) and how much of it was watched. The games
+ * that come between the videos and after them show in their place, and one tap plays them.
+ */
+export function DayPlaylist({ lessons, standing, currentId, playing, busy = false, onSelect, games = [], onStartGame }: {
   lessons: LearningLessonProgress[];
   standing: DayStanding;
   currentId: string | null;
@@ -109,7 +115,33 @@ export function DayPlaylist({ lessons, standing, currentId, playing, busy = fals
   playing: boolean;
   busy?: boolean;
   onSelect: (lesson: LearningLessonProgress) => void;
+  /** The games between and after the videos, each after the video it follows. */
+  games?: DayPlaylistGame[];
+  onStartGame?: (gameId: string) => void;
 }) {
+  const gameRows = (afterLessonId: string | null, from: number) => games.filter(game => game.afterLessonId === afterLessonId).map((game, gameIndex) => (
+    <li key={`game-${game.id}`} style={{ '--i': from + gameIndex } as CSSProperties}>
+      <button
+        aria-label={`Jogo: ${game.title} · ${game.outcome === 'completed' ? 'Concluído' : game.outcome === 'skipped' ? 'Pulado' : 'Jogar'}`}
+        className={`day-item is-game${game.outcome === 'completed' ? ' is-complete' : ''}`}
+        disabled={busy || !onStartGame}
+        onClick={() => onStartGame?.(game.id)}
+        type="button"
+      >
+        <span aria-hidden="true" className={game.outcome === 'completed' ? 'day-item-mark' : 'day-item-mark bg-[#fff1cc]! text-[#7a5600]!'}>
+          {game.outcome === 'completed' ? <Check /> : <Gamepad2 className="stroke-[2.25]!" />}
+        </span>
+        <span className="day-item-copy">
+          <span className="day-item-title">{game.title}</span>
+          <span className="day-item-meta">
+            Jogo
+            <span aria-hidden="true">·</span>
+            {game.outcome === 'completed' ? 'Concluído' : game.outcome === 'skipped' ? 'Pulado, toque para jogar' : 'Toque para jogar'}
+          </span>
+        </span>
+      </button>
+    </li>
+  ));
   const hasSections = new Set(lessons.map(lesson => lesson.sectionTitle).filter(Boolean)).size > 1;
   return <section aria-labelledby="learning-curriculum-title" className="day-playlist">
     <div className="day-playlist-head">
@@ -117,11 +149,13 @@ export function DayPlaylist({ lessons, standing, currentId, playing, busy = fals
       <span>{standing.completed}/{standing.counted.length}</span>
     </div>
     <ol>
+      {gameRows(null, 0)}
       {lessons.map((lesson, lessonIndex) => {
         const isCurrent = lesson.id === currentId;
         const showSection = hasSections && lesson.sectionTitle && lesson.sectionTitle !== lessons[lessonIndex - 1]?.sectionTitle;
         return (
-          <li key={lesson.id} style={{ '--i': lessonIndex } as CSSProperties}>
+          <Fragment key={lesson.id}>
+          <li style={{ '--i': lessonIndex } as CSSProperties}>
             {showSection && <p className="day-section">{lesson.sectionTitle}</p>}
             <button
               aria-current={isCurrent ? 'step' : undefined}
@@ -150,6 +184,8 @@ export function DayPlaylist({ lessons, standing, currentId, playing, busy = fals
               </span>
             </button>
           </li>
+          {gameRows(lesson.id, lessonIndex + 1)}
+          </Fragment>
         );
       })}
     </ol>

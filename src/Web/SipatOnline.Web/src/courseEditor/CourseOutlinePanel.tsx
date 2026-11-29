@@ -1,6 +1,6 @@
-import { ChevronRight, CirclePlus, Gamepad2, Puzzle } from 'lucide-react';
-import { Fragment, useState, type Ref } from 'react';
-import { isExtra, type PlatformCourse, type PlatformCourseStatus } from '@/api';
+import { ChevronRight, CirclePlus, Clock, Gamepad2, Puzzle } from 'lucide-react';
+import { Fragment, useState, type ReactNode, type Ref } from 'react';
+import { isExternal, isExtra, type PlatformCourse, type PlatformCourseStatus } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -28,6 +28,10 @@ export interface OutlineActions {
   onRemoveVideo: (videoId: string) => void;
   onManageActivities: () => void;
   onAddActivity: (afterVideoCount: number) => void;
+  /** Opens the choice of a game for the middle of a video. */
+  onAddCheckpoint: (videoId: string) => void;
+  /** Takes a game (by its turn in the video) out of the middle of a video. */
+  onRemoveCheckpoint: (videoId: string, index: number) => void;
   /** Moves an activity (by its placement) one step in the participant's order. */
   onMoveActivity: (placementIndex: number, delta: -1 | 1) => void;
   /** Takes an activity (by its placement) out of the training; the game stays in the list of games. */
@@ -127,6 +131,8 @@ export default function CourseOutlinePanel({
             const groupMs = groupVideos.reduce((sum, video) => sum + video.durationMilliseconds, 0);
             const groupKey = group.id || String(groupIndex);
             const isCollapsed = collapsed.has(groupKey);
+            const lastVideo = [...group.items].reverse().find((item) => item.kind === 'video');
+            const endSlot = lastVideo?.kind === 'video' ? lastVideo.videoIndex + 1 : null;
             return (
             <section aria-label={group.title} className="grid gap-0.5" key={groupKey}>
               <div className="group/title flex items-center gap-1 rounded-md bg-accent py-1.5 pl-1 pr-2">
@@ -244,16 +250,21 @@ export default function CourseOutlinePanel({
                             <MiniButton danger disabled={actBusy} label={`Tirar ${item.title} do treinamento`} onClick={() => actions.onRemoveActivity(placementOf(item))}>×</MiniButton>
                           </span>}
                         </li>
-                        {item.kind === 'video' && (
-                          <li className="min-h-0">
-                            <button
-                              className="m-0 ml-6 inline-flex min-h-6 cursor-pointer items-center gap-1.5 border-0 border-l border-dashed border-border bg-transparent py-0 pl-2 pr-2 text-xs text-muted-foreground hover:text-primary disabled:opacity-50"
-                              disabled={actBusy}
-                              onClick={() => actions.onAddActivity(item.videoIndex + 1)}
-                              type="button"
-                            >
-                              <Gamepad2 className="size-3.5" /> Atividade depois deste vídeo
-                            </button>
+                        {item.kind === 'video' && item.checkpoints.map((checkpoint, checkpointIndex) => (
+                          <li className="group/stop ml-6 flex min-h-7 items-center gap-1.5 border-l border-dashed border-border pl-2 text-xs text-muted-foreground" key={checkpoint.id}>
+                            <Clock aria-hidden="true" className="size-3.5 shrink-0 text-[#b07d00]" />
+                            <span className="shrink-0 font-mono tabular-nums">{stopLabel(checkpoint.timeMilliseconds)}</span>
+                            <span className="min-w-0 flex-1 truncate" title={checkpoint.module.title}>{checkpoint.module.title}</span>
+                            <span className="opacity-0 transition-opacity group-hover/stop:opacity-100 group-focus-within/stop:opacity-100 max-[860px]:opacity-100">
+                              <MiniButton danger disabled={actBusy} label={`Tirar ${checkpoint.module.title} do meio de ${item.title}`} onClick={() => actions.onRemoveCheckpoint(item.video.id, checkpointIndex)}>×</MiniButton>
+                            </span>
+                          </li>
+                        ))}
+                        {/* where a game can go from a video: only the video in hand says it, so the list stays a list */}
+                        {item.kind === 'video' && selected && (
+                          <li className="ml-6 flex min-h-0 flex-wrap gap-1.5 border-l border-dashed border-border py-1 pl-2 motion-safe:animate-arrive">
+                            {!isExternal(item.video) && <PlaceButton disabled={actBusy} label="Jogo no meio deste vídeo" onClick={() => actions.onAddCheckpoint(item.video.id)}><Clock className="size-3.5" /> No meio</PlaceButton>}
+                            <PlaceButton disabled={actBusy} label="Jogo depois deste vídeo" onClick={() => actions.onAddActivity(item.videoIndex + 1)}><Gamepad2 className="size-3.5" /> Depois</PlaceButton>
                           </li>
                         )}
                         </Fragment>
@@ -268,6 +279,15 @@ export default function CourseOutlinePanel({
               >
                 <CirclePlus className="size-4" /> Novo vídeo
               </button>
+              {endSlot !== null && <button
+                aria-label={`Jogo no fim de ${group.title}`}
+                className="m-0 inline-flex min-h-8 cursor-pointer items-center gap-2 justify-self-start border-0 bg-transparent py-0 pl-1 pr-2 text-sm text-[#8a6200] hover:underline hover:underline-offset-4 disabled:opacity-50"
+                disabled={actBusy}
+                onClick={() => actions.onAddActivity(endSlot)}
+                type="button"
+              >
+                <Gamepad2 className="size-4" /> Jogo no fim
+              </button>}
               </div>
               )}
             </section>
@@ -283,6 +303,27 @@ export default function CourseOutlinePanel({
         <Button disabled={busy} onClick={actions.onDuplicate} size="sm" variant="outline">Duplicar treinamento</Button>
       </footer>}
     </section>
+  );
+}
+
+const stopLabel = (milliseconds: number) => {
+  const total = Math.floor(milliseconds / 1000);
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+};
+
+/** One of the places a game can go from a video. */
+function PlaceButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      aria-label={label}
+      className="m-0 inline-flex min-h-6 cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2 py-0 text-xs font-medium text-muted-foreground transition-[color,border-color,scale] hover:border-primary hover:text-primary active:scale-95 disabled:cursor-default disabled:opacity-50"
+      disabled={disabled}
+      onClick={onClick}
+      title={label}
+      type="button"
+    >
+      {children}
+    </button>
   );
 }
 
