@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.6.2', date: '29/11/2026', title: 'Título do dia como foi escrito',
+    changes: [
+      { kind: 'correcao', text: 'Na tela do participante, o título de cada dia aparece como a empresa escreveu, sem repetir “Dia 1” na frente. O número do dia continua no círculo ao lado.' },
+    ],
+  },
+  {
     version: '1.6.1', date: '29/11/2026', title: 'Player de vídeo e fotos dos treinamentos',
     changes: [
       { kind: 'melhoria', text: 'Na tela do participante, cada treinamento aparece com a capa cadastrada em Conteúdos. Sem capa, fica o quadro verde, como lá.' },
