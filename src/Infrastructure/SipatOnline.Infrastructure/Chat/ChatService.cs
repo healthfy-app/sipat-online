@@ -177,7 +177,7 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
             return Failure<ChatMessage>("chat.message.unsafe", refusal);
         }
 
-        if (ChatWordFilter.Find(body, await WordsAsync(token)) is not null)
+        if (ChatWordFilter.Find(body, await pulse.WordsAsync(db, token)) is not null)
         {
             // the attempt is written down; what was typed is not
             await WriteAsync(viewer, "chat.message.blocked", "user", viewer.User.ToString("D"), token);
@@ -375,14 +375,6 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
     private async Task<string?> PictureOfAsync(Guid userId, CancellationToken token) =>
         await db.UserPictures.AsNoTracking().Where(item => item.UserId == userId).Select(item => item.Version).SingleOrDefaultAsync(token) is { } version
             ? PictureLink(userId, version) : null;
-
-    private async Task<IReadOnlyCollection<string>> WordsAsync(CancellationToken token)
-    {
-        if (pulse.Words() is { } kept) return kept;
-        var keys = await db.ChatBlockedWords.AsNoTracking().Select(item => item.WordKey).ToArrayAsync(token);
-        pulse.KeepWords(keys);
-        return keys;
-    }
 
     private async Task<long> LastAsync(Guid tenant, Guid? unit, CancellationToken token)
     {

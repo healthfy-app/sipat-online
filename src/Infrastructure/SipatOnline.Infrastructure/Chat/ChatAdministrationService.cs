@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure.Comments;
 using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Infrastructure.Chat;
@@ -215,6 +216,8 @@ public sealed class PersonalDataService(PlatformDbContext db, ICurrentActor acto
         var sector = await db.CompanySectors.AsNoTracking().Where(item => item.Id == user.SectorId).Select(item => item.Name).SingleOrDefaultAsync(token);
         var messages = await db.ChatMessages.AsNoTracking().Where(item => item.AuthorId == userId).OrderBy(item => item.Id)
             .Select(item => new { enviadaEm = item.SentAt, texto = item.Body, removida = item.RemovedAt != null }).ToListAsync(token);
+        var comments = await db.VideoComments.AsNoTracking().Where(item => item.AuthorId == userId).OrderBy(item => item.Id)
+            .Select(item => new { enviadoEm = item.SentAt, video = item.VideoTitle, texto = item.Body, removido = item.RemovedAt != null }).ToListAsync(token);
         var videos = await db.LearningProgress.AsNoTracking().CountAsync(item => item.ParticipantId == userId, token);
         var games = await db.LearningActivityOutcomes.AsNoTracking().CountAsync(item => item.ParticipantId == userId, token);
         var certificates = await db.ParticipationCertificates.AsNoTracking().CountAsync(item => item.ParticipantId == userId, token);
@@ -238,12 +241,13 @@ public sealed class PersonalDataService(PlatformDbContext db, ICurrentActor acto
             fotoDePerfil = await db.UserPictures.AsNoTracking().AnyAsync(item => item.UserId == userId, token),
             avisoDoChatConfirmadoEm = await db.ChatAcceptances.AsNoTracking().Where(item => item.UserId == userId).Select(item => (DateTimeOffset?)item.AcceptedAt).SingleOrDefaultAsync(token),
             treinamentos = new { videosComAndamento = videos, jogosEAtividades = games, certificados = certificates },
-            mensagensDoChat = messages
+            mensagensDoChat = messages,
+            comentariosNosVideos = comments
         };
     }
 }
 
-/// <summary>Once a day, what the chat kept longer than its time goes away for good: messages, with their reports.</summary>
+/// <summary>Once a day, what the chat and the comments kept longer than their time goes away for good, with its reports.</summary>
 public sealed class ChatRetentionWorker(IServiceScopeFactory scopes, TimeProvider clock, ILogger<ChatRetentionWorker> logger) : BackgroundService
 {
     public static readonly TimeSpan Kept = TimeSpan.FromDays(180);
@@ -256,8 +260,11 @@ public sealed class ChatRetentionWorker(IServiceScopeFactory scopes, TimeProvide
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
-                var count = await PurgeAsync(scope.ServiceProvider.GetRequiredService<PlatformDbContext>(), clock.GetUtcNow(), stoppingToken);
+                var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+                var count = await PurgeAsync(db, clock.GetUtcNow(), stoppingToken);
                 if (count > 0) logger.LogInformation("{Count} chat messages past their time were deleted", count);
+                var comments = await CommentRetention.PurgeAsync(db, clock.GetUtcNow(), stoppingToken);
+                if (comments > 0) logger.LogInformation("{Count} video comments past their time were deleted", comments);
                 await Task.Delay(TimeSpan.FromHours(24), stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

@@ -86,6 +86,8 @@ public sealed class PlatformDbContext(
     public DbSet<SipatOnline.Infrastructure.Chat.ChatAcceptanceEntity> ChatAcceptances => Set<SipatOnline.Infrastructure.Chat.ChatAcceptanceEntity>();
     public DbSet<SipatOnline.Infrastructure.Chat.ChatReadEntity> ChatReads => Set<SipatOnline.Infrastructure.Chat.ChatReadEntity>();
     public DbSet<SipatOnline.Infrastructure.Chat.ChatBlockedWordEntity> ChatBlockedWords => Set<SipatOnline.Infrastructure.Chat.ChatBlockedWordEntity>();
+    public DbSet<SipatOnline.Infrastructure.Comments.VideoCommentEntity> VideoComments => Set<SipatOnline.Infrastructure.Comments.VideoCommentEntity>();
+    public DbSet<SipatOnline.Infrastructure.Comments.VideoCommentReportEntity> VideoCommentReports => Set<SipatOnline.Infrastructure.Comments.VideoCommentReportEntity>();
     public DbSet<SipatOnline.Infrastructure.Chat.UserPictureEntity> UserPictures => Set<SipatOnline.Infrastructure.Chat.UserPictureEntity>();
 
     protected override void OnModelCreating(ModelBuilder builder)

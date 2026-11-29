@@ -46,6 +46,8 @@ declare
     'delete from chat."Mutes" where "TenantId" = $1',
     'delete from chat."Acceptances" where "TenantId" = $1',
     'delete from chat."Reads" where "TenantId" = $1',
+    -- the comments under the videos (the answers and the reports go with each comment)
+    'delete from comments."Comments" where "TenantId" = $1',
     'delete from identity."UserPictures" where "TenantId" = $1',
     -- the people and where they work (roles, claims, logins and tokens go with each user)
     'delete from identity."Users" where "TenantId" = $1',

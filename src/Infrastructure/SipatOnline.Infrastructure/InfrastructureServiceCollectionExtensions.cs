@@ -230,6 +230,10 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<SipatOnline.Infrastructure.Chat.ProfilePictureService>();
         services.AddScoped<SipatOnline.Infrastructure.Chat.PersonalDataService>();
         services.AddHostedService<SipatOnline.Infrastructure.Chat.ChatRetentionWorker>();
+        // the comments under the videos
+        services.AddScoped<SipatOnline.Infrastructure.Comments.CommentRules>();
+        services.AddScoped<SipatOnline.Infrastructure.Comments.CommentService>();
+        services.AddScoped<SipatOnline.Infrastructure.Comments.CommentModerationService>();
         services.AddSingleton<ICertificatePdfRenderer, CertificatePdfRenderer>();
         // the PDFs of the certificates in R2 (or the local folder), in the tree company / unit / sector / person / date
         services.AddSingleton<CertificateArchiveSignal>();
