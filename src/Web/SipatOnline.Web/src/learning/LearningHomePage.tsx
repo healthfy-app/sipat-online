@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { chosenTrainingKey, clearLinkedTraining, linkedTraining } from '@/trainings/trainingLink';
 import { getCourseCover } from '@/courseCover';
@@ -13,28 +13,19 @@ import {
 } from '@/api';
 import {
   getTrackDisplayTitle,
-  getTrackArtwork,
-  courseCategories,
-  getCourseCategory,
-  getTrackDuration,
-  getTrackDate,
   getTrackMetadata,
   getResumeLesson,
   getRemainingCourseMinutes,
   getTrackPath,
   getTrackProgress,
-  getTrackShare,
   getOverallProgress,
   getMotivation,
   groupTracksByDay,
   sortTracksByProgram,
   formatDuration,
   getLearningErrorMessage,
-  type CourseCategory,
-  type CourseSort,
   type LearningSummary,
 } from './learningHelpers';
-import DayHeader from './DayHeader';
 import { orderTrainings, pickDefaultTraining } from '@/trainings/defaultTraining';
 import WeekVideos from './WeekVideos';
 import { sipatPhase } from '@/sipatBuilder/sipatPhase';
@@ -91,10 +82,6 @@ export default function LearningHomePage({ participantName, participantId, setSu
   const [error, setError] = useState('');
   const [resumeError, setResumeError] = useState('');
   const [retry, setRetry] = useState(0);
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<'all' | 'started' | 'completed'>('all');
-  const [category, setCategory] = useState<CourseCategory>('all');
-  const [sortMode, setSortMode] = useState<CourseSort>('recommended');
   const [shownMilestone, setShownMilestone] = useState<number | null>(null);
   // the first arrival of the session opens in a short cascade; later visits show the page at once
   const [isFirstArrival] = useState(() => readSessionFlag(firstArrivalKey) !== '1');
@@ -141,40 +128,6 @@ export default function LearningHomePage({ participantName, participantId, setSu
     : tracks.findIndex(track => getTrackProgress(track) < 100);
   const currentStepNumber = activeStepIndex >= 0 ? activeStepIndex + 1 : tracks.length;
   const milestone = overallProgress >= 100 ? 100 : overallProgress >= 50 ? 50 : overallProgress >= 25 ? 25 : null;
-  const statusCounts = {
-    all: tracks.length,
-    started: tracks.filter(track => getTrackProgress(track) > 0 && getTrackProgress(track) < 100).length,
-    completed: completedCourses,
-  };
-  const statusFilterOptions = [
-    { value: 'all' as const, label: 'Todos' },
-    ...(statusCounts.started > 0 ? [{ value: 'started' as const, label: 'Em andamento' }] : []),
-    ...(statusCounts.completed > 0 ? [{ value: 'completed' as const, label: 'Concluídos' }] : []),
-  ];
-  const sortOptions: { value: CourseSort; label: string }[] = [{ value: 'recommended', label: 'Recomendados' }];
-  if (tracks.length > 0 && tracks.every(track => getTrackDate(track) !== null)) {
-    sortOptions.push({ value: 'newest', label: 'Mais recentes' });
-  }
-  if (tracks.length > 0 && tracks.every(track => getTrackDuration(track) !== null)) {
-    sortOptions.push({ value: 'shortest', label: 'Menor duração' });
-  }
-  const orderedTracks = [...tracks];
-  if (sortMode === 'newest' && sortOptions.some(option => option.value === 'newest')) {
-    orderedTracks.sort((first, second) => (getTrackDate(second) ?? 0) - (getTrackDate(first) ?? 0));
-  } else if (sortMode === 'shortest' && sortOptions.some(option => option.value === 'shortest')) {
-    orderedTracks.sort((first, second) => (getTrackDuration(first) ?? 0) - (getTrackDuration(second) ?? 0));
-  } else if (recommendedTrack) {
-    orderedTracks.sort((first, second) =>
-      Number(second.id === recommendedTrack.id) - Number(first.id === recommendedTrack.id));
-  }
-  const normalizedSearch = search.trim().toLocaleLowerCase('pt-BR');
-  const visibleTracks = orderedTracks.filter(track => (
-    (filter === 'all' || (filter === 'started'
-      ? getTrackProgress(track) > 0 && getTrackProgress(track) < 100
-      : getTrackProgress(track) === 100)) &&
-    (category === 'all' || getCourseCategory(track) === category) &&
-    `${track.title} ${track.description ?? ''}`.toLocaleLowerCase('pt-BR').includes(normalizedSearch)
-  ));
 
   useEffect(() => {
     setSummary?.(!isLoading && !error ? {
@@ -273,92 +226,22 @@ export default function LearningHomePage({ participantName, participantId, setSu
     setShownMilestone(milestone);
   }, [milestone]);
 
-  const handleStatusTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const nextIndex = event.key === 'ArrowRight'
-      ? (index + 1) % statusFilterOptions.length
-      : event.key === 'ArrowLeft'
-        ? (index + statusFilterOptions.length - 1) % statusFilterOptions.length
-        : event.key === 'Home'
-          ? 0
-          : event.key === 'End'
-            ? statusFilterOptions.length - 1
-            : -1;
-    if (nextIndex < 0) {
-      return;
-    }
-    event.preventDefault();
-    const nextFilter = statusFilterOptions[nextIndex].value;
-    setFilter(nextFilter);
-    event.currentTarget.parentElement
-      ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]
-      ?.focus();
-  };
-
   const continuePath = continueTrack
     ? `${getTrackPath(continueTrack, tracks)}${resumeTrack && resumeLesson ? `?lesson=${encodeURIComponent(resumeLesson.id)}` : ''}`
     : '';
   const remainingCourseMinutes = resumeExperience && resumeLesson
     ? getRemainingCourseMinutes(resumeExperience.lessons, resumeLesson)
     : null;
-  const categoryOptions = [
-    { value: 'all', label: 'Todas as categorias' },
-    ...courseCategories.map(value => ({ value, label: value })),
-  ] as const;
-
-  const dayGroups = groupTracksByDay(visibleTracks, tracks);
   const weekDays = groupTracksByDay(tracks, tracks);
   const dayMode = weekDays !== null;
+  // a training delivered before the days existed has parts without a day: each part is shown as one block, in the
+  // same layout as the days of the others (the old course list with filters is not shown to anyone any more)
+  const weekBlocks = weekDays ?? tracks.map((track, index) => ({
+    key: `part|${track.id}`, position: index + 1, title: getTrackDisplayTitle(track.title), tracks: [track],
+    completed: getTrackProgress(track) === 100 ? 1 : 0, total: 1, percentage: getTrackProgress(track),
+  }));
   const programDays = weekDays?.filter(day => day.position !== null) ?? [];
   const completedDays = programDays.filter(day => day.total > 0 && day.completed === day.total).length;
-  const renderCourse = (track: LearningTrackCard) => {
-    const percentage = getTrackProgress(track);
-    const completed = percentage === 100;
-    const started = percentage > 0;
-    const isRecommended = !startedAnyCourse && track.id === recommendedTrack?.id;
-    const categoryLabel = getCourseCategory(track);
-    const title = getTrackDisplayTitle(track.title);
-    return <article className="learning-catalog-course" key={track.id}>
-      <div className={`learning-catalog-artwork${isRecommended ? ' is-recommended' : ''}`} data-artwork={getTrackArtwork(track.title)}>
-        <img alt="" decoding="async" loading="lazy" src={track.coverUrl ?? getCourseCover(track.title)} />
-        {isRecommended
-          ? <span className="is-recommended">Comece por aqui</span>
-          : <span aria-hidden="true" className={`learning-catalog-course-state is-${completed ? 'done' : started ? 'progress' : 'new'}`}>
-              {completed ? 'Concluído' : started ? 'Em andamento' : 'Para fazer'}
-            </span>}
-      </div>
-      <div className="learning-catalog-course-content">
-        <div className="learning-catalog-course-metadata">
-          <span
-            aria-hidden={!categoryLabel}
-            className={`learning-catalog-course-category${categoryLabel ? '' : ' is-empty'}`}
-          >
-            {categoryLabel ?? ''}
-          </span>
-          <span className="learning-catalog-video-count">
-            <svg aria-hidden="true" viewBox="0 0 16 16">
-              <rect height="10" rx="2" width="10" x="1" y="3" />
-              <path d="m11 6 4-2v8l-4-2" />
-            </svg>
-            {track.lessonCount} {track.lessonCount === 1 ? 'vídeo' : 'vídeos'}
-          </span>
-        </div>
-        <h3><Link to={getTrackPath(track, tracks)}>{title}</Link></h3>
-        <div className="learning-catalog-course-progress">
-          <span>{track.completedLessonCount} de {track.lessonCount} vídeos{started && !completed ? ` · ${getTrackShare(track)}%` : ''}</span>
-        </div>
-        <ProgressBar value={getTrackShare(track)} label={`Progresso de ${title}`} />
-        <Link
-          aria-label={`${completed ? 'Ver certificado de' : started ? 'Continuar curso' : 'Começar curso'} ${title}`}
-          className={`learning-catalog-course-action${isRecommended && !started ? ' is-primary' : ''}${completed ? ' is-complete' : ''}${started && !completed ? ' is-started' : ''}`}
-          to={completed ? '/learning/certificates' : getTrackPath(track, tracks)}
-        >
-          {completed ? 'Ver certificado' : started ? 'Continuar de onde parou' : 'Começar curso'}
-          <span aria-hidden="true">→</span>
-        </Link>
-      </div>
-    </article>;
-  };
-
   // on arrival, the training shown is in sight in its row, also when it is far to the right on a phone (the page itself
   // does not move); a tap on another one brings that one into sight by itself
   const trainingsRow = useRef<HTMLElement>(null);
@@ -574,89 +457,9 @@ export default function LearningHomePage({ participantName, participantId, setSu
         )}
 
         {/* one per training: another training opens with its own days closed, the first one open */}
-        {dayMode && weekDays && <WeekVideos allTracks={tracks} days={weekDays} key={currentSipat?.id ?? 'all'}
+        {weekBlocks.length > 0 && <WeekVideos allTracks={tracks} days={weekBlocks} key={currentSipat?.id ?? 'all'}
           known={Object.keys(knownLessons).length > 0 ? knownLessons : undefined} />}
 
-        {!dayMode && <section aria-labelledby="learning-catalog-title" className="learning-catalog-list-section">
-          <div className="learning-catalog-list-heading">
-            <h2 id="learning-catalog-title">Meus cursos <span>{tracks.length}</span></h2>
-          </div>
-          <div className="learning-catalog-toolbar">
-            <div aria-label="Filtrar por situação" className="learning-catalog-filters" role="tablist">
-              {statusFilterOptions.map(({ value, label }, index) => (
-                <button
-                  aria-selected={filter === value}
-                  aria-controls="learning-status-panel"
-                  id={`learning-status-tab-${value}`}
-                  key={value}
-                  onClick={() => setFilter(value)}
-                  onKeyDown={event => handleStatusTabKeyDown(event, index)}
-                  role="tab"
-                  tabIndex={filter === value ? 0 : -1}
-                  type="button"
-                >
-                  {label} <span>{statusCounts[value]}</span>
-                </button>
-              ))}
-            </div>
-            <label className="learning-catalog-search" htmlFor="learning-course-search">
-              Buscar curso
-              <span className="learning-catalog-search-control">
-                <svg aria-hidden="true" viewBox="0 0 24 24">
-                  <circle cx="10.8" cy="10.8" r="6.8" />
-                  <path d="m16 16 4.5 4.5" />
-                </svg>
-                <input
-                  id="learning-course-search"
-                  onChange={event => setSearch(event.target.value)}
-                  placeholder="O que você quer aprender?"
-                  type="search"
-                  value={search}
-                />
-              </span>
-            </label>
-          </div>
-          <div className="learning-catalog-category-toolbar">
-            <div aria-label="Categorias de cursos" className="learning-catalog-category-list">
-              {categoryOptions.map(option => (
-                <button
-                  aria-pressed={category === option.value}
-                  className={`learning-catalog-category-chip${category === option.value ? ' is-active' : ''}`}
-                  key={option.value}
-                  onClick={() => setCategory(option.value)}
-                  type="button"
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            {sortOptions.length > 1
-              ? <label className="learning-catalog-sort">Ordenar
-                  <select onChange={event => setSortMode(event.target.value as CourseSort)} value={sortMode}>
-                    {sortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-                  </select>
-                </label>
-              : <p className="learning-catalog-sort-note">Ordenar: Recomendados</p>}
-          </div>
-          <div
-            aria-labelledby={`learning-status-tab-${filter}`}
-            className="learning-catalog-tab-panel"
-            id="learning-status-panel"
-            role="tabpanel"
-            tabIndex={0}
-          >
-            {visibleTracks.length === 0
-              ? <p className="learning-state" role="status">Nenhum curso corresponde à sua busca ou filtro.</p>
-              : dayGroups
-                ? <div className="learning-days">
-                    {dayGroups.map((group, dayIndex) => <section aria-labelledby={`learning-day-${dayIndex}`} className="learning-day" key={group.key}>
-                      <DayHeader group={group} titleId={`learning-day-${dayIndex}`} />
-                      <div className="learning-catalog-grid">{group.tracks.map(renderCourse)}</div>
-                    </section>)}
-                  </div>
-                : <div className="learning-catalog-grid">{visibleTracks.map(renderCourse)}</div>}
-          </div>
-        </section>}
       </>}
     </main>
   );
