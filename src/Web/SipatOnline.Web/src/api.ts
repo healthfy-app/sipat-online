@@ -1,4 +1,5 @@
 import type { PlayerQualitySummary } from '@sipat/video-player';
+import { fitPicture } from './pictures/fitPicture';
 import { reportFailedRequest } from './telemetry';
 
 export interface TenantBranding {
@@ -972,7 +973,8 @@ export interface TrainingEditorData { course: PlatformCourse; access: TrainingAc
  */
 export async function setTrainingCover(courseId: string, image: File): Promise<void> {
   const form = new FormData();
-  form.append('cover', image);
+  // sent no larger than it is ever shown (see fitPicture): the cards and the participants' phones get a light picture
+  form.append('cover', await fitPicture(image));
   await request(`${trainingEditor}/courses/${courseId}/cover`, { method: 'PUT', body: form });
 }
 export async function removeTrainingCover(courseId: string): Promise<void> {
@@ -1489,9 +1491,9 @@ export function createExternalPlatformVideo(data: {
   });
 }
 
-export function setPlatformCourseCover(courseId: string, file: File): Promise<PlatformCourse> {
+export async function setPlatformCourseCover(courseId: string, file: File): Promise<PlatformCourse> {
   const formData = new FormData();
-  formData.append('cover', file);
+  formData.append('cover', await fitPicture(file));
   return requestJson<PlatformCourse>(`${editorBase}/courses/${courseId}/cover`, {
     method: 'PUT',
     body: formData,
