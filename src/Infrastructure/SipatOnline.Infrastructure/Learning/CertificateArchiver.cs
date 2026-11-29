@@ -99,7 +99,8 @@ public sealed class CertificateArchiver(
     /// <summary>The PDF of a certificate: the one saved in the archive, or drawn now when it is not saved yet.</summary>
     public async Task<Stream> OpenAsync(ParticipationCertificate certificate, CancellationToken token)
     {
-        if (archive.IsAvailable)
+        // one that got pictures after it was issued is drawn with them; the PDF kept in the archive stays as it was issued
+        if (archive.IsAvailable && !certificate.PicturesCompleted)
         {
             var key = await db.ParticipationCertificates.AsNoTracking().Where(row => row.Id == certificate.Id)
                 .Select(row => row.ArchiveKey).SingleOrDefaultAsync(token);

@@ -16,9 +16,11 @@ public sealed record ParticipationCertificate(Guid Id, Guid TenantId, Guid Parti
     string CompletionBasis, CertificateLogo? CompanyLogo = null, Guid? TemplateId = null,
     [property: System.Text.Json.Serialization.JsonIgnore] CertificateTemplate? Template = null,
     // the contents the participant concluded, in the order of the training (absent on certificates issued before they were listed)
-    IReadOnlyList<string>? Courses = null);
+    IReadOnlyList<string>? Courses = null,
+    // some of its pictures came after it was issued: the PDF saved in the archive does not have them
+    [property: System.Text.Json.Serialization.JsonIgnore] bool PicturesCompleted = false);
 /// <summary>The pictures a company puts on its certificates: a cover across the top, an emblem and a picture in the footer.
-/// A certificate keeps the id of the template it was issued with, so a later change never touches it.</summary>
+/// A certificate keeps the pictures it was issued with; a place that was empty then takes the company's picture of now.</summary>
 public sealed record CertificateTemplate(CertificateLogo? Cover, CertificateLogo? Emblem, CertificateLogo? Footer);
 public sealed record CertificateEligibility(Guid SipatEventId, string EventTitle, int TotalCourses,
     int CompletedCourses, bool IsEligible, ParticipationCertificate? Certificate, bool HasCompanyLogo,
