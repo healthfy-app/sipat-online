@@ -338,6 +338,9 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
     const resumeAt = options.resumeAt ?? 0;
     if (resumeAt > 0 && resumeAt < video.duration) video.currentTime = resumeAt;
     if (rules.fixedSpeed) video.playbackRate = 1;
+    // The viewer pressed play while the file was still being asked: the start is over, and from here on it is the
+    // wait for data that is watched (the browser does not say "waiting" a second time for the same wait).
+    if (waitingNow && !video.paused) watchWaiting();
   };
   on('loadedmetadata', onMetadata);
   if (video.readyState >= 1) onMetadata(); // metadata may have arrived before we attached

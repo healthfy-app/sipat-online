@@ -269,6 +269,42 @@ describe('attachPlayer: a file the storage does not deliver', () => {
     expect(of(events, 'seekBlocked')).toHaveLength(1);
   });
 
+  it('a video that got its first bytes and then nothing, before it ever played, is not left waiting', async () => {
+    const events: PlayerEvent[] = []; const h = open(events);
+    fire(h, 'loadstart');
+    h.video.play(); fire(h, 'play'); fire(h, 'waiting'); // the viewer pressed play while the file was being asked
+    fire(h, 'loadedmetadata');                           // the start of the file came...
+    await vi.advanceTimersByTimeAsync(WAITING_HARD_MS - 1);
+    expect(player!.delivery()).toBe('storage');
+    await vi.advanceTimersByTimeAsync(1);                // ...and nothing else, with the storage still answering the check
+    expect(h.video.src).toBe(throughServer);
+    expect(of(events, 'delivery')).toEqual([{ type: 'delivery', delivery: 'server', reason: 'stall' }]);
+  });
+
+  it('and goes at once when the storage stops answering right after the first bytes', async () => {
+    const events: PlayerEvent[] = []; const h = open(events);
+    fire(h, 'loadstart');
+    h.video.play(); fire(h, 'play'); fire(h, 'waiting');
+    await vi.advanceTimersByTimeAsync(PROBE_RECHECK_MS + 1);
+    fire(h, 'loadedmetadata');
+    reachable = false;
+    await vi.advanceTimersByTimeAsync(WAITING_CHECK_MS);
+    expect(h.video.src).toBe(throughServer);
+    expect(of(events, 'delivery')).toEqual([{ type: 'delivery', delivery: 'server', reason: 'stall' }]);
+  });
+
+  it('a video that starts playing right after its first bytes is left alone', async () => {
+    const events: PlayerEvent[] = []; const h = open(events);
+    fire(h, 'loadstart');
+    h.video.play(); fire(h, 'play'); fire(h, 'waiting');
+    fire(h, 'loadedmetadata');
+    await vi.advanceTimersByTimeAsync(500);
+    playTo(h, 0, 2);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(player!.delivery()).toBe('storage');
+    expect(of(events, 'delivery')).toEqual([]);
+  });
+
   it('a short stop is the connection, not the way', async () => {
     const events: PlayerEvent[] = []; const h = open(events);
     fire(h, 'loadstart'); fire(h, 'loadedmetadata'); h.video.play(); playTo(h, 0, 5);
