@@ -160,7 +160,7 @@ function Hero({ report, period }: { report: VideoLikeReport; period: string }) {
         </span>}
       </div>
     </div>
-    <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3">
+    <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-3">
       <HeroFigure icon={Video} label="Vídeos curtidos" value={report.videos} />
       <HeroFigure icon={Users} label="Pessoas que curtiram" value={report.people} />
       <HeroFigure icon={Percent} label="Taxa de curtida" note="de quem assistiu" suffix="%" value={report.rate} />
