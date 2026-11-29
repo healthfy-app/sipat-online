@@ -546,16 +546,16 @@ export default function LearningHomePage({ participantName, participantId, setSu
         {sipats.length > 1 && currentSipat && <nav aria-label="Treinamentos" ref={trainingsRow}
           className="mb-4 flex snap-x snap-proximity gap-2 overflow-x-auto overscroll-x-contain pt-0.5 pb-3 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--learner-forest)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--learner-action)] [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-[var(--learner-border)] [@supports_not_selector(::-webkit-scrollbar)]:[scrollbar-color:var(--learner-forest)_var(--learner-border)] [@supports_not_selector(::-webkit-scrollbar)]:[scrollbar-width:thin]">
           {orderTrainings(sipats).map(item => <button aria-pressed={item.id === currentSipat.id} key={item.id} type="button"
-            className="group grid min-h-14 max-w-[19rem] shrink-0 cursor-pointer snap-start grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-[14px] border border-[var(--learner-border)] bg-[var(--learner-surface)] py-2 pr-4 pl-2 text-left text-[var(--learner-forest)] transition-colors hover:border-[var(--learner-forest)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--learner-progress-accent)] aria-pressed:border-[var(--learner-forest)] aria-pressed:bg-[var(--learner-forest)] aria-pressed:text-white"
+            className="group grid min-h-16 shrink-0 cursor-pointer snap-start grid-cols-[auto_auto] items-center gap-3 rounded-[14px] border border-[var(--learner-border)] bg-[var(--learner-surface)] py-2.5 pr-5 pl-2.5 text-left text-[var(--learner-forest)] transition-colors hover:border-[var(--learner-forest)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--learner-progress-accent)] aria-pressed:border-[var(--learner-forest)] aria-pressed:bg-[var(--learner-forest)] aria-pressed:text-white"
             onClick={event => { setChosenSipat(item.id); event.currentTarget.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }); }}>
             {item.cover
-              ? <img alt="" className="h-11 w-16 rounded-[10px] bg-[var(--learner-canvas)] object-cover" decoding="async" loading="lazy" src={item.cover} />
+              ? <img alt="" className="h-12 w-[4.5rem] rounded-[10px] bg-[var(--learner-canvas)] object-cover" decoding="async" loading="lazy" src={item.cover} />
               : <span aria-hidden="true"
                   className="grid h-11 w-16 place-items-center rounded-[10px] bg-forest text-lg font-extrabold text-white group-aria-pressed:bg-forest-deep group-aria-pressed:ring-1 group-aria-pressed:ring-white/20">
                   {item.title.trim().charAt(0).toLocaleUpperCase('pt-BR')}
                 </span>}
             <span className="grid min-w-0 gap-0.5">
-              <strong className="truncate text-base font-extrabold" title={item.title}>{item.title}</strong>
+              <strong className="whitespace-nowrap text-base font-extrabold">{item.title}</strong>
               <span className="text-[0.8125rem] font-semibold text-[var(--learner-text-secondary)] group-aria-pressed:text-white/80">
                 {item.phase === 'running' ? 'Em andamento' : item.phase === 'published' ? 'Em breve' : 'Concluído'}
               </span>
