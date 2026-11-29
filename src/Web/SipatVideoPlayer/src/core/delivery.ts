@@ -112,7 +112,7 @@ type Fetcher = (input: string, init: RequestInit) => Promise<unknown>;
  * storage refuses a request that is not signed): what never comes on a blocked network is the answer itself.
  * Asked the way the `<video>` asks (no CORS, with credentials) so the browser reuses the connection for the file.
  */
-export async function probeOrigin(origin: string, options: { timeoutMs?: number; fetcher?: Fetcher } = {}): Promise<boolean> {
+export async function probeOrigin(origin: string, options: { timeoutMs?: number; fetcher?: Fetcher; path?: string } = {}): Promise<boolean> {
   const fetcher = options.fetcher ?? (typeof fetch === 'function' ? (input: string, init: RequestInit) => fetch(input, init) : null);
   if (!fetcher) return true; // nothing to check with: the usual way
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
@@ -122,7 +122,7 @@ export async function probeOrigin(origin: string, options: { timeoutMs?: number;
   });
   let asked: Promise<boolean>;
   try {
-    asked = fetcher(`${origin}/`, { mode: 'no-cors', credentials: 'include', cache: 'no-store', signal: controller?.signal })
+    asked = fetcher(`${origin}${options.path ?? '/'}`, { mode: 'no-cors', credentials: 'include', cache: 'no-store', signal: controller?.signal })
       .then(() => true, () => false);
   } catch {
     asked = Promise.resolve(false);
@@ -136,8 +136,23 @@ export async function probeOrigin(origin: string, options: { timeoutMs?: number;
 
 interface Watch { origin: string; last: { at: number; reachable: boolean } | null; checking: Promise<boolean> | null }
 
+/**
+ * Whether our own server answers. Asked only when the storage did not: with neither answering, the viewer is
+ * simply without a connection (a tunnel, a lift), and the server would be of no more use than the storage.
+ * A browser that says it is offline is taken at its word. The page's own address always has /health.
+ */
+function ownServerAnswers(): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve(false);
+    return probeOrigin(location.origin, { path: '/health' });
+  } catch {
+    return Promise.resolve(true);
+  }
+}
+
 let watch: Watch | null = null;
 let probe: (origin: string) => Promise<boolean> = origin => probeOrigin(origin);
+let probeOwn: () => Promise<boolean> = ownServerAnswers;
 
 /**
  * The app says where the video files come from as soon as it knows, long before a video is opened, and the
@@ -159,9 +174,14 @@ export function storageReachable(): boolean | null {
 }
 
 /**
- * Whether the storage answers from this network. A check not older than `maxAgeMs` answers at once (0 always
- * asks again); one under way is waited for, never doubled. Null when no storage is known: there is nothing to ask.
- * A failed check holds the tab on the server; one that passes lifts the hold a failed check made.
+ * Whether the way through the storage is open: false only when the storage does not answer from this network
+ * WHILE our own server does, which is the one case the server can help. With neither answering the viewer has
+ * no connection at all: the answer is true (there is nothing to change to), nothing is remembered, and the
+ * next call asks again.
+ *
+ * A check not older than `maxAgeMs` answers at once (0 always asks again); one under way is waited for, never
+ * doubled. Null when no storage is known: there is nothing to ask. A storage out of reach holds the tab on
+ * the server; one that answers lifts the hold a failed check made.
  */
 export function checkStorage(maxAgeMs: number = PROBE_FRESH_MS, origin?: string | null): Promise<boolean> | null {
   if (origin && watch?.origin !== origin) watch = { origin, last: null, checking: null };
@@ -169,23 +189,33 @@ export function checkStorage(maxAgeMs: number = PROBE_FRESH_MS, origin?: string 
   if (!current) return null;
   if (current.checking) return current.checking;
   if (current.last && maxAgeMs > 0 && Date.now() - current.last.at <= maxAgeMs) return Promise.resolve(current.last.reachable);
-  const checking = probe(current.origin).catch(() => false).then(reachable => {
-    current.last = { at: Date.now(), reachable };
+  const checking = probe(current.origin).catch(() => false).then(async answered => {
+    // nothing from the storage: is it the storage, or is the viewer without a connection?
+    const offline = !answered && !(await probeOwn().catch(() => false));
     current.checking = null;
+    if (offline) {
+      current.last = null;
+      return true;
+    }
+    current.last = { at: Date.now(), reachable: answered };
     if (watch === current) {
-      if (reachable) liftServerHold(true);
+      if (answered) liftServerHold(true);
       else holdServer('probe');
     }
-    return reachable;
+    return answered;
   });
   current.checking = checking;
   return checking;
 }
 
-/** For the tests: forgets the storage, what was found about it and the hold; `prober` replaces the request. */
-export function resetDelivery(prober?: (origin: string) => Promise<boolean>): void {
+/**
+ * For the tests: forgets the storage, what was found about it and the hold. `prober` replaces the request to the
+ * storage and `ownProber` the one to our own server (which answers, unless told otherwise).
+ */
+export function resetDelivery(prober?: (origin: string) => Promise<boolean>, ownProber?: () => Promise<boolean>): void {
   watch = null;
   rememberedHold = null;
   probe = prober ?? (origin => probeOrigin(origin));
+  probeOwn = ownProber ?? (prober ? () => Promise.resolve(true) : ownServerAnswers);
   try { tabStorage()?.removeItem(VIA_SERVER_KEY); } catch { /* nothing kept */ }
 }

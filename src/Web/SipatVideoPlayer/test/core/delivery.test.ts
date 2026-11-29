@@ -111,6 +111,12 @@ describe('probeOrigin', () => {
     expect(signal?.aborted).toBe(true);
   });
 
+  it('asks the address it is told to, at the path it is told to', async () => {
+    const fetcher = vi.fn(() => Promise.resolve('ok'));
+    await probeOrigin('https://app.test', { fetcher, path: '/health' });
+    expect((fetcher.mock.calls[0] as unknown as [string])[0]).toBe('https://app.test/health');
+  });
+
   it('an answer that comes in time does not wait for the clock', async () => {
     const answer = probeOrigin(STORAGE, { fetcher: () => new Promise(resolve => setTimeout(() => resolve('ok'), 300)) });
     await vi.advanceTimersByTimeAsync(300);
@@ -168,6 +174,43 @@ describe('checkStorage', () => {
 
     reachable = true;
     await expect(checkStorage(0)).resolves.toBe(true);
+    expect(readServerHold()).toBeNull();
+  });
+
+  it('with our own server silent too, the viewer has no connection: nothing is decided and nothing is kept', async () => {
+    const prober = vi.fn(() => Promise.resolve(false));
+    const own = vi.fn(() => Promise.resolve(false));
+    resetDelivery(prober, own);
+    // "the way is open" here means only "there is nothing to change to"
+    await expect(checkStorage(0, STORAGE)).resolves.toBe(true);
+    expect(own).toHaveBeenCalledOnce();
+    expect(readServerHold()).toBeNull();
+    expect(storageReachable()).toBeNull();
+    // not remembered: the next call asks again, even one that would accept a recent answer
+    await checkStorage(30_000);
+    expect(prober).toHaveBeenCalledTimes(2);
+  });
+
+  it('a tab already held by a failed check stays held while the viewer is without a connection', async () => {
+    let online = true;
+    resetDelivery(() => Promise.resolve(false), () => Promise.resolve(online));
+    await expect(checkStorage(0, STORAGE)).resolves.toBe(false);
+    expect(readServerHold()?.reason).toBe('probe');
+    online = false;
+    await expect(checkStorage(0)).resolves.toBe(true);
+    expect(readServerHold()?.reason).toBe('probe');
+  });
+
+  it('our own server is asked only when the storage did not answer', async () => {
+    const own = vi.fn(() => Promise.resolve(true));
+    resetDelivery(() => Promise.resolve(true), own);
+    await expect(checkStorage(0, STORAGE)).resolves.toBe(true);
+    expect(own).not.toHaveBeenCalled();
+  });
+
+  it('a check of our own server that breaks counts as no connection', async () => {
+    resetDelivery(() => Promise.resolve(false), () => Promise.reject(new Error('boom')));
+    await expect(checkStorage(0, STORAGE)).resolves.toBe(true);
     expect(readServerHold()).toBeNull();
   });
 

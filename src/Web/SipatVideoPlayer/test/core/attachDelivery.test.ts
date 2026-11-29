@@ -305,6 +305,21 @@ describe('attachPlayer: a file the storage does not deliver', () => {
     expect(of(events, 'delivery')).toEqual([]);
   });
 
+  it('a viewer without a connection at all is not sent to the server: there is nothing better there', async () => {
+    // a tunnel, a lift: neither the storage nor our own server answers
+    resetDelivery(prober, () => Promise.resolve(false));
+    reachable = false;
+    const events: PlayerEvent[] = []; const h = open(events);
+    fire(h, 'loadstart'); fire(h, 'loadedmetadata'); h.video.play(); playTo(h, 20, 22);
+    await vi.advanceTimersByTimeAsync(PROBE_RECHECK_MS + 1);
+    fire(h, 'stalled');
+    await flush();
+    // what is already loaded keeps playing; nothing is thrown away to ask a server that is just as far
+    expect(player!.delivery()).toBe('storage');
+    expect(of(events, 'delivery')).toEqual([]);
+    expect(readServerHold()).toBeNull();
+  });
+
   it('a short stop is the connection, not the way', async () => {
     const events: PlayerEvent[] = []; const h = open(events);
     fire(h, 'loadstart'); fire(h, 'loadedmetadata'); h.video.play(); playTo(h, 0, 5);
