@@ -275,6 +275,6 @@ public sealed class ChatRetentionWorker(IServiceScopeFactory scopes, TimeProvide
     public static Task<int> PurgeAsync(PlatformDbContext db, DateTimeOffset now, CancellationToken token)
     {
         var limit = now - Kept;
-        return db.ChatMessages.Where(item => item.SentAt < limit).ExecuteDeleteAsync(token);
+        return db.ChatMessages.Where(item => item.SentAt < limit && item.PreservedAt == null).ExecuteDeleteAsync(token);
     }
 }

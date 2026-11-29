@@ -42,6 +42,7 @@ declare
     'delete from tenancy."CompanyVideos" where "TenantId" = $1',
     -- the chat (the reports go with their messages) and the profile pictures
     'delete from chat."Messages" where "TenantId" = $1',
+    'delete from chat."Exports" where "TenantId" = $1',
     'delete from chat."Mutes" where "TenantId" = $1',
     'delete from chat."Acceptances" where "TenantId" = $1',
     'delete from chat."Reads" where "TenantId" = $1',

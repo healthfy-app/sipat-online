@@ -29,6 +29,14 @@ public sealed class ChatMessageEntity
     public Guid? RemovedBy { get; set; }
 
     public string? RemovalReason { get; set; }
+
+    /// <summary>Out of the group's sight while the moderation looks at a serious report; it comes back or is removed.</summary>
+    public DateTimeOffset? HiddenAt { get; set; }
+
+    /// <summary>Kept past its time as evidence, until the operation says the case is over.</summary>
+    public DateTimeOffset? PreservedAt { get; set; }
+
+    public string? PreservedReason { get; set; }
 }
 
 /// <summary>Someone of the group told the moderation about a message.</summary>
@@ -42,6 +50,9 @@ public sealed class ChatReportEntity
 
     public Guid ReporterId { get; set; }
 
+    /// <summary>What the report is about (see <see cref="ChatReportCategory"/>).</summary>
+    public string Category { get; set; } = ChatReportCategory.Other;
+
     public string? Reason { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
@@ -49,6 +60,17 @@ public sealed class ChatReportEntity
     public DateTimeOffset? ResolvedAt { get; set; }
 
     public Guid? ResolvedBy { get; set; }
+}
+
+public static class ChatReportCategory
+{
+    public const string Other = "outro";
+    private static readonly string[] Serious = ["racismo", "assedio", "ameaca"];
+
+    public static string Of(string? value) => value is "ofensa" || Serious.Contains(value) ? value! : Other;
+
+    /// <summary>Discrimination, harassment and threats: the message leaves the group at once and is kept as evidence.</summary>
+    public static bool IsSerious(string category) => Serious.Contains(category);
 }
 
 /// <summary>A person who reads the chat but cannot write in it.</summary>
@@ -127,6 +149,7 @@ public sealed class ChatMessageEntityConfiguration : IEntityTypeConfiguration<Ch
         builder.Property(message => message.Id).UseIdentityByDefaultColumn();
         builder.Property(message => message.Body).HasMaxLength(2000).IsRequired();
         builder.Property(message => message.RemovalReason).HasMaxLength(200);
+        builder.Property(message => message.PreservedReason).HasMaxLength(200);
         builder.HasIndex(message => new { message.TenantId, message.UnitId, message.Id });
         builder.HasIndex(message => message.SentAt);
         builder.HasIndex(message => message.AuthorId);
@@ -141,6 +164,7 @@ public sealed class ChatReportEntityConfiguration : IEntityTypeConfiguration<Cha
         builder.HasKey(report => report.Id);
         builder.Property(report => report.Id).ValueGeneratedNever();
         builder.Property(report => report.Reason).HasMaxLength(300);
+        builder.Property(report => report.Category).HasMaxLength(20).IsRequired();
         builder.HasIndex(report => new { report.MessageId, report.ReporterId }).IsUnique();
         builder.HasIndex(report => new { report.TenantId, report.ResolvedAt });
         builder.HasOne<ChatMessageEntity>().WithMany().HasForeignKey(report => report.MessageId).OnDelete(DeleteBehavior.Cascade);

@@ -2080,8 +2080,8 @@ export interface ChatMessage {
 }
 export interface ChatPage { messages: ChatMessage[]; removed: number[]; more: boolean }
 export interface ChatReport {
-  id: string; messageId: number; group: string; author: string; authorId: string; body: string; reporter: string;
-  reason: string | null; createdAt: string; removed: boolean;
+  id: string; messageId: number; group: string; author: string; authorId: string; body: string; category: string;
+  reason: string | null; createdAt: string; removed: boolean; hidden: boolean; mine: boolean;
 }
 export interface ChatMuted { userId: string; name: string; reason: string | null; mutedAt: string }
 export interface ChatAuditLine { at: string; action: string; actor: string; subject: string }
@@ -2113,7 +2113,7 @@ export const sendChatMessage = (group: string, text: string): Promise<ChatMessag
   requestJson<ChatMessage>(`${chatBase()}/messages`, json('POST', { group, text }));
 export const markChatRead = (group: string, lastId: number): Promise<unknown> => request(`${chatBase()}/read`, json('POST', { group, lastId }));
 export const removeChatMessage = (id: number, reason?: string): Promise<unknown> => request(`${chatBase()}/messages/${id}/remove`, json('POST', { reason }));
-export const reportChatMessage = (id: number, reason?: string): Promise<unknown> => request(`${chatBase()}/messages/${id}/report`, json('POST', { reason }));
+export const reportChatMessage = (id: number, category: string): Promise<unknown> => request(`${chatBase()}/messages/${id}/report`, json('POST', { category }));
 export const listChatReports = (): Promise<ChatReport[]> => requestJson<ChatReport[]>(`${chatBase()}/reports`);
 export const dismissChatReport = (id: string): Promise<unknown> => request(`${chatBase()}/reports/${id}/dismiss`, json('POST'));
 export const listChatMuted = (): Promise<ChatMuted[]> => requestJson<ChatMuted[]>(`${chatBase()}/muted`);
@@ -2134,3 +2134,13 @@ export const setChatUnit = (companyId: string, unitId: string, enabled: boolean)
 export const listChatWords = (): Promise<ChatBlockedWord[]> => requestJson<ChatBlockedWord[]>('/api/platform/chat/words');
 export const addChatWords = (words: string[]): Promise<ChatBlockedWord[]> => requestJson<ChatBlockedWord[]>('/api/platform/chat/words', json('POST', { words }));
 export const removeChatWord = (id: string): Promise<unknown> => request(`/api/platform/chat/words/${id}`, { method: 'DELETE' });
+
+export interface ChatExportLine { from: string; to: string; requestedBy: string; reason: string; messages: number; sha256: string; exportedBy: string; exportedAt: string }
+export interface ChatExportRequest { from: string; to: string; group: string; requestedBy: string; reason: string; preserve: boolean }
+export const listChatExports = (companyId: string): Promise<ChatExportLine[]> => requestJson<ChatExportLine[]>(`/api/platform/chat/companies/${companyId}/exports`);
+export async function exportChat(companyId: string, body: ChatExportRequest): Promise<{ blob: Blob; name: string; sha256: string }> {
+  const response = await request(`/api/platform/chat/companies/${companyId}/exports`, json('POST', body));
+  return { blob: await response.blob(), name: `chat-${body.from}-a-${body.to}.xlsx`, sha256: response.headers.get('X-Content-SHA256') ?? '' };
+}
+export const releaseChatPreservation = (companyId: string, from: string, to: string): Promise<unknown> =>
+  request(`/api/platform/chat/companies/${companyId}/release`, json('POST', { from, to }));

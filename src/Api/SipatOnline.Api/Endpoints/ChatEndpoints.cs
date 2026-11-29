@@ -28,6 +28,20 @@ public static class ChatEndpoints
         platform.MapDelete("/words/{wordId:guid}", async (Guid wordId, ChatAdministrationService service, CancellationToken token) =>
             Answer(await service.RemoveWordAsync(wordId, token)));
 
+        platform.MapGet("/companies/{companyId:guid}/exports", async (Guid companyId, ChatExportService service, CancellationToken token) =>
+            Answer(await service.ListAsync(companyId, token)));
+        platform.MapPost("/companies/{companyId:guid}/exports", async (Guid companyId, ChatExportRequest request, HttpContext context,
+            ChatExportService service, CancellationToken token) =>
+        {
+            var result = await service.ExportAsync(companyId, request, token);
+            if (!result.IsSuccess) return ToProblem(result.Error);
+            context.Response.Headers.CacheControl = "no-store";
+            context.Response.Headers["X-Content-SHA256"] = result.Value.Sha256;
+            return Results.File(result.Value.Data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", result.Value.Name);
+        });
+        platform.MapPost("/companies/{companyId:guid}/release", async (Guid companyId, ChatReleaseRequest request, ChatExportService service, CancellationToken token) =>
+            Answer(await service.ReleaseAsync(companyId, request.From, request.To, token)));
+
         var profile = endpoints.MapGroup("/api/profile").RequireAuthorization().WithTags("Profile");
         profile.MapGet("/picture/{userId:guid}", async (Guid userId, string? v, HttpContext context, ProfilePictureService pictures, CancellationToken token) =>
         {
@@ -72,7 +86,7 @@ public static class ChatEndpoints
         chat.MapPost("/messages/{messageId:long}/remove", async (long messageId, ChatReasonRequest request, ChatService service, CancellationToken token) =>
             Answer(await service.RemoveAsync(messageId, request.Reason, token)));
         chat.MapPost("/messages/{messageId:long}/report", async (long messageId, ChatReasonRequest request, ChatService service, CancellationToken token) =>
-            Answer(await service.ReportAsync(messageId, request.Reason, token)));
+            Answer(await service.ReportAsync(messageId, request.Reason, request.Category, token)));
         chat.MapGet("/reports", async (ChatService service, CancellationToken token) => Answer(await service.ReportsAsync(token)));
         chat.MapPost("/reports/{reportId:guid}/dismiss", async (Guid reportId, ChatService service, CancellationToken token) =>
             Answer(await service.DismissReportAsync(reportId, token)));
@@ -106,7 +120,9 @@ public sealed record ChatSendRequest(string? Group, string? Text);
 
 public sealed record ChatReadRequest(string? Group, long LastId);
 
-public sealed record ChatReasonRequest(string? Reason = null);
+public sealed record ChatReasonRequest(string? Reason = null, string? Category = null);
+
+public sealed record ChatReleaseRequest(DateOnly From, DateOnly To);
 
 public sealed record ChatMuteRequest(bool Muted, string? Reason = null);
 

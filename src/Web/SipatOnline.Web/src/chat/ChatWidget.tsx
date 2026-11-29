@@ -22,6 +22,9 @@ const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', 
 const moment = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const sameDay = (a: string, b: string): boolean => new Date(a).toDateString() === new Date(b).toDateString();
 
+const reportKinds = [['racismo', 'Racismo ou discriminação'], ['assedio', 'Assédio'], ['ameaca', 'Ameaça'], ['ofensa', 'Ofensa'], ['outro', 'Outro']] as const;
+const kindName = (category: string): string => reportKinds.find(([id]) => id === category)?.[1] ?? 'Outro';
+
 const auditWords: Record<string, string> = {
   'chat.enabled': 'ligou o chat da empresa',
   'chat.disabled': 'desligou o chat da empresa',
@@ -32,6 +35,9 @@ const auditWords: Record<string, string> = {
   'chat.message.removed_by_author': 'apagou a própria mensagem',
   'chat.message.reported': 'denunciou uma mensagem',
   'chat.message.blocked': 'tentou enviar palavra bloqueada',
+  'chat.exported': 'exportou conversas',
+  'chat.exported_and_preserved': 'exportou e preservou conversas',
+  'chat.preservation.released': 'encerrou a preservação de mensagens',
   'chat.report.dismissed': 'analisou uma denúncia e manteve a mensagem',
   'chat.person.muted': 'silenciou',
   'chat.person.unmuted': 'voltou a liberar',
@@ -155,8 +161,8 @@ function Notice({ onAccepted }: { onAccepted: () => Promise<unknown> }) {
       <h2 className="m-0 text-lg font-semibold tracking-tight">Antes de começar</h2>
       <ul className="m-0 grid list-none gap-3 p-0 text-sm leading-relaxed text-foreground">
         <li><strong>Quem lê:</strong> os colegas do grupo, a administração da sua empresa e a equipe da SIPAT Online, que moderam o chat.</li>
-        <li><strong>O que fica guardado:</strong> suas mensagens ficam guardadas por 180 dias e depois são apagadas. Uma mensagem removida some do grupo, mas a moderação ainda a vê nesse prazo.</li>
-        <li><strong>Respeito:</strong> ofensas e palavrões são bloqueados. Viu algo errado? Toque na mensagem e em <em>Denunciar</em>.</li>
+        <li><strong>O que fica guardado:</strong> suas mensagens ficam guardadas por 180 dias e depois são apagadas. Uma mensagem removida some do grupo, mas a moderação ainda a vê nesse prazo. Mensagens de um caso em apuração ficam até ele terminar e podem ser exportadas para quem apura.</li>
+        <li><strong>Respeito:</strong> racismo, discriminação, assédio e ameaça são proibidos e podem ser crime. Viu algo? Toque nos três pontos da mensagem e em <em>Denunciar</em>. Seu nome não é mostrado a ninguém.</li>
         <li><strong>Cuidado:</strong> não escreva senha, documento, dado de saúde nem informação de outra pessoa.</li>
       </ul>
       <p className="m-0 text-xs text-muted-foreground">Seus direitos e o contato para pedidos estão no <Link className="text-primary underline underline-offset-2" to="/privacidade">aviso de privacidade</Link>.</p>
@@ -320,7 +326,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
                     <Button onClick={() => void act(() => removeChatMessage(item.id), () => merge([], [item.id]))} size="sm" variant="destructive"><Trash2 aria-hidden="true" />{item.mine ? 'Apagar' : 'Remover'}</Button>
                   )}
                   {!item.mine && !state.moderates && (
-                    <Button onClick={() => void act(() => reportChatMessage(item.id), () => setError('Denúncia enviada à moderação. Obrigado.'))} size="sm" variant="outline"><Flag aria-hidden="true" />Denunciar</Button>
+                    <><span className="flex w-full items-center gap-1 text-xs font-semibold text-muted-foreground"><Flag aria-hidden="true" className="size-3.5" />Denunciar por:</span>{reportKinds.map(([kind, label]) => <Button key={kind} onClick={() => void act(() => reportChatMessage(item.id, kind), () => { if (kind === 'racismo' || kind === 'assedio' || kind === 'ameaca') merge([], [item.id]); setError('Denúncia enviada. Seu nome não é mostrado a ninguém.'); })} size="sm" variant="outline">{label}</Button>)}</>
                   )}
                   {!item.mine && state.moderates && !item.fromOperation && (
                     <Button onClick={() => void act(() => setChatMuted(item.authorId, true, 'Silenciado a partir de uma mensagem'), () => setError(`${item.author} não escreve mais no chat. Para liberar, abra Moderação.`))} size="sm" variant="outline"><VolumeX aria-hidden="true" />Silenciar</Button>
@@ -351,7 +357,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
   );
 }
 
-function Moderation({ onChanged }: { onChanged: () => Promise<unknown> }) {
+export function Moderation({ onChanged }: { onChanged: () => Promise<unknown> }) {
   const [tab, setTab] = useState<'reports' | 'muted' | 'audit'>('reports');
   const [reports, setReports] = useState<ChatReport[] | null>(null);
   const [muted, setMuted] = useState<ChatMuted[] | null>(null);
@@ -387,12 +393,12 @@ function Moderation({ onChanged }: { onChanged: () => Promise<unknown> }) {
               <li className="grid gap-2 rounded-xl bg-[#f3f5f4] p-3" key={report.id}>
                 <p className="m-0 text-xs text-muted-foreground"><strong className="text-foreground">{report.author}</strong> em {report.group} · {moment.format(new Date(report.createdAt))}</p>
                 <p className="m-0 wrap-anywhere whitespace-pre-wrap rounded-lg bg-white px-3 py-2 text-sm">{report.body}</p>
-                <p className="m-0 text-xs text-muted-foreground">Denunciada por {report.reporter}{report.reason ? `: ${report.reason}` : ''}</p>
-                <div className="flex flex-wrap gap-1.5">
+                <p className="m-0 text-xs text-muted-foreground">{kindName(report.category)}{report.removed ? ' · já apagada' : report.hidden ? ' · oculta do grupo até a decisão' : ''}{report.mine ? ' · é uma mensagem sua: outra pessoa decide' : ''}</p>
+                {!report.mine && <div className="flex flex-wrap gap-1.5">
                   <Button onClick={() => void act(() => removeChatMessage(report.messageId, 'Denúncia aceita'))} size="sm" variant="destructive"><Trash2 aria-hidden="true" />Remover</Button>
                   <Button onClick={() => void act(() => dismissChatReport(report.id))} size="sm" variant="outline">Manter</Button>
                   <Button onClick={() => void act(() => setChatMuted(report.authorId, true, 'Silenciado a partir de uma denúncia'))} size="sm" variant="outline"><VolumeX aria-hidden="true" />Silenciar autor</Button>
-                </div>
+                </div>}
               </li>
             ))}
           </ul>

@@ -81,6 +81,7 @@ public sealed class PlatformDbContext(
     public DbSet<CertificateTemplateEntity> CertificateTemplates => Set<CertificateTemplateEntity>();
     public DbSet<SipatOnline.Infrastructure.Chat.ChatMessageEntity> ChatMessages => Set<SipatOnline.Infrastructure.Chat.ChatMessageEntity>();
     public DbSet<SipatOnline.Infrastructure.Chat.ChatReportEntity> ChatReports => Set<SipatOnline.Infrastructure.Chat.ChatReportEntity>();
+    public DbSet<SipatOnline.Infrastructure.Chat.ChatExportEntity> ChatExports => Set<SipatOnline.Infrastructure.Chat.ChatExportEntity>();
     public DbSet<SipatOnline.Infrastructure.Chat.ChatMuteEntity> ChatMutes => Set<SipatOnline.Infrastructure.Chat.ChatMuteEntity>();
     public DbSet<SipatOnline.Infrastructure.Chat.ChatAcceptanceEntity> ChatAcceptances => Set<SipatOnline.Infrastructure.Chat.ChatAcceptanceEntity>();
     public DbSet<SipatOnline.Infrastructure.Chat.ChatReadEntity> ChatReads => Set<SipatOnline.Infrastructure.Chat.ChatReadEntity>();

@@ -20,8 +20,8 @@ public sealed record ChatMessage(long Id, Guid AuthorId, string Author, string? 
 /// <summary><paramref name="Removed"/>: the messages of the group removed in the last minutes, for an open chat to hide them.</summary>
 public sealed record ChatPage(IReadOnlyList<ChatMessage> Messages, IReadOnlyList<long> Removed, bool More);
 
-public sealed record ChatReport(Guid Id, long MessageId, string Group, string Author, Guid AuthorId, string Body, string Reporter, string? Reason,
-    DateTimeOffset CreatedAt, bool Removed);
+public sealed record ChatReport(Guid Id, long MessageId, string Group, string Author, Guid AuthorId, string Body, string Category, string? Reason,
+    DateTimeOffset CreatedAt, bool Removed, bool Hidden, bool Mine);
 
 public sealed record ChatMuted(Guid UserId, string Name, string? Reason, DateTimeOffset MutedAt);
 
@@ -36,7 +36,7 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
     ChatPulse pulse, IMemoryCache cache, TimeProvider clock)
 {
     /// <summary>The notice a person confirms before using the chat; raise it when its text changes.</summary>
-    public const int NoticeVersion = 1;
+    public const int NoticeVersion = 2;
     public const int MaximumLength = 2000;
     public const string General = "geral";
     public const string OperationName = "Equipe SIPAT Online";
@@ -70,7 +70,7 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
             var last = await LastAsync(viewer.Tenant, unit, token);
             var read = reads.GetValueOrDefault(key);
             var unread = last <= read ? 0 : await db.ChatMessages.AsNoTracking().CountAsync(item => item.TenantId == viewer.Tenant &&
-                item.UnitId == unit && item.Id > read && item.RemovedAt == null && item.AuthorId != viewer.User, token);
+                item.UnitId == unit && item.Id > read && item.RemovedAt == null && item.HiddenAt == null && item.AuthorId != viewer.User, token);
             groups.Add(new ChatGroup(unit?.ToString("D") ?? General, name, unread, last));
         }
 
@@ -138,13 +138,13 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
             .ToDictionaryAsync(picture => picture.UserId, picture => picture.Version, token);
         var removedSince = clock.GetUtcNow() - RemovedShownFor;
         var removed = after is null ? []
-            : await all.Where(item => item.RemovedAt != null && item.RemovedAt > removedSince).Select(item => item.Id).ToListAsync(token);
+            : await all.Where(item => item.RemovedAt > removedSince || item.HiddenAt > removedSince).Select(item => item.Id).ToListAsync(token);
 
         var messages = rows.Select(item => new ChatMessage(item.Id, item.AuthorId,
             item.FromOperation ? OperationName : names.GetValueOrDefault(item.AuthorId, "Colaborador"),
             item.FromOperation || !pictures.TryGetValue(item.AuthorId, out var version) ? null : PictureLink(item.AuthorId, version),
             item.AuthorId == viewer.User, item.FromOperation,
-            item.RemovedAt is null || viewer.Moderates ? item.Body : null, item.SentAt, item.RemovedAt is not null)).ToArray();
+            (item.RemovedAt is null && item.HiddenAt is null) || viewer.Moderates ? item.Body : null, item.SentAt, item.RemovedAt is not null || item.HiddenAt is not null)).ToArray();
         return Result<ChatPage>.Success(new ChatPage(messages, removed, more));
     }
 
@@ -220,7 +220,9 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
         message.RemovedAt = now;
         message.RemovedBy = viewer.User;
         message.RemovalReason = Short(reason, 200);
-        foreach (var report in await db.ChatReports.Where(item => item.MessageId == messageId && item.ResolvedAt == null).ToListAsync(token))
+        // someone who takes back their own message does not end what was reported about it
+        foreach (var report in message.AuthorId == viewer.User ? []
+            : await db.ChatReports.Where(item => item.MessageId == messageId && item.ResolvedAt == null).ToListAsync(token))
         {
             report.ResolvedAt = now;
             report.ResolvedBy = viewer.User;
@@ -232,16 +234,26 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
         return Result<bool>.Success(true);
     }
 
-    public async Task<Result<bool>> ReportAsync(long messageId, string? reason, CancellationToken token)
+    public async Task<Result<bool>> ReportAsync(long messageId, string? reason, string? about, CancellationToken token)
     {
         var found = await OpenViewerAsync(token);
         if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
         var viewer = found.Value;
-        var message = await db.ChatMessages.AsNoTracking().SingleOrDefaultAsync(item => item.Id == messageId && item.TenantId == viewer.Tenant, token);
+        var message = await db.ChatMessages.SingleOrDefaultAsync(item => item.Id == messageId && item.TenantId == viewer.Tenant, token);
         if (message is null || message.RemovedAt is not null || !await SeesAsync(viewer, message.UnitId, token))
             return Failure<bool>("chat.not_found", "A mensagem não foi encontrada.");
         if (await db.ChatReports.AnyAsync(item => item.MessageId == messageId && item.ReporterId == viewer.User, token))
             return Result<bool>.Success(true);
+
+        var category = ChatReportCategory.Of(about);
+        if (ChatReportCategory.IsSerious(category))
+        {
+            var now = clock.GetUtcNow();
+            // what the moderation already looked at and kept is not hidden again by another report
+            if (!await db.ChatReports.AnyAsync(item => item.MessageId == messageId && item.ResolvedAt != null, token)) message.HiddenAt ??= now;
+            message.PreservedAt ??= now;
+            message.PreservedReason ??= "Denúncia grave em análise";
+        }
 
         db.ChatReports.Add(new ChatReportEntity
         {
@@ -249,6 +261,7 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
             TenantId = viewer.Tenant,
             MessageId = messageId,
             ReporterId = viewer.User,
+            Category = category,
             Reason = Short(reason, 300),
             CreatedAt = clock.GetUtcNow()
         });
@@ -267,13 +280,13 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
                           where report.TenantId == viewer.Tenant && report.ResolvedAt == null
                           orderby report.CreatedAt
                           select new { report, message }).Take(200).ToListAsync(token);
-        var people = rows.SelectMany(row => new[] { row.report.ReporterId, row.message.AuthorId }).Distinct().ToArray();
+        var people = rows.Select(row => row.message.AuthorId).Distinct().ToArray();
         var names = await db.Users.AsNoTracking().Where(user => people.Contains(user.Id)).ToDictionaryAsync(user => user.Id, user => user.DisplayName, token);
         var units = await db.CompanyUnits.AsNoTracking().Where(unit => unit.TenantId == viewer.Tenant).ToDictionaryAsync(unit => unit.Id, unit => unit.Name, token);
         return Result<IReadOnlyList<ChatReport>>.Success(rows.Select(row => new ChatReport(row.report.Id, row.message.Id,
             row.message.UnitId is { } unit ? units.GetValueOrDefault(unit, "Unidade") : "Geral",
             row.message.FromOperation ? OperationName : names.GetValueOrDefault(row.message.AuthorId, "Colaborador"), row.message.AuthorId, row.message.Body,
-            names.GetValueOrDefault(row.report.ReporterId, "Colaborador"), row.report.Reason, row.report.CreatedAt, row.message.RemovedAt is not null)).ToArray());
+            row.report.Category, row.report.Reason, row.report.CreatedAt, row.message.RemovedAt is not null, row.message.HiddenAt is not null, row.message.AuthorId == viewer.User)).ToArray());
     }
 
     /// <summary>The moderation looked at a report and left the message where it is.</summary>
@@ -284,8 +297,12 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
         var viewer = found.Value;
         var report = await db.ChatReports.SingleOrDefaultAsync(item => item.Id == reportId && item.TenantId == viewer.Tenant, token);
         if (report is null) return Failure<bool>("chat.not_found", "A denúncia não foi encontrada.");
+        var message = await db.ChatMessages.SingleAsync(item => item.Id == report.MessageId, token);
+        if (message.AuthorId == viewer.User)
+            return Failure<bool>("chat.forbidden", "A denúncia é sobre uma mensagem sua: outra pessoa da moderação ou a operação decide.");
         if (report.ResolvedAt is null)
         {
+            if (!await db.ChatReports.AnyAsync(item => item.MessageId == message.Id && item.Id != reportId && item.ResolvedAt == null, token)) message.HiddenAt = null;
             report.ResolvedAt = clock.GetUtcNow();
             report.ResolvedBy = viewer.User;
             await WriteAsync(viewer, "chat.report.dismissed", "chat-message", report.MessageId.ToString(System.Globalization.CultureInfo.InvariantCulture), token);
@@ -339,7 +356,9 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
             .Select(user => new { user.Id, user.DisplayName, user.TenantId }).ToDictionaryAsync(user => user.Id, token);
         string Name(string value) => Guid.TryParse(value, out var id) && people.TryGetValue(id, out var person)
             ? person.TenantId is null ? OperationName : person.DisplayName : value;
-        return Result<IReadOnlyList<ChatAuditLine>>.Success(rows.Select(row => new ChatAuditLine(row.OccurredAt, row.Action, Name(row.ActorId),
+        return Result<IReadOnlyList<ChatAuditLine>>.Success(rows.Select(row => new ChatAuditLine(row.OccurredAt, row.Action,
+            // who reports is never named (Lei 14.457/2022, art. 23, II)
+            row.Action == "chat.message.reported" ? "Uma pessoa do grupo" : Name(row.ActorId),
             row.SubjectType == "user" ? Name(row.SubjectId) : row.SubjectId)).ToArray());
     }
 

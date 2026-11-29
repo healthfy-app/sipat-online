@@ -56,13 +56,14 @@ export default function LegalPage({ tenantName, back }: { tenantName: string; ba
             <ul>
               <li>A administração da sua empresa vê o seu cadastro, o seu andamento e os seus certificados.</li>
               <li>No ranking dos jogos, os colegas veem o seu nome e os seus pontos, se a sua empresa deixar o ranking visível.</li>
-              <li>No chat, os colegas do grupo leem as suas mensagens. A administração da sua empresa e a equipe da SIPAT Online moderam e podem ler todos os grupos. As entradas da equipe da SIPAT Online nos grupos ficam registradas.</li>
+              <li>No chat, os colegas do grupo leem as suas mensagens. A administração da sua empresa e a equipe da SIPAT Online moderam e podem ler todos os grupos. As entradas da equipe da SIPAT Online nos grupos ficam registradas. Para apurar um caso, a pedido da sua empresa ou de autoridade, a equipe pode exportar as conversas de um período; toda exportação fica registrada com o motivo.</li>
+              <li>Quem denuncia uma mensagem não é identificado para a empresa nem para os colegas.</li>
               <li>Pessoas de outras empresas nunca veem os seus dados.</li>
             </ul>
           </Part>
           <Part title="Por quanto tempo">
             <ul>
-              <li><strong>Mensagens do chat:</strong> 180 dias; depois são apagadas. Uma mensagem removida some do grupo na hora, e a moderação ainda a vê nesse prazo.</li>
+              <li><strong>Mensagens do chat:</strong> 180 dias; depois são apagadas. Uma mensagem removida some do grupo na hora, e a moderação ainda a vê nesse prazo. Mensagens de um caso em apuração (por exemplo, denúncia de racismo ou assédio) são preservadas até ele terminar.</li>
               <li><strong>Foto de perfil:</strong> até você remover.</li>
               <li><strong>Cadastro, andamento e certificados:</strong> enquanto a sua empresa usar a plataforma, porque comprovam o treinamento. Depois disso, a exclusão é feita a pedido da empresa.</li>
               <li><strong>Cópias de segurança:</strong> 30 dias.</li>

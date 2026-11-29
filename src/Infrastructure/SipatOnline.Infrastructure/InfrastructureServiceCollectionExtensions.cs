@@ -226,6 +226,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<SipatOnline.Infrastructure.Chat.ChatPulse>();
         services.AddScoped<SipatOnline.Infrastructure.Chat.ChatService>();
         services.AddScoped<SipatOnline.Infrastructure.Chat.ChatAdministrationService>();
+        services.AddScoped<SipatOnline.Infrastructure.Chat.ChatExportService>();
         services.AddScoped<SipatOnline.Infrastructure.Chat.ProfilePictureService>();
         services.AddScoped<SipatOnline.Infrastructure.Chat.PersonalDataService>();
         services.AddHostedService<SipatOnline.Infrastructure.Chat.ChatRetentionWorker>();
