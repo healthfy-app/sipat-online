@@ -73,7 +73,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
         var now = clock.GetUtcNow();
         var today = DateOnly.FromDateTime(now.ToOffset(Brazil).DateTime);
         // the period starts at the beginning of a day in Brazil, so the chart and the totals agree
-        DateTimeOffset? since = days is { } length ? new DateTimeOffset(today.AddDays(1 - length).ToDateTime(TimeOnly.MinValue), Brazil) : null;
+        DateTimeOffset? since = days is { } length ? new DateTimeOffset(today.AddDays(1 - length).ToDateTime(TimeOnly.MinValue), Brazil).ToUniversalTime() : null;
         var names = await db.Tenants.AsNoTracking().Select(company => new { company.Id, company.Name }).ToDictionaryAsync(item => item.Id, item => item.Name, token);
         var allLikes = db.VideoLikes.AsNoTracking();
         // the companies with likes, for the filter: always all of them
@@ -227,7 +227,8 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
     {
         var length = days ?? ChartDays;
         var first = today.AddDays(1 - length);
-        var from = new DateTimeOffset(first.ToDateTime(TimeOnly.MinValue), Brazil);
+        // the database takes moments in UTC only
+        var from = new DateTimeOffset(first.ToDateTime(TimeOnly.MinValue), Brazil).ToUniversalTime();
         var moments = await likes.Where(item => item.LikedAt >= from).Select(item => item.LikedAt).ToListAsync(token);
         var counts = moments.GroupBy(moment => DateOnly.FromDateTime(moment.ToOffset(Brazil).DateTime)).ToDictionary(group => group.Key, group => group.Count());
         return Enumerable.Range(0, length).Select(offset => first.AddDays(offset))
