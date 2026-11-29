@@ -1,14 +1,16 @@
-import { X } from 'lucide-react';
+import { MessageCircle, X } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
-  addChatWords, listChatCompanies, listChatWords, removeChatWord, setChatCompany, setChatUnit,
-  type ChatBlockedWord, type ChatCompanySwitch,
+  addChatWords, getChatState, listChatCompanies, listChatWords, readChatOfCompany, removeChatWord, setChatCompany, setChatUnit,
+  type ChatBlockedWord, type ChatCompanySwitch, type ChatGroup, type ChatState,
 } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Page, PageHeader } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
+import { Conversation } from './ChatWidget';
 
-const message = (error: unknown): string => (error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
+const message = (error: unknown): string => (error instanceof TypeError ? 'Sem conexão com o servidor. Confira a internet e tente de novo.'
+  : error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
 
 function Switch({ checked, disabled, label, onChange }: { checked: boolean; disabled?: boolean; label: string; onChange: (next: boolean) => void }) {
   return (
@@ -23,6 +25,75 @@ function Switch({ checked, disabled, label, onChange }: { checked: boolean; disa
   );
 }
 
+/**
+ * The operation reads and answers the group chats of every company, on a wide screen: the companies with the chat
+ * on, the groups of the one chosen (the general one and one per unit), and the conversation.
+ */
+function Reader({ companies }: { companies: ChatCompanySwitch[] }) {
+  const on = companies.filter(company => company.enabled && company.inPlan);
+  const [companyId, setCompanyId] = useState<string | null>(on[0]?.id ?? null);
+  const [state, setState] = useState<ChatState | null>(null);
+  const [group, setGroup] = useState<ChatGroup | null>(null);
+
+  useEffect(() => {
+    readChatOfCompany(companyId);
+    setState(null);
+    setGroup(null);
+    if (!companyId) return undefined;
+    let alive = true;
+    const load = () => getChatState().then(next => {
+      if (!alive) return;
+      setState(next);
+      setGroup(current => current ?? next.groups[0] ?? null);
+    }, () => undefined);
+    void load();
+    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 20_000);
+    return () => { alive = false; window.clearInterval(timer); readChatOfCompany(null); };
+  }, [companyId]);
+
+  if (on.length === 0) {
+    return <p className="m-0 rounded-xl bg-card p-8 text-center text-sm text-muted-foreground shadow-card">Nenhuma empresa está com o chat ligado. Ligue em “Empresas e unidades”.</p>;
+  }
+  const item = 'flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring';
+  const picked = 'bg-accent font-semibold text-accent-foreground';
+  return (
+    <section aria-label="Conversas das empresas" className="grid h-[calc(100dvh-15rem)] min-h-112 grid-cols-[14rem_14rem_minmax(0,1fr)] overflow-hidden rounded-xl bg-card shadow-card max-[980px]:h-auto max-[980px]:grid-cols-1">
+      <nav aria-label="Empresas com o chat ligado" className="grid content-start gap-0.5 overflow-y-auto border-r border-border p-2 max-[980px]:max-h-44 max-[980px]:border-r-0 max-[980px]:border-b">
+        <p className="m-0 px-3 py-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-muted-foreground">Empresas</p>
+        {on.map(company => (
+          <button aria-current={company.id === companyId} className={cn(item, company.id === companyId && picked)} key={company.id} onClick={() => setCompanyId(company.id)} type="button">
+            <span className="truncate">{company.name}</span>
+          </button>
+        ))}
+      </nav>
+      <nav aria-label="Grupos da empresa" className="grid content-start gap-0.5 overflow-y-auto border-r border-border p-2 max-[980px]:max-h-44 max-[980px]:border-r-0 max-[980px]:border-b">
+        <p className="m-0 px-3 py-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-muted-foreground">Grupos</p>
+        {state === null && <p className="m-0 px-3 py-2 text-sm text-muted-foreground">Carregando…</p>}
+        {state?.groups.map(entry => (
+          <button aria-current={entry.id === group?.id} className={cn(item, entry.id === group?.id && picked)} key={entry.id} onClick={() => setGroup(entry)} type="button">
+            <MessageCircle aria-hidden="true" className="size-4 shrink-0" />
+            <span className="min-w-0 flex-1 truncate">{entry.name}</span>
+            {entry.unread > 0 && entry.id !== group?.id && <span className="rounded-full bg-[#14694b] px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none text-white">{entry.unread > 99 ? '99+' : entry.unread}</span>}
+          </button>
+        ))}
+      </nav>
+      <div className="flex min-h-0 min-w-0 flex-col max-[980px]:h-128">
+        {state && group
+          ? (
+            <>
+              <header className="grid gap-0.5 border-b border-border px-4 py-3">
+                <strong className="text-[0.9375rem]">{group.name}</strong>
+                <span className="text-xs text-muted-foreground">{group.id === 'geral' ? 'Toda a empresa' : 'Grupo da unidade'} · você escreve como Equipe SIPAT Online, e a sua entrada fica na auditoria da empresa</span>
+              </header>
+              <Conversation group={group} key={`${companyId}:${group.id}`} state={state} />
+            </>
+          )
+          : <p className="m-auto text-sm text-muted-foreground">Escolha um grupo.</p>}
+      </div>
+    </section>
+  );
+}
+
 /** Where the operation decides the chat: which companies and units have it, and the words nobody gets through. */
 export default function ChatOperationPage() {
   const [companies, setCompanies] = useState<ChatCompanySwitch[] | null>(null);
@@ -30,6 +101,7 @@ export default function ChatOperationPage() {
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [tab, setTab] = useState<'read' | 'switches' | 'words'>('read');
 
   const load = useCallback(() => {
     listChatCompanies().then(setCompanies, failure => setError(message(failure)));
@@ -52,10 +124,19 @@ export default function ChatOperationPage() {
 
   return (
     <Page>
-      <PageHeader description="Ligue o chat por empresa e por unidade, e mantenha a lista de palavras que não passam." eyebrow="Operação" title="Chat" />
+      <PageHeader description="Leia e responda os grupos de cada empresa, ligue o chat por empresa e por unidade e mantenha as palavras bloqueadas." eyebrow="Operação" title="Chat" />
       {error && <p className="m-0 rounded-lg bg-destructive-soft px-4 py-3 text-sm text-destructive" role="alert">{error}</p>}
 
-      <section aria-labelledby="chat-companies" className="grid gap-3 rounded-xl bg-card p-5 shadow-card">
+      <div className="flex flex-wrap gap-1 rounded-xl bg-card p-1.5 shadow-card" role="tablist">
+        {([['read', 'Conversas'], ['switches', 'Empresas e unidades'], ['words', 'Palavras bloqueadas']] as const).map(([id, label]) => (
+          <button aria-selected={tab === id} className={cn('min-h-9 cursor-pointer rounded-lg border-0 bg-transparent px-4 text-sm font-semibold text-muted-foreground transition-colors hover:bg-accent',
+            tab === id && 'bg-accent text-accent-foreground')} key={id} onClick={() => setTab(id)} role="tab" type="button">{label}</button>
+        ))}
+      </div>
+
+      {tab === 'read' && (companies === null ? <p className="m-0 text-sm text-muted-foreground">Carregando…</p> : <Reader companies={companies} />)}
+
+      {tab === 'switches' && <section aria-labelledby="chat-companies" className="grid gap-3 rounded-xl bg-card p-5 shadow-card">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="grid gap-1">
             <h2 className="m-0 text-lg font-semibold tracking-tight" id="chat-companies">Empresas</h2>
@@ -92,9 +173,9 @@ export default function ChatOperationPage() {
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
-      <section aria-labelledby="chat-words" className="grid gap-3 rounded-xl bg-card p-5 shadow-card">
+      {tab === 'words' && <section aria-labelledby="chat-words" className="grid gap-3 rounded-xl bg-card p-5 shadow-card">
         <div className="grid gap-1">
           <h2 className="m-0 text-lg font-semibold tracking-tight" id="chat-words">Palavras bloqueadas</h2>
           <p className="m-0 text-sm text-muted-foreground">
@@ -120,7 +201,7 @@ export default function ChatOperationPage() {
               ))}
             </ul>
           )}
-      </section>
+      </section>}
     </Page>
   );
 }

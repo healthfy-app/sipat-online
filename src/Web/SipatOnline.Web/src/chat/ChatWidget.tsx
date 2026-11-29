@@ -15,7 +15,8 @@ const CLOSED_EVERY = 60_000;
 const OPEN_EVERY = 4_000;
 const MAXIMUM = 2000;
 
-const message = (error: unknown): string => (error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
+const message = (error: unknown): string => (error instanceof TypeError ? 'Sem conexão com o servidor. Confira a internet e tente de novo.'
+  : error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
 const hour = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
 const moment = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -206,7 +207,7 @@ function Groups({ state, onOpen, onModeration, onMe }: { state: ChatState; onOpe
   );
 }
 
-function Conversation({ group, state }: { group: ChatGroup; state: ChatState }) {
+export function Conversation({ group, state }: { group: ChatGroup; state: ChatState }) {
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
   const [more, setMore] = useState(false);
   const [text, setText] = useState('');

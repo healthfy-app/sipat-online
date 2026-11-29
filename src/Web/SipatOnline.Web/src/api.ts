@@ -856,7 +856,7 @@ async function request(
   const method = (init.method ?? 'GET').toUpperCase();
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
-  const company = path.startsWith('/api/admin/') ? adminCompany()
+  const company = path.startsWith('/api/admin/chat/') && chatCompanyId ? chatCompanyId : path.startsWith('/api/admin/') ? adminCompany()
     : path.startsWith('/api/tenant/branding') || path.startsWith('/api/tenant/certificate-template') ? companyAdministrationId : null;
   if (company) headers.set('X-Sipat-Company', company);
 
@@ -2092,7 +2092,10 @@ export interface ChatCompanySwitch {
 export interface ChatBlockedWord { id: string; word: string }
 
 /** The operation reaches a company's chat through the company's admin routes; everyone else through the company's own address. */
-const chatBase = (): string => (adminCompany() ? '/api/admin/chat' : '/api/chat');
+const chatBase = (): string => (chatCompanyId || adminCompany() ? '/api/admin/chat' : '/api/chat');
+let chatCompanyId: string | null = null;
+/** The company whose chat the operation is reading on its own chat page (null: none). Only the chat's calls follow it. */
+export function readChatOfCompany(companyId: string | null): void { chatCompanyId = companyId; }
 const json = (method: string, body?: unknown): RequestInit => ({ method, body: JSON.stringify(body ?? {}) });
 
 /** True while the operation is working inside a company (its chat is that company's). */
