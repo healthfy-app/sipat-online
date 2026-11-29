@@ -613,6 +613,8 @@ export interface LearningTrackCard {
   sipatStartsAt?: string | null;
   sipatStatus?: 'Draft' | 'Published' | 'Cancelled' | null;
   sipatEndsAt?: string | null;
+  /** The cover of the training, as its card in "Conteúdos" shows it; null when it has none. */
+  sipatCoverUrl?: string | null;
 }
 
 export interface ParticipantOutcomes {

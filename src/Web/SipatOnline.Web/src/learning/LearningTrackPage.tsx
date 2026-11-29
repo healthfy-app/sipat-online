@@ -71,7 +71,6 @@ export default function LearningTrackPage({
   const [saveMessage, setSaveMessage] = useState('');
   const [retry, setRetry] = useState(0);
   const [playbackRetry, setPlaybackRetry] = useState(0);
-  const [seekNotice, setSeekNotice] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [activities, setActivities] = useState<LearningActivity[]>([]);
   const startActivity = useRef<((activityId: string) => void) | null>(null);
@@ -97,12 +96,6 @@ export default function LearningTrackPage({
   useEffect(() => {
     setIsPlaying(false);
   }, [selectedLessonId]);
-
-  useEffect(() => {
-    if (!seekNotice) return;
-    const timer = window.setTimeout(() => setSeekNotice(false), 5000);
-    return () => window.clearTimeout(timer);
-  }, [seekNotice]);
 
   useEffect(() => {
     let active = true;
@@ -206,7 +199,6 @@ export default function LearningTrackPage({
       setPlaybackError('');
       setIsStartingPlayback(false);
       setSaveMessage('');
-      setSeekNotice(false);
       return;
     }
 
@@ -217,7 +209,6 @@ export default function LearningTrackPage({
     setSaveMessage('');
     lastSavePositionRef.current = selectedLesson.lastPlaybackPositionMilliseconds;
     endedSaveRef.current = null;
-    setSeekNotice(false);
 
     const lessonId = selectedLesson.id;
     startLearningPlayback(apiTrackId, lessonId)
@@ -424,7 +415,7 @@ export default function LearningTrackPage({
         handleVideoEnded();
         return;
       case 'seekBlocked':
-        setSeekNotice(true);
+        // the player itself says so over the video (seen in full screen too)
         return;
       case 'error':
         setPlaybackSession(null);
@@ -652,11 +643,6 @@ export default function LearningTrackPage({
           )}
 
           <div className="day-notices">
-            {seekNotice && (
-              <span className="day-notice" role="status">
-                Assista ao vídeo em sequência: não é possível avançar além do que você já viu.
-              </span>
-            )}
             <span className={`day-save${saveMessage && !isSaving ? ' is-visible' : ''}`} role="status">
               {isSaving ? 'Salvando progresso...' : saveMessage}
             </span>
