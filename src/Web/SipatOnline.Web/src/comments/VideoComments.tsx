@@ -202,7 +202,7 @@ function Thread({ comment, moderates, muted, onChange, onGone, onReply }: {
 
   return (
     <Entry item={comment} moderates={moderates} onGone={onGone}
-      action={!muted && <button aria-expanded={answering} className={textual} onClick={() => setAnswering(value => !value)} type="button"><Reply aria-hidden="true" className="size-4" />Responder</button>}>
+      action={!muted && <button aria-expanded={answering} className={cn(textual, 'text-(--learner-action,#0f7a3d) hover:not-disabled:text-(--learner-action,#0f7a3d)')} onClick={() => setAnswering(value => !value)} type="button"><Reply aria-hidden="true" className="size-4" />Responder</button>}>
       {(comment.replies.length > 0 || hidden > 0 || answering) && (
         <div className="mt-1 grid gap-3 border-l-2 border-border pl-3 sm:pl-4">
           {comment.replies.map(item => (
