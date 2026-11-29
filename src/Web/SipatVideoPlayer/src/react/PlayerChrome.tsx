@@ -1,22 +1,32 @@
 /// <reference path="./mediaChrome.d.ts" />
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Gamepad2, Maximize, Minimize } from 'lucide-react';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { Gamepad2, Lock, Maximize, Minimize, RotateCcw } from 'lucide-react';
 import { loadMediaChrome } from './loadMediaChrome';
 import Scrubber, { type ScrubberMarker } from './Scrubber';
 import { texts } from './texts';
+import { useScreenAwake } from './useScreenAwake';
 import './SipatVideoPlayer.css';
 
+/** Two taps this close together (ms) on the left half of the video go back ten seconds. */
+const doubleTapMs = 320;
+/** How long the "watch to unlock" notice stays over the video (ms). */
+const noticeMs = 3600;
+
 /**
- * The player frame: Media Chrome controls, our timeline and a fullscreen that keeps them
- * Used by `SipatVideoPlayer`.
- * Shared by `SipatVideoPlayer` and by the lesson page's `SipatPlayer` while that one still exists.
+ * The player frame: the big play button, a dock of dark glass with our timeline and the Media Chrome controls, and a
+ * fullscreen that keeps them. Over the video it also says when a jump ahead was refused and when a double tap went
+ * back ten seconds. Used by `SipatVideoPlayer`.
  */
-export default function PlayerChrome({ videoRef, locked, unlocked, markers, onSeek, overlay, controls, children }: {
+export default function PlayerChrome({ videoRef, title, locked, unlocked, markers, onSeek, blocked = 0, overlay, controls, children }: {
   videoRef: RefObject<HTMLVideoElement | null>;
+  /** The video's name, shown at the top while it fills the screen (the page around it is not there to say it). */
+  title?: string;
   locked: boolean;
   unlocked: () => number;
   markers: ScrubberMarker[];
   onSeek: (seconds: number) => void;
+  /** How many jumps ahead were refused so far: each new one shows the notice again. */
+  blocked?: number;
   /** Drawn over the video, inside the frame (error panel, activity). */
   overlay?: ReactNode;
   /** Extra buttons of the control bar, before the fullscreen one (the quality menu). */
@@ -27,8 +37,12 @@ export default function PlayerChrome({ videoRef, locked, unlocked, markers, onSe
   const frame = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [filling, setFilling] = useState(false);
+  const [noticed, setNoticed] = useState(0);
+  const [rewound, setRewound] = useState(0);
+  const lastTap = useRef<{ time: number; left: boolean } | null>(null);
 
   useEffect(() => { loadMediaChrome(); }, []);
+  useScreenAwake(videoRef);
   useEffect(() => {
     const onChange = () => setFullscreen(document.fullscreenElement === frame.current);
     document.addEventListener('fullscreenchange', onChange);
@@ -48,6 +62,19 @@ export default function PlayerChrome({ videoRef, locked, unlocked, markers, onSe
     };
   }, [filling]);
 
+  // a refused jump: the notice shows for a moment, and again (from the start) at each new try
+  useEffect(() => {
+    if (!blocked) return;
+    setNoticed(blocked);
+    const timer = window.setTimeout(() => setNoticed(0), noticeMs);
+    return () => window.clearTimeout(timer);
+  }, [blocked]);
+  useEffect(() => {
+    if (!rewound) return;
+    const timer = window.setTimeout(() => setRewound(0), 800);
+    return () => window.clearTimeout(timer);
+  }, [rewound]);
+
   function toggleFullscreen() {
     const element = frame.current;
     if (!element) return;
@@ -57,30 +84,60 @@ export default function PlayerChrome({ videoRef, locked, unlocked, markers, onSe
     else setFilling(true);
   }
 
+  /** On a touch screen, two quick taps on the left half of the picture go back ten seconds. Never forward. */
+  function onTap(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === 'mouse') return;
+    // only the picture itself: the controls, the notice and an open activity keep their own taps
+    const tag = (event.target as HTMLElement).tagName;
+    if (tag !== 'MEDIA-CONTROLLER' && tag !== 'VIDEO') return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const left = event.clientX - box.left < box.width / 2;
+    const previous = lastTap.current;
+    lastTap.current = { time: event.timeStamp, left };
+    if (!left || !previous?.left || event.timeStamp - previous.time > doubleTapMs) return;
+    lastTap.current = null;
+    const video = videoRef.current;
+    if (!video) return;
+    onSeek(Math.max(0, video.currentTime - 10));
+    setRewound(value => value + 1);
+  }
+
   const expanded = fullscreen || filling;
-  return <div className={`sipat-player${filling ? ' is-filling' : ''}`} ref={frame}>
+  return <div className={`sipat-player${filling ? ' is-filling' : ''}`} onPointerUp={onTap} ref={frame}>
     <media-controller class="sipat-player-controller" hotkeys="noarrowright nof" lang="pt">
       {children}
+      {title && <div className="sipat-player-top" slot="top-chrome">{title}</div>}
       <media-loading-indicator noautohide slot="centered-chrome" />
       <media-play-button class="sipat-player-bigplay" slot="centered-chrome" />
-      <Scrubber locked={locked} markers={markers} onSeek={onSeek} unlocked={unlocked} videoRef={videoRef} />
-      <media-control-bar class="sipat-player-bar">
-        <media-play-button />
-        <media-seek-backward-button seekoffset="10" />
-        <media-mute-button />
-        <media-volume-range />
-        <media-time-display showduration />
-        <span className="sipat-player-spacer" />
-        {markers.length > 0 && <span className="sipat-player-activities">
-          <Gamepad2 aria-hidden="true" />{markers.filter(marker => marker.done).length}/{markers.length}
-          <span className="sipat-player-sr-only"> {texts.activitiesDone}</span>
-        </span>}
-        {controls}
-        <button aria-label={expanded ? texts.exitFullscreen : texts.fullscreen} className="sipat-player-button" onClick={toggleFullscreen} type="button">
-          {expanded ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
-        </button>
-      </media-control-bar>
+      <div className="sipat-player-dock">
+        <Scrubber blocked={noticed > 0} locked={locked} markers={markers} onSeek={onSeek} unlocked={unlocked} videoRef={videoRef} />
+        <media-control-bar class="sipat-player-bar">
+          <media-play-button />
+          <media-seek-backward-button seekoffset="10" />
+          <media-mute-button />
+          <media-volume-range />
+          <media-time-display showduration />
+          <span className="sipat-player-spacer" />
+          {markers.length > 0 && <span className="sipat-player-activities">
+            <Gamepad2 aria-hidden="true" />{markers.filter(marker => marker.done).length}/{markers.length}
+            <span className="sipat-player-sr-only"> {texts.activitiesDone}</span>
+          </span>}
+          {controls}
+          <button aria-label={expanded ? texts.exitFullscreen : texts.fullscreen} className="sipat-player-button" onClick={toggleFullscreen} type="button">
+            {expanded ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+          </button>
+        </media-control-bar>
+      </div>
     </media-controller>
+    {noticed > 0 && <div className="sipat-player-notice" key={noticed} role="status">
+      <span aria-hidden="true" className="sipat-player-notice-icon"><Lock /></span>
+      <span className="sipat-player-notice-text">
+        <strong>{texts.watchToUnlock}</strong>
+        <span>{texts.seekBlocked}</span>
+      </span>
+    </div>}
+    {rewound > 0 && <span aria-hidden="true" className="sipat-player-rewind" key={rewound}><RotateCcw />10 s</span>}
+    <span aria-live="polite" className="sipat-player-sr-only">{rewound > 0 ? texts.back10 : ''}</span>
     {overlay}
   </div>;
 }
