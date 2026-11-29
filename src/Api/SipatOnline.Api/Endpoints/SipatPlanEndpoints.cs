@@ -26,6 +26,7 @@ public static class SipatPlanEndpoints
                 capabilities.CustomCertificate,
                 capabilities.Quizzes,
                 capabilities.InternalVideos,
+                capabilities.Chat,
                 plan = plan.ToString()
             });
         })
