@@ -71,8 +71,8 @@ export default function WeekVideos({ days, allTracks, known }: {
               {complete ? <Check /> : day.position ?? '•'}
             </span>
             <div className="week-day-heading">
-              {/* a day without a slogan is named "Dia 2" already: say it once */}
-              <h3 id={headingId}>{day.position && day.title.trim().toLowerCase() !== `${word} ${day.position}`.toLowerCase() ? `${word} ${day.position} · ` : ''}{day.title}</h3>
+              {/* the title as the company wrote it: the number is in the circle beside it */}
+              <h3 id={headingId}>{day.title}</h3>
               <p>{date ? `${date} · ` : ''}{done === 0 ? `Ainda não começou · ${total} ${total === 1 ? 'vídeo' : 'vídeos'}` : `${done} de ${total} ${total === 1 ? 'vídeo assistido' : 'vídeos assistidos'}`}</p>
             </div>
             <div className="week-day-progress">
