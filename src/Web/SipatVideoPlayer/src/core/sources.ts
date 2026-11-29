@@ -1,11 +1,24 @@
 // Which rendition the player starts with, and when it steps down. Pure TypeScript.
 
+import type { Delivery } from './delivery';
+
 export type SourceQuality = '1080p' | '720p' | '480p';
 
 /** Best first: the order the menu lists them in and the steps the player goes down. */
 export const QUALITY_ORDER: readonly SourceQuality[] = ['1080p', '720p', '480p'];
 export type QualityPreference = 'auto' | SourceQuality;
-export interface VideoSource { src: string; quality?: SourceQuality; type?: string }
+export interface VideoSource {
+  src: string;
+  quality?: SourceQuality;
+  type?: string;
+  /** The same file through our own server, for a network that does not reach the storage `src` points to (see delivery.ts). */
+  fallback?: string;
+}
+
+/** The address to ask the file at: the one through the server only when that is the way and the source has it. */
+export function addressOf(source: VideoSource, delivery: Delivery): string {
+  return delivery === 'server' && source.fallback ? source.fallback : source.src;
+}
 
 export const QUALITY_PREFERENCE_KEY = 'sipat-player-quality';
 

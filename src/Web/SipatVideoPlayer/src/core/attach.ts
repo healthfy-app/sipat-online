@@ -1,10 +1,14 @@
 import { createCheckpointWatcher, watchCheckpoints, type Checkpoint, type CheckpointWatcher } from './checkpoints';
 import { createCoverage } from './coverage';
+import {
+  PROBE_FRESH_MS, PROBE_RECHECK_MS, START_HARD_TIMEOUT_MS, START_TIMEOUT_MS, WAITING_CHECK_MS, WAITING_HARD_MS, WAITING_UNCHECKED_MS,
+  checkStorage, foreignOrigin, holdServer, liftServerHold, readServerHold, type Delivery, type FallbackReason,
+} from './delivery';
 import type { PlayerErrorKind, PlayerEvent, PlayerEventHandler, SaveReason, WatchedRange } from './events';
 import { bounceNativeSeek, clampSeek, enforcedRate, unlockedSeconds, type PlayerRules } from './rules';
 import { trackPlaybackQuality, type QualityLabel } from './quality';
 import { SAVE_INTERVAL_MS, planSave } from './saveSchedule';
-import { availableQualities, createDowngradeWatch, lowerQuality, type QualityPreference, type SourceQuality, type VideoSource } from './sources';
+import { addressOf, availableQualities, createDowngradeWatch, lowerQuality, type QualityPreference, type SourceQuality, type VideoSource } from './sources';
 
 export interface AttachOptions {
   /** Opt-in rules. Leave out for free playback (previews); the lesson page passes both. */
@@ -18,7 +22,11 @@ export interface AttachOptions {
   reopenOnRewind?: boolean;
   /** The quality being played, for the quality report. Default 'single' (one source). */
   quality?: QualityLabel;
-  /** The renditions the viewer can switch between; the one being played is `quality`. */
+  /**
+   * The renditions the viewer can switch between; the one being played is `quality`. A source with a
+   * `fallback` is watched: when its file does not come from the storage, the same file is asked through
+   * our server, from the same point, with nothing for the viewer to do (see delivery.ts).
+   */
   sources?: VideoSource[];
   /** With 'auto' (and a 480p to go to) repeated stalls in 720p step down by themselves. */
   preference?: () => QualityPreference;
@@ -38,12 +46,27 @@ export interface AttachedPlayer {
   resumeAfterActivity(): void;
   /** Checkpoints already fired (the markers drawn as done). */
   firedCheckpoints(): ReadonlySet<string>;
+  /** The way the file is coming now. */
+  delivery(): Delivery;
   detach(): void;
 }
+
+type Timer = ReturnType<typeof setTimeout>;
 
 const toMs = (seconds: number) => Math.floor(seconds * 1000);
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const errorKind = (code: number | undefined): PlayerErrorKind => code === 2 ? 'network' : code === 3 ? 'decode' : 'source';
+const pageVisible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+
+/** True when the element was given the source's address through the server (the page asks the first file). */
+function startedThroughServer(video: HTMLVideoElement, source: VideoSource | undefined): boolean {
+  if (!source?.fallback) return false;
+  try {
+    return new URL(source.fallback, document.baseURI).href === (video.currentSrc || video.src);
+  } catch {
+    return false;
+  }
+}
 
 /** Wires a real `<video>` to the pure core: coverage, rules, save schedule, checkpoints and the quality meter. */
 export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): AttachedPlayer {
@@ -56,10 +79,37 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
   let detached = false;
   let currentQuality: QualityLabel = options.quality ?? 'single';
   // While another file loads, currentTime is 0 and the browser fires events that mean nothing to the viewer.
-  let switching: { position: number; resume: boolean; seeking: boolean; timer: ReturnType<typeof setTimeout> | null } | null = null;
+  let switching: { position: number; resume: boolean; seeking: boolean; timer: Timer | null } | null = null;
   const downgrade = createDowngradeWatch({ bottom: availableQualities(options.sources ?? []).at(-1) });
   let queue: Promise<unknown> = Promise.resolve();
   let inFlight = 0;
+
+  /** The source of a quality; a lone source answers for 'single'. */
+  const sourceOf = (label: QualityLabel): VideoSource | undefined => {
+    const all = options.sources ?? [];
+    return all.find(source => source.quality === label) ?? (all.length === 1 ? all[0] : undefined);
+  };
+
+  // ---- Which way the file comes (see delivery.ts).
+  let delivery: Delivery = startedThroughServer(video, sourceOf(currentQuality)) ? 'server' : 'storage';
+  // Each way is tried once per player: when both failed the error is the video's, and it is shown.
+  const tried = new Set<Delivery>([delivery]);
+  // The way the tab should remember once the file it was changed to really arrives.
+  let arriving: { delivery: Delivery; reason: FallbackReason } | null = null;
+  let metadataSeen = video.readyState >= 1; // of any file: before it there is no position to keep
+  let fileReady = metadataSeen; // of the file asked now
+  let starting = false; // a file was asked from the storage and nothing of it came yet
+  let stalledEvent = false; // the browser says the storage stopped sending
+  let waitingNow = false; // the video is stopped for lack of data
+  let waitingLong = false; // ...and has been for a while
+  const watchdog: Record<'start' | 'startHard' | 'waiting' | 'waitingHard', Timer | null> = { start: null, startHard: null, waiting: null, waitingHard: null };
+  const stop = (...names: Array<keyof typeof watchdog>) => {
+    for (const name of names) {
+      const timer = watchdog[name];
+      if (timer !== null) clearTimeout(timer);
+      watchdog[name] = null;
+    }
+  };
 
   const emit = (event: PlayerEvent) => { if (!detached) return options.onEvent(event); };
   const durationS = () => Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
@@ -105,8 +155,34 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
     return result;
   }
 
+  const canReroute = (to: Delivery) => !detached && delivery !== to && !tried.has(to) && !!sourceOf(currentQuality)?.fallback;
+  /** True while the file comes from the storage and the server was not needed yet: the only time it is watched. */
+  const guarding = () => delivery === 'storage' && canReroute('server');
+  const trouble = (): FallbackReason | null => starting ? 'timeout' : stalledEvent || waitingLong ? 'stall' : null;
+
+  // Registered before the quality meter, and in the capture phase (an error on a <source> child does not bubble
+  // to the <video>): an error the other way can still answer for is heard by nobody else.
+  const onError = (event: Event) => {
+    if (event.target !== video) {
+      const sources = video.querySelectorAll('source');
+      if (event.target !== sources[sources.length - 1]) return;
+    }
+    const other: Delivery = delivery === 'storage' ? 'server' : 'storage';
+    if (canReroute(other)) {
+      // what failed was the way, not the video: the same file is asked by the other one
+      event.stopImmediatePropagation();
+      reroute(other, 'error');
+      return;
+    }
+    emit({ type: 'error', kind: errorKind(video.error?.code) });
+  };
+  video.addEventListener('error', onError, true);
+  cleanups.push(() => video.removeEventListener('error', onError, true));
+
   const tracker = trackPlaybackQuality(video, {
     quality: currentQuality,
+    delivery,
+    fallbackReason: delivery === 'server' ? readServerHold()?.reason ?? 'probe' : null,
     onStall: () => {
       if (options.preference?.() !== 'auto' || currentQuality === 'single') return;
       const lower = lowerQuality(options.sources ?? [], currentQuality);
@@ -144,11 +220,100 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
     switching = started;
     tracker.setQuality(quality);
     currentQuality = quality;
-    video.src = target.src;
+    video.src = addressOf(target, delivery);
     emit({ type: 'qualityChange', quality, automatic });
   }
 
+  /**
+   * Asks the same file by the other way, from the same point, playing if it was playing. Nothing is shown
+   * to the viewer: it is the mechanism of a quality change, with the quality kept.
+   */
+  function reroute(to: Delivery, reason: FallbackReason): boolean {
+    if (!canReroute(to)) return false;
+    const source = sourceOf(currentQuality)!;
+    stop('start', 'startHard', 'waiting', 'waitingHard');
+    starting = false; stalledEvent = false; waitingNow = false; waitingLong = false;
+    const started = switching ?? {
+      // before any file arrived there is no position to keep: the video starts where it would have started
+      position: metadataSeen ? positionS() : options.resumeAt ?? 0,
+      resume: !video.paused, seeking: false, timer: null,
+    };
+    if (!switching && metadataSeen) void requestSave('pause'); // takes the range up to here before the file changes
+    if (started.timer !== null) clearTimeout(started.timer);
+    started.seeking = false; started.timer = null;
+    switching = started;
+    delivery = to;
+    tried.add(to);
+    arriving = { delivery: to, reason };
+    tracker.setDelivery(to, to === 'server' ? reason : null);
+    video.src = addressOf(source, to);
+    emit({ type: 'delivery', delivery: to, reason });
+    return true;
+  }
+
+  /** Asks the storage itself. If it does not answer while the video is in trouble, the file comes through the server at once. */
+  function askStorage(maxAgeMs: number): boolean {
+    const checking = checkStorage(maxAgeMs, foreignOrigin(sourceOf(currentQuality)?.src));
+    if (!checking) return false;
+    void checking.then(reachable => {
+      const reason = trouble();
+      if (!reachable && reason && guarding()) reroute('server', reason);
+    });
+    return true;
+  }
+
+  /** A file was asked from the storage: it has a time to show something. */
+  function watchStart() {
+    stop('start', 'startHard');
+    starting = guarding();
+    if (!starting) return;
+    askStorage(PROBE_FRESH_MS);
+    watchdog.start = setTimeout(() => {
+      watchdog.start = null;
+      // a hidden page may not be loading at all (the browser waits for it to be seen): it is watched again then
+      if (!starting || !guarding() || !pageVisible()) return;
+      // nothing of the file so far: the storage is asked now, and with no storage to ask this wait is answer enough
+      if (!askStorage(0)) { reroute('server', 'timeout'); return; }
+      watchdog.startHard = setTimeout(() => {
+        watchdog.startHard = null;
+        if (starting && guarding() && pageVisible()) reroute('server', 'timeout');
+      }, START_HARD_TIMEOUT_MS - START_TIMEOUT_MS);
+    }, START_TIMEOUT_MS);
+  }
+
+  /** The video stopped for lack of data: a short stop is the connection, a long one may be the way. */
+  function watchWaiting() {
+    stop('waiting', 'waitingHard');
+    waitingLong = false;
+    if (!waitingNow || !guarding() || video.paused || starting) return;
+    watchdog.waiting = setTimeout(() => {
+      watchdog.waiting = null;
+      if (!waitingNow || !guarding() || !pageVisible()) return;
+      waitingLong = true;
+      const asked = askStorage(PROBE_RECHECK_MS);
+      watchdog.waitingHard = setTimeout(() => {
+        watchdog.waitingHard = null;
+        if (waitingNow && guarding() && pageVisible()) reroute('server', 'stall');
+      }, (asked ? WAITING_HARD_MS : WAITING_UNCHECKED_MS) - WAITING_CHECK_MS);
+    }, WAITING_CHECK_MS);
+  }
+
   const onMetadata = () => {
+    metadataSeen = true; fileReady = true; starting = false;
+    stop('start', 'startHard');
+    if (arriving) {
+      // The file came by the way it was changed to: the next videos of this tab start there.
+      const { delivery: way, reason } = arriving;
+      arriving = null;
+      if (way === 'storage') liftServerHold();
+      else {
+        // A storage out of reach is held by the check itself, which also frees the tab once it answers again.
+        // One that answers the check and still did not deliver the video is left alone for a good while.
+        const checking = checkStorage(PROBE_FRESH_MS, foreignOrigin(sourceOf(currentQuality)?.src));
+        if (!checking) holdServer(reason);
+        else void checking.then(reachable => { if (reachable) holdServer(reason); });
+      }
+    }
     if (switching) {
       const started = switching;
       if (rules.fixedSpeed) video.playbackRate = 1;
@@ -166,11 +331,29 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
   };
   on('loadedmetadata', onMetadata);
   if (video.readyState >= 1) onMetadata(); // metadata may have arrived before we attached
+  on('loadstart', () => { fileReady = false; watchStart(); });
+  // the browser chose not to load yet (no preload, a phone saving data): that is not the storage failing
+  on('suspend', () => { if (!fileReady) { starting = false; stop('start', 'startHard'); } });
+  // ...and the file is asked when the viewer plays
+  on('play', () => { if (!fileReady && !starting) watchStart(); });
+  on('stalled', () => {
+    if (!fileReady || !guarding()) return;
+    stalledEvent = true;
+    askStorage(PROBE_RECHECK_MS);
+  });
+  on('progress', () => { stalledEvent = false; });
+  on('waiting', () => { waitingNow = true; watchWaiting(); });
   on('ratechange', () => {
     const rate = enforcedRate(rules, video.playbackRate);
     if (rate !== video.playbackRate) video.playbackRate = rate;
   });
-  on('playing', () => { if (switching) return; coverage.onPlaying(video.currentTime); emit({ type: 'playing' }); });
+  on('playing', () => {
+    stalledEvent = false; waitingNow = false; waitingLong = false;
+    stop('waiting', 'waitingHard');
+    if (switching) return;
+    coverage.onPlaying(video.currentTime);
+    emit({ type: 'playing' });
+  });
   on('timeupdate', () => {
     if (switching || video.paused || video.seeking) return;
     coverage.onTimeUpdate(clamp(video.currentTime, 0, durationS() || Infinity));
@@ -190,21 +373,21 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
     if (switching) { if (switching.seeking) finishSwitch(switching); return; }
     void save('seeked');
   });
-  on('pause', () => { if (switching) return; emit({ type: 'paused' }); void save('pause'); });
+  on('pause', () => {
+    waitingNow = false; waitingLong = false;
+    stop('waiting', 'waitingHard');
+    if (switching) return;
+    emit({ type: 'paused' });
+    void save('pause');
+  });
   on('ended', () => { if (switching) return; void save('ended').then(() => { emit({ type: 'ended' }); }); });
 
-  // Capture phase: an error on a <source> child does not bubble to the <video>.
-  const onError = (event: Event) => {
-    if (event.target !== video) {
-      const sources = video.querySelectorAll('source');
-      if (event.target !== sources[sources.length - 1]) return;
-    }
-    emit({ type: 'error', kind: errorKind(video.error?.code) });
+  const onVisibility = () => {
+    if (document.visibilityState === 'hidden') { void requestSave('hidden'); return; }
+    // seen again: what was left unwatched while hidden is watched from now
+    if (starting && watchdog.start === null && watchdog.startHard === null) watchStart();
+    if (waitingNow && watchdog.waiting === null && watchdog.waitingHard === null) watchWaiting();
   };
-  video.addEventListener('error', onError, true);
-  cleanups.push(() => video.removeEventListener('error', onError, true));
-
-  const onVisibility = () => { if (document.visibilityState === 'hidden') void requestSave('hidden'); };
   document.addEventListener('visibilitychange', onVisibility);
   cleanups.push(() => document.removeEventListener('visibilitychange', onVisibility));
 
@@ -217,6 +400,14 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
       reopenOnRewind: options.reopenOnRewind ?? true,
       onDue: checkpoint => { activityOpen = true; video.pause(); emit({ type: 'checkpoint', id: checkpoint.id }); },
     }, watcher));
+  }
+
+  // The file may have failed, or have been asked, before we attached.
+  if (video.error) {
+    const other: Delivery = delivery === 'storage' ? 'server' : 'storage';
+    if (canReroute(other)) reroute(other, 'error');
+  } else if (video.networkState === 2 /* NETWORK_LOADING */ && video.readyState < 1) {
+    watchStart();
   }
 
   return {
@@ -237,10 +428,12 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
       void video.play()?.catch(() => undefined);
     },
     firedCheckpoints: () => watcher.fired(),
+    delivery: () => delivery,
     detach() {
       if (detached) return;
       tracker.stop(); // its last report still reaches the page
       if (switching?.timer) clearTimeout(switching.timer);
+      stop('start', 'startHard', 'waiting', 'waitingHard');
       detached = true;
       cleanups.forEach(cleanup => cleanup());
     },

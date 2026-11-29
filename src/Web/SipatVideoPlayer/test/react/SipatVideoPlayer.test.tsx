@@ -2,9 +2,10 @@ import { useLayoutEffect, useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import SipatVideoPlayer from '../../src/react/SipatVideoPlayer';
+import { holdServer, resetDelivery } from '../../src/core/delivery';
 import type { PlayerEventHandler } from '../../src/core/events';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); resetDelivery(); });
 
 function prepare(container: HTMLElement) {
   const video = container.querySelector('video')!;
@@ -54,6 +55,39 @@ describe('SipatVideoPlayer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(video.load).toHaveBeenCalledOnce();
     expect(screen.queryByText(/Não foi possível carregar/)).not.toBeInTheDocument();
+  });
+
+  it('asks the file through our server from the start when the tab already found the storage out of reach', () => {
+    const sources = [{ src: 'https://storage.test/a.mp4', fallback: '/api/media?via=server' }];
+    const first = render(<SipatVideoPlayer sources={sources} title="Aula" />);
+    expect(first.container.querySelector('video')).toHaveAttribute('src', 'https://storage.test/a.mp4');
+    first.unmount();
+
+    holdServer('probe');
+    const held = render(<SipatVideoPlayer sources={sources} title="Aula" />);
+    expect(held.container.querySelector('video')).toHaveAttribute('src', '/api/media?via=server');
+    held.unmount();
+
+    // a source with no other way is asked where it is
+    const plain = render(<SipatVideoPlayer sources={[{ src: 'https://storage.test/a.mp4' }]} title="Aula" />);
+    expect(plain.container.querySelector('video')).toHaveAttribute('src', 'https://storage.test/a.mp4');
+  });
+
+  it('shows no error when the storage fails and the server can still answer, and shows it when both failed', () => {
+    resetDelivery(() => Promise.resolve(true));
+    const onEvent = vi.fn();
+    const { container } = render(<SipatVideoPlayer onEvent={onEvent} sources={[{ src: 'https://storage.test/a.mp4', fallback: '/api/media?via=server' }]} title="Aula" />);
+    const { video } = prepare(container);
+    Object.defineProperty(video, 'error', { configurable: true, value: { code: 2 } });
+    act(() => { video.dispatchEvent(new Event('error')); });
+    expect(screen.queryByText(/Não foi possível carregar/)).not.toBeInTheDocument();
+    expect(video.src).toBe(`${location.origin}/api/media?via=server`);
+    expect(onEvent).toHaveBeenCalledWith({ type: 'delivery', delivery: 'server', reason: 'error' });
+    expect(onEvent).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }));
+
+    act(() => { video.dispatchEvent(new Event('error')); });
+    expect(screen.getByText('Não foi possível carregar o vídeo. Verifique sua conexão e tente novamente.')).toBeInTheDocument();
+    expect(onEvent).toHaveBeenCalledWith({ type: 'error', kind: 'network' });
   });
 
   it('listens to the video as soon as it is on the page', () => {
