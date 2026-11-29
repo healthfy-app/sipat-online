@@ -96,7 +96,6 @@
 
 .portal-layout-learner .day-notices { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .portal-layout-learner .day-notices:not(:has(:not(:empty))) { display: none; }
-.portal-layout-learner .day-notice { padding: 0.5rem 0.8rem; border-radius: 10px; color: var(--learner-forest); background: var(--learner-progress-accent); font-size: 0.9375rem; font-weight: 600; }
 .portal-layout-learner .day-save { color: rgb(255 255 255 / 70%); font-size: 0.875rem; opacity: 0; transition: opacity 300ms ease; }
 .portal-layout-learner .day-save.is-visible, .portal-layout-learner .day-save:not(:empty) { opacity: 1; }
 

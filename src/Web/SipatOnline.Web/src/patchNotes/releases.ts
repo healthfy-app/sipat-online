@@ -16,6 +16,19 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.6.1', date: '29/11/2026', title: 'Player de vídeo e fotos dos treinamentos',
+    changes: [
+      { kind: 'melhoria', text: 'Na tela do participante, cada treinamento aparece com a capa cadastrada em Conteúdos. Sem capa, fica o quadro verde, como lá.' },
+      { kind: 'melhoria', text: 'Com muitos treinamentos, a fileira desliza para o lado com uma barra verde, e no celular o treinamento escolhido já aparece à vista.' },
+      { kind: 'melhoria', text: 'Os dias do treinamento começam fechados, menos o dia a assistir agora. Um toque na seta abre ou fecha qualquer dia.' },
+      { kind: 'melhoria', text: 'O player de vídeo ganhou o visual do ranking: botão de play dourado, barra de controles escura e linha do tempo dourada, com os jogos marcados nela.' },
+      { kind: 'melhoria', text: 'Quem tenta pular a parte ainda não assistida vê o aviso em cima do vídeo, também em tela cheia.' },
+      { kind: 'novo', text: 'No celular, dois toques no lado esquerdo do vídeo voltam 10 segundos, e a tela não apaga enquanto o vídeo toca.' },
+      { kind: 'melhoria', text: 'Um treinamento liberado antes de existirem os dias aparece no mesmo formato dos outros, com cada parte num bloco.' },
+      { kind: 'melhoria', text: 'O chat ficou mais fácil de ler: mensagens com borda sobre um fundo mais escuro, horários, datas e botões em cores mais fortes.' },
+    ],
+  },
+  {
     version: '1.6.0', date: '29/11/2026', title: 'Chat da empresa e aviso de privacidade',
     changes: [
       { kind: 'novo', text: 'Chat entre os colaboradores, no plano Diamante: um grupo geral da empresa e um grupo por unidade. Abre pela bolinha verde no canto da tela.' },

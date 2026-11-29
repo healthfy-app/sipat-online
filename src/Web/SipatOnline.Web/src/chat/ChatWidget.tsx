@@ -113,7 +113,7 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
               <strong className="truncate text-[0.9375rem] font-semibold leading-tight">
                 {group ? group.name : view === 'moderation' ? 'Moderação' : view === 'me' ? 'Minha foto e meus dados' : 'Chat'}
               </strong>
-              <span className="truncate text-xs text-white/75">
+              <span className="truncate text-xs font-medium text-white/90">
                 {group ? (group.id === 'geral' ? 'Toda a empresa' : 'Grupo da unidade') : state.operation ? 'Você fala como Equipe SIPAT Online' : state.myName}
               </span>
             </div>
@@ -291,7 +291,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
 
   return (
     <>
-      <div aria-live="polite" className="flex flex-1 flex-col gap-1 overflow-y-auto bg-[#f3f5f4] px-3 py-3"
+      <div aria-live="polite" className="flex flex-1 flex-col gap-1 overflow-y-auto bg-[#e4eae7] px-3 py-3"
         onScroll={event => { const box = event.currentTarget; stick.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80; }} ref={list}>
         {messages === null && !error && <p className="m-auto text-sm text-muted-foreground">Carregando as mensagens…</p>}
         {messages?.length === 0 && <p className="m-auto max-w-56 text-center text-sm text-muted-foreground">Ninguém escreveu aqui ainda. Comece a conversa.</p>}
@@ -302,21 +302,21 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
           return (
             <div className="contents" key={item.id}>
               {(!previous || !sameDay(previous.sentAt, item.sentAt)) && (
-                <p className="mx-auto my-2 rounded-full bg-white px-3 py-1 text-[0.6875rem] font-semibold text-muted-foreground shadow-card first-letter:uppercase">{day.format(new Date(item.sentAt))}</p>
+                <p className="mx-auto my-2 rounded-full border border-[#cfd8d4] bg-white px-3 py-1 text-xs font-semibold text-[#2f423c] shadow-card first-letter:uppercase">{day.format(new Date(item.sentAt))}</p>
               )}
               <div className={cn('group flex max-w-full items-end gap-2', item.mine && 'flex-row-reverse', first ? 'mt-2' : 'mt-0')}>
                 {!item.mine && (first ? <Avatar name={item.author} operation={item.fromOperation} picture={item.picture} /> : <span className="w-9 shrink-0" />)}
                 <div className={cn('grid max-w-[78%] gap-0.5 rounded-2xl px-3 py-2 text-[0.9375rem] leading-snug shadow-card',
-                  item.mine ? 'rounded-br-md bg-[#14694b] text-white' : 'rounded-bl-md bg-white text-foreground',
+                  item.mine ? 'rounded-br-md bg-[#14694b] text-white' : 'rounded-bl-md border border-[#cfd8d4] bg-white text-[#12241f]',
                   item.fromOperation && !item.mine && 'bg-[#12332c] text-white', item.removed && 'opacity-70')}>
                   {first && !item.mine && <strong className={cn('text-xs font-semibold', item.fromOperation ? 'text-signal' : 'text-primary')}>{item.author}</strong>}
                   {item.removed && <em className="text-[0.8125rem] not-italic opacity-80">Mensagem removida</em>}
                   {item.body !== null && <span className={cn('wrap-anywhere whitespace-pre-wrap', item.removed && 'line-through')}>{item.body}</span>}
-                  <span className={cn('justify-self-end text-[0.6875rem]', item.mine || item.fromOperation ? 'text-white/70' : 'text-muted-foreground')}>{hour.format(new Date(item.sentAt))}</span>
+                  <span className={cn('justify-self-end text-xs font-medium', item.mine || item.fromOperation ? 'text-white/85' : 'text-[#4a5c56]')}>{hour.format(new Date(item.sentAt))}</span>
                 </div>
                 {!item.removed && (
                   <button aria-expanded={selected === item.id} aria-label={`Opções da mensagem de ${item.mine ? 'você' : item.author}`}
-                    className="grid size-8 shrink-0 cursor-pointer place-items-center self-center rounded-full border-0 bg-transparent p-0 text-muted-foreground opacity-60 transition-opacity hover:bg-white hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring"
+                    className="grid size-8 shrink-0 cursor-pointer place-items-center self-center rounded-full border-0 bg-transparent p-0 text-[#3d514b] transition-colors hover:bg-white hover:text-[#12241f] focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring"
                     onClick={() => setSelected(selected === item.id ? null : item.id)} type="button">
                     <MoreHorizontal aria-hidden="true" className="size-4" />
                   </button>
@@ -356,7 +356,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
               id="chat-text" maxLength={MAXIMUM} onChange={event => setText(event.target.value)}
               onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }}
               placeholder="Escreva uma mensagem" rows={1} value={text} />
-            <button aria-label="Enviar" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-[#14694b] p-0 text-white transition-[transform,background-color,opacity] hover:bg-[#0f5a40] active:scale-95 disabled:cursor-default disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14694b]"
+            <button aria-label="Enviar" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-[#14694b] p-0 text-white transition-[transform,background-color,opacity] hover:bg-[#0f5a40] active:scale-95 disabled:cursor-default disabled:bg-[#5d7c71] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14694b]"
               disabled={sending || text.trim().length === 0} type="submit">
               <Send aria-hidden="true" className="size-5" />
             </button>

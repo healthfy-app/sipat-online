@@ -54,6 +54,8 @@ export default function SipatVideoPlayer({
   const attached = useRef<AttachedPlayer | null>(null);
   const [failed, setFailed] = useState(false);
   const [fired, setFired] = useState<ReadonlySet<string>>(new Set());
+  // how many jumps ahead the watch-in-order rule refused: the frame says so over the video at each one
+  const [blocked, setBlocked] = useState(0);
   const [preference, setPreference] = useState<QualityPreference>(() => readQualityPreference());
   // The rendition playing (label and meter). Chosen once from the saved choice and the connection; after that attachPlayer changes it and tells us.
   // Asked through our server from the start when this tab already found that its network does not reach the storage
@@ -92,6 +94,7 @@ export default function SipatVideoPlayer({
       pauseAtCheckpoints,
       onEvent: (event: PlayerEvent) => {
         if (event.type === 'error') setFailed(true);
+        if (event.type === 'seekBlocked') setBlocked(count => count + 1);
         if (event.type === 'checkpoint') syncFired();
         if (event.type === 'qualityChange') {
           steppedDown.current = event.automatic;
@@ -152,7 +155,7 @@ export default function SipatVideoPlayer({
   </>;
 
   return <PlayerChrome
-    locked={!!watchInOrder} markers={markers} onSeek={seconds => attached.current?.seekTo(seconds)}
+    blocked={blocked} locked={!!watchInOrder} markers={markers} title={title} onSeek={seconds => attached.current?.seekTo(seconds)}
     controls={sources.length > 1 ? <QualityMenu available={availableQualities(sources)} current={current.quality} onChoose={chooseQuality} preference={preference} /> : undefined}
     overlay={overlay} unlocked={() => attached.current?.unlocked() ?? 0} videoRef={video}>
     <video
