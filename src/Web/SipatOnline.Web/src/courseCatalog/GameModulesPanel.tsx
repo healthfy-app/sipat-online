@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Building2, Copy, Ellipsis, Play, Star, ThumbsUp, Trash2, Trophy } from 'lucide-react';
-import type { GameModule, LibraryGameMetric } from '@/api';
+import type { GameDifficulty, GameModule, LibraryGameMetric } from '@/api';
+import { difficulties, levelLabel, levelOf } from '@/games/difficulty';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/page';
@@ -23,6 +24,7 @@ export default function GameModulesPanel({
   onDelete,
   canChange = () => true,
   onDuplicate,
+  onVersion,
   onToggleRanking,
   metrics,
   ownerLabel = () => null,
@@ -41,6 +43,8 @@ export default function GameModulesPanel({
   canChange?: (module: GameModule) => boolean;
   /** Makes a copy of the game that is the company's own (offered on the games it cannot change). */
   onDuplicate?: (module: GameModule) => void;
+  /** Makes the same game at another level, beside this one. */
+  onVersion?: (module: GameModule, level: GameDifficulty) => void;
   /** How each game goes with the participants (who played, stars, likes), by game; absent, the rows do not say. */
   metrics?: ReadonlyMap<string, LibraryGameMetric>;
   /** Turns "Vale para o ranking" on or off for a game, from its row (offered on the games that can be changed). */
@@ -66,6 +70,7 @@ export default function GameModulesPanel({
             const owner = ownerLabel(module);
             const detail = [
               showType ? gameTypeLabel(module) : '',
+              levelLabel(levelOf(module)),
               module.questions.length > 0 ? pluralize(module.questions.length, 'pergunta', 'perguntas') : '',
               module.usageCount === 0 ? 'não usado em treinamentos' : `usado ${module.usageCount}×`,
               (subjectNames.get(module.id) ?? []).join(', '),
@@ -118,6 +123,9 @@ export default function GameModulesPanel({
                       </DropdownMenuTrigger>
                       <DropdownMenuContent>
                         {onDuplicate && <DropdownMenuItem onSelect={() => onDuplicate(module)}><Copy /> Duplicar</DropdownMenuItem>}
+                        {onVersion && !module.tenantId && difficulties.filter(item => item.value !== levelOf(module)).map(item => (
+                          <DropdownMenuItem key={item.value} onSelect={() => onVersion(module, item.value)}><Copy /> Criar no nível {item.label.toLowerCase()}</DropdownMenuItem>
+                        ))}
                         <DropdownMenuItem aria-label={`Remover jogo ${module.title}`} onSelect={() => onDelete(module)} variant="destructive"><Trash2 /> Remover</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

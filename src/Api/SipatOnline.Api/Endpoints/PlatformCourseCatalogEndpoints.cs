@@ -585,7 +585,7 @@ public static partial class PlatformCourseCatalogEndpoints
 
             var result = await moduleService.CreateAsync(
                 request.Title, gameType, ToQuestions(request.Questions), cancellationToken, request.Content,
-                countsForRanking: request.CountsForRanking ?? false);
+                countsForRanking: request.CountsForRanking ?? false, difficulty: request.Level ?? GameDifficulty.Medium);
             return result.IsSuccess
                 ? Results.Created($"/api/platform/catalog/modules/{result.Value.Id:D}", ToResponse(result.Value, 0))
                 : ToProblem(result.Error);
@@ -606,7 +606,7 @@ public static partial class PlatformCourseCatalogEndpoints
 
             var result = await moduleService.UpdateAsync(
                 moduleId, request.Title, gameType, ToQuestions(request.Questions), cancellationToken, request.Content,
-                request.CountsForRanking);
+                request.CountsForRanking, request.Level);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value, 0)) : ToProblem(result.Error);
         })
         .WithName("UpdateGameModule");
@@ -969,7 +969,8 @@ public static partial class PlatformCourseCatalogEndpoints
             usageCount,
             module.Content,
             module.TenantId,
-            CountsForRanking: module.CountsForRanking);
+            CountsForRanking: module.CountsForRanking,
+            Difficulty: module.Difficulty.ToString());
 
     private static async Task<VideoSubjectsResponse[]> VideoSubjectMapAsync(SipatOnline.Infrastructure.PlatformDbContext db, CancellationToken cancellationToken)
     {
@@ -1136,7 +1137,12 @@ public sealed record SaveGameModuleRequest(
     string? GameType,
     IReadOnlyList<GameQuestionDto>? Questions,
     GameContent? Content = null,
-    bool? CountsForRanking = null);
+    bool? CountsForRanking = null,
+    string? Difficulty = null)
+{
+    /// <summary>The level asked for; null when it was not said, or is not one there is.</summary>
+    internal GameDifficulty? Level => Enum.TryParse<GameDifficulty>(Difficulty, true, out var level) && Enum.IsDefined(level) ? level : null;
+}
 
 public sealed record SetGamesRankingRequest(IReadOnlyList<Guid>? Ids, bool Counts);
 
@@ -1150,7 +1156,8 @@ public sealed record GameModuleResponse(
     GameContent? Content = null,
     Guid? TenantId = null,
     string? CompanyName = null,
-    bool CountsForRanking = false);
+    bool CountsForRanking = false,
+    string Difficulty = nameof(GameDifficulty.Medium));
 
 public sealed record ProgramDayDto(
     Guid? Id,

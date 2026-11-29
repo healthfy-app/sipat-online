@@ -192,7 +192,8 @@ export default function CollaboratorsPage({ readOnly = false }: { readOnly?: boo
 
     {people && <section aria-label="Resumo dos colaboradores" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3 max-[720px]:grid-cols-2">
       <Stat label="Colaboradores" value={counts.total} />
-      <Stat label="Com acesso ativo" value={counts.active} />
+      <Stat hint={registry?.maxPeople ? `${(people ?? []).filter(person => person.isActive).length.toLocaleString('pt-BR')} de ${registry.maxPeople.toLocaleString('pt-BR')} acessos contratados em uso` : undefined}
+        label="Com acesso ativo" value={counts.active} />
       <Stat label="Em andamento" value={counts.running} />
       <Stat label="Concluíram" value={counts.completed} />
     </section>}

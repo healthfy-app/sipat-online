@@ -16,6 +16,17 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.9.0', date: '30/11/2026', title: 'Limite de acessos, níveis nos jogos e ranking aberto',
+    changes: [
+      { kind: 'novo', text: 'Limite de acessos por empresa: a operação define quantas pessoas podem entrar, como foi vendido. Vale no cadastro, na planilha e ao reativar alguém. Administradores e inativos não contam, e quem já está dentro nunca perde o acesso.' },
+      { kind: 'novo', text: 'A empresa vê quantos dos acessos contratados estão em uso.' },
+      { kind: 'novo', text: 'Jogos nos níveis fácil, médio e difícil. Na biblioteca, “Criar no nível…” faz o mesmo jogo em outro nível. Os jogos que já existiam são médios e continuam iguais.' },
+      { kind: 'novo', text: 'O ranking dos jogos abre para todos. Quem ainda não tem pontos vê o próprio cartão com 0 pontos, e só entra na lista ao pontuar.' },
+      { kind: 'melhoria', text: 'O botão do ranking é prata e fica dourado para quem concluiu o treinamento.' },
+      { kind: 'correcao', text: 'O banner do certificado aparece também nos certificados emitidos antes de ele ser enviado.' },
+    ],
+  },
+  {
     version: '1.8.0', date: '29/11/2026', title: 'Curtir os vídeos',
     changes: [
       { kind: 'novo', text: 'Ao lado do nome de cada vídeo, o botão Curtir, com um coração e quantos colegas já curtiram. Não existe “não curti”: tocar de novo desfaz.' },

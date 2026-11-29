@@ -20,6 +20,12 @@ public sealed class EfUserAccountStore(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        if (role == PlatformRoles.Participant && user.IsActive &&
+            await Tenancy.PeopleLimit.CheckAsync(dbContext, user.TenantId.Value, 1, cancellationToken) is { } full)
+        {
+            return Result<User>.Failure(full);
+        }
+
         var identityUser = new PlatformIdentityUser
         {
             Id = user.Id.Value,
@@ -157,6 +163,16 @@ public sealed class EfUserAccountStore(
         {
             identityUser.DisplayName = user.DisplayName.Value;
             identityUser.DisplayNameLocked = true;
+        }
+
+        // coming back takes a place again, when the person is one of those that count
+        if (!identityUser.IsActive && user.IsActive &&
+            await dbContext.Users.Where(account => account.Id == identityUser.Id && dbContext.UserRoles.Any(link => link.UserId == account.Id &&
+                dbContext.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == PlatformRoles.Participant.ToUpper())))
+                .WithoutAdmins(dbContext).AnyAsync(cancellationToken) &&
+            await Tenancy.PeopleLimit.CheckAsync(dbContext, user.TenantId.Value, 1, cancellationToken) is { } full)
+        {
+            return Result<User>.Failure(full);
         }
 
         var deactivated = identityUser.IsActive && !user.IsActive;

@@ -37,6 +37,9 @@ public sealed class TenantEntity
     /// <summary>The plan the company bought (see <see cref="CompanyPlan"/>). Companies created before plans existed keep every feature.</summary>
     public int Plan { get; set; } = (int)CompanyPlan.Diamante;
 
+    /// <summary>How many active participants the company may have, as it was sold (see <see cref="PeopleLimit"/>); null is no limit. The operation changes it.</summary>
+    public int? MaxPeople { get; set; }
+
     /// <summary>How much room the company has for the videos it sends, in bytes; null is the standard (see <see cref="CompanyVideoQuota"/>). The operation changes it.</summary>
     public long? VideoQuotaBytes { get; set; }
 

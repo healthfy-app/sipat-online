@@ -4,10 +4,13 @@ import { ArrowRight, Check, ShieldAlert, X } from 'lucide-react';
 import type { GameModule } from '@/api';
 import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
-import { prefersReducedMotion, starsFor, type FinishGame, type GameAnswer, type useGameScore } from './gameKit';
+import { prefersReducedMotion, shuffled, starsFor, type FinishGame, type GameAnswer, type useGameScore } from './gameKit';
 import { stageButton, type HudProgress } from './GameShell';
+import { AnswerClock, hardSeconds, levelOf, useAnswerClock } from './difficulty';
 
 const fastWindowSeconds = 10;
+/** What `selected` is when the time of the question ran out: no alternative was chosen. */
+const timedOut = -1;
 
 /**
  * Quiz and Scenario share the flow: one question at a time, instant feedback, combo and speed bonus. The question is a
@@ -26,9 +29,26 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
   const given = useRef<GameAnswer[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   const question = questions[index];
+  const level = levelOf(module);
+  // the easy level leaves out about half of the wrong alternatives, drawn once per game; the places keep their order
+  const [offered] = useState(() => questions.map(item => {
+    const all = item.options.map((_, place) => place);
+    if (level !== 'Easy' || all.length <= 2) return all;
+    const wrong = shuffled(all.length).filter(place => place !== item.correctIndex);
+    const kept = new Set([item.correctIndex, ...wrong.slice(0, Math.max(1, Math.ceil(all.length / 2) - 1))]);
+    return all.filter(place => kept.has(place));
+  }));
+  const choices = offered[index];
   const isLast = index >= questions.length - 1;
   const answered = selected !== null;
   const correct = answered && selected === question.correctIndex;
+
+  const clock = useAnswerClock(level === 'Hard' ? hardSeconds.question : null, index, !answered, () => {
+    if (selected !== null) return;
+    setSelected(timedOut);
+    given.current.push({ index, correct: false, chosen: null });
+    score.miss();
+  });
 
   useEffect(() => { askedAt.current = Date.now(); if (index > 0) heading.current?.focus(); }, [index]);
   useEffect(() => {
@@ -52,7 +72,7 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
       if (answered || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
       const option = event.key.toUpperCase().charCodeAt(0) - 65;
-      if (event.key.length === 1 && option >= 0 && option < question.options.length) { event.preventDefault(); choose(option); }
+      if (event.key.length === 1 && option >= 0 && option < choices.length) { event.preventDefault(); choose(choices[option]); }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -61,7 +81,7 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
   function next() {
     if (!isLast) { setIndex(index + 1); setSelected(null); return; }
     const { score: points, hits, misses } = score.current();
-    onFinish({ score: points, hits, misses, stars: starsFor(hits, misses), answers: given.current });
+    onFinish({ score: points, hits, misses, stars: starsFor(hits, misses, level), answers: given.current });
   }
 
   const reduced = prefersReducedMotion();
@@ -82,8 +102,11 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
       {scenario && <p className="relative m-0 mt-2 text-[0.9375rem] text-white/70">O que você faz?</p>}
     </motion.div>
 
+    <AnswerClock left={clock} total={hardSeconds.question} />
+
     <div aria-label="Alternativas" className="grid gap-2 @lg:grid-cols-2 @lg:gap-2.5" role="group">
-      {question.options.map((option, optionIndex) => {
+      {choices.map((optionIndex, place) => {
+        const option = question.options[optionIndex];
         const isAnswer = optionIndex === question.correctIndex;
         const isPicked = optionIndex === selected;
         const state = !answered ? 'idle' : isAnswer ? 'right' : isPicked ? 'wrong' : 'dim';
@@ -97,11 +120,11 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
             state === 'wrong' && 'bg-[#fde9e7] ring-destructive',
             state === 'dim' && 'bg-white ring-transparent')}
           disabled={answered} initial={reduced ? false : { opacity: 0, y: 14 }} key={option} onClick={() => choose(optionIndex)}
-          transition={answered ? { duration: 0.4 } : { delay: 0.1 + optionIndex * 0.06, duration: 0.35, ease: [0.16, 1, 0.3, 1] }} type="button">
+          transition={answered ? { duration: 0.4 } : { delay: 0.1 + place * 0.06, duration: 0.35, ease: [0.16, 1, 0.3, 1] }} type="button">
           <span aria-hidden="true" className={cn('relative grid size-9 shrink-0 place-items-center rounded-full font-display text-sm font-bold transition-colors duration-150',
             state === 'right' ? 'bg-[#0f7a3d] text-white' : state === 'wrong' ? 'bg-destructive text-white'
               : state === 'idle' ? 'bg-forest text-white group-hover:bg-signal group-hover:text-forest-deep' : 'bg-forest text-white')}>
-            {state === 'right' ? <Check className="size-4" /> : state === 'wrong' ? <X className="size-4" /> : String.fromCharCode(65 + optionIndex)}
+            {state === 'right' ? <Check className="size-4" /> : state === 'wrong' ? <X className="size-4" /> : String.fromCharCode(65 + place)}
             {state === 'right' && isPicked && <>
               <Sparkle className="absolute -top-2 -right-2 size-3 text-[#f5b301] opacity-0 motion-safe:animate-twinkle" />
               <Sparkle className="absolute -bottom-1.5 -left-2 size-2 text-[#0f7a3d] opacity-0 motion-safe:animate-twinkle [animation-delay:700ms]" />
@@ -114,7 +137,7 @@ export default function QuizGame({ module, score, onProgress, onFinish }: {
 
     <div className="flex min-h-12 flex-wrap items-center justify-between gap-3">
       <p aria-live="polite" className={cn('m-0 min-w-0 flex-[1_1_14rem] text-[0.9375rem] leading-snug font-semibold', correct ? 'text-mint' : 'text-[#ffb4ab]')} role="status">
-        {!answered ? '' : correct
+        {!answered ? '' : selected === timedOut ? `O tempo acabou. ${scenario ? 'O mais seguro' : 'A resposta correta'}: ${question.options[question.correctIndex]}` : correct
           ? (scenario ? 'Boa decisão! Essa é a atitude segura.' : 'Resposta correta!')
           : (scenario ? `Atitude arriscada. O mais seguro: ${question.options[question.correctIndex]}` : `A resposta correta é: ${question.options[question.correctIndex]}`)}
       </p>

@@ -108,7 +108,7 @@ export default function CertificateTemplatePage({ tenant, embedded = false }: { 
       }));
       setDrafts({ cover: untouched, emblem: untouched, footer: untouched });
       setFileVersion((value) => value + 1);
-      setNotice('Certificado salvo. Os próximos certificados emitidos já usam este modelo.');
+      setNotice('Certificado salvo. Vale para os próximos, e os já emitidos ganham as imagens que não tinham.');
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Não foi possível salvar. Suas alterações continuam na prévia.');
     } finally { setBusy(false); }
@@ -220,7 +220,7 @@ export default function CertificateTemplatePage({ tenant, embedded = false }: { 
                 : <a className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary" href={samplePdf} onClick={(event) => void openSample(event)} rel="noreferrer" target="_blank">
                   <ExternalLink aria-hidden="true" className="size-4" /> Abrir PDF de exemplo
                 </a>}
-              <p className="m-0 text-xs text-muted-foreground">Os certificados já emitidos não mudam: cada um guarda o modelo com que foi emitido.</p>
+              <p className="m-0 text-xs text-muted-foreground">Os certificados já emitidos mantêm as imagens que tinham. As que faltavam aparecem neles ao baixar de novo.</p>
             </aside>
           </form>
         )}

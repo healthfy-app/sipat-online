@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { shuffled, type FinishGame, type useGameScore } from './gameKit';
 import { GameMessage, type HudProgress } from './GameShell';
+import { levelOf } from './difficulty';
 
 /** Fewest swaps that solve a permutation: pieces minus the cycles they form. */
 function fewestSwaps(order: number[]) {
@@ -23,7 +24,9 @@ export default function PuzzleGame({ module, score, onProgress, onFinish }: {
   module: GameModule; score: ReturnType<typeof useGameScore>;
   onProgress: (progress: HudProgress) => void; onFinish: FinishGame;
 }) {
-  const columns = Math.max(2, module.content?.columns ?? 2);
+  const level = levelOf(module);
+  // one row and column less or more than what the game was made with
+  const columns = Math.max(2, (module.content?.columns ?? 2) + (level === 'Easy' ? -1 : level === 'Hard' ? 1 : 0));
   const size = columns ** 2;
   const imageUrl = module.content?.imageUrl ?? '';
   const [order, setOrder] = useState(() => shuffled(size));
@@ -52,7 +55,8 @@ export default function PuzzleGame({ module, score, onProgress, onFinish }: {
     if (next.every((piece, index) => piece === index)) {
       const { score: points, hits, misses } = score.current();
       const used = moves + 1;
-      const stars = used <= best ? 3 : used <= Math.ceil(best * 1.5) + 1 ? 2 : 1;
+      const spare = level === 'Easy' ? 1 : 0;
+      const stars = used <= best + spare ? 3 : used <= Math.ceil(best * 1.5) + 1 + spare ? 2 : 1;
       setMessage({ text: 'Muito bem! A imagem está completa.', tone: 'good' });
       finishTimer.current = window.setTimeout(() => onFinish({ score: points, hits, misses, stars }), 700);
     }
@@ -81,7 +85,7 @@ export default function PuzzleGame({ module, score, onProgress, onFinish }: {
       <p className="m-0 text-sm text-muted-foreground">Arraste uma peça sobre outra, ou selecione duas peças para trocar de lugar e reconstruir a imagem.</p>
       <div className="flex items-center gap-2">
         <span className="text-sm font-medium tabular-nums">{moves} {moves === 1 ? 'troca' : 'trocas'}</span>
-        <Button aria-pressed={peek} onBlur={() => setPeek(false)} onClick={() => setPeek(value => !value)} size="sm" variant="outline"><Eye className="size-4" />Ver modelo</Button>
+        {level !== 'Hard' && <Button aria-pressed={peek} onBlur={() => setPeek(false)} onClick={() => setPeek(value => !value)} size="sm" variant="outline"><Eye className="size-4" />Ver modelo</Button>}
       </div>
     </div>
     <DndContext onDragCancel={() => setDragging(null)} onDragEnd={drop} onDragStart={event => { setSelected(null); setDragging(Number(event.active.id)); }} sensors={sensors}>

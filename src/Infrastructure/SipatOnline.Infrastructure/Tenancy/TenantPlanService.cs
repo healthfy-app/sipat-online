@@ -109,6 +109,24 @@ public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenan
         return Result<CompanyPlan>.Success(plan);
     }
 
+    /// <summary>The operator sets how many people the company may have (null: no limit). Nobody who is in loses access.</summary>
+    public async Task<Result<bool>> SetMaxPeopleAsync(Guid tenantId, int? maxPeople, CancellationToken token)
+    {
+        if (!actor.IsInRole(PlatformRoles.PlatformOperator) || tenantContext.CurrentTenantId is not null)
+            return Result<bool>.Failure(new DomainError("tenant.people_limit.forbidden", "Somente a operação pode alterar o limite de acessos de uma empresa."));
+        if (maxPeople is < 1 or > PeopleLimit.Maximum)
+            return Result<bool>.Failure(new DomainError("tenant.people_limit.invalid", "O limite de acessos deve ser um número a partir de 1, ou ficar em branco para não ter limite."));
+        var tenant = await db.Tenants.SingleOrDefaultAsync(item => item.Id == tenantId, token);
+        if (tenant is null)
+            return Result<bool>.Failure(new DomainError("tenant.people_limit.not_found", "A empresa não foi encontrada."));
+        if (tenant.MaxPeople == maxPeople) return Result<bool>.Success(true);
+        tenant.MaxPeople = maxPeople;
+        await db.SaveChangesAsync(token);
+        await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", new TenantId(tenantId), "tenant.people_limit.changed", "tenant",
+            tenantId.ToString("D"), clock.GetUtcNow()), token);
+        return Result<bool>.Success(true);
+    }
+
     /// <summary>
     /// The operator turns a company off or back on. An inactive company keeps everything it has, but its address stops
     /// answering: nobody signs in, nobody watches, and the next run of the certificate script takes its host off the

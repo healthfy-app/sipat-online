@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import GameStage from '@/games/GameStage';
 import LazyGamePlayer from '@/games/LazyGamePlayer';
 import { gameTypeOptions } from '@/gamificationGames';
+import { levelLabel, levelOf } from '@/games/difficulty';
 import { cn } from '@/lib/utils';
 import { cascade } from '@/ui/motion';
 import type { GameModule, GamificationGameType } from '../api';
@@ -144,7 +145,7 @@ export default function GamePickerDialog({ modules, target, busy, error, onPick,
                       <span className="grid min-w-0 gap-0.5">
                         <strong className="truncate text-sm font-semibold">{module.title}</strong>
                         <span className="truncate text-xs text-muted-foreground">
-                          {[term ? gameTypeLabel(module) : '', module.questions.length > 0 ? pluralize(module.questions.length, 'pergunta', 'perguntas') : '', module.countsForRanking ? 'vale para o ranking' : '']
+                          {[term ? gameTypeLabel(module) : '', `nível ${levelLabel(levelOf(module)).toLowerCase()}`, module.questions.length > 0 ? pluralize(module.questions.length, 'pergunta', 'perguntas') : '', module.countsForRanking ? 'vale para o ranking' : '']
                             .filter(Boolean).join(' · ') || gameTypeLabel(module)}
                         </span>
                       </span>

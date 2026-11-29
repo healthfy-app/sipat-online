@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { GameDifficulty } from '@/api';
 
 export type GameOutcome = 'completed' | 'skipped';
 
@@ -35,11 +36,13 @@ export function shuffled(size: number) {
 }
 
 /** Accuracy-based stars: finishing always earns at least one. */
-export function starsFor(hits: number, misses: number): 1 | 2 | 3 {
+const starBars: Record<GameDifficulty, [three: number, two: number]> = { Easy: [0.75, 0.4], Medium: [0.9, 0.6], Hard: [1, 0.8] };
+export function starsFor(hits: number, misses: number, level: GameDifficulty = 'Medium'): 1 | 2 | 3 {
   const total = hits + misses;
   const accuracy = total === 0 ? 1 : hits / total;
-  if (accuracy >= 0.9) return 3;
-  if (accuracy >= 0.6) return 2;
+  const [three, two] = starBars[level];
+  if (accuracy >= three) return 3;
+  if (accuracy >= two) return 2;
   return 1;
 }
 
@@ -47,26 +50,27 @@ export interface ScoreState { score: number; streak: number; hits: number; misse
 
 /**
  * Points with a combo: every hit in a row multiplies the base (x1, x2, x3 at most).
- * A miss only resets the combo; points are never taken away.
+ * A miss only resets the combo (not at the easy level); points are never taken away. A harder level is worth more.
  */
-export function useGameScore() {
+const levelPoints: Record<GameDifficulty, number> = { Easy: 0.75, Medium: 1, Hard: 1.5 };
+export function useGameScore(level: GameDifficulty = 'Medium') {
   const [state, setState] = useState<ScoreState>({ score: 0, streak: 0, hits: 0, misses: 0, lastGain: 0, gainId: 0 });
   const ref = useRef(state);
   ref.current = state;
   const hit = useCallback((base = 100) => {
     const current = ref.current;
     const streak = current.streak + 1;
-    const gain = base * Math.min(streak, 3);
+    const gain = Math.round(base * Math.min(streak, 3) * levelPoints[level]);
     const next = { score: current.score + gain, streak, hits: current.hits + 1, misses: current.misses, lastGain: gain, gainId: current.gainId + 1 };
     ref.current = next; setState(next);
     return next;
-  }, []);
+  }, [level]);
   const miss = useCallback(() => {
     const current = ref.current;
-    const next = { ...current, streak: 0, misses: current.misses + 1, lastGain: 0 };
+    const next = { ...current, streak: level === 'Easy' ? current.streak : 0, misses: current.misses + 1, lastGain: 0 };
     ref.current = next; setState(next);
     return next;
-  }, []);
+  }, [level]);
   const bonus = useCallback((points: number) => {
     const current = ref.current;
     const next = { ...current, score: current.score + points, lastGain: current.lastGain + points };

@@ -262,7 +262,7 @@ export default function LearningHomePage({ participantName, participantId, setSu
   // once the formation has started, the greeting lives inside the green card instead of floating above it
   const heroGreets = startedAnyCourse && !isLoading && !error && tracks.length > 0;
   // the place in the games ranking, for the badge on the welcome card: asked for only when that card shows
-  const rankingStanding = useRankingStanding(participantId, heroGreets);
+  const rankingStanding = useRankingStanding(participantId, !isLoading && !error && tracks.length > 0);
   const place = rankingStanding?.position;
   const podium = place === 1 || place === 2 || place === 3 ? place : null;
 
@@ -278,6 +278,8 @@ export default function LearningHomePage({ participantName, participantId, setSu
               ? 'Explore os vídeos do seu treinamento e acompanhe seu progresso, no seu ritmo.'
               : 'Explore os cursos do seu treinamento e acompanhe cada conquista, no seu ritmo.'}
         </p>
+        {/* before the first video there is no welcome card yet: the ranking is one tap away all the same */}
+        {!isLoading && !error && tracks.length > 0 && <RankingBadge className="mt-3" standing={rankingStanding} />}
       </header>}
 
       {/* the first visit on a device: the shape of the page while the answer comes, instead of a line of text on an empty screen */}
@@ -360,7 +362,7 @@ export default function LearningHomePage({ participantName, participantId, setSu
                     : 'Continue de onde parou e avance no seu ritmo.'}
                 </p>
                 {/* the place in the games ranking, on a narrow screen: under the greeting (a wide one has it on the right, see below) */}
-                <RankingBadge className="mt-2 justify-self-start min-[801px]:hidden" standing={rankingStanding} />
+                <RankingBadge className="mt-2 justify-self-start min-[801px]:hidden" gold={isFormationComplete} standing={rankingStanding} />
               </div>
               <div className="learning-completion-progress">
                 <div className="learning-completion-progress-heading">
@@ -402,7 +404,7 @@ export default function LearningHomePage({ participantName, participantId, setSu
             <div className={!rankingStanding ? 'contents'
               : isFormationComplete ? 'grid w-fit min-w-0 content-start gap-3 self-start justify-self-end max-[800px]:contents'
                 : 'grid min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-4 self-stretch max-[800px]:contents'}>
-            <RankingBadge className="justify-self-end max-[800px]:hidden" standing={rankingStanding} />
+            <RankingBadge className="justify-self-end max-[800px]:hidden" gold={isFormationComplete} standing={rankingStanding} />
             {!isFormationComplete && continueTrack && (
               <Link aria-hidden="true" className="learning-resume-cover learning-hero-cover self-center" tabIndex={-1} to={continuePath}>
                 <LessonPicture cover={continueTrack.coverUrl ?? getCourseCover(continueTrack.title)} eager
