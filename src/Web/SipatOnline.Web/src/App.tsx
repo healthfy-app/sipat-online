@@ -22,6 +22,7 @@ import {
   getCompanyAdministrationId,
   getSession,
   getTenantBranding,
+  isSignupAvailable,
   signIn,
   signOut,
   type IdentitySession,
@@ -86,6 +87,7 @@ const LegalPage = lazy(() => import('./legal/LegalPage').catch(reloadForNewVersi
 const ChatWidget = lazy(() => import('./chat/ChatWidget').then(module => ({ default: module.ChatWidget })).catch(reloadForNewVersion));
 const VideoLibraryPage = lazy(() => import('./videoLibrary/VideoLibraryPage').catch(reloadForNewVersion));
 const VideoLikesPage = lazy(() => import('./comments/VideoLikesPage').catch(reloadForNewVersion));
+const SignupPage = lazy(() => import('./signup/SignupPage').catch(reloadForNewVersion));
 
 type AppState =
   | { status: 'loading' }
@@ -242,6 +244,14 @@ export default function App() {
                 <LoginPage tenant={state.tenant} onSignIn={handleSignIn} />
               )
             }
+          />
+          {/* where a person of the company makes their own access, by the link the company hands out; the operation has none */}
+          <Route
+            path="/cadastro"
+            element={isPlatformPortal ? <Navigate to="/" replace />
+              : <Suspense fallback={<div className="min-h-dvh bg-forest" />}>
+                  <SignupPage landing={getLandingPage} onSignIn={handleSignIn} onSignOut={handleSignOut} session={state.session} tenant={state.tenant} />
+                </Suspense>}
           />
           {/* the legal notice is open to anyone, signed in or not */}
           <Route
@@ -547,7 +557,9 @@ function LoginPage({
   onSignIn: (loginIdentifier: string, password: string) => Promise<IdentitySession>;
 }) {
   const navigate = useNavigate();
-  const [loginIdentifier, setLoginIdentifier] = useState('');
+  // who comes from the signup page arrives with the login already written
+  const arrived = useLocation().state as { login?: string } | null;
+  const [loginIdentifier, setLoginIdentifier] = useState(arrived?.login ?? '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -567,6 +579,15 @@ function LoginPage({
       setIsSubmitting(false);
     }
   }
+
+  // the company has a signup link taking people: who has its key finds the way in from here too
+  const [signupOpen, setSignupOpen] = useState(false);
+  useEffect(() => {
+    if (tenant.tenantKey === 'platform') return;
+    let current = true;
+    isSignupAvailable().then(open => { if (current) setSignupOpen(open); }, () => undefined);
+    return () => { current = false; };
+  }, [tenant.tenantKey]);
 
   // the company's cover is a finished 1:1 piece: it shows whole, with nothing over it, and the identity moves to the form
   const art = tenant.tenantKey === 'platform' ? null : tenant.bannerReference || null;
@@ -683,6 +704,9 @@ function LoginPage({
           <button className="button button-primary button-wide" aria-busy={isSubmitting} disabled={isSubmitting}>
             {isSubmitting ? 'Entrando...' : <>Entrar no portal <span aria-hidden="true">→</span></>}
           </button>
+          {signupOpen && <p className="m-0 text-center text-[0.9375rem] text-muted-foreground motion-safe:animate-arrive">
+            Primeiro acesso? <Link className="rounded-sm font-bold text-(--green) underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" to="/cadastro">Cadastre-se com a chave da empresa</Link>
+          </p>}
           <p className="login-help">
             {tenant.tenantKey === 'platform'
               ? 'Acesso exclusivo para a equipe de operação.'

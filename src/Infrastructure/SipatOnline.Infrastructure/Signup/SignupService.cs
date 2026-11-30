@@ -1,0 +1,388 @@
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
+using Npgsql;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Domain.Users;
+using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Profile;
+using SipatOnline.Infrastructure.Tenancy;
+
+namespace SipatOnline.Infrastructure.Signup;
+
+public sealed record SignupPlace(Guid Id, string Name);
+
+public sealed record SignupUnit(Guid Id, string Name, IReadOnlyList<SignupPlace> Sectors);
+
+/// <summary>What the page of a link shows. A fixed unit comes alone in <c>Units</c>, with its sectors when the sector is not fixed too.</summary>
+public sealed record SignupOpening(string Company, SignupPlace? Unit, SignupPlace? Sector, IReadOnlyList<SignupUnit> Units,
+    string Registration, string Email, string Phone, string Picture, bool RosterOnly);
+
+public sealed record SignupForm(string? Key, string? Receipt, string? Name, string? Registration, string? Email, string? Phone,
+    Guid? UnitId, Guid? SectorId, string? Password, string? PictureBase64);
+
+/// <summary>How the request of one device stands: <c>pending</c>, <c>approved</c> or <c>refused</c>, and who it is (nothing once refused).</summary>
+public sealed record SignupReceipt(string Status, string? Login = null, string? Name = null, string? Unit = null, string? Sector = null)
+{
+    public const string Pending = "pending";
+    public const string Approved = "approved";
+    public const string Refused = "refused";
+}
+
+/// <summary>
+/// The public side of the signup: anyone with a key of the company opens the form and sends it. Having the key gives
+/// nothing by itself. Only who is on the HR list is in at once; everybody else becomes a request that waits, apart from
+/// the people, for someone of the company.
+/// </summary>
+public sealed class SignupService(
+    PlatformDbContext db,
+    ITenantContext tenantContext,
+    SignupAccounts accounts,
+    ILoginAttemptCounter attempts,
+    LearningDistributionService distribution,
+    IAuditTrail audit,
+    IMemoryCache cache,
+    TimeProvider clock,
+    ILogger<SignupService> logger)
+{
+    /// <summary>Refusals that tell who exists (a registration taken, a name not on the list), for one address in one minute.</summary>
+    public const int RefusalsPerMinute = 60;
+    private const int MaximumEmailLength = 256;
+    private const string Actor = "signup";
+    private static readonly TimeSpan AvailabilityKept = TimeSpan.FromSeconds(30);
+
+    /// <summary>The company has a link taking people now: its login page offers the way in.</summary>
+    public async Task<bool> AvailableAsync(CancellationToken token)
+    {
+        if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return false;
+        return await cache.GetOrCreateAsync(AvailabilityKey(tenant.Value), entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = AvailabilityKept;
+            var now = clock.GetUtcNow();
+            return db.SignupLinks.AsNoTracking().AnyAsync(link => link.TenantId == tenant.Value && link.IsOpen && link.ExpiresAt > now && link.UsedCount < link.MaxPeople, token);
+        });
+    }
+
+    internal static object AvailabilityKey(Guid tenant) => ("signup-available", tenant);
+
+    public async Task<Result<SignupOpening>> OpenAsync(string? key, CancellationToken token)
+    {
+        var found = await FindOpenAsync(key, token);
+        if (!found.IsSuccess) return Result<SignupOpening>.Failure(found.Error);
+        var link = found.Value;
+        var company = await db.Tenants.AsNoTracking().Where(item => item.Id == link.TenantId).Select(item => item.Name).SingleAsync(token);
+        var units = await UnitsAsync(link, token);
+        var unit = link.UnitId is { } fixedUnit ? units.FirstOrDefault(item => item.Id == fixedUnit) : null;
+        var sector = link.SectorId is { } fixedSector
+            ? await db.CompanySectors.AsNoTracking().Where(item => item.Id == fixedSector).Select(item => new SignupPlace(item.Id, item.Name)).SingleOrDefaultAsync(token) : null;
+        return Result<SignupOpening>.Success(new SignupOpening(company, unit is null ? null : new SignupPlace(unit.Id, unit.Name), sector,
+            sector is null ? units : units.Select(item => item with { Sectors = [] }).ToArray(),
+            Name(link.Registration), Name(link.Email), Name(link.Phone), Name(link.Picture), link.Gate == SignupGate.RosterOnly));
+    }
+
+    public async Task<Result<SignupReceipt>> RegisterAsync(SignupForm form, string address, CancellationToken token)
+    {
+        if (tenantContext.CurrentTenantId is not { IsEmpty: false } current) return Failure(UnknownLink);
+        var tenant = current.Value;
+        if (SignupKey.ReceiptHash(form.Receipt) is not { } receipt) return Failure(new DomainError("signup.receipt.invalid", "Recarregue a página e tente de novo."));
+        // the answer of the first time did not arrive and the device sends again: it is the same person, whatever happened to the link since
+        if (await ReceiptAsync(tenant, receipt, token) is { } already) return Result<SignupReceipt>.Success(already);
+
+        var found = await FindOpenAsync(form.Key, token);
+        if (!found.IsSuccess) return Failure(found.Error);
+        var link = found.Value;
+
+        var read = await ReadAsync(form, link, token);
+        if (!read.IsSuccess) return Failure(read.Error);
+        var person = read.Value;
+
+        // the HR list speaks for who is on it: the name, the unit and the sector it has are the ones that count
+        var line = person.Registration is { } number
+            ? await db.SignupRoster.AsNoTracking().SingleOrDefaultAsync(item => item.TenantId == tenant && item.RegistrationNumber == number, token) : null;
+        var known = line is not null && line.UserId is null && SignupName.IsSame(person.Name, line.Name) ? line : null;
+
+        if (await RefusalOfPersonAsync(tenant, person, token) is { } refusal) return Failure(await CountedAsync(tenant, address, refusal, token));
+        if (known is null && link.Gate == SignupGate.RosterOnly)
+        {
+            return Failure(await CountedAsync(tenant, address, new DomainError("signup.roster.unknown",
+                "Não encontramos você na lista da empresa. Confira o nome e a matrícula, ou fale com o RH."), token));
+        }
+
+        var login = person.Registration is { } registration ? LoginIdentifier.Create(registration) : null;
+        if (login is { IsSuccess: false }) return Failure(Invalid("registration", "A matrícula informada não é válida."));
+        if (SignupPassword.Refusal(form.Password, login?.Value.Value ?? ProfileText.LoginCandidate(person.Name), person.Name) is { } weak) return Failure(Invalid("password", weak));
+        // before any row is held: the hashing is the slow part
+        var hash = await accounts.HashAsync(form.Password!, token);
+
+        // the login made from a name is drawn with the link's row held, so who signs up by the same link never disputes one;
+        // by another link, or the HR sheet at the same moment, it can be taken in between: the next one is tried
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                var saved = await SaveAsync(link, person, known, login?.Value, hash, receipt, token);
+                if (!saved.IsSuccess) return Failure(saved.Error);
+                return await FinishAsync(tenant, receipt, saved.Value, token);
+            }
+            catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } violation)
+            {
+                db.ChangeTracker.Clear();
+                // the same device sent the form twice at once: the other one is in
+                if (violation.ConstraintName == SignupRequestEntityConfiguration.ReceiptIndex && await ReceiptAsync(tenant, receipt, token) is { } twice)
+                    return Result<SignupReceipt>.Success(twice);
+                if (login is not null) return Failure(await RefusalOfPersonAsync(tenant, person, token) ?? Waiting);
+                if (attempt >= 8) return Failure(new DomainError("signup.busy", "Muita gente se cadastrando agora. Tente de novo em instantes."));
+            }
+        }
+    }
+
+    /// <summary>How the request of a device stands; null when the receipt is of nobody here.</summary>
+    public async Task<SignupReceipt?> StatusAsync(string? receipt, CancellationToken token) =>
+        tenantContext.CurrentTenantId is { IsEmpty: false } tenant && SignupKey.ReceiptHash(receipt) is { } hash ? await ReceiptAsync(tenant.Value, hash, token) : null;
+
+    /// <summary>
+    /// Whoever has just failed to sign in is someone waiting for the company, with the right password. With a wrong one
+    /// the answer is the same as for a login that does not exist.
+    /// </summary>
+    public async Task<bool> IsWaitingAsync(string? login, string? password, CancellationToken token)
+    {
+        if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant || string.IsNullOrEmpty(password) || password.Length > SignupPassword.MaximumLength ||
+            LoginIdentifier.Create(login) is not { IsSuccess: true } identifier) return false;
+        var hash = await db.SignupRequests.AsNoTracking()
+            .Where(item => item.TenantId == tenant.Value && item.Status == SignupStatus.Pending && item.NormalizedLogin == identifier.Value.NormalizedValue)
+            .Select(item => item.PasswordHash).SingleOrDefaultAsync(token);
+        return hash is not null && await accounts.MatchesAsync(hash, password, token);
+    }
+
+    private sealed record Person(string Name, string? Registration, string? Email, string? Phone, Guid? UnitId, Guid? SectorId, byte[]? Picture);
+
+    /// <summary>The form as the server understands it; nothing the page checked is taken for granted.</summary>
+    private async Task<Result<Person>> ReadAsync(SignupForm form, SignupLinkEntity link, CancellationToken token)
+    {
+        static Result<Person> Wrong(string field, string message) => Result<Person>.Failure(Invalid(field, message));
+
+        if (SignupName.Clean(form.Name) is not { } name) return Wrong("name", "Escreva o seu nome completo, só com letras.");
+
+        var registration = link.Registration == SignupField.None ? null : form.Registration;
+        var number = ProfileText.RegistrationNumber(registration);
+        if (!number.IsSuccess) return Wrong("registration", number.Error.Message);
+        if (number.Value.Value is null && link.Registration == SignupField.Required) return Wrong("registration", "Escreva a sua matrícula.");
+
+        var email = ProfileText.Email(link.Email == SignupField.None ? null : form.Email);
+        if (!email.IsSuccess || email.Value.Value is { Length: > MaximumEmailLength }) return Wrong("email", "O e-mail informado não é válido.");
+        if (email.Value.Value is null && link.Email == SignupField.Required) return Wrong("email", "Escreva o seu e-mail.");
+
+        var phone = ProfileText.Phone(link.Phone == SignupField.None ? null : form.Phone);
+        if (!phone.IsSuccess) return Wrong("phone", phone.Error.Message);
+        if (phone.Value.Value is null && link.Phone == SignupField.Required) return Wrong("phone", "Escreva o seu telefone com DDD.");
+
+        byte[]? picture = null;
+        if (link.Picture != SignupField.None && !string.IsNullOrEmpty(form.PictureBase64))
+        {
+            try { picture = JpegPicture.Clean(Convert.FromBase64String(form.PictureBase64)); }
+            catch (FormatException) { picture = null; }
+            if (picture is null) return Wrong("picture", "Não foi possível ler a foto. Escolha outra.");
+        }
+
+        if (picture is null && link.Picture == SignupField.Required) return Wrong("picture", "Tire ou escolha uma foto.");
+
+        // a unit and a sector of this company, and the sector one of that unit: never what came, if it is not on the list
+        var units = await UnitsAsync(link, token);
+        var unitId = link.UnitId ?? form.UnitId;
+        var unit = units.FirstOrDefault(item => item.Id == unitId);
+        if (units.Count > 0 && unit is null) return Wrong("unit", "Escolha a sua unidade.");
+        var sectorId = link.SectorId;
+        if (sectorId is null && unit is { Sectors.Count: > 0 })
+        {
+            if (unit.Sectors.All(item => item.Id != form.SectorId)) return Wrong("sector", "Escolha o seu setor.");
+            sectorId = form.SectorId;
+        }
+
+        return Result<Person>.Success(new Person(name, number.Value.Value, email.Value.Value, phone.Value.Value, unit?.Id, sectorId, picture));
+    }
+
+    /// <summary>Someone of the company, or someone waiting, already has this registration.</summary>
+    private async Task<DomainError?> RefusalOfPersonAsync(Guid tenant, Person person, CancellationToken token)
+    {
+        if (person.Registration is not { } number || LoginIdentifier.Create(number) is not { IsSuccess: true } login) return null;
+        if (await db.Users.AnyAsync(user => user.TenantId == tenant && (user.NormalizedEmployeeIdentifier == login.Value.NormalizedValue || user.RegistrationNumber == number), token))
+            return new DomainError("signup.person.exists", "Já existe um acesso com essa matrícula. Confira o número. Se for a sua, entre com o seu login ou fale com o RH.");
+        return await db.SignupRequests.AnyAsync(item => item.TenantId == tenant && item.Status == SignupStatus.Pending &&
+            (item.NormalizedLogin == login.Value.NormalizedValue || item.RegistrationNumber == number), token) ? Waiting : null;
+    }
+
+    /// <summary>Saves the person, in the company (on the list) or in the line to be let in. One transaction: the place in the link, the line of the list and the account go together.</summary>
+    private async Task<Result<SignupRequestEntity>> SaveAsync(SignupLinkEntity link, Person person, SignupRosterEntity? known, LoginIdentifier? registered,
+        string hash, string receipt, CancellationToken token)
+    {
+        var tenant = link.TenantId;
+        var now = clock.GetUtcNow();
+        await using var transaction = await db.Database.BeginTransactionAsync(token);
+
+        // takes a place, if the link is still this one, open and with room; who comes at the same moment waits here
+        var taken = await db.SignupLinks
+            .Where(item => item.Id == link.Id && item.KeyHash == link.KeyHash && item.IsOpen && item.ExpiresAt > now && item.UsedCount < item.MaxPeople)
+            .ExecuteUpdateAsync(set => set.SetProperty(item => item.UsedCount, item => item.UsedCount + 1), token);
+        if (taken == 0) return Result<SignupRequestEntity>.Failure(await WhyClosedAsync(link.Id, link.KeyHash, token));
+        var login = registered ?? await accounts.FreeLoginAsync(tenant, person.Name, token);
+
+        // on the list, with a place in what the company bought, and the line still free: in. Otherwise it waits with the others
+        var enters = known is not null && await PeopleLimit.CheckAsync(db, tenant, 1, token) is null;
+        var accountId = Guid.Empty;
+        if (enters)
+        {
+            var account = accounts.Add(tenant, await accounts.ParticipantRoleAsync(token), login, known!.Name, hash, now, person.Registration, person.Email, person.Phone,
+                known.UnitId ?? person.UnitId, known.UnitId is null ? known.SectorId ?? person.SectorId : known.SectorId);
+            if (person.Picture is { } own) accounts.AddPicture(account, own, SignupAccounts.PictureVersion(own), now);
+            accountId = account.Id;
+            enters = await db.SignupRoster.Where(item => item.Id == known.Id && item.UserId == null)
+                .ExecuteUpdateAsync(set => set.SetProperty(item => item.UserId, accountId).SetProperty(item => item.ClaimedAt, now), token) == 1;
+            if (!enters) db.ChangeTracker.Clear();
+        }
+
+        var request = new SignupRequestEntity
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenant,
+            LinkId = link.Id,
+            LinkName = link.Name,
+            Status = enters ? SignupStatus.Approved : SignupStatus.Pending,
+            ReceiptHash = receipt,
+            CreatedAt = now,
+            DecidedAt = enters ? now : null,
+            UserId = enters ? accountId : null
+        };
+        if (!enters)
+        {
+            request.Name = person.Name;
+            request.NameKey = ProfileText.CatalogKey(person.Name);
+            request.RegistrationNumber = person.Registration;
+            request.Email = person.Email;
+            request.Phone = person.Phone;
+            request.UnitId = person.UnitId;
+            request.SectorId = person.SectorId;
+            request.Login = login.Value;
+            request.NormalizedLogin = login.NormalizedValue;
+            request.LoginGenerated = registered is null;
+            request.PasswordHash = hash;
+            request.Picture = person.Picture;
+            request.PictureVersion = person.Picture is { } waiting ? SignupAccounts.PictureVersion(waiting) : null;
+        }
+
+        db.SignupRequests.Add(request);
+        await audit.WriteAsync(new AuditRecord(Actor, new TenantId(tenant), enters ? "signup.request.entered_by_list" : "signup.request.received", "signup_request",
+            request.Id.ToString("D"), now), token);
+        await db.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return Result<SignupRequestEntity>.Success(request);
+    }
+
+    private async Task<Result<SignupReceipt>> FinishAsync(Guid tenant, string receipt, SignupRequestEntity request, CancellationToken token)
+    {
+        db.ChangeTracker.Clear();
+        if (request.UserId is { } user)
+        {
+            try
+            {
+                await CompanyRegistryService.LinkPlacedAsync(db, tenant, token);
+                // someone who arrives while a training is live starts with its days already there
+                await distribution.EnsureAssignmentsAsync(tenant, [user], token);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // the account is there; the participant's home gives the days on the first visit
+                logger.LogWarning(exception, "The trainings of a person who signed up could not be given yet");
+                db.ChangeTracker.Clear();
+            }
+        }
+
+        return await ReceiptAsync(tenant, receipt, token) is { } answer
+            ? Result<SignupReceipt>.Success(answer) : Failure(new DomainError("signup.failed", "Não foi possível concluir. Tente de novo."));
+    }
+
+    private async Task<SignupReceipt?> ReceiptAsync(Guid tenant, string receipt, CancellationToken token)
+    {
+        var request = await db.SignupRequests.AsNoTracking().Where(item => item.TenantId == tenant && item.ReceiptHash == receipt)
+            .Select(item => new { item.Status, item.UserId, item.Login, item.Name, item.UnitId, item.SectorId }).SingleOrDefaultAsync(token);
+        if (request is null) return null;
+        if (request.Status == SignupStatus.Pending)
+        {
+            var (unit, sector) = await PlaceNamesAsync(request.UnitId, request.SectorId, token);
+            return new SignupReceipt(SignupReceipt.Pending, request.Login, request.Name, unit, sector);
+        }
+
+        var account = request.Status != SignupStatus.Approved ? null : await db.Users.AsNoTracking().Where(user => user.Id == request.UserId && user.IsActive)
+            .Select(user => new { user.EmployeeIdentifier, user.DisplayName, user.UnitId, user.SectorId }).SingleOrDefaultAsync(token);
+        if (account is null) return new SignupReceipt(SignupReceipt.Refused);
+        var (accountUnit, accountSector) = await PlaceNamesAsync(account.UnitId, account.SectorId, token);
+        return new SignupReceipt(SignupReceipt.Approved, account.EmployeeIdentifier, account.DisplayName, accountUnit, accountSector);
+    }
+
+    private async Task<(string? Unit, string? Sector)> PlaceNamesAsync(Guid? unitId, Guid? sectorId, CancellationToken token) =>
+        (unitId is null ? null : await db.CompanyUnits.AsNoTracking().Where(item => item.Id == unitId).Select(item => item.Name).SingleOrDefaultAsync(token),
+            sectorId is null ? null : await db.CompanySectors.AsNoTracking().Where(item => item.Id == sectorId).Select(item => item.Name).SingleOrDefaultAsync(token));
+
+    /// <summary>The active units a person of this link may be of, each with its active sectors; only its own when the link has one.</summary>
+    private async Task<IReadOnlyList<SignupUnit>> UnitsAsync(SignupLinkEntity link, CancellationToken token)
+    {
+        var units = await db.CompanyUnits.AsNoTracking().Where(item => item.TenantId == link.TenantId && item.IsActive && (link.UnitId == null || item.Id == link.UnitId))
+            .OrderBy(item => item.Name).Select(item => new { item.Id, item.Name }).ToListAsync(token);
+        if (units.Count == 0) return [];
+        var sectors = await (from pair in db.CompanyUnitSectors.AsNoTracking()
+                             join sector in db.CompanySectors.AsNoTracking() on pair.SectorId equals sector.Id
+                             where pair.TenantId == link.TenantId && sector.IsActive
+                             orderby sector.Name
+                             select new { pair.UnitId, sector.Id, sector.Name }).ToListAsync(token);
+        var byUnit = sectors.ToLookup(item => item.UnitId, item => new SignupPlace(item.Id, item.Name));
+        return units.Select(unit => new SignupUnit(unit.Id, unit.Name, byUnit[unit.Id].ToArray())).ToArray();
+    }
+
+    private async Task<Result<SignupLinkEntity>> FindOpenAsync(string? typed, CancellationToken token)
+    {
+        if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant || SignupKey.Normalize(typed) is not { } key) return Result<SignupLinkEntity>.Failure(UnknownLink);
+        var hash = SignupKey.Hash(key);
+        // the key of one company opens nothing at another's address
+        var link = await db.SignupLinks.AsNoTracking().SingleOrDefaultAsync(item => item.KeyHash == hash && item.TenantId == tenant.Value, token);
+        if (link is null) return Result<SignupLinkEntity>.Failure(UnknownLink);
+        return Closed(link) is { } closed ? Result<SignupLinkEntity>.Failure(closed) : Result<SignupLinkEntity>.Success(link);
+    }
+
+    private async Task<DomainError> WhyClosedAsync(Guid linkId, string keyHash, CancellationToken token)
+    {
+        var link = await db.SignupLinks.AsNoTracking().SingleOrDefaultAsync(item => item.Id == linkId && item.KeyHash == keyHash, token);
+        return link is null ? UnknownLink : Closed(link) ?? UnknownLink;
+    }
+
+    private DomainError? Closed(SignupLinkEntity link) =>
+        !link.IsOpen ? new DomainError("signup.link.closed", "Este link de cadastro foi encerrado pela empresa. Peça um novo a quem enviou.")
+        : link.ExpiresAt <= clock.GetUtcNow() ? new DomainError("signup.link.expired", "O prazo deste link de cadastro terminou. Peça um novo a quem enviou.")
+        : link.UsedCount >= link.MaxPeople ? new DomainError("signup.link.full", "As vagas deste link de cadastro acabaram. Peça um novo a quem enviou.")
+        : null;
+
+    /// <summary>
+    /// The refusal, counted: it tells whether a registration exists, so one address gets a limited number of them in a
+    /// minute. A whole factory behind one address gets through; someone trying numbers one by one does not get far.
+    /// </summary>
+    private async Task<DomainError> CountedAsync(Guid tenant, string address, DomainError refusal, CancellationToken token)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        var minute = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, TimeSpan.Zero);
+        var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"signup|{tenant:D}|{address}")));
+        return await attempts.IncrementAsync(key, minute, token) > RefusalsPerMinute
+            ? new DomainError("signup.too_many", "Muitas tentativas. Espere um minuto e tente de novo.") : refusal;
+    }
+
+    private static string Name(SignupField field) => field switch { SignupField.Required => "required", SignupField.Optional => "optional", _ => "none" };
+
+    private static DomainError UnknownLink => new("signup.link.unknown", "Não encontramos esta chave de acesso. Confira o link ou peça um novo a quem enviou.");
+
+    private static DomainError Waiting => new("signup.person.waiting", "Já existe um pedido com essa matrícula esperando a empresa liberar.");
+
+    private static DomainError Invalid(string field, string message) => new($"signup.{field}.invalid", message);
+
+    private static Result<SignupReceipt> Failure(DomainError error) => Result<SignupReceipt>.Failure(error);
+}

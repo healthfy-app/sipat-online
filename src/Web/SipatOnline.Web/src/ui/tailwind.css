@@ -72,6 +72,12 @@
   /* only until it has arrived: an animation left in place would trap the fixed layers inside the block */
   --animate-arrive: arrive 440ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 
+  /* the signup's badge: it comes down on its strap and settles; the seal is stamped on it when the person is let in */
+  --animate-hang: hang 1200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-stamp: stamp 420ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+
+  @keyframes hang { 0% { transform: translateY(-55%) rotate(-4deg); } 45% { transform: translateY(0) rotate(2.6deg); } 72% { transform: rotate(-1.1deg); } 100% { transform: none; } }
+  @keyframes stamp { from { opacity: 0.2; transform: scale(1.18); } }
   @keyframes twinkle { 0%, 100% { opacity: 0.2; transform: scale(0.55) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(18deg); } }
   @keyframes shine { 0%, 62% { transform: translateX(-140%) skewX(-18deg); } 100% { transform: translateX(420%) skewX(-18deg); } }
   @keyframes rise-in { from { opacity: 0; transform: translateY(0.5rem) scale(0.96); } }

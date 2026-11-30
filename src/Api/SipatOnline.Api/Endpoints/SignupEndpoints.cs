@@ -1,0 +1,133 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure.Signup;
+using SipatOnline.Infrastructure.Tenancy;
+
+namespace SipatOnline.Api.Endpoints;
+
+/// <summary>
+/// The signup by a company's link. The public part answers only at the company's own address and only to who has a key;
+/// the key travels in the body, never in the address of a request, so it is in no log. The rest is for who administers
+/// the company (and the operation inside it).
+/// </summary>
+public static class SignupEndpoints
+{
+    public const string OpenPolicy = "signup-open";
+    public const string RegisterPolicy = "signup-register";
+    public const string StatusPolicy = "signup-status";
+
+    /// <summary>
+    /// Flood guards per address, high on purpose and apart from the login's: a whole factory signs up, and then waits,
+    /// behind one address. What keeps people out is not here: it is the key, the list and who approves.
+    /// </summary>
+    public static void AddPolicies(RateLimiterOptions options)
+    {
+        Add(OpenPolicy, 900);
+        Add(RegisterPolicy, 400);
+        Add(StatusPolicy, 15_000);
+
+        void Add(string policy, int perMinute) => options.AddPolicy(policy, context => RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = perMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    }
+
+    public static IEndpointRouteBuilder MapSignupEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        var open = endpoints.MapGroup("/api/signup").WithTags("Signup");
+        open.MapGet("/available", async (HttpContext context, SignupService signup, CancellationToken token) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(new { available = await signup.AvailableAsync(token) });
+        }).AllowAnonymous().RequireRateLimiting(OpenPolicy);
+
+        open.MapPost("/open", async (SignupOpenRequest request, HttpContext context, SignupService signup, CancellationToken token) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            var result = await signup.OpenAsync(request.Key, token);
+            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
+        }).AllowAnonymous().RequireRateLimiting(OpenPolicy).WithMetadata(new RequestSizeLimitAttribute(4_096));
+
+        open.MapPost("/register", async (SignupForm form, HttpContext context, SignupService signup, CancellationToken token) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            var result = await signup.RegisterAsync(form, context.Connection.RemoteIpAddress?.ToString() ?? "unknown", token);
+            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
+        }).AllowAnonymous().RequireRateLimiting(RegisterPolicy).WithMetadata(new RequestSizeLimitAttribute(700_000));
+
+        // the waiting screen asks with the receipt its own device drew; nothing else says who it is
+        open.MapPost("/status", async (SignupStatusRequest request, HttpContext context, SignupService signup, CancellationToken token) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return await signup.StatusAsync(request.Receipt, token) is { } receipt ? Results.Ok(receipt) : Results.NotFound();
+        }).AllowAnonymous().RequireRateLimiting(StatusPolicy).WithMetadata(new RequestSizeLimitAttribute(4_096));
+
+        // beside the public part, and not under /api/admin, because an <img> cannot send which company the operation is in
+        open.MapGet("/pictures/{id:guid}", async (Guid id, HttpContext context, SignupDeskService desk, CancellationToken token) =>
+        {
+            if (await desk.PictureAsync(id, token) is not { } picture) return Results.NotFound();
+            context.Response.Headers.XContentTypeOptions = "nosniff";
+            context.Response.Headers.CacheControl = "private, no-store";
+            return Results.File(picture, "image/jpeg");
+        }).RequireAuthorization("ManageTenantUsers");
+
+        var admin = endpoints.MapGroup("/api/admin/signup").RequireAuthorization("ManageTenantUsers").WithTags("Signup administration");
+        admin.MapGet("", async (SignupLinkService links, CancellationToken token) => Answer(await links.DeskAsync(token)));
+        admin.MapGet("/waiting", async (SignupDeskService desk, CancellationToken token) =>
+        {
+            var result = await desk.WaitingAsync(token);
+            return result.IsSuccess ? Results.Ok(new { waiting = result.Value }) : ToProblem(result.Error);
+        });
+
+        admin.MapPost("/links", async (SignupLinkChange change, SignupLinkService links, CancellationToken token) => Answer(await links.CreateAsync(change, token)));
+        admin.MapPut("/links/{id:guid}", async (Guid id, SignupLinkChange change, SignupLinkService links, CancellationToken token) => Answer(await links.ChangeAsync(id, change, token)));
+        admin.MapPost("/links/{id:guid}/key", async (Guid id, SignupLinkService links, CancellationToken token) => Answer(await links.ChangeKeyAsync(id, token)));
+        admin.MapDelete("/links/{id:guid}", async (Guid id, SignupLinkService links, CancellationToken token) => Done(await links.RemoveAsync(id, token)));
+
+        admin.MapGet("/requests", async (Guid? unitId, Guid? linkId, string? q, int? offset, SignupDeskService desk, CancellationToken token) =>
+            Answer(await desk.ListAsync(unitId, linkId, q, offset ?? 0, token)));
+        admin.MapGet("/requests/clean", async (Guid? unitId, Guid? linkId, SignupDeskService desk, CancellationToken token) =>
+        {
+            var result = await desk.CleanIdsAsync(unitId, linkId, token);
+            return result.IsSuccess ? Results.Ok(new { ids = result.Value }) : ToProblem(result.Error);
+        });
+        admin.MapPost("/requests/approve", async (SignupDecision decision, SignupDeskService desk, CancellationToken token) => Answer(await desk.ApproveAsync(decision, token)));
+        admin.MapPost("/requests/refuse", async (SignupDecision decision, SignupDeskService desk, CancellationToken token) => Answer(await desk.RefuseAsync(decision, token)));
+        admin.MapPut("/requests/{id:guid}", async (Guid id, SignupCorrection correction, SignupDeskService desk, CancellationToken token) => Done(await desk.CorrectAsync(id, correction, token)));
+
+        admin.MapGet("/roster", async (string? q, bool? missing, int? offset, SignupRosterService roster, CancellationToken token) =>
+            Answer(await roster.ListAsync(q, missing ?? false, offset ?? 0, token)));
+        admin.MapPost("/roster", async (SignupRosterRequest request, SignupRosterService roster, CancellationToken token) => Answer(await roster.AddAsync(request, token)));
+        admin.MapDelete("/roster/{id:guid}", async (Guid id, SignupRosterService roster, CancellationToken token) => Done(await roster.RemoveAsync(id, token)));
+        admin.MapDelete("/roster", async (SignupRosterService roster, CancellationToken token) =>
+        {
+            var result = await roster.ClearAsync(token);
+            return result.IsSuccess ? Results.Ok(new { removed = result.Value }) : ToProblem(result.Error);
+        });
+
+        return endpoints;
+    }
+
+    private static IResult Answer<T>(Result<T> result) where T : notnull => result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
+
+    private static IResult Done(Result<bool> result) => result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
+
+    private static IResult ToProblem(DomainError error) => Results.Problem(
+        statusCode: error.Code switch
+        {
+            "identity.forbidden" or "signup.roster.unknown" => StatusCodes.Status403Forbidden,
+            "signup.link.unknown" or "signup.link.not_found" or "signup.request.not_found" or "signup.roster.not_found" => StatusCodes.Status404NotFound,
+            "signup.link.closed" or "signup.link.expired" => StatusCodes.Status410Gone,
+            "signup.link.full" or "signup.person.exists" or "signup.person.waiting" or "signup.conflict" or PeopleLimit.ErrorCode => StatusCodes.Status409Conflict,
+            "signup.too_many" or "signup.busy" => StatusCodes.Status429TooManyRequests,
+            _ => StatusCodes.Status400BadRequest
+        },
+        title: error.Code,
+        detail: error.Message,
+        extensions: new Dictionary<string, object?> { ["code"] = error.Code });
+}
+
+public sealed record SignupOpenRequest(string? Key);
+
+public sealed record SignupStatusRequest(string? Receipt);
