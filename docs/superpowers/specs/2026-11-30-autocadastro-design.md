@@ -15,6 +15,7 @@ Data: 2026-11-30
 - No formulário a palavra é **Login** (não "Matrícula").
 - A fila "Esperando" se atualiza sozinha.
 - A lista do RH é em **campos**, uma linha por pessoa, e não em texto livre (nomes compostos).
+- **Na tela de login de cada empresa** a pessoa também se cadastra, pelo mesmo fluxo, e entra em Esperando. **Sem chave de acesso, ela fica na lista de espera** (pedido de 30/11/2026, 1.11.0).
 
 ## O que a pesquisa mostrou
 
@@ -29,7 +30,7 @@ Data: 2026-11-30
 
 ## A regra
 
-**Ninguém entra só com o link.** O link deixa pedir. Quem põe para dentro é **uma pessoa da empresa**, que vê a foto e os dados e libera. Se a empresa quiser, ela liga por link a entrada na hora de **quem está na lista do RH** (nome e login batem); nasce desligada, porque nome e matrícula de colega não são segredo. Não existe entrada de quem só tem o link, nem como opção: assim não há como deixar a porta aberta por engano.
+**Ninguém entra só com o link.** O link deixa pedir. Quem põe para dentro é **uma pessoa da empresa**, que vê a foto e os dados e libera. Se a empresa quiser, ela liga por link a entrada na hora de **quem está na lista do RH** (nome e login batem); nasce desligada, porque nome e matrícula de colega não são segredo. Não existe entrada de quem só tem o link, nem como opção: assim não há como deixar a porta aberta por engano. Pela tela de login, sem chave, ninguém entra na hora: nem quem está na lista do RH.
 
 ## O que foi decidido por quem constrói (pode mudar)
 
@@ -43,10 +44,20 @@ Data: 2026-11-30
 - Por link se escolhe o que pedir: matrícula, e-mail, telefone e foto (não pedir, opcional, obrigatória).
 - **Quem pode pedir:** quem tiver o link (padrão) ou só quem está na lista do RH. **Quem entra:** ninguém sem ser liberado (padrão), ou quem está na lista entra na hora.
 
+### A porta da tela de login
+- Toda empresa tem uma, **ligada desde o começo**, sem ninguém criar nada. O botão "Fazer meu cadastro" fica embaixo de "Entrar no portal" e abre o formulário direto. A empresa desliga e liga na aba Links; desligada, só se cadastra quem tiver um link.
+- É uma linha de `SignupLinks` (`AtLogin`), uma por empresa, criada no primeiro uso ou na primeira mudança. Não tem chave, prazo nem vagas, e não passa pelos endereços dos links (não dá para trocar a chave, editar ou excluir).
+- **Sempre espera.** O servidor não deixa entrar na hora mesmo que alguém marque isso no banco.
+- **Não conta quem existe.** Pelo link, um login repetido responde "já existe um acesso". Na tela de login, que fica na frente de qualquer um, só ouve isso quem disser também o nome do dono do login; para os outros é um pedido como qualquer outro, e a empresa vê o alerta "Já existe um acesso com esse login" (liberar não faz nada).
+- **Contra enxurrada:** 120 formulários por minuto de cada rede (o aparelho reenvia sozinho), e a fila dela tem tamanho: o número de pessoas contratadas, entre 200 e 3.000 (sem limite contratado, 1.000). Cheia, ninguém mais pede por ali até alguém decidir. A empresa recusa todos os que vieram por ela de uma vez.
+- **O que mostra a quem abre:** nome e logo da empresa e, para a pessoa escolher, o nome das unidades e dos setores. "Perguntar a unidade e o setor" desliga isso; aí quem libera preenche.
+- Também dá para aceitar só quem está na lista do RH (que espera do mesmo jeito) e escolher o que pedir.
+- Onde se pergunta a chave, e quando um link não vale mais, há "Continuar sem chave", que leva à lista de espera.
+
 ### O pedido (quarentena)
 - Quem não está na lista vira um **pedido**, fora da tabela de pessoas: não aparece em Colaboradores, não ocupa acesso contratado, não entra, ninguém vê a foto além de quem decide.
 - Liberar cria a conta com a senha que a pessoa já escolheu. Recusar apaga os dados na hora e devolve a vaga do link.
-- "Liberar todos sem alerta" só existe quando há lista do RH para conferir, e não pega quem tem alerta: matrícula fora da lista, matrícula da lista com outro nome, nome igual ao de um colaborador.
+- "Liberar todos sem alerta" só existe quando há lista do RH para conferir, e não pega quem tem alerta: matrícula fora da lista, matrícula da lista com outro nome, login que já é de alguém, nome igual ao de um colaborador.
 - Quem espera, quem foi recusado e quem só tem o link não veem imagem nenhuma além da logo da empresa e da capa do login. Um teste pede, sem sessão, todos os endereços da API e falha se algum responder (OpenDoorsTests).
 - Formulário largado no meio se apaga em 15 minutos, com a foto: o próximo no aparelho não vê nada de quem estava antes.
 - Pedido esquecido some em 60 dias.

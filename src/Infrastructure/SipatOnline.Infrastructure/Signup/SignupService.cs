@@ -22,8 +22,15 @@ public sealed record SignupUnit(Guid Id, string Name, IReadOnlyList<SignupPlace>
 public sealed record SignupOpening(string Company, SignupPlace? Unit, SignupPlace? Sector, IReadOnlyList<SignupUnit> Units,
     string Registration, string Email, string Phone, string Picture, bool RosterOnly);
 
+/// <summary>What the login page offers: some way to sign up (<c>Available</c>), without a key (<c>Door</c>) or with the key of a link (<c>Links</c>).</summary>
+public sealed record SignupAvailability(bool Door, bool Links)
+{
+    public bool Available => Door || Links;
+}
+
+/// <summary>The form is sent by a link's key or, without one, by the door of the login page (<c>Door</c>).</summary>
 public sealed record SignupForm(string? Key, string? Receipt, string? Name, string? Registration, string? Email, string? Phone,
-    Guid? UnitId, Guid? SectorId, string? Password, string? PictureBase64);
+    Guid? UnitId, Guid? SectorId, string? Password, string? PictureBase64, bool Door = false);
 
 /// <summary>How the request of one device stands: <c>pending</c>, <c>approved</c> or <c>refused</c>, and who it is (nothing once refused).</summary>
 public sealed record SignupReceipt(string Status, string? Login = null, string? Name = null, string? Unit = null, string? Sector = null)
@@ -34,9 +41,9 @@ public sealed record SignupReceipt(string Status, string? Login = null, string? 
 }
 
 /// <summary>
-/// The public side of the signup: anyone with a key of the company opens the form and sends it. Having the key gives
-/// nothing by itself: who signs up becomes a request that waits, apart from the people, for someone of the company. Only
-/// where the company turned it on is who is on the HR list in at once.
+/// The public side of the signup: anyone with a key of the company, or at its login page, opens the form and sends it.
+/// That gives nothing by itself: who signs up becomes a request that waits, apart from the people, for someone of the
+/// company. Only by a key, and where the company turned it on, is who is on the HR list in at once.
 /// </summary>
 public sealed class SignupService(
     PlatformDbContext db,
@@ -58,23 +65,25 @@ public sealed class SignupService(
     private const string Actor = "signup";
     private static readonly TimeSpan AvailabilityKept = TimeSpan.FromSeconds(30);
 
-    /// <summary>The company has a link taking people now: its login page offers the way in.</summary>
-    public async Task<bool> AvailableAsync(CancellationToken token)
+    /// <summary>The company has a way to sign up now, its login page's own or a link taking people: the login page offers it.</summary>
+    public async Task<SignupAvailability> AvailableAsync(CancellationToken token)
     {
-        if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return false;
-        return await cache.GetOrCreateAsync(AvailabilityKey(tenant.Value), entry =>
+        if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return new SignupAvailability(false, false);
+        return (await cache.GetOrCreateAsync(AvailabilityKey(tenant.Value), async entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = AvailabilityKept;
             var now = clock.GetUtcNow();
-            return db.SignupLinks.AsNoTracking().AnyAsync(link => link.TenantId == tenant.Value && link.IsOpen && link.ExpiresAt > now && link.UsedCount < link.MaxPeople, token);
-        });
+            return new SignupAvailability((await SignupDoor.ReadAsync(db, tenant.Value, now, token)).IsOpen, await db.SignupLinks.AsNoTracking()
+                .AnyAsync(link => link.TenantId == tenant.Value && !link.AtLogin && link.IsOpen && link.ExpiresAt > now && link.UsedCount < link.MaxPeople, token));
+        }))!;
     }
 
     internal static object AvailabilityKey(Guid tenant) => ("signup-available", tenant);
 
-    public async Task<Result<SignupOpening>> OpenAsync(string? key, CancellationToken token)
+    /// <summary>What the form of a link asks, or, with <paramref name="door"/>, the form of the login page.</summary>
+    public async Task<Result<SignupOpening>> OpenAsync(string? key, bool door, CancellationToken token)
     {
-        var found = await FindOpenAsync(key, token);
+        var found = door ? await FindDoorAsync(token) : await FindOpenAsync(key, token);
         if (!found.IsSuccess) return Result<SignupOpening>.Failure(found.Error);
         var link = found.Value;
         var company = await db.Tenants.AsNoTracking().Where(item => item.Id == link.TenantId).Select(item => item.Name).SingleAsync(token);
@@ -95,11 +104,17 @@ public sealed class SignupService(
         // the answer of the first time did not arrive and the device sends again: it is the same person, whatever happened to the link since
         if (await ReceiptAsync(tenant, receipt, token) is { } already) return Result<SignupReceipt>.Success(already);
 
-        var found = await FindOpenAsync(form.Key, token);
+        var found = form.Door ? await FindDoorAsync(token) : await FindOpenAsync(form.Key, token);
         if (!found.IsSuccess) return Failure(found.Error);
         var link = found.Value;
         var (refusals, minute) = Refusals(tenant, address);
         if (await attempts.CountAsync(refusals, minute, token) >= RefusalsPerMinute) return Failure(TooMany);
+        if (link.AtLogin)
+        {
+            // anyone who knows the company's address can send a form here: so many from one address in a minute, and no more
+            var (forms, now) = SignupDoor.Forms(tenant, address, clock.GetUtcNow().UtcDateTime);
+            if (await attempts.IncrementAsync(forms, now, token) > SignupDoor.PerMinute) return Failure(Busy);
+        }
 
         var read = await ReadAsync(form, link, token);
         if (!read.IsSuccess) return Failure(read.Error);
@@ -110,7 +125,7 @@ public sealed class SignupService(
             ? await db.SignupRoster.AsNoTracking().SingleOrDefaultAsync(item => item.TenantId == tenant && item.RegistrationNumber == number, token) : null;
         var known = line is not null && line.UserId is null && SignupName.IsSame(person.Name, line.Name) ? line : null;
 
-        if (await RefusalOfPersonAsync(tenant, person, known is not null, token) is { } refusal) return Failure(await CountedAsync(tenant, address, refusal, token));
+        if (await RefusalOfPersonAsync(link, person, known is not null, token) is { } refusal) return Failure(await CountedAsync(tenant, address, refusal, token));
         // a name and a registration that are not together on the list: a slip of the finger, or someone trying one after the other
         var missed = known is null && (line is not null || await db.SignupRoster.AnyAsync(item => item.TenantId == tenant, token));
         if (known is null && link.Gate == SignupGate.RosterOnly)
@@ -125,6 +140,12 @@ public sealed class SignupService(
         if (SignupPassword.Refusal(form.Password, login?.Value.Value ?? ProfileText.LoginCandidate(person.Name), person.Name) is { } weak) return Failure(Invalid("password", weak));
         // before any row is held: the hashing is the slow part
         var hash = await accounts.HashAsync(form.Password!, token);
+        if (link.AtLogin)
+        {
+            // the first one to ask by the door finds it as it comes, and from then on it has a row to be held
+            await SignupDoor.KeepAsync(db, tenant, clock.GetUtcNow(), token);
+            link = await SignupDoor.ReadAsync(db, tenant, clock.GetUtcNow(), token);
+        }
 
         // the login made from a name is drawn with the link's row held, so who signs up by the same link never disputes one;
         // by another link, or the HR sheet at the same moment, it can be taken in between: the next one is tried
@@ -142,8 +163,8 @@ public sealed class SignupService(
                 // the same device sent the form twice at once: the other one is in
                 if (violation.ConstraintName == SignupRequestEntityConfiguration.ReceiptIndex && await ReceiptAsync(tenant, receipt, token) is { } twice)
                     return Result<SignupReceipt>.Success(twice);
-                if (login is not null) return Failure(await RefusalOfPersonAsync(tenant, person, false, token) ?? Waiting);
-                if (attempt >= 8) return Failure(new DomainError("signup.busy", "Muita gente se cadastrando agora. Tente de novo em instantes."));
+                if (login is not null) return Failure(await RefusalOfPersonAsync(link, person, false, token) ?? Waiting);
+                if (attempt >= 8) return Failure(Busy);
             }
         }
     }
@@ -217,10 +238,16 @@ public sealed class SignupService(
     /// Someone of the company, or someone waiting, already has this registration. Who is on the list is not held by someone
     /// waiting with their number: that one is not them, and the company sees it with the reason.
     /// </summary>
-    private async Task<DomainError?> RefusalOfPersonAsync(Guid tenant, Person person, bool onTheList, CancellationToken token)
+    private async Task<DomainError?> RefusalOfPersonAsync(SignupLinkEntity link, Person person, bool onTheList, CancellationToken token)
     {
         if (person.Registration is not { } number || LoginIdentifier.Create(number) is not { IsSuccess: true } login) return null;
-        if (await db.Users.AnyAsync(user => user.TenantId == tenant && (user.NormalizedEmployeeIdentifier == login.Value.NormalizedValue || user.RegistrationNumber == number), token))
+        var tenant = link.TenantId;
+        var owners = await db.Users.AsNoTracking()
+            .Where(user => user.TenantId == tenant && (user.NormalizedEmployeeIdentifier == login.Value.NormalizedValue || user.RegistrationNumber == number))
+            .Select(user => user.DisplayName).ToListAsync(token);
+        // the login page is in front of anyone: there, only who says the name of a login is told that it exists. Whoever tries
+        // one number after the other learns nothing, waits with the others, and the company sees that the login has an owner
+        if (owners.Count > 0 && (!link.AtLogin || owners.Any(owner => SignupName.IsSame(person.Name, owner))))
             return new DomainError("signup.person.exists", "Já existe um acesso com esse login. Confira o número. Se for o seu, entre com a sua senha ou fale com o RH.");
         return !onTheList && await db.SignupRequests.AnyAsync(item => item.TenantId == tenant && item.Status == SignupStatus.Pending &&
             (item.NormalizedLogin == login.Value.NormalizedValue || item.RegistrationNumber == number), token) ? Waiting : null;
@@ -240,11 +267,20 @@ public sealed class SignupService(
             .Where(item => item.Id == link.Id && item.KeyHash == link.KeyHash && item.IsOpen && item.ExpiresAt > now && item.UsedCount < item.MaxPeople)
             .ExecuteUpdateAsync(set => set.SetProperty(item => item.UsedCount, item => item.UsedCount + 1).SetProperty(item => item.Misses, item => item.Misses + miss), token);
         if (taken == 0) return Result<SignupRequestEntity>.Failure(await WhyClosedAsync(link.Id, link.KeyHash, token));
+        // the line of the door has an end: past it, nobody else asks by it until someone of the company looks at who is there
+        if (link.AtLogin)
+        {
+            var limit = SignupDoor.WaitingLimit(await db.Tenants.AsNoTracking().Where(item => item.Id == tenant).Select(item => item.MaxPeople).SingleAsync(token));
+            if (await db.SignupRequests.CountAsync(item => item.LinkId == link.Id && item.Status == SignupStatus.Pending, token) >= limit)
+                return Result<SignupRequestEntity>.Failure(DoorFull);
+        }
+
         var login = registered ?? await accounts.FreeLoginAsync(tenant, person.Name, token);
 
         // only where the company turned it on: on the list, by a link nobody has been guessing with, with a place in what the
-        // company bought, and the line still free: in. Otherwise it waits with the others, for a person to look
-        var enters = known is not null && link.Instant && !await IsGuardedAsync(link.Id, token) && await PeopleLimit.CheckAsync(db, tenant, 1, token) is null;
+        // company bought, and the line still free: in. Otherwise it waits with the others, for a person to look. By the
+        // login page it always waits
+        var enters = known is not null && !link.AtLogin && link.Instant && !await IsGuardedAsync(link.Id, token) && await PeopleLimit.CheckAsync(db, tenant, 1, token) is null;
         var accountId = Guid.Empty;
         if (enters)
         {
@@ -345,9 +381,10 @@ public sealed class SignupService(
         (unitId is null ? null : await db.CompanyUnits.AsNoTracking().Where(item => item.Id == unitId).Select(item => item.Name).SingleOrDefaultAsync(token),
             sectorId is null ? null : await db.CompanySectors.AsNoTracking().Where(item => item.Id == sectorId).Select(item => item.Name).SingleOrDefaultAsync(token));
 
-    /// <summary>The active units a person of this link may be of, each with its active sectors; only its own when the link has one.</summary>
+    /// <summary>The active units a person of this link may be of, each with its active sectors; only its own when the link has one, and none when it does not ask.</summary>
     private async Task<IReadOnlyList<SignupUnit>> UnitsAsync(SignupLinkEntity link, CancellationToken token)
     {
+        if (!link.AskPlace) return [];
         var units = await db.CompanyUnits.AsNoTracking().Where(item => item.TenantId == link.TenantId && item.IsActive && (link.UnitId == null || item.Id == link.UnitId))
             .OrderBy(item => item.Name).Select(item => new { item.Id, item.Name }).ToListAsync(token);
         if (units.Count == 0) return [];
@@ -365,9 +402,17 @@ public sealed class SignupService(
         if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant || SignupKey.Normalize(typed) is not { } key) return Result<SignupLinkEntity>.Failure(UnknownLink);
         var hash = SignupKey.Hash(key);
         // the key of one company opens nothing at another's address
-        var link = await db.SignupLinks.AsNoTracking().SingleOrDefaultAsync(item => item.KeyHash == hash && item.TenantId == tenant.Value, token);
+        var link = await db.SignupLinks.AsNoTracking().SingleOrDefaultAsync(item => item.KeyHash == hash && item.TenantId == tenant.Value && !item.AtLogin, token);
         if (link is null) return Result<SignupLinkEntity>.Failure(UnknownLink);
         return Closed(link) is { } closed ? Result<SignupLinkEntity>.Failure(closed) : Result<SignupLinkEntity>.Success(link);
+    }
+
+    /// <summary>The door of the login page at this address, while the company keeps it open.</summary>
+    private async Task<Result<SignupLinkEntity>> FindDoorAsync(CancellationToken token)
+    {
+        if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return Result<SignupLinkEntity>.Failure(UnknownLink);
+        var door = await SignupDoor.ReadAsync(db, tenant.Value, clock.GetUtcNow(), token);
+        return Closed(door) is { } closed ? Result<SignupLinkEntity>.Failure(closed) : Result<SignupLinkEntity>.Success(door);
     }
 
     private async Task<DomainError> WhyClosedAsync(Guid linkId, string keyHash, CancellationToken token)
@@ -377,7 +422,8 @@ public sealed class SignupService(
     }
 
     private DomainError? Closed(SignupLinkEntity link) =>
-        !link.IsOpen ? new DomainError("signup.link.closed", "Este link de cadastro foi encerrado pela empresa. Peça um novo a quem enviou.")
+        link.AtLogin ? link.IsOpen ? null : DoorClosed
+        : !link.IsOpen ? new DomainError("signup.link.closed", "Este link de cadastro foi encerrado pela empresa. Peça um novo a quem enviou.")
         : link.ExpiresAt <= clock.GetUtcNow() ? new DomainError("signup.link.expired", "O prazo deste link de cadastro terminou. Peça um novo a quem enviou.")
         : link.UsedCount >= link.MaxPeople ? new DomainError("signup.link.full", "As vagas deste link de cadastro acabaram. Peça um novo a quem enviou.")
         : null;
@@ -406,6 +452,12 @@ public sealed class SignupService(
     private static DomainError UnknownLink => new("signup.link.unknown", "Não encontramos esta chave de acesso. Confira o link ou peça um novo a quem enviou.");
 
     private static DomainError Waiting => new("signup.person.waiting", "Já existe um pedido com esse login esperando a empresa liberar.");
+
+    private static DomainError Busy => new("signup.busy", "Muita gente se cadastrando agora. Tente de novo em instantes.");
+
+    private static DomainError DoorClosed => new("signup.door.closed", "A empresa não está recebendo cadastros pela tela de login. Peça o link de cadastro ao RH.");
+
+    private static DomainError DoorFull => new("signup.door.full", "Muita gente já pediu o cadastro e espera a empresa liberar. Tente mais tarde ou fale com o RH.");
 
     private static DomainError Invalid(string field, string message) => new($"signup.{field}.invalid", message);
 

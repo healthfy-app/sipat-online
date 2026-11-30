@@ -121,6 +121,10 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   // the last day the training can be taken, when it runs past its last day ('': it ends with its last day)
   const [limit, setLimit] = useState('');
   const [busy, setBusy] = useState(false);
+  // where the save is: a published training is saved and then goes to its participants, one after the other
+  const [doing, setDoing] = useState<'saving' | 'updating' | null>(null);
+  // saved, and what was saved did not get to the participants: the page does not let go of it before it is said
+  const [undelivered, setUndelivered] = useState(false);
   const [copying, setCopying] = useState(false);
   const [confirmingLaunch, setConfirmingLaunch] = useState(false);
   // where the user tried to go while the SIPAT had unsaved changes
@@ -195,7 +199,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && !undelivered) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
     window.addEventListener('beforeunload', warn);
     // links inside the portal (back link, sidebar) change the page without unloading it: ask before leaving
@@ -216,7 +220,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
       window.removeEventListener('beforeunload', warn);
       document.removeEventListener('click', guardLinks, true);
     };
-  }, [dirty]);
+  }, [dirty, undelivered]);
 
   // success notices float at the bottom of the screen, where they are seen however the grid is scrolled, and leave on their own
   useEffect(() => {
@@ -326,7 +330,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   // the video editor fills the days itself, so opening it skips the grid's content checks
   async function save(skipChecks = false): Promise<string | null> {
     if (!skipChecks && !checkIssues()) return null;
-    setBusy(true); setError(''); setNotice('');
+    setBusy(true); setDoing('saving'); setError(''); setNotice('');
     if (saving.current) await saving.current.catch(() => null);
     // a limit behind the last day would end the training before its days: it follows the last day then
     const endsOn = lastDate ? (isValidDate(limit) && limit > lastDate ? limit : lastDate) : null;
@@ -353,13 +357,49 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
       // the training's period follows what was just saved
       if (firstDate && lastDate) current = { ...current, startsAt: `${firstDate}T00:00:00.000Z`, endsAt: `${addDays(endsOn ?? lastDate, 1)}T00:00:00.000Z` };
       setDays(saved.map(fromProgramDay)); setDirty(false); setSipat(current); setAutoSave('idle');
-      setNotice('Rascunho salvo.');
+      // a published training is not done yet: its participants come next (see store)
+      if (!published) setNotice('Rascunho salvo.');
       if (isNew) navigate(`${basePath}/${current.id}`, { replace: true });
       return current.id;
     } catch (failure) {
       setError(getErrorMessage(failure));
       return null;
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setDoing(null); }
+  }
+
+  /** Hands the days, as they are saved, to who the training is for. False when they did not get there, with the reason on the page. */
+  async function deliver(id: string): Promise<boolean> {
+    setBusy(true); setDoing('updating'); setError('');
+    try {
+      const result = await launchSipat(id);
+      setNotice(result.over ? `Salvo. ${overNote}`
+        : !published ? result.created > 0 ? `Treinamento publicado: ${pluralize(result.created, 'dia entregue', 'dias entregues')} aos participantes.` : 'Treinamento publicado e atualizado para os participantes.'
+          : result.created > 0 ? `Salvo e atualizado para os participantes: ${pluralize(result.created, 'dia novo', 'dias novos')}.`
+            : 'Salvo e atualizado para os participantes.');
+      setUndelivered(false);
+      setSipat(current => current && { ...current, status: 'Published' });
+      listSipatEvents(0, 100).then(events => {
+        setOthers(events.items);
+        setSipat(current => events.items.find(item => item.id === id) ?? current);
+      }, () => undefined);
+      return !result.over;
+    } catch (failure) {
+      setUndelivered(published);
+      setError(`${published ? 'As alterações estão salvas, mas os participantes não foram atualizados' : 'Os dias estão salvos, mas o treinamento não foi publicado'}: ${getErrorMessage(failure)}`);
+      return false;
+    } finally { setBusy(false); setDoing(null); }
+  }
+
+  /**
+   * The one way a training is saved by hand. In a published one, saving it and updating who takes it are the same thing,
+   * done in that order, wherever it is saved from. Answers what got done; null when not even the saving was.
+   */
+  async function store(skipChecks = false): Promise<{ id: string; delivered: boolean } | null> {
+    const id = await save(skipChecks);
+    if (!id) return null;
+    if (!published) return { id, delivered: true };
+    // a day still without its videos is saved as it is (the pencil opens it), and is nothing to hand to anyone yet
+    return { id, delivered: !(skipChecks && issueCount > 0) && await deliver(id) };
   }
 
   /**
@@ -422,15 +462,18 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
       navigate(`/platform/courses/${templateId}/edit`);
       return;
     }
-    const id = dirty || !sipat ? await save(true) : sipat.id;
-    if (!id) return;
+    const stored = dirty || !sipat ? await store(true) : { id: sipat.id, delivered: !undelivered };
+    if (!stored) return;
+    const { id } = stored;
+    // what did not get to the participants from here goes when the editor closes
+    const state = { undelivered: !stored.delivered };
     // the company's administrator has its own editor page; the operation edits in Conteúdo
-    if (!canEditThemes) { navigate(`${basePath}/${id}/editar`); return; }
+    if (!canEditThemes) { navigate(`${basePath}/${id}/editar`, { state }); return; }
     setBusy(true); setError('');
     try {
       const { courseId } = await openSipatWeek(id);
-      setDirty(false);
-      navigate(`/platform/courses/${courseId}/edit`);
+      setDirty(false); setUndelivered(false);
+      navigate(`/platform/courses/${courseId}/edit`, { state });
     } catch (failure) {
       setError(getErrorMessage(failure));
       setBusy(false);
@@ -489,17 +532,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   async function publish() {
     setConfirmingLaunch(false);
     const id = await save();
-    if (!id) return;
-    setBusy(true); setError('');
-    try {
-      const result = await launchSipat(id);
-      const events = await listSipatEvents(0, 100);
-      setOthers(events.items);
-      setSipat(events.items.find(item => item.id === id) ?? null);
-      setNotice(result.over ? overNote : result.created > 0 ? `Treinamento publicado: ${pluralize(result.created, 'dia entregue', 'dias entregues')} aos participantes.` : 'Treinamento atualizado para os participantes.');
-    } catch (failure) {
-      setError(getErrorMessage(failure));
-    } finally { setBusy(false); }
+    if (id) await deliver(id);
   }
 
   async function endThis() {
@@ -590,7 +623,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
             ? <Badge variant="outline">Salvando...</Badge>
             : dirty
               ? <Badge variant="outline">{canAutoSave ? (autoSave === 'failed' ? 'Não foi possível salvar sozinho: use Salvar rascunho' : 'Salvando em instantes...') : 'Alterações não salvas'}</Badge>
-              : canAutoSave && autoSave === 'saved' && <Badge variant="outline">Rascunho salvo automaticamente</Badge>}
+              : undelivered ? <Badge variant="warning">Participantes ainda não atualizados</Badge>
+                : canAutoSave && autoSave === 'saved' && <Badge variant="outline">Rascunho salvo automaticamente</Badge>}
           {stage === 'grid' && sipat && sipat.status === 'Published' && <span className="text-xs text-muted-foreground">O nome fica fixo depois de publicado.</span>}
         </div>
         <p className="ops-hero-lead is-keep max-[760px]:text-[0.875rem]! max-[760px]:leading-[1.45]">{stage === 'setup' ? 'Defina quando começa, quantos dias tem e o assunto de cada dia.' : <>
@@ -632,8 +666,11 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
             </>}
           </DropdownMenuContent>
         </DropdownMenu>
-        {/* a published training: saving also delivers the days to the participants (with nothing to save, it delivers again) */}
-        <Button className={phoneAction} disabled={busy || (!dirty && !published)} onClick={() => void (published ? publish() : save())} variant="outline"><Save /> {template ? 'Salvar' : published ? (dirty ? 'Salvar alterações' : 'Atualizar participantes') : 'Salvar rascunho'}</Button>
+        {/* a published training has one button, with one name: it saves the screen and then updates the participants (with nothing to save, it updates them again) */}
+        <Button aria-busy={doing !== null} className={cn(phoneAction, published && 'max-[760px]:order-first max-[760px]:col-span-full')} disabled={busy || (!dirty && !published)} onClick={() => void store()} variant="outline">
+          <Save /> {doing === 'saving' ? 'Salvando...' : doing === 'updating' ? (published ? 'Atualizando participantes...' : 'Publicando...')
+            : template ? 'Salvar' : published ? 'Salvar e atualizar participantes' : 'Salvar rascunho'}
+        </Button>
         {/* the pencil: this same training in the video editor (títulos, player, questions, cover) */}
         {published && <Button className={phoneAction} disabled={busy} onClick={() => void share()} variant="outline"><Link2 /> Copiar link</Button>}
         <Button className={cn(phoneAction, heroTonal, 'max-[760px]:hidden')} disabled={busy || days.length === 0} onClick={() => void editWeek()} variant="outline"><Pencil /> Editar treinamento</Button>
@@ -731,11 +768,12 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
       </DialogActions>
     </Dialog>}
 
-    {leavingTo && <Dialog description="As alterações deste treinamento ainda não foram salvas. Se sair agora, elas se perdem." onClose={() => setLeavingTo(null)} title="Sair sem salvar?">
+    {leavingTo && <Dialog description={dirty ? `As alterações deste treinamento ainda não foram salvas${published ? ' nem chegaram aos participantes' : ''}. Se sair agora, elas se perdem.`
+      : 'As alterações estão salvas, mas ainda não chegaram aos participantes.'} onClose={() => setLeavingTo(null)} title={dirty ? 'Sair sem salvar?' : 'Sair sem atualizar os participantes?'}>
       <DialogActions>
         <Button onClick={() => setLeavingTo(null)} variant="outline">Continuar editando</Button>
-        <Button onClick={() => { const to = leavingTo; setDirty(false); setLeavingTo(null); navigate(to); }} variant="destructive">Sair sem salvar</Button>
-        <Button disabled={busy} onClick={() => { const to = leavingTo; setLeavingTo(null); void save().then(id => { if (id) navigate(to); }); }}><Save /> Salvar e sair</Button>
+        <Button onClick={() => { const to = leavingTo; setDirty(false); setUndelivered(false); setLeavingTo(null); navigate(to); }} variant="destructive">{dirty ? 'Sair sem salvar' : 'Sair sem atualizar'}</Button>
+        <Button disabled={busy} onClick={() => { const to = leavingTo; setLeavingTo(null); void store().then(done => { if (done?.delivered) navigate(to); }); }}><Save /> {!published ? 'Salvar e sair' : dirty ? 'Salvar, atualizar e sair' : 'Atualizar e sair'}</Button>
       </DialogActions>
     </Dialog>}
 

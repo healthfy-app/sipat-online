@@ -2,7 +2,7 @@ import { Check, Copy, Download, KeyRound, Link2, Lock, LockOpen, MapPin, MoreHor
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   changeSignupKey, changeSignupLink, createSignupLink, getCompanyRegistry, removeSignupLink, trustSignupLink,
-  type CompanyRegistry, type SignupDesk, type SignupFieldRule, type SignupLink, type SignupLinkChange,
+  type CompanyRegistry, type SignupDesk, type SignupLink, type SignupLinkChange,
 } from '@/api';
 import { sectorsOfUnit } from '@/collaborators/unitSectors';
 import { Badge } from '@/components/ui/badge';
@@ -14,20 +14,16 @@ import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
 import { cascade } from '@/ui/motion';
+import { AskedFieldset, Choice, floor } from './formPieces';
 import { posterPage, printPage, qrSvg, saveQrPicture } from './poster';
+import { SignupDoorCard } from './SignupDoorCard';
 import { signupAddress } from './signupKey';
-import { dayOf, endOfDay, fieldText, say, stateText, whole } from './signupText';
-import { plate } from './textures';
+import { dayOf, endOfDay, say, stateText, whole } from './signupText';
 
 const changeOf = (link: SignupLink): SignupLinkChange => ({
   name: link.name, unitId: link.unitId, sectorId: link.sectorId, rosterOnly: link.rosterOnly, instant: link.instant, maxPeople: link.maxPeople, expiresAt: link.expiresAt, isOpen: link.isOpen,
   registration: link.registration, email: link.email, phone: link.phone, picture: link.picture,
 });
-
-/** The floor of the signup's page, under whatever of it shows here. */
-const floor = <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(80%_120%_at_12%_-10%,rgb(127_224_166/20%),transparent_70%)]">
-  <span className="absolute inset-0 opacity-[0.08]" style={plate} />
-</span>;
 
 /** The QR code of an address, as a picture of the page. */
 function Code({ address, className, label }: { address: string; className?: string; label?: string }) {
@@ -40,7 +36,7 @@ const gateText = ({ rosterOnly, instant }: Pick<SignupLink, 'rosterOnly' | 'inst
   ? rosterOnly ? 'Só quem está na lista do RH se cadastra, e entra na hora' : 'Quem está na lista do RH entra na hora; os outros esperam você liberar'
   : rosterOnly ? 'Só quem está na lista do RH pode pedir, e espera você liberar' : 'Todos esperam você liberar');
 
-/** The links of the company: each with its key, how many places were taken, until when, and where it puts who signs up. */
+/** The ways in of the company: the door of its login page, and its links, each with its key, how many places were taken, until when, and where it puts who signs up. */
 export function SignupLinksPanel({ desk, origin, company, logo, color, creating, onCreating, onChanged }: {
   desk: SignupDesk;
   /** The company's own address, where its links open. */
@@ -77,6 +73,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
   return <div className="grid gap-4">
     <p aria-live="polite" className={cn('m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success', !notice && 'sr-only')} role="status">{notice}</p>
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    <SignupDoorCard door={desk.door} onChanged={onChanged} origin={origin} />
 
     {desk.links.length === 0
       ? <EmptyState action={<Button onClick={() => onCreating(true)}><Link2 aria-hidden="true" />Criar o primeiro link</Button>}
@@ -162,12 +159,16 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
         await onChanged();
         if (fresh) setSharing(saved);
       }} />}
-    {shared?.key && <ShareDialog address={signupAddress(origin, shared.key)} color={color} company={company} link={shared} logo={logo} onClose={() => setSharing(null)} origin={origin} />}
+    {shared?.key && <ShareDialog address={signupAddress(origin, shared.key)} atLogin={desk.door.isOpen} color={color} company={company} link={shared} logo={logo} onClose={() => setSharing(null)} origin={origin} />}
   </div>;
 }
 
 /** The link to hand out: the address, the QR code to show on a screen or send, and the poster for the wall. */
-function ShareDialog({ link, address, origin, company, logo, color, onClose }: { link: SignupLink; address: string; origin: string; company: string; logo: string | null; color: string | null; onClose: () => void }) {
+function ShareDialog({ link, address, origin, company, logo, color, atLogin, onClose }: {
+  link: SignupLink; address: string; origin: string; company: string; logo: string | null; color: string | null;
+  /** The page of the address takes who has no key, and the key is typed one touch further. */
+  atLogin: boolean; onClose: () => void;
+}) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
   const short = origin.replace(/^https?:\/\//, '');
@@ -191,7 +192,7 @@ function ShareDialog({ link, address, origin, company, logo, color, onClose }: {
         <div className="grid gap-1.5">
           <span className="text-[0.8125rem] font-semibold">Chave de acesso</span>
           <span className="rounded-md bg-muted px-3 py-2.5 text-center font-mono text-lg font-medium tracking-[0.06em] select-all">{link.key}</span>
-          <span className="text-xs text-muted-foreground">Quem não tem o link abre {short}/cadastro e digita a chave.</span>
+          <span className="text-xs text-muted-foreground">Quem não tem o link abre {short}/cadastro{atLogin ? ', toca em “Tenho uma chave”' : ''} e digita a chave.</span>
         </div>
         {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
         <div className="flex flex-wrap gap-2">
@@ -204,15 +205,6 @@ function ShareDialog({ link, address, origin, company, logo, color, onClose }: {
     </div>
     <DialogActions className="mt-5"><Button onClick={onClose} variant="outline">Fechar</Button></DialogActions>
   </Dialog>;
-}
-
-const asked: [keyof Pick<SignupLinkChange, 'registration' | 'picture' | 'email' | 'phone'>, string][] = [['registration', 'Login (matrícula)'], ['picture', 'Foto'], ['email', 'E-mail'], ['phone', 'Celular']];
-
-function Choice({ title, text, name, checked, onChange }: { title: string; text: string; name: string; checked: boolean; onChange: () => void }) {
-  return <label className={cn('flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring', checked ? 'border-primary bg-accent' : 'border-border hover:border-primary/40')}>
-    <input checked={checked} className="mt-0.5 size-4 shrink-0 accent-[var(--brand-primary)]" name={name} onChange={onChange} type="radio" />
-    <span className="grid gap-0.5"><strong className="text-sm font-semibold">{title}</strong><small className="text-[0.8125rem] leading-snug text-muted-foreground">{text}</small></span>
-  </label>;
 }
 
 function LinkDialog({ link, registry, room, onClose, onSaved }: {
@@ -281,17 +273,7 @@ function LinkDialog({ link, registry, room, onClose, onSaved }: {
         <Choice checked={form.instant} name="link-entry" onChange={() => change({ instant: true, registration: 'required' })} text="Nome e login iguais aos da lista entram sem esperar. Os outros esperam." title="Quem está na lista do RH entra na hora" />
       </fieldset>
 
-      <fieldset className="m-0 grid min-w-0 gap-3 border-0 p-0">
-        <legend className="mb-2 p-0 text-[0.8125rem] font-semibold">O que pedir, além do nome e da senha</legend>
-        <div className="grid grid-cols-2 gap-3">
-          {asked.map(([name, title]) => <Field htmlFor={`link-${name}`} key={name} label={title}>
-            <NativeSelect disabled={name === 'registration' && (form.rosterOnly || form.instant)} id={`link-${name}`} onChange={event => change({ [name]: event.target.value as SignupFieldRule })} value={form[name]}>
-              {(Object.keys(fieldText) as SignupFieldRule[]).map(rule => <option key={rule} value={rule}>{fieldText[rule]}</option>)}
-            </NativeSelect>
-          </Field>)}
-        </div>
-        {form.registration !== 'required' && <p className="m-0 text-xs leading-relaxed text-muted-foreground">Sem matrícula, o login é feito do nome (maria.souza) e a lista do RH não reconhece a pessoa: ela espera você liberar.</p>}
-      </fieldset>
+      <AskedFieldset onChange={change} prefix="link" registrationFixed={form.rosterOnly || form.instant} values={form} />
       </div>
       </div>
 

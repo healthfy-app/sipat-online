@@ -7,6 +7,8 @@ import * as api from './api';
 
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api')>()),
+  changeCompanyPlan: vi.fn(),
+  changePeopleLimit: vi.fn(),
   createPlatformCompany: vi.fn(),
   createPlatformUser: vi.fn(),
   getPlatformDashboard: vi.fn(),
@@ -84,6 +86,48 @@ describe('Platform companies', () => {
       tenantId: 't2', displayName: 'Ana Souza', loginIdentifier: 'ana.admin', initialPassword: 'SenhaSegura123!', role: 'ClientAdmin',
     });
     expect(await screen.findByRole('status')).toHaveTextContent('Ana Souza agora administra a Beta.');
+  });
+
+  it('shows how many people each company has of all it bought', async () => {
+    vi.mocked(api.getPlatformDashboard).mockResolvedValue([{ ...acme, maxPeople: 1200 }, { ...beta, isActive: true, maxPeople: 3 }, { ...acme, id: 't4', name: 'Gama', key: 'gama' }] as api.PlatformCompanyOverview[]);
+    renderHome();
+    expect(await screen.findByRole('row', { name: /Acme/ })).toHaveTextContent('10de 1.200');
+    expect(within(screen.getByRole('row', { name: /Beta/ })).getByTitle('A empresa chegou ao limite de pessoas')).toHaveTextContent('3de 3');
+    expect(screen.getByRole('row', { name: /Gama/ })).toHaveTextContent('10sem limite');
+  });
+
+  it('changes the plan and the limit of people from the company row menu', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getPlatformDashboard).mockResolvedValue([{ ...acme, plan: 'Prata', maxPeople: 50 }] as api.PlatformCompanyOverview[]);
+    vi.mocked(api.changeCompanyPlan).mockResolvedValue({ plan: 'Ouro' });
+    vi.mocked(api.changePeopleLimit).mockResolvedValue({ maxPeople: 600 });
+    renderHome();
+
+    await user.click(await screen.findByRole('button', { name: 'Ações da empresa Acme' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Mudar plano' }));
+    const plan = await screen.findByRole('dialog', { name: 'Plano da Acme' });
+    expect(within(plan).getByRole('button', { name: 'Salvar plano' })).toBeDisabled();
+    await user.click(within(plan).getByRole('combobox', { name: 'Plano: Prata' }));
+    await user.click(await screen.findByRole('option', { name: /^Ouro/ }));
+    await user.click(within(plan).getByRole('button', { name: 'Salvar plano' }));
+    expect(api.changeCompanyPlan).toHaveBeenCalledWith('t1', 'Ouro');
+    expect(await screen.findByRole('status')).toHaveTextContent('Acme agora está no plano Ouro.');
+
+    await user.click(screen.getByRole('button', { name: 'Ações da empresa Acme' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Mudar limite de pessoas' }));
+    const limit = await screen.findByRole('dialog', { name: 'Limite de pessoas da Acme' });
+    const field = within(limit).getByLabelText('Pessoas contratadas');
+    expect(field).toHaveValue(50);
+    await user.clear(field);
+    await user.type(field, '5');
+    expect(within(limit).getByRole('status')).toHaveTextContent('Ninguém perde o acesso');
+    await user.clear(field);
+    await user.type(field, '600');
+    await user.click(within(limit).getByRole('button', { name: 'Salvar limite' }));
+    expect(api.changePeopleLimit).toHaveBeenCalledWith('t1', 600);
+    expect(await screen.findByRole('status')).toHaveTextContent('Acme: limite de 600 pessoas.');
+    // the list is read again after each change
+    expect(api.getPlatformDashboard).toHaveBeenCalledTimes(3);
   });
 
   it('creates a company with its first administrator in a dialog', async () => {
