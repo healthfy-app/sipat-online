@@ -45,6 +45,7 @@ export function SupportReader() {
   const [draft, setDraft] = useState<HelpArticleDraft | null>(null);
   const [notice, setNotice] = useState('');
   const asked = useRef(0);
+  const drafts = useRef(new Map<string, string>()).current;
 
   // typing searches a moment after it stops, on the server
   useEffect(() => {
@@ -122,7 +123,7 @@ export function SupportReader() {
       </div>
       <div className={cn('flex min-h-0 min-w-0 flex-col', !open && 'max-[980px]:hidden')}>
         {open
-          ? <HelpConversation id={open.id} key={open.id} onChanged={changed} talk={operationTalk}>
+          ? <HelpConversation drafts={drafts} id={open.id} key={open.id} onChanged={changed} talk={operationTalk}>
               {(thread, act, busy) => <Strip busy={busy} notice={notice} onBack={() => setOpen(null)} onClose={() => void act(operationTalk.close)} onFaq={() => setDraft(draftOf(thread))} thread={thread} />}
             </HelpConversation>
           : <div className="m-auto grid max-w-72 justify-items-center gap-3 px-4 text-center">

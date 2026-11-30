@@ -83,9 +83,10 @@ export function AskHome({ kind, version, operation = false, onNew, onOpen }: {
 }
 
 /** A new request: what may already answer it, and what happened in the person's own words. */
-export function NewRequest({ kind, subject, start = '', originId, onSent }: {
+export function NewRequest({ kind, subject, start = '', originId, drafts, onSent }: {
   kind: AskKind;
   subject: string;
+  drafts: Map<string, string>;
   /** What is already written: the person's words, when the administration asks for support about them. */
   start?: string;
   originId?: number;
@@ -95,7 +96,9 @@ export function NewRequest({ kind, subject, start = '', originId, onSent }: {
   const { pathname } = useLocation();
   const chosen = subjectOf(subject, kind.subjects);
   const [faq, setFaq] = useState<HelpArticle[]>([]);
-  const [text, setText] = useState(start);
+  const place = `new:${kind.id}:${subject}:${originId ?? ''}`;
+  const [text, setText] = useState(() => drafts.get(place) ?? start);
+  useEffect(() => { if (text) drafts.set(place, text); else drafts.delete(place); }, [drafts, place, text]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
@@ -111,8 +114,11 @@ export function NewRequest({ kind, subject, start = '', originId, onSent }: {
     if (busy || !text.trim()) return;
     setBusy(true);
     setError('');
-    try { onSent(await kind.open({ subject, text: text.trim(), page: pathname, device: thisDevice(), originId: originId ?? null })); }
-    catch (failure) { setError(sayError(failure)); setBusy(false); }
+    try {
+      const thread = await kind.open({ subject, text: text.trim(), page: pathname, device: thisDevice(), originId: originId ?? null });
+      drafts.delete(place);
+      onSent(thread);
+    } catch (failure) { setError(sayError(failure)); setBusy(false); }
   };
 
   const Icon = chosen.icon;
@@ -145,16 +151,17 @@ export function NewRequest({ kind, subject, start = '', originId, onSent }: {
 }
 
 /** What was asked, for who asked it: how it is going, the conversation, and the end of it. */
-export function AskedConversation({ kind, id, onThread, onChanged, onOrigin }: {
+export function AskedConversation({ kind, id, drafts, onThread, onChanged, onOrigin }: {
   kind: AskKind;
   id: number;
+  drafts: Map<string, string>;
   onThread: (thread: HelpThread) => void;
   onChanged: () => void;
   /** Goes to the person's request the support was about, with something already written. */
   onOrigin?: (id: number, draft?: string) => void;
 }) {
   return (
-    <HelpConversation id={id} key={id} onChanged={onChanged} onThread={onThread} talk={kind.talk}>
+    <HelpConversation drafts={drafts} id={id} key={id} onChanged={onChanged} onThread={onThread} talk={kind.talk}>
       {(thread, act, busy) => {
         const said = lastOf(thread.messages, item => item.side === 'operation');
         const first = thread.origin?.requester ?? '';

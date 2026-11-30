@@ -119,6 +119,30 @@ describe('the help inside the chat, for a person of the company', () => {
     expect(screen.getByLabelText('Conte o que aconteceu')).toHaveValue('Preciso de ajuda');
   });
 
+  it('keeps what was being written when the chat is closed and opened again', async () => {
+    vi.mocked(api.getChatState).mockResolvedValue(state());
+    vi.mocked(api.askForHelp).mockResolvedValue(thread());
+    show();
+    const user = await open();
+    await user.click(await screen.findByRole('button', { name: /^Jogos/ }));
+    await user.type(screen.getByLabelText('Conte o que aconteceu'), 'Meus pontos sumiram');
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Abrir o chat' }));
+    expect(screen.getByLabelText('Conte o que aconteceu')).toHaveValue('Meus pontos sumiram');
+    // sent, it is not waiting there any more
+    await user.click(screen.getByRole('button', { name: 'Enviar pedido' }));
+    await user.click(await screen.findByRole('button', { name: 'Voltar' }));
+    await user.click(await screen.findByRole('button', { name: /^Jogos/ }));
+    expect(screen.getByLabelText('Conte o que aconteceu')).toHaveValue('');
+  });
+
+  it('shows nothing, and breaks nothing, while the server does not know the help yet', async () => {
+    vi.mocked(api.getChatState).mockResolvedValue({ ...state(), help: undefined } as unknown as api.ChatState);
+    const { container } = show();
+    await waitFor(() => expect(api.getChatState).toHaveBeenCalled());
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('shows nothing where neither the help nor the groups are on', async () => {
     vi.mocked(api.getChatState).mockResolvedValue(state({}, { asks: false }));
     const { container } = show();

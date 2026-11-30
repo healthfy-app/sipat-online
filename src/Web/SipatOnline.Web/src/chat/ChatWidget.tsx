@@ -57,6 +57,9 @@ type Place =
 
 interface Heading { title: string; subtitle: string }
 
+/** The help of a server that does not know it yet: the page of a new version may ask one that is still the old one. */
+const noHelp: ChatState['help'] = { asks: false, answers: false, waiting: 0, unread: 0, open: 0 };
+
 /** What is new in the help: answers to read and, for the administration, people to answer. */
 const helpNews = (state: ChatState): number => state.help.unread + state.help.waiting;
 
@@ -70,6 +73,8 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
   const [open, setOpen] = useState(false);
   const [path, setPath] = useState<Place[]>([]);
   const [heading, setHeading] = useState<Heading | null>(null);
+  // what was being written in each place of the help: closing the chat does not lose it
+  const drafts = useRef(new Map<string, string>()).current;
 
   // who has nothing here but the help starts on it
   const alone = state !== null && !state.available && !state.help.answers;
@@ -85,7 +90,7 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
   const [soundSaid, setSoundSaid] = useState('');
   const listening = sound.on && state !== null && (state.available || state.help.answers || state.help.open > 0);
 
-  const refresh = useCallback(() => getChatState().then(setState, () => undefined), []);
+  const refresh = useCallback(() => getChatState().then(next => setState({ ...next, help: next.help ?? noHelp }), () => undefined), []);
   const reading = place.at === 'group' || place.at === 'request';
   useEffect(() => {
     void refresh();
@@ -192,15 +197,15 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
           )}
           {place.at === 'desk' && <DeskHome onOpen={id => go({ at: 'request', channel: 'desk', id })} version={version} />}
           {place.at === 'new' && (
-            <NewRequest key={`${place.channel}:${place.subject}:${place.originId ?? ''}`} kind={place.channel === 'ask' ? askKind : supportKind} originId={place.originId}
+            <NewRequest drafts={drafts} key={`${place.channel}:${place.subject}:${place.originId ?? ''}`} kind={place.channel === 'ask' ? askKind : supportKind} originId={place.originId}
               onSent={thread => { go({ at: 'request', channel: place.channel, id: thread.id }, true); void refresh(); }} start={place.start} subject={place.subject} />
           )}
           {place.at === 'request' && place.channel !== 'desk' && (
-            <AskedConversation id={place.id} kind={place.channel === 'ask' ? askKind : supportKind} onChanged={() => void refresh()}
+            <AskedConversation drafts={drafts} id={place.id} kind={place.channel === 'ask' ? askKind : supportKind} onChanged={() => void refresh()}
               onOrigin={(id, draft) => go({ at: 'request', channel: 'desk', id, draft })} onThread={name} />
           )}
           {place.at === 'request' && place.channel === 'desk' && (
-            <DeskConversation draft={place.draft} id={place.id} key={`${place.id}:${place.draft ?? ''}`} onChanged={() => void refresh()} onThread={name} operation={state.operation}
+            <DeskConversation draft={place.draft} drafts={drafts} id={place.id} key={`${place.id}:${place.draft ?? ''}`} onChanged={() => void refresh()} onThread={name} operation={state.operation}
               onAsk={thread => go({ at: 'new', channel: 'support', subject: supportSubject(thread.subject), originId: thread.id, start: `Pedido de ${thread.requester}: “${thread.messages[0]?.body ?? ''}”\n\n` })}
               onSupport={id => go({ at: 'request', channel: 'support', id })} />
           )}

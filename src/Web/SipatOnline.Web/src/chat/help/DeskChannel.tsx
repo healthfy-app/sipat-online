@@ -90,9 +90,10 @@ export function Context({ thread }: { thread: HelpThread }) {
 }
 
 /** A person's request, for who answers it. What the administration does not know, it asks the operation about, from here. */
-export function DeskConversation({ id, draft, operation, onThread, onChanged, onAsk, onSupport }: {
+export function DeskConversation({ id, draft, drafts, operation, onThread, onChanged, onAsk, onSupport }: {
   id: number;
   draft?: string;
+  drafts: Map<string, string>;
   operation: boolean;
   onThread: (thread: HelpThread) => void;
   onChanged: () => void;
@@ -100,7 +101,7 @@ export function DeskConversation({ id, draft, operation, onThread, onChanged, on
   onSupport: (id: number) => void;
 }) {
   return (
-    <HelpConversation draft={draft} id={id} key={id} onChanged={onChanged} onThread={onThread} talk={deskTalk}>
+    <HelpConversation draft={draft} drafts={drafts} id={id} key={id} onChanged={onChanged} onThread={onThread} talk={deskTalk}>
       {(thread, act, busy) => (
         <div className="grid gap-2 border-b border-border px-4 py-2.5">
           <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">

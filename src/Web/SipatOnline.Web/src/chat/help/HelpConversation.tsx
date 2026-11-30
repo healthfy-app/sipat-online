@@ -13,11 +13,13 @@ export type HelpAct = (work: (id: number) => Promise<HelpThread>) => Promise<voi
  * The conversation of a request, as any conversation of the chat: my side on the right, the other on the left. While it
  * is on the screen it asks for what came every few seconds, and says what was read. Give it the request as `key`.
  */
-export function HelpConversation({ id, talk, draft = '', onThread, onChanged, children }: {
+export function HelpConversation({ id, talk, draft, drafts, onThread, onChanged, children }: {
   id: number;
   talk: HelpTalk;
-  /** What is already written when it opens. */
+  /** What is already written when it opens, whatever was there. */
   draft?: string;
+  /** What was being written in each request: leaving one and coming back does not lose it. */
+  drafts?: Map<string, string>;
   /** The request as it is now. */
   onThread?: (thread: HelpThread) => void;
   /** Something was sent, read or ended here: what is new may have changed. */
@@ -27,7 +29,8 @@ export function HelpConversation({ id, talk, draft = '', onThread, onChanged, ch
 }) {
   const field = useId();
   const [thread, setThread] = useState<HelpThread | null>(null);
-  const [text, setText] = useState(draft);
+  const [text, setText] = useState(() => draft ?? drafts?.get(`${id}`) ?? '');
+  useEffect(() => { if (text) drafts?.set(`${id}`, text); else drafts?.delete(`${id}`); }, [drafts, id, text]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const list = useRef<HTMLDivElement>(null);
