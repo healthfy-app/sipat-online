@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.9.2', date: '30/11/2026', title: 'Meus dados em PDF',
+    changes: [
+      { kind: 'melhoria', text: 'Em Meu perfil, “Baixar meus dados” gera um PDF para ler e imprimir, no lugar do arquivo JSON.' },
+    ],
+  },
+  {
     version: '1.9.1', date: '30/11/2026', title: 'Capa do certificado e adicionar participantes',
     changes: [
       { kind: 'correcao', text: 'A capa do certificado aparece inteira, de ponta a ponta. Antes, uma faixa larga como a recomendada (1600 × 220 px) perdia as laterais.' },
