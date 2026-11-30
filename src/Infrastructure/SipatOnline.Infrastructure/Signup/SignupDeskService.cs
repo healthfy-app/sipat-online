@@ -1,0 +1,353 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Domain.Users;
+using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Tenancy;
+
+namespace SipatOnline.Infrastructure.Signup;
+
+/// <summary>
+/// Someone waiting, as who decides sees them. <c>Alerts</c> is what does not match what the company knows:
+/// <c>off_list</c> (there is a list and the registration is not on it), <c>other_name</c> (it is on the list under another
+/// name), <c>claimed</c> (its line was already used), <c>same_name</c> (a collaborator has this very name).
+/// </summary>
+public sealed record SignupWaiting(Guid Id, string Name, string? Registration, string? Email, string? Phone, Guid? UnitId, string? Unit, Guid? SectorId, string? Sector,
+    string Login, string Link, DateTimeOffset CreatedAt, string? Picture, IReadOnlyList<string> Alerts, string? ListName);
+
+/// <summary>
+/// <c>Clean</c>: how many of all that match are on the HR list as they said, the ones "approve all" takes. Without a list
+/// (<c>Listed</c>) there is nothing to check anyone against, and each one is looked at.
+/// </summary>
+public sealed record SignupQueue(IReadOnlyList<SignupWaiting> Items, int Total, int Clean, bool Listed);
+
+/// <summary>How many wait and when the last one came: when this changes, the screens of the company read everything again.</summary>
+public sealed record SignupPulse(int Waiting, DateTimeOffset? Latest);
+
+public sealed record SignupDecision(IReadOnlyList<Guid>? Ids, bool WithoutPicture = false);
+
+/// <summary>Who could not be let in, and why (the registration went to someone else meanwhile).</summary>
+public sealed record SignupLeftOut(Guid Id, string Name, string Reason);
+
+public sealed record SignupOutcome(int Done, IReadOnlyList<SignupLeftOut> Left);
+
+public sealed record SignupCorrection(string? Name, string? Registration, Guid? UnitId, Guid? SectorId);
+
+/// <summary>The people waiting to be let in, for the administration of the company (or the operation inside it) to decide.</summary>
+public sealed class SignupDeskService(
+    PlatformDbContext db,
+    ITenantContext tenantContext,
+    ICurrentActor actor,
+    SignupAccounts accounts,
+    LearningDistributionService distribution,
+    IAuditTrail audit,
+    TimeProvider clock)
+{
+    public const int PageSize = 60;
+    public const int MaximumDecisions = 100;
+
+    public async Task<Result<SignupPulse>> WaitingAsync(CancellationToken token)
+    {
+        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        if (!guard.IsSuccess) return Result<SignupPulse>.Failure(guard.Error);
+        var waiting = await db.SignupRequests.AsNoTracking().Where(item => item.TenantId == guard.Value && item.Status == SignupStatus.Pending)
+            .GroupBy(_ => 1).Select(group => new { Count = group.Count(), Latest = group.Max(item => item.CreatedAt) }).SingleOrDefaultAsync(token);
+        return Result<SignupPulse>.Success(new SignupPulse(waiting?.Count ?? 0, waiting?.Latest));
+    }
+
+    public async Task<Result<SignupQueue>> ListAsync(Guid? unitId, Guid? linkId, string? search, int offset, CancellationToken token)
+    {
+        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        if (!guard.IsSuccess) return Result<SignupQueue>.Failure(guard.Error);
+        var tenant = guard.Value;
+        var query = db.SignupRequests.AsNoTracking().Where(item => item.TenantId == tenant && item.Status == SignupStatus.Pending);
+        if (unitId is not null) query = query.Where(item => item.UnitId == unitId);
+        if (linkId is not null) query = query.Where(item => item.LinkId == linkId);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = ProfileText.CatalogKey(search);
+            query = query.Where(item => item.NameKey.Contains(term) || (item.RegistrationNumber != null && item.RegistrationNumber.Contains(term)));
+        }
+
+        // the pictures stay out of the list: each is asked for by its own address. What tells an alert is read for all of them
+        var all = await query.OrderBy(item => item.CreatedAt).ThenBy(item => item.Id)
+            .Select(item => new
+            {
+                item.Id,
+                item.Name,
+                item.NameKey,
+                item.RegistrationNumber,
+                item.Email,
+                item.Phone,
+                item.UnitId,
+                item.SectorId,
+                item.Login,
+                item.LinkName,
+                item.CreatedAt,
+                item.PictureVersion
+            }).ToListAsync(token);
+        var listed = await db.SignupRoster.AnyAsync(line => line.TenantId == tenant, token);
+        var alerts = await AlertsAsync(tenant, listed, all.Select(item => (item.Id, item.Name, item.NameKey, item.RegistrationNumber)).ToArray(), token);
+        var page = all.Skip(Math.Max(0, offset)).Take(PageSize).ToArray();
+        var units = await db.CompanyUnits.AsNoTracking().Where(item => item.TenantId == tenant).ToDictionaryAsync(item => item.Id, item => item.Name, token);
+        var sectors = await db.CompanySectors.AsNoTracking().Where(item => item.TenantId == tenant).ToDictionaryAsync(item => item.Id, item => item.Name, token);
+        return Result<SignupQueue>.Success(new SignupQueue(page.Select(item => new SignupWaiting(item.Id, item.Name, item.RegistrationNumber, item.Email, item.Phone,
+                item.UnitId, item.UnitId is { } unit ? units.GetValueOrDefault(unit) : null, item.SectorId, item.SectorId is { } sector ? sectors.GetValueOrDefault(sector) : null,
+                item.Login, item.LinkName, item.CreatedAt, item.PictureVersion is null ? null : $"/api/signup/pictures/{item.Id:D}?v={item.PictureVersion}",
+                alerts[item.Id].Alerts, alerts[item.Id].ListName)).ToArray(),
+            all.Count, listed ? all.Count(item => alerts[item.Id].Alerts.Count == 0) : 0, listed));
+    }
+
+    /// <summary>Everyone waiting who is on the HR list as they said, for "approve all": the ids, in the order they came. Nobody without a list.</summary>
+    public async Task<Result<IReadOnlyList<Guid>>> CleanIdsAsync(Guid? unitId, Guid? linkId, CancellationToken token)
+    {
+        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        if (!guard.IsSuccess) return Result<IReadOnlyList<Guid>>.Failure(guard.Error);
+        if (!await db.SignupRoster.AnyAsync(line => line.TenantId == guard.Value, token)) return Result<IReadOnlyList<Guid>>.Success([]);
+        var query = db.SignupRequests.AsNoTracking().Where(item => item.TenantId == guard.Value && item.Status == SignupStatus.Pending);
+        if (unitId is not null) query = query.Where(item => item.UnitId == unitId);
+        if (linkId is not null) query = query.Where(item => item.LinkId == linkId);
+        var all = await query.OrderBy(item => item.CreatedAt).ThenBy(item => item.Id).Select(item => new { item.Id, item.Name, item.NameKey, item.RegistrationNumber }).ToListAsync(token);
+        var alerts = await AlertsAsync(guard.Value, true, all.Select(item => (item.Id, item.Name, item.NameKey, item.RegistrationNumber)).ToArray(), token);
+        return Result<IReadOnlyList<Guid>>.Success(all.Where(item => alerts[item.Id].Alerts.Count == 0).Select(item => item.Id).ToArray());
+    }
+
+    /// <summary>
+    /// The picture of someone waiting, only for who decides about them. The operation, which works in every company, reads
+    /// it by the request alone: an image cannot say which company it is of.
+    /// </summary>
+    public async Task<byte[]?> PictureAsync(Guid id, CancellationToken token)
+    {
+        var operation = actor.IsInRole(PlatformRoles.PlatformOperator);
+        var manages = operation || actor.IsInRole(PlatformRoles.SuperAdmin) || actor.IsInRole(PlatformRoles.ClientAdmin);
+        var tenant = tenantContext.CurrentTenantId?.Value;
+        if (!manages || (!operation && tenant is null)) return null;
+        return await db.SignupRequests.AsNoTracking()
+            .Where(item => item.Id == id && item.Status == SignupStatus.Pending && (operation || item.TenantId == tenant))
+            .Select(item => item.Picture).SingleOrDefaultAsync(token);
+    }
+
+    /// <summary>
+    /// Lets people in: each becomes a participant with the password they chose. Who cannot (the registration went to
+    /// someone else meanwhile) stays waiting, with the reason.
+    /// </summary>
+    public async Task<Result<SignupOutcome>> ApproveAsync(SignupDecision decision, CancellationToken token)
+    {
+        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        if (!guard.IsSuccess) return Failure(guard.Error.Code, guard.Error.Message);
+        var tenant = guard.Value;
+        var ids = (decision.Ids ?? []).Distinct().ToArray();
+        if (ids.Length is 0 or > MaximumDecisions) return Failure("signup.too_many_ids", $"Escolha de 1 a {MaximumDecisions} pessoas por vez.");
+
+        var entered = new List<Guid>();
+        var left = new List<SignupLeftOut>();
+        try
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(token);
+            // two administrators deciding about the same person at the same moment: the second waits here and finds it decided
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"""SELECT 1 FROM signup."SignupRequests" WHERE "TenantId" = {tenant} AND "Id" = ANY({ids}) ORDER BY "Id" FOR UPDATE""", token);
+            var waiting = await db.SignupRequests.Where(item => item.TenantId == tenant && item.Status == SignupStatus.Pending && ids.Contains(item.Id))
+                .OrderBy(item => item.CreatedAt).ToListAsync(token);
+            if (waiting.Count > 0 && await PeopleLimit.CheckAsync(db, tenant, waiting.Count, token) is { } full) return Failure(full.Code, full.Message);
+
+            var now = clock.GetUtcNow();
+            var role = await accounts.ParticipantRoleAsync(token);
+            var logins = waiting.Select(item => item.NormalizedLogin).ToArray();
+            var registrations = waiting.Select(item => item.RegistrationNumber).OfType<string>().ToArray();
+            var takenLogins = (await db.Users.Where(user => user.TenantId == tenant && logins.Contains(user.NormalizedEmployeeIdentifier))
+                .Select(user => user.NormalizedEmployeeIdentifier).ToListAsync(token)).ToHashSet(StringComparer.Ordinal);
+            var takenRegistrations = (await db.Users.Where(user => user.TenantId == tenant && user.RegistrationNumber != null && registrations.Contains(user.RegistrationNumber))
+                .Select(user => user.RegistrationNumber!).ToListAsync(token)).ToHashSet(StringComparer.Ordinal);
+            var decidedBy = Guid.TryParse(actor.UserId, out var by) ? by : (Guid?)null;
+            foreach (var request in waiting)
+            {
+                if (request.RegistrationNumber is { } number && takenRegistrations.Contains(number) || (takenLogins.Contains(request.NormalizedLogin) && !request.LoginGenerated))
+                {
+                    left.Add(new SignupLeftOut(request.Id, request.Name, "A matrícula já é de outro colaborador. Corrija antes de liberar."));
+                    continue;
+                }
+
+                // a login made from the name gives way to whoever took it meanwhile: the person's own screen shows the new one
+                var login = request.LoginGenerated && takenLogins.Contains(request.NormalizedLogin)
+                    ? await accounts.FreeLoginAsync(tenant, request.Name, token) : LoginIdentifier.Create(request.Login).Value;
+                var account = accounts.Add(tenant, role, login, request.Name, request.PasswordHash!, now, request.RegistrationNumber, request.Email, request.Phone, request.UnitId, request.SectorId);
+                if (!decision.WithoutPicture && request.Picture is { } picture) accounts.AddPicture(account, picture, request.PictureVersion ?? SignupAccounts.PictureVersion(picture), now);
+                takenLogins.Add(login.NormalizedValue);
+                if (request.RegistrationNumber is { } registration)
+                {
+                    takenRegistrations.Add(registration);
+                    await db.SignupRoster.Where(line => line.TenantId == tenant && line.RegistrationNumber == registration && line.UserId == null)
+                        .ExecuteUpdateAsync(set => set.SetProperty(line => line.UserId, account.Id).SetProperty(line => line.ClaimedAt, now), token);
+                }
+
+                Forget(request);
+                request.Status = SignupStatus.Approved;
+                request.DecidedAt = now;
+                request.DecidedBy = decidedBy;
+                request.UserId = account.Id;
+                await WriteAsync("signup.request.approved", request.Id, token);
+                entered.Add(account.Id);
+            }
+
+            await db.SaveChangesAsync(token);
+            await transaction.CommitAsync(token);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // someone saved the same login at the same time (the HR sheet): nothing of this stays
+            db.ChangeTracker.Clear();
+            return Failure("signup.conflict", "Alguém cadastrou uma dessas pessoas agora mesmo. Atualize a lista e tente de novo.");
+        }
+
+        db.ChangeTracker.Clear();
+        if (entered.Count > 0)
+        {
+            await CompanyRegistryService.LinkPlacedAsync(db, tenant, token);
+            // people who arrive while a training is live start with its days already there
+            await distribution.EnsureAssignmentsAsync(tenant, entered, token);
+        }
+
+        return Result<SignupOutcome>.Success(new SignupOutcome(entered.Count, left));
+    }
+
+    /// <summary>Refuses: what the person sent is deleted at once, and the place goes back to the link.</summary>
+    public async Task<Result<SignupOutcome>> RefuseAsync(SignupDecision decision, CancellationToken token)
+    {
+        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        if (!guard.IsSuccess) return Failure(guard.Error.Code, guard.Error.Message);
+        var tenant = guard.Value;
+        var ids = (decision.Ids ?? []).Distinct().ToArray();
+        if (ids.Length is 0 or > MaximumDecisions) return Failure("signup.too_many_ids", $"Escolha de 1 a {MaximumDecisions} pessoas por vez.");
+
+        await using var transaction = await db.Database.BeginTransactionAsync(token);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""SELECT 1 FROM signup."SignupRequests" WHERE "TenantId" = {tenant} AND "Id" = ANY({ids}) ORDER BY "Id" FOR UPDATE""", token);
+        var waiting = await db.SignupRequests.Where(item => item.TenantId == tenant && item.Status == SignupStatus.Pending && ids.Contains(item.Id)).ToListAsync(token);
+        var now = clock.GetUtcNow();
+        foreach (var request in waiting)
+        {
+            Forget(request);
+            request.Status = SignupStatus.Refused;
+            request.DecidedAt = now;
+            request.DecidedBy = Guid.TryParse(actor.UserId, out var by) ? by : null;
+            await WriteAsync("signup.request.refused", request.Id, token);
+        }
+
+        foreach (var group in waiting.Where(item => item.LinkId != null).GroupBy(item => item.LinkId!.Value).OrderBy(group => group.Key))
+        {
+            var count = group.Count();
+            await db.SignupLinks.Where(link => link.Id == group.Key)
+                .ExecuteUpdateAsync(set => set.SetProperty(link => link.UsedCount, link => link.UsedCount > count ? link.UsedCount - count : 0), token);
+        }
+
+        await db.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return Result<SignupOutcome>.Success(new SignupOutcome(waiting.Count, []));
+    }
+
+    /// <summary>Someone typed their registration or name wrong: corrected before letting them in. The login follows the registration.</summary>
+    public async Task<Result<bool>> CorrectAsync(Guid id, SignupCorrection correction, CancellationToken token)
+    {
+        static Result<bool> Wrong(string field, string message) => Result<bool>.Failure(new DomainError($"signup.{field}.invalid", message));
+        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        if (!guard.IsSuccess) return Result<bool>.Failure(guard.Error);
+        var tenant = guard.Value;
+        var request = await db.SignupRequests.SingleOrDefaultAsync(item => item.Id == id && item.TenantId == tenant && item.Status == SignupStatus.Pending, token);
+        if (request is null) return Result<bool>.Failure(new DomainError("signup.request.not_found", "Esse pedido já foi decidido."));
+        if (SignupName.Clean(correction.Name) is not { } name) return Wrong("name", "Escreva o nome completo, só com letras.");
+        var number = ProfileText.RegistrationNumber(correction.Registration);
+        if (!number.IsSuccess) return Wrong("registration", number.Error.Message);
+        if (correction.UnitId is { } unit && unit != request.UnitId && !await db.CompanyUnits.AnyAsync(item => item.Id == unit && item.TenantId == tenant && item.IsActive, token))
+            return Wrong("unit", "A unidade não está na lista da empresa.");
+        if (correction.SectorId is { } sector && sector != request.SectorId && !await db.CompanySectors.AnyAsync(item => item.Id == sector && item.TenantId == tenant && item.IsActive, token))
+            return Wrong("sector", "O setor não está na lista da empresa.");
+
+        if (number.Value.Value != request.RegistrationNumber)
+        {
+            if (number.Value.Value is { } changed)
+            {
+                var login = LoginIdentifier.Create(changed);
+                if (!login.IsSuccess) return Wrong("registration", login.Error.Message);
+                if (await db.Users.AnyAsync(user => user.TenantId == tenant && (user.NormalizedEmployeeIdentifier == login.Value.NormalizedValue || user.RegistrationNumber == changed), token) ||
+                    await db.SignupRequests.AnyAsync(item => item.TenantId == tenant && item.Id != id && item.Status == SignupStatus.Pending && item.NormalizedLogin == login.Value.NormalizedValue, token))
+                    return Wrong("registration", "Essa matrícula já é de outra pessoa.");
+                (request.Login, request.NormalizedLogin, request.LoginGenerated) = (login.Value.Value, login.Value.NormalizedValue, false);
+            }
+            else
+            {
+                var login = await accounts.FreeLoginAsync(tenant, name, token);
+                (request.Login, request.NormalizedLogin, request.LoginGenerated) = (login.Value, login.NormalizedValue, true);
+            }
+
+            request.RegistrationNumber = number.Value.Value;
+        }
+
+        request.Name = name;
+        request.NameKey = ProfileText.CatalogKey(name);
+        request.UnitId = correction.UnitId;
+        request.SectorId = correction.SectorId;
+        await WriteAsync("signup.request.corrected", id, token);
+        try
+        {
+            await db.SaveChangesAsync(token);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            db.ChangeTracker.Clear();
+            return Wrong("registration", "Essa matrícula já é de outra pessoa.");
+        }
+
+        return Result<bool>.Success(true);
+    }
+
+    /// <summary>Takes what identifies the person out of the request.</summary>
+    internal static void Forget(SignupRequestEntity request)
+    {
+        request.Name = string.Empty;
+        request.NameKey = string.Empty;
+        request.RegistrationNumber = null;
+        request.Email = null;
+        request.Phone = null;
+        request.UnitId = null;
+        request.SectorId = null;
+        request.Login = string.Empty;
+        request.NormalizedLogin = string.Empty;
+        request.PasswordHash = null;
+        request.Picture = null;
+        request.PictureVersion = null;
+    }
+
+    private async Task<IReadOnlyDictionary<Guid, (IReadOnlyList<string> Alerts, string? ListName)>> AlertsAsync(Guid tenant, bool hasList,
+        IReadOnlyCollection<(Guid Id, string Name, string NameKey, string? Registration)> people, CancellationToken token)
+    {
+        var known = new Dictionary<Guid, (IReadOnlyList<string>, string?)>();
+        if (people.Count == 0) return known;
+        var participants = (await db.Users.AsNoTracking().Where(user => user.TenantId == tenant).Select(user => user.DisplayName).ToListAsync(token))
+            .Select(ProfileText.CatalogKey).ToHashSet(StringComparer.Ordinal);
+        var registrations = people.Select(item => item.Registration).OfType<string>().ToArray();
+        var lines = hasList
+            ? await db.SignupRoster.AsNoTracking().Where(line => line.TenantId == tenant && registrations.Contains(line.RegistrationNumber))
+                .ToDictionaryAsync(line => line.RegistrationNumber, StringComparer.Ordinal, token)
+            : [];
+        foreach (var (id, name, nameKey, registration) in people)
+        {
+            var alerts = new List<string>();
+            var line = registration is null ? null : lines.GetValueOrDefault(registration);
+            if (hasList && line is null) alerts.Add("off_list");
+            else if (line is { UserId: not null }) alerts.Add("claimed");
+            else if (line is not null && !SignupName.IsSame(name, line.Name)) alerts.Add("other_name");
+            if (participants.Contains(nameKey)) alerts.Add("same_name");
+            known[id] = (alerts, line is not null && !SignupName.IsSame(name, line.Name) ? line.Name : null);
+        }
+
+        return known;
+    }
+
+    private Task WriteAsync(string action, Guid request, CancellationToken token) =>
+        audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenantContext.CurrentTenantId, action, "signup_request", request.ToString("D"), clock.GetUtcNow()), token);
+
+    private static Result<SignupOutcome> Failure(string code, string message) => Result<SignupOutcome>.Failure(new DomainError(code, message));
+}

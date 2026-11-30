@@ -57,17 +57,23 @@ export function missingInRow(row: ImportRow): string | null {
 export async function readSheet(file: File): Promise<SheetReadResult> {
   let records: string[][];
   try {
-    if (/\.xlsx$/i.test(file.name)) records = await readExcelRecords(file);
-    else {
-      const text = decodeCsv(await readBuffer(file));
-      const parsed = parseRecords(text, detectDelimiter(text));
-      if (parsed.error) return failed(parsed.error);
-      records = parsed.records;
-    }
-  } catch {
-    return failed('Não foi possível ler o arquivo. Use o modelo (.xlsx) ou um CSV.');
+    records = await readRecords(file);
+  } catch (error) {
+    return failed(error instanceof SheetError ? error.message : 'Não foi possível ler o arquivo. Use o modelo (.xlsx) ou um CSV.');
   }
   return mapRecords(records);
+}
+
+/** What is wrong inside a file that could be opened, in words for who sent it. */
+class SheetError extends Error {}
+
+/** The cells of a .csv or .xlsx file, line by line, whatever its columns are. */
+export async function readRecords(file: File): Promise<string[][]> {
+  if (/\.xlsx$/i.test(file.name)) return readExcelRecords(file);
+  const text = decodeCsv(await readBuffer(file));
+  const parsed = parseRecords(text, detectDelimiter(text));
+  if (parsed.error) throw new SheetError(parsed.error);
+  return parsed.records;
 }
 
 const failed = (fatalError: string): SheetReadResult => ({ rows: [], columns: [], fatalError });

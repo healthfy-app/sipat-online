@@ -16,6 +16,17 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.10.0', date: '30/11/2026', title: 'Autocadastro pelo link da empresa',
+    changes: [
+      { kind: 'novo', text: 'Autocadastro: a empresa cria um link com chave de acesso, prazo e vagas, e as pessoas se cadastram sozinhas, no celular ou no computador, já com a foto. A tela monta um crachá com a logo e a cor da empresa.' },
+      { kind: 'novo', text: 'O link não dá entrada, só deixa pedir. A empresa vê cada pessoa com a foto, na hora em que ela se cadastra, e libera ou recusa. Quem não foi liberado não vê vídeo, foto nem dado de ninguém; recusado, o que enviou é apagado na hora.' },
+      { kind: 'novo', text: 'Lista do RH: com o login e o nome de quem trabalha na empresa, cada pedido é conferido sozinho. Quem bate é liberado de uma vez; quem não bate aparece com o motivo. Se quiser, a empresa deixa quem está na lista entrar na hora.' },
+      { kind: 'novo', text: 'O link pronto para entregar: copiar, baixar o QR Code ou imprimir um cartaz A4. Um link pode já trazer a unidade e o setor, e trocar a chave encerra na hora um link que vazou.' },
+      { kind: 'novo', text: 'Se alguém tentar adivinhar nomes e logins por um link, ele se protege: ninguém mais entra direto por ele até a empresa olhar.' },
+      { kind: 'melhoria', text: 'No início do participante, o ranking dos jogos fica dentro da caixa verde também antes do primeiro vídeo.' },
+    ],
+  },
+  {
     version: '1.9.3', date: '30/11/2026', title: 'Som no chat e comentários mais compactos',
     changes: [
       { kind: 'novo', text: 'O chat toca um acorde quando um grupo que estava em dia recebe mensagem. Toca uma vez só, até a pessoa ler, e nunca durante um vídeo. O sininho no topo do chat liga e desliga o som.' },

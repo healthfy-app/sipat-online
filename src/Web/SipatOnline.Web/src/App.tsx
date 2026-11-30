@@ -37,6 +37,8 @@ import { isCompanyPanelMode } from './companies/companyContextMode';
 import { linkedTraining } from './trainings/trainingLink';
 
 import { CommentsBadge } from './comments/CommentsBadge';
+import { SignupBadge } from './signup/SignupBadge';
+import { SignupWay } from './signup/SignupWay';
 import CompanyNav from './companies/CompanyNav';
 import PlanMedal from './companies/PlanMedal';
 import { BrandThemeContext, tenantTheme } from './branding';
@@ -86,6 +88,8 @@ const LegalPage = lazy(() => import('./legal/LegalPage').catch(reloadForNewVersi
 const ChatWidget = lazy(() => import('./chat/ChatWidget').then(module => ({ default: module.ChatWidget })).catch(reloadForNewVersion));
 const VideoLibraryPage = lazy(() => import('./videoLibrary/VideoLibraryPage').catch(reloadForNewVersion));
 const VideoLikesPage = lazy(() => import('./comments/VideoLikesPage').catch(reloadForNewVersion));
+const SignupPage = lazy(() => import('./signup/SignupPage').catch(reloadForNewVersion));
+const SignupDeskPage = lazy(() => import('./signup/SignupDeskPage').catch(reloadForNewVersion));
 
 type AppState =
   | { status: 'loading' }
@@ -243,6 +247,14 @@ export default function App() {
               )
             }
           />
+          {/* where a person of the company makes their own access, by the link the company hands out; the operation has none */}
+          <Route
+            path="/cadastro"
+            element={isPlatformPortal ? <Navigate to="/" replace />
+              : <Suspense fallback={<div className="min-h-dvh bg-forest" />}>
+                  <SignupPage landing={getLandingPage} onSignIn={handleSignIn} onSignOut={handleSignOut} session={state.session} tenant={state.tenant} />
+                </Suspense>}
+          />
           {/* the legal notice is open to anyone, signed in or not */}
           <Route
             path="/privacidade"
@@ -357,6 +369,16 @@ export default function App() {
               path="/platform/companies/:companyId/comentarios"
               element={state.tenant.tenantKey === 'platform' && state.session?.roles.includes('PlatformOperator')
                 ? <CompanyContext>{() => <CommentsPage />}</CompanyContext>
+                : <AccessDenied />}
+            />
+            <Route
+              path="/admin/autocadastro"
+              element={state.session && hasAdminRole(state.session) ? <SignupDeskPage company={state.tenant.tenantName} logo={state.tenant.logoReference} /> : <AccessDenied />}
+            />
+            <Route
+              path="/platform/companies/:companyId/autocadastro"
+              element={state.tenant.tenantKey === 'platform' && state.session?.roles.includes('PlatformOperator')
+                ? <CompanyContext>{companyId => <SignupDeskPage company="" companyId={companyId} logo={null} />}</CompanyContext>
                 : <AccessDenied />}
             />
             <Route
@@ -547,7 +569,9 @@ function LoginPage({
   onSignIn: (loginIdentifier: string, password: string) => Promise<IdentitySession>;
 }) {
   const navigate = useNavigate();
-  const [loginIdentifier, setLoginIdentifier] = useState('');
+  // who comes from the signup page arrives with the login already written
+  const arrived = useLocation().state as { login?: string } | null;
+  const [loginIdentifier, setLoginIdentifier] = useState(arrived?.login ?? '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -683,6 +707,7 @@ function LoginPage({
           <button className="button button-primary button-wide" aria-busy={isSubmitting} disabled={isSubmitting}>
             {isSubmitting ? 'Entrando...' : <>Entrar no portal <span aria-hidden="true">→</span></>}
           </button>
+          {tenant.tenantKey !== 'platform' && <SignupWay />}
           <p className="login-help">
             {tenant.tenantKey === 'platform'
               ? 'Acesso exclusivo para a equipe de operação.'
@@ -795,6 +820,7 @@ function ProtectedPortal({
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/learning">
             {hasAdminRole(session) ? 'Colaboradores' : 'Acompanhamento'}
           </NavLink>
+          {hasAdminRole(session) && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/autocadastro">Autocadastro<SignupBadge /></NavLink>}
           {hasAdminRole(session) && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/comentarios">Comentários<CommentsBadge /></NavLink>}
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to={isPlatformOperator ? '/admin/ranking' : '/learning/ranking'}>Ranking dos jogos</NavLink>
         </>

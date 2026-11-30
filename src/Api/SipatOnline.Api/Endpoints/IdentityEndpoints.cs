@@ -64,6 +64,7 @@ public static class IdentityEndpoints
             HttpContext context,
             UserApplicationService userService,
             LoginAttemptLimiter limiter,
+            SipatOnline.Infrastructure.Signup.SignupService signup,
             CancellationToken cancellationToken) =>
         {
             if (!await limiter.TryAcquireAsync(context, request.LoginIdentifier, cancellationToken))
@@ -77,6 +78,15 @@ public static class IdentityEndpoints
                 cancellationToken);
             if (!result.IsSuccess || !result.Value)
             {
+                // someone who signed up by the company's link and comes back before being let in: told only with the right password
+                if (await signup.IsWaitingAsync(request.LoginIdentifier, request.Password, cancellationToken))
+                {
+                    return Results.Problem(
+                        statusCode: StatusCodes.Status403Forbidden,
+                        title: "Cadastro aguardando liberação.",
+                        detail: "Seu cadastro está aguardando a sua empresa liberar. Tente de novo mais tarde.");
+                }
+
                 return Results.Problem(
                     statusCode: StatusCodes.Status401Unauthorized,
                     title: "Não foi possível autenticar.",
