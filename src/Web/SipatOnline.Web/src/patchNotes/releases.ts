@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.9.3', date: '30/11/2026', title: 'Som no chat e comentários mais compactos',
+    changes: [
+      { kind: 'novo', text: 'O chat toca um acorde quando um grupo que estava em dia recebe mensagem. Toca uma vez só, até a pessoa ler, e nunca durante um vídeo. O sininho no topo do chat liga e desliga o som.' },
+      { kind: 'melhoria', text: 'Comentários dos vídeos com menos espaço vazio. O aviso sobre o que não escrever agora fica só no Aviso de privacidade.' },
+    ],
+  },
+  {
     version: '1.9.2', date: '30/11/2026', title: 'Meus dados em PDF',
     changes: [
       { kind: 'melhoria', text: 'Em Meu perfil, “Baixar meus dados” gera um PDF para ler e imprimir, no lugar do arquivo JSON.' },
