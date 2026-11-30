@@ -100,7 +100,7 @@ public sealed class ProfilePictureService(PlatformDbContext db, ITenantContext t
 /// <summary>What the platform keeps about whoever is signed in, for them to read and keep (LGPD, art. 18).</summary>
 public sealed class PersonalDataService(PlatformDbContext db, ICurrentActor actor, IAuditTrail audit, ITenantContext tenantContext, TimeProvider clock)
 {
-    public async Task<object?> MineAsync(CancellationToken token)
+    public async Task<PersonalData?> MineAsync(CancellationToken token)
     {
         if (!Guid.TryParse(actor.UserId, out var userId)) return null;
         var user = await db.Users.AsNoTracking().Where(item => item.Id == userId).Select(item => new
@@ -120,35 +120,34 @@ public sealed class PersonalDataService(PlatformDbContext db, ICurrentActor acto
         var unit = await db.CompanyUnits.AsNoTracking().Where(item => item.Id == user.UnitId).Select(item => item.Name).SingleOrDefaultAsync(token);
         var sector = await db.CompanySectors.AsNoTracking().Where(item => item.Id == user.SectorId).Select(item => item.Name).SingleOrDefaultAsync(token);
         var messages = await db.ChatMessages.AsNoTracking().Where(item => item.AuthorId == userId).OrderBy(item => item.Id)
-            .Select(item => new { enviadaEm = item.SentAt, texto = item.Body, removida = item.RemovedAt != null }).ToListAsync(token);
+            .Select(item => new PersonalMessage(item.SentAt, item.Body, item.RemovedAt != null)).ToListAsync(token);
         var comments = await db.VideoComments.AsNoTracking().Where(item => item.AuthorId == userId).OrderBy(item => item.Id)
-            .Select(item => new { enviadoEm = item.SentAt, video = item.VideoTitle, texto = item.Body, removido = item.RemovedAt != null }).ToListAsync(token);
+            .Select(item => new PersonalComment(item.SentAt, item.VideoTitle, item.Body, item.RemovedAt != null)).ToListAsync(token);
         var videos = await db.LearningProgress.AsNoTracking().CountAsync(item => item.ParticipantId == userId, token);
         var games = await db.LearningActivityOutcomes.AsNoTracking().CountAsync(item => item.ParticipantId == userId, token);
         var certificates = await db.ParticipationCertificates.AsNoTracking().CountAsync(item => item.ParticipantId == userId, token);
         await audit.WriteAsync(new AuditRecord(actor.UserId!, tenantContext.CurrentTenantId, "privacy.my_data.exported", "user", userId.ToString("D"), clock.GetUtcNow()), token);
         await db.SaveChangesAsync(token);
-        return new
-        {
-            geradoEm = clock.GetUtcNow(),
-            empresa = company,
-            cadastro = new
-            {
-                nome = user.DisplayName,
-                login = user.EmployeeIdentifier,
-                matricula = user.RegistrationNumber,
-                email = user.Email,
-                telefone = user.Phone,
-                unidade = unit,
-                setor = sector,
-                criadoEm = user.CreatedAt
-            },
-            fotoDePerfil = await db.UserPictures.AsNoTracking().AnyAsync(item => item.UserId == userId, token),
-            avisoDoChatConfirmadoEm = await db.ChatAcceptances.AsNoTracking().Where(item => item.UserId == userId).Select(item => (DateTimeOffset?)item.AcceptedAt).SingleOrDefaultAsync(token),
-            treinamentos = new { videosComAndamento = videos, jogosEAtividades = games, certificados = certificates },
-            mensagensDoChat = messages,
-            comentariosNosVideos = comments,
-            curtidasNosVideos = await Comments.VideoLikeService.OfPersonAsync(db, userId, token)
-        };
+        return new PersonalData(
+            clock.GetUtcNow(),
+            company,
+            new PersonalRegistration(user.DisplayName, user.EmployeeIdentifier, user.RegistrationNumber, user.Email, user.Phone, unit, sector, user.CreatedAt),
+            await db.UserPictures.AsNoTracking().AnyAsync(item => item.UserId == userId, token),
+            await db.ChatAcceptances.AsNoTracking().Where(item => item.UserId == userId).Select(item => (DateTimeOffset?)item.AcceptedAt).SingleOrDefaultAsync(token),
+            new PersonalTrainings(videos, games, certificates),
+            messages,
+            comments,
+            await Comments.VideoLikeService.OfPersonAsync(db, userId, token));
     }
 }
+
+/// <summary>Named in Portuguese because it is handed to the person as it is.</summary>
+public sealed record PersonalData(DateTimeOffset GeradoEm, string? Empresa, PersonalRegistration Cadastro, bool FotoDePerfil,
+    DateTimeOffset? AvisoDoChatConfirmadoEm, PersonalTrainings Treinamentos, IReadOnlyList<PersonalMessage> MensagensDoChat,
+    IReadOnlyList<PersonalComment> ComentariosNosVideos, PersonalLikes CurtidasNosVideos);
+public sealed record PersonalRegistration(string Nome, string Login, string? Matricula, string? Email, string? Telefone, string? Unidade, string? Setor, DateTimeOffset CriadoEm);
+public sealed record PersonalTrainings(int VideosComAndamento, int JogosEAtividades, int Certificados);
+public sealed record PersonalMessage(DateTimeOffset EnviadaEm, string Texto, bool Removida);
+public sealed record PersonalComment(DateTimeOffset EnviadoEm, string Video, string Texto, bool Removido);
+public sealed record PersonalLikes(int Quantidade, IReadOnlyList<PersonalLikeComment> Comentarios);
+public sealed record PersonalLikeComment(DateTimeOffset? EscritoEm, string? Texto);

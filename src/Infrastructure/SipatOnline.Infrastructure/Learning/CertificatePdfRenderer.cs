@@ -65,7 +65,18 @@ public sealed class CertificatePdfRenderer : ICertificatePdfRenderer
         var emblem = template?.Emblem;
         // a clean white page: the company's cover, when there is one, takes the top, in the place of the row of logos
         graphics.DrawRectangle(XBrushes.White, 0, 0, page.Width.Point, page.Height.Point);
-        if (cover is not null) Picture(cover, new XRect(36, 28, 523, 140), fill: true);
+        // the cover is as tall as its own shape asks for at the full width, so a wide band is never cut at its ends;
+        // only what passes the tallest band is cut
+        var coverHeight = 140d;
+        if (cover is not null)
+        {
+            using (var stream = new MemoryStream(cover.Data))
+            using (var image = XImage.FromStream(stream))
+                coverHeight = Math.Min(140, 523d * image.PixelHeight / image.PixelWidth);
+            Picture(cover, new XRect(36, 28, 523, coverHeight), fill: true);
+        }
+        // how much higher than the tallest band the cover ends
+        var raised = 140 - coverHeight;
 
         if (cover is null)
         {
@@ -76,9 +87,9 @@ public sealed class CertificatePdfRenderer : ICertificatePdfRenderer
         else if (emblem is not null)
         {
             // the emblem sits on the lower edge of the cover, on a white disc with a gold ring
-            graphics.DrawEllipse(XBrushes.White, 259.5, 130, 76, 76);
-            graphics.DrawEllipse(new XPen(goldColor, 1.5), 259.5, 130, 76, 76);
-            Picture(emblem, new XRect(263.5, 134, 68, 68), round: true);
+            graphics.DrawEllipse(XBrushes.White, 259.5, 130 - raised, 76, 76);
+            graphics.DrawEllipse(new XPen(goldColor, 1.5), 259.5, 130 - raised, 76, 76);
+            Picture(emblem, new XRect(263.5, 134 - raised, 68, 68), round: true);
         }
         var small = new XFont("SipatCertificate", 9);
         // draws the text inside its room, in a smaller letter when it needs more lines, and says how tall it came out
@@ -179,7 +190,7 @@ public sealed class CertificatePdfRenderer : ICertificatePdfRenderer
         var period = Period(certificate.StartsAt, certificate.EndsAt);
         var courses = certificate.Courses is { Count: > 0 } listed ? listed : null;
         // the text starts under the logos, the cover or the emblem; with no contents to list it sits a little lower
-        var top = (cover is null ? 150d : emblem is null ? 200d : 230d) + (courses is null ? emblem is null || cover is null ? 40 : 20 : 0);
+        var top = (cover is null ? 150d : (emblem is null ? 200d : 230d) - raised / 2) + (courses is null ? emblem is null || cover is null ? 40 : 20 : 0);
         Block(certificate.IsDemonstration ? "Certificado demonstrativo de" : "Certificado de", top, 26, 20);
         Block("Participação", top + 24, 44, 34, bold: true);
         Block("Este certificado reconhece que", top + 78, 18, 12, muted);

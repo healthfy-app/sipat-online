@@ -2274,7 +2274,7 @@ export const removePictureOf = (userId: string): Promise<unknown> => request(`/a
 export const saveProfilePicture = (pictureBase64: string): Promise<{ picture: string }> =>
   requestJson<{ picture: string }>('/api/profile/picture', json('PUT', { pictureBase64 }));
 export const removeProfilePicture = (): Promise<unknown> => request('/api/profile/picture', { method: 'DELETE' });
-export const getMyData = (): Promise<unknown> => requestJson<unknown>('/api/privacy/my-data');
+export const getMyDataPdf = async (): Promise<Blob> => (await request('/api/privacy/my-data.pdf')).blob();
 
 // ---------- Comentários nos vídeos ----------
 

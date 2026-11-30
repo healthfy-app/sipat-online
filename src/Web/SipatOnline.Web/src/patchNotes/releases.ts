@@ -16,6 +16,26 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.9.3', date: '30/11/2026', title: 'Som no chat e comentários mais compactos',
+    changes: [
+      { kind: 'novo', text: 'O chat toca um acorde quando um grupo que estava em dia recebe mensagem. Toca uma vez só, até a pessoa ler, e nunca durante um vídeo. O sininho no topo do chat liga e desliga o som.' },
+      { kind: 'melhoria', text: 'Comentários dos vídeos com menos espaço vazio. O aviso sobre o que não escrever agora fica só no Aviso de privacidade.' },
+    ],
+  },
+  {
+    version: '1.9.2', date: '30/11/2026', title: 'Meus dados em PDF',
+    changes: [
+      { kind: 'melhoria', text: 'Em Meu perfil, “Baixar meus dados” gera um PDF para ler e imprimir, no lugar do arquivo JSON.' },
+    ],
+  },
+  {
+    version: '1.9.1', date: '30/11/2026', title: 'Capa do certificado e adicionar participantes',
+    changes: [
+      { kind: 'correcao', text: 'A capa do certificado aparece inteira, de ponta a ponta. Antes, uma faixa larga como a recomendada (1600 × 220 px) perdia as laterais.' },
+      { kind: 'melhoria', text: 'Na empresa, a operação tem o botão “Adicionar participantes”: uma pessoa de cada vez ou pela planilha.' },
+    ],
+  },
+  {
     version: '1.9.0', date: '30/11/2026', title: 'Limite de acessos, níveis nos jogos e ranking aberto',
     changes: [
       { kind: 'novo', text: 'Limite de acessos por empresa: a operação define quantas pessoas podem entrar, como foi vendido. Vale no cadastro, na planilha e ao reativar alguém. Administradores e inativos não contam, e quem já está dentro nunca perde o acesso.' },

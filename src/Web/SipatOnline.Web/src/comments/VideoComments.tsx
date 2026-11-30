@@ -1,7 +1,6 @@
 import { Flag, Heart, MessageCircle, MessagesSquare, MoreHorizontal, Reply, ShieldCheck, Trash2 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
-import { Link } from 'react-router-dom';
 import {
   likeVideoComment, listVideoCommentReplies, listVideoComments, removeVideoComment, reportVideoComment, sendVideoComment, type VideoComment, type VideoCommentPage,
 } from '@/api';
@@ -13,7 +12,7 @@ import { Avatar } from '@/profile/Avatar';
 import { commentTime, countOf, MAXIMUM, sayError } from './commentText';
 
 // the box and the type of "Vídeos do dia", 44 px to touch, text that is read at a glance
-const card = cn('grid gap-4', box);
+const card = cn('grid gap-3', box);
 const pressable = 'm-0 inline-flex cursor-pointer items-center justify-center gap-2 border font-bold! transition-[background-color,border-color,color,transform] duration-150 ease-out active:not-disabled:scale-[0.97] disabled:cursor-default';
 const solid = cn(pressable, 'min-h-11 rounded-xl border-transparent bg-(--learner-action,#0f7a3d) px-5 text-[0.9375rem]! text-white shadow-[0_8px_18px_-12px_rgb(15_122_61/80%)] hover:not-disabled:bg-[#0b5a2c] disabled:opacity-40 disabled:shadow-none');
 const quiet = cn(pressable, 'min-h-11 rounded-xl border-border bg-card px-4 text-[0.9375rem]! text-foreground hover:not-disabled:border-foreground/40 disabled:opacity-60');
@@ -138,20 +137,16 @@ export default function VideoComments({ trackId, lessonId, drafts, onWriting, cl
 
       {page.muted
         ? <p className={cn('m-0 rounded-xl bg-secondary px-4 py-3', boxText)}>Você pode ler os comentários, mas não pode escrever. Fale com a administração da sua empresa.</p>
-        : <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-2xl border border-(--learner-border,#dfe6e3) bg-(--learner-canvas,#f4f6f5) p-3 sm:p-4">
+        : <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-2xl border border-(--learner-border,#dfe6e3) bg-(--learner-canvas,#f4f6f5) p-3">
             <Avatar className={cn(mark, 'max-sm:hidden')} name={page.myName} picture={page.myPicture} />
             <div className="grid min-w-0 gap-2 max-sm:col-span-2">
               <Composer action="Publicar" busyAction="Publicando…" label="Escreva um comentário" onSend={publish} onText={next => { setText(next); setNotice(''); }} placeholder="Escreva um comentário" text={text} />
-              <p className="m-0 text-[0.8125rem] leading-snug font-medium text-muted-foreground">
-                Seu nome aparece para os colegas e para a administração da empresa. Não escreva senha, documento nem dado de saúde.{' '}
-                <Link className="font-bold text-foreground underline underline-offset-2" rel="noreferrer" target="_blank" to="/privacidade">Privacidade</Link>
-              </p>
             </div>
           </div>}
       <p aria-live="polite" className={cn('m-0 text-sm font-semibold text-foreground', !notice && 'sr-only')} role="status">{notice}</p>
 
       {page.items.length === 0
-        ? <div className="grid justify-items-center gap-1.5 rounded-2xl border border-dashed border-(--learner-border,#dfe6e3) px-4 py-7 text-center">
+        ? <div className="grid justify-items-center gap-1.5 rounded-2xl border border-dashed border-(--learner-border,#dfe6e3) px-4 py-5 text-center">
             <MessageCircle aria-hidden="true" className="size-6 text-(--learner-action,#0f7a3d)" />
             <p className={cn('m-0 font-bold!', boxText)}>Ninguém comentou este vídeo ainda.</p>
             {!page.muted && <p className={cn('m-0', itemMeta)}>Seja a primeira pessoa a contar o que achou.</p>}
@@ -383,7 +378,7 @@ function Composer({ label, placeholder, action, busyAction, text, onText, onSend
       <label className="sr-only" htmlFor={id}>{label}</label>
       <textarea
         aria-describedby={error ? `${id}-error` : undefined} aria-invalid={error ? true : undefined}
-        className="m-0 field-sizing-content max-h-72 min-h-20 w-full resize-none rounded-2xl border border-(--learner-border,#dfe6e3) bg-card px-4 py-3 text-base! leading-normal font-medium! text-foreground transition-[border-color,box-shadow] duration-150 placeholder:text-muted-foreground focus:border-(--learner-action,#0f7a3d) focus:shadow-[0_0_0_4px_rgb(15_122_61/12%)] focus:outline-none aria-invalid:border-destructive"
+        className="m-0 field-sizing-content max-h-72 min-h-14 w-full resize-none rounded-2xl border border-(--learner-border,#dfe6e3) bg-card px-4 py-3 text-base! leading-normal font-medium! text-foreground transition-[border-color,box-shadow] duration-150 placeholder:text-muted-foreground focus:border-(--learner-action,#0f7a3d) focus:shadow-[0_0_0_4px_rgb(15_122_61/12%)] focus:outline-none aria-invalid:border-destructive"
         id={id} maxLength={MAXIMUM} onBlur={() => setFocused(false)} onChange={event => { onText(event.target.value); setError(''); }} onFocus={() => setFocused(true)}
         onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void send(); } }}
         placeholder={placeholder} ref={field} rows={2} value={text}

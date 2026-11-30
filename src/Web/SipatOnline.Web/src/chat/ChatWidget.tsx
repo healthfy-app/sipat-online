@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, Flag, MessageCircle, MoreHorizontal, Send, ShieldCheck, Trash2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, Bell, BellOff, ChevronRight, Flag, MessageCircle, MoreHorizontal, Send, ShieldCheck, Trash2, VolumeX, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Avatar } from '@/profile/Avatar';
+import { useChatSound } from './chatSound';
 import { hidesAtOnce, kindName, reportKinds } from './reportKinds';
 
 const CLOSED_EVERY = 60_000;
@@ -53,12 +54,22 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
   const [group, setGroup] = useState<ChatGroup | null>(null);
   const [view, setView] = useState<'groups' | 'moderation'>('groups');
 
+  const sound = useChatSound(state, open && group ? group.id : null);
+  const [soundSaid, setSoundSaid] = useState('');
+  const listening = sound.on && state?.available === true;
+
   const refresh = useCallback(() => getChatState().then(setState, () => undefined), []);
   useEffect(() => {
     void refresh();
-    const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, open && !group ? 15_000 : CLOSED_EVERY);
+    const timer = window.setInterval(() => { if (!document.hidden || listening) void refresh(); }, open && !group ? 15_000 : CLOSED_EVERY);
     return () => window.clearInterval(timer);
-  }, [refresh, open, group]);
+  }, [refresh, open, group, listening]);
+  // what the bell did takes the place of the subtitle for a moment
+  useEffect(() => {
+    if (!soundSaid) return undefined;
+    const timer = window.setTimeout(() => setSoundSaid(''), 2500);
+    return () => window.clearTimeout(timer);
+  }, [soundSaid]);
   useEffect(() => {
     if (!open) return;
     const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
@@ -111,9 +122,12 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
                 {group ? group.name : view === 'moderation' ? 'Moderação' : 'Chat'}
               </strong>
               <span className="truncate text-xs font-medium text-white/90">
-                {group ? (group.id === 'geral' ? 'Toda a empresa' : 'Grupo da unidade') : state.operation ? 'Você fala como Equipe SIPAT Online' : state.myName}
+                {soundSaid ? <span className="motion-safe:animate-arrive" key={soundSaid} role="status">{soundSaid}</span> : group ? (group.id === 'geral' ? 'Toda a empresa' : 'Grupo da unidade') : state.operation ? 'Você fala como Equipe SIPAT Online' : state.myName}
               </span>
             </div>
+            <HeaderButton label={sound.on ? 'Desligar o som do chat' : 'Ligar o som do chat'} onClick={() => setSoundSaid(sound.toggle() ? 'Som ligado' : 'Som desligado')}>
+              {sound.on ? <Bell aria-hidden="true" /> : <BellOff aria-hidden="true" className="opacity-75" />}
+            </HeaderButton>
             <HeaderButton label="Fechar o chat" onClick={() => setOpen(false)}><X aria-hidden="true" /></HeaderButton>
           </header>
           {!state.accepted && !state.operation
