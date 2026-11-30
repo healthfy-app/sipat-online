@@ -16,7 +16,18 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.10.0', date: '30/11/2026', title: 'Autocadastro pelo link da empresa',
+    version: '1.11.0', date: '30/11/2026', title: 'Cadastro pela tela de login e empresas mais fáceis de ajustar',
+    changes: [
+      { kind: 'novo', text: 'Quem ainda não tem login pede o acesso na própria tela de login da empresa, em “Fazer meu cadastro”. Não precisa de chave: a pessoa monta o crachá, entra na lista de espera e só passa quando a empresa libera.' },
+      { kind: 'novo', text: 'Em Autocadastro, na aba Links, a empresa liga ou desliga o cadastro pela tela de login e escolhe o que pedir. Se a fila encher de desconhecidos, dá para recusar todos de uma vez.' },
+      { kind: 'melhoria', text: 'Quem chega por um link vencido, encerrado ou sem vagas continua sem chave e vai para a lista de espera.' },
+      { kind: 'melhoria', text: 'Num treinamento publicado, salvar e atualizar os participantes são a mesma coisa: “Salvar e atualizar participantes” faz os dois, em sequência. Sair salvando e abrir o editor também.' },
+      { kind: 'novo', text: 'Na lista de empresas, a coluna de participantes mostra o limite total de pessoas, e o menu de cada empresa muda o plano e o limite.' },
+      { kind: 'melhoria', text: 'A prévia do certificado aparece no formato da folha gerada (A4 em pé), e o emblema não tem mais o círculo dourado em volta.' },
+    ],
+  },
+  {
+    version: '1.10.1', date: '30/11/2026', title: 'Autocadastro pelo link da empresa',
     changes: [
       { kind: 'novo', text: 'Autocadastro: a empresa cria um link com chave de acesso, prazo e vagas, e as pessoas se cadastram sozinhas, no celular ou no computador, já com a foto. A tela monta um crachá com a logo e a cor da empresa.' },
       { kind: 'novo', text: 'O link não dá entrada, só deixa pedir. A empresa vê cada pessoa com a foto, na hora em que ela se cadastra, e libera ou recusa. Quem não foi liberado não vê vídeo, foto nem dado de ninguém; recusado, o que enviou é apagado na hora.' },

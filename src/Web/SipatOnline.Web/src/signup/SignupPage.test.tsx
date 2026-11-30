@@ -199,7 +199,8 @@ describe('signing up from the login page', () => {
     open('/cadastro');
     await user.click(await screen.findByRole('link', { name: 'Tenho uma chave' }));
     await user.type(await screen.findByLabelText('Chave de acesso'), '7k2m9qxd');
-    await user.click(await screen.findByRole('link', { name: 'Não tenho chave' }));
+    expect(await screen.findByText(/entra na lista de espera até a empresa liberar/)).toBeVisible();
+    await user.click(screen.getByRole('link', { name: 'Continuar sem chave' }));
     expect(await screen.findByLabelText('Nome completo')).toBeVisible();
 
     await user.click(await screen.findByRole('link', { name: 'Tenho uma chave' }));
@@ -216,7 +217,7 @@ describe('signing up from the login page', () => {
     await fill();
     expect(await screen.findByRole('heading', { name: 'O cadastro por aqui foi encerrado' })).toBeVisible();
     expect(screen.getByText('A empresa não está recebendo cadastros pela tela de login.')).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Não tenho chave' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Continuar sem chave' })).not.toBeInTheDocument();
   });
 
   it('keeps what one person wrote here apart from what another wrote by a link', async () => {
@@ -235,9 +236,22 @@ describe('a link that does not take anyone', () => {
     open();
     expect(await screen.findByText('O prazo deste link terminou.')).toBeVisible();
     await user.type(screen.getByLabelText('Tem outra chave? Escreva aqui'), 'aaaaabbbbbccccc');
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.click(await screen.findByRole('button', { name: 'Usar esta chave' }));
     expect(await screen.findByLabelText('Nome completo')).toBeVisible();
     expect(api.openSignup).toHaveBeenLastCalledWith('AAAAABBBBBCCCCC');
+  });
+
+  it('takes who came by it to the waiting list, without any key', async () => {
+    vi.mocked(api.openSignup).mockRejectedValueOnce(new api.ApiError('As vagas deste link acabaram.', 409, 'signup.link.full')).mockResolvedValue(opening);
+    const user = userEvent.setup();
+    open();
+    expect(await screen.findByText('As vagas deste link acabaram.')).toBeVisible();
+    await user.click(await screen.findByRole('link', { name: 'Continuar sem chave' }));
+    await fill(user);
+    expect(await screen.findByRole('heading', { name: 'Cadastro enviado, Maria' })).toBeVisible();
+    expect(screen.getByText(/Você está na lista de espera/)).toBeVisible();
+    expect(api.openSignup).toHaveBeenLastCalledWith(null);
+    expect(vi.mocked(api.sendSignup).mock.calls[0][0]).toMatchObject({ key: null });
   });
 
   it('asks for the key when the address has none and the login page takes nobody', async () => {
@@ -248,7 +262,7 @@ describe('a link that does not take anyone', () => {
     await user.type(await screen.findByLabelText('Chave de acesso'), '7k2m9qxd');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByText(/A chave tem 15 letras e números/)).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Não tenho chave' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Continuar sem chave' })).not.toBeInTheDocument();
     expect(api.openSignup).toHaveBeenCalledTimes(1);
   });
 

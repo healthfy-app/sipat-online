@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { cardBand, cardTheme } from './cardColors';
 import { Cracha } from './Cracha';
 import { emptyDraft, forget, isSharedDevice, KEEP_FOR, keepDraft, keepSent, markSharedDevice, readDraft, readSent, type Draft, type Sent } from './draft';
-import { failure, field, mainButton, heading, hint, label, quietOnGreen, quietOnWhite, typeface, yellowButton } from './look';
+import { failure, field, mainButton, heading, hint, label, outlineButton, quietOnGreen, quietOnWhite, typeface, yellowButton } from './look';
 import { isEasyToGuess, isLongEnough, OWN_PASSWORD_LENGTH } from './ownPassword';
 import { PictureStep, type PictureSource } from './PictureStep';
 import { PlaceStep } from './PlaceStep';
@@ -212,7 +212,10 @@ function AlreadyIn({ tenant, session, landing, onSignOut }: { tenant: TenantBran
   </Stage>;
 }
 
-/** Who has a key on a poster or in a message types it. Where the login page takes who has none, it says so. */
+/**
+ * Who has a key on a poster or in a message types it. Who has none is not stopped by that: they go on without it, to the
+ * waiting list, and where the link they came by is worth nothing any more that is the way in front of them.
+ */
 function TypeKey({ tenant, onKey, problem, title = 'Este link não vale mais' }: { tenant: TenantBranding; onKey: (key: string) => void; problem?: string; title?: string }) {
   const [typed, setTyped] = useState('');
   const [error, setError] = useState('');
@@ -227,6 +230,8 @@ function TypeKey({ tenant, onKey, problem, title = 'Este link não vale mais' }:
     if (typed.length === KEY_LENGTH) onKey(typed);
     else setError(`A chave tem ${KEY_LENGTH} letras e números. Confira se falta algum.`);
   };
+  const without = door && <Link className={problem ? mainButton : outlineButton} to="/cadastro">Continuar sem chave</Link>;
+  const typedKey = <button className={problem && door ? outlineButton : mainButton} type="submit"><KeyRound aria-hidden="true" />{problem && door ? 'Usar esta chave' : 'Continuar'}</button>;
   return <Stage title={problem ? title : 'Qual é a sua chave de acesso?'} top={<Company tenant={tenant} />}>
     <form className="flex flex-1 flex-col gap-5" noValidate onSubmit={submit}>
       {problem && <p className="m-0 rounded-2xl bg-[#fff5d9] px-4 py-3 text-base leading-relaxed font-medium text-[#5f4700]" role="alert">{problem}</p>}
@@ -234,12 +239,10 @@ function TypeKey({ tenant, onKey, problem, title = 'Este link não vale mais' }:
         {props => <input {...props} autoCapitalize="characters" autoComplete="off" autoCorrect="off" className={cn(field, 'text-center font-mono text-xl! tracking-[0.06em] uppercase')} enterKeyHint="go" inputMode="text"
           onChange={event => { setTyped(cleanKey(event.target.value)); setError(''); }} placeholder="XXXXX-XXXXX-XXXXX" spellCheck={false} value={shownKey(typed)} />}
       </Field>
+      {door && <p className={cn(hint, 'motion-safe:animate-arrive')}>Sem chave, você faz o cadastro do mesmo jeito e entra na lista de espera até a empresa liberar.</p>}
       <Actions>
-        <button className={mainButton} type="submit"><KeyRound aria-hidden="true" />Continuar</button>
-        <div className="flex flex-wrap justify-center gap-x-2">
-          {door && <Link className={quietOnWhite} to="/cadastro">Não tenho chave</Link>}
-          <Link className={quietOnWhite} to="/login">Já tenho acesso</Link>
-        </div>
+        {problem ? <>{without}{typedKey}</> : <>{typedKey}{without}</>}
+        <Link className={quietOnWhite} to="/login">Já tenho acesso</Link>
       </Actions>
     </form>
   </Stage>;
@@ -556,7 +559,7 @@ function Waiting({ sent, draft, tenant, password, atLogin, onEnter, onAnother, o
   const title = standing === 'approved' ? `Tudo certo, ${firstName(name)}` : standing === 'refused' ? 'Cadastro não liberado' : `Cadastro enviado, ${firstName(name)}`;
   const text = standing === 'approved' ? 'O seu acesso está liberado. Guarde o login do crachá e a senha que você criou.'
     : standing === 'refused' ? `A empresa não liberou este cadastro. Fale com o RH${atLogin ? '' : ' ou com quem enviou o link'}.`
-      : 'Assim que a empresa liberar, esta tela avisa sozinha.';
+      : 'Você está na lista de espera. Assim que a empresa liberar, esta tela avisa sozinha.';
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => { window.scrollTo(0, 0); head.current?.focus({ preventScroll: true }); }, [standing]);
 
