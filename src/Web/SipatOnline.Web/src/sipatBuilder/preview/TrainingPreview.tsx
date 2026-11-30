@@ -117,7 +117,7 @@ function PreviewBar({ days, openDay, word, name, titleId, onDay, onClose }: {
 function PreviewDayPage({ day, days, word, session, onClose }: {
   day: PreviewDay; days: PreviewDay[]; word: string; session: PreviewSession; onClose: () => void;
 }) {
-  const { lessons, standing, current, upNext, activities, game } = session;
+  const { lessons, standing, current, upNext, activities, games, game, place } = session;
   const index = current ? lessons.findIndex(lesson => lesson.id === current.id) : -1;
   const source = current ? day.sources[current.id] : undefined;
   const nextDay = days[days.indexOf(day) + 1];
@@ -156,10 +156,10 @@ function PreviewDayPage({ day, days, word, session, onClose }: {
         </div>
         {current && <DayControls
           canGoBack={index > 0}
-          canGoForward={index >= 0 && index < lessons.length - 1}
+          canGoForward={!!place.next || !!nextDay}
           lesson={current}
           onBack={() => { if (index > 0) session.select(lessons[index - 1].id); }}
-          onForward={() => { if (index < lessons.length - 1) session.select(lessons[index + 1].id); }}
+          onForward={() => { if (place.next) session.goForward(); else if (nextDay) session.openDay(nextDay.key); }}
         />}
         {current?.isBonus && source?.kind === 'external' && <div className="day-outside">
           <ExternalVideoLink externalId={source.externalId} provider={source.provider} />
@@ -167,8 +167,8 @@ function PreviewDayPage({ day, days, word, session, onClose }: {
       </section>
 
       <aside aria-label="Conteúdo do dia" className="day-rail">
-        {lessons.length > 0 && <DayPlaylist currentId={current?.id ?? null}
-          games={activities.map(item => ({ id: item.id, title: item.title, outcome: item.outcome, afterLessonId: standing.counted[item.afterHouse - 1]?.id ?? null }))}
+        {lessons.length > 0 && <DayPlaylist currentGameId={session.playing ? null : place.gameId} currentId={current?.id ?? null}
+          games={games}
           onStartGame={session.startGame} lessons={lessons} onSelect={lesson => session.select(lesson.id)} playing={session.playing} standing={standing} />}
         <DayActivities activities={activities} listOpen={session.listOpen} onCloseList={session.closeList} onOpenList={session.openList} onStart={session.startGame}>
           {game && <GameStage label={game.title} onClose={() => session.closeGame('skipped')}>

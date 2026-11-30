@@ -340,9 +340,9 @@ describe('learning experience', () => {
     atTime(video, 2); fireEvent.pause(video);
     expect(recordRange).toHaveBeenCalledWith('track-1', 'lesson-1', 'session-lesson-1', 0, 2000, 2000);
     atTime(video, 3.9); fireEvent.ended(video);
-    await user.click(screen.getByRole('button', { name: /Próximo vídeo/ }));
+    await user.click(screen.getByRole('button', { name: 'Próximo' }));
     expect(startPlayback).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: /Próximo vídeo/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Próximo' })).toBeDisabled();
     finish(progress(2000));
     await waitFor(() => expect(container.querySelector('video')).toHaveAttribute('src', 'https://media.example.test/lesson-2.mp4'));
     expect(recordRange).toHaveBeenCalledWith('track-1', 'lesson-1', 'session-lesson-1', 0, 3900, 3900);
@@ -892,7 +892,7 @@ describe('learning experience', () => {
   it('does not celebrate a day that still has a video to watch', async () => {
     await playableCourse([lesson, { ...lesson, id: 'lesson-2', title: 'Próximos passos', position: 2 }]);
     expect(screen.queryByRole('status', { name: 'Dia concluído' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Próximo vídeo/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Próximo' })).toBeEnabled();
     expect(screen.getByRole('button', { name: /Vídeo anterior/ })).toBeDisabled();
   });
 
@@ -1106,11 +1106,11 @@ describe('extras in the day', () => {
     const { container } = await extraCourse([houseA, extra, houseB], 2);
     await houseVideo(container, 'house-a');
 
-    await user.click(screen.getByRole('button', { name: 'Próximo vídeo' }));
+    await user.click(screen.getByRole('button', { name: 'Próximo' }));
     await waitFor(() => expect(container.querySelector('iframe')).toBeInTheDocument());
     expect(screen.getByRole('heading', { name: 'Vídeo externo X' })).toBeVisible();
 
-    await user.click(screen.getByRole('button', { name: 'Próximo vídeo' }));
+    await user.click(screen.getByRole('button', { name: 'Próximo' }));
     await houseVideo(container, 'house-b');
     expect(screen.getByText('Vídeo 2 de 2')).toBeVisible();
   });
@@ -1146,7 +1146,7 @@ describe('extras in the day', () => {
       await waitFor(() => expect(container.querySelector('iframe')).toBeInTheDocument());
       await act(async () => { vi.advanceTimersByTime(9000); });
       expect(await screen.findByRole('alert')).toBeVisible();
-      await user.click(screen.getByRole('button', { name: 'Próximo vídeo' }));
+      await user.click(screen.getByRole('button', { name: 'Próximo' }));
       await houseVideo(container, 'house-b');
     } finally { vi.useRealTimers(); }
   });
