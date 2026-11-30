@@ -97,7 +97,7 @@ export function DayControls({ lesson, canGoBack, canGoForward, busy = false, onB
     {lesson.isBonus
       ? <span className="day-status">{extraLabel(lesson)}</span>
       // a quiet line: done, or how much was watched; nothing before the video starts
-      : <span className={`day-status${lesson.isCompleted ? ' is-complete' : ''}`}>
+      : <span className={cn('day-status empty:invisible', lesson.isCompleted && 'is-complete')}>
         {lesson.isCompleted
           ? <><Check aria-hidden="true" />Concluído</>
           : lesson.watchedPercentage > 0 ? `${lesson.watchedPercentage}% assistido` : null}
