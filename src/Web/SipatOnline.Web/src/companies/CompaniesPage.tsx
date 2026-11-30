@@ -18,6 +18,7 @@ import { CountUp } from '@/components/ui/count-up';
 import AddAdministratorDialog from './AddAdministratorDialog';
 import CompanyAddress from './CompanyAddress';
 import CompanyAvatar from './CompanyAvatar';
+import CompanyContractDialog from './CompanyContractDialog';
 import CompanyPlanDialog from './CompanyPlanDialog';
 import CreateCompanyDialog from './CreateCompanyDialog';
 import PeopleLimitDialog, { limitText, PeopleCount } from './PeopleLimitDialog';
@@ -40,6 +41,7 @@ export default function CompaniesPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [adminTarget, setAdminTarget] = useState<PlatformCompanyOverview | null>(null);
+  const [contractTarget, setContractTarget] = useState<PlatformCompanyOverview | null>(null);
   const [planTarget, setPlanTarget] = useState<PlatformCompanyOverview | null>(null);
   const [limitTarget, setLimitTarget] = useState<PlatformCompanyOverview | null>(null);
   const [statusTarget, setStatusTarget] = useState<PlatformCompanyOverview | null>(null);
@@ -205,9 +207,15 @@ export default function CompaniesPage() {
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className="max-lg:hidden"><PlanBadge plan={company.plan ?? 'Diamante'} /></TableCell>
+                  <TableCell className="max-lg:hidden">{/* what was sold is changed where it is read: the plan and the count open the same window */}
+                    <button aria-label={`Plano da ${company.name}: ${company.plan ?? 'Diamante'}. Mudar plano e limite`} className="m-0 cursor-pointer rounded-full border-0 bg-transparent p-0 transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" onClick={(event) => { event.stopPropagation(); setContractTarget(company); }} title="Mudar plano e limite" type="button">
+                      <PlanBadge plan={company.plan ?? 'Diamante'} />
+                    </button>
+                  </TableCell>
                   <TableCell className={cn('text-right max-md:hidden', !company.isActive && 'text-muted-foreground')}
-                    title={company.isActive ? undefined : 'Não entram no total: a empresa está inativa'}><PeopleCount company={company} /></TableCell>
+                    title={company.isActive ? undefined : 'Não entram no total: a empresa está inativa'}><button aria-label={`Pessoas da ${company.name}: ${company.employeeCount}, ${limitText(company.maxPeople ?? null)}. Mudar plano e limite`} className="m-0 cursor-pointer rounded-md border-0 bg-transparent p-0 transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary text-inherit hover:underline" onClick={(event) => { event.stopPropagation(); setContractTarget(company); }} title="Mudar plano e limite" type="button">
+                      <PeopleCount company={company} />
+                    </button></TableCell>
                   <TableCell className="max-sm:hidden">
                     {/* active is the normal case and stays quiet; only an inactive company stands out */}
                     {company.isActive
@@ -278,6 +286,21 @@ export default function CompaniesPage() {
             setAdminTarget(null);
             setNotice(`${administrator.displayName} agora administra a ${adminTarget.name}.`);
             await load();
+          }}
+        />
+      )}
+
+      {contractTarget && (
+        <CompanyContractDialog
+          company={contractTarget}
+          onChanged={(plan, limit) => {
+            setNotice(`${contractTarget.name}: plano ${plan}, ${limitText(limit)}.`);
+            setContractTarget(null);
+            void load();
+          }}
+          onClose={(changed) => {
+            setContractTarget(null);
+            if (changed) void load();
           }}
         />
       )}
