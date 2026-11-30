@@ -43,7 +43,7 @@ export default function LegalPage({ tenantName, back }: { tenantName: string; ba
               <li><strong>Chat</strong> (onde estiver ligado): as mensagens que você escreve e a data em que você confirmou o aviso do chat.</li>
               <li><strong>Acesso:</strong> data e hora das ações feitas na sua conta e registros técnicos de funcionamento, sem a sua senha.</li>
             </ul>
-            <p>Não pedimos dados de saúde, biometria, religião nem outros dados sensíveis. Não os escreva nos comentários nem no chat.</p>
+            <p>Não pedimos dados de saúde, biometria, religião nem outros dados sensíveis. Não os escreva nos comentários nem no chat. Também não escreva ali senha nem número de documento.</p>
           </Part>
           <Part title="Para que usamos">
             <ul>
