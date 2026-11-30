@@ -86,6 +86,8 @@ export default function LearningTrackPage({
     setPlayingGame(activityId !== null);
     if (activityId) setOpenedGames(known => [...known, activityId]);
   }, []);
+  // the day "Próximo" is leading to, until it opens there the games placed before the first video
+  const startingDay = useRef<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const playerRef = useRef<SipatVideoPlayerHandle>(null);
@@ -126,6 +128,7 @@ export default function LearningTrackPage({
     setExperience(null);
     setApiTrackId(null);
     setAssignedTracks([]);
+    setActivities([]);
     setSelectedLessonId(null);
 
     listAssignedLearningTracks()
@@ -379,16 +382,27 @@ export default function LearningTrackPage({
   }, [activeSessionId]);
 
   /** Leaves the day for another page once what was watched is saved; when it is not, the person stays and sees why. */
-  const leaveTo = useCallback((path: string) => {
+  const leaveTo = useCallback((path: string, day: string | null = null) => {
     if (switchingLessonRef.current) return;
     switchingLessonRef.current = true; setSwitchingLesson(true);
     const player = playerRef.current;
     player?.pause();
     // the player sends the quality report first, then the last range
     void (player?.requestSave('leave') ?? Promise.resolve(true)).then(saved => {
-      if (saved) navigate(path);
+      if (!saved) return;
+      startingDay.current = day;
+      navigate(path);
     }).finally(() => { switchingLessonRef.current = false; setSwitchingLesson(false); });
   }, [navigate]);
+
+  useEffect(() => {
+    if (!experience || !selectedLesson || !activities.length || startingDay.current !== experience.track.id) return;
+    startingDay.current = null;
+    // who is already past the first video has those games behind
+    if (experience.lessons.some(lesson => !lesson.isBonus && lesson.position < selectedLesson.position)) return;
+    const open = ([first, ...rest]: LearningActivity[]) => { if (first) startActivity.current?.(first.id, () => open(rest)); };
+    open(activities.filter(item => item.timeMilliseconds === null && item.afterVideoCount === 0));
+  }, [activities, experience, selectedLesson]);
 
   useEffect(() => {
     function leave(event: MouseEvent) {
@@ -692,7 +706,7 @@ export default function LearningTrackPage({
               canGoForward={!!place.next || !!nextDay}
               lesson={selectedLesson}
               onBack={() => { if (previousLesson) void selectLesson(previousLesson); }}
-              onForward={() => { if (place.next) goForward(); else if (nextDay) leaveTo(getTrackPath(nextDay, assignedTracks)); }}
+              onForward={() => { if (place.next) goForward(); else if (nextDay) leaveTo(getTrackPath(nextDay, assignedTracks), nextDay.id); }}
             />
           )}
 
