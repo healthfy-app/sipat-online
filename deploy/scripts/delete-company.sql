@@ -48,6 +48,12 @@ declare
     'delete from chat."Reads" where "TenantId" = $1',
     -- the comments under the videos (the answers and the reports go with each comment)
     'delete from comments."Comments" where "TenantId" = $1',
+    -- the likes of the videos and their feedback
+    'delete from comments."VideoLikes" where "TenantId" = $1',
+    -- the signup: who asked to come in, the HR list and the links
+    'delete from signup."SignupRequests" where "TenantId" = $1',
+    'delete from signup."SignupRoster" where "TenantId" = $1',
+    'delete from signup."SignupLinks" where "TenantId" = $1',
     -- the profile pictures
     'delete from identity."UserPictures" where "TenantId" = $1',
     -- the people and where they work (roles, claims, logins and tokens go with each user)

@@ -148,6 +148,8 @@ public sealed class ChatRetentionWorker(IServiceScopeFactory scopes, TimeProvide
                 var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
                 var count = await PurgeAsync(db, clock.GetUtcNow(), stoppingToken);
                 if (count > 0) logger.LogInformation("{Count} chat messages past their time were deleted", count);
+                var signups = await SipatOnline.Infrastructure.Signup.SignupRetention.PurgeAsync(db, clock.GetUtcNow(), stoppingToken);
+                if (signups > 0) logger.LogInformation("{Count} signup requests past their time were deleted", signups);
                 var comments = await CommentRetention.PurgeAsync(db, clock.GetUtcNow(), stoppingToken);
                 if (comments > 0) logger.LogInformation("{Count} video comments past their time were deleted", comments);
                 await Task.Delay(TimeSpan.FromHours(24), stoppingToken);

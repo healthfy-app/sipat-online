@@ -91,6 +91,9 @@ public sealed class PlatformDbContext(
     public DbSet<SipatOnline.Infrastructure.Comments.VideoLikeEntity> VideoLikes => Set<SipatOnline.Infrastructure.Comments.VideoLikeEntity>();
     public DbSet<SipatOnline.Infrastructure.Comments.CommentLikeEntity> CommentLikes => Set<SipatOnline.Infrastructure.Comments.CommentLikeEntity>();
     public DbSet<SipatOnline.Infrastructure.Profile.UserPictureEntity> UserPictures => Set<SipatOnline.Infrastructure.Profile.UserPictureEntity>();
+    public DbSet<SipatOnline.Infrastructure.Signup.SignupLinkEntity> SignupLinks => Set<SipatOnline.Infrastructure.Signup.SignupLinkEntity>();
+    public DbSet<SipatOnline.Infrastructure.Signup.SignupRequestEntity> SignupRequests => Set<SipatOnline.Infrastructure.Signup.SignupRequestEntity>();
+    public DbSet<SipatOnline.Infrastructure.Signup.SignupRosterEntity> SignupRoster => Set<SipatOnline.Infrastructure.Signup.SignupRosterEntity>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

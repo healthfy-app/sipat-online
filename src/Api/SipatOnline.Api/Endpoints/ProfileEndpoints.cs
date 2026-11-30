@@ -22,6 +22,9 @@ public static class ProfileEndpoints
         {
             if (await pictures.ReadAsync(userId, token) is not { } data) return Results.NotFound();
             context.Response.Headers.XContentTypeOptions = "nosniff";
+            // a person's picture is never part of another site's page, and nothing inside it runs even when opened by itself
+            context.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
+            context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
             return VersionedPicture.File(context, v, data, "image/jpeg");
         });
         profile.MapPut("/picture", async (ProfilePictureRequest request, ProfilePictureService pictures, CancellationToken token) =>
