@@ -44,7 +44,7 @@ import { partWord } from '@/trainings/partWord';
 import { formatDayDate } from './WeekVideos';
 import UpNextCard from './UpNextCard';
 import { DayAbout, DayControls, DayDone, DayPlaylist, DayStageHead, DayTop } from './day/DayParts';
-import { dayStanding, isExternalLesson, nextUnfinished } from './day/dayLessons';
+import { dayPlace, dayStanding, daySteps, isExternalLesson, nextUnfinished } from './day/dayLessons';
 import './LearningMotion.css';
 
 export default function LearningTrackPage({
@@ -77,9 +77,17 @@ export default function LearningTrackPage({
   const [playbackRetry, setPlaybackRetry] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [activities, setActivities] = useState<LearningActivity[]>([]);
-  const startActivity = useRef<((activityId: string) => void) | null>(null);
+  const startActivity = useRef<((activityId: string, goOn?: () => void) => void) | null>(null);
   // a game is open over the page: the next video waits for it to close before its countdown starts
   const [playingGame, setPlayingGame] = useState(false);
+  // the games opened since the video came to the stage, in whatever way: "Próximo" goes on from them
+  const [openedGames, setOpenedGames] = useState<readonly string[]>([]);
+  const handlePlayingGame = useCallback((activityId: string | null) => {
+    setPlayingGame(activityId !== null);
+    if (activityId) setOpenedGames(known => [...known, activityId]);
+  }, []);
+  // the day "Próximo" is leading to, until it opens there the games placed before the first video
+  const startingDay = useRef<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const playerRef = useRef<SipatVideoPlayerHandle>(null);
@@ -94,7 +102,7 @@ export default function LearningTrackPage({
   const [switchingLesson, setSwitchingLesson] = useState(false);
   /** The video that starts by itself when the countdown over the finished one closes. */
   const [upNextId, setUpNextId] = useState<string | null>(null);
-  useEffect(() => { setUpNextId(null); }, [selectedLessonId]);
+  useEffect(() => { setUpNextId(null); setOpenedGames([]); }, [selectedLessonId]);
   // who is writing a comment is not taken to the next video: the countdown stops, and does not start
   const commentDrafts = useRef(new Map<string, string>());
   const writingComment = useRef(false);
@@ -120,6 +128,7 @@ export default function LearningTrackPage({
     setExperience(null);
     setApiTrackId(null);
     setAssignedTracks([]);
+    setActivities([]);
     setSelectedLessonId(null);
 
     listAssignedLearningTracks()
@@ -372,6 +381,29 @@ export default function LearningTrackPage({
     return () => video.removeEventListener('loadedmetadata', start);
   }, [activeSessionId]);
 
+  /** Leaves the day for another page once what was watched is saved; when it is not, the person stays and sees why. */
+  const leaveTo = useCallback((path: string, day: string | null = null) => {
+    if (switchingLessonRef.current) return;
+    switchingLessonRef.current = true; setSwitchingLesson(true);
+    const player = playerRef.current;
+    player?.pause();
+    // the player sends the quality report first, then the last range
+    void (player?.requestSave('leave') ?? Promise.resolve(true)).then(saved => {
+      if (!saved) return;
+      startingDay.current = day;
+      navigate(path);
+    }).finally(() => { switchingLessonRef.current = false; setSwitchingLesson(false); });
+  }, [navigate]);
+
+  useEffect(() => {
+    if (!experience || !selectedLesson || !activities.length || startingDay.current !== experience.track.id) return;
+    startingDay.current = null;
+    // who is already past the first video has those games behind
+    if (experience.lessons.some(lesson => !lesson.isBonus && lesson.position < selectedLesson.position)) return;
+    const open = ([first, ...rest]: LearningActivity[]) => { if (first) startActivity.current?.(first.id, () => open(rest)); };
+    open(activities.filter(item => item.timeMilliseconds === null && item.afterVideoCount === 0));
+  }, [activities, experience, selectedLesson]);
+
   useEffect(() => {
     function leave(event: MouseEvent) {
       if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -380,14 +412,7 @@ export default function LearningTrackPage({
       const destination = new URL(link.href, window.location.href);
       if (destination.origin !== window.location.origin || destination.pathname === window.location.pathname) return;
       event.preventDefault();
-      if (switchingLessonRef.current) return;
-      switchingLessonRef.current = true; setSwitchingLesson(true);
-      const player = playerRef.current;
-      player?.pause();
-      // the player sends the quality report first, then the last range
-      void (player?.requestSave('leave') ?? Promise.resolve(true)).then(saved => {
-        if (saved) navigate(`${destination.pathname}${destination.search}${destination.hash}`);
-      }).finally(() => { switchingLessonRef.current = false; setSwitchingLesson(false); });
+      leaveTo(`${destination.pathname}${destination.search}${destination.hash}`);
     }
     function beforeUnload(event: BeforeUnloadEvent) {
       if (!videoRef.current || (videoRef.current.paused && !saveInFlightRef.current && !saveFailed)) return;
@@ -399,7 +424,7 @@ export default function LearningTrackPage({
       document.removeEventListener('click', leave, true);
       window.removeEventListener('beforeunload', beforeUnload);
     };
-  }, [navigate, saveFailed]);
+  }, [leaveTo, saveFailed]);
 
   function sendQuality(summary: PlayerQualitySummary) {
     const lessonId = selectedLesson?.id;
@@ -449,7 +474,12 @@ export default function LearningTrackPage({
   }
 
   async function selectLesson(lesson: LearningLessonProgress) {
-    if (lesson.id === selectedLessonId || switchingLessonRef.current) {
+    if (switchingLessonRef.current) {
+      return;
+    }
+    if (lesson.id === selectedLessonId) {
+      // back at the video on stage, from a game after it
+      setOpenedGames([]);
       return;
     }
     switchingLessonRef.current = true; setSwitchingLesson(true);
@@ -517,7 +547,6 @@ export default function LearningTrackPage({
 
   const currentIndex = experience.lessons.findIndex((lesson) => lesson.id === selectedLesson?.id);
   const previousLesson = currentIndex > 0 ? experience.lessons[currentIndex - 1] : null;
-  const nextLesson = currentIndex >= 0 ? experience.lessons[currentIndex + 1] ?? null : null;
   const upNextLesson = upNextId ? experience.lessons.find(lesson => lesson.id === upNextId) ?? null : null;
   const standing = dayStanding(experience.lessons);
   // the house video before the one on stage: a game placed there opens when this one starts
@@ -538,9 +567,24 @@ export default function LearningTrackPage({
     id: item.id, title: item.module.title, outcome: item.outcome,
     afterLessonId: experience.lessons.filter(lesson => lesson.position <= item.afterVideoCount).at(-1)?.id ?? null,
   }));
+  // where the person is in the list of the day, and what "Próximo" leads to: the next in it, a video or a game
+  const steps = daySteps(experience.lessons, playlistGames);
+  const place = dayPlace(steps, selectedLesson?.id, openedGames);
   // where to go when the day is over: the next day of the same SIPAT, or back to the week
   const nextDay = dayPosition === null ? undefined : assignedTracks.find(track =>
     track.sipatEventId === experience.track.sipatEventId && track.dayPosition === dayPosition + 1);
+
+  /** "Próximo": a video comes to the stage; a game opens over it and, once played or skipped, leads to what comes after. */
+  function goForward(opened: readonly string[] = openedGames) {
+    const { next } = dayPlace(steps, selectedLesson?.id, opened);
+    if (next?.kind === 'video') void selectLesson(next.lesson);
+    else if (next) {
+      // the countdown to a video does not come back when the game closes
+      setUpNextId(null);
+      playerRef.current?.pause();
+      startActivity.current?.(next.id, () => goForward([...opened, next.id]));
+    }
+  }
 
   return (
     <main className="learning-page day-page">
@@ -659,10 +703,10 @@ export default function LearningTrackPage({
             <DayControls
               busy={switchingLesson}
               canGoBack={!!previousLesson}
-              canGoForward={!!nextLesson}
+              canGoForward={!!place.next || !!nextDay}
               lesson={selectedLesson}
               onBack={() => { if (previousLesson) void selectLesson(previousLesson); }}
-              onForward={() => { if (nextLesson) void selectLesson(nextLesson); }}
+              onForward={() => { if (place.next) goForward(); else if (nextDay) leaveTo(getTrackPath(nextDay, assignedTracks), nextDay.id); }}
             />
           )}
 
@@ -686,6 +730,8 @@ export default function LearningTrackPage({
         <aside aria-label="Conteúdo do dia" className="day-rail min-[1101px]:row-span-2">
           <DayPlaylist
             busy={switchingLesson}
+            // the video playing again is where the person is, whatever game came before that
+            currentGameId={isPlaying ? null : place.gameId}
             currentId={selectedLesson?.id ?? null}
             games={playlistGames}
             lessons={experience.lessons}
@@ -700,7 +746,7 @@ export default function LearningTrackPage({
             lessonPosition={selectedLesson?.position ?? 1}
             boundaryBefore={boundaryBefore}
             onActivities={setActivities}
-            onPlayingGame={setPlayingGame}
+            onPlayingGame={handlePlayingGame}
             startRef={startActivity}
             playbackKey={activeSession?.sessionId}
             videoRef={videoRef}
