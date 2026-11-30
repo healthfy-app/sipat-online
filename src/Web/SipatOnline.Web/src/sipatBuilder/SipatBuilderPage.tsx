@@ -662,7 +662,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
           </DropdownMenuContent>
         </DropdownMenu>
         {/* a published training has one button, with one name: it saves the screen and then updates the participants (with nothing to save, it updates them again) */}
-        <Button aria-busy={doing !== null} className={cn(phoneAction, 'max-[760px]:py-1.5 max-[760px]:leading-tight max-[760px]:whitespace-normal')} disabled={busy || (!dirty && !published)} onClick={() => void store()} variant="outline">
+        <Button aria-busy={doing !== null} className={cn(phoneAction, published && 'max-[760px]:order-first max-[760px]:col-span-full')} disabled={busy || (!dirty && !published)} onClick={() => void store()} variant="outline">
           <Save /> {doing === 'saving' ? 'Salvando...' : doing === 'updating' ? (published ? 'Atualizando participantes...' : 'Publicando...')
             : template ? 'Salvar' : published ? 'Salvar e atualizar participantes' : 'Salvar rascunho'}
         </Button>
