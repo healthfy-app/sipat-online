@@ -1,4 +1,4 @@
-import { MessageCircle, X } from 'lucide-react';
+import { Bell, BellOff, MessageCircle, X } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   addChatWords, getChatState, listChatCompanies, listChatWords, readChatOfCompany, removeChatWord, setChatCompany, setChatUnit,
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Page, PageHeader } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
 import { ChatExports, ChatLaw } from './ChatLawPage';
+import { useChatSound } from './chatSound';
 import { Conversation, Moderation } from './ChatWidget';
 
 const message = (error: unknown): string => (error instanceof TypeError ? 'Sem conexão com o servidor. Confira a internet e tente de novo.'
@@ -36,6 +37,7 @@ function Reader({ companies }: { companies: ChatCompanySwitch[] }) {
   const [state, setState] = useState<ChatState | null>(null);
   const [group, setGroup] = useState<ChatGroup | null>(null);
   const [moderating, setModerating] = useState(false);
+  const sound = useChatSound(state, moderating || !group ? null : group.id);
 
   useEffect(() => {
     readChatOfCompany(companyId);
@@ -49,9 +51,9 @@ function Reader({ companies }: { companies: ChatCompanySwitch[] }) {
       setGroup(current => current ?? next.groups[0] ?? null);
     }, () => undefined);
     void load();
-    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 20_000);
+    const timer = window.setInterval(() => { if (!document.hidden || sound.on) void load(); }, 20_000);
     return () => { alive = false; window.clearInterval(timer); readChatOfCompany(null); };
-  }, [companyId]);
+  }, [companyId, sound.on]);
 
   if (on.length === 0) {
     return <p className="m-0 rounded-xl bg-card p-8 text-center text-sm text-muted-foreground shadow-card">Nenhuma empresa está com o chat ligado. Ligue em “Empresas e unidades”.</p>;
@@ -69,7 +71,13 @@ function Reader({ companies }: { companies: ChatCompanySwitch[] }) {
         ))}
       </nav>
       <nav aria-label="Grupos da empresa" className="grid content-start gap-0.5 overflow-y-auto border-r border-border p-2 max-[980px]:max-h-44 max-[980px]:border-r-0 max-[980px]:border-b">
-        <p className="m-0 px-3 py-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-muted-foreground">Grupos</p>
+        <div className="flex items-center justify-between">
+          <p className="m-0 px-3 py-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-muted-foreground">Grupos</p>
+          <button aria-label={sound.on ? 'Desligar o som do chat' : 'Ligar o som do chat'} className="grid size-8 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            onClick={() => { sound.toggle(); }} title={sound.on ? 'Som ligado' : 'Som desligado'} type="button">
+            {sound.on ? <Bell aria-hidden="true" className="size-4" /> : <BellOff aria-hidden="true" className="size-4" />}
+          </button>
+        </div>
         <button aria-pressed={moderating} className={cn(item, moderating && picked)} disabled={state === null} onClick={() => setModerating(true)} type="button">Moderação{state && state.reports > 0 ? ` (${state.reports})` : ''}</button>
         {state === null && <p className="m-0 px-3 py-2 text-sm text-muted-foreground">Carregando…</p>}
         {state?.groups.map(entry => (
