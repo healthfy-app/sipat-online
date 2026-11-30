@@ -33,6 +33,7 @@ import { LegacySipatRedirect } from './trainings/LegacySipatRedirect';
 import CompanyContext from './companies/CompanyContext';
 import { UnitMenu, UnitScopeProvider } from './trainings/unitScope';
 import LearningPage, { type LearningSummary } from './LearningPage';
+import { countOf } from './learning/trainings';
 import { isCompanyPanelMode } from './companies/companyContextMode';
 import { linkedTraining } from './trainings/trainingLink';
 
@@ -415,6 +416,21 @@ export default function App() {
             {/* each person's own page; the operation's accounts belong to no company and have none */}
             <Route path="/perfil" element={state.session && !state.session.roles.includes('PlatformOperator') ? <ProfilePage /> : <AccessDenied />} />
             <Route path="/learning/certificates" element={state.session?.roles.includes('Participant') ? <CertificatesPage /> : <AccessDenied />} />
+            {/* the page of one training, by its name (or its id) */}
+            <Route
+              path="/learning/treinamentos/:trainingId"
+              element={
+                state.session?.roles.includes('Participant') ? (
+                  <LearningPage
+                    participantId={state.session.id}
+                    participantName={state.session.displayName}
+                    tenantName={state.tenant.tenantName}
+                  />
+                ) : (
+                  <AccessDenied />
+                )
+              }
+            />
             <Route
               path="/learning/tracks/:trackId"
               element={
@@ -765,6 +781,8 @@ function ProtectedPortal({
     session.roles.includes('Participant') &&
     !hasAdminRole(session) &&
     !session.roles.includes('PlatformOperator');
+  // "Meus treinamentos" holds the list, the page of a training and the page of one of its days
+  const inTrainings = /^\/learning(\/(treinamentos|tracks)\/.*)?$/.test(location.pathname);
   const isPlatformOperator = session.roles.includes('PlatformOperator');
   const companyWorkspaceId = /^\/platform\/companies\/([^/]+)/.exec(location.pathname)?.[1] ?? null;
   // inside the company workspace the operator keeps the workspace menu, even though the company is set for the calls to its admin routes
@@ -865,8 +883,8 @@ function ProtectedPortal({
               <TenantIdentity tenant={tenant} compact />
             </Link>
             <nav aria-label="Seções da área do aluno" className="learner-sidebar-nav max-[860px]:grid-cols-3!">
-              <Link aria-current={location.pathname === '/learning' || location.pathname.startsWith('/learning/tracks/') ? 'page' : undefined}
-                className={`learner-sidebar-link${location.pathname === '/learning' || location.pathname.startsWith('/learning/tracks/') ? ' active' : ''}`}
+              <Link aria-current={inTrainings ? 'page' : undefined}
+                className={`learner-sidebar-link${inTrainings ? ' active' : ''}`}
                 aria-label="Meus treinamentos"
                 to="/learning">
                 <span className="learner-nav-desktop-label">Meus treinamentos</span>
@@ -887,19 +905,6 @@ function ProtectedPortal({
                 <span aria-hidden="true" className="learner-nav-mobile-label">Perfil</span>
               </NavLink>
             </nav>
-            {location.pathname === '/learning' && (
-              <button
-                aria-label="Buscar cursos"
-                className="learner-mobile-search"
-                onClick={() => document.getElementById('learning-course-search')?.focus()}
-                type="button"
-              >
-                <svg aria-hidden="true" viewBox="0 0 24 24">
-                  <circle cx="10.8" cy="10.8" r="6.8" />
-                  <path d="m16 16 4.5 4.5" />
-                </svg>
-              </button>
-            )}
             {learningSummary && (
               <div className="learner-sidebar-progress">
                 <svg aria-hidden="true" viewBox="0 0 56 56">
@@ -924,7 +929,7 @@ function ProtectedPortal({
                 </svg>
                 <div>
                   <strong>{learningSummary.percentage}% concluído</strong>
-                  <span>{learningSummary.completed} de {learningSummary.total} dias</span>
+                  <span>{learningSummary.completed} de {countOf(learningSummary.total, learningSummary.word)}</span>
                 </div>
               </div>
             )}

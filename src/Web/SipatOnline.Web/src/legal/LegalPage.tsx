@@ -59,7 +59,7 @@ export default function LegalPage({ tenantName, back }: { tenantName: string; ba
             <ul>
               <li>A administração da sua empresa vê o seu cadastro, o seu andamento e os seus certificados.</li>
               <li>No autocadastro, até a empresa liberar, só a administração dela e a equipe da SIPAT Online veem o seu pedido e a sua foto. Quem ainda não foi liberado não vê dado nem foto de ninguém.</li>
-              <li>No ranking dos jogos, os colegas veem o seu nome e os seus pontos, se a sua empresa deixar o ranking visível.</li>
+              <li>No ranking dos jogos, os colegas veem o seu nome, a sua foto e os seus pontos, se a sua empresa deixar o ranking visível.</li>
               <li>Nos comentários de um vídeo, os colegas da sua empresa que têm o mesmo treinamento leem o seu nome, a sua foto e o que você escreveu. A administração da sua empresa e a equipe da SIPAT Online moderam e podem ler todos.</li>
               <li>No chat, os colegas do grupo leem as suas mensagens. A administração da sua empresa e a equipe da SIPAT Online moderam e podem ler todos os grupos. As entradas da equipe da SIPAT Online nos grupos ficam registradas. Para apurar um caso, a pedido da sua empresa ou de autoridade, a equipe pode exportar as conversas de um período; toda exportação fica registrada com o motivo.</li>
               <li>Quem denuncia um comentário ou uma mensagem não é identificado para a empresa nem para os colegas.</li>

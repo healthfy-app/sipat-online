@@ -136,6 +136,7 @@ describe('tenant portal', () => {
 
   it.each([
     { label: 'catalog', path: '/learning', coursesActive: true },
+    { label: 'page of a training', path: '/learning/treinamentos/unassigned', coursesActive: true },
     { label: 'course player', path: '/learning/tracks/unassigned', coursesActive: true },
     { label: 'certificates', path: '/learning/certificates', coursesActive: false },
   ])('uses the favicon brand and one consistently styled active learner link in $label', async ({ path, coursesActive }) => {
@@ -396,6 +397,8 @@ describe('tenant portal', () => {
           roles: ['Participant'],
         }),
       )
+      // the person's own picture, by the greeting
+      .mockResolvedValueOnce(Response.json({ picture: null }))
       // the participant's home, in one answer
       .mockResolvedValueOnce(Response.json({ tracks: [], experiences: [] }));
     vi.stubGlobal('fetch', fetchMock);
@@ -415,9 +418,8 @@ describe('tenant portal', () => {
     expect(screen.getByRole('navigation', { name: 'Seções da área do aluno' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Meus treinamentos' })).toHaveAttribute('href', '/learning');
     expect(screen.queryByText('Fórum')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Buscar cursos' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Sair' })).toBeVisible();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(7));
   });
 
   it('shows assigned learning progress in the learner sidebar', async () => {
@@ -479,10 +481,10 @@ describe('tenant portal', () => {
     await user.type(screen.getByLabelText('Senha'), 'SenhaForte123');
     await user.click(screen.getByRole('button', { name: 'Entrar no portal' }));
 
-    expect(await screen.findByRole('heading', { name: 'Bom te ver de volta.' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Meus treinamentos' })).toBeVisible();
     const sidebar = screen.getByRole('complementary', { name: 'Área do aluno' });
     expect(await within(sidebar).findByText('50% concluído')).toBeVisible();
-    expect(within(sidebar).getByText('0 de 1 dias')).toBeVisible();
+    expect(within(sidebar).getByText('0 de 1 treinamento')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Meus treinamentos' })).toHaveAttribute('aria-current', 'page');
   });
 

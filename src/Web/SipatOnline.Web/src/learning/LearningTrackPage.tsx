@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import LearningActivitiesPanel from '@/LearningActivitiesPanel';
 import {
   getAssignedLearningTrack,
@@ -20,14 +20,13 @@ import {
 import {
   getTrackDisplayTitle,
   getTrackPath,
-  getTrackProgress,
   getNextLesson,
-  getOverallProgress,
   houseLessons,
   resolveAssignedTrackId,
   getLearningErrorMessage,
   type LearningSummary,
 } from './learningHelpers';
+import { getTrainingPath, groupTrainings } from './trainings';
 import LoadingState from '@/LoadingState';
 import {
   ExternalVideoLink,
@@ -64,6 +63,9 @@ export default function LearningTrackPage({
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
   const [query] = useSearchParams();
   const askedVideoId = query.get('video');
+  // arrived by a button that plays: the first video starts by itself, once
+  const { state: arrival } = useLocation();
+  const playAsked = useRef(!!(arrival as { play?: boolean } | null)?.play);
   // the session remembers its lesson, so a player never mounts with one lesson's session under another lesson
   const [playbackSession, setPlaybackSession] = useState<(LearningPlaybackSession & { lessonId: string }) | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -184,25 +186,20 @@ export default function LearningTrackPage({
       : assignedTracks,
     [assignedTracks, experience],
   );
-  const overallProgress = useMemo(
-    () => getOverallProgress(journeyTracks),
-    [journeyTracks],
-  );
+  // the training this day belongs to: what the side bar counts, and where the way back leads
+  const trainings = useMemo(() => groupTrainings(journeyTracks), [journeyTracks]);
+  const trainingId = experience?.track.sipatEventId;
+  const training = useMemo(() => trainings.find(item => item.id === trainingId), [trainings, trainingId]);
+  const trainingPath = training ? getTrainingPath(training, trainings) : '/learning';
 
   useEffect(() => {
     if (!setSummary) {
       return;
     }
-    if (!experience) {
-      setSummary(null);
-      return;
-    }
-    setSummary({
-      percentage: overallProgress,
-      completed: journeyTracks.filter(track => getTrackProgress(track) === 100).length,
-      total: journeyTracks.length,
-    });
-  }, [setSummary, experience, journeyTracks, overallProgress]);
+    setSummary(training
+      ? { percentage: training.percentage, completed: training.partsDone, total: training.parts, word: training.word }
+      : null);
+  }, [setSummary, training]);
 
   useEffect(() => () => setSummary?.(null), [setSummary]);
 
@@ -366,12 +363,22 @@ export default function LearningTrackPage({
   }, [activeSessionId]);
 
   useEffect(() => {
+    const video = videoRef.current;
+    if (!activeSessionId || !video || !playAsked.current) return;
+    // after the player put the video where the person stopped; a browser that refuses leaves it ready to be played
+    const start = () => { playAsked.current = false; playerRef.current?.play().catch(() => undefined); };
+    if (video.readyState >= 1) { start(); return; }
+    video.addEventListener('loadedmetadata', start, { once: true });
+    return () => video.removeEventListener('loadedmetadata', start);
+  }, [activeSessionId]);
+
+  useEffect(() => {
     function leave(event: MouseEvent) {
       if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
       if (!link || link.target || link.hasAttribute('download') || !videoRef.current) return;
-      const destination = new URL(link.href, location.href);
-      if (destination.origin !== location.origin || destination.pathname === location.pathname) return;
+      const destination = new URL(link.href, window.location.href);
+      if (destination.origin !== window.location.origin || destination.pathname === window.location.pathname) return;
       event.preventDefault();
       if (switchingLessonRef.current) return;
       switchingLessonRef.current = true; setSwitchingLesson(true);
@@ -494,14 +501,14 @@ export default function LearningTrackPage({
   if (error || !experience) {
     return (
       <main className="learning-page">
-        <Link className="learning-back-to-courses" to="/learning">← Seu treinamento</Link>
+        <Link className="learning-back-to-courses" to="/learning">← Meus treinamentos</Link>
         <div className="learning-state learning-error" role="alert">
           <p>{error || 'Não foi possível carregar este dia.'}</p>
           <div className="learning-state-actions">
             <button className="button button-secondary" onClick={() => setRetry((value) => value + 1)} type="button">
               Tentar novamente
             </button>
-            <Link className="button button-quiet" to="/learning">Voltar ao treinamento</Link>
+            <Link className="button button-quiet" to="/learning">Voltar aos treinamentos</Link>
           </div>
         </div>
       </main>
@@ -538,7 +545,7 @@ export default function LearningTrackPage({
   return (
     <main className="learning-page day-page">
       <DayTop
-        back={<Link className="day-back" to="/learning"><ArrowLeft aria-hidden="true" /> Seu treinamento</Link>}
+        back={<Link className="day-back" to={trainingPath}><ArrowLeft aria-hidden="true" /> Seu treinamento</Link>}
         currentId={selectedLesson?.id ?? null}
         date={dayDate}
         position={dayPosition}
@@ -552,7 +559,7 @@ export default function LearningTrackPage({
         <DayDone
           action={nextDay
             ? <Link className="day-done-action" to={getTrackPath(nextDay, assignedTracks)}>Ir para o {word} {nextDay.dayPosition} <ArrowRight aria-hidden="true" /></Link>
-            : <Link className="day-done-action" to="/learning">Voltar ao seu treinamento <ArrowRight aria-hidden="true" /></Link>}
+            : <Link className="day-done-action" to={trainingPath}>Voltar ao seu treinamento <ArrowRight aria-hidden="true" /></Link>}
           closeKey={trackId}
           key={trackId}
           position={dayPosition}
