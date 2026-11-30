@@ -53,39 +53,26 @@ public sealed class SignupRulesTests
     public void Name_IsTheOneOnTheList(string typed, string official, bool same) => Assert.Equal(same, SignupName.IsSame(typed, official));
 
     [Theory]
-    [InlineData("12345678")]
-    [InlineData("87654321")]
-    [InlineData("11111111")]
-    [InlineData("12121212")]
-    [InlineData("123123123")]
-    [InlineData("11223344")]
-    [InlineData("abcdefgh")]
-    [InlineData("qwertyui")]
-    [InlineData("1q2w3e4r")]
+    [InlineData("123456")]
+    [InlineData("111111")]
     [InlineData("senha123")]
-    [InlineData("Senha@2026")]
-    [InlineData("flamengo10")]
     [InlineData("maria123")]
-    [InlineData("SOUZA2026")]
-    [InlineData("mariasouza")]
-    [InlineData("88412345")]
-    [InlineData("aa12345bb")]
-    public void Password_ThatAnyoneWouldTry_IsRefused(string password) => Assert.Contains("fácil de adivinhar", SignupPassword.Refusal(password, "12345", "Maria das Graças de Souza"));
+    [InlineData("galo7verde")]
+    [InlineData("pão de queijo")]
+    public void Password_IsTheOneThePersonWants(string password) => Assert.Null(SignupPassword.Refusal(password, "884123"));
 
     [Theory]
-    [InlineData("galo7verde")]
-    [InlineData("Bota38!x")]
-    [InlineData("cadeira azul")]
-    [InlineData("pão de queijo")]
-    [InlineData("9047kzu2")]
-    public void Password_OfThePersonsOwn_IsTaken(string password) => Assert.Null(SignupPassword.Refusal(password, "12345", "Maria das Graças de Souza"));
+    [InlineData("884123", "884123")]
+    [InlineData(" 884123 ", "884123")]
+    [InlineData("MARIA.SOUZA", "maria.souza")]
+    public void Password_IsNotTheLogin(string password, string login) => Assert.Contains("igual ao login", SignupPassword.Refusal(password, login));
 
     [Fact]
     public void Password_HasASize()
     {
-        Assert.Contains("8 caracteres", SignupPassword.Refusal("ab1c2", "x", "Maria Souza"));
-        Assert.Contains("8 caracteres", SignupPassword.Refusal(null, "x", "Maria Souza"));
-        Assert.Contains("128", SignupPassword.Refusal(new string('x', 120) + "galo7verde", "x", "Maria Souza"));
+        Assert.Contains("6 caracteres", SignupPassword.Refusal("ab1c2", "x"));
+        Assert.Contains("6 caracteres", SignupPassword.Refusal(null, "x"));
+        Assert.Contains("128", SignupPassword.Refusal(new string('x', 120) + "galo7verde", "x"));
     }
 
     [Theory]
