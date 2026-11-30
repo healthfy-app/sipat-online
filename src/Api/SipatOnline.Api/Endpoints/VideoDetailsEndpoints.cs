@@ -116,6 +116,6 @@ public static partial class PlatformCourseCatalogEndpoints
         // the address changes with the picture (?v=), so it can be kept
         context.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
         context.Response.Headers.XContentTypeOptions = "nosniff";
-        return Results.File(found.Data, found.ThumbnailContentType!);
+        return new LightPicture(found.Data, found.ThumbnailContentType!, LightPicture.CoverWidth);
     }
 }

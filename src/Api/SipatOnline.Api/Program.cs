@@ -142,6 +142,7 @@ builder.Services.AddRateLimiter(options =>
 });
 builder.Services.AddScoped<LoginAttemptLimiter>();
 builder.Services.AddSipatInfrastructure(builder.Configuration);
+builder.Services.AddSingleton<LightPictureConverter>();
 
 var app = builder.Build();
 

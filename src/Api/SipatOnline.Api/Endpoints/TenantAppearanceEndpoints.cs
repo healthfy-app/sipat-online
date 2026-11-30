@@ -15,15 +15,16 @@ public static class TenantAppearanceEndpoints
     public static IEndpointRouteBuilder MapTenantAppearanceEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/api/tenant/logo/{key}", async (
-            string key, ITenantContext tenant, PlatformDbContext db, HttpContext context, CancellationToken token) =>
+            string key, string? v, ITenantContext tenant, PlatformDbContext db, HttpContext context, CancellationToken token) =>
         {
             var company = await db.Tenants.AsNoTracking().Where(item => item.Key == key && item.IsActive)
                 .Select(item => new { item.Id, item.PortalLogoData }).SingleOrDefaultAsync(token);
             if (company?.PortalLogoData is null ||
                 (tenant.CurrentTenantId is { } current && current.Value != company.Id)) return Results.NotFound();
-            context.Response.Headers.CacheControl = "no-cache";
+            // the version is the hash of the picture: a new logo comes with a new address
+            context.Response.Headers.CacheControl = string.IsNullOrEmpty(v) ? "no-cache" : "private, max-age=31536000, immutable";
             context.Response.Headers.XContentTypeOptions = "nosniff";
-            return Results.File(company.PortalLogoData, "image/png");
+            return new LightPicture(company.PortalLogoData, "image/png", LightPicture.LogoWidth);
         }).AllowAnonymous();
 
         endpoints.MapGet("/api/tenant/banner/{key}", async (
@@ -33,9 +34,9 @@ public static class TenantAppearanceEndpoints
                 .Select(item => new { item.Id, item.PortalBannerData, item.PortalBannerContentType }).SingleOrDefaultAsync(token);
             if (company?.PortalBannerData is null ||
                 (tenant.CurrentTenantId is { } current && current.Value != company.Id)) return Results.NotFound();
-            context.Response.Headers.CacheControl = "public, max-age=3600";
+            context.Response.Headers.CacheControl = "private, max-age=86400, stale-while-revalidate=2592000";
             context.Response.Headers.XContentTypeOptions = "nosniff";
-            return Results.File(company.PortalBannerData, company.PortalBannerContentType ?? "image/png");
+            return new LightPicture(company.PortalBannerData, company.PortalBannerContentType ?? "image/png", LightPicture.CoverWidth);
         }).AllowAnonymous();
 
         endpoints.MapPut("/api/tenant/branding/appearance", async (

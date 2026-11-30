@@ -25,7 +25,7 @@ public static class ProfileEndpoints
             // a person's picture is never part of another site's page, and nothing inside it runs even when opened by itself
             context.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
             context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
-            return VersionedPicture.File(context, v, data, "image/jpeg");
+            return VersionedPicture.File(context, v, data, "image/jpeg", light: false);
         });
         profile.MapPut("/picture", async (ProfilePictureRequest request, ProfilePictureService pictures, CancellationToken token) =>
         {
