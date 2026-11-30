@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -126,32 +126,35 @@ describe('signing up by the link', () => {
   }, 25_000);
 
   it('empties itself when left halfway, so the next person on the device sees nothing of this one', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    vi.useFakeTimers();
+    const pass = (minutes: number) => act(() => vi.advanceTimersByTimeAsync(minutes * 60_000));
+    const write = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
     const view = open();
-    await user.type(await screen.findByLabelText('Nome completo'), 'Maria das Graças de Souza');
-    await user.type(screen.getByLabelText('Login'), '12345');
-    await vi.advanceTimersByTimeAsync(14 * 60_000);
+    await pass(0);
+    write('Nome completo', 'Maria das Graças de Souza');
+    write('Login', '12345');
+    await pass(14);
     expect(screen.getByLabelText('Nome completo')).toHaveValue('Maria das Graças de Souza');
-    await vi.advanceTimersByTimeAsync(61_000);
+    await pass(1.1);
     expect(screen.getByLabelText('Nome completo')).toHaveValue('');
     expect(JSON.stringify({ ...sessionStorage })).not.toContain('Maria');
 
     // and the same when the page was closed in between
-    await user.type(screen.getByLabelText('Nome completo'), 'João Lima');
+    write('Nome completo', 'João Lima');
     view.unmount();
-    await vi.advanceTimersByTimeAsync(16 * 60_000);
+    await pass(16);
     open();
-    expect(await screen.findByLabelText('Nome completo')).toHaveValue('');
+    await pass(0);
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('');
     expect(JSON.stringify({ ...sessionStorage })).not.toContain('João');
   });
 
   it('opens by itself when the first try does not get through', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.useFakeTimers();
     vi.mocked(api.openSignup).mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(opening);
     open();
-    await vi.advanceTimersByTimeAsync(2500);
-    expect(await screen.findByLabelText('Nome completo')).toBeVisible();
+    await act(() => vi.advanceTimersByTimeAsync(2500));
+    expect(screen.getByLabelText('Nome completo')).toBeVisible();
   });
 
   it('comes back to the badge after a reload, and follows it until the company decides', async () => {
