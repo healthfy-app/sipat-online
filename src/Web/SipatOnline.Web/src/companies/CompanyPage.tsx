@@ -1,4 +1,4 @@
-import { Award, FileSpreadsheet, MoreHorizontal, Search, TriangleAlert, UserPlus } from 'lucide-react';
+import { Award, MoreHorizontal, Search, TriangleAlert, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -203,7 +203,7 @@ export default function CompanyPage() {
               </h2>
               <div className="flex flex-wrap items-center gap-2">
                 {overview && <PeopleLimitButton company={overview} onChanged={() => setRefreshKey((value) => value + 1)} />}
-                <Button onClick={() => setImporting(true)} size="sm" variant="outline"><FileSpreadsheet /> Importar participantes</Button>
+                <Button onClick={() => setImporting(true)} size="sm" variant="outline"><UserPlus /> Adicionar participantes</Button>
               </div>
             </div>
             {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
@@ -347,7 +347,6 @@ export default function CompanyPage() {
       {importing && (
         <AddCollaboratorsDialog
           companyId={companyId}
-          initialMode="sheet"
           onClose={() => setImporting(false)}
           onCreated={async (message) => {
             setImporting(false);
