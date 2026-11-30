@@ -140,7 +140,7 @@ function Stage({ top, title, progress, aside, children }: { top: ReactNode; titl
       <Floor />
       <div className={cn('mx-auto grid w-full min-w-0 max-w-lg lg:max-w-none lg:items-center lg:justify-center', aside ? 'lg:grid-cols-[22rem_28rem] lg:gap-20' : 'lg:grid-cols-[28rem]')}>
         {aside && <div className="hidden self-stretch lg:block">{aside}</div>}
-        <div className="flex min-w-0 flex-col lg:relative lg:isolate lg:my-10 lg:min-h-[42rem] lg:overflow-clip lg:rounded-[36px] lg:shadow-[0_40px_90px_-30px_rgb(0_0_0/70%)] lg:ring-1 lg:ring-white/10 lg:motion-safe:animate-sheet-up">
+        <div className="flex min-w-0 flex-col lg:relative lg:isolate lg:my-10 lg:min-h-[36rem] lg:overflow-clip lg:rounded-[36px] lg:shadow-[0_40px_90px_-30px_rgb(0_0_0/70%)] lg:ring-1 lg:ring-white/10 lg:motion-safe:animate-sheet-up">
           {/* on a computer the form is a card too, and its head is of the company's colour, as the badge's */}
           <span aria-hidden="true" className={cn('pointer-events-none absolute inset-0 -z-10 hidden lg:block', cardBand)}><span className="absolute inset-0 opacity-[0.16]" style={guillocheOnColor} /></span>
           <header className="grid gap-4 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-11 text-white sm:px-7">
@@ -384,11 +384,11 @@ function Signup({ linkKey, tenant, onEnter }: { linkKey: string; tenant: TenantB
       <div className={cn('grid gap-5', direction.current === 'next' ? 'motion-safe:*:animate-step-next' : 'motion-safe:*:animate-step-back',
         '*:nth-2:[animation-delay:45ms] *:nth-3:[animation-delay:90ms] *:nth-4:[animation-delay:135ms]')} key={step}>
         {step === 'who' && <>
-          <Field error={errors.name} hint="É o nome que sai no certificado." title="Nome completo">
+          <Field error={errors.name} title="Nome completo">
             {props => <input {...props} autoCapitalize="words" autoComplete="name" autoCorrect="off" className={field} enterKeyHint="next" maxLength={150} onChange={event => change({ name: event.target.value })} spellCheck={false} value={draft.name} />}
           </Field>
-          {/* the login is the registration number of the company: the word is the one they sign in with, the hint says where it is */}
-          {opening.registration !== 'none' && <Field error={errors.registration} hint="É o número do seu crachá ou do holerite." title={opening.registration === 'optional' ? 'Login (opcional)' : 'Login'}>
+          {/* the login is the registration number of the company: the word is the one they sign in with */}
+          {opening.registration !== 'none' && <Field error={errors.registration} title={opening.registration === 'optional' ? 'Login (opcional)' : 'Login'}>
             {props => <input {...props} autoCapitalize="characters" autoComplete="username" autoCorrect="off" className={field} enterKeyHint="next" maxLength={64} onChange={event => change({ registration: event.target.value })} spellCheck={false} value={draft.registration} />}
           </Field>}
         </>}
