@@ -253,7 +253,21 @@ function CertificatePreview({ companyName, cover, emblem, footer, logo }: {
   companyName: string; cover: string | null; emblem: string | null; footer: string | null; logo: string | null;
 }) {
   // the text starts under the logos, the cover or the emblem
-  const top = !cover ? 150 : emblem ? 230 : 200;
+  // the cover is as tall as its own shape asks for at the full width, up to 140, as in the PDF
+  const [size, setSize] = useState<{ source: string; height: number } | null>(null);
+  useEffect(() => {
+    if (!cover) return;
+    let current = true;
+    const picture = new Image();
+    picture.onload = () => {
+      if (current && picture.naturalWidth > 0) setSize({ source: cover, height: Math.min(140, (523 * picture.naturalHeight) / picture.naturalWidth) });
+    };
+    picture.src = cover;
+    return () => { current = false; };
+  }, [cover]);
+  const coverHeight = cover && size?.source === cover ? size.height : 140;
+  const raised = 140 - coverHeight;
+  const top = !cover ? 150 : (emblem ? 230 : 200) - raised / 2;
   const footerPicture = footer ?? (cover ? logo : null);
   const year = new Date().getFullYear();
   // a line of text whose top is at `y`, as the PDF places it
@@ -271,17 +285,17 @@ function CertificatePreview({ companyName, cover, emblem, footer, logo }: {
   const listTop = top + 246 + 18;
   return (
     <svg aria-label="Prévia do certificado" className="mx-auto block h-auto w-full max-w-[26rem]" data-testid="certificate-preview" role="img" viewBox="0 0 595 842">
-      <defs><clipPath id="certificate-emblem-clip"><circle cx={297.5} cy={168} r={34} /></clipPath></defs>
+      <defs><clipPath id="certificate-emblem-clip"><circle cx={297.5} cy={168 - raised} r={34} /></clipPath></defs>
       <rect fill="#fff" height={842} width={595} />
-      {cover && <image height={140} href={cover} preserveAspectRatio="xMidYMid slice" width={523} x={36} y={28} />}
+      {cover && <image height={coverHeight} href={cover} preserveAspectRatio="xMidYMid slice" width={523} x={36} y={28} />}
 
       {!cover && <>
         {logo && <image height={58} href={logo} preserveAspectRatio="xMaxYMid meet" width={180} x={375} y={50} />}
         {emblem && <image height={58} href={emblem} width={58} x={268.5} y={50} />}
       </>}
       {cover && emblem && <>
-        <circle cx={297.5} cy={168} fill="#fff" r={38} stroke={gold} strokeWidth={1.5} />
-        <image clipPath="url(#certificate-emblem-clip)" height={68} href={emblem} width={68} x={263.5} y={134} />
+        <circle cx={297.5} cy={168 - raised} fill="#fff" r={38} stroke={gold} strokeWidth={1.5} />
+        <image clipPath="url(#certificate-emblem-clip)" height={68} href={emblem} width={68} x={263.5} y={134 - raised} />
       </>}
 
       {line(top, 20, ink, 'Certificado de')}
