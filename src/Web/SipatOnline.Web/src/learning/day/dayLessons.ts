@@ -39,6 +39,38 @@ export function dayStanding(lessons: LearningLessonProgress[]): DayStanding {
   };
 }
 
+/** One step of the day, in the order of "Vídeos do dia": a video, or a game between the videos. */
+export type DayStep = { kind: 'video'; lesson: LearningLessonProgress } | { kind: 'game'; id: string };
+
+/** The videos of the day, each followed by the games that come after it; first, the games that come before any video. */
+export function daySteps(lessons: LearningLessonProgress[], games: { id: string; afterLessonId: string | null }[]): DayStep[] {
+  const gamesAfter = (lessonId: string | null) => games
+    .filter(game => game.afterLessonId === lessonId)
+    .map((game): DayStep => ({ kind: 'game', id: game.id }));
+  return [...gamesAfter(null), ...lessons.flatMap((lesson): DayStep[] => [{ kind: 'video', lesson }, ...gamesAfter(lesson.id)])];
+}
+
+/** Where the person is in the day: at the video on stage, or at a game after it; and the step that comes next, if any. */
+export interface DayPlace { gameId: string | null; next: DayStep | null }
+
+/**
+ * The place of who has this video on stage. `opened`: the games that opened since it came to the stage, in whatever way
+ * (by themselves at its end, by the list, by "Próximo"). The last of the ones right after the video is where the person
+ * is, so "Próximo" goes on from it and never brings back a game just left.
+ */
+export function dayPlace(steps: DayStep[], lessonId: string | undefined, opened: readonly string[]): DayPlace {
+  const video = steps.findIndex(step => step.kind === 'video' && step.lesson.id === lessonId);
+  if (video < 0) return { gameId: null, next: null };
+  let at = video;
+  let gameId: string | null = null;
+  for (let index = video + 1; index < steps.length; index++) {
+    const step = steps[index];
+    if (step.kind === 'video') break;
+    if (opened.includes(step.id)) { at = index; gameId = step.id; }
+  }
+  return { gameId, next: steps[at + 1] ?? null };
+}
+
 /** The first video after `lesson` not finished yet: the one the countdown over a finished video leads to. */
 export function nextUnfinished(lessons: LearningLessonProgress[], lesson: LearningLessonProgress): LearningLessonProgress | undefined {
   return lessons.find(item => item.position > lesson.position && !item.isCompleted);
