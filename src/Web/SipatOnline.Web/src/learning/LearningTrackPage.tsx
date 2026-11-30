@@ -565,6 +565,8 @@ export default function LearningTrackPage({
     const { next } = dayPlace(steps, selectedLesson?.id, opened);
     if (next?.kind === 'video') void selectLesson(next.lesson);
     else if (next) {
+      // the countdown to a video does not come back when the game closes
+      setUpNextId(null);
       playerRef.current?.pause();
       startActivity.current?.(next.id, () => goForward([...opened, next.id]));
     }
