@@ -91,69 +91,19 @@ public static class SignupName
 }
 
 /// <summary>
-/// The password a person chooses for themselves. The login is the registration number, which colleagues know, so the
-/// password is all there is: longer than what the platform asks of one the HR gives out (8 characters), and never one
-/// anyone would try first.
+/// The password a person chooses for themselves: what the platform asks of any password (its length, and nothing about
+/// what it is made of), except that it is not the login itself, which is printed on the badge and colleagues know.
 /// </summary>
 public static class SignupPassword
 {
-    public const int MinimumLength = 8;
+    public const int MinimumLength = 6;
     public const int MaximumLength = 128;
 
-    private static readonly string[] Runs =
-        ["0123456789", "9876543210", "abcdefghijklmnopqrstuvwxyz", "zyxwvutsrqponmlkjihgfedcba", "qwertyuiop", "asdfghjkl", "zxcvbnm", "1q2w3e4r5t6y", "q1w2e3r4t5y6"];
-
-    private static readonly HashSet<string> Common = new(StringComparer.Ordinal)
-    {
-        "senha", "password", "mudar", "trocar", "brasil", "sipat", "sipatonline", "empresa", "trabalho", "seguranca", "acesso", "entrar", "usuario",
-        "admin", "teste", "iloveyou", "teamo", "amor", "jesus", "jesuscristo", "deus", "deusefiel", "familia", "flamengo", "corinthians", "palmeiras",
-        "saopaulo", "santos", "vasco", "gremio", "internacional", "cruzeiro", "atletico", "botafogo", "fluminense", "bahia", "futebol", "princesa",
-        "estrela", "felicidade", "welcome", "qwerty", "asdfgh", "abc", "abcd"
-    };
-
     /// <summary>Why the password cannot be used, or null when it can.</summary>
-    public static string? Refusal(string? password, string login, string name)
+    public static string? Refusal(string? password, string login)
     {
         if (password is null || password.Length < MinimumLength) return $"A senha precisa de pelo menos {MinimumLength} caracteres.";
         if (password.Length > MaximumLength) return $"A senha pode ter até {MaximumLength} caracteres.";
-        return IsEasy(password, login, name) ? "Essa senha é fácil de adivinhar. Misture letras e números, sem usar o seu nome nem o seu login." : null;
-    }
-
-    private static bool IsEasy(string password, string login, string name)
-    {
-        var text = Fold(password);
-        // one key, or two, over and over ("111111", "121212")
-        if (text.Distinct().Count() <= 2) return true;
-        if (Runs.Any(run => run.Contains(text, StringComparison.Ordinal))) return true;
-        // a block repeated ("123123", "abcabc") or each key twice ("112233")
-        for (var size = 1; size <= text.Length / 2; size++)
-        {
-            if (text.Length % size == 0 && Enumerable.Range(1, (text.Length / size) - 1).All(index => string.CompareOrdinal(text, 0, text, index * size, size) == 0)) return true;
-        }
-
-        if (text.Length % 2 == 0 && Enumerable.Range(0, text.Length / 2).All(index => text[index * 2] == text[(index * 2) + 1])) return true;
-
-        var account = Fold(login);
-        if (account.Length >= 4 && text.Contains(account, StringComparison.Ordinal)) return true;
-
-        // a word anyone would try, or the person's own name, alone or with numbers and signs around it ("maria123", "Senha@2026")
-        var word = new string(text.Where(char.IsLetter).ToArray());
-        var names = Fold(name, keepSpaces: true).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return word.Length > 0 &&
-            (Common.Contains(word) || names.Any(part => part.Length >= 3 && part == word) || word == string.Concat(names) ||
-             (names.Length > 1 && word == names[0] + names[^1]));
-    }
-
-    private static string Fold(string value, bool keepSpaces = false)
-    {
-        var folded = new StringBuilder(value.Length);
-        foreach (var character in value.Normalize(NormalizationForm.FormD))
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.NonSpacingMark) continue;
-            if (char.IsWhiteSpace(character) && !keepSpaces) continue;
-            folded.Append(char.ToLowerInvariant(character));
-        }
-
-        return folded.ToString();
+        return string.Equals(password.Trim(), login, StringComparison.OrdinalIgnoreCase) ? "A senha não pode ser igual ao login." : null;
     }
 }

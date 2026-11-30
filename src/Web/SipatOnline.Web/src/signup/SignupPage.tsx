@@ -2,12 +2,13 @@ import { ArrowLeft, Check, Circle, Eye, EyeOff, KeyRound, LogIn } from 'lucide-r
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, getSignupStatus, getSignupWays, openSignup, sendSignup, type IdentitySession, type SignupOpening, type SignupReceipt, type SignupStanding, type TenantBranding } from '@/api';
+import { passwordMinLength } from '@/lib/passwordRules';
 import { cn } from '@/lib/utils';
 import { cardBand, cardTheme } from './cardColors';
 import { Cracha } from './Cracha';
 import { emptyDraft, forget, isSharedDevice, KEEP_FOR, keepDraft, keepSent, markSharedDevice, readDraft, readSent, type Draft, type Sent } from './draft';
 import { failure, field, mainButton, heading, hint, label, outlineButton, quietOnGreen, quietOnWhite, typeface, yellowButton } from './look';
-import { isEasyToGuess, isLongEnough, OWN_PASSWORD_LENGTH } from './ownPassword';
+import { isLongEnough, isTheLogin } from './ownPassword';
 import { PictureStep, type PictureSource } from './PictureStep';
 import { PlaceStep } from './PlaceStep';
 import { cleanKey, drawReceipt, KEY_LENGTH, keyInAddress, shownKey } from './signupKey';
@@ -67,8 +68,8 @@ export function checkStep(step: Step, draft: Draft, opening: SignupOpening, pass
   }
   if (step === 'picture' && opening.picture === 'required' && !draft.picture) errors.picture = 'Tire ou escolha uma foto.';
   if (step === 'password') {
-    if (!isLongEnough(password)) errors.password = `A senha precisa de pelo menos ${OWN_PASSWORD_LENGTH} caracteres.`;
-    else if (isEasyToGuess(password, loginOf(draft.registration), draft.name)) errors.password = 'Essa senha é fácil de adivinhar. Misture letras e números, sem usar o seu nome nem o seu login.';
+    if (!isLongEnough(password)) errors.password = `A senha precisa de pelo menos ${passwordMinLength} caracteres.`;
+    else if (isTheLogin(password, loginOf(draft.registration))) errors.password = 'A senha não pode ser igual ao login.';
   }
   return errors;
 }
@@ -462,8 +463,8 @@ function PasswordStep({ draft, value, onChange, error }: { draft: Draft; value: 
   const [visible, setVisible] = useState(false);
   const login = loginOf(draft.registration);
   const rules: [string, boolean][] = [
-    [`${OWN_PASSWORD_LENGTH} caracteres ou mais`, isLongEnough(value)],
-    ['Difícil de adivinhar', isLongEnough(value) && !isEasyToGuess(value, login, draft.name)],
+    [`${passwordMinLength} caracteres ou mais`, isLongEnough(value)],
+    ...(login ? [['Diferente do login', isLongEnough(value) && !isTheLogin(value, login)] as [string, boolean]] : []),
   ];
   return <>
     <p className="m-0 text-[1.0625rem] leading-relaxed text-[#30453d]">

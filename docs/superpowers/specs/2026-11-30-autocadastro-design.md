@@ -49,7 +49,7 @@ Data: 2026-11-30
 - É uma linha de `SignupLinks` (`AtLogin`), uma por empresa, criada no primeiro uso ou na primeira mudança. Não tem chave, prazo nem vagas, e não passa pelos endereços dos links (não dá para trocar a chave, editar ou excluir).
 - **Sempre espera.** O servidor não deixa entrar na hora mesmo que alguém marque isso no banco.
 - **Não conta quem existe.** Pelo link, um login repetido responde "já existe um acesso". Na tela de login, que fica na frente de qualquer um, só ouve isso quem disser também o nome do dono do login; para os outros é um pedido como qualquer outro, e a empresa vê o alerta "Já existe um acesso com esse login" (liberar não faz nada).
-- **Contra enxurrada:** 120 formulários por minuto de cada rede (o aparelho reenvia sozinho), e a fila dela tem tamanho: o número de pessoas contratadas, entre 200 e 3.000 (sem limite contratado, 1.000). Cheia, ninguém mais pede por ali até alguém decidir. A empresa recusa todos os que vieram por ela de uma vez.
+- **Contra enxurrada:** 300 formulários por minuto de cada rede (o aparelho reenvia sozinho; um auditório inteiro passa), e a fila dela tem tamanho: o número de pessoas contratadas, entre 200 e 3.000 (sem limite contratado, 1.000). Cheia, ninguém mais pede por ali até alguém decidir. A empresa recusa todos os que vieram por ela de uma vez.
 - **O que mostra a quem abre:** nome e logo da empresa e, para a pessoa escolher, o nome das unidades e dos setores. "Perguntar a unidade e o setor" desliga isso; aí quem libera preenche.
 - Também dá para aceitar só quem está na lista do RH (que espera do mesmo jeito) e escolher o que pedir.
 - Onde se pergunta a chave, e quando um link não vale mais, há "Continuar sem chave", que leva à lista de espera.
@@ -81,7 +81,7 @@ Data: 2026-11-30
 ### A conta
 - Sempre participante, o que quer que venha no pedido.
 - Login: a matrícula; sem matrícula, um gerado do nome (`maria.souza`). Mostrado grande no fim.
-- Senha: 8 caracteres (a que o RH distribui continua com 6), e recusamos as fáceis de adivinhar (123456, a própria matrícula, o nome, a mesma tecla repetida). Login é matrícula: com senha 123456 qualquer um entraria no lugar dela.
+- Senha: a regra da plataforma, 6 caracteres e nenhuma outra exigência, só não pode ser igual ao login (pedido de 30/11/2026, "libera a senha mais fácil"; antes eram 8 e as fáceis de adivinhar eram recusadas). O que segura quem tenta adivinhar é o bloqueio por tentativas do login.
 - Quem tentar entrar antes da liberação, com a senha certa, lê que está aguardando; com a senha errada, lê o mesmo "Login ou senha inválidos" de sempre.
 
 ### A tela

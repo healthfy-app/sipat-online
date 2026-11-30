@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { colorContrast } from '@/branding';
 import { cardColors } from './cardColors';
 import { dragged, firstFraming, framed, keepInside, MAX_ZOOM } from './framing';
-import { isEasyToGuess } from './ownPassword';
+import { isLongEnough, isTheLogin } from './ownPassword';
 import { posterPage } from './poster';
 import { pastedRecords, readRoster } from './rosterText';
 import { cleanKey, drawReceipt, keyInAddress, shownKey, signupAddress } from './signupKey';
@@ -30,10 +30,10 @@ describe('the key of a link', () => {
 
 // the same samples as SignupRulesTests, on the server: the two must agree, or a password passes here and is refused there
 describe('the password a person chooses', () => {
-  it.each(['12345678', '87654321', '11111111', '12121212', '123123123', '11223344', 'abcdefgh', 'qwertyui', '1q2w3e4r', 'senha123', 'Senha@2026', 'flamengo10', 'maria123', 'SOUZA2026', 'mariasouza', '88412345', 'aa12345bb'])(
-    'does not take %s', password => expect(isEasyToGuess(password, '12345', 'Maria das Graças de Souza')).toBe(true));
-  it.each(['galo7verde', 'Bota38!x', 'cadeira azul', 'pão de queijo', '9047kzu2'])(
-    'takes %s', password => expect(isEasyToGuess(password, '12345', 'Maria das Graças de Souza')).toBe(false));
+  it.each(['123456', '111111', 'senha123', 'maria123', 'galo7verde', 'pão de queijo'])(
+    'is %s if they want it', password => expect([isLongEnough(password), isTheLogin(password, '884123')]).toEqual([true, false]));
+  it.each([['884123', '884123'], [' 884123 ', '884123'], ['MARIA.SOUZA', 'maria.souza']])('is not the login (%s)', (password, login) => expect(isTheLogin(password, login)).toBe(true));
+  it('has the length of any password of the platform', () => expect([isLongEnough('ab1c2'), isLongEnough('')]).toEqual([false, false]));
 });
 
 describe('the framing of the picture', () => {

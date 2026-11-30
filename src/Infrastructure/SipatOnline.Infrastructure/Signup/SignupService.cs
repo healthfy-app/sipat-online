@@ -137,7 +137,7 @@ public sealed class SignupService(
 
         var login = person.Registration is { } registration ? LoginIdentifier.Create(registration) : null;
         if (login is { IsSuccess: false }) return Failure(Invalid("registration", "O login informado não é válido."));
-        if (SignupPassword.Refusal(form.Password, login?.Value.Value ?? ProfileText.LoginCandidate(person.Name), person.Name) is { } weak) return Failure(Invalid("password", weak));
+        if (SignupPassword.Refusal(form.Password, login?.Value.Value ?? ProfileText.LoginCandidate(person.Name)) is { } weak) return Failure(Invalid("password", weak));
         // before any row is held: the hashing is the slow part
         var hash = await accounts.HashAsync(form.Password!, token);
         if (link.AtLogin)
