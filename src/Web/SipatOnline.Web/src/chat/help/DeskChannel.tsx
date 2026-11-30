@@ -66,7 +66,7 @@ export function DeskHome({ version, onOpen }: { version: string; onOpen: (id: nu
         <input aria-label="Buscar nos pedidos" className="m-0 h-11 w-full border-0 bg-transparent pr-4 pl-10 font-sans text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:bg-accent/40"
           onChange={event => setQuery(event.target.value)} placeholder="Buscar por nome ou palavra" type="search" value={query} />
       </label>
-      <div className="flex flex-1 flex-col overflow-y-auto">
+      <div className="flex flex-1 flex-col overflow-y-auto [scrollbar-width:thin]">
         {error && items.length === 0 ? <Failure onRetry={() => load()}>{error}</Failure>
           : items.length === 0 ? <Empty>{loading ? 'Carregando…' : search ? 'Nada encontrado com essa busca.' : views.find(item => item.id === view)?.empty}</Empty>
             : <>
@@ -111,9 +111,9 @@ export function DeskConversation({ id, draft, operation, onThread, onChanged, on
             {thread.status !== 'closed' && <StripButton disabled={busy} icon={Check} onClick={() => void act(deskTalk.close)}>Encerrar</StripButton>}
           </div>
           <Context thread={thread} />
-          {thread.support
+          <div className="flex flex-wrap gap-1.5">{thread.support
             ? <StripButton icon={Headset} onClick={() => onSupport(thread.support!.id)}>Suporte SIPAT Online: {askedStatus[thread.support.status].toLocaleLowerCase('pt-BR')}</StripButton>
-            : !operation && <StripButton icon={Headset} onClick={() => onAsk(thread)}>Pedir suporte à SIPAT Online</StripButton>}
+            : !operation && <StripButton icon={Headset} onClick={() => onAsk(thread)}>Pedir suporte à SIPAT Online</StripButton>}</div>
         </div>
       )}
     </HelpConversation>

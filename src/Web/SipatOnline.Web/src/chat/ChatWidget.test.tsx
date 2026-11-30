@@ -64,6 +64,7 @@ describe('the help inside the chat, for a person of the company', () => {
     expect(api.askForHelp).toHaveBeenCalledWith(expect.objectContaining({ subject: 'video', text: 'O vídeo não abre', page: '/learning/tracks/t1', device: expect.stringContaining('tela') }));
     expect(await screen.findByText('O vídeo não abre')).toBeVisible();
     expect(screen.getByText('Esperando resposta')).toBeVisible();
+    expect(screen.getByText(/Pedido enviado/)).toBeVisible();
     expect(screen.queryByText('Geral')).not.toBeInTheDocument();
   });
 
@@ -145,7 +146,7 @@ describe('the help inside the chat, for the administration of the company', () =
     vi.mocked(api.getHelpDeskRequest).mockResolvedValue(desk);
     vi.mocked(api.answerHelpDesk).mockResolvedValue({ ...desk, status: 'answered', waitingSince: null, messages: [...desk.messages, message(2, 'Vou ver', { side: 'company', author: 'Rita do RH' })] });
     vi.mocked(api.listCompanySupport).mockResolvedValue({ operation: false, faq: [], items: [], more: false });
-    const support = thread({ id: 8, subject: 'conteudo', toOperation: true, requester: 'Rita do RH', origin: { id: 7, requester: 'Ana Souza', excerpt: 'O vídeo não abre', status: 'answered' } });
+    const support = thread({ id: 8, subject: 'conteudo', toOperation: true, requester: 'Rita do RH', origin: { id: 7, requester: 'Ana Souza', subject: 'video', excerpt: 'O vídeo não abre', status: 'answered' } });
     vi.mocked(api.askForSupport).mockResolvedValue(support);
     vi.mocked(api.getCompanySupport).mockResolvedValue(support);
     show('/admin/dashboard');
@@ -175,7 +176,7 @@ describe('the help inside the chat, for the administration of the company', () =
     vi.mocked(api.getChatState).mockResolvedValue(administration({ unread: 1, open: 1 }));
     vi.mocked(api.listCompanySupport).mockResolvedValue({ operation: false, faq: [], items: [row({ id: 8, subject: 'conteudo', toOperation: true, status: 'answered', unread: true })], more: false });
     vi.mocked(api.getCompanySupport).mockResolvedValue(thread({
-      id: 8, subject: 'conteudo', toOperation: true, status: 'answered', origin: { id: 7, requester: 'Ana Souza', excerpt: 'O vídeo não abre', status: 'waiting' },
+      id: 8, subject: 'conteudo', toOperation: true, status: 'answered', origin: { id: 7, requester: 'Ana Souza', subject: 'video', excerpt: 'O vídeo não abre', status: 'waiting' },
       messages: [message(1, 'Pedido de Ana'), message(2, 'Peça para atualizar a página.', { side: 'operation', author: 'Equipe SIPAT Online', mine: false })],
     }));
     vi.mocked(api.getHelpDeskRequest).mockResolvedValue(thread({ asking: false, canAnswer: true }));

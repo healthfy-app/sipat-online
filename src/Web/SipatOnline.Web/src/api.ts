@@ -2450,7 +2450,7 @@ export type HelpStatus = 'waiting' | 'answered' | 'closed';
 export interface HelpMessage {
   id: number; side: 'requester' | 'company' | 'operation'; author: string; picture: string | null; mine: boolean; body: string; sentAt: string; by: string | null;
 }
-export interface HelpReference { id: number; requester: string; excerpt: string; status: HelpStatus }
+export interface HelpReference { id: number; requester: string; subject: string; excerpt: string; status: HelpStatus }
 /**
  * A request with its conversation. `asking`: who reads is on the side that asked. `canAnswer`: they are one of those who
  * answer it. `origin`: the person's request the support is about; `support`: what was asked the operation about this one.

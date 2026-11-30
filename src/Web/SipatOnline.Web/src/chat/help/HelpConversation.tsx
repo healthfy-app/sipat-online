@@ -94,6 +94,9 @@ export function HelpConversation({ id, talk, draft = '', onThread, onChanged, ch
             </div>
           );
         })}
+        {thread?.asking && thread.status === 'waiting' && answer === 0 && (
+          <p className="mx-auto mt-3 mb-1 max-w-72 rounded-xl bg-white/70 px-3.5 py-2.5 text-center text-[0.8125rem] leading-snug text-[#2f423c] motion-safe:animate-arrive">Pedido enviado. Pode fechar o chat: quando responderem, um número aparece na bolinha.</p>
+        )}
       </div>
       {error && <p className="m-0 border-t border-border bg-warning-soft px-4 py-2 text-[0.8125rem] text-warning" role="alert">{error}</p>}
       {writes && thread.status === 'closed' && (

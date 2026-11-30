@@ -12,15 +12,11 @@ public sealed record HelpHome(IReadOnlyList<HelpArticle> Faq, IReadOnlyList<Help
 /// </summary>
 public sealed class HelpService(PlatformDbContext db, HelpRules rules, HelpFaqService faq)
 {
-    private const int ListSize = 50;
-
     public async Task<Result<HelpHome>> HomeAsync(CancellationToken token)
     {
         var found = await PersonAsync(token);
         if (!found.IsSuccess) return Result<HelpHome>.Failure(found.Error);
-        var mine = await Mine(found.Value).AsNoTracking().OrderByDescending(item => item.LastMessageAt).Take(ListSize).ToListAsync(token);
-        var ids = mine.Select(item => item.Id).ToArray();
-        var rows = await rules.RowsAsync(db.HelpRequests.AsNoTracking().Where(item => ids.Contains(item.Id)).OrderByDescending(item => item.LastMessageAt), 0, companies: false, token);
+        var rows = await rules.RowsAsync(HelpRules.Ordered(Mine(found.Value).AsNoTracking(), null), 0, companies: false, token);
         return Result<HelpHome>.Success(new HelpHome(await faq.ForAsync(HelpAudience.Participants, token), rows.Items));
     }
 

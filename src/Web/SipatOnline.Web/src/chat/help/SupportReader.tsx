@@ -77,7 +77,7 @@ export function SupportReader() {
   const choose = (next: View) => { if (next !== view) { setView(next); setItems([]); setOpen(null); setStatus(''); } };
   const changed = () => { load(0, true); window.dispatchEvent(new Event(supportChanged)); };
   return (
-    <section aria-label="Suporte às empresas" className="grid h-[calc(100dvh-15rem)] min-h-128 grid-cols-[24rem_minmax(0,1fr)] overflow-hidden rounded-xl bg-card shadow-card max-[980px]:h-[calc(100dvh-13rem)] max-[980px]:grid-cols-1">
+    <section aria-label="Suporte às empresas" className="grid h-[calc(100dvh-16.5rem)] min-h-128 grid-cols-[24rem_minmax(0,1fr)] overflow-hidden rounded-xl bg-card shadow-card max-[980px]:h-[calc(100dvh-13rem)] max-[980px]:grid-cols-1">
       <div className={cn('flex min-h-0 min-w-0 flex-col border-r border-border max-[980px]:border-r-0', open && 'max-[980px]:hidden')}>
         <div aria-label="Quais pedidos ver" className="grid grid-cols-2 gap-1 border-b border-border p-2" role="group">
           {views.map(({ id, label }) => {
@@ -109,12 +109,12 @@ export function SupportReader() {
             </div>
           )}
         </div>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:thin]">
           {error && items.length === 0 ? <Failure onRetry={() => load()}>{error}</Failure>
             : items.length === 0 ? <Empty>{loading ? 'Carregando…' : search ? 'Nada encontrado com essa busca.' : views.find(item => item.id === view)?.empty}</Empty>
               : <>
                   <ul className={cn('m-0 list-none p-0 transition-opacity', loading && 'opacity-60')}>
-                    {items.map(row => <li key={row.id}><QueueRow current={open?.id === row.id} onOpen={() => setOpen(row)} row={row} waitingOn={view === 'participants' ? 'a empresa' : undefined} /></li>)}
+                    {items.map(row => <li key={row.id}><QueueRow current={open?.id === row.id} onOpen={() => setOpen(row)} row={row} status={view === 'participants'} /></li>)}
                   </ul>
                   {desk?.more && <Button className="m-3 self-center" disabled={loading} onClick={() => load(items.length)} size="sm" variant="outline">Ver mais</Button>}
                 </>}
@@ -156,7 +156,7 @@ function Strip({ thread, busy, notice, onBack, onClose, onFaq }: { thread: HelpT
       {thread.origin && <p className="m-0 rounded-lg bg-muted px-3 py-2 text-[0.8125rem] leading-snug wrap-anywhere">Sobre o pedido de <strong>{thread.origin.requester}</strong>: “{thread.origin.excerpt}”</p>}
       {!thread.canAnswer && (
         <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-warning-soft px-3 py-2 text-[0.8125rem] font-medium text-warning">
-          <span className="min-w-0 flex-1 basis-64">Quem responde é a administração da {thread.company}. Para responder por ela, abra a empresa e use o chat de lá.</span>
+          <span className="min-w-0 flex-1 basis-64">Quem responde é a administração da empresa. Para responder por ela, abra a empresa e use o chat de lá.</span>
           <Link className="font-semibold text-inherit underline underline-offset-2" to={`/platform/companies/${thread.companyId}`}>Abrir a empresa</Link>
         </p>
       )}

@@ -23,7 +23,7 @@ public sealed record HelpAsk(string? Subject, string? Text, string? Page = null,
 public sealed record HelpMessage(long Id, string Side, string Author, string? Picture, bool Mine, string Body, DateTimeOffset SentAt, string? By);
 
 /// <summary>The other request one is tied to: the person's the support is about, or the support asked about the person's.</summary>
-public sealed record HelpReference(long Id, string Requester, string Excerpt, string Status);
+public sealed record HelpReference(long Id, string Requester, string Subject, string Excerpt, string Status);
 
 /// <summary>A request with its conversation.</summary>
 /// <param name="Asking">Whoever reads is on the side that asked.</param>
@@ -319,11 +319,12 @@ public sealed class HelpRules(PlatformDbContext db, ITenantContext tenantContext
         var found = await request.Select(item => new
         {
             item.Id,
+            item.Subject,
             item.Excerpt,
             item.Status,
             Requester = db.Users.Where(user => user.Id == item.RequesterId).Select(user => user.DisplayName).FirstOrDefault()
         }).SingleOrDefaultAsync(token);
-        return found is null ? null : new HelpReference(found.Id, found.Requester ?? Unknown, found.Excerpt, Name(found.Status));
+        return found is null ? null : new HelpReference(found.Id, found.Requester ?? Unknown, found.Subject, found.Excerpt, Name(found.Status));
     }
 
     /// <summary>

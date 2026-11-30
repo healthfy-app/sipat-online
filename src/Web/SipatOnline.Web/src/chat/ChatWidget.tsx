@@ -105,6 +105,10 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
     return () => window.removeEventListener('keydown', close);
   }, [open]);
 
+  // the place that opens takes the keyboard, unless something in it already asked for it
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => { if (open && !panel.current?.contains(document.activeElement)) panel.current?.focus({ preventScroll: true }); }, [open, path]);
+
   const go = useCallback((next: Place, instead = false) => { setHeading(null); setPath(current => [...(instead ? current.slice(0, -1) : current), next]); }, []);
   const back = () => { setHeading(null); setPath(current => current.slice(0, -1)); void refresh(); };
   /** The conversation says who it is with once it knows. */
@@ -138,6 +142,8 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
             'hover:bg-[#0f5a40] motion-safe:hover:scale-105 active:scale-95 motion-safe:animate-rise-in',
             'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#14694b]',
             aboveBottomBar && 'max-[680px]:bottom-22',
+            // never on paper, nor over the controls of the full screen editor
+            'print:hidden in-[html:has([data-course-editor])]:hidden',
           )}
           onClick={() => setOpen(true)}
           title={alone ? 'Pedir ajuda' : undefined}
@@ -156,9 +162,11 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
           aria-label="Chat da empresa"
           className={cn(
             'fixed right-4 bottom-4 z-50 flex h-[min(38rem,calc(100dvh-2rem))] w-[24rem] flex-col overflow-hidden rounded-2xl bg-card font-sans text-foreground shadow-overlay',
-            'motion-safe:animate-rise-in max-[520px]:inset-0 max-[520px]:h-dvh max-[520px]:w-auto max-[520px]:rounded-none',
+            'motion-safe:animate-rise-in max-[520px]:inset-0 max-[520px]:h-dvh max-[520px]:w-auto max-[520px]:rounded-none outline-none print:hidden',
           )}
+          ref={panel}
           role="dialog"
+          tabIndex={-1}
         >
           <header className="flex min-h-15 items-center gap-2 bg-[#14694b] px-3 text-white">
             {path.length > 0 && <HeaderButton label="Voltar" onClick={back}><ArrowLeft aria-hidden="true" /></HeaderButton>}

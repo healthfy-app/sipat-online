@@ -151,6 +151,7 @@ public sealed class HelpApiTests
         Assert.NotEqual(asked, id);
         Assert.Equal(asked, support.GetProperty("origin").GetProperty("id").GetInt64());
         Assert.Equal("ana", support.GetProperty("origin").GetProperty("requester").GetString());
+        Assert.Equal("certificado", support.GetProperty("origin").GetProperty("subject").GetString());
         Assert.Equal(id, (await scenario.Get($"{Desk}/{asked}")).GetProperty("support").GetProperty("id").GetInt64());
         // the person's is still theirs to answer, and is not what the operation has to answer
         Assert.Equal(1, (await scenario.Get("/api/chat/state")).GetProperty("help").GetProperty("waiting").GetInt32());

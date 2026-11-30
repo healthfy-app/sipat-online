@@ -46,11 +46,11 @@ export function AskedRow({ row, onOpen }: { row: HelpRow; onOpen: () => void }) 
 }
 
 /** A request in the queue of who answers: who asked, what, and for how long they wait. */
-export function QueueRow({ row, current = false, waitingOn, onOpen }: {
+export function QueueRow({ row, current = false, status = false, onOpen }: {
   row: HelpRow;
   current?: boolean;
-  /** Who it waits for, when it is not who reads: "a empresa". */
-  waitingOn?: string;
+  /** Says how it is going: in a list with all of them together. */
+  status?: boolean;
   onOpen: () => void;
 }) {
   const subject = subjectOf(row.subject);
@@ -64,7 +64,8 @@ export function QueueRow({ row, current = false, waitingOn, onOpen }: {
           <span className={cn('shrink-0 text-xs', waiting && late(row.waitingSince) ? 'font-bold text-warning' : 'text-muted-foreground')}>{ago(waiting || row.lastMessageAt)}</span>
         </span>
         <span className="line-clamp-2 text-sm leading-snug wrap-anywhere text-foreground/85">{row.excerpt}</span>
-        <span className="truncate text-xs text-muted-foreground">{[subject.name, row.company, row.unit].filter(Boolean).join(' · ')}{waitingOn && waiting ? ` · esperando ${waitingOn}` : ''}</span>
+        <span className="truncate text-xs text-muted-foreground">{[subject.name, row.company, row.unit].filter(Boolean).join(' · ')}</span>
+        {status && <StatusPill asking className="mt-1" status={row.status} />}
       </span>
     </button>
   );

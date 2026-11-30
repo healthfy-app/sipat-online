@@ -18,12 +18,15 @@ export const audiences: { id: HelpAudience; name: string }[] = [
 
 export const emptyDraft = (over: Partial<HelpArticleDraft> = {}): HelpArticleDraft => ({ question: '', answer: '', subject: 'outro', audience: 'everyone', published: true, ...over });
 
-/** What a request gives to a frequent question: what was asked, and the last thing answered. */
+/**
+ * What a request gives to a frequent question: what was asked, and the last thing answered. The support about what a
+ * person asked answers that person: the question is theirs, and so is who it is for.
+ */
 export const draftOf = (thread: HelpThread): HelpArticleDraft => emptyDraft({
-  question: (thread.messages[0]?.body ?? '').replace(/\s+/g, ' ').trim().slice(0, QUESTION),
+  question: (thread.origin?.excerpt ?? thread.messages[0]?.body ?? '').replace(/\s+/g, ' ').trim().slice(0, QUESTION),
   answer: lastOf(thread.messages, item => item.side !== 'requester')?.body ?? '',
-  subject: thread.subject,
-  audience: thread.toOperation ? 'administration' : 'participants',
+  subject: thread.origin?.subject ?? thread.subject,
+  audience: thread.toOperation && !thread.origin ? 'administration' : 'participants',
   sourceRequestId: thread.id,
 });
 

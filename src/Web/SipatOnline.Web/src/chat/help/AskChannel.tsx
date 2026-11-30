@@ -38,26 +38,29 @@ export function AskHome({ kind, version, operation = false, onNew, onOpen }: {
   useEffect(load, [load, version]);
 
   if (!home) return error ? <Failure onRetry={() => { setError(''); load(); }}>{error}</Failure> : <p className="m-auto text-sm text-muted-foreground">Carregando…</p>;
-  const news = home.requests.some(row => row.unread);
-  const asked = home.requests.length > 0 && (
-    <section aria-label={kind.yours} className="grid gap-2 py-4">
+  // what the company has not read yet is no news for the operation, which wrote it
+  const requests = operation ? home.requests.map(row => ({ ...row, unread: false })) : home.requests;
+  const news = requests.some(row => row.unread);
+  const asked = requests.length > 0 && (
+    <section aria-label={kind.yours} className="grid gap-2 pt-4">
       <h3 className={cn(title, 'px-4')}>{kind.yours}</h3>
-      <ul className="m-0 list-none border-t border-border p-0">{home.requests.map(row => <li key={row.id}><AskedRow onOpen={() => onOpen(row.id)} row={row} /></li>)}</ul>
+      {/* the last line needs no edge: what comes after brings its own */}
+      <ul className="m-0 list-none border-t border-border p-0 [&>li:last-child>button]:border-b-0">{requests.map(row => <li key={row.id}><AskedRow onOpen={() => onOpen(row.id)} row={row} /></li>)}</ul>
     </section>
   );
   return (
-    <div className="flex flex-1 flex-col overflow-y-auto">
+    <div className="flex flex-1 flex-col divide-y divide-border overflow-y-auto [scrollbar-width:thin]">
       {(news || operation) && asked}
       {operation && !asked && <p className="m-auto max-w-64 px-4 py-10 text-center text-sm text-muted-foreground">Esta empresa ainda não pediu suporte.</p>}
       {!operation && (
-        <section aria-label={kind.question} className={cn('grid gap-3 px-4 py-4', news && 'border-t border-border')}>
+        <section aria-label={kind.question} className="grid gap-3 px-4 py-4">
           <h3 className={title}>{kind.question}</h3>
           <ul className={cn('m-0 grid list-none grid-cols-2 gap-2 p-0', cascade)}>
             {kind.subjects.map(({ id, name, hint, icon: Icon }) => (
               <li className="contents" key={id}>
                 <button className="m-0 grid cursor-pointer content-start gap-2 rounded-2xl border border-border bg-card p-3 text-left transition-[border-color,box-shadow,transform] duration-200 ease-out-soft hover:border-[#14694b]/40 hover:shadow-card active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                   onClick={() => onNew(id)} type="button">
-                  <span aria-hidden="true" className={cn(mark, 'size-9 rounded-xl')}><Icon className="size-4.5" /></span>
+                  <span aria-hidden="true" className={cn(mark, 'size-9 rounded-[0.625rem]')}><Icon className="size-4.5" /></span>
                   <span className="grid gap-0.5">
                     <strong className="text-sm leading-tight font-semibold text-foreground">{name}</strong>{' '}
                     <span className="text-xs leading-snug text-muted-foreground">{hint}</span>
@@ -70,7 +73,7 @@ export function AskHome({ kind, version, operation = false, onNew, onOpen }: {
       )}
       {!news && !operation && asked}
       {!operation && home.faq.length > 0 && (
-        <section aria-label="Perguntas frequentes" className="grid gap-2.5 border-t border-border px-4 py-4">
+        <section aria-label="Perguntas frequentes" className="grid gap-2.5 px-4 py-4">
           <h3 className={title}>Perguntas frequentes</h3>
           <FaqList items={home.faq} />
         </section>
@@ -115,9 +118,9 @@ export function NewRequest({ kind, subject, start = '', originId, onSent }: {
   const Icon = chosen.icon;
   return (
     <form className="flex flex-1 flex-col overflow-hidden" onSubmit={event => { event.preventDefault(); void send(); }}>
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4 motion-safe:animate-arrive">
+      <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4 [scrollbar-width:thin] motion-safe:animate-arrive">
         <div className="flex items-center gap-3">
-          <span aria-hidden="true" className={cn(mark, 'size-10 rounded-xl')}><Icon className="size-5" /></span>
+          <span aria-hidden="true" className={cn(mark, 'size-10 rounded-[0.625rem]')}><Icon className="size-5" /></span>
           <span className="grid gap-0.5"><strong className="text-[0.9375rem] leading-tight font-semibold">{chosen.name}</strong><span className="text-[0.8125rem] text-muted-foreground">{chosen.hint}</span></span>
         </div>
         {faq.length > 0 && (
@@ -128,7 +131,7 @@ export function NewRequest({ kind, subject, start = '', originId, onSent }: {
         )}
         <div className="grid gap-2">
           <label className={title} htmlFor={field}>Conte o que aconteceu</label>
-          <textarea className="m-0 min-h-32 w-full resize-none rounded-2xl border border-input bg-card px-3.5 py-3 font-sans text-[0.9375rem] leading-normal text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-primary)_15%,transparent)]"
+          <textarea className="m-0 field-sizing-content max-h-72 min-h-32 w-full resize-none rounded-2xl [scrollbar-width:thin] border border-input bg-card px-3.5 py-3 font-sans text-[0.9375rem] leading-normal text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-primary)_15%,transparent)]"
             id={field} maxLength={MAXIMUM} onChange={event => setText(event.target.value)} placeholder={chosen.ask} ref={box} value={text} />
           <p className="m-0 text-xs leading-relaxed text-muted-foreground">{kind.reads} Vai junto a página em que você está e o seu aparelho ({thisDevice()}).</p>
         </div>

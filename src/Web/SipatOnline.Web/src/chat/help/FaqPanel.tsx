@@ -43,8 +43,8 @@ export function FaqPanel() {
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <section aria-labelledby="faq-title" className="grid gap-4 rounded-xl bg-card p-5 shadow-card">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="grid gap-1">
+        <div className="flex items-start justify-between gap-4 max-sm:flex-col">
+          <div className="grid min-w-0 gap-1">
             <h2 className="m-0 text-lg font-semibold tracking-tight" id="faq-title">Perguntas frequentes</h2>
             <p className="m-0 text-sm text-muted-foreground">Aparecem no chat, por assunto, antes de a pessoa escrever. Valem para todas as empresas.</p>
           </div>

@@ -18,13 +18,12 @@ public sealed record HelpSupport(bool Operation, IReadOnlyList<HelpArticle> Faq,
 /// </summary>
 public sealed class HelpDeskService(PlatformDbContext db, HelpRules rules, HelpFaqService faq)
 {
-    public async Task<Result<HelpDesk>> ListAsync(string? view, string? subject, Guid? unitId, string? search, int offset, CancellationToken token)
+    public async Task<Result<HelpDesk>> ListAsync(string? view, string? subject, string? search, int offset, CancellationToken token)
     {
         var found = await AdministrationAsync(token);
         if (!found.IsSuccess) return Result<HelpDesk>.Failure(found.Error);
         var viewer = found.Value;
         var people = OfPeople(viewer).AsNoTracking();
-        if (unitId is not null) people = people.Where(item => db.Users.Any(user => user.Id == item.RequesterId && user.UnitId == unitId));
         var counted = await people.GroupBy(item => item.Status).Select(group => new { group.Key, Count = group.Count() }).ToDictionaryAsync(item => item.Key, item => item.Count, token);
         var status = HelpRules.StatusOf(view);
         var chosen = rules.Matching(status is null ? people : people.Where(item => item.Status == status), subject, search);

@@ -12,7 +12,7 @@ const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', 
 export const sameDay = (a: string, b: string): boolean => new Date(a).toDateString() === new Date(b).toDateString();
 
 /** The ground the messages stand on. */
-export const ground = 'flex flex-1 flex-col gap-1 overflow-y-auto bg-[#e4eae7] px-3 py-3';
+export const ground = 'flex flex-1 flex-col gap-1 overflow-y-auto bg-[#e4eae7] px-3 py-3 [scrollbar-width:thin]';
 
 export function DayMark({ at }: { at: string }) {
   return <p className="mx-auto my-2 rounded-full border border-[#cfd8d4] bg-white px-3 py-1 text-xs font-semibold text-[#2f423c] shadow-card first-letter:uppercase">{day.format(new Date(at))}</p>;
@@ -49,7 +49,7 @@ export function Composer({ id, label, placeholder, maximum, text, sending, autoF
   return (
     <form className="flex items-end gap-2 border-t border-border bg-card p-2.5" onSubmit={(event: FormEvent) => { event.preventDefault(); if (text.trim() && !sending) onSend(); }}>
       <label className="sr-only" htmlFor={id}>{label}</label>
-      <textarea autoFocus={autoFocus} className="field-sizing-content max-h-28 min-h-11 flex-1 resize-none rounded-2xl border border-input bg-card px-3.5 py-2.5 font-sans text-[0.9375rem] leading-snug text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-primary)_15%,transparent)]"
+      <textarea autoFocus={autoFocus} className="field-sizing-content max-h-28 min-h-11 flex-1 resize-none rounded-2xl [scrollbar-width:thin] border border-input bg-card px-3.5 py-2.5 font-sans text-[0.9375rem] leading-snug text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-primary)_15%,transparent)]"
         id={id} maxLength={maximum} onChange={event => onText(event.target.value)}
         onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }}
         placeholder={placeholder} rows={1} value={text} />

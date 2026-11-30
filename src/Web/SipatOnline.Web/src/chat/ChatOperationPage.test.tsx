@@ -70,6 +70,22 @@ describe('the support in the chat of the operation', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('starts the question from the words of the person, when the support was about what they asked', async () => {
+    vi.mocked(api.getSupportRequest).mockResolvedValue(thread({
+      subject: 'conteudo', origin: { id: 7, requester: 'Ana Souza', subject: 'video', excerpt: 'O vídeo não abre', status: 'answered' },
+      messages: [message(1, 'Pedido de Ana Souza: “O vídeo não abre”'), message(2, 'Atualize a página.', { side: 'operation', author: 'Equipe SIPAT Online', mine: true })],
+    }));
+    show();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /O certificado saiu sem nome/ }));
+    await user.click(await screen.findByRole('button', { name: 'Virar pergunta frequente' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nova pergunta frequente' });
+    expect(within(dialog).getByLabelText('Pergunta')).toHaveValue('O vídeo não abre');
+    expect(within(dialog).getByLabelText('Resposta')).toHaveValue('Atualize a página.');
+    expect(within(dialog).getByLabelText('Assunto')).toHaveValue('video');
+    expect(within(dialog).getByLabelText('Para quem')).toHaveValue('participants');
+  });
+
   it('only reads what the people asked their administration, and leads to the company', async () => {
     vi.mocked(api.listSupportDesk).mockImplementation(query => Promise.resolve(desk({ items: query.view === 'participants' ? [row({ id: 7, requester: 'Ana Souza', excerpt: 'Meus pontos sumiram', toOperation: false })] : [] })));
     vi.mocked(api.getSupportRequest).mockResolvedValue(thread({ id: 7, toOperation: false, canAnswer: false, requester: 'Ana Souza', messages: [message(1, 'Meus pontos sumiram', { author: 'Ana Souza' })] }));
@@ -77,8 +93,9 @@ describe('the support in the chat of the operation', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: /Dos participantes/ }));
     expect(api.listSupportDesk).toHaveBeenLastCalledWith(expect.objectContaining({ view: 'participants' }));
-    await user.click(await screen.findByRole('button', { name: /Meus pontos sumiram/ }));
-    expect(await screen.findByText(/Quem responde é a administração da Damare/)).toBeVisible();
+    // all of them together, each one says how it is going
+    await user.click(await screen.findByRole('button', { name: /Meus pontos sumiram.*Esperando resposta/ }));
+    expect(await screen.findByText(/Quem responde é a administração da empresa/)).toBeVisible();
     expect(screen.queryByLabelText('Mensagem')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Encerrar' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Abrir a empresa' })).toHaveAttribute('href', '/platform/companies/c1');

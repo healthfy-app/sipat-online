@@ -29,8 +29,8 @@ public static class HelpEndpoints
 
         var desk = endpoints.MapGroup("/api/admin/help").RequireAuthorization("ManageTenantSipats").WithTags("Help desk").WithMetadata(new RequestSizeLimitAttribute(BodyLimit));
         // view: waiting | answered | closed | all
-        desk.MapGet("/requests", async (string? view, string? subject, Guid? unitId, string? q, int? offset, HttpContext context, HelpDeskService service, CancellationToken token) =>
-            Fresh(context, await service.ListAsync(view, subject, unitId, q, offset ?? 0, token)));
+        desk.MapGet("/requests", async (string? view, string? subject, string? q, int? offset, HttpContext context, HelpDeskService service, CancellationToken token) =>
+            Fresh(context, await service.ListAsync(view, subject, q, offset ?? 0, token)));
         desk.MapGet("/requests/{id:long}", async (long id, HttpContext context, HelpDeskService service, CancellationToken token) => Fresh(context, await service.GetAsync(id, token)));
         desk.MapPost("/requests/{id:long}/messages", async (long id, HelpText message, HelpDeskService service, CancellationToken token) =>
             Answer(await service.AnswerAsync(id, message.Text, token)));
