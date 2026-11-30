@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.12.2', date: '30/11/2026', title: 'Imagens mais leves',
+    changes: [
+      { kind: 'melhoria', text: 'As imagens chegam bem menores ao navegador: capa do login, logo, capas dos treinamentos, miniaturas e jogos abrem mais rápido, principalmente em internet fraca.' },
+      { kind: 'melhoria', text: 'A capa e a logo da empresa ficam guardadas no navegador e não são baixadas de novo a cada visita.' },
+    ],
+  },
+  {
     version: '1.12.1', date: '30/11/2026', title: 'Plano e limite num clique',
     changes: [
       { kind: 'melhoria', text: 'Na lista de empresas, clicar no plano (ou na quantidade de pessoas) abre uma janela para mudar o plano e o limite de uma vez.' },

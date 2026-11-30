@@ -98,7 +98,7 @@ public static class LearningEngagementEndpoints
                 item.TenantId == tenant.CurrentTenantId!.Value.Value &&
                 db.LearningTracks.Any(track => track.Id == trackId && track.TenantId == item.TenantId && track.CurrentRevisionId == item.RevisionId), token);
             return snapshot?.CoverData is null || snapshot.CoverContentType is null
-                ? Results.NotFound() : Results.File(snapshot.CoverData, snapshot.CoverContentType);
+                ? Results.NotFound() : new LightPicture(snapshot.CoverData, snapshot.CoverContentType, LightPicture.CoverWidth);
         });
         // the cover of the training this day belongs to, as the company's "Conteúdos" shows it now (the day's own cover is
         // the one the training had when the day was delivered). Anyone with the day may see it; the address carries the
