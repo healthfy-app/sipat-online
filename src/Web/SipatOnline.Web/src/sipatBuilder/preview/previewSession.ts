@@ -229,8 +229,11 @@ export function usePreviewSession(days: PreviewDay[]) {
     onPlayerEvent,
     openList: () => { player.current?.pause(); dispatch({ type: 'openList', resume: state.playing }); },
     closeList: () => { const resume = state.list?.resume; dispatch({ type: 'closeList' }); if (resume) playOn(); },
-    /** From the list: the video, if it was playing when the list opened, plays on when the game closes. */
-    startGame: (id: string) => dispatch({ type: 'openGame', id, at: null, resume: state.list?.resume ?? false }),
+    /** From a list: the video, if it was playing, stops behind the game and plays on when it closes. */
+    startGame: (id: string) => {
+      player.current?.pause();
+      dispatch({ type: 'openGame', id, at: null, resume: state.list?.resume ?? state.playing });
+    },
     closeGame: (outcome: GameOutcome) => {
       const open = state.game;
       if (!open) return;
