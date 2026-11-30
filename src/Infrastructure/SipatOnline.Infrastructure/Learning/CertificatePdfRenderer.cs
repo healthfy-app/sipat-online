@@ -33,7 +33,6 @@ public sealed class CertificatePdfRenderer : ICertificatePdfRenderer
         PdfAccentGlyphs.Embed(graphics, "SipatCertificate", bold: true);
         var inkColor = XColor.FromArgb(16, 45, 38);
         var greenColor = XColor.FromArgb(20, 105, 75);
-        var goldColor = XColor.FromArgb(201, 162, 39);
         var ink = new XSolidBrush(inkColor);
         var muted = new XSolidBrush(XColor.FromArgb(96, 112, 104));
         var green = new XSolidBrush(greenColor);
@@ -86,9 +85,8 @@ public sealed class CertificatePdfRenderer : ICertificatePdfRenderer
         }
         else if (emblem is not null)
         {
-            // the emblem sits on the lower edge of the cover, on a white disc with a gold ring
+            // the emblem sits on the lower edge of the cover, on a white disc
             graphics.DrawEllipse(XBrushes.White, 259.5, 130 - raised, 76, 76);
-            graphics.DrawEllipse(new XPen(goldColor, 1.5), 259.5, 130 - raised, 76, 76);
             Picture(emblem, new XRect(263.5, 134 - raised, 68, 68), round: true);
         }
         var small = new XFont("SipatCertificate", 9);

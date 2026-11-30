@@ -8,16 +8,17 @@ import SignupDeskPage from './SignupDeskPage';
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal<typeof import('@/api')>()),
   getSignupDesk: vi.fn(), getSignupWaiting: vi.fn(), listSignupRequests: vi.fn(), listCleanSignups: vi.fn(), approveSignups: vi.fn(), refuseSignups: vi.fn(), getCompanyRegistry: vi.fn(),
-  createSignupLink: vi.fn(), changeSignupLink: vi.fn(), changeSignupKey: vi.fn(), trustSignupLink: vi.fn(), listSignupRoster: vi.fn(), addSignupRoster: vi.fn(),
+  changeSignupDoor: vi.fn(), createSignupLink: vi.fn(), changeSignupLink: vi.fn(), changeSignupKey: vi.fn(), trustSignupLink: vi.fn(), listSignupRoster: vi.fn(), addSignupRoster: vi.fn(),
 }));
 
 const link: api.SignupLink = {
   id: 'l-1', name: 'Fábrica, turno da manhã', key: '7K2M9-QXD4T-RB8WH', state: 'open', unitId: null, sectorId: null, rosterOnly: false, maxPeople: 600, usedCount: 12, waiting: 2,
   expiresAt: '2026-12-30T23:59:59Z', isOpen: true, registration: 'required', email: 'none', phone: 'none', picture: 'optional', createdAt: '2026-11-30T12:00:00Z', misses: 0, guarded: false, instant: false,
 };
-const desk: api.SignupDesk = { companyKey: 'acme', primaryColor: '#0067C0', links: [link], waiting: 2, rosterTotal: 0, rosterClaimed: 0, people: 40, maxPeople: 600 };
+const door: api.SignupDoor = { id: 'd-1', isOpen: true, rosterOnly: false, askPlace: true, registration: 'required', email: 'none', phone: 'none', picture: 'optional', waiting: 0, usedCount: 0, full: false };
+const desk: api.SignupDesk = { companyKey: 'acme', primaryColor: '#0067C0', links: [link], waiting: 2, rosterTotal: 0, rosterClaimed: 0, people: 40, maxPeople: 600, door };
 const person = (id: string, name: string, alerts: api.SignupAlert[] = []): api.SignupWaiting => ({
-  id, name, registration: `1${id}`, email: null, phone: null, unitId: null, unit: 'Matriz', sectorId: null, sector: 'Produção', login: `1${id}`, link: link.name, createdAt: '2026-11-30T12:00:00Z', picture: null, alerts, listName: null,
+  id, name, registration: `1${id}`, email: null, phone: null, unitId: null, unit: 'Matriz', sectorId: null, sector: 'Produção', login: `1${id}`, link: link.name, createdAt: '2026-11-30T12:00:00Z', picture: null, alerts, listName: null, atLogin: false,
 });
 const queue = { items: [person('1', 'Ana Ferreira'), person('2', 'Carlos Nunes', ['off_list'])], total: 2, clean: 1, listed: true };
 const clipboard = vi.fn();
@@ -126,6 +127,62 @@ describe('the page follows who signs up', () => {
     for (let index = 0; index < 3; index++) window.dispatchEvent(new Event('focus'));
     await waitFor(() => expect(vi.mocked(api.getSignupWaiting).mock.calls.length).toBeGreaterThan(3));
     expect(vi.mocked(api.listSignupRequests).mock.calls.length).toBe(before);
+  });
+});
+
+describe('the door of the login page', () => {
+  const card = async () => within(await screen.findByRole('region', { name: 'Cadastro pela tela de login' }));
+
+  it('is there without anyone making it, and is turned off and on', async () => {
+    vi.mocked(api.changeSignupDoor).mockResolvedValue({ ...door, isOpen: false });
+    const user = open('?aba=links');
+    expect((await card()).getByText('Ligado')).toBeVisible();
+    vi.mocked(api.getSignupDesk).mockResolvedValue({ ...desk, door: { ...door, isOpen: false } });
+    await user.click((await card()).getByRole('button', { name: 'Desligar' }));
+    await waitFor(() => expect(api.changeSignupDoor).toHaveBeenCalledWith({ isOpen: false, rosterOnly: false, askPlace: true, registration: 'required', email: 'none', phone: 'none', picture: 'optional' }));
+    expect(await (await card()).findByText('Desligado')).toBeVisible();
+    await user.click((await card()).getByRole('button', { name: 'Ligar' }));
+    await waitFor(() => expect(api.changeSignupDoor).toHaveBeenLastCalledWith(expect.objectContaining({ isOpen: true })));
+  });
+
+  it('says what it asks, and can show nothing of the company', async () => {
+    vi.mocked(api.changeSignupDoor).mockResolvedValue(door);
+    const user = open('?aba=links');
+    await user.click((await card()).getByRole('button', { name: 'O que pedir' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Cadastro pela tela de login' }));
+    await user.selectOptions(dialog.getByLabelText('Celular'), 'Obrigatório');
+    await user.selectOptions(dialog.getByLabelText('Login (matrícula)'), 'Não pedir');
+    await user.click(dialog.getByRole('radio', { name: /Só quem está na lista do RH/ }));
+    expect(dialog.getByLabelText('Login (matrícula)')).toBeDisabled();
+    await user.click(dialog.getByLabelText(/Perguntar a unidade e o setor/));
+    await user.click(dialog.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(api.changeSignupDoor).toHaveBeenCalledWith({ isOpen: true, rosterOnly: true, askPlace: false, registration: 'required', email: 'none', phone: 'required', picture: 'optional' }));
+  });
+
+  it('empties a line full of strangers only after a yes, page after page, and only its own', async () => {
+    vi.mocked(api.getSignupDesk).mockResolvedValue({ ...desk, waiting: 3, door: { ...door, waiting: 3, full: true } });
+    const pages = [[person('1', 'Robô Um'), person('2', 'Robô Dois')], [person('3', 'Robô Três')], []];
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const user = open('?aba=links');
+    expect((await card()).getByText(/A fila da tela de login está cheia/)).toBeVisible();
+    await user.click((await card()).getByRole('button', { name: 'Recusar todos da tela de login' }));
+    expect(confirm.mock.calls[0][0]).toContain('3 pessoas que esperam');
+    expect(api.refuseSignups).not.toHaveBeenCalled();
+
+    confirm.mockReturnValue(true);
+    vi.mocked(api.listSignupRequests).mockImplementation(async () => { const items = pages.shift() ?? []; return { items, total: items.length, clean: 0, listed: false }; });
+    await user.click((await card()).getByRole('button', { name: 'Recusar todos da tela de login' }));
+    await waitFor(() => expect(api.refuseSignups).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(api.refuseSignups).mock.calls.map(([ids]) => ids)).toEqual([['1', '2'], ['3']]);
+    expect(api.listSignupRequests).toHaveBeenLastCalledWith({ linkId: 'd-1' });
+  });
+
+  it('tells who asked there, and whose login already has an owner', async () => {
+    vi.mocked(api.listSignupRequests).mockResolvedValue({ ...queue, items: [{ ...person('9', 'Carlos Estranho', ['taken']), atLogin: true, link: 'Tela de login' }], total: 1 });
+    const user = open();
+    expect(await screen.findByText('Já existe um acesso com esse login')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Ver o crachá de Carlos Estranho' }));
+    expect(await within(await screen.findByRole('dialog', { name: 'Carlos Estranho' })).findAllByText(/pela tela de login\./)).not.toHaveLength(0);
   });
 });
 

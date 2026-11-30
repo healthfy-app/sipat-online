@@ -18,6 +18,7 @@ export function alertText(alert: SignupAlert, person: Pick<SignupWaiting, 'listN
     case 'off_list': return 'Não está na lista do RH';
     case 'other_name': return `Na lista, essa matrícula é de ${person.listName ?? 'outra pessoa'}`;
     case 'claimed': return 'Essa matrícula da lista já foi usada';
+    case 'taken': return 'Já existe um acesso com esse login';
     case 'same_name': return 'Já existe um colaborador com esse nome';
   }
 }

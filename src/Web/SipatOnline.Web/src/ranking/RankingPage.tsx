@@ -23,13 +23,15 @@ interface Entry {
   key: string; position: number; name: string; detail: string | null; value: number; mine: boolean;
   /** People only: the stars they made. */
   stars?: number;
+  /** People only: the picture they chose. */
+  picture?: string | null;
   /** Sectors and units only: how many of their people played. */
   players?: number; members?: number;
 }
 
 const personEntry = (person: RankingPerson): Entry => ({
   key: `${person.position}-${person.name}`, position: person.position, name: person.name,
-  detail: [person.sector, person.unit].filter(Boolean).join(' · ') || null, value: person.points, mine: person.isMe, stars: person.stars,
+  detail: [person.sector, person.unit].filter(Boolean).join(' · ') || null, value: person.points, mine: person.isMe, stars: person.stars, picture: person.picture,
 });
 const groupEntry = (group: RankingGroup): Entry => ({
   key: `${group.position}-${group.name}-${group.within ?? ''}`, position: group.position, name: group.name, detail: group.within,
@@ -232,7 +234,7 @@ function PodiumPlace({ entry, people, mine, reduced }: { entry: Entry; people: b
         <Sparkle className="absolute top-8 -left-5 size-2.5 text-white opacity-0 motion-safe:animate-twinkle [animation-delay:900ms]" />
         <Sparkle className="absolute -right-6 bottom-1 size-2 text-mint opacity-0 motion-safe:animate-twinkle [animation-delay:1500ms]" />
       </>}
-      <Avatar className={cn(place.avatar, entry.mine ? 'bg-signal text-forest-deep' : 'bg-white/14 text-white')} name={entry.name} />
+      <Avatar className={cn(place.avatar, entry.mine ? 'bg-signal text-forest-deep' : 'bg-white/14 text-white')} key={entry.picture} name={entry.name} picture={entry.picture} />
     </motion.div>
     <strong className="mt-2 line-clamp-2 max-w-full text-[0.9375rem] leading-tight font-bold [overflow-wrap:anywhere] text-white">{entry.name}</strong>
     {entry.mine && <span className="mt-1 rounded-full bg-signal px-2 py-0.5 text-[0.6875rem] leading-tight font-bold tracking-[0.04em] text-forest-deep uppercase">{mine}</span>}
@@ -258,7 +260,7 @@ function Row({ entry, index, first, jumped, people, mine, best, reduced }: {
     <motion.li animate={{ opacity: 1, x: 0 }} className={cn('flex items-center gap-3 px-4 py-2.5 sm:px-5', !first && 'border-t border-[#e3eae6]', entry.mine && 'bg-[#fff6d9]')}
       initial={reduced ? false : { opacity: 0, x: 18 }} transition={{ delay, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}>
       <span className="w-9 shrink-0 font-display text-base font-bold tabular-nums text-[#4a5d56]">{entry.position}º</span>
-      <Avatar className={cn('size-10 text-sm', entry.mine ? 'bg-[#0f7a3d] text-white' : 'bg-forest text-white')} name={entry.name} />
+      <Avatar className={cn('size-10 text-sm', entry.mine ? 'bg-[#0f7a3d] text-white' : 'bg-forest text-white')} key={entry.picture} name={entry.name} picture={entry.picture} />
       <span className="grid min-w-0 flex-1 gap-0.5">
         <strong className="flex min-w-0 items-center gap-1.5 text-base leading-tight font-bold">
           <span className="truncate">{entry.name}</span>
@@ -367,7 +369,12 @@ function Segmented<T extends string>({ label, options, value, onChange, size = '
   </div>;
 }
 
-function Avatar({ name, className }: { name: string; className?: string }) {
+/** The picture the person chose, or the initials of their name. */
+function Avatar({ name, picture, className }: { name: string; picture?: string | null; className?: string }) {
+  const [broken, setBroken] = useState(false);
+  if (picture && !broken) {
+    return <img alt="" className={cn('shrink-0 rounded-full object-cover', className)} decoding="async" loading="lazy" onError={() => setBroken(true)} src={picture} />;
+  }
   const words = name.trim().split(/\s+/).filter(Boolean);
   const initials = `${words[0]?.[0] ?? ''}${words.length > 1 ? words[words.length - 1][0] : ''}`.toLocaleUpperCase('pt-BR');
   return <span aria-hidden="true" className={cn('grid shrink-0 place-items-center rounded-full font-display font-bold', className)}>{initials}</span>;

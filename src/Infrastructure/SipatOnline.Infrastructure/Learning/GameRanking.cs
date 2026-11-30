@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Infrastructure.Profile;
 using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Infrastructure.Learning;
@@ -79,6 +80,16 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
 
     public Task<RankingBoard> BoardAsync(Guid tenantId, string period, CancellationToken token) =>
         KeptAsync($"game-ranking:{tenantId:N}:{period}", () => LoadAsync(tenantId, period, token), token);
+
+    /// <summary>
+    /// The address of the picture of each of these people who has one. Asked for at each answer, only for who is listed:
+    /// a picture taken down is out of the ranking at once, and the board kept for a few seconds stays small.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, string>> PicturesAsync(Guid tenantId, IReadOnlyCollection<Guid> people, CancellationToken token) =>
+        people.Count == 0 ? new Dictionary<Guid, string>()
+            : (await db.UserPictures.AsNoTracking().Where(item => item.TenantId == tenantId && people.Contains(item.UserId))
+                .Select(item => new { item.UserId, item.Version }).ToListAsync(token))
+                .ToDictionary(item => item.UserId, item => UserPictureEntity.Link(item.UserId, item.Version));
 
     /// <summary>How each game went, for the people of a unit or a sector when one is given.</summary>
     public Task<IReadOnlyList<GameMetric>> GamesAsync(Guid tenantId, Guid? unitId, Guid? sectorId, CancellationToken token) =>

@@ -2065,6 +2065,12 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AskPlace")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AtLogin")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2141,6 +2147,10 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.HasIndex("TenantId");
 
                     b.HasIndex("UnitId");
+
+                    b.HasIndex(new[] { "TenantId" }, "UX_SignupLinks_Door")
+                        .IsUnique()
+                        .HasFilter("\"AtLogin\"");
 
                     b.ToTable("SignupLinks", "signup");
                 });

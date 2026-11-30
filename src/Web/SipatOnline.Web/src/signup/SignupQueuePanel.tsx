@@ -161,7 +161,7 @@ export function SignupQueuePanel({ company, logo, color, onChanged, onList }: { 
       ? <EmptyState description="Tente outro nome ou matrícula." title="Ninguém encontrado" />
       : <div className="overflow-clip rounded-lg border border-dashed border-border">
         <BlankBadge color={color} />
-        <EmptyState className="border-0 pt-4" description="Quem se cadastrar por um link e não estiver na lista do RH aparece aqui, sem precisar recarregar a página." title="Ninguém esperando" />
+        <EmptyState className="border-0 pt-4" description="Quem se cadastrar pela tela de login ou por um link aparece aqui, sem precisar recarregar a página." title="Ninguém esperando" />
       </div>)}
 
     {items.length > 0 && <ul className={cn('m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-3 p-0', cascade)}>
@@ -236,6 +236,7 @@ function BadgeDialog({ person, company, logo, color, onApprove, onRefuse, onClos
 }) {
   const [state, setState] = useState<'pending' | 'approved'>('pending');
   const [busy, setBusy] = useState(false);
+  const asked = `Pediu ${ago(person.createdAt)}, ${person.atLogin ? 'pela tela de login' : `pelo link ${person.link}`}.`;
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
@@ -253,7 +254,7 @@ function BadgeDialog({ person, company, logo, color, onApprove, onRefuse, onClos
   };
   return <Dialog busy={busy} className={cn('grid-rows-[minmax(0,1fr)] bg-forest text-white [&>div]:p-0', '[&>header]:absolute [&>header]:top-0 [&>header]:right-0 [&>header]:z-30 [&>header]:border-0 [&>header>div]:sr-only',
     '[&>header>button]:text-white/75 [&>header>button]:hover:bg-white/10 [&>header>button]:hover:text-white', typeface)}
-    description={`Pediu ${ago(person.createdAt)}, pelo link ${person.link}.`} onClose={onClose} size="sm" title={person.name}>
+    description={asked} onClose={onClose} size="sm" title={person.name}>
     <div className="relative isolate grid justify-items-center gap-5 overflow-clip px-5 pb-6" style={cardTheme(color)}>
       <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(90%_60%_at_50%_-8%,rgb(127_224_166/20%),transparent_70%)]" />
       <span aria-hidden="true" className="absolute inset-0 -z-10 opacity-[0.07]" style={plate} />
@@ -263,7 +264,7 @@ function BadgeDialog({ person, company, logo, color, onApprove, onRefuse, onClos
         {person.alerts.length > 0 && state === 'pending' && <ul aria-label="Alertas" className="m-0 grid list-none gap-1.5 p-0">
           {person.alerts.map(alert => <li className="flex items-start gap-2 rounded-lg bg-[#fff5d9] px-3 py-2 text-sm leading-snug font-semibold text-[#705300]" key={alert}><TriangleAlert aria-hidden="true" className="mt-px size-4 shrink-0" />{alertText(alert, person)}</li>)}
         </ul>}
-        <p aria-live="polite" className="m-0 text-center text-sm text-white/80">{state === 'approved' ? `${person.name.split(' ')[0]} já pode entrar.` : `Pediu ${ago(person.createdAt)}, pelo link ${person.link}.`}</p>
+        <p aria-live="polite" className="m-0 text-center text-sm text-white/80">{state === 'approved' ? `${person.name.split(' ')[0]} já pode entrar.` : asked}</p>
         <div className={cn('grid grid-cols-2 gap-2', state === 'approved' && 'invisible')}>
           <Button className="bg-signal text-[#0b241f] hover:bg-[#ffdc85]" disabled={busy} onClick={() => void act(onApprove, true)} size="lg"><Check aria-hidden="true" />Liberar</Button>
           <Button className="border-white/30 bg-transparent text-white hover:border-white/50 hover:bg-white/10 hover:text-white" disabled={busy} onClick={() => void act(onRefuse, false)} size="lg" variant="outline"><X aria-hidden="true" />Recusar</Button>

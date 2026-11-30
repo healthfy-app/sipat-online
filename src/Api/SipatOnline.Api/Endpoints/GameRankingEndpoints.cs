@@ -81,6 +81,10 @@ public static class GameRankingEndpoints
             var ranked = scope == "all" ? board.Ranked : GameRankingService.Rank(within);
             var place = ranked.FirstOrDefault(item => item.Player.Id == userId);
             var ahead = place is { Position: > 1 } ? ranked[place.Position - 2] : null;
+            var shown = Around(ranked, place?.Position).ToArray();
+            // where the company shows only first names, a face would say the rest: each one sees only their own
+            var pictures = await ranking.PicturesAsync(tenantId.Value, shown.Select(item => item.Player.Id)
+                .Where(id => !settings.FirstNameOnly || id == userId).ToArray(), token);
             return Results.Ok(new
             {
                 head,
@@ -95,7 +99,7 @@ public static class GameRankingEndpoints
                     me.Games,
                     ahead = ahead is null ? null : new { name = Shown(ahead.Player), points = ahead.Player.Points }
                 },
-                people = Around(ranked, place?.Position).Select(item => new
+                people = shown.Select(item => new
                 {
                     item.Position,
                     name = Shown(item.Player),
@@ -103,6 +107,7 @@ public static class GameRankingEndpoints
                     sector = Sector(item.Player.SectorId),
                     item.Player.Points,
                     item.Player.Stars,
+                    picture = pictures.GetValueOrDefault(item.Player.Id),
                     isMe = item.Player.Id == userId
                 })
             });

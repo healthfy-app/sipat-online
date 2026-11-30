@@ -8,9 +8,10 @@ using SipatOnline.Infrastructure.Tenancy;
 namespace SipatOnline.Api.Endpoints;
 
 /// <summary>
-/// The signup by a company's link. The public part answers only at the company's own address and only to who has a key;
-/// the key travels in the body, never in the address of a request, so it is in no log. The rest is for who administers
-/// the company (and the operation inside it).
+/// The signup of a company's people, by its links or at its login page. The public part answers only at the company's own
+/// address, to who has a key (it travels in the body, never in the address of a request, so it is in no log) or, while the
+/// company keeps that door open, to who asks at the login page. The rest is for who administers the company (and the
+/// operation inside it).
 /// </summary>
 public static class SignupEndpoints
 {
@@ -39,13 +40,13 @@ public static class SignupEndpoints
         open.MapGet("/available", async (HttpContext context, SignupService signup, CancellationToken token) =>
         {
             context.Response.Headers.CacheControl = "no-store";
-            return Results.Ok(new { available = await signup.AvailableAsync(token) });
+            return Results.Ok(await signup.AvailableAsync(token));
         }).AllowAnonymous().RequireRateLimiting(OpenPolicy);
 
         open.MapPost("/open", async (SignupOpenRequest request, HttpContext context, SignupService signup, CancellationToken token) =>
         {
             context.Response.Headers.CacheControl = "no-store";
-            var result = await signup.OpenAsync(request.Key, token);
+            var result = await signup.OpenAsync(request.Key, request.Door, token);
             return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
         }).AllowAnonymous().RequireRateLimiting(OpenPolicy).WithMetadata(new RequestSizeLimitAttribute(4_096));
 
@@ -84,6 +85,8 @@ public static class SignupEndpoints
         admin.MapPost("/links/{id:guid}/key", async (Guid id, SignupLinkService links, CancellationToken token) => Answer(await links.ChangeKeyAsync(id, token)));
         admin.MapPost("/links/{id:guid}/trust", async (Guid id, SignupLinkService links, CancellationToken token) => Answer(await links.TrustAsync(id, token)));
         admin.MapDelete("/links/{id:guid}", async (Guid id, SignupLinkService links, CancellationToken token) => Done(await links.RemoveAsync(id, token)));
+        // the door of the login page: there is one, and it is only opened, closed, and told what to ask
+        admin.MapPut("/door", async (SignupDoorChange change, SignupLinkService links, CancellationToken token) => Answer(await links.ChangeDoorAsync(change, token)));
 
         admin.MapGet("/requests", async (Guid? unitId, Guid? linkId, string? q, int? offset, SignupDeskService desk, CancellationToken token) =>
             Answer(await desk.ListAsync(unitId, linkId, q, offset ?? 0, token)));
@@ -118,8 +121,8 @@ public static class SignupEndpoints
         {
             "identity.forbidden" or "signup.roster.unknown" => StatusCodes.Status403Forbidden,
             "signup.link.unknown" or "signup.link.not_found" or "signup.request.not_found" or "signup.roster.not_found" => StatusCodes.Status404NotFound,
-            "signup.link.closed" or "signup.link.expired" => StatusCodes.Status410Gone,
-            "signup.link.full" or "signup.person.exists" or "signup.person.waiting" or "signup.conflict" or PeopleLimit.ErrorCode => StatusCodes.Status409Conflict,
+            "signup.link.closed" or "signup.link.expired" or "signup.door.closed" => StatusCodes.Status410Gone,
+            "signup.link.full" or "signup.door.full" or "signup.person.exists" or "signup.person.waiting" or "signup.conflict" or PeopleLimit.ErrorCode => StatusCodes.Status409Conflict,
             "signup.too_many" or "signup.busy" => StatusCodes.Status429TooManyRequests,
             _ => StatusCodes.Status400BadRequest
         },
@@ -128,6 +131,6 @@ public static class SignupEndpoints
         extensions: new Dictionary<string, object?> { ["code"] = error.Code });
 }
 
-public sealed record SignupOpenRequest(string? Key);
+public sealed record SignupOpenRequest(string? Key, bool Door = false);
 
 public sealed record SignupStatusRequest(string? Receipt);

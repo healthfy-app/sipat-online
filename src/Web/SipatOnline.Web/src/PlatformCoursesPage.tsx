@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CourseOwner } from './courseCatalog/catalogFilters';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   duplicatePlatformCourse,
   inCompany,
@@ -18,7 +18,7 @@ import LoadingState from './LoadingState';
 import CourseCatalog from './courseCatalog/CourseCatalog';
 import CourseEditor from './courseEditor/CourseEditor';
 import { getErrorMessage } from './courseEditor/courseFormat';
-import { deliverOnLeaving } from './trainings/deliverOnLeaving';
+import { cameUndelivered, deliverOnLeaving } from './trainings/deliverOnLeaving';
 import { onVideoUploaded } from './videoUploads/uploadQueue';
 import './PlatformCourses.css';
 
@@ -28,6 +28,7 @@ import './PlatformCourses.css';
  */
 export default function PlatformCoursesPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { courseId } = useParams();
   const [courses, setCourses] = useState<PlatformCourse[]>([]);
   const [library, setLibrary] = useState<PlatformLibraryVideo[]>([]);
@@ -120,12 +121,25 @@ export default function PlatformCoursesPage() {
 
   // what changed in a company's published training goes to its participants when the editor closes
   const changed = useRef(false);
-  useEffect(() => { changed.current = false; }, [courseId]);
+  const weeksNow = useRef(weeks);
+  weeksNow.current = weeks;
+  useEffect(() => {
+    changed.current = cameUndelivered(location.state);
+    return () => {
+      // left by another way (the browser's own back): what was saved goes to the participants all the same
+      const left = weeksNow.current.find((item) => item.courseId === courseId);
+      if (changed.current && left?.sipatStatus === 'Published') inCompany(left.tenantId, () => launchSipat(left.sipatEventId)).catch(() => undefined);
+      changed.current = false;
+    };
+    // what the address brought counts when the editor opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseId]);
   async function leaveEditor(saved: boolean) {
     setError('');
     setNotice('');
     if (week?.sipatStatus === 'Published' && (saved || changed.current)
       && !(await deliverOnLeaving(() => inCompany(week.tenantId, () => launchSipat(week.sipatEventId))))) return;
+    changed.current = false;
     if (backToWeek) backToWeek(); else openCourse(null);
   }
 

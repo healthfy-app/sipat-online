@@ -1,19 +1,24 @@
 import { ArrowLeft, Check, Circle, Eye, EyeOff, KeyRound, LogIn } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ApiError, getSignupStatus, openSignup, sendSignup, type IdentitySession, type SignupOpening, type SignupReceipt, type SignupStanding, type TenantBranding } from '@/api';
+import { ApiError, getSignupStatus, getSignupWays, openSignup, sendSignup, type IdentitySession, type SignupOpening, type SignupReceipt, type SignupStanding, type TenantBranding } from '@/api';
+import { passwordMinLength } from '@/lib/passwordRules';
 import { cn } from '@/lib/utils';
 import { cardBand, cardTheme } from './cardColors';
 import { Cracha } from './Cracha';
 import { emptyDraft, forget, isSharedDevice, KEEP_FOR, keepDraft, keepSent, markSharedDevice, readDraft, readSent, type Draft, type Sent } from './draft';
-import { failure, field, mainButton, heading, hint, label, quietOnGreen, quietOnWhite, typeface, yellowButton } from './look';
-import { isEasyToGuess, isLongEnough, OWN_PASSWORD_LENGTH } from './ownPassword';
+import { failure, field, mainButton, heading, hint, label, outlineButton, quietOnGreen, quietOnWhite, typeface, yellowButton } from './look';
+import { isLongEnough, isTheLogin } from './ownPassword';
 import { PictureStep, type PictureSource } from './PictureStep';
 import { PlaceStep } from './PlaceStep';
 import { cleanKey, drawReceipt, KEY_LENGTH, keyInAddress, shownKey } from './signupKey';
 import { guillocheOnColor, plate } from './textures';
 
 type Step = 'who' | 'place' | 'contact' | 'picture' | 'password';
+/** What the device keeps of a form is kept by the key it is of; without one, under this name. */
+const doorSlot = 'tela-de-login';
+/** The page that asks for a key, for who has one and came without it in the address. */
+const typeKeyAddress = '/cadastro?chave=1';
 type Errors = Partial<Record<'name' | 'registration' | 'email' | 'phone' | 'unit' | 'sector' | 'picture' | 'password', string>>;
 
 const titles: Record<Step, string> = {
@@ -63,15 +68,16 @@ export function checkStep(step: Step, draft: Draft, opening: SignupOpening, pass
   }
   if (step === 'picture' && opening.picture === 'required' && !draft.picture) errors.picture = 'Tire ou escolha uma foto.';
   if (step === 'password') {
-    if (!isLongEnough(password)) errors.password = `A senha precisa de pelo menos ${OWN_PASSWORD_LENGTH} caracteres.`;
-    else if (isEasyToGuess(password, loginOf(draft.registration), draft.name)) errors.password = 'Essa senha é fácil de adivinhar. Misture letras e números, sem usar o seu nome nem o seu login.';
+    if (!isLongEnough(password)) errors.password = `A senha precisa de pelo menos ${passwordMinLength} caracteres.`;
+    else if (isTheLogin(password, loginOf(draft.registration))) errors.password = 'A senha não pode ser igual ao login.';
   }
   return errors;
 }
 
 /**
- * The signup by a company's link. The key comes in the address, the person puts their own badge together one thing at a
- * time, and at the end the badge waits for the company, on a screen that sees by itself when they are let in.
+ * The signup of who is of the company and has no access yet: by its link, whose key comes in the address, or straight from
+ * the login page, without one. The person puts their own badge together one thing at a time, and at the end the badge
+ * waits for the company, on a screen that sees by itself when they are let in.
  */
 export default function SignupPage({ tenant, session, onSignIn, onSignOut, landing }: {
   tenant: TenantBranding; session: IdentitySession | null;
@@ -80,6 +86,8 @@ export default function SignupPage({ tenant, session, onSignIn, onSignOut, landi
   const location = useLocation();
   const navigate = useNavigate();
   const key = keyInAddress(location.hash);
+  const slot = key ?? doorSlot;
+  const typing = !key && new URLSearchParams(location.search).has('chave');
   // signing in from the badge: the page goes on to the trainings, without passing by "you are already in"
   const [entering, setEntering] = useState(false);
 
@@ -102,14 +110,14 @@ export default function SignupPage({ tenant, session, onSignIn, onSignOut, landi
     try {
       const signedIn = await onSignIn(login, password);
       // who comes next on this device does not find this person's badge
-      if (key) forget(key);
+      forget(slot);
       navigate(landing(signedIn), { replace: true });
     } catch (error) { setEntering(false); throw error; }
   };
   const page = session && !entering
-    ? <AlreadyIn landing={landing} session={session} tenant={tenant} onSignOut={async () => { await onSignOut(); if (key) forget(key); markSharedDevice(); }} />
-    : key ? <Signup key={key} linkKey={key} onEnter={enter} tenant={tenant} />
-      : <TypeKey onKey={typed => navigate({ pathname: location.pathname, hash: `#${shownKey(typed)}` })} tenant={tenant} />;
+    ? <AlreadyIn landing={landing} session={session} tenant={tenant} onSignOut={async () => { await onSignOut(); forget(slot); markSharedDevice(); }} />
+    : typing ? <TypeKey onKey={typed => navigate({ pathname: location.pathname, hash: `#${shownKey(typed)}` })} tenant={tenant} />
+      : <Signup key={slot} linkKey={key} onEnter={enter} tenant={tenant} />;
   return <div className="contents" style={cardTheme(tenant.primaryColor)}>{page}</div>;
 }
 
@@ -205,44 +213,63 @@ function AlreadyIn({ tenant, session, landing, onSignOut }: { tenant: TenantBran
   </Stage>;
 }
 
-/** The page without a key in its address: who has it on a poster or in a message types it. */
-function TypeKey({ tenant, onKey, problem }: { tenant: TenantBranding; onKey: (key: string) => void; problem?: string }) {
+/**
+ * Who has a key on a poster or in a message types it. Who has none is not stopped by that: they go on without it, to the
+ * waiting list, and where the link they came by is worth nothing any more that is the way in front of them.
+ */
+function TypeKey({ tenant, onKey, problem, title = 'Este link não vale mais' }: { tenant: TenantBranding; onKey: (key: string) => void; problem?: string; title?: string }) {
   const [typed, setTyped] = useState('');
   const [error, setError] = useState('');
+  const [door, setDoor] = useState(false);
+  useEffect(() => {
+    let current = true;
+    getSignupWays().then(ways => { if (current) setDoor(ways.door); }, () => undefined);
+    return () => { current = false; };
+  }, []);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (typed.length === KEY_LENGTH) onKey(typed);
     else setError(`A chave tem ${KEY_LENGTH} letras e números. Confira se falta algum.`);
   };
-  return <Stage title={problem ? 'Este link não vale mais' : 'Qual é a sua chave de acesso?'} top={<Company tenant={tenant} />}>
+  const without = door && <Link className={problem ? mainButton : outlineButton} to="/cadastro">Continuar sem chave</Link>;
+  const typedKey = <button className={problem && door ? outlineButton : mainButton} type="submit"><KeyRound aria-hidden="true" />{problem && door ? 'Usar esta chave' : 'Continuar'}</button>;
+  return <Stage title={problem ? title : 'Qual é a sua chave de acesso?'} top={<Company tenant={tenant} />}>
     <form className="flex flex-1 flex-col gap-5" noValidate onSubmit={submit}>
       {problem && <p className="m-0 rounded-2xl bg-[#fff5d9] px-4 py-3 text-base leading-relaxed font-medium text-[#5f4700]" role="alert">{problem}</p>}
       <Field error={error} hint="Está no cartaz ou na mensagem que a sua empresa enviou." title={problem ? 'Tem outra chave? Escreva aqui' : 'Chave de acesso'}>
         {props => <input {...props} autoCapitalize="characters" autoComplete="off" autoCorrect="off" className={cn(field, 'text-center font-mono text-xl! tracking-[0.06em] uppercase')} enterKeyHint="go" inputMode="text"
           onChange={event => { setTyped(cleanKey(event.target.value)); setError(''); }} placeholder="XXXXX-XXXXX-XXXXX" spellCheck={false} value={shownKey(typed)} />}
       </Field>
+      {door && <p className={cn(hint, 'motion-safe:animate-arrive')}>Sem chave, você faz o cadastro do mesmo jeito e entra na lista de espera até a empresa liberar.</p>}
       <Actions>
-        <button className={mainButton} type="submit"><KeyRound aria-hidden="true" />Continuar</button>
+        {problem ? <>{without}{typedKey}</> : <>{typedKey}{without}</>}
         <Link className={quietOnWhite} to="/login">Já tenho acesso</Link>
       </Actions>
     </form>
   </Stage>;
 }
 
-function Signup({ linkKey, tenant, onEnter }: { linkKey: string; tenant: TenantBranding; onEnter: (login: string, password: string) => Promise<void> }) {
+function Signup({ linkKey, tenant, onEnter }: {
+  /** Null is who came from the login page, without a key. */
+  linkKey: string | null; tenant: TenantBranding; onEnter: (login: string, password: string) => Promise<void>;
+}) {
   const location = useLocation();
   const navigate = useNavigate();
+  const slot = linkKey ?? doorSlot;
   const [opening, setOpening] = useState<SignupOpening | null>(null);
   const [closed, setClosed] = useState('');
+  // the company takes nobody from the login page: what is left is a key
+  const [doorless, setDoorless] = useState(false);
+  const [links, setLinks] = useState(false);
   const [unreachable, setUnreachable] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const [draft, setDraft] = useState<Draft>(() => readDraft(linkKey));
+  const [draft, setDraft] = useState<Draft>(() => readDraft(slot));
   const [source, setSource] = useState<PictureSource | null>(null);
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
-  const [sent, setSent] = useState<Sent | null>(() => readSent(linkKey));
+  const [sent, setSent] = useState<Sent | null>(() => readSent(slot));
   const receipt = useRef<string | null>(null);
 
   useEffect(() => {
@@ -257,7 +284,10 @@ function Signup({ linkKey, tenant, onEnter }: { linkKey: string; tenant: TenantB
           return;
         } catch (error) {
           if (!current) return;
-          if (error instanceof ApiError && error.code?.startsWith('signup.link.')) { setClosed(error.message); return; }
+          if (error instanceof ApiError && /^signup\.(link|door)\./.test(error.code ?? '')) {
+            if (linkKey === null) setDoorless(true); else setClosed(error.message);
+            return;
+          }
           if (tries >= 3 || !isPassing(error)) { setUnreachable(say(error)); return; }
           await breath(tries);
         }
@@ -266,12 +296,19 @@ function Signup({ linkKey, tenant, onEnter }: { linkKey: string; tenant: TenantB
     void load();
     return () => { current = false; };
   }, [linkKey, attempt, sent]);
+  // who came without a key is told of the keys only where there is one to have
+  useEffect(() => {
+    if (linkKey !== null) return;
+    let current = true;
+    getSignupWays().then(ways => { if (current) setLinks(ways.links); }, () => undefined);
+    return () => { current = false; };
+  }, [linkKey]);
 
   const change = useCallback((part: Partial<Draft>) => {
-    setDraft(current => { const next = { ...current, ...part }; keepDraft(linkKey, next); return next; });
+    setDraft(current => { const next = { ...current, ...part }; keepDraft(slot, next); return next; });
     setErrors({});
     setNote('');
-  }, [linkKey]);
+  }, [slot]);
 
   const steps = useMemo(() => (opening ? stepsOf(opening) : []), [opening]);
   // the step is in the browser's history: its back button goes back one step, and a reload stays where it was, never
@@ -291,7 +328,7 @@ function Signup({ linkKey, tenant, onEnter }: { linkKey: string; tenant: TenantB
   };
 
   const startOver = () => {
-    forget(linkKey);
+    forget(slot);
     receipt.current = null;
     setDraft(emptyDraft); setSource(null); setPassword(''); setErrors({}); setNote(''); setSent(null);
     go(0, true);
@@ -306,10 +343,13 @@ function Signup({ linkKey, tenant, onEnter }: { linkKey: string; tenant: TenantB
   }, [draft, password, sent]);
 
   if (sent) {
-    return <Waiting draft={draft} onAnother={() => { markSharedDevice(); startOver(); }} onEnter={login => (password ? onEnter(login, password) : Promise.resolve(navigate('/login', { state: { login } })))}
+    return <Waiting atLogin={linkKey === null} draft={draft} onAnother={() => { markSharedDevice(); startOver(); }} onEnter={login => (password ? onEnter(login, password) : Promise.resolve(navigate('/login', { state: { login } })))}
       onStartOver={startOver} password={password !== ''} sent={sent} tenant={tenant} />;
   }
-  if (closed) return <TypeKey onKey={typed => { setClosed(''); navigate({ pathname: location.pathname, hash: `#${shownKey(typed)}` }); setAttempt(value => value + 1); }} problem={closed} tenant={tenant} />;
+  if (closed || doorless) {
+    return <TypeKey onKey={typed => { setClosed(''); navigate({ pathname: location.pathname, hash: `#${shownKey(typed)}` }); setAttempt(value => value + 1); }} problem={closed || undefined} tenant={tenant}
+      title={linkKey === null ? 'O cadastro por aqui foi encerrado' : undefined} />;
+  }
   if (!opening || !step) {
     return <Stage title={unreachable ? 'Não foi possível abrir o cadastro' : 'Vamos criar o seu acesso'} top={<Company tenant={tenant} />}>
       {unreachable
@@ -339,7 +379,7 @@ function Signup({ linkKey, tenant, onEnter }: { linkKey: string; tenant: TenantB
           pictureBase64: draft.picture ? draft.picture.slice(draft.picture.indexOf(',') + 1) : null,
         });
         const kept: Sent = { receipt: receipt.current, login: answer.login ?? '', name: answer.name ?? draft.name, unit: answer.unit, sector: answer.sector };
-        keepSent(linkKey, kept);
+        keepSent(slot, kept);
         setSent(kept);
         break;
       } catch (error) {
@@ -351,7 +391,7 @@ function Signup({ linkKey, tenant, onEnter }: { linkKey: string; tenant: TenantB
           continue;
         }
         const wrong = /^signup\.(name|registration|email|phone|unit|sector|picture|password)\.invalid$/.exec(code ?? '')?.[1] as keyof Errors | undefined;
-        if (code?.startsWith('signup.link.')) setClosed(say(error));
+        if (code?.startsWith('signup.link.') || code === 'signup.door.closed') setClosed(say(error));
         else if (wrong && steps.includes(stepOf[wrong])) show({ [wrong]: say(error) });
         else if (code === 'signup.person.exists' || code === 'signup.person.waiting' || code === 'signup.roster.unknown') show({ [opening.registration === 'none' ? 'name' : 'registration']: say(error) });
         else { setNote(say(error)); if (code === 'signup.receipt.invalid') receipt.current = null; }
@@ -407,7 +447,10 @@ function Signup({ linkKey, tenant, onEnter }: { linkKey: string; tenant: TenantB
       <Actions>
         {note && <p aria-live="polite" className={cn('m-0 text-center text-base leading-snug font-semibold', busy ? 'text-[#52635b]' : 'text-[#b3261e]')} role={busy ? 'status' : 'alert'}>{note}</p>}
         <button aria-busy={busy} className={mainButton} disabled={busy} type="submit">{step !== 'password' ? 'Continuar' : busy ? 'Criando o seu cadastro…' : 'Criar meu cadastro'}</button>
-        {step === 'who' && <Link className={quietOnWhite} to="/login">Já tenho acesso</Link>}
+        {step === 'who' && <div className="flex flex-wrap justify-center gap-x-2">
+          <Link className={quietOnWhite} to="/login">Já tenho acesso</Link>
+          {links && <Link className={quietOnWhite} to={typeKeyAddress}>Tenho uma chave</Link>}
+        </div>}
         {step === 'picture' && (draft.picture
           ? <button className={quietOnWhite} onClick={() => { change({ picture: null }); setSource(null); }} type="button">Tirar esta foto</button>
           : opening.picture === 'optional' && <button className={quietOnWhite} onClick={() => go(index + 1)} type="button">Pular por enquanto</button>)}
@@ -420,8 +463,8 @@ function PasswordStep({ draft, value, onChange, error }: { draft: Draft; value: 
   const [visible, setVisible] = useState(false);
   const login = loginOf(draft.registration);
   const rules: [string, boolean][] = [
-    [`${OWN_PASSWORD_LENGTH} caracteres ou mais`, isLongEnough(value)],
-    ['Difícil de adivinhar', isLongEnough(value) && !isEasyToGuess(value, login, draft.name)],
+    [`${passwordMinLength} caracteres ou mais`, isLongEnough(value)],
+    ...(login ? [['Diferente do login', isLongEnough(value) && !isTheLogin(value, login)] as [string, boolean]] : []),
   ];
   return <>
     <p className="m-0 text-[1.0625rem] leading-relaxed text-[#30453d]">
@@ -451,8 +494,10 @@ const pause = (since: number) => (since < 60_000 ? 4_000 : since < 600_000 ? 8_0
 /** On a device several people use, the badge of one does not stay on screen for the next. */
 const sharedSeconds = 60;
 
-function Waiting({ sent, draft, tenant, password, onEnter, onAnother, onStartOver }: {
+function Waiting({ sent, draft, tenant, password, atLogin, onEnter, onAnother, onStartOver }: {
   sent: Sent; draft: Draft; tenant: TenantBranding; password: boolean;
+  /** Asked without a link, from the login page. */
+  atLogin: boolean;
   onEnter: (login: string) => Promise<void>; onAnother: () => void; onStartOver: () => void;
 }) {
   const [answer, setAnswer] = useState<SignupReceipt | null>(null);
@@ -514,8 +559,8 @@ function Waiting({ sent, draft, tenant, password, onEnter, onAnother, onStartOve
   const place = [answer?.sector ?? sent.sector, answer?.unit ?? sent.unit].filter(Boolean).join(' · ');
   const title = standing === 'approved' ? `Tudo certo, ${firstName(name)}` : standing === 'refused' ? 'Cadastro não liberado' : `Cadastro enviado, ${firstName(name)}`;
   const text = standing === 'approved' ? 'O seu acesso está liberado. Guarde o login do crachá e a senha que você criou.'
-    : standing === 'refused' ? 'A empresa não liberou este cadastro. Fale com o RH ou com quem enviou o link.'
-      : 'Assim que a empresa liberar, esta tela avisa sozinha.';
+    : standing === 'refused' ? `A empresa não liberou este cadastro. Fale com o RH${atLogin ? '' : ' ou com quem enviou o link'}.`
+      : 'Você está na lista de espera. Assim que a empresa liberar, esta tela avisa sozinha.';
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => { window.scrollTo(0, 0); head.current?.focus({ preventScroll: true }); }, [standing]);
 

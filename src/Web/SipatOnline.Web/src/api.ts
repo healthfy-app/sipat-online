@@ -226,7 +226,7 @@ export interface RankingHead {
   visible: true; showGroups: boolean; prize: string | null; by: RankingBy; scope: RankingScope; period: RankingPeriod;
   myUnit: string | null; mySector: string | null; canScopeUnit: boolean; canScopeSector: boolean; hasUnits: boolean; hasSectors: boolean;
 }
-export interface RankingPerson { position: number; name: string; unit: string | null; sector: string | null; points: number; stars: number; isMe: boolean }
+export interface RankingPerson { position: number; name: string; unit: string | null; sector: string | null; points: number; stars: number; isMe: boolean; picture?: string | null }
 export interface RankingGroup { position: number; name: string; within: string | null; members: number; players: number; average: number; isMine?: boolean }
 /** The participant's ranking. `visible: false`: the company closed it. The lists bring the first ten and, further down, this person and their neighbours. */
 export type ParticipantRanking =
@@ -2091,7 +2091,7 @@ export function importParticipants(dryRun: boolean, rows: ImportRow[], options?:
   });
 }
 
-// ---------- Autocadastro: o link da empresa ----------
+// ---------- Autocadastro: o link da empresa e a tela de login ----------
 
 /** What a link asks of who signs up. */
 export type SignupFieldRule = 'none' | 'optional' | 'required';
@@ -2105,22 +2105,24 @@ export interface SignupOpening {
 export interface SignupForm {
   /** Drawn by the device: the same form sent twice is one person, and it is what the waiting screen asks with. */
   receipt: string;
-  key: string; name: string; registration: string | null; email: string | null; phone: string | null;
+  /** The key of the link; null is the login page's own way in. */
+  key: string | null; name: string; registration: string | null; email: string | null; phone: string | null;
   unitId: string | null; sectorId: string | null; password: string; pictureBase64: string | null;
 }
 export type SignupStanding = 'pending' | 'approved' | 'refused';
 export interface SignupReceipt { status: SignupStanding; login: string | null; name: string | null; unit: string | null; sector: string | null }
 
-/** The company of this address has a link taking people now. */
-export async function isSignupAvailable(): Promise<boolean> {
-  return (await requestJson<{ available: boolean }>('/api/signup/available')).available;
+/** How one signs up in the company of this address, if at all: without a key, by the login page (`door`), or by a link (`links`). */
+export interface SignupWays { available: boolean; door: boolean; links: boolean }
+export function getSignupWays(): Promise<SignupWays> {
+  return requestJson<SignupWays>('/api/signup/available');
 }
-/** The key goes in the body: an address is written down in logs. */
-export function openSignup(key: string): Promise<SignupOpening> {
-  return requestJson<SignupOpening>('/api/signup/open', { method: 'POST', body: JSON.stringify({ key }) });
+/** The form of a link, by its key (it goes in the body: an address is written down in logs), or the login page's own, without one. */
+export function openSignup(key: string | null): Promise<SignupOpening> {
+  return requestJson<SignupOpening>('/api/signup/open', { method: 'POST', body: JSON.stringify(key === null ? { door: true } : { key }) });
 }
 export function sendSignup(form: SignupForm): Promise<SignupReceipt> {
-  return requestJson<SignupReceipt>('/api/signup/register', { method: 'POST', body: JSON.stringify(form) });
+  return requestJson<SignupReceipt>('/api/signup/register', { method: 'POST', body: JSON.stringify({ ...form, door: form.key === null }) });
 }
 export function getSignupStatus(receipt: string): Promise<SignupReceipt> {
   return requestJson<SignupReceipt>('/api/signup/status', { method: 'POST', body: JSON.stringify({ receipt }) });
@@ -2142,14 +2144,34 @@ export interface SignupLink {
   instant: boolean;
 }
 export type SignupLinkChange = Pick<SignupLink, 'name' | 'unitId' | 'sectorId' | 'rosterOnly' | 'instant' | 'maxPeople' | 'expiresAt' | 'isOpen' | 'registration' | 'email' | 'phone' | 'picture'>;
-export interface SignupDesk { companyKey: string; primaryColor: string; links: SignupLink[]; waiting: number; rosterTotal: number; rosterClaimed: number; people: number; maxPeople: number | null }
+/**
+ * The door of the login page: who opens the company's address and has no access asks to come in from there, without a key,
+ * and waits for a person. Every company has one, open until it says otherwise.
+ */
+export interface SignupDoor {
+  /** Null while nobody used or changed it. */
+  id: string | null;
+  isOpen: boolean; rosterOnly: boolean;
+  /** The form asks the unit and the sector, so whoever opens it sees their names. */
+  askPlace: boolean;
+  registration: SignupFieldRule; email: SignupFieldRule; phone: SignupFieldRule; picture: SignupFieldRule;
+  waiting: number; usedCount: number;
+  /** As many as may wait by it at the same time are waiting: nobody else asks until someone decides. */
+  full: boolean;
+}
+export type SignupDoorChange = Pick<SignupDoor, 'isOpen' | 'rosterOnly' | 'askPlace' | 'registration' | 'email' | 'phone' | 'picture'>;
+export interface SignupDesk {
+  companyKey: string; primaryColor: string; links: SignupLink[]; waiting: number; rosterTotal: number; rosterClaimed: number; people: number; maxPeople: number | null; door: SignupDoor;
+}
 /** What does not match what the company knows about who is waiting. */
-export type SignupAlert = 'off_list' | 'other_name' | 'claimed' | 'same_name';
+export type SignupAlert = 'off_list' | 'other_name' | 'claimed' | 'taken' | 'same_name';
 export interface SignupWaiting {
   id: string; name: string; registration: string | null; email: string | null; phone: string | null; unitId: string | null; unit: string | null;
   sectorId: string | null; sector: string | null; login: string; link: string; createdAt: string; picture: string | null; alerts: SignupAlert[];
   /** The name the HR list has for that registration, when it is another. */
   listName: string | null;
+  /** Asked at the login page, without a key. */
+  atLogin: boolean;
 }
 /** `clean`: who is on the HR list as they said. Without a list (`listed`) nobody is, and each one is looked at. */
 export interface SignupQueue { items: SignupWaiting[]; total: number; clean: number; listed: boolean }
@@ -2189,6 +2211,10 @@ export function trustSignupLink(id: string): Promise<SignupLink> {
 }
 export async function removeSignupLink(id: string): Promise<void> {
   await request(`${signupDesk}/links/${id}`, { method: 'DELETE' });
+}
+/** Opens or closes the door of the login page, and says what it asks. */
+export function changeSignupDoor(door: SignupDoorChange): Promise<SignupDoor> {
+  return requestJson<SignupDoor>(`${signupDesk}/door`, { method: 'PUT', body: JSON.stringify(door) });
 }
 export function listSignupRequests(options: { unitId?: string | null; linkId?: string | null; q?: string; offset?: number } = {}): Promise<SignupQueue> {
   return requestJson<SignupQueue>(`${signupDesk}/requests${signupQuery(options)}`);
