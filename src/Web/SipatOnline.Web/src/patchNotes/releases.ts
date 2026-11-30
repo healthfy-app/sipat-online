@@ -16,7 +16,7 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.12.2', date: '30/11/2026', title: 'Imagens mais leves',
+    version: '1.12.3', date: '30/11/2026', title: 'Imagens mais leves',
     changes: [
       { kind: 'melhoria', text: 'As imagens chegam bem menores ao navegador: capa do login, logo, capas dos treinamentos, miniaturas e jogos abrem mais rápido, principalmente em internet fraca.' },
       { kind: 'melhoria', text: 'A capa e a logo da empresa ficam guardadas no navegador e não são baixadas de novo a cada visita.' },
