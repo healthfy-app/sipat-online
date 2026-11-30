@@ -129,8 +129,8 @@ export function PictureStep({ value, source, onSource, onChange, error }: {
   return (
     <div className="grid justify-items-center gap-4 text-center">
       <div aria-label={source ? 'Enquadramento da foto. Arraste, ou use as setas, para mover.' : 'A sua foto'}
-        className={cn('relative grid size-[min(16rem,62vw)] touch-none place-items-center overflow-hidden rounded-full bg-[#e7f2ec] text-[#14694b] shadow-[0_0_0_5px_#ffd166] select-none',
-          'focus-visible:outline-3 focus-visible:outline-offset-8 focus-visible:outline-[#14694b]', source && !stream && 'cursor-grab active:cursor-grabbing')}
+        className={cn('relative grid size-[min(16rem,62vw)] touch-none place-items-center overflow-hidden rounded-full bg-(--company-soft) text-(--company) shadow-[0_0_0_5px_#ffd166] select-none',
+          'focus-visible:outline-3 focus-visible:outline-offset-8 focus-visible:outline-(--company)', source && !stream && 'cursor-grab active:cursor-grabbing')}
         onKeyDown={nudge} onPointerCancel={release} onPointerDown={press} onPointerMove={drag} onPointerUp={release} ref={circle}
         role={source ? 'group' : 'img'} tabIndex={source && !stream ? 0 : undefined}>
         {stream ? <video aria-label="Imagem da câmera" className="size-full -scale-x-100 object-cover" muted playsInline ref={video} />
@@ -144,14 +144,14 @@ export function PictureStep({ value, source, onSource, onChange, error }: {
           : source ? 'Arraste e aproxime para enquadrar o rosto'
             : value ? 'Esta é a sua foto. Se quiser, troque.' : 'De frente, em lugar claro, sem capacete nem óculos escuros'}
       </p>
-      {source && !stream && <input aria-label="Aproximar a foto" className="m-0 h-8 w-full max-w-[22rem] cursor-pointer accent-[#14694b]" max={MAX_ZOOM} min={1} step={0.01} type="range"
+      {source && !stream && <input aria-label="Aproximar a foto" className="m-0 h-8 w-full max-w-[22rem] cursor-pointer accent-(--company)" max={MAX_ZOOM} min={1} step={0.01} type="range"
         onChange={event => move(current => keepInside(current.picture, { ...current.framing, zoom: Number(event.target.value) }))} value={source.framing.zoom} />}
       <input accept="image/*" aria-hidden="true" capture="user" className="hidden" onChange={chosen} ref={camera} tabIndex={-1} type="file" />
       <input accept="image/*" aria-label="Escolher uma foto" className="hidden" data-testid="signup-gallery" onChange={chosen} ref={gallery} tabIndex={-1} type="file" />
       <div className="grid w-full grid-cols-2 gap-3">
         {stream ? <>
           <button className={outlineButton} onClick={() => setStream(null)} type="button">Cancelar</button>
-          <button className={cn(outlineButton, 'border-[#14694b]! bg-[#14694b]! text-white! hover:bg-[#105a40]!')} onClick={shoot} type="button"><Camera aria-hidden="true" />Capturar</button>
+          <button className={cn(outlineButton, 'border-(--company)! bg-(--company)! text-white! hover:bg-(--company-deep)!')} onClick={shoot} type="button"><Camera aria-hidden="true" />Capturar</button>
         </> : <>
           <button className={outlineButton} disabled={busy} onClick={() => void take()} type="button"><Camera aria-hidden="true" />Tirar foto</button>
           <button className={outlineButton} disabled={busy} onClick={() => gallery.current?.click()} type="button"><ImageIcon aria-hidden="true" />Galeria</button>

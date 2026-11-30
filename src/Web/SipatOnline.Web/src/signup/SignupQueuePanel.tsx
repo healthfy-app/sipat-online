@@ -19,6 +19,7 @@ import LoadingState from '@/LoadingState';
 import { Avatar } from '@/profile/Avatar';
 import { useUnitScope } from '@/trainings/unitScope';
 import { cascade } from '@/ui/motion';
+import { cardBand, cardTheme } from './cardColors';
 import { Cracha } from './Cracha';
 import { typeface } from './look';
 import { ago, alertText, say, signupChanged, whole } from './signupText';
@@ -33,7 +34,7 @@ const people = (count: number) => pluralize(count, 'pessoa', 'pessoas');
  * The people who signed up and wait to be let in, the first to come first. Who matches what the company knows goes in
  * with one button; who does not shows why, and is decided one by one. New people show up by themselves.
  */
-export function SignupQueuePanel({ company, logo, onChanged }: { company: string; logo: string | null; onChanged: () => void }) {
+export function SignupQueuePanel({ company, logo, color, onChanged, onList }: { company: string; logo: string | null; color: string | null; onChanged: () => void; onList: () => void }) {
   const { unitId } = useUnitScope();
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -65,9 +66,12 @@ export function SignupQueuePanel({ company, logo, onChanged }: { company: string
     } catch (failed) { if (turn === asked.current && !quiet) setError(say(failed)); }
   }, [unitId, search, offset]);
   useEffect(() => { void load(); }, [load]);
+  // who signs up appears at once (see useSignupPulse); the slower round is for what changes without anyone arriving
   useEffect(() => {
-    const timer = window.setInterval(() => { if (!document.hidden && !working) void load(true); }, refreshEvery);
-    return () => window.clearInterval(timer);
+    const refresh = () => { if (!document.hidden && !working) void load(true); };
+    const timer = window.setInterval(refresh, refreshEvery);
+    window.addEventListener(signupChanged, refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener(signupChanged, refresh); };
   }, [load, working]);
   // the last of a page was decided: the page before it
   useEffect(() => { if (queue && queue.items.length === 0 && offset > 0) setOffset(0); }, [queue, offset]);
@@ -137,6 +141,10 @@ export function SignupQueuePanel({ company, logo, onChanged }: { company: string
         <CheckCheck aria-hidden="true" />Liberar {queue.clean === queue.total ? `todas as ${whole(queue.clean)}` : `as ${whole(queue.clean)} sem alerta`}
       </Button>}
     </div>
+    {queue && !queue.listed && queue.total > 0 && <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+      Sem a lista do RH não há com o que conferir: olhe cada pessoa antes de liberar.
+      <Button onClick={onList} size="sm" variant="link">Adicionar a lista do RH</Button>
+    </p>}
 
     <p aria-live="polite" className={cn('m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success', !notice && !working && 'sr-only')} role="status">{working || notice}</p>
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
@@ -152,7 +160,7 @@ export function SignupQueuePanel({ company, logo, onChanged }: { company: string
     {queue && queue.total === 0 && (search
       ? <EmptyState description="Tente outro nome ou matrícula." title="Ninguém encontrado" />
       : <div className="overflow-clip rounded-lg border border-dashed border-border">
-        <BlankBadge />
+        <BlankBadge color={color} />
         <EmptyState className="border-0 pt-4" description="Quem se cadastrar por um link e não estiver na lista do RH aparece aqui, sem precisar recarregar a página." title="Ninguém esperando" />
       </div>)}
 
@@ -199,23 +207,23 @@ export function SignupQueuePanel({ company, logo, onChanged }: { company: string
       </div>
     </div>}
 
-    {looking && <BadgeDialog company={company} logo={logo} onApprove={() => approve([looking])} onClose={() => setLooking(null)} onRefuse={() => refuse([looking])} person={looking} />}
+    {looking && <BadgeDialog color={color} company={company} logo={logo} onApprove={() => approve([looking])} onClose={() => setLooking(null)} onRefuse={() => refuse([looking])} person={looking} />}
     {correcting && <CorrectDialog onClose={() => setCorrecting(null)} onSaved={async () => { setCorrecting(null); setNotice('Dados corrigidos.'); await load(true); }} person={correcting} />}
   </div>;
 }
 
 /** The strap with a badge nobody's yet, over a queue with nobody in it. */
-function BlankBadge() {
-  return <div aria-hidden="true" className="grid justify-items-center">
+function BlankBadge({ color }: { color: string | null }) {
+  return <div aria-hidden="true" className="grid justify-items-center" style={cardTheme(color)}>
     <div className="grid origin-top justify-items-center motion-safe:animate-hang">
       <div className="grid origin-top justify-items-center motion-safe:animate-sway">
         <span className="block h-9 w-3" style={ribbon} />
         <span className="relative z-10 -mt-px block h-2.5 w-4.5 rounded-[3px] shadow-[0_1px_2px_rgb(0_0_0/35%)] ring-1 ring-black/10" style={steel} />
         <div className="relative -mt-1 grid w-24 justify-items-center overflow-hidden rounded-xl bg-card shadow-card-hover ring-1 ring-black/5">
-          <span className="relative block h-11 w-full bg-[linear-gradient(160deg,#187653,#14694b_48%,#0f5a40)]"><span className="absolute top-2 left-1/2 h-1.5 w-7 -translate-x-1/2 rounded-full bg-forest-deep/70" /></span>
-          <span className="relative -mt-5 block size-10 rounded-full border-[3px] border-card bg-[#e7f2ec]" />
+          <span className={cn('relative block h-11 w-full', cardBand)}><span className="absolute top-2 left-1/2 h-1.5 w-7 -translate-x-1/2 rounded-full bg-[#0b1512]/70" /></span>
+          <span className="relative -mt-5 block size-10 rounded-full border-[3px] border-card bg-(--company-soft)" />
           <span className="mt-2 block h-2 w-14 rounded-full bg-muted" /><span className="mt-1.5 block h-1.5 w-9 rounded-full bg-muted" />
-          <span className="mt-3 block h-3.5 w-full bg-[#fff5d9]" />
+          <span className="mt-3 block h-3.5 w-full bg-(--company-soft)" />
         </div>
       </div>
     </div>
@@ -223,8 +231,8 @@ function BlankBadge() {
 }
 
 /** The badge of someone who waits, hanging as on their own phone: let in from here, it takes its seal before it goes. */
-function BadgeDialog({ person, company, logo, onApprove, onRefuse, onClose }: {
-  person: SignupWaiting; company: string; logo: string | null; onApprove: () => Promise<boolean | null>; onRefuse: () => Promise<boolean | null>; onClose: () => void;
+function BadgeDialog({ person, company, logo, color, onApprove, onRefuse, onClose }: {
+  person: SignupWaiting; company: string; logo: string | null; color: string | null; onApprove: () => Promise<boolean | null>; onRefuse: () => Promise<boolean | null>; onClose: () => void;
 }) {
   const [state, setState] = useState<'pending' | 'approved'>('pending');
   const [busy, setBusy] = useState(false);
@@ -246,7 +254,7 @@ function BadgeDialog({ person, company, logo, onApprove, onRefuse, onClose }: {
   return <Dialog busy={busy} className={cn('grid-rows-[minmax(0,1fr)] bg-forest text-white [&>div]:p-0', '[&>header]:absolute [&>header]:top-0 [&>header]:right-0 [&>header]:z-30 [&>header]:border-0 [&>header>div]:sr-only',
     '[&>header>button]:text-white/75 [&>header>button]:hover:bg-white/10 [&>header>button]:hover:text-white', typeface)}
     description={`Pediu ${ago(person.createdAt)}, pelo link ${person.link}.`} onClose={onClose} size="sm" title={person.name}>
-    <div className="relative isolate grid justify-items-center gap-5 overflow-clip px-5 pb-6">
+    <div className="relative isolate grid justify-items-center gap-5 overflow-clip px-5 pb-6" style={cardTheme(color)}>
       <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(90%_60%_at_50%_-8%,rgb(127_224_166/20%),transparent_70%)]" />
       <span aria-hidden="true" className="absolute inset-0 -z-10 opacity-[0.07]" style={plate} />
       <Cracha className="origin-top motion-safe:animate-hang" company={company} login={person.login} logo={logo} name={person.name} picture={person.picture}

@@ -35,8 +35,8 @@ public sealed record SignupReceipt(string Status, string? Login = null, string? 
 
 /// <summary>
 /// The public side of the signup: anyone with a key of the company opens the form and sends it. Having the key gives
-/// nothing by itself. Only who is on the HR list is in at once; everybody else becomes a request that waits, apart from
-/// the people, for someone of the company.
+/// nothing by itself: who signs up becomes a request that waits, apart from the people, for someone of the company. Only
+/// where the company turned it on is who is on the HR list in at once.
 /// </summary>
 public sealed class SignupService(
     PlatformDbContext db,
@@ -49,8 +49,11 @@ public sealed class SignupService(
     TimeProvider clock,
     ILogger<SignupService> logger)
 {
-    /// <summary>Refusals that tell who exists (a registration taken, a name not on the list), for one address in one minute.</summary>
-    public const int RefusalsPerMinute = 60;
+    /// <summary>
+    /// Refusals that tell who exists (a registration taken, a name not on the list), for one address in one minute. Past
+    /// them the address is not answered until the minute ends, not even when it gets one right.
+    /// </summary>
+    public const int RefusalsPerMinute = 30;
     private const int MaximumEmailLength = 256;
     private const string Actor = "signup";
     private static readonly TimeSpan AvailabilityKept = TimeSpan.FromSeconds(30);
@@ -95,6 +98,8 @@ public sealed class SignupService(
         var found = await FindOpenAsync(form.Key, token);
         if (!found.IsSuccess) return Failure(found.Error);
         var link = found.Value;
+        var (refusals, minute) = Refusals(tenant, address);
+        if (await attempts.CountAsync(refusals, minute, token) >= RefusalsPerMinute) return Failure(TooMany);
 
         var read = await ReadAsync(form, link, token);
         if (!read.IsSuccess) return Failure(read.Error);
@@ -105,15 +110,18 @@ public sealed class SignupService(
             ? await db.SignupRoster.AsNoTracking().SingleOrDefaultAsync(item => item.TenantId == tenant && item.RegistrationNumber == number, token) : null;
         var known = line is not null && line.UserId is null && SignupName.IsSame(person.Name, line.Name) ? line : null;
 
-        if (await RefusalOfPersonAsync(tenant, person, token) is { } refusal) return Failure(await CountedAsync(tenant, address, refusal, token));
+        if (await RefusalOfPersonAsync(tenant, person, known is not null, token) is { } refusal) return Failure(await CountedAsync(tenant, address, refusal, token));
+        // a name and a registration that are not together on the list: a slip of the finger, or someone trying one after the other
+        var missed = known is null && (line is not null || await db.SignupRoster.AnyAsync(item => item.TenantId == tenant, token));
         if (known is null && link.Gate == SignupGate.RosterOnly)
         {
+            await db.SignupLinks.Where(item => item.Id == link.Id).ExecuteUpdateAsync(set => set.SetProperty(item => item.Misses, item => item.Misses + 1), token);
             return Failure(await CountedAsync(tenant, address, new DomainError("signup.roster.unknown",
-                "Não encontramos você na lista da empresa. Confira o nome e a matrícula, ou fale com o RH."), token));
+                "Não encontramos você na lista da empresa. Confira o nome e o login, ou fale com o RH."), token));
         }
 
         var login = person.Registration is { } registration ? LoginIdentifier.Create(registration) : null;
-        if (login is { IsSuccess: false }) return Failure(Invalid("registration", "A matrícula informada não é válida."));
+        if (login is { IsSuccess: false }) return Failure(Invalid("registration", "O login informado não é válido."));
         if (SignupPassword.Refusal(form.Password, login?.Value.Value ?? ProfileText.LoginCandidate(person.Name), person.Name) is { } weak) return Failure(Invalid("password", weak));
         // before any row is held: the hashing is the slow part
         var hash = await accounts.HashAsync(form.Password!, token);
@@ -124,7 +132,7 @@ public sealed class SignupService(
         {
             try
             {
-                var saved = await SaveAsync(link, person, known, login?.Value, hash, receipt, token);
+                var saved = await SaveAsync(link, person, known, missed, login?.Value, hash, receipt, token);
                 if (!saved.IsSuccess) return Failure(saved.Error);
                 return await FinishAsync(tenant, receipt, saved.Value, token);
             }
@@ -134,7 +142,7 @@ public sealed class SignupService(
                 // the same device sent the form twice at once: the other one is in
                 if (violation.ConstraintName == SignupRequestEntityConfiguration.ReceiptIndex && await ReceiptAsync(tenant, receipt, token) is { } twice)
                     return Result<SignupReceipt>.Success(twice);
-                if (login is not null) return Failure(await RefusalOfPersonAsync(tenant, person, token) ?? Waiting);
+                if (login is not null) return Failure(await RefusalOfPersonAsync(tenant, person, false, token) ?? Waiting);
                 if (attempt >= 8) return Failure(new DomainError("signup.busy", "Muita gente se cadastrando agora. Tente de novo em instantes."));
             }
         }
@@ -169,8 +177,8 @@ public sealed class SignupService(
 
         var registration = link.Registration == SignupField.None ? null : form.Registration;
         var number = ProfileText.RegistrationNumber(registration);
-        if (!number.IsSuccess) return Wrong("registration", number.Error.Message);
-        if (number.Value.Value is null && link.Registration == SignupField.Required) return Wrong("registration", "Escreva a sua matrícula.");
+        if (!number.IsSuccess) return Wrong("registration", "O login informado não é válido.");
+        if (number.Value.Value is null && link.Registration == SignupField.Required) return Wrong("registration", "Escreva o seu login.");
 
         var email = ProfileText.Email(link.Email == SignupField.None ? null : form.Email);
         if (!email.IsSuccess || email.Value.Value is { Length: > MaximumEmailLength }) return Wrong("email", "O e-mail informado não é válido.");
@@ -205,18 +213,21 @@ public sealed class SignupService(
         return Result<Person>.Success(new Person(name, number.Value.Value, email.Value.Value, phone.Value.Value, unit?.Id, sectorId, picture));
     }
 
-    /// <summary>Someone of the company, or someone waiting, already has this registration.</summary>
-    private async Task<DomainError?> RefusalOfPersonAsync(Guid tenant, Person person, CancellationToken token)
+    /// <summary>
+    /// Someone of the company, or someone waiting, already has this registration. Who is on the list is not held by someone
+    /// waiting with their number: that one is not them, and the company sees it with the reason.
+    /// </summary>
+    private async Task<DomainError?> RefusalOfPersonAsync(Guid tenant, Person person, bool onTheList, CancellationToken token)
     {
         if (person.Registration is not { } number || LoginIdentifier.Create(number) is not { IsSuccess: true } login) return null;
         if (await db.Users.AnyAsync(user => user.TenantId == tenant && (user.NormalizedEmployeeIdentifier == login.Value.NormalizedValue || user.RegistrationNumber == number), token))
-            return new DomainError("signup.person.exists", "Já existe um acesso com essa matrícula. Confira o número. Se for a sua, entre com o seu login ou fale com o RH.");
-        return await db.SignupRequests.AnyAsync(item => item.TenantId == tenant && item.Status == SignupStatus.Pending &&
+            return new DomainError("signup.person.exists", "Já existe um acesso com esse login. Confira o número. Se for o seu, entre com a sua senha ou fale com o RH.");
+        return !onTheList && await db.SignupRequests.AnyAsync(item => item.TenantId == tenant && item.Status == SignupStatus.Pending &&
             (item.NormalizedLogin == login.Value.NormalizedValue || item.RegistrationNumber == number), token) ? Waiting : null;
     }
 
     /// <summary>Saves the person, in the company (on the list) or in the line to be let in. One transaction: the place in the link, the line of the list and the account go together.</summary>
-    private async Task<Result<SignupRequestEntity>> SaveAsync(SignupLinkEntity link, Person person, SignupRosterEntity? known, LoginIdentifier? registered,
+    private async Task<Result<SignupRequestEntity>> SaveAsync(SignupLinkEntity link, Person person, SignupRosterEntity? known, bool missed, LoginIdentifier? registered,
         string hash, string receipt, CancellationToken token)
     {
         var tenant = link.TenantId;
@@ -224,14 +235,16 @@ public sealed class SignupService(
         await using var transaction = await db.Database.BeginTransactionAsync(token);
 
         // takes a place, if the link is still this one, open and with room; who comes at the same moment waits here
+        var miss = missed ? 1 : 0;
         var taken = await db.SignupLinks
             .Where(item => item.Id == link.Id && item.KeyHash == link.KeyHash && item.IsOpen && item.ExpiresAt > now && item.UsedCount < item.MaxPeople)
-            .ExecuteUpdateAsync(set => set.SetProperty(item => item.UsedCount, item => item.UsedCount + 1), token);
+            .ExecuteUpdateAsync(set => set.SetProperty(item => item.UsedCount, item => item.UsedCount + 1).SetProperty(item => item.Misses, item => item.Misses + miss), token);
         if (taken == 0) return Result<SignupRequestEntity>.Failure(await WhyClosedAsync(link.Id, link.KeyHash, token));
         var login = registered ?? await accounts.FreeLoginAsync(tenant, person.Name, token);
 
-        // on the list, with a place in what the company bought, and the line still free: in. Otherwise it waits with the others
-        var enters = known is not null && await PeopleLimit.CheckAsync(db, tenant, 1, token) is null;
+        // only where the company turned it on: on the list, by a link nobody has been guessing with, with a place in what the
+        // company bought, and the line still free: in. Otherwise it waits with the others, for a person to look
+        var enters = known is not null && link.Instant && !await IsGuardedAsync(link.Id, token) && await PeopleLimit.CheckAsync(db, tenant, 1, token) is null;
         var accountId = Guid.Empty;
         if (enters)
         {
@@ -279,6 +292,12 @@ public sealed class SignupService(
         await db.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         return Result<SignupRequestEntity>.Success(request);
+    }
+
+    private async Task<bool> IsGuardedAsync(Guid linkId, CancellationToken token)
+    {
+        var link = await db.SignupLinks.AsNoTracking().Where(item => item.Id == linkId).Select(item => new { item.Misses, item.MaxPeople }).SingleAsync(token);
+        return link.Misses >= SignupLinkEntity.MissLimit(link.MaxPeople);
     }
 
     private async Task<Result<SignupReceipt>> FinishAsync(Guid tenant, string receipt, SignupRequestEntity request, CancellationToken token)
@@ -369,18 +388,24 @@ public sealed class SignupService(
     /// </summary>
     private async Task<DomainError> CountedAsync(Guid tenant, string address, DomainError refusal, CancellationToken token)
     {
-        var now = clock.GetUtcNow().UtcDateTime;
-        var minute = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, TimeSpan.Zero);
-        var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"signup|{tenant:D}|{address}")));
-        return await attempts.IncrementAsync(key, minute, token) > RefusalsPerMinute
-            ? new DomainError("signup.too_many", "Muitas tentativas. Espere um minuto e tente de novo.") : refusal;
+        var (key, minute) = Refusals(tenant, address);
+        return await attempts.IncrementAsync(key, minute, token) > RefusalsPerMinute ? TooMany : refusal;
     }
+
+    /// <summary>Where the refusals of an address are counted, this minute.</summary>
+    public static (string Key, DateTimeOffset Minute) Refusals(Guid tenant, string address, DateTime now) =>
+        (Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"signup|{tenant:D}|{address}"))),
+            new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, TimeSpan.Zero));
+
+    private (string Key, DateTimeOffset Minute) Refusals(Guid tenant, string address) => Refusals(tenant, address, clock.GetUtcNow().UtcDateTime);
+
+    private static DomainError TooMany => new("signup.too_many", "Muitas tentativas. Espere um minuto e tente de novo.");
 
     private static string Name(SignupField field) => field switch { SignupField.Required => "required", SignupField.Optional => "optional", _ => "none" };
 
     private static DomainError UnknownLink => new("signup.link.unknown", "Não encontramos esta chave de acesso. Confira o link ou peça um novo a quem enviou.");
 
-    private static DomainError Waiting => new("signup.person.waiting", "Já existe um pedido com essa matrícula esperando a empresa liberar.");
+    private static DomainError Waiting => new("signup.person.waiting", "Já existe um pedido com esse login esperando a empresa liberar.");
 
     private static DomainError Invalid(string field, string message) => new($"signup.{field}.invalid", message);
 

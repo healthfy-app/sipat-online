@@ -9,14 +9,18 @@ using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Infrastructure.Signup;
 
-/// <summary>A link as the company sees it. <c>Key</c> is null when it can no longer be shown: the link works, and changing its key shows a new one.</summary>
+/// <summary>
+/// A link as the company sees it. <c>Key</c> is null when it can no longer be shown: the link works, and changing its key
+/// shows a new one. <c>Guarded</c>: too many wrong guesses by it, so the HR list lets nobody in until someone looks.
+/// </summary>
 public sealed record SignupLinkView(Guid Id, string Name, string? Key, string State, Guid? UnitId, Guid? SectorId, bool RosterOnly, int MaxPeople, int UsedCount, int Waiting,
-    DateTimeOffset ExpiresAt, bool IsOpen, string Registration, string Email, string Phone, string Picture, DateTimeOffset CreatedAt);
+    DateTimeOffset ExpiresAt, bool IsOpen, string Registration, string Email, string Phone, string Picture, DateTimeOffset CreatedAt, int Misses, bool Guarded, bool Instant);
 
-public sealed record SignupDesk(string CompanyKey, IReadOnlyList<SignupLinkView> Links, int Waiting, int RosterTotal, int RosterClaimed, int People, int? MaxPeople);
+/// <summary><c>PrimaryColor</c> is the company's own: the badge and the poster are of it also when who looks is the operation.</summary>
+public sealed record SignupDesk(string CompanyKey, string PrimaryColor, IReadOnlyList<SignupLinkView> Links, int Waiting, int RosterTotal, int RosterClaimed, int People, int? MaxPeople);
 
 public sealed record SignupLinkChange(string? Name, Guid? UnitId, Guid? SectorId, bool RosterOnly, int MaxPeople, DateTimeOffset ExpiresAt, bool IsOpen,
-    string? Registration, string? Email, string? Phone, string? Picture);
+    string? Registration, string? Email, string? Phone, string? Picture, bool Instant = false);
 
 /// <summary>The links a company hands out: made, changed, closed and given a new key by its administration, or by the operation inside it.</summary>
 public sealed class SignupLinkService(
@@ -38,12 +42,12 @@ public sealed class SignupLinkService(
         var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
         if (!guard.IsSuccess) return Result<SignupDesk>.Failure(guard.Error);
         var tenant = guard.Value;
-        var company = await db.Tenants.AsNoTracking().Where(item => item.Id == tenant).Select(item => new { item.Key, item.MaxPeople }).SingleAsync(token);
+        var company = await db.Tenants.AsNoTracking().Where(item => item.Id == tenant).Select(item => new { item.Key, item.PrimaryColor, item.MaxPeople }).SingleAsync(token);
         var links = await db.SignupLinks.AsNoTracking().Where(item => item.TenantId == tenant).OrderByDescending(item => item.CreatedAt).ToListAsync(token);
         var waiting = await db.SignupRequests.AsNoTracking().Where(item => item.TenantId == tenant && item.Status == SignupStatus.Pending)
             .GroupBy(item => item.LinkId).Select(group => new { LinkId = group.Key, Count = group.Count() }).ToListAsync(token);
         var byLink = waiting.Where(item => item.LinkId != null).ToDictionary(item => item.LinkId!.Value, item => item.Count);
-        return Result<SignupDesk>.Success(new SignupDesk(company.Key,
+        return Result<SignupDesk>.Success(new SignupDesk(company.Key, company.PrimaryColor,
             links.Select(link => View(link, byLink.GetValueOrDefault(link.Id))).ToArray(),
             waiting.Sum(item => item.Count),
             await db.SignupRoster.CountAsync(item => item.TenantId == tenant, token),
@@ -80,7 +84,17 @@ public sealed class SignupLinkService(
         var found = await FindAsync(id, token);
         if (!found.IsSuccess) return Failure(found.Error.Code, found.Error.Message);
         SetKey(found.Value);
+        found.Value.Misses = 0;
         return await SaveAsync(found.Value, "signup.link.key_changed", token);
+    }
+
+    /// <summary>Someone of the company looked at the wrong guesses and it is their own people: the list lets in by itself again.</summary>
+    public async Task<Result<SignupLinkView>> TrustAsync(Guid id, CancellationToken token)
+    {
+        var found = await FindAsync(id, token);
+        if (!found.IsSuccess) return Failure(found.Error.Code, found.Error.Message);
+        found.Value.Misses = 0;
+        return await SaveAsync(found.Value, "signup.link.trusted", token);
     }
 
     public async Task<Result<bool>> RemoveAsync(Guid id, CancellationToken token)
@@ -111,8 +125,8 @@ public sealed class SignupLinkService(
         if (!TryField(change.Registration, out var registration) || !TryField(change.Email, out var email) || !TryField(change.Phone, out var phone) || !TryField(change.Picture, out var picture))
             return new DomainError("signup.link.fields", "Escolha o que pedir no cadastro.");
         // the list is checked by the registration: without asking for it nobody would be found there
-        if (change.RosterOnly && registration != SignupField.Required)
-            return new DomainError("signup.link.fields", "Para aceitar só quem está na lista do RH, a matrícula precisa ser obrigatória.");
+        if ((change.RosterOnly || change.Instant) && registration != SignupField.Required)
+            return new DomainError("signup.link.fields", "Para conferir pela lista do RH, o login (matrícula) precisa ser obrigatório.");
 
         link.Name = name;
         link.MaxPeople = change.MaxPeople;
@@ -120,6 +134,7 @@ public sealed class SignupLinkService(
         link.UnitId = change.UnitId;
         link.SectorId = change.SectorId;
         link.Gate = change.RosterOnly ? SignupGate.RosterOnly : SignupGate.Approval;
+        link.Instant = change.Instant;
         link.IsOpen = change.IsOpen;
         link.Registration = registration;
         link.Email = email;
@@ -183,7 +198,7 @@ public sealed class SignupLinkService(
     private SignupLinkView View(SignupLinkEntity link, int waiting) => new(link.Id, link.Name, Shown(link),
         !link.IsOpen ? "closed" : link.ExpiresAt <= clock.GetUtcNow() ? "expired" : link.UsedCount >= link.MaxPeople ? "full" : "open",
         link.UnitId, link.SectorId, link.Gate == SignupGate.RosterOnly, link.MaxPeople, link.UsedCount, waiting, link.ExpiresAt, link.IsOpen,
-        Text(link.Registration), Text(link.Email), Text(link.Phone), Text(link.Picture), link.CreatedAt);
+        Text(link.Registration), Text(link.Email), Text(link.Phone), Text(link.Picture), link.CreatedAt, link.Misses, link.Misses >= SignupLinkEntity.MissLimit(link.MaxPeople), link.Instant);
 
     private static Result<SignupLinkView> Failure(string code, string message) => Result<SignupLinkView>.Failure(new DomainError(code, message));
 }

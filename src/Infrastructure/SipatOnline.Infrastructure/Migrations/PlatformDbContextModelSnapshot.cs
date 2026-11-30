@@ -2080,6 +2080,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<int>("Gate")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("Instant")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsOpen")
                         .HasColumnType("boolean");
 
@@ -2097,6 +2100,9 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasColumnType("character varying(1024)");
 
                     b.Property<int>("MaxPeople")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Misses")
                         .HasColumnType("integer");
 
                     b.Property<string>("Name")

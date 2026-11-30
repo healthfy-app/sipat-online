@@ -22,7 +22,6 @@ import {
   getCompanyAdministrationId,
   getSession,
   getTenantBranding,
-  isSignupAvailable,
   signIn,
   signOut,
   type IdentitySession,
@@ -39,6 +38,7 @@ import { linkedTraining } from './trainings/trainingLink';
 
 import { CommentsBadge } from './comments/CommentsBadge';
 import { SignupBadge } from './signup/SignupBadge';
+import { SignupWay } from './signup/SignupWay';
 import CompanyNav from './companies/CompanyNav';
 import PlanMedal from './companies/PlanMedal';
 import { BrandThemeContext, tenantTheme } from './branding';
@@ -592,15 +592,6 @@ function LoginPage({
     }
   }
 
-  // the company has a signup link taking people: who has its key finds the way in from here too
-  const [signupOpen, setSignupOpen] = useState(false);
-  useEffect(() => {
-    if (tenant.tenantKey === 'platform') return;
-    let current = true;
-    isSignupAvailable().then(open => { if (current) setSignupOpen(open); }, () => undefined);
-    return () => { current = false; };
-  }, [tenant.tenantKey]);
-
   // the company's cover is a finished 1:1 piece: it shows whole, with nothing over it, and the identity moves to the form
   const art = tenant.tenantKey === 'platform' ? null : tenant.bannerReference || null;
   // a piece that is not square leaves room around it: that room takes the colour of the piece's own edge
@@ -716,9 +707,7 @@ function LoginPage({
           <button className="button button-primary button-wide" aria-busy={isSubmitting} disabled={isSubmitting}>
             {isSubmitting ? 'Entrando...' : <>Entrar no portal <span aria-hidden="true">→</span></>}
           </button>
-          {signupOpen && <p className="m-0 text-center text-[0.9375rem] text-muted-foreground motion-safe:animate-arrive">
-            Primeiro acesso? <Link className="rounded-sm font-bold text-(--green) underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" to="/cadastro">Cadastre-se aqui</Link>
-          </p>}
+          {tenant.tenantKey !== 'platform' && <SignupWay />}
           <p className="login-help">
             {tenant.tenantKey === 'platform'
               ? 'Acesso exclusivo para a equipe de operação.'

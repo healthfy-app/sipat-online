@@ -17,8 +17,14 @@ namespace SipatOnline.Infrastructure.Signup;
 public sealed record SignupWaiting(Guid Id, string Name, string? Registration, string? Email, string? Phone, Guid? UnitId, string? Unit, Guid? SectorId, string? Sector,
     string Login, string Link, DateTimeOffset CreatedAt, string? Picture, IReadOnlyList<string> Alerts, string? ListName);
 
-/// <summary><c>Clean</c>: how many of all that match have no alert, the ones "approve all" takes.</summary>
-public sealed record SignupQueue(IReadOnlyList<SignupWaiting> Items, int Total, int Clean);
+/// <summary>
+/// <c>Clean</c>: how many of all that match are on the HR list as they said, the ones "approve all" takes. Without a list
+/// (<c>Listed</c>) there is nothing to check anyone against, and each one is looked at.
+/// </summary>
+public sealed record SignupQueue(IReadOnlyList<SignupWaiting> Items, int Total, int Clean, bool Listed);
+
+/// <summary>How many wait and when the last one came: when this changes, the screens of the company read everything again.</summary>
+public sealed record SignupPulse(int Waiting, DateTimeOffset? Latest);
 
 public sealed record SignupDecision(IReadOnlyList<Guid>? Ids, bool WithoutPicture = false);
 
@@ -42,12 +48,13 @@ public sealed class SignupDeskService(
     public const int PageSize = 60;
     public const int MaximumDecisions = 100;
 
-    public async Task<Result<int>> WaitingAsync(CancellationToken token)
+    public async Task<Result<SignupPulse>> WaitingAsync(CancellationToken token)
     {
         var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
-        return guard.IsSuccess
-            ? Result<int>.Success(await db.SignupRequests.CountAsync(item => item.TenantId == guard.Value && item.Status == SignupStatus.Pending, token))
-            : Result<int>.Failure(guard.Error);
+        if (!guard.IsSuccess) return Result<SignupPulse>.Failure(guard.Error);
+        var waiting = await db.SignupRequests.AsNoTracking().Where(item => item.TenantId == guard.Value && item.Status == SignupStatus.Pending)
+            .GroupBy(_ => 1).Select(group => new { Count = group.Count(), Latest = group.Max(item => item.CreatedAt) }).SingleOrDefaultAsync(token);
+        return Result<SignupPulse>.Success(new SignupPulse(waiting?.Count ?? 0, waiting?.Latest));
     }
 
     public async Task<Result<SignupQueue>> ListAsync(Guid? unitId, Guid? linkId, string? search, int offset, CancellationToken token)
@@ -81,7 +88,8 @@ public sealed class SignupDeskService(
                 item.CreatedAt,
                 item.PictureVersion
             }).ToListAsync(token);
-        var alerts = await AlertsAsync(tenant, all.Select(item => (item.Id, item.Name, item.NameKey, item.RegistrationNumber)).ToArray(), token);
+        var listed = await db.SignupRoster.AnyAsync(line => line.TenantId == tenant, token);
+        var alerts = await AlertsAsync(tenant, listed, all.Select(item => (item.Id, item.Name, item.NameKey, item.RegistrationNumber)).ToArray(), token);
         var page = all.Skip(Math.Max(0, offset)).Take(PageSize).ToArray();
         var units = await db.CompanyUnits.AsNoTracking().Where(item => item.TenantId == tenant).ToDictionaryAsync(item => item.Id, item => item.Name, token);
         var sectors = await db.CompanySectors.AsNoTracking().Where(item => item.TenantId == tenant).ToDictionaryAsync(item => item.Id, item => item.Name, token);
@@ -89,19 +97,20 @@ public sealed class SignupDeskService(
                 item.UnitId, item.UnitId is { } unit ? units.GetValueOrDefault(unit) : null, item.SectorId, item.SectorId is { } sector ? sectors.GetValueOrDefault(sector) : null,
                 item.Login, item.LinkName, item.CreatedAt, item.PictureVersion is null ? null : $"/api/signup/pictures/{item.Id:D}?v={item.PictureVersion}",
                 alerts[item.Id].Alerts, alerts[item.Id].ListName)).ToArray(),
-            all.Count, all.Count(item => alerts[item.Id].Alerts.Count == 0)));
+            all.Count, listed ? all.Count(item => alerts[item.Id].Alerts.Count == 0) : 0, listed));
     }
 
-    /// <summary>Everyone waiting with no alert, for "approve all": the ids, in the order they came.</summary>
+    /// <summary>Everyone waiting who is on the HR list as they said, for "approve all": the ids, in the order they came. Nobody without a list.</summary>
     public async Task<Result<IReadOnlyList<Guid>>> CleanIdsAsync(Guid? unitId, Guid? linkId, CancellationToken token)
     {
         var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
         if (!guard.IsSuccess) return Result<IReadOnlyList<Guid>>.Failure(guard.Error);
+        if (!await db.SignupRoster.AnyAsync(line => line.TenantId == guard.Value, token)) return Result<IReadOnlyList<Guid>>.Success([]);
         var query = db.SignupRequests.AsNoTracking().Where(item => item.TenantId == guard.Value && item.Status == SignupStatus.Pending);
         if (unitId is not null) query = query.Where(item => item.UnitId == unitId);
         if (linkId is not null) query = query.Where(item => item.LinkId == linkId);
         var all = await query.OrderBy(item => item.CreatedAt).ThenBy(item => item.Id).Select(item => new { item.Id, item.Name, item.NameKey, item.RegistrationNumber }).ToListAsync(token);
-        var alerts = await AlertsAsync(guard.Value, all.Select(item => (item.Id, item.Name, item.NameKey, item.RegistrationNumber)).ToArray(), token);
+        var alerts = await AlertsAsync(guard.Value, true, all.Select(item => (item.Id, item.Name, item.NameKey, item.RegistrationNumber)).ToArray(), token);
         return Result<IReadOnlyList<Guid>>.Success(all.Where(item => alerts[item.Id].Alerts.Count == 0).Select(item => item.Id).ToArray());
     }
 
@@ -311,14 +320,13 @@ public sealed class SignupDeskService(
         request.PictureVersion = null;
     }
 
-    private async Task<IReadOnlyDictionary<Guid, (IReadOnlyList<string> Alerts, string? ListName)>> AlertsAsync(Guid tenant,
+    private async Task<IReadOnlyDictionary<Guid, (IReadOnlyList<string> Alerts, string? ListName)>> AlertsAsync(Guid tenant, bool hasList,
         IReadOnlyCollection<(Guid Id, string Name, string NameKey, string? Registration)> people, CancellationToken token)
     {
         var known = new Dictionary<Guid, (IReadOnlyList<string>, string?)>();
         if (people.Count == 0) return known;
         var participants = (await db.Users.AsNoTracking().Where(user => user.TenantId == tenant).Select(user => user.DisplayName).ToListAsync(token))
             .Select(ProfileText.CatalogKey).ToHashSet(StringComparer.Ordinal);
-        var hasList = await db.SignupRoster.AnyAsync(line => line.TenantId == tenant, token);
         var registrations = people.Select(item => item.Registration).OfType<string>().ToArray();
         var lines = hasList
             ? await db.SignupRoster.AsNoTracking().Where(line => line.TenantId == tenant && registrations.Contains(line.RegistrationNumber))

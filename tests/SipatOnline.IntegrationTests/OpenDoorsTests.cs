@@ -1,0 +1,81 @@
+using System.Net;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace SipatOnline.IntegrationTests;
+
+/// <summary>
+/// What answers to someone who was not let in: whoever found the address of the company, or has a signup link, or waits
+/// for someone to approve them. A new address for them is a decision, and it is written down here.
+/// </summary>
+public sealed class OpenDoorsTests
+{
+    private static readonly string[] Open =
+    [
+        // the machine's own pulse, and the description of the API, which only a development machine has
+        "ANY /health",
+        "GET /health/conversion",
+        "GET /openapi/{documentName}.json",
+        // an error of the page goes in, nothing comes out; a link to a training answers only the name in the company's address
+        "POST /api/client-errors",
+        "GET /api/training-links/{sipatId:guid}",
+        "GET /api/identity/antiforgery",
+        "GET /api/signup/available",
+        // the only pictures anyone sees: the company's own logo and the cover of its login page
+        "GET /api/tenant/banner/{key}",
+        "GET /api/tenant/logo/{key}",
+        "GET /api/tenant/branding",
+        "POST /api/identity/login",
+        "POST /api/platform/identity/login",
+        "POST /api/signup/open",
+        "POST /api/signup/register",
+        "POST /api/signup/status",
+    ];
+
+    [DockerFact]
+    public async Task WhoWasNotLetIn_FindsOnlyTheseAddresses()
+    {
+        await using var scenario = await TrainingAudienceScenario.StartAsync();
+        var found = new List<string>();
+        foreach (var endpoint in scenario.Factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>())
+        {
+            var open = endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null || endpoint.Metadata.GetMetadata<IAuthorizeData>() is null;
+            if (!open) continue;
+            foreach (var method in endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? ["ANY"])
+                found.Add($"{method} /{endpoint.RoutePattern.RawText?.TrimStart('/')}");
+        }
+
+        var unknown = found.Distinct().Except(Open).Order(StringComparer.Ordinal).ToArray();
+        if (unknown.Length > 0) Assert.Fail("Open to anyone, and not on the list:\n" + string.Join('\n', unknown));
+        Assert.Empty(Open.Except(found));
+    }
+
+    /// <summary>Every address that can be asked for, asked for without signing in: nothing comes, and least of all a picture.</summary>
+    [DockerFact]
+    public async Task NothingIsDelivered_WithoutSigningIn()
+    {
+        await using var scenario = await TrainingAudienceScenario.StartAsync();
+        using var visitor = scenario.Factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://integration-test.localhost"), AllowAutoRedirect = false });
+        var asked = 0;
+        foreach (var endpoint in scenario.Factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>())
+        {
+            var pattern = "/" + endpoint.RoutePattern.RawText?.TrimStart('/');
+            if (endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods.Contains("GET") != true || Open.Contains("GET " + pattern)) continue;
+            foreach (var parameter in endpoint.RoutePattern.Parameters)
+                pattern = pattern.Replace($"{{{Text(parameter)}}}", parameter.ParameterPolicies.Any(policy => policy.Content is "int" or "long") ? "1" : Guid.NewGuid().ToString("D"));
+
+            using var answer = await visitor.GetAsync(pattern);
+            // the operation's own addresses do not exist at a company's: there is nothing there to be refused
+            Assert.True(answer.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound, $"{pattern} answered {answer.StatusCode}");
+            Assert.DoesNotContain("image/", answer.Content.Headers.ContentType?.MediaType ?? string.Empty);
+            asked++;
+        }
+
+        Assert.True(asked > 100, $"only {asked} addresses were asked for");
+
+        static string Text(Microsoft.AspNetCore.Routing.Patterns.RoutePatternParameterPart part) =>
+            part.Name + string.Concat(part.ParameterPolicies.Select(policy => ":" + policy.Content));
+    }
+}

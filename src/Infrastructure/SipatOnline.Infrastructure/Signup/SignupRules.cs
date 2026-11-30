@@ -91,12 +91,13 @@ public static class SignupName
 }
 
 /// <summary>
-/// The password a person chooses for themselves. The only size rule is the platform's own (6 characters), but the login
-/// is the registration number, which colleagues know: a password anyone would try first is as good as none.
+/// The password a person chooses for themselves. The login is the registration number, which colleagues know, so the
+/// password is all there is: longer than what the platform asks of one the HR gives out (8 characters), and never one
+/// anyone would try first.
 /// </summary>
 public static class SignupPassword
 {
-    public const int MinimumLength = 6;
+    public const int MinimumLength = 8;
     public const int MaximumLength = 128;
 
     private static readonly string[] Runs =

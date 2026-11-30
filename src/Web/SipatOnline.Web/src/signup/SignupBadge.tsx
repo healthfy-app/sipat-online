@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { getSignupWaiting } from '@/api';
 import { signupChanged } from './signupText';
 
-const EVERY = 60_000;
+const EVERY = 20_000;
 
 /** In the menu, beside "Autocadastro": how many people wait for someone of the company to let them in. */
 export function SignupBadge() {
@@ -10,10 +10,12 @@ export function SignupBadge() {
   useEffect(() => {
     let current = true;
     const load = () => getSignupWaiting().then(value => { if (current) setCount(value.waiting); }, () => undefined);
+    const look = () => { if (!document.hidden) void load(); };
     void load();
-    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, EVERY);
+    const timer = window.setInterval(look, EVERY);
     window.addEventListener(signupChanged, load);
-    return () => { current = false; window.clearInterval(timer); window.removeEventListener(signupChanged, load); };
+    document.addEventListener('visibilitychange', look);
+    return () => { current = false; window.clearInterval(timer); window.removeEventListener(signupChanged, load); document.removeEventListener('visibilitychange', look); };
   }, []);
   if (count === 0) return null;
   return (

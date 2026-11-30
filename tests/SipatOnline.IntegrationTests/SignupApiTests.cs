@@ -59,6 +59,10 @@ public sealed class SignupApiTests
         var id = waiting.GetProperty("id").GetGuid();
         var picture = waiting.GetProperty("picture").GetString()!;
         Assert.Equal(1, (await scenario.Get("/api/admin/signup/waiting")).GetProperty("waiting").GetInt32());
+        // without an HR list there is nothing to check anyone against: no button lets everybody in
+        var queued = await scenario.Get("/api/admin/signup/requests");
+        Assert.Equal((false, 0), (queued.GetProperty("listed").GetBoolean(), queued.GetProperty("clean").GetInt32()));
+        Assert.Empty((await scenario.Get("/api/admin/signup/requests/clean")).GetProperty("ids").EnumerateArray());
         Assert.Equal(0, (await scenario.Get("/api/admin/signup")).GetProperty("people").GetInt32());
         await scenario.PersonAsync("colega");
         using var colleague = await SignInAsync(factory, "colega", "SenhaInicial123");
@@ -133,8 +137,18 @@ public sealed class SignupApiTests
         Assert.Equal([4, 5, 6, 7], added.GetProperty("refused").EnumerateArray().Select(item => item.GetProperty("row").GetInt32()));
         Assert.Equal(2, (await scenario.Send(HttpMethod.Post, "/api/admin/signup/roster", new { dryRun = false, rows = rows[..2] })).GetProperty("unchanged").GetInt32());
 
-        var key = (await LinkAsync(scenario, new { registration = "required" })).GetProperty("key").GetString()!;
+        // the list alone lets nobody in: unless the company turned that on, who is on it waits for a person like anyone
+        var careful = (await LinkAsync(scenario, new { registration = "required" })).GetProperty("key").GetString()!;
         using var visitor = Visitor(factory);
+        var listed = await SendAsync(visitor, "/api/signup/register", Form(careful, Receipt(), "Joao Pereira", "777", unitId: plant));
+        Assert.Equal("pending", listed.GetProperty("status").GetString());
+        var first = (await scenario.Get("/api/admin/signup/requests")).GetProperty("items")[0];
+        Assert.Empty(first.GetProperty("alerts").EnumerateArray());
+        Assert.Equal(1, (await scenario.Get("/api/admin/signup/requests")).GetProperty("clean").GetInt32());
+        await scenario.Send(HttpMethod.Post, "/api/admin/signup/requests/refuse", new { ids = new[] { first.GetProperty("id").GetGuid() } });
+
+        var key = (await LinkAsync(scenario, new { registration = "required", instant = true })).GetProperty("key").GetString()!;
+        await scenario.Send(HttpMethod.Post, "/api/admin/signup/links", Link(new { registration = "optional", instant = true }), HttpStatusCode.BadRequest);
 
         // on the list: in at once, with the name, the unit and the sector the HR has, whatever was chosen on the form
         var entered = await SendAsync(visitor, "/api/signup/register", Form(key, Receipt(), "maria souza", "12.3456", unitId: office));
@@ -164,13 +178,16 @@ public sealed class SignupApiTests
             .GetProperty("alerts").EnumerateArray().Select(item => item.GetString()));
         Assert.Empty((await scenario.Get("/api/admin/signup/requests/clean")).GetProperty("ids").EnumerateArray());
 
-        // refused, the number is free again and its owner is in
-        await scenario.Send(HttpMethod.Post, "/api/admin/signup/requests/refuse", new { ids = new[] { stranger.GetProperty("id").GetGuid() } });
+        // someone else waiting with the number does not hold the one whose number it is, nor is let in afterwards
         Assert.Equal("approved", (await SendAsync(visitor, "/api/signup/register", Worker(key, "Joao Pereira", "777"))).GetProperty("status").GetString());
+        var strangers = new { ids = new[] { stranger.GetProperty("id").GetGuid() } };
+        Assert.Equal(["claimed"], (await scenario.Get("/api/admin/signup/requests?q=777")).GetProperty("items")[0].GetProperty("alerts").EnumerateArray().Select(item => item.GetString()));
+        Assert.Equal(0, (await scenario.Send(HttpMethod.Post, "/api/admin/signup/requests/approve", strangers)).GetProperty("done").GetInt32());
+        await scenario.Send(HttpMethod.Post, "/api/admin/signup/requests/refuse", strangers);
 
         // a link only for who is on the list keeps nothing of the others, and does not go on answering who keeps trying
         await scenario.Send(HttpMethod.Post, "/api/admin/signup/roster", new { dryRun = false, rows = new[] { new { row = 2, name = "Ana Lima", registration = "999" } } });
-        var strict = (await LinkAsync(scenario, new { registration = "required", rosterOnly = true })).GetProperty("key").GetString()!;
+        var strict = (await LinkAsync(scenario, new { registration = "required", rosterOnly = true, instant = true })).GetProperty("key").GetString()!;
         await scenario.Send(HttpMethod.Post, "/api/admin/signup/links", Link(new { registration = "optional", rosterOnly = true }), HttpStatusCode.BadRequest);
         Assert.Equal("signup.roster.unknown", await CodeAsync(visitor, Worker(strict, "Outra Pessoa", "999"), HttpStatusCode.Forbidden));
         Assert.Equal("signup.roster.unknown", await CodeAsync(visitor, Worker(strict, "Ana Lima", "1000"), HttpStatusCode.Forbidden));
@@ -186,6 +203,61 @@ public sealed class SignupApiTests
         // emptying the list takes nobody's access away
         using (var cleared = await DeleteAsync(scenario.Admin, "/api/admin/signup/roster")) Assert.Equal(HttpStatusCode.OK, cleared.StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await maria.GetAsync("/api/identity/session")).StatusCode);
+    }
+
+    [DockerFact]
+    public async Task GuessingOneByOne_GetsNobodyIn_EvenWhenItGuessesRight()
+    {
+        await using var scenario = await TrainingAudienceScenario.StartAsync();
+        var factory = scenario.Factory;
+        using var visitor = Visitor(factory);
+        var rows = new[] { "Maria Souza", "João Lima", "Ana Dias", "Bia Ramos" }.Select((name, index) => new { row = index + 2, name, registration = $"{123 + index}" }).ToArray();
+        await scenario.Send(HttpMethod.Post, "/api/admin/signup/roster", new { dryRun = false, rows });
+        var link = await LinkAsync(scenario, new { registration = "required", rosterOnly = true, instant = true, maxPeople = 20 });
+        var (id, key) = (link.GetProperty("id").GetGuid(), link.GetProperty("key").GetString()!);
+        object Guess(string name, string registration) => Form(key, Receipt(), name, registration);
+        async Task<JsonElement> DeskAsync() => (await scenario.Get("/api/admin/signup")).GetProperty("links")[0];
+
+        // who really works there gets it wrong now and then
+        Assert.Equal("signup.roster.unknown", await CodeAsync(visitor, Guess("João Lima", "999"), HttpStatusCode.Forbidden));
+        Assert.Equal("approved", (await SendAsync(visitor, "/api/signup/register", Guess("João Lima", "124"))).GetProperty("status").GetString());
+        Assert.False((await DeskAsync()).GetProperty("guarded").GetBoolean());
+
+        // a name everybody knows, with one number after the other, from address after address
+        for (var number = 0; number < SignupLinkEntity.MissLimit(20) - 1; number++)
+        {
+            if (number % 15 == 0) await WriteAsync(factory, db => db.LoginAttemptWindows.ExecuteDeleteAsync());
+            Assert.Equal(HttpStatusCode.Forbidden, await StatusOfAsync(visitor, "/api/signup/register", Guess("Maria Souza", $"8{number:000}")));
+        }
+
+        // the right one, at last: it waits for a person, like anyone
+        Assert.Equal("pending", (await SendAsync(visitor, "/api/signup/register", Guess("Maria Souza", "123"))).GetProperty("status").GetString());
+        Assert.Equal((true, 40), ((await DeskAsync()).GetProperty("guarded").GetBoolean(), (await DeskAsync()).GetProperty("misses").GetInt32()));
+        Assert.Equal(1, (await scenario.Get("/api/admin/signup")).GetProperty("people").GetInt32());
+        // it is on the list as it said, so the company decides about it with the others it can check
+        Assert.Equal(1, (await scenario.Get("/api/admin/signup/requests")).GetProperty("clean").GetInt32());
+
+        // someone of the company looked and it is their own people: the list lets in again
+        Assert.False((await scenario.Send(HttpMethod.Post, $"/api/admin/signup/links/{id}/trust", new { })).GetProperty("guarded").GetBoolean());
+        Assert.Equal("approved", (await SendAsync(visitor, "/api/signup/register", Guess("Ana Dias", "125"))).GetProperty("status").GetString());
+        // a link that leaked starts again with the new key, and the guesses of the old one do not follow it
+        await WriteAsync(factory, db => db.SignupLinks.ExecuteUpdateAsync(set => set.SetProperty(item => item.Misses, 500)));
+        Assert.False((await scenario.Send(HttpMethod.Post, $"/api/admin/signup/links/{id}/key", new { })).GetProperty("guarded").GetBoolean());
+
+        // and an address that was refused too many times in a minute is not answered, not even when it gets one right
+        key = (await DeskAsync()).GetProperty("key").GetString()!;
+        foreach (var ahead in new[] { 0, 1 })
+        {
+            var (window, minute) = SignupService.Refusals(SipatOnlineApiFactory.DefaultTenantId, "unknown", DateTime.UtcNow.AddMinutes(ahead));
+            await WriteAsync(factory, db => db.Database.ExecuteSqlInterpolatedAsync(
+                $"""
+                INSERT INTO identity."LoginAttemptWindows" ("Key", "WindowStart", "Count") VALUES ({window}, {minute}, {SignupService.RefusalsPerMinute})
+                ON CONFLICT ("Key", "WindowStart") DO UPDATE SET "Count" = EXCLUDED."Count"
+                """));
+        }
+
+        Assert.Equal("signup.too_many", await CodeAsync(visitor, Guess("Bia Ramos", "126"), HttpStatusCode.TooManyRequests));
+        Assert.Equal(2, (await scenario.Get("/api/admin/signup")).GetProperty("people").GetInt32());
     }
 
     [DockerFact]
@@ -295,7 +367,7 @@ public sealed class SignupApiTests
         });
 
         // many people with one registration: one of them
-        var numbered = (await LinkAsync(scenario, new { registration = "required", maxPeople = 100 })).GetProperty("key").GetString()!;
+        var numbered = (await LinkAsync(scenario, new { registration = "required", instant = true, maxPeople = 100 })).GetProperty("key").GetString()!;
         var claim = await Task.WhenAll(Enumerable.Range(0, 8).Select(index => RegisterAloneAsync(factory, Form(numbered, Receipt(), "Carla Dias", "777"))));
         Assert.Equal(1, claim.Count(status => status == HttpStatusCode.OK));
 
@@ -471,6 +543,7 @@ public sealed class SignupApiTests
         Assert.Equal(HttpStatusCode.NotFound, await StatusOfAsync(other, $"/api/admin/signup/requests/{id}", new { name = "Nome Trocado", registration = "2" }, HttpMethod.Put));
         Assert.Equal(HttpStatusCode.NotFound, await StatusOfAsync(other, $"/api/admin/signup/links/{linkId}", Link(new { }), HttpMethod.Put));
         Assert.Equal(HttpStatusCode.NotFound, await StatusOfAsync(other, $"/api/admin/signup/links/{linkId}/key", new { }));
+        Assert.Equal(HttpStatusCode.NotFound, await StatusOfAsync(other, $"/api/admin/signup/links/{linkId}/trust", new { }));
         using (var notTheirs = await DeleteAsync(other, $"/api/admin/signup/links/{linkId}")) Assert.Equal(HttpStatusCode.NotFound, notTheirs.StatusCode);
 
         // a typing mistake is corrected before letting in, the login follows it, and a number of someone else is not taken
@@ -508,6 +581,7 @@ public sealed class SignupApiTests
             ["unitId"] = null,
             ["sectorId"] = null,
             ["rosterOnly"] = false,
+            ["instant"] = false,
             ["maxPeople"] = 50,
             ["expiresAt"] = DateTimeOffset.UtcNow.AddDays(30),
             ["isOpen"] = true,

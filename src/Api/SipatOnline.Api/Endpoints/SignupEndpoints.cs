@@ -24,8 +24,8 @@ public static class SignupEndpoints
     /// </summary>
     public static void AddPolicies(RateLimiterOptions options)
     {
-        Add(OpenPolicy, 900);
-        Add(RegisterPolicy, 400);
+        Add(OpenPolicy, 3_000);
+        Add(RegisterPolicy, 1_200);
         Add(StatusPolicy, 15_000);
 
         void Add(string policy, int perMinute) => options.AddPolicy(policy, context => RateLimitPartition.GetFixedWindowLimiter(
@@ -69,20 +69,20 @@ public static class SignupEndpoints
             if (await desk.PictureAsync(id, token) is not { } picture) return Results.NotFound();
             context.Response.Headers.XContentTypeOptions = "nosniff";
             context.Response.Headers.CacheControl = "private, no-store";
+            // never part of another site's page, and nothing inside it runs even when opened by itself
+            context.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
+            context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
             return Results.File(picture, "image/jpeg");
         }).RequireAuthorization("ManageTenantUsers");
 
         var admin = endpoints.MapGroup("/api/admin/signup").RequireAuthorization("ManageTenantUsers").WithTags("Signup administration");
         admin.MapGet("", async (SignupLinkService links, CancellationToken token) => Answer(await links.DeskAsync(token)));
-        admin.MapGet("/waiting", async (SignupDeskService desk, CancellationToken token) =>
-        {
-            var result = await desk.WaitingAsync(token);
-            return result.IsSuccess ? Results.Ok(new { waiting = result.Value }) : ToProblem(result.Error);
-        });
+        admin.MapGet("/waiting", async (SignupDeskService desk, CancellationToken token) => Answer(await desk.WaitingAsync(token)));
 
         admin.MapPost("/links", async (SignupLinkChange change, SignupLinkService links, CancellationToken token) => Answer(await links.CreateAsync(change, token)));
         admin.MapPut("/links/{id:guid}", async (Guid id, SignupLinkChange change, SignupLinkService links, CancellationToken token) => Answer(await links.ChangeAsync(id, change, token)));
         admin.MapPost("/links/{id:guid}/key", async (Guid id, SignupLinkService links, CancellationToken token) => Answer(await links.ChangeKeyAsync(id, token)));
+        admin.MapPost("/links/{id:guid}/trust", async (Guid id, SignupLinkService links, CancellationToken token) => Answer(await links.TrustAsync(id, token)));
         admin.MapDelete("/links/{id:guid}", async (Guid id, SignupLinkService links, CancellationToken token) => Done(await links.RemoveAsync(id, token)));
 
         admin.MapGet("/requests", async (Guid? unitId, Guid? linkId, string? q, int? offset, SignupDeskService desk, CancellationToken token) =>

@@ -278,8 +278,8 @@ export default function LearningHomePage({ participantName, participantId, setSu
               ? 'Explore os vídeos do seu treinamento e acompanhe seu progresso, no seu ritmo.'
               : 'Explore os cursos do seu treinamento e acompanhe cada conquista, no seu ritmo.'}
         </p>
-        {/* before the first video there is no welcome card yet: the ranking is one tap away all the same */}
-        {!isLoading && !error && tracks.length > 0 && <RankingBadge className="mt-3" standing={rankingStanding} />}
+        {/* with nothing to start there is no green box: the ranking is one tap away all the same */}
+        {!isLoading && !error && tracks.length > 0 && !recommendedTrack && <RankingBadge className="mt-3" standing={rankingStanding} />}
       </header>}
 
       {/* the first visit on a device: the shape of the page while the answer comes, instead of a line of text on an empty screen */}
@@ -336,13 +336,19 @@ export default function LearningHomePage({ participantName, participantId, setSu
                 <p className="learning-catalog-first-note">{getMotivation(overallProgress)}</p>
               </div>
             </div>
-            <div className="learning-catalog-first-next">
-              <p className="learning-catalog-eyebrow">Comece por aqui</p>
+            {/* the place in the games ranking lives in the green box, in its top corner as on the welcome card; where the
+                box is too narrow for that, after the way in */}
+            <div className="learning-catalog-first-next @container">
+              <div className="flex w-full items-center justify-between gap-4">
+                <p className="learning-catalog-eyebrow">Comece por aqui</p>
+                <RankingBadge className="hidden @min-[26rem]:inline-flex" standing={rankingStanding} />
+              </div>
               <h2>{recommendedTitle ?? recommendedTrack.title}</h2>
               <p>{getTrackMetadata(recommendedTrack)}</p>
               <Link className="learning-catalog-feature-action" to={getTrackPath(recommendedTrack, tracks)}>
                 Começar agora <span aria-hidden="true">→</span>
               </Link>
+              <RankingBadge className="mt-1 @min-[26rem]:hidden" standing={rankingStanding} />
             </div>
           </section>
         )}

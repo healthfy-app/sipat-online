@@ -12,6 +12,7 @@ import { SignupLinksPanel } from './SignupLinksPanel';
 import { SignupQueuePanel } from './SignupQueuePanel';
 import { SignupRosterPanel } from './SignupRosterPanel';
 import { say, signupChanged, whole } from './signupText';
+import { useSignupPulse } from './useSignupPulse';
 
 const tabs = ['esperando', 'links', 'lista'] as const;
 type Tab = (typeof tabs)[number];
@@ -33,9 +34,12 @@ export default function SignupDeskPage({ company, logo, companyId }: { company: 
   }, []);
   useEffect(() => { void load(); }, [load]);
   // the numbers follow what is decided here and who signs up meanwhile
+  useSignupPulse();
   useEffect(() => {
-    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 20_000);
-    return () => window.clearInterval(timer);
+    const refresh = () => void load();
+    const timer = window.setInterval(() => { if (!document.hidden) refresh(); }, 20_000);
+    window.addEventListener(signupChanged, refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener(signupChanged, refresh); };
   }, [load]);
   // from the operation's own address the page is of the operation: whose badge and poster it is comes from the company
   useEffect(() => {
@@ -54,12 +58,13 @@ export default function SignupDeskPage({ company, logo, companyId }: { company: 
   const open = (to: Tab) => setParams(current => { const next = new URLSearchParams(current); next.set('aba', to); return next; }, { replace: true });
   const origin = /^ops\./.test(window.location.hostname) && desk ? companyAddress(desk.companyKey) : window.location.origin;
   const changed = async () => { await load(); window.dispatchEvent(new Event(signupChanged)); };
+  const guarded = desk?.links.filter(link => link.guarded && link.state === 'open') ?? [];
   const full = desk?.maxPeople !== null && desk !== null && desk.people >= (desk.maxPeople ?? Infinity);
 
   return <div className="page-content">
     <Page>
       <PageHeader actions={<Button onClick={() => { open('links'); setCreating(true); }}><Link2 aria-hidden="true" />Novo link</Button>}
-        description="As pessoas se cadastram sozinhas pelo link da empresa. Ninguém entra sem estar na lista do RH ou sem você liberar." eyebrow="Gestão da empresa" title="Autocadastro" />
+        description="As pessoas se cadastram sozinhas pelo link da empresa. O link só deixa pedir: quem põe para dentro é você." eyebrow="Gestão da empresa" title="Autocadastro" />
       {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
         <p className="m-0 text-sm font-medium text-destructive">{error}</p><Button onClick={() => void load()} size="sm" variant="outline">Tentar novamente</Button>
       </div>}
@@ -71,6 +76,10 @@ export default function SignupDeskPage({ company, logo, companyId }: { company: 
         <Stat className="content-start" label="Links abertos" value={whole(desk.links.filter(link => link.state === 'open').length)} />
       </section>}
       {full && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="note">A empresa chegou ao limite de acessos contratados. Quem se cadastrar fica esperando até abrir vaga: inative alguém ou fale com a SIPAT Online.</p>}
+      {guarded.length > 0 && tab !== 'links' && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-warning-soft px-3 py-2 text-warning" role="alert">
+        <p className="m-0 min-w-0 flex-1 basis-72 text-sm font-medium">Muitas tentativas com dados que não batem {guarded.length === 1 ? `no link “${guarded[0].name}”` : `em ${whole(guarded.length)} links`}. Por segurança, ninguém entra direto: todos esperam você liberar.</p>
+        <Button onClick={() => open('links')} size="sm" variant="outline">Ver o link</Button>
+      </div>}
 
       {desk && <Tabs onValueChange={value => open(value as Tab)} value={tab}>
         <TabsList aria-label="Partes do autocadastro">
@@ -78,8 +87,8 @@ export default function SignupDeskPage({ company, logo, companyId }: { company: 
           <TabsTrigger value="links">Links <TabCount>{whole(desk.links.length)}</TabCount></TabsTrigger>
           <TabsTrigger value="lista">Lista do RH <TabCount>{whole(desk.rosterTotal)}</TabCount></TabsTrigger>
         </TabsList>
-        <TabsContent className="data-[state=inactive]:hidden" value="esperando">{tab === 'esperando' && <SignupQueuePanel company={identity.company} logo={identity.logo} onChanged={() => void load()} />}</TabsContent>
-        <TabsContent className="data-[state=inactive]:hidden" value="links">{tab === 'links' && <SignupLinksPanel company={identity.company} creating={creating} desk={desk} logo={identity.logo} onChanged={changed} onCreating={setCreating} origin={origin} />}</TabsContent>
+        <TabsContent className="data-[state=inactive]:hidden" value="esperando">{tab === 'esperando' && <SignupQueuePanel color={desk.primaryColor} company={identity.company} logo={identity.logo} onChanged={() => void load()} onList={() => { open('lista'); setAdding(true); }} />}</TabsContent>
+        <TabsContent className="data-[state=inactive]:hidden" value="links">{tab === 'links' && <SignupLinksPanel color={desk.primaryColor} company={identity.company} creating={creating} desk={desk} logo={identity.logo} onChanged={changed} onCreating={setCreating} origin={origin} />}</TabsContent>
         <TabsContent className="data-[state=inactive]:hidden" value="lista">{tab === 'lista' && <SignupRosterPanel adding={adding} onAdding={setAdding} onChanged={load} />}</TabsContent>
       </Tabs>}
     </Page>

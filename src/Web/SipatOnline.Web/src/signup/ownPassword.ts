@@ -1,5 +1,3 @@
-import { passwordMinLength } from '@/lib/passwordRules';
-
 /**
  * The password a person chooses for themselves, as the server judges it (SignupPassword): the login is the registration
  * number, which colleagues know, so a password anyone would try first is as good as none.
@@ -12,9 +10,12 @@ const COMMON = new Set([
   'estrela', 'felicidade', 'welcome', 'qwerty', 'asdfgh', 'abc', 'abcd',
 ]);
 
+/** Longer than what the platform asks of a password the HR gives out: this one is all there is between a known login and the account. */
+export const OWN_PASSWORD_LENGTH = 8;
+
 const fold = (value: string) => value.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase();
 
-export const isLongEnough = (password: string): boolean => password.length >= passwordMinLength;
+export const isLongEnough = (password: string): boolean => password.length >= OWN_PASSWORD_LENGTH;
 
 /** A password someone would guess: one key over and over, a run of the keyboard, a common word, the person's name or login. */
 export function isEasyToGuess(password: string, login: string, name: string): boolean {

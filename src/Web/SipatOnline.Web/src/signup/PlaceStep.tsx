@@ -9,7 +9,7 @@ const searchFrom = 9;
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase();
 
 function Mark({ on }: { on: boolean }) {
-  return <span aria-hidden="true" className={cn('grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors', on ? 'border-[#14694b] bg-[#14694b] text-white' : 'border-[#b7c9be]')}>
+  return <span aria-hidden="true" className={cn('grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors', on ? 'border-(--company) bg-(--company) text-white' : 'border-[#b7c9be]')}>
     {on && <Check className="size-4" strokeWidth={3.5} />}
   </span>;
 }
@@ -33,8 +33,8 @@ function Places({ title, noun, places, value, onChange, error }: {
       <div className="grid gap-2">
         {shown.map(place => {
           const chosen = place.id === value;
-          return <label className={cn(row, 'cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#14694b]',
-            chosen ? 'border-[#14694b] bg-[#eaf5ef] text-[#0b3d2c]' : 'border-[#b7c9be] bg-white text-[#0e2a22] hover:border-[#14694b]')} key={place.id}>
+          return <label className={cn(row, 'cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--company)',
+            chosen ? 'border-(--company) bg-(--company-soft) text-(--company-ink)' : 'border-[#b7c9be] bg-white text-[#0e2a22] hover:border-(--company)')} key={place.id}>
             <input checked={chosen} className="sr-only" name={id} onChange={() => onChange(place.id)} type="radio" value={place.id} />
             <span className="min-w-0 flex-1 wrap-anywhere">{place.name}</span>
             <Mark on={chosen} />
@@ -64,9 +64,9 @@ export function PlaceStep({ opening, unitId, sectorId, onChange, errors }: {
       {!opening.unit && (folded && unit
         ? <div className="grid gap-2.5">
           <p className={label}>Sua unidade</p>
-          <div className={cn(row, 'border-[#14694b] bg-[#eaf5ef] py-1.5 pr-2 text-[#0b3d2c]')}>
+          <div className={cn(row, 'border-(--company) bg-(--company-soft) py-1.5 pr-2 text-(--company-ink)')}>
             <Mark on /><span className="min-w-0 flex-1 wrap-anywhere">{unit.name}</span>
-            <button aria-label={`Trocar a unidade ${unit.name}`} className="m-0 min-h-11 shrink-0 cursor-pointer rounded-xl border-0 bg-transparent px-3 text-base font-bold text-[#14694b] underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-[#14694b]"
+            <button aria-label={`Trocar a unidade ${unit.name}`} className="m-0 min-h-11 shrink-0 cursor-pointer rounded-xl border-0 bg-transparent px-3 text-base font-bold text-(--company) underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-(--company)"
               onClick={() => onChange({ unitId: null, sectorId: null })} type="button">Trocar</button>
           </div>
         </div>

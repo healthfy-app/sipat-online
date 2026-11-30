@@ -9,6 +9,12 @@ Data: 2026-11-30
 - Serve para **muita gente ao mesmo tempo**.
 - **Não pode dar brecha** para entrar quem não deve.
 - Pesquisar na internet como os outros fazem.
+- Amou o desenho do crachá. **O fundo é o verde da SIPAT; crachá, formulário, cartaz e o crachá vazio da fila usam a cor e a logo da empresa; os cards de link ficam verdes.**
+- O melhor de animações e texturas, condizentes com o crachá. Elegância e qualidade máximas.
+- **Segurança máxima**, e quem entra sem ser convidado não pode ver nenhuma imagem sensível.
+- No formulário a palavra é **Login** (não "Matrícula").
+- A fila "Esperando" se atualiza sozinha.
+- A lista do RH é em **campos**, uma linha por pessoa, e não em texto livre (nomes compostos).
 
 ## O que a pesquisa mostrou
 
@@ -23,7 +29,7 @@ Data: 2026-11-30
 
 ## A regra
 
-**Ninguém entra só com o link.** O link deixa pedir. Quem põe para dentro é a **lista do RH** (nome e matrícula batem: entra na hora) ou **uma pessoa da empresa** (vê a foto e os dados e libera). Não existe "entrada direta", nem como opção: assim não há como deixar a porta aberta por engano.
+**Ninguém entra só com o link.** O link deixa pedir. Quem põe para dentro é **uma pessoa da empresa**, que vê a foto e os dados e libera. Se a empresa quiser, ela liga por link a entrada na hora de **quem está na lista do RH** (nome e login batem); nasce desligada, porque nome e matrícula de colega não são segredo. Não existe entrada de quem só tem o link, nem como opção: assim não há como deixar a porta aberta por engano.
 
 ## O que foi decidido por quem constrói (pode mudar)
 
@@ -31,21 +37,28 @@ Data: 2026-11-30
 - 15 caracteres sorteados (75 bits), sem letras que se confundem, em três grupos: `7K2M9-QXD4T-RB8WH`. Guardada como resumo (SHA-256) para procurar e cifrada para mostrar de novo.
 - Fica depois do `#`: `https://empresa.sipatonline.com/cadastro#7K2M9-QXD4T-RB8WH`. O que vem depois do `#` não sai do navegador: não aparece no registro do servidor nem em link de terceiros. Quem só tem a chave (num cartaz) digita em `/cadastro`.
 - Um link serve para muita gente. A empresa pode ter vários (um por unidade, por turno), e desligar um não atinge os outros.
-- Sempre tem **prazo** (30 dias, até 1 ano) e **vagas**. "Trocar a chave" mata o link vazado na hora; quem já entrou fica.
+- Sempre tem **prazo** (nasce com 15 dias, até 1 ano) e **vagas**. "Trocar a chave" mata o link vazado na hora; quem já entrou fica.
 - Só funciona no endereço da empresa dele.
 - O link pode já fixar a unidade e o setor; aí a pessoa nem vê a pergunta.
 - Por link se escolhe o que pedir: matrícula, e-mail, telefone e foto (não pedir, opcional, obrigatória).
-- **Quem pode:** "quem está na lista entra na hora, os outros esperam" (padrão) ou "só quem está na lista".
+- **Quem pode pedir:** quem tiver o link (padrão) ou só quem está na lista do RH. **Quem entra:** ninguém sem ser liberado (padrão), ou quem está na lista entra na hora.
 
 ### O pedido (quarentena)
 - Quem não está na lista vira um **pedido**, fora da tabela de pessoas: não aparece em Colaboradores, não ocupa acesso contratado, não entra, ninguém vê a foto além de quem decide.
 - Liberar cria a conta com a senha que a pessoa já escolheu. Recusar apaga os dados na hora e devolve a vaga do link.
-- "Liberar todos sem alerta" não pega quem tem alerta: matrícula fora da lista, matrícula da lista com outro nome, nome igual ao de um colaborador.
+- "Liberar todos sem alerta" só existe quando há lista do RH para conferir, e não pega quem tem alerta: matrícula fora da lista, matrícula da lista com outro nome, nome igual ao de um colaborador.
+- Quem espera, quem foi recusado e quem só tem o link não veem imagem nenhuma além da logo da empresa e da capa do login. Um teste pede, sem sessão, todos os endereços da API e falha se algum responder (OpenDoorsTests).
+- Formulário largado no meio se apaga em 15 minutos, com a foto: o próximo no aparelho não vê nada de quem estava antes.
 - Pedido esquecido some em 60 dias.
 
 ### A lista do RH
 - Matrícula e nome (unidade e setor, se tiver), por planilha ou colada do Excel. O nome, a unidade e o setor que valem são os da lista: o certificado sai certo mesmo que a pessoa digite "maria silva".
 - Bate quando a matrícula é igual e o primeiro e o último nome também. Cada linha vale uma vez.
+- Alguém esperando com a matrícula de um colega não segura o colega que está na lista.
+
+### Contra quem tenta adivinhar
+- Uma rede com 30 recusas num minuto não é mais respondida naquele minuto, nem quando acerta.
+- Cada link aguenta um número de palpites errados (um quarto das vagas, de 40 a 200). Passou disso, a lista não põe mais ninguém para dentro por ele: todos esperam, a empresa vê o aviso e decide trocar a chave ou dizer que são pessoas dela.
 
 ### Muita gente junta
 - O limite por rede é alto (a fábrica inteira sai por um endereço só) e conta separado do login.
@@ -57,7 +70,7 @@ Data: 2026-11-30
 ### A conta
 - Sempre participante, o que quer que venha no pedido.
 - Login: a matrícula; sem matrícula, um gerado do nome (`maria.souza`). Mostrado grande no fim.
-- Senha: os 6 caracteres de sempre, mas aqui a própria pessoa escolhe, então recusamos as fáceis de adivinhar (123456, a própria matrícula, o nome, a mesma tecla repetida). Login é matrícula: com senha 123456 qualquer um entraria no lugar dela.
+- Senha: 8 caracteres (a que o RH distribui continua com 6), e recusamos as fáceis de adivinhar (123456, a própria matrícula, o nome, a mesma tecla repetida). Login é matrícula: com senha 123456 qualquer um entraria no lugar dela.
 - Quem tentar entrar antes da liberação, com a senha certa, lê que está aguardando; com a senha errada, lê o mesmo "Login ou senha inválidos" de sempre.
 
 ### A tela

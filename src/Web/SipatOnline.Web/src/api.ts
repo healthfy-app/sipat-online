@@ -2134,9 +2134,15 @@ export interface SignupLink {
   unitId: string | null; sectorId: string | null; rosterOnly: boolean; maxPeople: number; usedCount: number; waiting: number;
   expiresAt: string; isOpen: boolean;
   registration: SignupFieldRule; email: SignupFieldRule; phone: SignupFieldRule; picture: SignupFieldRule; createdAt: string;
+  /** How many gave a name and a registration that are not together on the HR list, since someone of the company last looked. */
+  misses: number;
+  /** Too many of them: the list lets nobody in by itself by this link, until someone looks. */
+  guarded: boolean;
+  /** Who is on the HR list is in at once, without anyone looking. Off unless the company turns it on. */
+  instant: boolean;
 }
-export type SignupLinkChange = Pick<SignupLink, 'name' | 'unitId' | 'sectorId' | 'rosterOnly' | 'maxPeople' | 'expiresAt' | 'isOpen' | 'registration' | 'email' | 'phone' | 'picture'>;
-export interface SignupDesk { companyKey: string; links: SignupLink[]; waiting: number; rosterTotal: number; rosterClaimed: number; people: number; maxPeople: number | null }
+export type SignupLinkChange = Pick<SignupLink, 'name' | 'unitId' | 'sectorId' | 'rosterOnly' | 'instant' | 'maxPeople' | 'expiresAt' | 'isOpen' | 'registration' | 'email' | 'phone' | 'picture'>;
+export interface SignupDesk { companyKey: string; primaryColor: string; links: SignupLink[]; waiting: number; rosterTotal: number; rosterClaimed: number; people: number; maxPeople: number | null }
 /** What does not match what the company knows about who is waiting. */
 export type SignupAlert = 'off_list' | 'other_name' | 'claimed' | 'same_name';
 export interface SignupWaiting {
@@ -2145,7 +2151,8 @@ export interface SignupWaiting {
   /** The name the HR list has for that registration, when it is another. */
   listName: string | null;
 }
-export interface SignupQueue { items: SignupWaiting[]; total: number; clean: number }
+/** `clean`: who is on the HR list as they said. Without a list (`listed`) nobody is, and each one is looked at. */
+export interface SignupQueue { items: SignupWaiting[]; total: number; clean: number; listed: boolean }
 export interface SignupOutcome { done: number; left: { id: string; name: string; reason: string }[] }
 export interface SignupRosterRow { row: number; name: string; registration: string; unit?: string; sector?: string }
 export interface SignupRosterResult { added: number; updated: number; unchanged: number; alreadyIn: number; refused: { row: number; message: string }[] }
@@ -2162,8 +2169,9 @@ const signupQuery = (values: Record<string, string | number | boolean | null | u
 export function getSignupDesk(): Promise<SignupDesk> {
   return requestJson<SignupDesk>(signupDesk);
 }
-export function getSignupWaiting(): Promise<{ waiting: number }> {
-  return requestJson<{ waiting: number }>(`${signupDesk}/waiting`);
+/** How many wait and when the last one came: a light question, asked every few seconds. */
+export function getSignupWaiting(): Promise<{ waiting: number; latest: string | null }> {
+  return requestJson<{ waiting: number; latest: string | null }>(`${signupDesk}/waiting`);
 }
 export function createSignupLink(link: SignupLinkChange): Promise<SignupLink> {
   return requestJson<SignupLink>(`${signupDesk}/links`, { method: 'POST', body: JSON.stringify(link) });
@@ -2174,6 +2182,10 @@ export function changeSignupLink(id: string, link: SignupLinkChange): Promise<Si
 /** A new key for the link: the old one stops opening it at once. */
 export function changeSignupKey(id: string): Promise<SignupLink> {
   return requestJson<SignupLink>(`${signupDesk}/links/${id}/key`, { method: 'POST' });
+}
+/** The wrong guesses were of the company's own people: the HR list lets in by itself again. */
+export function trustSignupLink(id: string): Promise<SignupLink> {
+  return requestJson<SignupLink>(`${signupDesk}/links/${id}/trust`, { method: 'POST' });
 }
 export async function removeSignupLink(id: string): Promise<void> {
   await request(`${signupDesk}/links/${id}`, { method: 'DELETE' });

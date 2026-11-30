@@ -1,4 +1,5 @@
 import { saveFile } from '@/lib/saveFile';
+import { cardColors } from './cardColors';
 import { qrMatrix, qrPath } from './qr';
 import { guillocheForPrint, plateForPrint } from './textures';
 
@@ -31,9 +32,10 @@ export async function saveQrPicture(address: string, fileName: string): Promise<
 }
 
 /** An A4 page for the wall: the code to point the phone at, and what to do for who has never used one. */
-export function posterPage({ company, logo, name, address, shownAddress, shownKey, picture }: {
-  company: string; logo: string | null; name: string; address: string; shownAddress: string; shownKey: string; picture: boolean;
+export function posterPage({ company, logo, color, name, address, shownAddress, shownKey, picture }: {
+  company: string; logo: string | null; color: string | null; name: string; address: string; shownAddress: string; shownKey: string; picture: boolean;
 }): string {
+  const { solid, light, deep, soft } = cardColors(color);
   const steps = ['Aponte a câmera do celular para o código', picture ? 'Preencha os seus dados e tire a sua foto' : 'Preencha os seus dados', 'Crie a sua senha e pronto'];
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Cadastro · ${escape(company)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=block" rel="stylesheet">
@@ -53,9 +55,9 @@ main::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 
 /* whatever the length of the names, it all fits: the code is what gives room, and never below what a phone reads from afar */
 .card { position: relative; display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; width: 100%; margin-top: -9.5mm; overflow: hidden; border-radius: 12mm; background: #fff; }
 .card > * { flex: none; }
-.band { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: 4mm; padding: 6mm 10mm 8mm; color: #fff; background: linear-gradient(160deg, #187653, #14694b 48%, #0f5a40); }
+.band { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: 4mm; padding: 6mm 10mm 8mm; color: #fff; background: linear-gradient(160deg, ${light}, ${solid} 48%, ${deep}); }
 .band::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0.16; background: ${guillocheForPrint()} 0 0 / 20mm 17.33mm; }
-.slot { width: 30mm; height: 4.5mm; border-radius: 3mm; background: #0b241f; }
+.slot { width: 30mm; height: 4.5mm; border-radius: 3mm; background: rgb(11 21 18 / 85%); }
 .logo { display: flex; align-items: center; justify-content: center; height: 24mm; min-width: 24mm; padding: 2mm 4mm; border-radius: 5mm; background: #fff; }
 .logo img { display: block; height: 19mm; max-width: 80mm; object-fit: contain; }
 .company { display: -webkit-box; overflow: hidden; font-size: 18pt; font-weight: 700; line-height: 1.2; text-wrap: balance; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -66,7 +68,7 @@ h1 { padding: 8mm 8mm 0; font-size: 37pt; font-weight: 800; line-height: 1.08; l
 ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; padding: 7mm 9mm 0; list-style: none; }
 li { font-size: 13pt; font-weight: 600; line-height: 1.28; text-wrap: balance; }
 li b { display: flex; align-items: center; justify-content: center; width: 11mm; height: 11mm; margin: 0 auto 2.5mm; border-radius: 50%; font-size: 15pt; font-weight: 800; color: #0b241f; background: #ffd166; }
-.typed { margin-top: 7mm; padding: 5mm 8mm 6mm; font-size: 12pt; font-weight: 500; line-height: 1.5; color: #30453d; background: #eef4f1; }
+.typed { margin-top: 7mm; padding: 5mm 8mm 6mm; font-size: 12pt; font-weight: 500; line-height: 1.5; color: #30453d; background: ${soft}; }
 .typed strong { font-weight: 800; color: #0e2a22; }
 .typed .key { display: block; font-size: 20pt; letter-spacing: 0.06em; }
 footer { flex: none; margin-top: auto; padding-top: 5mm; font-size: 11pt; font-weight: 600; color: #cfe3d8; }

@@ -13,8 +13,8 @@ public enum SignupField
 }
 
 /// <summary>
-/// Who a link takes. Whoever is on the HR list is in at once; the others wait for someone of the company
-/// (<see cref="Approval"/>) or are not taken at all (<see cref="RosterOnly"/>). There is no link that lets in whoever has it.
+/// Who may ask to come in by a link: anyone who has it (<see cref="Approval"/>), or only who is on the HR list
+/// (<see cref="RosterOnly"/>). Asking is not coming in: see <see cref="SignupLinkEntity.Instant"/>.
 /// </summary>
 public enum SignupGate
 {
@@ -56,10 +56,26 @@ public sealed class SignupLinkEntity
 
     public SignupGate Gate { get; set; }
 
+    /// <summary>
+    /// Who is on the HR list as they said is in at once, without anyone looking. Off unless the company turns it on: a
+    /// colleague's name and registration are not a secret. There is no link that lets in whoever just has it.
+    /// </summary>
+    public bool Instant { get; set; }
+
     public int MaxPeople { get; set; }
 
     /// <summary>Who signed up by it and was not refused. Counted in the same statement that checks there is room.</summary>
     public int UsedCount { get; set; }
+
+    /// <summary>
+    /// How many gave a name and a registration that are not together on the HR list, since someone of the company last
+    /// looked. Past <see cref="MissLimit"/> the list lets nobody in by itself by this link: whoever tries one registration
+    /// after the other has that many tries, and then finds a person.
+    /// </summary>
+    public int Misses { get; set; }
+
+    /// <summary>Enough for the slips of who really works there, few enough for nobody to guess their way in.</summary>
+    public static int MissLimit(int maxPeople) => Math.Clamp(maxPeople / 4, 40, 200);
 
     public DateTimeOffset ExpiresAt { get; set; }
 

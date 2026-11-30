@@ -3,14 +3,15 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEven
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, getSignupStatus, openSignup, sendSignup, type IdentitySession, type SignupOpening, type SignupReceipt, type SignupStanding, type TenantBranding } from '@/api';
 import { cn } from '@/lib/utils';
+import { cardBand, cardTheme } from './cardColors';
 import { Cracha } from './Cracha';
-import { emptyDraft, forget, isSharedDevice, keepDraft, keepSent, markSharedDevice, readDraft, readSent, type Draft, type Sent } from './draft';
-import { failure, field, greenButton, heading, hint, label, quietOnGreen, quietOnWhite, typeface, yellowButton } from './look';
-import { isEasyToGuess, isLongEnough } from './ownPassword';
+import { emptyDraft, forget, isSharedDevice, KEEP_FOR, keepDraft, keepSent, markSharedDevice, readDraft, readSent, type Draft, type Sent } from './draft';
+import { failure, field, mainButton, heading, hint, label, quietOnGreen, quietOnWhite, typeface, yellowButton } from './look';
+import { isEasyToGuess, isLongEnough, OWN_PASSWORD_LENGTH } from './ownPassword';
 import { PictureStep, type PictureSource } from './PictureStep';
 import { PlaceStep } from './PlaceStep';
 import { cleanKey, drawReceipt, KEY_LENGTH, keyInAddress, shownKey } from './signupKey';
-import { plate } from './textures';
+import { guillocheOnColor, plate } from './textures';
 
 type Step = 'who' | 'place' | 'contact' | 'picture' | 'password';
 type Errors = Partial<Record<'name' | 'registration' | 'email' | 'phone' | 'unit' | 'sector' | 'picture' | 'password', string>>;
@@ -24,6 +25,11 @@ const stepOf: Record<keyof Errors, Step> = {
 const offline = 'Sem conexão com o servidor. Confira a internet e tente de novo.';
 const say = (error: unknown) => (error instanceof TypeError ? offline : error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
 const wait = (milliseconds: number) => new Promise(resolve => window.setTimeout(resolve, milliseconds));
+/** The answer did not come, or the server is taking breath with everyone signing up at once: asking again is the thing to do. */
+const isPassing = (error: unknown) => error instanceof TypeError ||
+  (error instanceof ApiError && (error.code === 'signup.busy' || error.status >= 502 || (error.status === 429 && !error.code)));
+/** Longer each time, and never the same for everyone, so a whole shift does not come back at the same instant. */
+const breath = (tries: number) => wait(Math.min(14_000, 1200 * 2 ** tries) + Math.random() * 800);
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';
 /** The login a registration becomes, as the server keeps it: "12.345-6" signs in as 123456. */
 const loginOf = (registration: string) => registration.replace(/[^\p{L}\p{N}]/gu, '').toUpperCase();
@@ -43,7 +49,7 @@ export function checkStep(step: Step, draft: Draft, opening: SignupOpening, pass
     const words = draft.name.trim().split(/\s+/).filter(Boolean);
     if (words.length < 2) errors.name = 'Escreva o seu nome completo: nome e sobrenome.';
     else if (!/^[\p{Script=Latin}\p{M}'’. -]+$/u.test(words.join(' '))) errors.name = 'Escreva o nome só com letras.';
-    if (opening.registration === 'required' && !draft.registration.trim()) errors.registration = 'Escreva a sua matrícula.';
+    if (opening.registration === 'required' && !draft.registration.trim()) errors.registration = 'Escreva o seu login.';
   }
   if (step === 'contact') {
     if (!draft.email.trim() ? opening.email === 'required' : !/^\S+@\S+\.\S+$/.test(draft.email.trim())) errors.email = 'Escreva um e-mail válido, como nome@empresa.com.br.';
@@ -57,8 +63,8 @@ export function checkStep(step: Step, draft: Draft, opening: SignupOpening, pass
   }
   if (step === 'picture' && opening.picture === 'required' && !draft.picture) errors.picture = 'Tire ou escolha uma foto.';
   if (step === 'password') {
-    if (!isLongEnough(password)) errors.password = 'A senha precisa de pelo menos 6 caracteres.';
-    else if (isEasyToGuess(password, loginOf(draft.registration), draft.name)) errors.password = 'Essa senha é fácil de adivinhar. Misture letras e números, sem usar o seu nome nem a sua matrícula.';
+    if (!isLongEnough(password)) errors.password = `A senha precisa de pelo menos ${OWN_PASSWORD_LENGTH} caracteres.`;
+    else if (isEasyToGuess(password, loginOf(draft.registration), draft.name)) errors.password = 'Essa senha é fácil de adivinhar. Misture letras e números, sem usar o seu nome nem o seu login.';
   }
   return errors;
 }
@@ -100,12 +106,11 @@ export default function SignupPage({ tenant, session, onSignIn, onSignOut, landi
       navigate(landing(signedIn), { replace: true });
     } catch (error) { setEntering(false); throw error; }
   };
-  if (session && !entering) {
-    return <AlreadyIn landing={landing} session={session} tenant={tenant}
-      onSignOut={async () => { await onSignOut(); if (key) forget(key); markSharedDevice(); }} />;
-  }
-  if (!key) return <TypeKey onKey={typed => navigate({ pathname: location.pathname, hash: `#${shownKey(typed)}` })} tenant={tenant} />;
-  return <Signup key={key} linkKey={key} onEnter={enter} tenant={tenant} />;
+  const page = session && !entering
+    ? <AlreadyIn landing={landing} session={session} tenant={tenant} onSignOut={async () => { await onSignOut(); if (key) forget(key); markSharedDevice(); }} />
+    : key ? <Signup key={key} linkKey={key} onEnter={enter} tenant={tenant} />
+      : <TypeKey onKey={typed => navigate({ pathname: location.pathname, hash: `#${shownKey(typed)}` })} tenant={tenant} />;
+  return <div className="contents" style={cardTheme(tenant.primaryColor)}>{page}</div>;
 }
 
 /** The checker plate of the floor, barely there on the green, with the light falling on it from above. */
@@ -135,12 +140,13 @@ function Stage({ top, title, progress, aside, children }: { top: ReactNode; titl
       <Floor />
       <div className={cn('mx-auto grid w-full min-w-0 max-w-lg lg:max-w-none lg:items-center lg:justify-center', aside ? 'lg:grid-cols-[22rem_28rem] lg:gap-20' : 'lg:grid-cols-[28rem]')}>
         {aside && <div className="hidden self-stretch lg:block">{aside}</div>}
-        <div className="flex min-w-0 flex-col lg:relative lg:isolate lg:my-10 lg:min-h-[42rem] lg:overflow-clip lg:rounded-[36px] lg:bg-forest lg:shadow-[0_40px_90px_-30px_rgb(0_0_0/70%)] lg:ring-1 lg:ring-white/10 lg:motion-safe:animate-sheet-up">
-          <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 hidden lg:block"><span className="absolute inset-0 opacity-[0.07]" style={plate} /></span>
+        <div className="flex min-w-0 flex-col lg:relative lg:isolate lg:my-10 lg:min-h-[42rem] lg:overflow-clip lg:rounded-[36px] lg:shadow-[0_40px_90px_-30px_rgb(0_0_0/70%)] lg:ring-1 lg:ring-white/10 lg:motion-safe:animate-sheet-up">
+          {/* on a computer the form is a card too, and its head is of the company's colour, as the badge's */}
+          <span aria-hidden="true" className={cn('pointer-events-none absolute inset-0 -z-10 hidden lg:block', cardBand)}><span className="absolute inset-0 opacity-[0.16]" style={guillocheOnColor} /></span>
           <header className="grid gap-4 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-11 text-white sm:px-7">
             <div className="flex min-h-11 items-center">{top}</div>
             {progress && <div className="flex gap-2" role="presentation">
-              {Array.from({ length: progress.of }, (_, index) => <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#2c5147]" key={index}>
+              {Array.from({ length: progress.of }, (_, index) => <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/20" key={index}>
                 <span className={cn('block size-full origin-left rounded-full bg-signal transition-transform duration-500 ease-out-soft motion-reduce:transition-none', index < progress.step ? 'scale-x-100' : 'scale-x-0')} />
               </span>)}
             </div>}
@@ -190,7 +196,7 @@ function AlreadyIn({ tenant, session, landing, onSignOut }: { tenant: TenantBran
     <p className="m-0 text-[1.0625rem] leading-relaxed">Você está usando o acesso de <strong>{session.displayName}</strong>.</p>
     {error && <p className={cn(failure, 'mt-4')} role="alert">{error}</p>}
     <Actions>
-      <Link className={greenButton} to={landing(session)}>Continuar como {firstName(session.displayName)}</Link>
+      <Link className={mainButton} to={landing(session)}>Continuar como {firstName(session.displayName)}</Link>
       <button className={quietOnWhite} disabled={busy} type="button" onClick={() => {
         setBusy(true);
         onSignOut().catch((failed: unknown) => setError(say(failed))).finally(() => setBusy(false));
@@ -216,7 +222,7 @@ function TypeKey({ tenant, onKey, problem }: { tenant: TenantBranding; onKey: (k
           onChange={event => { setTyped(cleanKey(event.target.value)); setError(''); }} placeholder="XXXXX-XXXXX-XXXXX" spellCheck={false} value={shownKey(typed)} />}
       </Field>
       <Actions>
-        <button className={greenButton} type="submit"><KeyRound aria-hidden="true" />Continuar</button>
+        <button className={mainButton} type="submit"><KeyRound aria-hidden="true" />Continuar</button>
         <Link className={quietOnWhite} to="/login">Já tenho acesso</Link>
       </Actions>
     </form>
@@ -243,11 +249,21 @@ function Signup({ linkKey, tenant, onEnter }: { linkKey: string; tenant: TenantB
     if (sent) return;
     let current = true;
     setUnreachable('');
-    openSignup(linkKey).then(found => { if (current) setOpening(found); }, (error: unknown) => {
-      if (!current) return;
-      if (error instanceof ApiError && error.code?.startsWith('signup.link.')) setClosed(error.message);
-      else setUnreachable(say(error));
-    });
+    const load = async () => {
+      for (let tries = 0; current; tries++) {
+        try {
+          const found = await openSignup(linkKey);
+          if (current) setOpening(found);
+          return;
+        } catch (error) {
+          if (!current) return;
+          if (error instanceof ApiError && error.code?.startsWith('signup.link.')) { setClosed(error.message); return; }
+          if (tries >= 3 || !isPassing(error)) { setUnreachable(say(error)); return; }
+          await breath(tries);
+        }
+      }
+    };
+    void load();
     return () => { current = false; };
   }, [linkKey, attempt, sent]);
 
@@ -280,6 +296,14 @@ function Signup({ linkKey, tenant, onEnter }: { linkKey: string; tenant: TenantB
     setDraft(emptyDraft); setSource(null); setPassword(''); setErrors({}); setNote(''); setSent(null);
     go(0, true);
   };
+  // left halfway, on a device that may be of everyone: the form empties itself before the next person gets to it
+  const leftHalfway = useRef(startOver);
+  leftHalfway.current = startOver;
+  useEffect(() => {
+    if (sent || (password === '' && Object.values(draft).every(value => !value))) return;
+    const timer = window.setTimeout(() => leftHalfway.current(), KEEP_FOR);
+    return () => window.clearTimeout(timer);
+  }, [draft, password, sent]);
 
   if (sent) {
     return <Waiting draft={draft} onAnother={() => { markSharedDevice(); startOver(); }} onEnter={login => (password ? onEnter(login, password) : Promise.resolve(navigate('/login', { state: { login } })))}
@@ -289,7 +313,7 @@ function Signup({ linkKey, tenant, onEnter }: { linkKey: string; tenant: TenantB
   if (!opening || !step) {
     return <Stage title={unreachable ? 'Não foi possível abrir o cadastro' : 'Vamos criar o seu acesso'} top={<Company tenant={tenant} />}>
       {unreachable
-        ? <><p className={cn(hint, 'text-[1.0625rem]')} role="alert">{unreachable}</p><Actions><button className={greenButton} onClick={() => setAttempt(value => value + 1)} type="button">Tentar de novo</button></Actions></>
+        ? <><p className={cn(hint, 'text-[1.0625rem]')} role="alert">{unreachable}</p><Actions><button className={mainButton} onClick={() => setAttempt(value => value + 1)} type="button">Tentar de novo</button></Actions></>
         : <div aria-live="polite" className="grid gap-5" role="status"><span className="sr-only">Abrindo o cadastro…</span>{[0, 1].map(item => <span aria-hidden="true" className="grid gap-2" key={item}>
           <span className="block h-4 w-32 rounded-full bg-[#e9efec] motion-safe:animate-pulse" /><span className="block h-14 rounded-2xl bg-[#eef4f1] motion-safe:animate-pulse" /></span>)}</div>}
     </Stage>;
@@ -320,12 +344,10 @@ function Signup({ linkKey, tenant, onEnter }: { linkKey: string; tenant: TenantB
         break;
       } catch (error) {
         const code = error instanceof ApiError ? error.code : undefined;
-        // the answer did not come, or the server is taking breath with everyone signing up at once: the same form goes
-        // again, and the receipt makes it the same person
-        const again = error instanceof TypeError || (error instanceof ApiError && (code === 'signup.busy' || error.status >= 502 || (error.status === 429 && !code)));
-        if (again && tries < 4) {
+        // the same form goes again, and the receipt makes it the same person
+        if (isPassing(error) && tries < 6) {
           setNote('Está demorando mais que o normal. Enviando de novo…');
-          await wait(1200 * 2 ** tries + Math.random() * 800);
+          await breath(tries);
           continue;
         }
         const wrong = /^signup\.(name|registration|email|phone|unit|sector|picture|password)\.invalid$/.exec(code ?? '')?.[1] as keyof Errors | undefined;
@@ -365,8 +387,9 @@ function Signup({ linkKey, tenant, onEnter }: { linkKey: string; tenant: TenantB
           <Field error={errors.name} hint="É o nome que sai no certificado." title="Nome completo">
             {props => <input {...props} autoCapitalize="words" autoComplete="name" autoCorrect="off" className={field} enterKeyHint="next" maxLength={150} onChange={event => change({ name: event.target.value })} spellCheck={false} value={draft.name} />}
           </Field>
-          {opening.registration !== 'none' && <Field error={errors.registration} hint="Está no crachá ou no holerite." title={opening.registration === 'optional' ? 'Matrícula (opcional)' : 'Matrícula'}>
-            {props => <input {...props} autoCapitalize="characters" autoComplete="off" autoCorrect="off" className={field} enterKeyHint="next" maxLength={64} onChange={event => change({ registration: event.target.value })} spellCheck={false} value={draft.registration} />}
+          {/* the login is the registration number of the company: the word is the one they sign in with, the hint says where it is */}
+          {opening.registration !== 'none' && <Field error={errors.registration} hint="É o número do seu crachá ou do holerite." title={opening.registration === 'optional' ? 'Login (opcional)' : 'Login'}>
+            {props => <input {...props} autoCapitalize="characters" autoComplete="username" autoCorrect="off" className={field} enterKeyHint="next" maxLength={64} onChange={event => change({ registration: event.target.value })} spellCheck={false} value={draft.registration} />}
           </Field>}
         </>}
         {step === 'place' && <PlaceStep errors={errors} onChange={change} opening={opening} sectorId={draft.sectorId} unitId={draft.unitId} />}
@@ -383,7 +406,7 @@ function Signup({ linkKey, tenant, onEnter }: { linkKey: string; tenant: TenantB
       </div>
       <Actions>
         {note && <p aria-live="polite" className={cn('m-0 text-center text-base leading-snug font-semibold', busy ? 'text-[#52635b]' : 'text-[#b3261e]')} role={busy ? 'status' : 'alert'}>{note}</p>}
-        <button aria-busy={busy} className={greenButton} disabled={busy} type="submit">{step !== 'password' ? 'Continuar' : busy ? 'Criando o seu cadastro…' : 'Criar meu cadastro'}</button>
+        <button aria-busy={busy} className={mainButton} disabled={busy} type="submit">{step !== 'password' ? 'Continuar' : busy ? 'Criando o seu cadastro…' : 'Criar meu cadastro'}</button>
         {step === 'who' && <Link className={quietOnWhite} to="/login">Já tenho acesso</Link>}
         {step === 'picture' && (draft.picture
           ? <button className={quietOnWhite} onClick={() => { change({ picture: null }); setSource(null); }} type="button">Tirar esta foto</button>
@@ -397,7 +420,7 @@ function PasswordStep({ draft, value, onChange, error }: { draft: Draft; value: 
   const [visible, setVisible] = useState(false);
   const login = loginOf(draft.registration);
   const rules: [string, boolean][] = [
-    ['6 caracteres ou mais', isLongEnough(value)],
+    [`${OWN_PASSWORD_LENGTH} caracteres ou mais`, isLongEnough(value)],
     ['Difícil de adivinhar', isLongEnough(value) && !isEasyToGuess(value, login, draft.name)],
   ];
   return <>
@@ -410,7 +433,7 @@ function PasswordStep({ draft, value, onChange, error }: { draft: Draft; value: 
         <input autoComplete="username" className="sr-only" readOnly tabIndex={-1} value={login} aria-hidden="true" name="username" />
         <input {...props} autoCapitalize="none" autoComplete="new-password" autoCorrect="off" className={cn(field, 'pr-14')} enterKeyHint="done" maxLength={128} name="new-password"
           onChange={event => onChange(event.target.value)} spellCheck={false} type={visible ? 'text' : 'password'} value={value} />
-        <button aria-label={visible ? 'Ocultar a senha' : 'Mostrar a senha'} aria-pressed={visible} className="absolute top-1/2 right-1.5 m-0 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-xl border-0 bg-transparent p-0 text-[#52635b] hover:bg-[#eef4f1] focus-visible:outline-3 focus-visible:outline-[#14694b]"
+        <button aria-label={visible ? 'Ocultar a senha' : 'Mostrar a senha'} aria-pressed={visible} className="absolute top-1/2 right-1.5 m-0 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-xl border-0 bg-transparent p-0 text-[#52635b] hover:bg-(--company-soft) focus-visible:outline-3 focus-visible:outline-(--company)"
           onClick={() => setVisible(current => !current)} type="button">{visible ? <EyeOff aria-hidden="true" className="size-5.5" /> : <Eye aria-hidden="true" className="size-5.5" />}</button>
       </div>}
     </Field>
@@ -419,7 +442,7 @@ function PasswordStep({ draft, value, onChange, error }: { draft: Draft; value: 
         {done ? <Check aria-hidden="true" className="size-5 shrink-0" strokeWidth={3} /> : <Circle aria-hidden="true" className="size-5 shrink-0" strokeWidth={1.75} />}{text}<span className="sr-only">{done ? ': pronto' : ': falta'}</span>
       </li>)}
     </ul>
-    <p className={hint}>Ao criar o cadastro, os seus dados são usados como explica o <Link className="font-semibold text-[#14694b] underline underline-offset-2" target="_blank" to="/privacidade">aviso de privacidade</Link>.</p>
+    <p className={hint}>Ao criar o cadastro, os seus dados são usados como explica o <Link className="font-semibold text-(--company) underline underline-offset-2" target="_blank" to="/privacidade">aviso de privacidade</Link>.</p>
   </>;
 }
 

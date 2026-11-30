@@ -1,7 +1,8 @@
 import { Ban, Check, PencilLine, User } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { guillocheOnGreen, guillocheOnWhite, laminate, ribbon, sealPath, steel } from './textures';
+import { cardBand } from './cardColors';
+import { guillocheOnColor, guillocheOnWhite, laminate, ribbon, sealPath, steel } from './textures';
 import { useSwing } from './useSwing';
 
 export type CrachaState = 'building' | 'pending' | 'approved' | 'refused';
@@ -14,7 +15,7 @@ function Clock() {
 }
 
 const strips: Record<CrachaState, { text: string; icon: ReactNode; look: string }> = {
-  building: { text: 'Preenchendo', icon: <PencilLine aria-hidden="true" />, look: 'bg-[#eef4f1] text-[#405a50]' },
+  building: { text: 'Preenchendo', icon: <PencilLine aria-hidden="true" />, look: 'bg-(--company-soft) text-(--company-ink)' },
   pending: { text: 'Aguardando liberação', icon: <Clock />, look: 'bg-[#fff5d9] text-[#705300]' },
   approved: { text: 'Liberado', icon: <Check aria-hidden="true" strokeWidth={3} />, look: 'bg-[#d6f3e1] text-[#0b5a2c]' },
   refused: { text: 'Não liberado', icon: <Ban aria-hidden="true" />, look: 'bg-[#f1efe8] text-[#52514d]' },
@@ -37,8 +38,8 @@ function Papers() {
 }
 
 /**
- * The badge the person puts together while they fill the form in, hanging from its strap: the company's name and logo,
- * their picture, name, where they work and the login. At the end it takes the seal of how the request stands. It is made
+ * The badge the person puts together while they fill the form in, hanging from its strap: the company's name, logo and
+ * colour (from `cardTheme`, around it), their picture, name, where they work and the login. At the end it takes the seal of how the request stands. It is made
  * like a real one (woven ribbon, steel clasp, printed lines under a laminate) and hangs like one: it can be pulled.
  */
 export function Cracha({ company, logo, name, place, login, picture, state, centred = false, sways = false, className }: {
@@ -75,9 +76,9 @@ export function Cracha({ company, logo, name, place, login, picture, state, cent
           <div className="relative z-10 -mt-5.5 w-full max-w-74 shrink-0 touch-pan-y select-none" {...hands}>
             <div aria-label={`Crachá: ${[name, place, login ? `login ${login}` : '', strip.text].filter(Boolean).join(', ')}`}
               className="relative overflow-hidden rounded-[28px] bg-white text-center text-[#0e2a22] shadow-[0_30px_60px_-22px_rgb(0_0_0/70%),0_2px_5px_rgb(0_0_0/25%)]" ref={card} role="img">
-              <div className="relative grid justify-items-center gap-2.5 bg-[linear-gradient(160deg,#187653,#14694b_48%,#0f5a40)] px-5 pt-4.5 pb-18 text-white">
-                <span aria-hidden="true" className="absolute inset-0 opacity-[0.16]" style={guillocheOnGreen} />
-                <span aria-hidden="true" className="relative block h-2.5 w-14 rounded-full bg-forest-deep shadow-[inset_0_2px_3px_rgb(0_0_0/75%),0_1px_0_rgb(255_255_255/24%)]" />
+              <div className={cn('relative grid justify-items-center gap-2.5 px-5 pt-4.5 pb-18 text-white', cardBand)}>
+                <span aria-hidden="true" className="absolute inset-0 opacity-[0.16]" style={guillocheOnColor} />
+                <span aria-hidden="true" className="relative block h-2.5 w-14 rounded-full bg-[#0b1512]/85 shadow-[inset_0_2px_3px_rgb(0_0_0/75%),0_1px_0_rgb(255_255_255/24%)]" />
                 {logo && <span className="relative mt-0.5 flex h-12 min-w-12 items-center justify-center rounded-xl bg-white px-1.5 shadow-[0_2px_6px_-1px_rgb(0_0_0/35%)]"><img alt="" className="block h-9 w-auto max-w-40 object-contain" draggable={false} src={logo} /></span>}
                 <span className="relative line-clamp-2 text-base leading-snug font-semibold wrap-anywhere">{company}</span>
               </div>
@@ -85,7 +86,7 @@ export function Cracha({ company, logo, name, place, login, picture, state, cent
                 <span aria-hidden="true" className="absolute inset-0 opacity-[0.06]" style={guillocheOnWhite} />
                 <div className="relative -mt-14 grid justify-items-center px-5 pb-5">
                   <span className="relative block size-28">
-                    <span className="grid size-28 place-items-center overflow-hidden rounded-full border-[5px] border-white bg-[#e7f2ec] text-[#14694b] shadow-[0_5px_14px_-4px_rgb(0_0_0/40%)]">
+                    <span className="grid size-28 place-items-center overflow-hidden rounded-full border-[5px] border-white bg-(--company-soft) text-(--company) shadow-[0_5px_14px_-4px_rgb(0_0_0/40%)]">
                       {picture ? <img alt="" className="block size-full object-cover motion-safe:animate-settle" draggable={false} key={picture.length} src={picture} /> : <User aria-hidden="true" className="size-10" strokeWidth={1.75} />}
                     </span>
                     {state === 'approved' && <span aria-hidden="true" className={cn('absolute -right-2 -bottom-1 block size-12 -rotate-8', celebrating && 'motion-safe:animate-seal')}>

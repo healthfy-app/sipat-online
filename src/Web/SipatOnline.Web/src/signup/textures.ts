@@ -31,8 +31,10 @@ function braid(color: string, lines: number, height: number, rows: number, width
   const all = Array.from({ length: rows + 2 }, (_, index) => row((index - 1) * height, index % 2 === 0 ? 0 : 15)).join('');
   return svg(60, tall, `<g fill="none" stroke="${color}" stroke-width="${width}">${all}</g>`);
 }
-export const guillocheOnGreen: CSSProperties = { backgroundImage: image(braid('#ffffff', 11, 26, 2, 0.55)), backgroundSize: '60px 52px' };
-export const guillocheOnWhite: CSSProperties = { backgroundImage: image(braid('#14694b', 9, 30, 2, 0.5)), backgroundSize: '60px 60px' };
+export const guillocheOnColor: CSSProperties = { backgroundImage: image(braid('#ffffff', 11, 26, 2, 0.55)), backgroundSize: '60px 52px' };
+/** On the white of the badge the lines are of the company's colour: the drawing is the stencil, and the colour comes through it. */
+const lines = image(braid('#000000', 9, 30, 2, 0.5));
+export const guillocheOnWhite: CSSProperties = { backgroundColor: 'var(--company)', maskImage: lines, maskSize: '60px 60px', WebkitMaskImage: lines, WebkitMaskSize: '60px 60px' };
 /** The same lines for the printed poster, which is a page of its own. */
 export const guillocheForPrint = (): string => image(braid('#ffffff', 11, 26, 2, 0.55)).replace(/"/g, "'");
 export const plateForPrint = (): string => image(plateTile).replace(/"/g, "'");

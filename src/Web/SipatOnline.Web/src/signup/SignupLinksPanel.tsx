@@ -1,7 +1,7 @@
-import { Check, Copy, Download, KeyRound, Link2, Lock, LockOpen, MapPin, MoreHorizontal, Pencil, Printer, QrCode, ShieldCheck, Trash2, UserCheck } from 'lucide-react';
+import { Check, Copy, Download, KeyRound, Link2, Lock, LockOpen, MapPin, MoreHorizontal, Pencil, Printer, QrCode, ShieldAlert, ShieldCheck, Trash2, UserCheck } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
-  changeSignupKey, changeSignupLink, createSignupLink, getCompanyRegistry, removeSignupLink,
+  changeSignupKey, changeSignupLink, createSignupLink, getCompanyRegistry, removeSignupLink, trustSignupLink,
   type CompanyRegistry, type SignupDesk, type SignupFieldRule, type SignupLink, type SignupLinkChange,
 } from '@/api';
 import { sectorsOfUnit } from '@/collaborators/unitSectors';
@@ -20,7 +20,7 @@ import { dayOf, endOfDay, fieldText, say, stateText, whole } from './signupText'
 import { plate } from './textures';
 
 const changeOf = (link: SignupLink): SignupLinkChange => ({
-  name: link.name, unitId: link.unitId, sectorId: link.sectorId, rosterOnly: link.rosterOnly, maxPeople: link.maxPeople, expiresAt: link.expiresAt, isOpen: link.isOpen,
+  name: link.name, unitId: link.unitId, sectorId: link.sectorId, rosterOnly: link.rosterOnly, instant: link.instant, maxPeople: link.maxPeople, expiresAt: link.expiresAt, isOpen: link.isOpen,
   registration: link.registration, email: link.email, phone: link.phone, picture: link.picture,
 });
 
@@ -36,11 +36,15 @@ function Code({ address, className, label }: { address: string; className?: stri
     dangerouslySetInnerHTML={{ __html: svg }} role={label ? 'img' : undefined} />;
 }
 
+const gateText = ({ rosterOnly, instant }: Pick<SignupLink, 'rosterOnly' | 'instant'>) => (instant
+  ? rosterOnly ? 'Só quem está na lista do RH se cadastra, e entra na hora' : 'Quem está na lista do RH entra na hora; os outros esperam você liberar'
+  : rosterOnly ? 'Só quem está na lista do RH pode pedir, e espera você liberar' : 'Todos esperam você liberar');
+
 /** The links of the company: each with its key, how many places were taken, until when, and where it puts who signs up. */
-export function SignupLinksPanel({ desk, origin, company, logo, creating, onCreating, onChanged }: {
+export function SignupLinksPanel({ desk, origin, company, logo, color, creating, onCreating, onChanged }: {
   desk: SignupDesk;
   /** The company's own address, where its links open. */
-  origin: string; company: string; logo: string | null;
+  origin: string; company: string; logo: string | null; color: string | null;
   creating: boolean; onCreating: (open: boolean) => void; onChanged: () => Promise<void>;
 }) {
   const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
@@ -57,6 +61,9 @@ export function SignupLinksPanel({ desk, origin, company, logo, creating, onCrea
   const run = async (work: () => Promise<unknown>, said: string) => {
     setBusy(true); setError(''); setNotice('');
     try { await work(); setNotice(said); await onChanged(); } catch (failed) { setError(say(failed)); } finally { setBusy(false); }
+  };
+  const changeKey = (link: SignupLink) => {
+    if (window.confirm(`Trocar a chave de “${link.name}”? O link e o cartaz atuais param de funcionar na hora. Quem já se cadastrou continua.`)) void run(() => changeSignupKey(link.id), 'Chave trocada. O link anterior não abre mais.');
   };
   const copy = async (link: SignupLink) => {
     if (!link.key) return;
@@ -100,9 +107,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, creating, onCrea
                 <DropdownMenuTrigger asChild><Button aria-label={`Opções do link ${link.name}`} className="-mt-1 -mr-1 rounded-full text-white/80 hover:bg-white/10 hover:text-white" disabled={busy} size="icon-sm" variant="ghost"><MoreHorizontal aria-hidden="true" /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent>
                   <DropdownMenuItem onSelect={() => setEditing(link)}><Pencil aria-hidden="true" />Editar</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => {
-                    if (window.confirm(`Trocar a chave de “${link.name}”? O link e o cartaz atuais param de funcionar na hora. Quem já se cadastrou continua.`)) void run(() => changeSignupKey(link.id), 'Chave trocada. O link anterior não abre mais.');
-                  }}><KeyRound aria-hidden="true" />Trocar a chave</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => changeKey(link)}><KeyRound aria-hidden="true" />Trocar a chave</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => void run(() => changeSignupLink(link.id, { ...changeOf(link), isOpen: !link.isOpen }), link.isOpen ? 'Link encerrado. Ninguém mais se cadastra por ele.' : 'Link aberto de novo.')}>
                     {link.isOpen ? <><Lock aria-hidden="true" />Encerrar</> : <><LockOpen aria-hidden="true" />Abrir de novo</>}
                   </DropdownMenuItem>
@@ -115,6 +120,16 @@ export function SignupLinksPanel({ desk, origin, company, logo, creating, onCrea
             </div>
 
             <div className="flex flex-1 flex-col gap-4 p-5">
+            {link.guarded && <div className="grid gap-2.5 rounded-md bg-warning-soft px-3 py-3 text-warning" role="alert">
+              <p className="m-0 flex items-start gap-2 text-sm leading-snug font-medium"><ShieldAlert aria-hidden="true" className="mt-px size-4.5 shrink-0" />
+                <span>Ninguém entra direto por este link agora. {whole(link.misses)} tentativas deram nome ou matrícula que não batem com a lista do RH: pode ser alguém adivinhando. Todos esperam você liberar.</span></p>
+              <div className="flex flex-wrap gap-2">
+                <Button disabled={busy} onClick={() => changeKey(link)} size="sm" variant="outline"><KeyRound aria-hidden="true" />Trocar a chave</Button>
+                <Button disabled={busy} onClick={() => {
+                  if (window.confirm('Conferiu quem se cadastrou por este link e são pessoas da empresa? Quem estiver na lista do RH volta a entrar na hora.')) void run(() => trustSignupLink(link.id), 'O link voltou ao normal.');
+                }} size="sm" variant="ghost">São pessoas da empresa</Button>
+              </div>
+            </div>}
             {!link.key && <span className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning">A chave não pode mais ser mostrada. Troque a chave para ter um link novo.</span>}
             <div className="grid gap-1.5">
               <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -127,7 +142,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, creating, onCrea
             <p className="m-0 grid gap-1 text-[0.8125rem] leading-snug text-muted-foreground">
               {unit && <span className="flex items-start gap-1.5"><MapPin aria-hidden="true" className="mt-px size-4 shrink-0" />Entra em {[sector, unit].filter(Boolean).join(', ')}</span>}
               <span className="flex items-start gap-1.5"><UserCheck aria-hidden="true" className="mt-px size-4 shrink-0" />
-                {link.rosterOnly ? 'Só quem está na lista do RH se cadastra' : 'Quem está na lista do RH entra na hora; os outros esperam você liberar'}</span>
+                {gateText(link)}</span>
             </p>
 
             <div className="mt-auto grid grid-cols-2 gap-2">
@@ -147,17 +162,17 @@ export function SignupLinksPanel({ desk, origin, company, logo, creating, onCrea
         await onChanged();
         if (fresh) setSharing(saved);
       }} />}
-    {shared?.key && <ShareDialog address={signupAddress(origin, shared.key)} company={company} link={shared} logo={logo} onClose={() => setSharing(null)} origin={origin} />}
+    {shared?.key && <ShareDialog address={signupAddress(origin, shared.key)} color={color} company={company} link={shared} logo={logo} onClose={() => setSharing(null)} origin={origin} />}
   </div>;
 }
 
 /** The link to hand out: the address, the QR code to show on a screen or send, and the poster for the wall. */
-function ShareDialog({ link, address, origin, company, logo, onClose }: { link: SignupLink; address: string; origin: string; company: string; logo: string | null; onClose: () => void }) {
+function ShareDialog({ link, address, origin, company, logo, color, onClose }: { link: SignupLink; address: string; origin: string; company: string; logo: string | null; color: string | null; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
   const short = origin.replace(/^https?:\/\//, '');
   const attempt = (work: () => Promise<void>) => { setError(''); work().catch((failed: unknown) => setError(say(failed))); };
-  return <Dialog description="Mande o link, mostre o QR Code ou imprima o cartaz. Quem tiver o link pode pedir o cadastro; só entra quem está na lista do RH ou você liberar." onClose={onClose} size="lg" title={link.name}>
+  return <Dialog description="Mande o link, mostre o QR Code ou imprima o cartaz. Ter o link não dá entrada: ele só deixa pedir o cadastro." onClose={onClose} size="lg" title={link.name}>
     <div className="grid gap-5 sm:grid-cols-[15rem_minmax(0,1fr)]">
       <div className="relative isolate mx-auto grid w-full max-w-72 place-items-center self-start overflow-hidden rounded-2xl bg-forest p-5 text-white sm:max-w-none">
         {floor}
@@ -181,7 +196,7 @@ function ShareDialog({ link, address, origin, company, logo, onClose }: { link: 
         {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => attempt(() => printPage(posterPage({
-            company, logo: logo ? new URL(logo, window.location.href).href : null, name: link.name, address, shownAddress: `${short}/cadastro`, shownKey: link.key ?? '', picture: link.picture !== 'none',
+            company, color, logo: logo ? new URL(logo, window.location.href).href : null, name: link.name, address, shownAddress: `${short}/cadastro`, shownKey: link.key ?? '', picture: link.picture !== 'none',
           })))} variant="outline"><Printer aria-hidden="true" />Imprimir cartaz</Button>
           <Button onClick={() => attempt(() => saveQrPicture(address, `cadastro-${link.name.normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase()}.png`))} variant="outline"><Download aria-hidden="true" />Baixar QR Code</Button>
         </div>
@@ -191,7 +206,14 @@ function ShareDialog({ link, address, origin, company, logo, onClose }: { link: 
   </Dialog>;
 }
 
-const asked: [keyof Pick<SignupLinkChange, 'registration' | 'picture' | 'email' | 'phone'>, string][] = [['registration', 'Matrícula'], ['picture', 'Foto'], ['email', 'E-mail'], ['phone', 'Celular']];
+const asked: [keyof Pick<SignupLinkChange, 'registration' | 'picture' | 'email' | 'phone'>, string][] = [['registration', 'Login (matrícula)'], ['picture', 'Foto'], ['email', 'E-mail'], ['phone', 'Celular']];
+
+function Choice({ title, text, name, checked, onChange }: { title: string; text: string; name: string; checked: boolean; onChange: () => void }) {
+  return <label className={cn('flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring', checked ? 'border-primary bg-accent' : 'border-border hover:border-primary/40')}>
+    <input checked={checked} className="mt-0.5 size-4 shrink-0 accent-[var(--brand-primary)]" name={name} onChange={onChange} type="radio" />
+    <span className="grid gap-0.5"><strong className="text-sm font-semibold">{title}</strong><small className="text-[0.8125rem] leading-snug text-muted-foreground">{text}</small></span>
+  </label>;
+}
 
 function LinkDialog({ link, registry, room, onClose, onSaved }: {
   link: SignupLink | null; registry: CompanyRegistry | null;
@@ -199,7 +221,7 @@ function LinkDialog({ link, registry, room, onClose, onSaved }: {
   room: number | null; onClose: () => void; onSaved: (link: SignupLink) => Promise<void>;
 }) {
   const [form, setForm] = useState<SignupLinkChange>(() => (link ? changeOf(link) : {
-    name: '', unitId: null, sectorId: null, rosterOnly: false, maxPeople: Math.min(room ?? 100, 20_000), expiresAt: endOfDay(dayOf(new Date(Date.now() + 30 * 86_400_000))), isOpen: true,
+    name: '', unitId: null, sectorId: null, rosterOnly: false, instant: false, maxPeople: Math.min(room ?? 100, 20_000), expiresAt: endOfDay(dayOf(new Date(Date.now() + 15 * 86_400_000))), isOpen: true,
     registration: 'required', email: 'none', phone: 'none', picture: 'optional',
   }));
   const [day, setDay] = useState(() => dayOf(new Date(link ? link.expiresAt : form.expiresAt)));
@@ -249,22 +271,21 @@ function LinkDialog({ link, registry, room, onClose, onSaved }: {
 
       <div className="grid gap-4">
       <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
-        <legend className="mb-2 p-0 text-[0.8125rem] font-semibold">Quem pode se cadastrar</legend>
-        {[[false, 'Lista do RH e quem você liberar', 'Quem está na lista entra na hora. Os outros esperam alguém da empresa liberar.'],
-          [true, 'Só quem está na lista do RH', 'Quem não está na lista não consegue nem pedir. A matrícula fica obrigatória.']].map(([only, title, text]) => {
-          const on = form.rosterOnly === only;
-          return <label className={cn('flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring', on ? 'border-primary bg-accent' : 'border-border hover:border-primary/40')} key={String(only)}>
-            <input checked={on} className="mt-0.5 size-4 shrink-0 accent-[var(--brand-primary)]" name="link-gate" onChange={() => change({ rosterOnly: only as boolean, ...(only ? { registration: 'required' as const } : {}) })} type="radio" />
-            <span className="grid gap-0.5"><strong className="text-sm font-semibold">{title}</strong><small className="text-[0.8125rem] leading-snug text-muted-foreground">{text}</small></span>
-          </label>;
-        })}
+        <legend className="mb-2 p-0 text-[0.8125rem] font-semibold">Quem pode pedir</legend>
+        <Choice checked={!form.rosterOnly} name="link-gate" onChange={() => change({ rosterOnly: false })} text="Quem não está na lista do RH também pede, e você vê o aviso." title="Quem tiver o link" />
+        <Choice checked={form.rosterOnly} name="link-gate" onChange={() => change({ rosterOnly: true, registration: 'required' })} text="Quem não está na lista não consegue nem pedir." title="Só quem está na lista do RH" />
+      </fieldset>
+      <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
+        <legend className="mb-2 p-0 text-[0.8125rem] font-semibold">Quem entra</legend>
+        <Choice checked={!form.instant} name="link-entry" onChange={() => change({ instant: false })} text="Ninguém entra sem uma pessoa da empresa olhar. É o mais seguro." title="Todos esperam você liberar" />
+        <Choice checked={form.instant} name="link-entry" onChange={() => change({ instant: true, registration: 'required' })} text="Nome e login iguais aos da lista entram sem esperar. Os outros esperam." title="Quem está na lista do RH entra na hora" />
       </fieldset>
 
       <fieldset className="m-0 grid min-w-0 gap-3 border-0 p-0">
         <legend className="mb-2 p-0 text-[0.8125rem] font-semibold">O que pedir, além do nome e da senha</legend>
         <div className="grid grid-cols-2 gap-3">
           {asked.map(([name, title]) => <Field htmlFor={`link-${name}`} key={name} label={title}>
-            <NativeSelect disabled={name === 'registration' && form.rosterOnly} id={`link-${name}`} onChange={event => change({ [name]: event.target.value as SignupFieldRule })} value={form[name]}>
+            <NativeSelect disabled={name === 'registration' && (form.rosterOnly || form.instant)} id={`link-${name}`} onChange={event => change({ [name]: event.target.value as SignupFieldRule })} value={form[name]}>
               {(Object.keys(fieldText) as SignupFieldRule[]).map(rule => <option key={rule} value={rule}>{fieldText[rule]}</option>)}
             </NativeSelect>
           </Field>)}
