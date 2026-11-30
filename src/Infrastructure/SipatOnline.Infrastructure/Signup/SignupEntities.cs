@@ -89,6 +89,15 @@ public sealed class SignupLinkEntity
 
     public SignupField Picture { get; set; }
 
+    /// <summary>
+    /// The login page's own way in, one for each company, with no key to hand out: whoever opens the company's address can
+    /// ask to come in, and waits for a person, whatever the HR list says. See <see cref="SignupDoor"/>.
+    /// </summary>
+    public bool AtLogin { get; set; }
+
+    /// <summary>The form asks the unit and the sector, showing the ones the company has. Only the login page's way in can leave it out.</summary>
+    public bool AskPlace { get; set; } = true;
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public Guid CreatedBy { get; set; }
@@ -176,6 +185,9 @@ public sealed class SignupRosterEntity
 
 public sealed class SignupLinkEntityConfiguration : IEntityTypeConfiguration<SignupLinkEntity>
 {
+    /// <summary>One way in at the login page for each company.</summary>
+    public const string DoorIndex = "UX_SignupLinks_Door";
+
     public void Configure(EntityTypeBuilder<SignupLinkEntity> builder)
     {
         builder.ToTable("SignupLinks", "signup");
@@ -193,6 +205,7 @@ public sealed class SignupLinkEntityConfiguration : IEntityTypeConfiguration<Sig
         builder.HasOne<CompanySectorEntity>().WithMany().HasForeignKey(link => link.SectorId).OnDelete(DeleteBehavior.SetNull).IsRequired(false);
         builder.HasIndex(link => link.KeyHash).IsUnique();
         builder.HasIndex(link => link.TenantId);
+        builder.HasIndex(link => link.TenantId, DoorIndex).IsUnique().HasFilter("\"AtLogin\"");
     }
 }
 

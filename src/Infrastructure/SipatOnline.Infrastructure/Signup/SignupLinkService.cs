@@ -16,13 +16,22 @@ namespace SipatOnline.Infrastructure.Signup;
 public sealed record SignupLinkView(Guid Id, string Name, string? Key, string State, Guid? UnitId, Guid? SectorId, bool RosterOnly, int MaxPeople, int UsedCount, int Waiting,
     DateTimeOffset ExpiresAt, bool IsOpen, string Registration, string Email, string Phone, string Picture, DateTimeOffset CreatedAt, int Misses, bool Guarded, bool Instant);
 
+/// <summary>
+/// The door of the login page as the company sees it: whether it is open, what it asks and how many wait by it.
+/// <c>Full</c>: as many as may wait at the same time are waiting, and nobody else asks by it until someone decides.
+/// </summary>
+public sealed record SignupDoorView(bool IsOpen, bool RosterOnly, bool AskPlace, string Registration, string Email, string Phone, string Picture, int Waiting, int UsedCount, bool Full);
+
+public sealed record SignupDoorChange(bool IsOpen, bool RosterOnly, bool AskPlace, string? Registration, string? Email, string? Phone, string? Picture);
+
 /// <summary><c>PrimaryColor</c> is the company's own: the badge and the poster are of it also when who looks is the operation.</summary>
-public sealed record SignupDesk(string CompanyKey, string PrimaryColor, IReadOnlyList<SignupLinkView> Links, int Waiting, int RosterTotal, int RosterClaimed, int People, int? MaxPeople);
+public sealed record SignupDesk(string CompanyKey, string PrimaryColor, IReadOnlyList<SignupLinkView> Links, int Waiting, int RosterTotal, int RosterClaimed, int People, int? MaxPeople,
+    SignupDoorView Door);
 
 public sealed record SignupLinkChange(string? Name, Guid? UnitId, Guid? SectorId, bool RosterOnly, int MaxPeople, DateTimeOffset ExpiresAt, bool IsOpen,
     string? Registration, string? Email, string? Phone, string? Picture, bool Instant = false);
 
-/// <summary>The links a company hands out: made, changed, closed and given a new key by its administration, or by the operation inside it.</summary>
+/// <summary>The ways in a company hands out, its links and the door of its login page: made, changed, closed and given a new key by its administration, or by the operation inside it.</summary>
 public sealed class SignupLinkService(
     PlatformDbContext db,
     ITenantContext tenantContext,
@@ -43,7 +52,8 @@ public sealed class SignupLinkService(
         if (!guard.IsSuccess) return Result<SignupDesk>.Failure(guard.Error);
         var tenant = guard.Value;
         var company = await db.Tenants.AsNoTracking().Where(item => item.Id == tenant).Select(item => new { item.Key, item.PrimaryColor, item.MaxPeople }).SingleAsync(token);
-        var links = await db.SignupLinks.AsNoTracking().Where(item => item.TenantId == tenant).OrderByDescending(item => item.CreatedAt).ToListAsync(token);
+        var links = await db.SignupLinks.AsNoTracking().Where(item => item.TenantId == tenant && !item.AtLogin).OrderByDescending(item => item.CreatedAt).ToListAsync(token);
+        var door = await SignupDoor.ReadAsync(db, tenant, clock.GetUtcNow(), token);
         var waiting = await db.SignupRequests.AsNoTracking().Where(item => item.TenantId == tenant && item.Status == SignupStatus.Pending)
             .GroupBy(item => item.LinkId).Select(group => new { LinkId = group.Key, Count = group.Count() }).ToListAsync(token);
         var byLink = waiting.Where(item => item.LinkId != null).ToDictionary(item => item.LinkId!.Value, item => item.Count);
@@ -52,7 +62,34 @@ public sealed class SignupLinkService(
             waiting.Sum(item => item.Count),
             await db.SignupRoster.CountAsync(item => item.TenantId == tenant, token),
             await db.SignupRoster.CountAsync(item => item.TenantId == tenant && item.UserId != null, token),
-            await PeopleLimit.CountAsync(db, tenant, token), company.MaxPeople));
+            await PeopleLimit.CountAsync(db, tenant, token), company.MaxPeople, View(door, byLink.GetValueOrDefault(door.Id), company.MaxPeople)));
+    }
+
+    /// <summary>The company opens or closes its door at the login page, and says what it asks. Nobody who is waiting by it leaves.</summary>
+    public async Task<Result<SignupDoorView>> ChangeDoorAsync(SignupDoorChange change, CancellationToken token)
+    {
+        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        if (!guard.IsSuccess) return Result<SignupDoorView>.Failure(guard.Error);
+        var tenant = guard.Value;
+        if (!TryField(change.Registration, out var registration) || !TryField(change.Email, out var email) || !TryField(change.Phone, out var phone) || !TryField(change.Picture, out var picture))
+            return Result<SignupDoorView>.Failure(new DomainError("signup.link.fields", "Escolha o que pedir no cadastro."));
+        if (change.RosterOnly && registration != SignupField.Required)
+            return Result<SignupDoorView>.Failure(new DomainError("signup.link.fields", "Para conferir pela lista do RH, o login (matrícula) precisa ser obrigatório."));
+
+        await SignupDoor.KeepAsync(db, tenant, clock.GetUtcNow(), token);
+        var door = await db.SignupLinks.SingleAsync(item => item.TenantId == tenant && item.AtLogin, token);
+        door.IsOpen = change.IsOpen;
+        door.Gate = change.RosterOnly ? SignupGate.RosterOnly : SignupGate.Approval;
+        door.AskPlace = change.AskPlace;
+        door.Registration = registration;
+        door.Email = email;
+        door.Phone = phone;
+        door.Picture = picture;
+        await WriteAsync(door, "signup.door.changed", token);
+        await db.SaveChangesAsync(token);
+        cache.Remove(SignupService.AvailabilityKey(tenant));
+        return Result<SignupDoorView>.Success(View(door, await db.SignupRequests.CountAsync(item => item.LinkId == door.Id && item.Status == SignupStatus.Pending, token),
+            await db.Tenants.Where(item => item.Id == tenant).Select(item => item.MaxPeople).SingleAsync(token)));
     }
 
     public async Task<Result<SignupLinkView>> CreateAsync(SignupLinkChange change, CancellationToken token)
@@ -60,7 +97,7 @@ public sealed class SignupLinkService(
         var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
         if (!guard.IsSuccess) return Failure(guard.Error.Code, guard.Error.Message);
         var tenant = guard.Value;
-        if (await db.SignupLinks.CountAsync(item => item.TenantId == tenant, token) >= MaximumLinks)
+        if (await db.SignupLinks.CountAsync(item => item.TenantId == tenant && !item.AtLogin, token) >= MaximumLinks)
             return Failure("signup.link.too_many", $"A empresa pode ter até {MaximumLinks} links. Exclua um antigo para criar outro.");
 
         var link = new SignupLinkEntity { Id = Guid.NewGuid(), TenantId = tenant, CreatedAt = clock.GetUtcNow(), CreatedBy = Guid.TryParse(actor.UserId, out var by) ? by : Guid.Empty };
@@ -161,7 +198,8 @@ public sealed class SignupLinkService(
     {
         var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
         if (!guard.IsSuccess) return Result<SignupLinkEntity>.Failure(guard.Error);
-        var link = await db.SignupLinks.SingleOrDefaultAsync(item => item.Id == id && item.TenantId == guard.Value, token);
+        // the door of the login page is not one of the links: it has no key, no end, and is never taken away
+        var link = await db.SignupLinks.SingleOrDefaultAsync(item => item.Id == id && item.TenantId == guard.Value && !item.AtLogin, token);
         return link is null
             ? Result<SignupLinkEntity>.Failure(new DomainError("signup.link.not_found", "O link não foi encontrado."))
             : Result<SignupLinkEntity>.Success(link);
@@ -199,6 +237,9 @@ public sealed class SignupLinkService(
         !link.IsOpen ? "closed" : link.ExpiresAt <= clock.GetUtcNow() ? "expired" : link.UsedCount >= link.MaxPeople ? "full" : "open",
         link.UnitId, link.SectorId, link.Gate == SignupGate.RosterOnly, link.MaxPeople, link.UsedCount, waiting, link.ExpiresAt, link.IsOpen,
         Text(link.Registration), Text(link.Email), Text(link.Phone), Text(link.Picture), link.CreatedAt, link.Misses, link.Misses >= SignupLinkEntity.MissLimit(link.MaxPeople), link.Instant);
+
+    private static SignupDoorView View(SignupLinkEntity door, int waiting, int? maxPeople) => new(door.IsOpen, door.Gate == SignupGate.RosterOnly, door.AskPlace,
+        Text(door.Registration), Text(door.Email), Text(door.Phone), Text(door.Picture), waiting, door.UsedCount, waiting >= SignupDoor.WaitingLimit(maxPeople));
 
     private static Result<SignupLinkView> Failure(string code, string message) => Result<SignupLinkView>.Failure(new DomainError(code, message));
 }

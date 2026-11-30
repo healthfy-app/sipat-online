@@ -12,10 +12,11 @@ namespace SipatOnline.Infrastructure.Signup;
 /// <summary>
 /// Someone waiting, as who decides sees them. <c>Alerts</c> is what does not match what the company knows:
 /// <c>off_list</c> (there is a list and the registration is not on it), <c>other_name</c> (it is on the list under another
-/// name), <c>claimed</c> (its line was already used), <c>same_name</c> (a collaborator has this very name).
+/// name), <c>claimed</c> (its line was already used), <c>taken</c> (a collaborator already has this login), <c>same_name</c>
+/// (a collaborator has this very name). <c>AtLogin</c>: asked at the login page, without a key.
 /// </summary>
 public sealed record SignupWaiting(Guid Id, string Name, string? Registration, string? Email, string? Phone, Guid? UnitId, string? Unit, Guid? SectorId, string? Sector,
-    string Login, string Link, DateTimeOffset CreatedAt, string? Picture, IReadOnlyList<string> Alerts, string? ListName);
+    string Login, string Link, DateTimeOffset CreatedAt, string? Picture, IReadOnlyList<string> Alerts, string? ListName, bool AtLogin);
 
 /// <summary>
 /// <c>Clean</c>: how many of all that match are on the HR list as they said, the ones "approve all" takes. Without a list
@@ -84,19 +85,24 @@ public sealed class SignupDeskService(
                 item.UnitId,
                 item.SectorId,
                 item.Login,
+                item.NormalizedLogin,
+                item.LoginGenerated,
+                item.LinkId,
                 item.LinkName,
                 item.CreatedAt,
                 item.PictureVersion
             }).ToListAsync(token);
         var listed = await db.SignupRoster.AnyAsync(line => line.TenantId == tenant, token);
-        var alerts = await AlertsAsync(tenant, listed, all.Select(item => (item.Id, item.Name, item.NameKey, item.RegistrationNumber)).ToArray(), token);
+        var alerts = await AlertsAsync(tenant, listed,
+            all.Select(item => new Asking(item.Id, item.Name, item.NameKey, item.RegistrationNumber, item.LoginGenerated ? null : item.NormalizedLogin)).ToArray(), token);
+        var door = await db.SignupLinks.AsNoTracking().Where(item => item.TenantId == tenant && item.AtLogin).Select(item => (Guid?)item.Id).SingleOrDefaultAsync(token);
         var page = all.Skip(Math.Max(0, offset)).Take(PageSize).ToArray();
         var units = await db.CompanyUnits.AsNoTracking().Where(item => item.TenantId == tenant).ToDictionaryAsync(item => item.Id, item => item.Name, token);
         var sectors = await db.CompanySectors.AsNoTracking().Where(item => item.TenantId == tenant).ToDictionaryAsync(item => item.Id, item => item.Name, token);
         return Result<SignupQueue>.Success(new SignupQueue(page.Select(item => new SignupWaiting(item.Id, item.Name, item.RegistrationNumber, item.Email, item.Phone,
                 item.UnitId, item.UnitId is { } unit ? units.GetValueOrDefault(unit) : null, item.SectorId, item.SectorId is { } sector ? sectors.GetValueOrDefault(sector) : null,
                 item.Login, item.LinkName, item.CreatedAt, item.PictureVersion is null ? null : $"/api/signup/pictures/{item.Id:D}?v={item.PictureVersion}",
-                alerts[item.Id].Alerts, alerts[item.Id].ListName)).ToArray(),
+                alerts[item.Id].Alerts, alerts[item.Id].ListName, item.LinkId is not null && item.LinkId == door)).ToArray(),
             all.Count, listed ? all.Count(item => alerts[item.Id].Alerts.Count == 0) : 0, listed));
     }
 
@@ -109,8 +115,9 @@ public sealed class SignupDeskService(
         var query = db.SignupRequests.AsNoTracking().Where(item => item.TenantId == guard.Value && item.Status == SignupStatus.Pending);
         if (unitId is not null) query = query.Where(item => item.UnitId == unitId);
         if (linkId is not null) query = query.Where(item => item.LinkId == linkId);
-        var all = await query.OrderBy(item => item.CreatedAt).ThenBy(item => item.Id).Select(item => new { item.Id, item.Name, item.NameKey, item.RegistrationNumber }).ToListAsync(token);
-        var alerts = await AlertsAsync(guard.Value, true, all.Select(item => (item.Id, item.Name, item.NameKey, item.RegistrationNumber)).ToArray(), token);
+        var all = await query.OrderBy(item => item.CreatedAt).ThenBy(item => item.Id)
+            .Select(item => new Asking(item.Id, item.Name, item.NameKey, item.RegistrationNumber, item.LoginGenerated ? null : item.NormalizedLogin)).ToListAsync(token);
+        var alerts = await AlertsAsync(guard.Value, true, all, token);
         return Result<IReadOnlyList<Guid>>.Success(all.Where(item => alerts[item.Id].Alerts.Count == 0).Select(item => item.Id).ToArray());
     }
 
@@ -320,24 +327,33 @@ public sealed class SignupDeskService(
         request.PictureVersion = null;
     }
 
+    /// <summary>Someone waiting, as they are checked against what the company knows. <c>Login</c> is null when it was made from the name: it gives way to whoever has it.</summary>
+    private sealed record Asking(Guid Id, string Name, string NameKey, string? Registration, string? Login);
+
     private async Task<IReadOnlyDictionary<Guid, (IReadOnlyList<string> Alerts, string? ListName)>> AlertsAsync(Guid tenant, bool hasList,
-        IReadOnlyCollection<(Guid Id, string Name, string NameKey, string? Registration)> people, CancellationToken token)
+        IReadOnlyCollection<Asking> people, CancellationToken token)
     {
         var known = new Dictionary<Guid, (IReadOnlyList<string>, string?)>();
         if (people.Count == 0) return known;
-        var participants = (await db.Users.AsNoTracking().Where(user => user.TenantId == tenant).Select(user => user.DisplayName).ToListAsync(token))
-            .Select(ProfileText.CatalogKey).ToHashSet(StringComparer.Ordinal);
+        var users = await db.Users.AsNoTracking().Where(user => user.TenantId == tenant)
+            .Select(user => new { user.DisplayName, user.NormalizedEmployeeIdentifier, user.RegistrationNumber }).ToListAsync(token);
+        var participants = users.Select(user => ProfileText.CatalogKey(user.DisplayName)).ToHashSet(StringComparer.Ordinal);
+        var logins = users.Select(user => user.NormalizedEmployeeIdentifier).ToHashSet(StringComparer.Ordinal);
+        var taken = users.Select(user => user.RegistrationNumber).OfType<string>().ToHashSet(StringComparer.Ordinal);
         var registrations = people.Select(item => item.Registration).OfType<string>().ToArray();
         var lines = hasList
             ? await db.SignupRoster.AsNoTracking().Where(line => line.TenantId == tenant && registrations.Contains(line.RegistrationNumber))
                 .ToDictionaryAsync(line => line.RegistrationNumber, StringComparer.Ordinal, token)
             : [];
-        foreach (var (id, name, nameKey, registration) in people)
+        foreach (var (id, name, nameKey, registration, login) in people)
         {
             var alerts = new List<string>();
             var line = registration is null ? null : lines.GetValueOrDefault(registration);
+            // a line that was used says it all: whoever used it has the login
+            var used = line is { UserId: not null };
+            if (!used && ((login is not null && logins.Contains(login)) || (registration is not null && taken.Contains(registration)))) alerts.Add("taken");
             if (hasList && line is null) alerts.Add("off_list");
-            else if (line is { UserId: not null }) alerts.Add("claimed");
+            else if (used) alerts.Add("claimed");
             else if (line is not null && !SignupName.IsSame(name, line.Name)) alerts.Add("other_name");
             if (participants.Contains(nameKey)) alerts.Add("same_name");
             known[id] = (alerts, line is not null && !SignupName.IsSame(name, line.Name) ? line.Name : null);
