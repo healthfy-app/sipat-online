@@ -206,7 +206,8 @@ export default function CertificateTemplatePage({ tenant, embedded = false }: { 
                   <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />AO VIVO
                 </span>
               </div>
-              <div className="overflow-hidden rounded-lg border border-border bg-card shadow-card">
+              {/* the sheet itself, as it is issued: A4 standing, with its own edges, on the background of the page */}
+              <div className="mx-auto aspect-[595/842] w-full max-w-[26rem] overflow-hidden rounded-sm border border-border bg-white shadow-card-hover" data-testid="certificate-sheet">
                 <CertificatePreview
                   companyName={tenant.tenantName}
                   cover={preview('cover')}
@@ -242,7 +243,6 @@ export default function CertificateTemplatePage({ tenant, embedded = false }: { 
 
 const ink = '#102d26';
 const green = '#14694b';
-const gold = '#c9a227';
 const muted = '#607068';
 const hairline = '#c8d6ce';
 // the same made-up contents as the sample PDF
@@ -284,7 +284,7 @@ function CertificatePreview({ companyName, cover, emblem, footer, logo }: {
   const listLeft = 297.5 - (list.columns * columnWidth + (list.columns - 1) * gap) / 2;
   const listTop = top + 246 + 18;
   return (
-    <svg aria-label="Prévia do certificado" className="mx-auto block h-auto w-full max-w-[26rem]" data-testid="certificate-preview" role="img" viewBox="0 0 595 842">
+    <svg aria-label="Prévia do certificado" className="block size-full" data-testid="certificate-preview" role="img" viewBox="0 0 595 842">
       <defs><clipPath id="certificate-emblem-clip"><circle cx={297.5} cy={168 - raised} r={34} /></clipPath></defs>
       <rect fill="#fff" height={842} width={595} />
       {cover && <image height={coverHeight} href={cover} preserveAspectRatio="xMidYMid slice" width={523} x={36} y={28} />}
@@ -294,7 +294,7 @@ function CertificatePreview({ companyName, cover, emblem, footer, logo }: {
         {emblem && <image height={58} href={emblem} width={58} x={268.5} y={50} />}
       </>}
       {cover && emblem && <>
-        <circle cx={297.5} cy={168 - raised} fill="#fff" r={38} stroke={gold} strokeWidth={1.5} />
+        <circle cx={297.5} cy={168 - raised} fill="#fff" r={38} />
         <image clipPath="url(#certificate-emblem-clip)" height={68} href={emblem} width={68} x={263.5} y={134 - raised} />
       </>}
 
