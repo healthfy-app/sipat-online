@@ -15,13 +15,13 @@ import TrainingBox from './TrainingBox';
 import { findTraining, getPlayPath, getResumePoint, getTrainingPath, groupTrainings, playOnArrival, type TrainingState } from './trainings';
 import { useLearningHome } from './useLearningHome';
 
-/** What the line under the title counts, each with the color it has on the boxes. */
-const tally: { state: TrainingState; dot: string; text: (count: number) => string }[] = [
-  { state: 'progress', dot: 'bg-signal', text: count => `${count} em andamento` },
-  { state: 'todo', dot: 'bg-white', text: count => `${count} para fazer` },
-  { state: 'soon', dot: 'bg-white/45', text: count => `${count} em breve` },
-  { state: 'done', dot: 'bg-mint', text: count => `${count} ${count === 1 ? 'concluído' : 'concluídos'}` },
-  { state: 'ended', dot: 'bg-white/45', text: count => `${count} ${count === 1 ? 'encerrado' : 'encerrados'}` },
+/** The filter of the boxes, by where the person is in each, with the color it has on them. */
+const filters: { state: TrainingState; dot: string; text: string }[] = [
+  { state: 'progress', dot: 'bg-signal', text: 'Em andamento' },
+  { state: 'todo', dot: 'bg-white', text: 'Para fazer' },
+  { state: 'soon', dot: 'bg-white/45', text: 'Em breve' },
+  { state: 'done', dot: 'bg-mint', text: 'Concluídos' },
+  { state: 'ended', dot: 'bg-white/45', text: 'Encerrados' },
 ];
 
 /** How many boxes fit side by side, by how many there are and by the room there is for them. */
@@ -67,6 +67,11 @@ export default function TrainingsPage({ participantName, participantId, setSumma
   // what is on the way is one tap from the video where it stopped, without going through its page
   const current = trainings.find(training => training.state === 'progress');
   const resume = current ? getResumePoint(current, tracks, experiences) : null;
+  const [chosen, setChosen] = useState<TrainingState | null>(null);
+  const offered = filters.map(item => ({ ...item, count: trainings.filter(training => training.state === item.state).length })).filter(item => item.count > 0);
+  // what was chosen may be gone (the last one to do was finished): then all show again
+  const filter = offered.length > 1 && offered.some(item => item.state === chosen) ? chosen : null;
+  const listed = filter ? trainings.filter(training => training.state === filter) : trainings;
   const badge = <RankingBadge gold={done > 0 && done === trainings.length} standing={standing} />;
 
   if (linkedTo) return <Navigate replace to={getTrainingPath(linkedTo, trainings)} />;
@@ -86,11 +91,17 @@ export default function TrainingsPage({ participantName, participantId, setSumma
         {firstName && <p className="m-0 text-base font-semibold text-white/80">Olá, {firstName}.</p>}
         <h1 className="m-0 text-[clamp(2rem,3.4vw,3rem)] leading-[1.05] font-extrabold tracking-[-0.04em] text-white max-[640px]:text-[clamp(1.25rem,6.2vw,2rem)]">Meus treinamentos</h1>
         </div>
-        {ready && trainings.length > 0 && <ul aria-label="Como estão os seus treinamentos" className="m-0 flex list-none flex-wrap gap-x-5 max-[640px]:col-span-full max-[640px]:mt-2 gap-y-1 p-0 text-[0.9375rem] font-semibold text-white/85 tabular-nums">
-          {tally.map(({ state, dot, text }) => ({ state, dot, text, count: trainings.filter(training => training.state === state).length }))
-            .filter(item => item.count > 0)
-            .map(item => <li className="flex items-center gap-2" key={item.state}><span aria-hidden="true" className={cn('size-2 rounded-full', item.dot)} />{item.text(item.count)}</li>)}
-        </ul>}
+        {/* only the states the person has; with all the trainings in the same one there is nothing to filter. On a phone they slide */}
+        {ready && offered.length > 1 && <div aria-label="Filtrar os treinamentos" className="-mx-1 flex gap-2 overflow-x-auto p-1 [scrollbar-width:none] max-[640px]:col-span-full max-[640px]:mt-1" role="group">
+          {[{ state: null, dot: null, text: 'Todos', count: trainings.length }, ...offered].map(({ state, dot, text, count }) => <button aria-pressed={filter === state}
+            className={cn('inline-flex min-h-10! shrink-0 cursor-pointer items-center gap-2 rounded-full border-0 px-3.5 text-[0.875rem]! leading-none! font-bold! whitespace-nowrap tabular-nums',
+              'transition-[background-color,scale] duration-200 ease-out-soft active:scale-[0.97] focus-visible:outline-3! focus-visible:outline-offset-1! focus-visible:outline-signal!',
+              filter === state ? 'bg-white text-forest' : 'bg-white/10 text-white hover:bg-white/18')}
+            key={text} onClick={() => setChosen(state)} type="button">
+            {dot && <span aria-hidden="true" className={cn('size-2 rounded-full', filter === state && state !== 'progress' ? 'bg-[#0f7a3d]' : dot)} />}
+            {text} <span className={filter === state ? 'text-[#3d514b]' : 'text-white/70'}>{count}</span>
+          </button>)}
+        </div>}
         {isLoading && <span aria-hidden="true" className="block h-6 w-56 animate-pulse max-[640px]:col-span-full max-[640px]:mt-2 rounded-full bg-white/10 motion-reduce:animate-none" />}
       </div>
       {(standing || resume) && <div className="grid justify-items-start gap-4 min-[1000px]:justify-items-end">
@@ -142,8 +153,8 @@ export default function TrainingsPage({ participantName, participantId, setSumma
         <p className="m-0 max-w-[34rem] text-base leading-normal font-medium text-[#3d514b]">Sua empresa ainda não abriu o próximo treinamento. Assim que ele começar, ele aparece aqui. É só voltar a esta página.</p>
       </section>}
 
-      {ready && trainings.length > 0 && <ul aria-label="Seus treinamentos" className={cn('m-0 grid list-none gap-6 p-0', columns(trainings.length), cascade)}>
-        {trainings.map((training, index) => <li className="min-w-0" key={training.id}>
+      {ready && trainings.length > 0 && <ul aria-label="Seus treinamentos" className={cn('m-0 grid list-none gap-6 p-0', columns(trainings.length), cascade)} key={filter ?? 'all'}>
+        {listed.map((training, index) => <li className="min-w-0" key={training.id}>
           <TrainingBox alone={trainings.length === 1} eager={index < 4} onOpen={event => travel(event, training.id)} playTo={getPlayPath(training, tracks, experiences)}
             to={getTrainingPath(training, trainings)} training={training} />
         </li>)}

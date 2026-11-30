@@ -19,6 +19,7 @@ export const releases: Release[] = [
     version: '1.12.0', date: '30/11/2026', title: 'Meus treinamentos em caixas',
     changes: [
       { kind: 'novo', text: 'Meus treinamentos mostra cada treinamento numa caixa: a capa, as datas, quanto já foi assistido e um botão com o próximo passo (Começar, Continuar ou Rever).' },
+      { kind: 'novo', text: 'Filtro no topo: todos, em andamento, para fazer, em breve, concluídos ou encerrados, com quantos há de cada um.' },
       { kind: 'novo', text: 'Cada treinamento tem a sua página, com a capa, o nome e os dias dele. “Meus treinamentos”, no alto, volta para as caixas.' },
       { kind: 'novo', text: '“Continue de onde parou”, no topo, e a bola de cada caixa abrem direto o vídeo da vez, já tocando.' },
       { kind: 'novo', text: 'A foto da pessoa aparece ao lado da saudação e leva ao Meu perfil. Quem não tem foto vê as iniciais e o convite para escolher uma.' },

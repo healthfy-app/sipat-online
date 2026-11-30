@@ -767,10 +767,15 @@ describe('learning experience', () => {
     expect(within(boxes[0]).getByText('1 dia · 1 vídeo')).toBeVisible();
     expect(within(boxes[1]).getByText('Concluído')).toBeVisible();
     expect(within(boxes[1]).getByText('10/11 a 14/11 de 2025')).toBeVisible();
-    expect(within(screen.getByRole('list', { name: 'Como estão os seus treinamentos' })).getAllByRole('listitem').map(item => item.textContent))
-      .toEqual(['1 para fazer', '1 concluído']);
+    // the filter offers the states there are, and each shows only its own
+    const filter = screen.getByRole('group', { name: 'Filtrar os treinamentos' });
+    expect(within(filter).getAllByRole('button').map(item => item.textContent)).toEqual(['Todos 2', 'Para fazer 1', 'Concluídos 1']);
+    await user.click(within(filter).getByRole('button', { name: 'Concluídos 1' }));
+    expect(screen.getAllByRole('heading', { level: 2 }).map(title => title.textContent)).toEqual(['SIPAT 2025']);
+    await user.click(within(filter).getByRole('button', { name: 'Todos 2' }));
+    expect(screen.getAllByRole('article')).toHaveLength(2);
 
-    await user.click(within(boxes[1]).getByRole('link', { name: 'Rever: SIPAT 2025' }));
+    await user.click(within(screen.getAllByRole('article')[1]).getByRole('link', { name: 'Rever: SIPAT 2025' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'SIPAT 2025' })).toBeVisible();
     expect(await screen.findByRole('region', { name: 'Mente tranquila' })).toBeVisible();
     expect(screen.queryByRole('region', { name: 'Boa postura' })).not.toBeInTheDocument();
