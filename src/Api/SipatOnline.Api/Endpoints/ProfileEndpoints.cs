@@ -42,6 +42,15 @@ public static class ProfileEndpoints
             return await data.MineAsync(token) is { } mine ? Results.Ok(mine) : Results.Unauthorized();
         }).RequireAuthorization().WithTags("Privacy");
 
+        // the same, as a document to read: made for the download and kept nowhere
+        endpoints.MapGet("/api/privacy/my-data.pdf", async (HttpContext context, PersonalDataService data, CancellationToken token) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return await data.MineAsync(token) is { } mine
+                ? Results.File(PersonalDataPdf.Render(mine), "application/pdf", "meus-dados-sipat-online.pdf")
+                : Results.Unauthorized();
+        }).RequireAuthorization().WithTags("Privacy");
+
         return endpoints;
     }
 
