@@ -10,6 +10,7 @@ import { isEasyToGuess, isLongEnough } from './ownPassword';
 import { PictureStep, type PictureSource } from './PictureStep';
 import { PlaceStep } from './PlaceStep';
 import { cleanKey, drawReceipt, KEY_LENGTH, keyInAddress, shownKey } from './signupKey';
+import { plate } from './textures';
 
 type Step = 'who' | 'place' | 'contact' | 'picture' | 'password';
 type Errors = Partial<Record<'name' | 'registration' | 'email' | 'phone' | 'unit' | 'sector' | 'picture' | 'password', string>>;
@@ -107,6 +108,14 @@ export default function SignupPage({ tenant, session, onSignIn, onSignOut, landi
   return <Signup key={key} linkKey={key} onEnter={enter} tenant={tenant} />;
 }
 
+/** The checker plate of the floor, barely there on the green, with the light falling on it from above. */
+function Floor() {
+  return <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+    <span className="absolute inset-0 bg-[radial-gradient(90%_60%_at_50%_-8%,rgb(127_224_166/17%),transparent_70%)] lg:bg-[radial-gradient(70%_90%_at_24%_-10%,rgb(127_224_166/20%),transparent_70%)]" />
+    <span className="absolute inset-0 opacity-[0.07]" style={plate} />
+  </span>;
+}
+
 /**
  * The page: the green above with what it is about, and the white sheet with what there is to do. On a computer it is the
  * same card, beside the badge that fills in.
@@ -122,20 +131,25 @@ function Stage({ top, title, progress, aside, children }: { top: ReactNode; titl
     window.scrollTo(0, 0);
   }, [step]);
   return (
-    <div className={cn('relative z-[21] -mt-1 grid min-h-dvh bg-forest text-[#0e2a22] lg:bg-[radial-gradient(90%_120%_at_22%_0%,#1c4a3e_0%,#12332c_48%,#0b241f_100%)] lg:px-8', typeface)} id="app-content" tabIndex={-1}>
+    <div className={cn('relative isolate z-[21] -mt-1 grid min-h-dvh overflow-clip bg-forest text-[#0e2a22] lg:bg-[radial-gradient(90%_120%_at_22%_0%,#1c4a3e_0%,#12332c_48%,#0b241f_100%)] lg:px-8', typeface)} id="app-content" tabIndex={-1}>
+      <Floor />
       <div className={cn('mx-auto grid w-full min-w-0 max-w-lg lg:max-w-none lg:items-center lg:justify-center', aside ? 'lg:grid-cols-[22rem_28rem] lg:gap-20' : 'lg:grid-cols-[28rem]')}>
         {aside && <div className="hidden self-stretch lg:block">{aside}</div>}
-        <div className="flex min-w-0 flex-col lg:my-10 lg:min-h-[42rem] lg:overflow-hidden lg:rounded-[36px] lg:bg-forest lg:shadow-[0_40px_90px_-30px_rgb(0_0_0/70%)] lg:ring-1 lg:ring-white/10">
+        <div className="flex min-w-0 flex-col lg:relative lg:isolate lg:my-10 lg:min-h-[42rem] lg:overflow-clip lg:rounded-[36px] lg:bg-forest lg:shadow-[0_40px_90px_-30px_rgb(0_0_0/70%)] lg:ring-1 lg:ring-white/10 lg:motion-safe:animate-sheet-up">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 hidden lg:block"><span className="absolute inset-0 opacity-[0.07]" style={plate} /></span>
           <header className="grid gap-4 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-11 text-white sm:px-7">
             <div className="flex min-h-11 items-center">{top}</div>
             {progress && <div className="flex gap-2" role="presentation">
-              {Array.from({ length: progress.of }, (_, index) => <span className={cn('h-1.5 flex-1 rounded-full transition-colors duration-300', index < progress.step ? 'bg-signal' : 'bg-[#2c5147]')} key={index} />)}
+              {Array.from({ length: progress.of }, (_, index) => <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#2c5147]" key={index}>
+                <span className={cn('block size-full origin-left rounded-full bg-signal transition-transform duration-500 ease-out-soft motion-reduce:transition-none', index < progress.step ? 'scale-x-100' : 'scale-x-0')} />
+              </span>)}
             </div>}
             <h1 className={cn(heading, 'text-[1.75rem] leading-[1.2] font-bold tracking-[-0.015em] text-balance text-white outline-none!')} ref={head} tabIndex={-1}>
-              {progress && <span className="sr-only">Passo {progress.step} de {progress.of}: </span>}{title}
+              {progress && <span className="sr-only">Passo {progress.step} de {progress.of}: </span>}
+              <span className="block motion-safe:animate-arrive" key={String(title)}>{title}</span>
             </h1>
           </header>
-          <div className="-mt-6 flex flex-1 flex-col rounded-t-[28px] bg-white px-5 pt-7 sm:px-7">{children}</div>
+          <div className="-mt-6 flex flex-1 flex-col rounded-t-[28px] bg-white px-5 pt-7 shadow-[0_-14px_30px_-18px_rgb(0_0_0/55%)] max-lg:motion-safe:animate-sheet-up sm:px-7">{children}</div>
         </div>
       </div>
     </div>
@@ -250,6 +264,10 @@ function Signup({ linkKey, tenant, onEnter }: { linkKey: string; tenant: TenantB
   const reach = opening ? steps.findIndex(step => step === 'password' || Object.keys(checkStep(step, draft, opening)).length > 0) : 0;
   const index = Math.min(asked, reach);
   const step = steps[index];
+  // which way the person is going, so the step comes from that side
+  const seen = useRef(index);
+  const direction = useRef<'next' | 'back'>('next');
+  if (seen.current !== index) { direction.current = index > seen.current ? 'next' : 'back'; seen.current = index; }
   const go = (to: number, replace = false) => navigate({ pathname: location.pathname, hash: location.hash }, { state: { step: to }, replace });
   const back = () => {
     const past = (window.history.state as { idx?: number } | null)?.idx ?? 0;
@@ -341,7 +359,8 @@ function Signup({ linkKey, tenant, onEnter }: { linkKey: string; tenant: TenantB
   return <Stage aside={badge} progress={{ step: index + 1, of: steps.length }} title={titles[step]}
     top={index === 0 ? <Company tenant={tenant} /> : <button className="m-0 -ml-2 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-0 bg-transparent px-2 text-[1.0625rem] font-medium text-[#e4efe9] hover:text-white focus-visible:outline-3 focus-visible:outline-signal" onClick={back} type="button"><ArrowLeft aria-hidden="true" className="size-5" />Voltar</button>}>
     <form className="flex flex-1 flex-col gap-6" noValidate onSubmit={submit}>
-      <div className="grid gap-5 motion-safe:animate-arrive" key={step}>
+      <div className={cn('grid gap-5', direction.current === 'next' ? 'motion-safe:*:animate-step-next' : 'motion-safe:*:animate-step-back',
+        '*:nth-2:[animation-delay:45ms] *:nth-3:[animation-delay:90ms] *:nth-4:[animation-delay:135ms]')} key={step}>
         {step === 'who' && <>
           <Field error={errors.name} hint="É o nome que sai no certificado." title="Nome completo">
             {props => <input {...props} autoCapitalize="words" autoComplete="name" autoCorrect="off" className={field} enterKeyHint="next" maxLength={150} onChange={event => change({ name: event.target.value })} spellCheck={false} value={draft.name} />}
@@ -478,11 +497,12 @@ function Waiting({ sent, draft, tenant, password, onEnter, onAnother, onStartOve
   useEffect(() => { window.scrollTo(0, 0); head.current?.focus({ preventScroll: true }); }, [standing]);
 
   return (
-    <div className={cn('relative z-[21] -mt-1 flex min-h-dvh flex-col bg-forest text-white lg:bg-[radial-gradient(80%_110%_at_50%_0%,#1c4a3e_0%,#12332c_48%,#0b241f_100%)]', typeface)} id="app-content" tabIndex={-1}>
+    <div className={cn('relative isolate z-[21] -mt-1 flex min-h-dvh flex-col overflow-clip bg-forest text-white lg:bg-[radial-gradient(80%_110%_at_50%_0%,#1c4a3e_0%,#12332c_48%,#0b241f_100%)]', typeface)} id="app-content" tabIndex={-1}>
+      <Floor />
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5">
-        <Cracha className="origin-top motion-safe:animate-hang" company={tenant.tenantName} login={standing === 'refused' ? null : login || null} logo={tenant.logoReference} name={name}
+        <Cracha className="origin-top motion-safe:animate-hang" sways={standing === 'pending'} company={tenant.tenantName} login={standing === 'refused' ? null : login || null} logo={tenant.logoReference} name={name}
           picture={draft.picture} place={place} state={standing} />
-        <div aria-live="polite" className="grid gap-2.5 pt-7 text-center">
+        <div aria-live="polite" className="grid gap-2.5 pt-7 text-center motion-safe:*:animate-arrive *:[animation-delay:500ms] *:nth-2:[animation-delay:580ms] *:nth-3:[animation-delay:660ms]" key={standing}>
           <h1 className={cn(heading, 'text-[1.75rem] leading-[1.2] font-bold tracking-[-0.015em] text-balance text-white outline-none!')} ref={head} tabIndex={-1}>{title}</h1>
           <p className="m-0 text-[1.0625rem] leading-relaxed text-balance text-[#cfe3d8]">{text}</p>
           {standing === 'pending' && login && <p className="m-0 text-base leading-relaxed text-balance text-[#cfe3d8]">Pode fechar se quiser: depois é só entrar com o login <strong className="wrap-anywhere text-white">{login}</strong> e a sua senha.</p>}
@@ -492,7 +512,9 @@ function Waiting({ sent, draft, tenant, password, onEnter, onAnother, onStartOve
           {note && <p className="m-0 text-center text-base leading-snug font-semibold text-signal" role="status">{note}</p>}
           {standing === 'refused'
             ? <button className={yellowButton} onClick={onStartOver} type="button">Fazer outro cadastro</button>
-            : <button aria-busy={busy} className={yellowButton} disabled={busy} onClick={() => void press()} type="button">
+            : <button aria-busy={busy} className={cn(yellowButton, 'relative overflow-hidden')} disabled={busy} onClick={() => void press()} type="button">
+              {/* let in: a light passes over the way in, from time to time */}
+              {standing === 'approved' && <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/4 bg-linear-to-r from-transparent via-white/60 to-transparent motion-safe:block motion-safe:animate-shine" />}
               {standing === 'approved' ? <><LogIn aria-hidden="true" />{busy ? 'Entrando…' : password ? 'Entrar agora' : 'Ir para o login'}</> : busy ? 'Conferindo…' : 'Entrar quando liberar'}
             </button>}
           <button className={quietOnGreen} onClick={onAnother} type="button">Cadastrar outra pessoa neste aparelho</button>

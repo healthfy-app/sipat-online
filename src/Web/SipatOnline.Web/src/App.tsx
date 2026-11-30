@@ -38,6 +38,7 @@ import { isCompanyPanelMode } from './companies/companyContextMode';
 import { linkedTraining } from './trainings/trainingLink';
 
 import { CommentsBadge } from './comments/CommentsBadge';
+import { SignupBadge } from './signup/SignupBadge';
 import CompanyNav from './companies/CompanyNav';
 import PlanMedal from './companies/PlanMedal';
 import { BrandThemeContext, tenantTheme } from './branding';
@@ -88,6 +89,7 @@ const ChatWidget = lazy(() => import('./chat/ChatWidget').then(module => ({ defa
 const VideoLibraryPage = lazy(() => import('./videoLibrary/VideoLibraryPage').catch(reloadForNewVersion));
 const VideoLikesPage = lazy(() => import('./comments/VideoLikesPage').catch(reloadForNewVersion));
 const SignupPage = lazy(() => import('./signup/SignupPage').catch(reloadForNewVersion));
+const SignupDeskPage = lazy(() => import('./signup/SignupDeskPage').catch(reloadForNewVersion));
 
 type AppState =
   | { status: 'loading' }
@@ -367,6 +369,16 @@ export default function App() {
               path="/platform/companies/:companyId/comentarios"
               element={state.tenant.tenantKey === 'platform' && state.session?.roles.includes('PlatformOperator')
                 ? <CompanyContext>{() => <CommentsPage />}</CompanyContext>
+                : <AccessDenied />}
+            />
+            <Route
+              path="/admin/autocadastro"
+              element={state.session && hasAdminRole(state.session) ? <SignupDeskPage company={state.tenant.tenantName} logo={state.tenant.logoReference} /> : <AccessDenied />}
+            />
+            <Route
+              path="/platform/companies/:companyId/autocadastro"
+              element={state.tenant.tenantKey === 'platform' && state.session?.roles.includes('PlatformOperator')
+                ? <CompanyContext>{companyId => <SignupDeskPage company="" companyId={companyId} logo={null} />}</CompanyContext>
                 : <AccessDenied />}
             />
             <Route
@@ -705,7 +717,7 @@ function LoginPage({
             {isSubmitting ? 'Entrando...' : <>Entrar no portal <span aria-hidden="true">→</span></>}
           </button>
           {signupOpen && <p className="m-0 text-center text-[0.9375rem] text-muted-foreground motion-safe:animate-arrive">
-            Primeiro acesso? <Link className="rounded-sm font-bold text-(--green) underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" to="/cadastro">Cadastre-se com a chave da empresa</Link>
+            Primeiro acesso? <Link className="rounded-sm font-bold text-(--green) underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" to="/cadastro">Cadastre-se aqui</Link>
           </p>}
           <p className="login-help">
             {tenant.tenantKey === 'platform'
@@ -819,6 +831,7 @@ function ProtectedPortal({
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/learning">
             {hasAdminRole(session) ? 'Colaboradores' : 'Acompanhamento'}
           </NavLink>
+          {hasAdminRole(session) && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/autocadastro">Autocadastro<SignupBadge /></NavLink>}
           {hasAdminRole(session) && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/comentarios">Comentários<CommentsBadge /></NavLink>}
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to={isPlatformOperator ? '/admin/ranking' : '/learning/ranking'}>Ranking dos jogos</NavLink>
         </>
