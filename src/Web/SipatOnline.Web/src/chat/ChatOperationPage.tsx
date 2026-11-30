@@ -1,7 +1,7 @@
 import { Bell, BellOff, MessageCircle, X } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
-  addChatWords, getChatState, listChatCompanies, listChatWords, readChatOfCompany, removeChatWord, setChatCompany, setChatUnit,
+  addChatWords, getChatState, listChatCompanies, listChatWords, readChatOfCompany, removeChatWord, setChatCompany, setChatHelp, setChatUnit,
   type ChatBlockedWord, type ChatCompanySwitch, type ChatGroup, type ChatState,
 } from '@/api';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils';
 import { ChatExports, ChatLaw } from './ChatLawPage';
 import { useChatSound } from './chatSound';
 import { Conversation, Moderation } from './ChatWidget';
+import { FaqPanel } from './help/FaqPanel';
+import { SupportReader } from './help/SupportReader';
 
 const message = (error: unknown): string => (error instanceof TypeError ? 'Sem conexão com o servidor. Confira a internet e tente de novo.'
   : error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
@@ -105,14 +107,17 @@ function Reader({ companies }: { companies: ChatCompanySwitch[] }) {
   );
 }
 
-/** Where the operation decides the chat: which companies and units have it, and the words nobody gets through. */
+/**
+ * The chat for the operation: the support the companies ask for and the frequent questions, the groups of every company,
+ * which companies and units have it, and the words nobody gets through.
+ */
 export default function ChatOperationPage() {
   const [companies, setCompanies] = useState<ChatCompanySwitch[] | null>(null);
   const [words, setWords] = useState<ChatBlockedWord[] | null>(null);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
-  const [tab, setTab] = useState<'read' | 'switches' | 'words' | 'export' | 'law'>('read');
+  const [tab, setTab] = useState<'support' | 'faq' | 'read' | 'switches' | 'words' | 'export' | 'law'>('support');
 
   const load = useCallback(() => {
     listChatCompanies().then(setCompanies, failure => setError(message(failure)));
@@ -135,15 +140,18 @@ export default function ChatOperationPage() {
 
   return (
     <Page>
-      <PageHeader description="Leia e responda os grupos de cada empresa, ligue o chat por empresa e por unidade e mantenha as palavras bloqueadas." eyebrow="Operação" title="Chat" />
+      <PageHeader description="Atenda ao suporte das empresas, escreva as perguntas frequentes, acompanhe os grupos e decida onde o chat fica ligado." eyebrow="Operação" title="Chat" />
       {error && <p className="m-0 rounded-lg bg-destructive-soft px-4 py-3 text-sm text-destructive" role="alert">{error}</p>}
 
       <div className="flex flex-wrap gap-1 rounded-xl bg-card p-1.5 shadow-card" role="tablist">
-        {([['read', 'Conversas'], ['switches', 'Empresas e unidades'], ['words', 'Palavras bloqueadas'], ['export', 'Exportar'], ['law', 'LGPD e conduta']] as const).map(([id, label]) => (
+        {([['support', 'Suporte'], ['faq', 'Perguntas frequentes'], ['read', 'Conversas'], ['switches', 'Empresas e unidades'], ['words', 'Palavras bloqueadas'], ['export', 'Exportar'], ['law', 'LGPD e conduta']] as const).map(([id, label]) => (
           <button aria-selected={tab === id} className={cn('min-h-9 cursor-pointer rounded-lg border-0 bg-transparent px-4 text-sm font-semibold text-muted-foreground transition-colors hover:bg-accent',
             tab === id && 'bg-accent text-accent-foreground')} key={id} onClick={() => setTab(id)} role="tab" type="button">{label}</button>
         ))}
       </div>
+
+      {tab === 'support' && <SupportReader />}
+      {tab === 'faq' && <FaqPanel />}
 
       {tab === 'read' && (companies === null ? <p className="m-0 text-sm text-muted-foreground">Carregando…</p> : <Reader companies={companies} />)}
 
@@ -154,7 +162,7 @@ export default function ChatOperationPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="grid gap-1">
             <h2 className="m-0 text-lg font-semibold tracking-tight" id="chat-companies">Empresas</h2>
-            <p className="m-0 text-sm text-muted-foreground">O chat faz parte do plano Diamante e começa desligado. Ligada a empresa, cada unidade ativa ganha o seu grupo; desligue as que ficam de fora.</p>
+            <p className="m-0 max-w-3xl text-sm text-muted-foreground">Os grupos do chat fazem parte do plano Diamante e começam desligados. Ligada a empresa, cada unidade ativa ganha o seu; desligue as que ficam de fora. Os pedidos de ajuda, do participante ao administrador da empresa, começam ligados em todos os planos. O suporte do administrador fica sempre ligado.</p>
           </div>
           <input aria-label="Buscar empresa" className="h-9 w-56 rounded-lg border border-border bg-card px-3 text-sm outline-none focus:border-primary max-sm:w-full"
             onChange={event => setSearch(event.target.value)} placeholder="Buscar empresa" type="search" value={search} />
@@ -163,15 +171,18 @@ export default function ChatOperationPage() {
           <ul className="m-0 grid list-none gap-2 p-0">
             {shown.map(company => (
               <li className="grid gap-2 rounded-lg border border-border p-3.5" key={company.id}>
-                <div className="flex items-center gap-3">
-                  <span className="grid min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                  <span className="grid min-w-0 flex-1 basis-56">
                     <strong className="truncate text-[0.9375rem]">{company.name}</strong>
-                    <span className="text-xs text-muted-foreground">
-                      Plano {company.plan}{company.inPlan ? (company.enabled ? ' · chat ligado' : ' · chat desligado') : ' · o chat não faz parte deste plano'}
-                    </span>
+                    <span className="text-xs text-muted-foreground">Plano {company.plan}{company.inPlan ? '' : ' · os grupos do chat não fazem parte deste plano'}</span>
                   </span>
-                  <Switch checked={company.enabled} disabled={!company.inPlan && !company.enabled} label={`Chat da empresa ${company.name}`}
-                    onChange={next => void act(() => setChatCompany(company.id, next))} />
+                  <span className="flex items-center gap-1 text-[0.8125rem] font-medium text-muted-foreground">Pedidos de ajuda
+                    <Switch checked={company.help} label={`Pedidos de ajuda da empresa ${company.name}`} onChange={next => void act(() => setChatHelp(company.id, next))} />
+                  </span>
+                  <span className="flex items-center gap-1 text-[0.8125rem] font-medium text-muted-foreground">Grupos do chat
+                    <Switch checked={company.enabled} disabled={!company.inPlan && !company.enabled} label={`Grupos do chat da empresa ${company.name}`}
+                      onChange={next => void act(() => setChatCompany(company.id, next))} />
+                  </span>
                 </div>
                 {company.enabled && company.units.length > 0 && (
                   <ul className="m-0 grid list-none gap-1.5 border-t border-border p-0 pt-2.5 sm:grid-cols-2">

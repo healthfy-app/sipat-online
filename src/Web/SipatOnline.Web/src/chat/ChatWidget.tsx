@@ -1,27 +1,28 @@
-import { ArrowLeft, Bell, BellOff, ChevronRight, Flag, MessageCircle, MoreHorizontal, Send, ShieldCheck, Trash2, VolumeX, X } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowLeft, Bell, BellOff, ChevronRight, Flag, Headset, LifeBuoy, MessageCircle, MoreHorizontal, ShieldCheck, Trash2, VolumeX, X } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   acceptChatNotice, dismissChatReport, getChatMessages, getChatState, listChatAudit, listChatMuted, listChatReports, markChatRead,
   removeChatMessage, reportChatMessage, sendChatMessage, setChatMuted,
-  type ChatAuditLine, type ChatGroup, type ChatMessage, type ChatMuted, type ChatReport, type ChatState,
+  type ChatAuditLine, type ChatGroup, type ChatMessage, type ChatMuted, type ChatReport, type ChatState, type HelpThread,
 } from '@/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Avatar } from '@/profile/Avatar';
 import { useChatSound } from './chatSound';
+import { AskedConversation, AskHome, NewRequest } from './help/AskChannel';
+import { DeskConversation, DeskHome } from './help/DeskChannel';
+import { plural } from './help/helpText';
+import { mark } from './help/HelpPieces';
+import { askKind, supportKind } from './help/kinds';
+import { subjectOf, supportSubject } from './help/subjects';
+import { Bubble, Composer, DayMark, ground, sameDay, sayError as message } from './parts';
 import { hidesAtOnce, kindName, reportKinds } from './reportKinds';
 
 const CLOSED_EVERY = 60_000;
 const OPEN_EVERY = 4_000;
 const MAXIMUM = 2000;
 
-const message = (error: unknown): string => (error instanceof TypeError ? 'Sem conexão com o servidor. Confira a internet e tente de novo.'
-  : error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
-const hour = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
-const day = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
 const moment = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-const sameDay = (a: string, b: string): boolean => new Date(a).toDateString() === new Date(b).toDateString();
 
 const auditWords: Record<string, string> = {
   'chat.enabled': 'ligou o chat da empresa',
@@ -43,27 +44,54 @@ const auditWords: Record<string, string> = {
   'chat.group.opened_by_operation': 'entrou num grupo',
 };
 
+/** Where one is inside the chat: each place that opens goes over the one before, and "voltar" takes it out. */
+type Place =
+  | { at: 'list' }
+  | { at: 'group'; group: ChatGroup }
+  | { at: 'moderation' }
+  | { at: 'ask' }
+  | { at: 'support' }
+  | { at: 'desk' }
+  | { at: 'new'; channel: 'ask' | 'support'; subject: string; start?: string; originId?: number }
+  | { at: 'request'; channel: 'ask' | 'support' | 'desk'; id: number; draft?: string };
+
+interface Heading { title: string; subtitle: string }
+
+/** What is new in the help: answers to read and, for the administration, people to answer. */
+const helpNews = (state: ChatState): number => state.help.unread + state.help.waiting;
+
 /**
- * The company's chat: a green round button at the bottom right of every page and, opened, the groups the person is
- * in. While it is closed it asks once a minute whether something arrived; open in a group, every four seconds.
- * It shows nothing at all where the chat is off.
+ * The company's chat: a green round button at the bottom right of every page and, opened, the help and the groups the
+ * person is in. The help is there in every company; the groups, where they are on. While it is closed it asks once a
+ * minute whether something arrived; open in a group, every four seconds. Where there is neither, it shows nothing at all.
  */
 export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolean }) {
   const [state, setState] = useState<ChatState | null>(null);
   const [open, setOpen] = useState(false);
-  const [group, setGroup] = useState<ChatGroup | null>(null);
-  const [view, setView] = useState<'groups' | 'moderation'>('groups');
+  const [path, setPath] = useState<Place[]>([]);
+  const [heading, setHeading] = useState<Heading | null>(null);
 
-  const sound = useChatSound(state, open && group ? group.id : null);
+  // who has nothing here but the help starts on it
+  const alone = state !== null && !state.available && !state.help.answers;
+  const place: Place = path.at(-1) ?? (alone ? { at: 'ask' } : { at: 'list' });
+  const inHelp = place.at === 'ask' || place.at === 'support' || place.at === 'desk' || place.at === 'new' || place.at === 'request';
+
+  // the help sounds as a group does; before the notice of the groups is confirmed, it is the only one that does
+  const heard = useMemo(() => state && {
+    ...state, available: true, accepted: true,
+    groups: [...(state.accepted || state.operation ? state.groups : []), { id: 'help', name: '', unread: helpNews(state), lastId: 0 }],
+  }, [state]);
+  const sound = useChatSound(heard, !open ? null : place.at === 'group' ? place.group.id : inHelp ? 'help' : null);
   const [soundSaid, setSoundSaid] = useState('');
-  const listening = sound.on && state?.available === true;
+  const listening = sound.on && state !== null && (state.available || state.help.answers || state.help.open > 0);
 
   const refresh = useCallback(() => getChatState().then(setState, () => undefined), []);
+  const reading = place.at === 'group' || place.at === 'request';
   useEffect(() => {
     void refresh();
-    const timer = window.setInterval(() => { if (!document.hidden || listening) void refresh(); }, open && !group ? 15_000 : CLOSED_EVERY);
+    const timer = window.setInterval(() => { if (!document.hidden || listening) void refresh(); }, open && !reading ? 15_000 : CLOSED_EVERY);
     return () => window.clearInterval(timer);
-  }, [refresh, open, group, listening]);
+  }, [refresh, open, reading, listening]);
   // what the bell did takes the place of the subtitle for a moment
   useEffect(() => {
     if (!soundSaid) return undefined;
@@ -77,9 +105,27 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
     return () => window.removeEventListener('keydown', close);
   }, [open]);
 
-  if (!state?.available) return null;
-  const unread = state.groups.reduce((total, item) => total + item.unread, 0) + (state.moderates ? state.reports : 0);
-  const back = () => { setGroup(null); setView('groups'); void refresh(); };
+  const go = useCallback((next: Place, instead = false) => { setHeading(null); setPath(current => [...(instead ? current.slice(0, -1) : current), next]); }, []);
+  const back = () => { setHeading(null); setPath(current => current.slice(0, -1)); void refresh(); };
+  /** The conversation says who it is with once it knows. */
+  const name = useCallback((thread: HelpThread) => setHeading(thread.asking
+    ? { title: subjectOf(thread.subject).name, subtitle: thread.origin ? `Sobre o pedido de ${thread.origin.requester}` : thread.toOperation ? supportKind.title : askKind.subtitle }
+    : { title: thread.requester, subtitle: [thread.unit, thread.sector].filter(Boolean).join(' · ') || subjectOf(thread.subject).name }), []);
+
+  if (!state || (!state.available && !state.help.asks && !state.help.answers)) return null;
+  const unread = state.groups.reduce((total, item) => total + item.unread, 0) + (state.available && state.moderates ? state.reports : 0) + helpNews(state);
+  const version = `${state.help.waiting}.${state.help.unread}.${state.help.open}`;
+  const support = state.operation ? { title: 'Suporte da empresa', subtitle: 'O que ela pediu à SIPAT Online' } : { title: supportKind.title, subtitle: supportKind.subtitle };
+  const said: Heading = heading ?? {
+    list: { title: 'Chat', subtitle: state.operation ? 'Você fala como Equipe SIPAT Online' : state.myName },
+    group: place.at === 'group' ? { title: place.group.name, subtitle: place.group.id === 'geral' ? 'Toda a empresa' : 'Grupo da unidade' } : null,
+    moderation: { title: 'Moderação', subtitle: state.myName },
+    ask: { title: askKind.title, subtitle: askKind.subtitle },
+    desk: { title: 'Pedidos de ajuda', subtitle: 'Dos colaboradores' },
+    support,
+    new: place.at === 'new' ? { title: 'Novo pedido', subtitle: place.channel === 'ask' ? askKind.subtitle : 'À equipe da SIPAT Online' } : null,
+    request: { title: 'Pedido', subtitle: '' },
+  }[place.at] ?? { title: 'Chat', subtitle: '' };
 
   return (
     <>
@@ -94,9 +140,10 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
             aboveBottomBar && 'max-[680px]:bottom-22',
           )}
           onClick={() => setOpen(true)}
+          title={alone ? 'Pedir ajuda' : undefined}
           type="button"
         >
-          <MessageCircle aria-hidden="true" className="size-6.5" strokeWidth={2.1} />
+          {state.available ? <MessageCircle aria-hidden="true" className="size-6.5" strokeWidth={2.1} /> : <LifeBuoy aria-hidden="true" className="size-6.5" strokeWidth={2.1} />}
           {unread > 0 && (
             <span className="absolute -top-1 -right-1 grid min-w-5.5 place-items-center rounded-full bg-signal px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none text-[#3d2c00] ring-2 ring-white">
               {unread > 99 ? '99+' : unread}
@@ -114,15 +161,11 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
           role="dialog"
         >
           <header className="flex min-h-15 items-center gap-2 bg-[#14694b] px-3 text-white">
-            {(group || view !== 'groups') && (
-              <HeaderButton label="Voltar aos grupos" onClick={back}><ArrowLeft aria-hidden="true" /></HeaderButton>
-            )}
+            {path.length > 0 && <HeaderButton label="Voltar" onClick={back}><ArrowLeft aria-hidden="true" /></HeaderButton>}
             <div className="grid min-w-0 flex-1 gap-0.5 px-1">
-              <strong className="truncate text-[0.9375rem] font-semibold leading-tight">
-                {group ? group.name : view === 'moderation' ? 'Moderação' : 'Chat'}
-              </strong>
+              <strong className="truncate text-[0.9375rem] font-semibold leading-tight">{said.title}</strong>
               <span className="truncate text-xs font-medium text-white/90">
-                {soundSaid ? <span className="motion-safe:animate-arrive" key={soundSaid} role="status">{soundSaid}</span> : group ? (group.id === 'geral' ? 'Toda a empresa' : 'Grupo da unidade') : state.operation ? 'Você fala como Equipe SIPAT Online' : state.myName}
+                {soundSaid ? <span className="motion-safe:animate-arrive" key={soundSaid} role="status">{soundSaid}</span> : said.subtitle}
               </span>
             </div>
             <HeaderButton label={sound.on ? 'Desligar o som do chat' : 'Ligar o som do chat'} onClick={() => setSoundSaid(sound.toggle() ? 'Som ligado' : 'Som desligado')}>
@@ -130,13 +173,29 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
             </HeaderButton>
             <HeaderButton label="Fechar o chat" onClick={() => setOpen(false)}><X aria-hidden="true" /></HeaderButton>
           </header>
-          {!state.accepted && !state.operation
-            ? <Notice onAccepted={refresh} />
-            : group
-              ? <Conversation group={group} key={group.id} state={state} />
-              : view === 'moderation'
-                ? <Moderation onChanged={refresh} />
-                : <Groups onModeration={() => setView('moderation')} onOpen={setGroup} state={state} />}
+          {place.at === 'list' && <Places onPlace={go} state={state} support={support} />}
+          {/* the notice is about the groups: asking for help does not wait for it */}
+          {(place.at === 'group' || place.at === 'moderation') && !state.accepted && !state.operation && <Notice onAccepted={refresh} />}
+          {place.at === 'group' && (state.accepted || state.operation) && <Conversation group={place.group} key={place.group.id} state={state} />}
+          {place.at === 'moderation' && (state.accepted || state.operation) && <Moderation onChanged={refresh} />}
+          {(place.at === 'ask' || place.at === 'support') && (
+            <AskHome key={place.at} kind={place.at === 'ask' ? askKind : supportKind} onNew={subject => go({ at: 'new', channel: place.at, subject })}
+              onOpen={id => go({ at: 'request', channel: place.at, id })} operation={state.operation} version={version} />
+          )}
+          {place.at === 'desk' && <DeskHome onOpen={id => go({ at: 'request', channel: 'desk', id })} version={version} />}
+          {place.at === 'new' && (
+            <NewRequest key={`${place.channel}:${place.subject}:${place.originId ?? ''}`} kind={place.channel === 'ask' ? askKind : supportKind} originId={place.originId}
+              onSent={thread => { go({ at: 'request', channel: place.channel, id: thread.id }, true); void refresh(); }} start={place.start} subject={place.subject} />
+          )}
+          {place.at === 'request' && place.channel !== 'desk' && (
+            <AskedConversation id={place.id} kind={place.channel === 'ask' ? askKind : supportKind} onChanged={() => void refresh()}
+              onOrigin={(id, draft) => go({ at: 'request', channel: 'desk', id, draft })} onThread={name} />
+          )}
+          {place.at === 'request' && place.channel === 'desk' && (
+            <DeskConversation draft={place.draft} id={place.id} key={`${place.id}:${place.draft ?? ''}`} onChanged={() => void refresh()} onThread={name} operation={state.operation}
+              onAsk={thread => go({ at: 'new', channel: 'support', subject: supportSubject(thread.subject), originId: thread.id, start: `Pedido de ${thread.requester}: “${thread.messages[0]?.body ?? ''}”\n\n` })}
+              onSupport={id => go({ at: 'request', channel: 'support', id })} />
+          )}
         </section>
       )}
     </>
@@ -173,15 +232,38 @@ function Notice({ onAccepted }: { onAccepted: () => Promise<unknown> }) {
   );
 }
 
-function Groups({ state, onOpen, onModeration }: { state: ChatState; onOpen: (group: ChatGroup) => void; onModeration: () => void }) {
-  const row = 'flex min-h-16 w-full cursor-pointer items-center gap-3 border-0 border-b border-border bg-card px-4 py-2.5 text-left text-foreground transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+const placeRow = 'flex min-h-16 w-full cursor-pointer items-center gap-3 border-0 border-b border-border bg-card px-4 py-2.5 text-left text-foreground transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+
+/** A line of the list that opens a channel of the help, marked so it is not taken for one more group. */
+function HelpRowButton({ icon: Icon, title, subtitle, news, onOpen }: { icon: typeof LifeBuoy; title: string; subtitle: string; news: string | null; onOpen: () => void }) {
+  return (
+    <button className={placeRow} onClick={onOpen} type="button">
+      <span aria-hidden="true" className={cn(mark, 'size-10')}><Icon className="size-5" /></span>
+      <span className="grid min-w-0 flex-1">
+        <strong className="truncate text-[0.9375rem] font-semibold">{title}</strong>
+        <span className="truncate text-[0.8125rem] text-muted-foreground">{subtitle}</span>
+      </span>
+      {news
+        ? <span className="shrink-0 rounded-full bg-signal px-2 py-1 text-xs leading-none font-bold text-[#3d2c00] tabular-nums">{news}</span>
+        : <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
+    </button>
+  );
+}
+
+/** What there is in the chat: the help first, then the groups the person is in. */
+function Places({ state, support, onPlace }: { state: ChatState; support: Heading; onPlace: (place: Place) => void }) {
+  const { asks, answers, waiting, unread } = state.help;
+  const answered = unread > 0 ? plural(unread, 'resposta nova', 'respostas novas') : null;
   return (
     <div className="flex flex-1 flex-col overflow-y-auto">
-      {state.muted && <p className="m-0 bg-warning-soft px-4 py-2.5 text-[0.8125rem] text-warning" role="status">Você pode ler, mas não pode escrever no chat. Fale com a administração da sua empresa.</p>}
+      {state.available && state.muted && <p className="m-0 bg-warning-soft px-4 py-2.5 text-[0.8125rem] text-warning" role="status">Você pode ler, mas não pode escrever nos grupos. Fale com a administração da sua empresa.</p>}
       <ul className="m-0 list-none p-0">
+        {asks && <li><HelpRowButton icon={LifeBuoy} news={answered} onOpen={() => onPlace({ at: 'ask' })} subtitle={askKind.subtitle} title={askKind.title} /></li>}
+        {answers && <li><HelpRowButton icon={LifeBuoy} news={waiting > 0 ? `${waiting > 99 ? '99+' : waiting} esperando` : null} onOpen={() => onPlace({ at: 'desk' })} subtitle="Dos colaboradores" title="Pedidos de ajuda" /></li>}
+        {answers && <li><HelpRowButton icon={Headset} news={answered} onOpen={() => onPlace({ at: 'support' })} subtitle={support.subtitle} title={support.title} /></li>}
         {state.groups.map(item => (
           <li key={item.id}>
-            <button className={row} onClick={() => onOpen(item)} type="button">
+            <button className={placeRow} onClick={() => onPlace({ at: 'group', group: item })} type="button">
               <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground"><MessageCircle className="size-5" /></span>
               <span className="grid min-w-0 flex-1">
                 <strong className="truncate text-[0.9375rem] font-semibold">{item.name}</strong>
@@ -194,9 +276,9 @@ function Groups({ state, onOpen, onModeration }: { state: ChatState; onOpen: (gr
           </li>
         ))}
       </ul>
-      {state.moderates && (
+      {state.available && state.moderates && (
         <div className="mt-auto border-t border-border">
-          <button className={cn(row, 'min-h-13 border-b-0')} onClick={onModeration} type="button">
+          <button className={cn(placeRow, 'min-h-13 border-b-0')} onClick={() => onPlace({ at: 'moderation' })} type="button">
             <ShieldCheck aria-hidden="true" className="size-5 text-primary" />
             <span className="flex-1 text-sm font-semibold">Moderação</span>
             {state.reports > 0 && <span className="rounded-full bg-signal px-2 py-1 text-xs font-bold leading-none text-[#3d2c00]">{state.reports} {state.reports === 1 ? 'denúncia' : 'denúncias'}</span>}
@@ -258,8 +340,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
     requestAnimationFrame(() => { if (list.current) list.current.scrollTop = list.current.scrollHeight - height; });
   };
 
-  const send = async (event: FormEvent) => {
-    event.preventDefault();
+  const send = async () => {
     const body = text.trim();
     if (!body || sending) return;
     setSending(true);
@@ -284,7 +365,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
 
   return (
     <>
-      <div aria-live="polite" className="flex flex-1 flex-col gap-1 overflow-y-auto bg-[#e4eae7] px-3 py-3"
+      <div aria-live="polite" className={ground}
         onScroll={event => { const box = event.currentTarget; stick.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80; }} ref={list}>
         {messages === null && !error && <p className="m-auto text-sm text-muted-foreground">Carregando as mensagens…</p>}
         {messages?.length === 0 && <p className="m-auto max-w-56 text-center text-sm text-muted-foreground">Ninguém escreveu aqui ainda. Comece a conversa.</p>}
@@ -294,19 +375,8 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
           const first = !previous || previous.authorId !== item.authorId || previous.fromOperation !== item.fromOperation || !sameDay(previous.sentAt, item.sentAt);
           return (
             <div className="contents" key={item.id}>
-              {(!previous || !sameDay(previous.sentAt, item.sentAt)) && (
-                <p className="mx-auto my-2 rounded-full border border-[#cfd8d4] bg-white px-3 py-1 text-xs font-semibold text-[#2f423c] shadow-card first-letter:uppercase">{day.format(new Date(item.sentAt))}</p>
-              )}
-              <div className={cn('group flex max-w-full items-end gap-2', item.mine && 'flex-row-reverse', first ? 'mt-2' : 'mt-0')}>
-                {!item.mine && (first ? <Avatar name={item.author} operation={item.fromOperation} picture={item.picture} /> : <span className="w-9 shrink-0" />)}
-                <div className={cn('grid max-w-[78%] gap-0.5 rounded-2xl px-3 py-2 text-[0.9375rem] leading-snug shadow-card',
-                  item.mine ? 'rounded-br-md bg-[#14694b] text-white' : 'rounded-bl-md border border-[#cfd8d4] bg-white text-[#12241f]',
-                  item.fromOperation && !item.mine && 'bg-[#12332c] text-white', item.removed && 'opacity-70')}>
-                  {first && !item.mine && <strong className={cn('text-xs font-semibold', item.fromOperation ? 'text-signal' : 'text-primary')}>{item.author}</strong>}
-                  {item.removed && <em className="text-[0.8125rem] not-italic opacity-80">Mensagem removida</em>}
-                  {item.body !== null && <span className={cn('wrap-anywhere whitespace-pre-wrap', item.removed && 'line-through')}>{item.body}</span>}
-                  <span className={cn('justify-self-end text-xs font-medium', item.mine || item.fromOperation ? 'text-white/85' : 'text-[#4a5c56]')}>{hour.format(new Date(item.sentAt))}</span>
-                </div>
+              {(!previous || !sameDay(previous.sentAt, item.sentAt)) && <DayMark at={item.sentAt} />}
+              <Bubble author={item.author} body={item.body} first={first} mine={item.mine} operation={item.fromOperation} picture={item.picture} removed={item.removed} sentAt={item.sentAt}>
                 {!item.removed && (
                   <button aria-expanded={selected === item.id} aria-label={`Opções da mensagem de ${item.mine ? 'você' : item.author}`}
                     className="grid size-8 shrink-0 cursor-pointer place-items-center self-center rounded-full border-0 bg-transparent p-0 text-[#3d514b] transition-colors hover:bg-white hover:text-[#12241f] focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring"
@@ -314,7 +384,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
                     <MoreHorizontal aria-hidden="true" className="size-4" />
                   </button>
                 )}
-              </div>
+              </Bubble>
               {selected === item.id && (
                 <div className={cn('mt-1 flex flex-wrap gap-1.5 motion-safe:animate-arrive', item.mine ? 'justify-end' : 'pl-11')}>
                   {(item.mine || state.moderates) && (
@@ -343,17 +413,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
       {state.muted
         ? <p className="m-0 border-t border-border px-4 py-3.5 text-center text-sm text-muted-foreground">Você pode ler, mas não pode escrever no chat.</p>
         : (
-          <form className="flex items-end gap-2 border-t border-border bg-card p-2.5" onSubmit={send}>
-            <label className="sr-only" htmlFor="chat-text">Mensagem</label>
-            <textarea className="max-h-28 min-h-11 flex-1 resize-none rounded-2xl border border-input bg-card px-3.5 py-2.5 font-sans text-[0.9375rem] leading-snug text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-primary)_15%,transparent)]"
-              id="chat-text" maxLength={MAXIMUM} onChange={event => setText(event.target.value)}
-              onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }}
-              placeholder="Escreva uma mensagem" rows={1} value={text} />
-            <button aria-label="Enviar" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-[#14694b] p-0 text-white transition-[transform,background-color,opacity] hover:bg-[#0f5a40] active:scale-95 disabled:cursor-default disabled:bg-[#5d7c71] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14694b]"
-              disabled={sending || text.trim().length === 0} type="submit">
-              <Send aria-hidden="true" className="size-5" />
-            </button>
-          </form>
+          <Composer id="chat-text" label="Mensagem" maximum={MAXIMUM} onSend={() => void send()} onText={setText} placeholder="Escreva uma mensagem" sending={sending} text={text} />
         )}
     </>
   );

@@ -16,6 +16,18 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.13.0', date: '30/11/2026', title: 'Pedir ajuda pelo chat',
+    changes: [
+      { kind: 'novo', text: 'Pedir ajuda, dentro do chat: a pessoa escolhe o assunto, conta o que aconteceu e a administração da empresa responde ali mesmo. Um número na bolinha avisa quando chega a resposta. Os colegas não veem.' },
+      { kind: 'novo', text: 'Existe em toda empresa e em todos os planos: onde os grupos do chat estão desligados, a bolinha abre direto no pedido de ajuda.' },
+      { kind: 'novo', text: 'Pedidos de ajuda, no chat do administrador: a fila de quem espera, do mais antigo ao mais novo, com a unidade, onde a pessoa estava e o aparelho que usava.' },
+      { kind: 'novo', text: 'Suporte SIPAT Online, no chat do administrador: a empresa fala com a nossa equipe. De um pedido de participante, um toque pede suporte sobre ele, e a nossa resposta pode ser repassada à pessoa sem escrever de novo.' },
+      { kind: 'novo', text: 'Na operação, o Chat ganhou a aba Suporte, com os pedidos de todas as empresas, e o menu mostra quantos esperam resposta.' },
+      { kind: 'novo', text: 'Perguntas frequentes: a operação escreve, do zero ou a partir de um pedido respondido, e vê o que mais pedem. Elas aparecem no chat, por assunto, antes de a pessoa escrever.' },
+      { kind: 'melhoria', text: 'O aviso do chat aparece ao abrir um grupo. Para pedir ajuda não é preciso confirmar nada.' },
+    ],
+  },
+  {
     version: '1.12.2', date: '30/11/2026', title: 'Imagens mais leves',
     changes: [
       { kind: 'melhoria', text: 'As imagens chegam bem menores ao navegador: capa do login, logo, capas dos treinamentos, miniaturas e jogos abrem mais rápido, principalmente em internet fraca.' },
