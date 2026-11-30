@@ -15,10 +15,13 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
   videoRef: RefObject<HTMLVideoElement | null>;
   /** Lets the page draw the activities on the video timeline. */
   onActivities?: (activities: LearningActivity[]) => void;
-  /** Told when a game opens over the page and when the last one closes, so nothing else moves on meanwhile. */
-  onPlayingGame?: (playing: boolean) => void;
-  /** Receives the way to start a game by its id, for who lists the games elsewhere on the page. */
-  startRef?: RefObject<((activityId: string) => void) | null>;
+  /** Told which game opened over the page, and null when the last one closes, so nothing else moves on meanwhile. */
+  onPlayingGame?: (activityId: string | null) => void;
+  /**
+   * Receives the way to start a game by its id, for who lists the games elsewhere on the page. With `goOn`, the game
+   * once played or skipped leads there instead of back to the video.
+   */
+  startRef?: RefObject<((activityId: string, goOn?: () => void) => void) | null>;
 }) {
   const [activities, setActivities] = useState<LearningActivity[]>([]);
   const [active, setActive] = useState<LearningActivity | null>(null);
@@ -29,6 +32,8 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
   const [notice, setNotice] = useState('');
   const [activitiesOpen, setActivitiesOpen] = useState(false);
   const resume = useRef(false);
+  // where the page goes after the game on screen; null: back to the video
+  const goingOn = useRef<(() => void) | null>(null);
   const opened = useRef(new Set<string>());
   const activeRef = useRef<LearningActivity | null>(null);
   const boundary = useRef<number | null>(null);
@@ -39,25 +44,34 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
     setError(''); setActivities([]); setActivitiesOpen(false); opened.current.clear();
     getLearningActivities(trackId).then(result => { if (current) setActivities(result.items); })
       .catch((failure: unknown) => { if (current) setError(failure instanceof Error ? failure.message : 'Não foi possível carregar as atividades.'); });
-    return () => { current = false; };
+    // the day is gone, and with it where its games lead
+    return () => { current = false; goingOn.current = null; };
   }, [trackId, retry]);
 
   useEffect(() => { onActivities?.(activities); }, [activities, onActivities]);
-  useEffect(() => { onPlayingGame?.(active !== null); }, [active, onPlayingGame]);
+  useEffect(() => { onPlayingGame?.(active?.id ?? null); }, [active, onPlayingGame]);
   useEffect(() => {
     if (!startRef) return;
-    startRef.current = id => { const activity = activities.find(item => item.id === id); if (activity) open(activity); };
+    startRef.current = (id, goOn) => {
+      const activity = activities.find(item => item.id === id);
+      if (activity) open(activity, goOn ? false : undefined, goOn);
+    };
     return () => { startRef.current = null; };
   });
 
-  function open(activity: LearningActivity, shouldResume?: boolean) {
+  function open(activity: LearningActivity, shouldResume?: boolean, goOn?: () => void) {
     if (activeRef.current) return;
+    goingOn.current = goOn ?? null;
     // the game opens over the page, which a fullscreen player would hide
     if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
     resume.current = shouldResume ?? (!!videoRef.current && !videoRef.current.paused && !videoRef.current.ended);
     activeRef.current = activity;
     videoRef.current?.pause();
     opened.current.add(activity.id); setSaveError(''); setActive(activity);
+  }
+
+  function dismiss() {
+    boundary.current = null; activeRef.current = null; goingOn.current = null; setActive(null);
   }
 
   function openActivityList() {
@@ -147,15 +161,17 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
         opened.current.add(next.id); activeRef.current = next; setActive(next);
         return;
       }
-      boundary.current = null; activeRef.current = null; setActive(null);
-      if (resume.current && videoRef.current) {
+      const goOn = goingOn.current;
+      dismiss();
+      if (goOn) goOn();
+      else if (resume.current && videoRef.current) {
         try { await videoRef.current.play(); }
         catch { setNotice('Atividade registrada. Use Reproduzir para continuar o vídeo.'); }
       }
     } catch (failure) {
       if ((failure as { code?: string } | null)?.code === 'learning.activity.stale') {
         // the list changed under this page: drop the game, show what the server said and read the list again
-        boundary.current = null; activeRef.current = null; setActive(null);
+        dismiss();
         setNotice(failure instanceof Error ? failure.message : 'A lista de atividades mudou. Atualize a página.');
         setRetry(value => value + 1);
         return;
@@ -182,7 +198,7 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
       {saveError && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-destructive-soft px-4 py-3 font-sans text-sm text-destructive" role="alert">
         <p className="m-0">{saveError}</p>
         <Button onClick={() => {
-          boundary.current = null; activeRef.current = null; setActive(null);
+          dismiss();
           setNotice('A atividade não foi registrada. Use Reproduzir para continuar o vídeo.');
         }} size="sm" variant="outline">Fechar sem registrar</Button>
       </div>}

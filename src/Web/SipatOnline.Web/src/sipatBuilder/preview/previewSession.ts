@@ -2,7 +2,7 @@ import { useMemo, useReducer, useRef } from 'react';
 import type { GameModule, LearningLessonProgress } from '@/api';
 import type { GameOutcome } from '@/games/gameKit';
 import type { DayActivity } from '@/learning/day/DayActivities';
-import { dayStanding, nextUnfinished } from '@/learning/day/dayLessons';
+import { dayPlace, dayStanding, daySteps, nextUnfinished } from '@/learning/day/dayLessons';
 import type { PlayerEvent, SipatVideoPlayerHandle } from '@sipat/video-player';
 import type { PreviewDay } from './previewModel';
 
@@ -30,11 +30,14 @@ export interface PreviewState {
   outcomes: Record<string, GameOutcome>;
   /** The games already opened by the videos: each opens once, as for the participant. */
   opened: Record<string, true>;
+  /** The games opened since the video came to the stage, in whatever way: "Próximo" goes on from them. */
+  openedHere: string[];
   /**
-   * The game over the page. `at`: the point of the day that opened it (null: picked from the list), where the next
-   * game still to play follows it; `resume`: the video was playing, and plays on when the games close.
+   * The game over the page. `at`: the point of the day that opened it (null: picked from the list, or by "Próximo"),
+   * where the next game still to play follows it; `resume`: the video was playing, and plays on when the games close;
+   * `goOn`: "Próximo" opened it, and what comes after it in the day follows.
    */
-  game: { id: string; at: number | null; resume: boolean } | null;
+  game: { id: string; at: number | null; resume: boolean; goOn?: boolean } | null;
   /** The countdown that waits for the games opened at the end of a video to close. */
   afterGames: string | null;
   /** The list of the day's games is open; `resume` as for a game. */
@@ -44,6 +47,7 @@ export interface PreviewState {
 export type PreviewAction =
   | { type: 'openDay'; dayKey: string }
   | { type: 'select'; dayKey: string; lessonId: string }
+  | { type: 'backToVideo' }
   | { type: 'progress'; lessonId: string; positionMs: number | null; reachedMs: number; durationMs: number }
   | { type: 'ended'; lessonId: string; durationMs: number; upNext: string | null }
   | { type: 'playing' }
@@ -51,14 +55,14 @@ export type PreviewAction =
   | { type: 'cancelUpNext' }
   | { type: 'openList'; resume: boolean }
   | { type: 'closeList' }
-  | { type: 'openGame'; id: string; at: number | null; resume: boolean }
+  | { type: 'openGame'; id: string; at: number | null; resume: boolean; goOn?: boolean }
   | { type: 'closeGame'; outcome: GameOutcome; next: string | null };
 
 /** The preview opens on the first day that has videos (the first day when none has). */
 export function startPreview(days: PreviewDay[]): PreviewState {
   return {
     dayKey: (days.find(day => day.lessons.length > 0) ?? days[0])?.key ?? null,
-    stage: {}, watched: {}, upNext: null, playing: false, outcomes: {}, opened: {}, game: null, afterGames: null, list: null,
+    stage: {}, watched: {}, upNext: null, playing: false, outcomes: {}, opened: {}, openedHere: [], game: null, afterGames: null, list: null,
   };
 }
 
@@ -68,9 +72,11 @@ export function reducePreview(state: PreviewState, action: PreviewAction): Previ
   switch (action.type) {
     case 'openDay':
       return action.dayKey === state.dayKey ? state
-        : { ...state, dayKey: action.dayKey, upNext: null, playing: false, game: null, afterGames: null, list: null };
+        : { ...state, dayKey: action.dayKey, upNext: null, playing: false, openedHere: [], game: null, afterGames: null, list: null };
     case 'select':
-      return { ...state, stage: { ...state.stage, [action.dayKey]: action.lessonId }, upNext: null, afterGames: null, playing: false };
+      return { ...state, stage: { ...state.stage, [action.dayKey]: action.lessonId }, upNext: null, afterGames: null, playing: false, openedHere: [] };
+    case 'backToVideo':
+      return { ...state, openedHere: [] };
     case 'progress': {
       const seen = state.watched[action.lessonId] ?? { positionMs: 0, furthestMs: 0, completed: false };
       const furthestMs = Math.max(seen.furthestMs, clamp(action.reachedMs, action.durationMs));
@@ -97,14 +103,20 @@ export function reducePreview(state: PreviewState, action: PreviewAction): Previ
     case 'closeList':
       return { ...state, list: null };
     case 'openGame':
-      return { ...state, list: null, upNext: null, opened: { ...state.opened, [action.id]: true }, game: { id: action.id, at: action.at, resume: action.resume } };
+      return {
+        ...state, list: null, upNext: null, opened: { ...state.opened, [action.id]: true }, openedHere: [...state.openedHere, action.id],
+        game: { id: action.id, at: action.at, resume: action.resume, goOn: action.goOn },
+      };
     case 'closeGame': {
       if (!state.game) return state;
       // a game once completed stays completed, even when played again and skipped
       const outcome: GameOutcome = state.outcomes[state.game.id] === 'completed' ? 'completed' : action.outcome;
       const outcomes = { ...state.outcomes, [state.game.id]: outcome };
       if (action.next) {
-        return { ...state, outcomes, opened: { ...state.opened, [action.next]: true }, game: { ...state.game, id: action.next } };
+        return {
+          ...state, outcomes, opened: { ...state.opened, [action.next]: true }, openedHere: [...state.openedHere, action.next],
+          game: { ...state.game, id: action.next },
+        };
       }
       return { ...state, outcomes, game: null, upNext: state.afterGames ?? state.upNext, afterGames: null };
     }
@@ -149,12 +161,25 @@ export function usePreviewSession(days: PreviewDay[]) {
   const activities = useMemo(() => (day ? dayActivities(day, state.outcomes) : []), [day, state.outcomes]);
   const standing = dayStanding(lessons);
   const current = lessons.find(lesson => lesson.id === (day && state.stage[day.key])) ?? lessons[0] ?? null;
+  // the games between the videos and after them, each after the video it follows
+  const games = activities.map(item => ({ id: item.id, title: item.title, outcome: item.outcome, afterLessonId: standing.counted[item.afterHouse - 1]?.id ?? null }));
+  // where the person is in the list of the day, and what "Próximo" leads to: the next in it, a video or a game
+  const place = dayPlace(daySteps(lessons, games), current?.id, state.openedHere);
   const upNext = state.upNext ? lessons.find(lesson => lesson.id === state.upNext) ?? null : null;
   const game = state.game ? activities.find(item => item.id === state.game?.id) ?? null : null;
   const playOn = () => { void player.current?.play().catch(() => undefined); };
 
   function select(lessonId: string) {
-    if (day && lessonId !== current?.id) dispatch({ type: 'select', dayKey: day.key, lessonId });
+    if (day) dispatch(lessonId === current?.id ? { type: 'backToVideo' } : { type: 'select', dayKey: day.key, lessonId });
+  }
+
+  /** "Próximo", as for the participant: a video comes to the stage; a game opens and, once played or skipped, leads to what comes after. */
+  function goForward() {
+    if (place.next?.kind === 'video') select(place.next.lesson.id);
+    else if (place.next) {
+      player.current?.pause();
+      dispatch({ type: 'openGame', id: place.next.id, at: null, resume: false, goOn: true });
+    }
   }
 
   /** A game due at this point of the day opens over the page, with the video paused, as for the participant. */
@@ -193,7 +218,8 @@ export function usePreviewSession(days: PreviewDay[]) {
   }
 
   return {
-    day, lessons, standing, current, upNext, activities, game, player,
+    day, lessons, standing, current, upNext, activities, games, game, player,
+    place, goForward,
     playing: state.playing,
     listOpen: state.list !== null,
     openDay: (dayKey: string) => dispatch({ type: 'openDay', dayKey }),
@@ -203,15 +229,19 @@ export function usePreviewSession(days: PreviewDay[]) {
     onPlayerEvent,
     openList: () => { player.current?.pause(); dispatch({ type: 'openList', resume: state.playing }); },
     closeList: () => { const resume = state.list?.resume; dispatch({ type: 'closeList' }); if (resume) playOn(); },
-    /** From the list: the video, if it was playing when the list opened, plays on when the game closes. */
-    startGame: (id: string) => dispatch({ type: 'openGame', id, at: null, resume: state.list?.resume ?? false }),
+    /** From a list: the video, if it was playing, stops behind the game and plays on when it closes. */
+    startGame: (id: string) => {
+      player.current?.pause();
+      dispatch({ type: 'openGame', id, at: null, resume: state.list?.resume ?? state.playing });
+    },
     closeGame: (outcome: GameOutcome) => {
       const open = state.game;
       if (!open) return;
       // the next game due at the same point follows; then the video plays on, or the countdown shows
       const next = open.at === null ? null : gameDue(activities, state, open.at, open.id);
       dispatch({ type: 'closeGame', outcome, next });
-      if (!next && open.resume) playOn();
+      if (open.goOn) goForward();
+      else if (!next && open.resume) playOn();
     },
   };
 }
