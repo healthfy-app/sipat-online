@@ -80,7 +80,7 @@ export function DayStageHead({ lesson, standing, className }: { lesson: Learning
   </header>;
 }
 
-/** Back and forward between the videos of the day, with a quiet word on the one on stage in between. */
+/** Back to the video before and forward to what comes next, a video or a game, with a quiet word on the video on stage in between. */
 export function DayControls({ lesson, canGoBack, canGoForward, busy = false, onBack, onForward }: {
   lesson: LearningLessonProgress;
   canGoBack: boolean;
@@ -103,7 +103,7 @@ export function DayControls({ lesson, canGoBack, canGoForward, busy = false, onB
           : lesson.watchedPercentage > 0 ? `${lesson.watchedPercentage}% assistido` : null}
       </span>}
     <button className="day-control is-next" disabled={!canGoForward || busy} onClick={onForward} type="button">
-      <span>Próximo<span className="day-control-long"> vídeo</span></span> <ArrowRight aria-hidden="true" />
+      <span>Próximo</span> <ArrowRight aria-hidden="true" />
     </button>
   </div>;
 }
@@ -123,10 +123,12 @@ export interface DayPlaylistGame { id: string; title: string; outcome: 'complete
  * "Vídeos do dia": every video in order, each with its number (or check) and how much of it was watched. The games
  * that come between the videos and after them show in their place, and one tap plays them.
  */
-export function DayPlaylist({ lessons, standing, currentId, playing, busy = false, onSelect, games = [], onStartGame }: {
+export function DayPlaylist({ lessons, standing, currentId, currentGameId = null, playing, busy = false, onSelect, games = [], onStartGame }: {
   lessons: LearningLessonProgress[];
   standing: DayStanding;
   currentId: string | null;
+  /** The game the person is at, after the video on stage: it is the one marked then. */
+  currentGameId?: string | null;
   /** The video on stage is playing: its mark becomes moving bars. */
   playing: boolean;
   busy?: boolean;
@@ -138,8 +140,9 @@ export function DayPlaylist({ lessons, standing, currentId, playing, busy = fals
   const gameRows = (afterLessonId: string | null, from: number) => games.filter(game => game.afterLessonId === afterLessonId).map((game, gameIndex) => (
     <li key={`game-${game.id}`} style={{ '--i': from + gameIndex } as CSSProperties}>
       <button
+        aria-current={game.id === currentGameId ? 'step' : undefined}
         aria-label={`Jogo: ${game.title} · ${game.outcome === 'completed' ? 'Concluído' : game.outcome === 'skipped' ? 'Pulado' : 'Jogar'}`}
-        className={`day-item is-game${game.outcome === 'completed' ? ' is-complete' : ''}`}
+        className={`day-item is-game${game.id === currentGameId ? ' is-current' : ''}${game.outcome === 'completed' ? ' is-complete' : ''}`}
         disabled={busy || !onStartGame}
         onClick={() => onStartGame?.(game.id)}
         type="button"
@@ -167,7 +170,7 @@ export function DayPlaylist({ lessons, standing, currentId, playing, busy = fals
     <ol>
       {gameRows(null, 0)}
       {lessons.map((lesson, lessonIndex) => {
-        const isCurrent = lesson.id === currentId;
+        const isCurrent = lesson.id === currentId && !currentGameId;
         const showSection = hasSections && lesson.sectionTitle && lesson.sectionTitle !== lessons[lessonIndex - 1]?.sectionTitle;
         return (
           <Fragment key={lesson.id}>
