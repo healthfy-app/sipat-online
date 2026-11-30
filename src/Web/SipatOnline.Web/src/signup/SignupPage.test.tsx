@@ -7,7 +7,7 @@ import SignupPage from './SignupPage';
 
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal<typeof import('@/api')>()),
-  openSignup: vi.fn(), sendSignup: vi.fn(), getSignupStatus: vi.fn(),
+  openSignup: vi.fn(), sendSignup: vi.fn(), getSignupStatus: vi.fn(), getSignupWays: vi.fn(),
 }));
 
 const key = '7K2M9-QXD4T-RB8WH';
@@ -46,6 +46,7 @@ beforeEach(() => {
   vi.mocked(api.openSignup).mockResolvedValue(opening);
   vi.mocked(api.sendSignup).mockResolvedValue(waiting);
   vi.mocked(api.getSignupStatus).mockResolvedValue(waiting);
+  vi.mocked(api.getSignupWays).mockResolvedValue({ available: true, door: true, links: false });
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.resetAllMocks(); });
 
@@ -170,6 +171,63 @@ describe('signing up by the link', () => {
   });
 });
 
+describe('signing up from the login page', () => {
+  it('opens without a key, and ends at the badge, waiting for the company', async () => {
+    vi.mocked(api.getSignupStatus).mockResolvedValueOnce(waiting).mockResolvedValue({ ...waiting, status: 'refused' });
+    const view = open('/cadastro');
+    await fill();
+    expect(await screen.findByRole('heading', { name: 'Cadastro enviado, Maria' })).toBeVisible();
+    expect(api.openSignup).toHaveBeenCalledWith(null);
+    expect(vi.mocked(api.sendSignup).mock.calls[0][0]).toMatchObject({ key: null, name: 'Maria das Graças de Souza', registration: '12.345', unitId: 'u-1', sectorId: 's-1' });
+
+    // a reload comes back to the badge, and there is nobody who sent a link to talk to
+    view.unmount();
+    open('/cadastro');
+    expect(await screen.findByRole('heading', { name: 'Cadastro não liberado' })).toBeVisible();
+    expect(screen.getByText('A empresa não liberou este cadastro. Fale com o RH.')).toBeVisible();
+    expect(api.openSignup).toHaveBeenCalledTimes(1);
+  });
+
+  it('speaks of keys only where there is a link to have one of', async () => {
+    const view = open('/cadastro');
+    await screen.findByLabelText('Nome completo');
+    expect(screen.queryByRole('link', { name: 'Tenho uma chave' })).not.toBeInTheDocument();
+    view.unmount();
+
+    vi.mocked(api.getSignupWays).mockResolvedValue({ available: true, door: true, links: true });
+    const user = userEvent.setup();
+    open('/cadastro');
+    await user.click(await screen.findByRole('link', { name: 'Tenho uma chave' }));
+    await user.type(await screen.findByLabelText('Chave de acesso'), '7k2m9qxd');
+    await user.click(await screen.findByRole('link', { name: 'Não tenho chave' }));
+    expect(await screen.findByLabelText('Nome completo')).toBeVisible();
+
+    await user.click(await screen.findByRole('link', { name: 'Tenho uma chave' }));
+    await user.type(await screen.findByLabelText('Chave de acesso'), key.toLowerCase());
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByLabelText('Nome completo')).toBeVisible();
+    expect(api.openSignup).toHaveBeenLastCalledWith('7K2M9QXD4TRB8WH');
+  });
+
+  it('sends what was filled in nowhere when the company closes it meanwhile, and says so', async () => {
+    vi.mocked(api.sendSignup).mockRejectedValue(new api.ApiError('A empresa não está recebendo cadastros pela tela de login.', 410, 'signup.door.closed'));
+    vi.mocked(api.getSignupWays).mockResolvedValue({ available: false, door: false, links: false });
+    open('/cadastro');
+    await fill();
+    expect(await screen.findByRole('heading', { name: 'O cadastro por aqui foi encerrado' })).toBeVisible();
+    expect(screen.getByText('A empresa não está recebendo cadastros pela tela de login.')).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Não tenho chave' })).not.toBeInTheDocument();
+  });
+
+  it('keeps what one person wrote here apart from what another wrote by a link', async () => {
+    const view = open('/cadastro');
+    fireEvent.change(await screen.findByLabelText('Nome completo'), { target: { value: 'Maria Souza' } });
+    view.unmount();
+    open();
+    expect(await screen.findByLabelText('Nome completo')).toHaveValue('');
+  });
+});
+
 describe('a link that does not take anyone', () => {
   it('says why, and takes another key', async () => {
     vi.mocked(api.openSignup).mockRejectedValueOnce(new api.ApiError('O prazo deste link terminou.', 410, 'signup.link.expired')).mockResolvedValue(opening);
@@ -182,13 +240,16 @@ describe('a link that does not take anyone', () => {
     expect(api.openSignup).toHaveBeenLastCalledWith('AAAAABBBBBCCCCC');
   });
 
-  it('asks for the key when the address has none', async () => {
+  it('asks for the key when the address has none and the login page takes nobody', async () => {
+    vi.mocked(api.openSignup).mockRejectedValueOnce(new api.ApiError('A empresa não está recebendo cadastros pela tela de login.', 410, 'signup.door.closed'));
+    vi.mocked(api.getSignupWays).mockResolvedValue({ available: true, door: false, links: true });
     const user = userEvent.setup();
     open('/cadastro');
-    await user.type(screen.getByLabelText('Chave de acesso'), '7k2m9qxd');
+    await user.type(await screen.findByLabelText('Chave de acesso'), '7k2m9qxd');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByText(/A chave tem 15 letras e números/)).toBeVisible();
-    expect(api.openSignup).not.toHaveBeenCalled();
+    expect(screen.queryByRole('link', { name: 'Não tenho chave' })).not.toBeInTheDocument();
+    expect(api.openSignup).toHaveBeenCalledTimes(1);
   });
 
   it('does not sign up one person in the account of another', async () => {

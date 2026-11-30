@@ -25,10 +25,13 @@ public static class SignupDoor
     /// <summary>How many may be waiting by the door at the same time: the people the company bought, within what someone can look at.</summary>
     public static int WaitingLimit(int? maxPeople) => Math.Clamp(maxPeople ?? 1_000, 200, 3_000);
 
-    /// <summary>The door as a company has it before touching it. It has no key: what is kept in its place is drawn, and nobody ever sees it.</summary>
+    /// <summary>
+    /// The door as a company has it before anyone used or changed it: not in the table yet, so without an id. It has no key:
+    /// what is kept in its place is drawn, and nobody ever sees it.
+    /// </summary>
     public static SignupLinkEntity Untouched(Guid tenant, DateTimeOffset now) => new()
     {
-        Id = Guid.NewGuid(),
+        Id = Guid.Empty,
         TenantId = tenant,
         Name = Name,
         AtLogin = true,
@@ -50,7 +53,9 @@ public static class SignupDoor
     public static async Task KeepAsync(PlatformDbContext db, Guid tenant, DateTimeOffset now, CancellationToken token)
     {
         if (await db.SignupLinks.AnyAsync(item => item.TenantId == tenant && item.AtLogin, token)) return;
-        db.SignupLinks.Add(Untouched(tenant, now));
+        var door = Untouched(tenant, now);
+        door.Id = Guid.NewGuid();
+        db.SignupLinks.Add(door);
         try
         {
             await db.SaveChangesAsync(token);

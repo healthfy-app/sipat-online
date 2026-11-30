@@ -18,8 +18,8 @@ const tabs = ['esperando', 'links', 'lista'] as const;
 type Tab = (typeof tabs)[number];
 
 /**
- * The signup of the company's people: who is waiting to be let in, the links handed out and the HR list. The operation
- * uses the same page inside a company; the links are always of the company's own address.
+ * The signup of the company's people: who is waiting to be let in, the ways in (the login page and the links handed out)
+ * and the HR list. The operation uses the same page inside a company; the links are always of the company's own address.
  */
 export default function SignupDeskPage({ company, logo, companyId }: { company: string; logo: string | null; companyId?: string }) {
   const [params, setParams] = useSearchParams();
@@ -64,7 +64,7 @@ export default function SignupDeskPage({ company, logo, companyId }: { company: 
   return <div className="page-content">
     <Page>
       <PageHeader actions={<Button onClick={() => { open('links'); setCreating(true); }}><Link2 aria-hidden="true" />Novo link</Button>}
-        description="As pessoas se cadastram sozinhas pelo link da empresa. O link só deixa pedir: quem põe para dentro é você." eyebrow="Gestão da empresa" title="Autocadastro" />
+        description="As pessoas se cadastram sozinhas, pela tela de login ou por um link da empresa. Isso só deixa pedir: quem põe para dentro é você." eyebrow="Gestão da empresa" title="Autocadastro" />
       {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
         <p className="m-0 text-sm font-medium text-destructive">{error}</p><Button onClick={() => void load()} size="sm" variant="outline">Tentar novamente</Button>
       </div>}
@@ -79,6 +79,11 @@ export default function SignupDeskPage({ company, logo, companyId }: { company: 
       {guarded.length > 0 && tab !== 'links' && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-warning-soft px-3 py-2 text-warning" role="alert">
         <p className="m-0 min-w-0 flex-1 basis-72 text-sm font-medium">Muitas tentativas com dados que não batem {guarded.length === 1 ? `no link “${guarded[0].name}”` : `em ${whole(guarded.length)} links`}. Por segurança, ninguém entra direto: todos esperam você liberar.</p>
         <Button onClick={() => open('links')} size="sm" variant="outline">Ver o link</Button>
+      </div>}
+
+      {desk?.door.full && tab !== 'links' && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-warning-soft px-3 py-2 text-warning" role="alert">
+        <p className="m-0 min-w-0 flex-1 basis-72 text-sm font-medium">A fila da tela de login está cheia: ninguém mais consegue pedir por ali até você decidir quem já está nela.</p>
+        <Button onClick={() => open('links')} size="sm" variant="outline">Ver a tela de login</Button>
       </div>}
 
       {desk && <Tabs onValueChange={value => open(value as Tab)} value={tab}>

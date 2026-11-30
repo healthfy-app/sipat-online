@@ -22,8 +22,11 @@ public sealed record SignupUnit(Guid Id, string Name, IReadOnlyList<SignupPlace>
 public sealed record SignupOpening(string Company, SignupPlace? Unit, SignupPlace? Sector, IReadOnlyList<SignupUnit> Units,
     string Registration, string Email, string Phone, string Picture, bool RosterOnly);
 
-/// <summary>What the login page offers: some way to sign up (<c>Available</c>), and whether one of them asks for no key (<c>Door</c>).</summary>
-public sealed record SignupAvailability(bool Available, bool Door);
+/// <summary>What the login page offers: some way to sign up (<c>Available</c>), without a key (<c>Door</c>) or with the key of a link (<c>Links</c>).</summary>
+public sealed record SignupAvailability(bool Door, bool Links)
+{
+    public bool Available => Door || Links;
+}
 
 /// <summary>The form is sent by a link's key or, without one, by the door of the login page (<c>Door</c>).</summary>
 public sealed record SignupForm(string? Key, string? Receipt, string? Name, string? Registration, string? Email, string? Phone,
@@ -70,9 +73,8 @@ public sealed class SignupService(
         {
             entry.AbsoluteExpirationRelativeToNow = AvailabilityKept;
             var now = clock.GetUtcNow();
-            var door = (await SignupDoor.ReadAsync(db, tenant.Value, now, token)).IsOpen;
-            return new SignupAvailability(door || await db.SignupLinks.AsNoTracking()
-                .AnyAsync(link => link.TenantId == tenant.Value && !link.AtLogin && link.IsOpen && link.ExpiresAt > now && link.UsedCount < link.MaxPeople, token), door);
+            return new SignupAvailability((await SignupDoor.ReadAsync(db, tenant.Value, now, token)).IsOpen, await db.SignupLinks.AsNoTracking()
+                .AnyAsync(link => link.TenantId == tenant.Value && !link.AtLogin && link.IsOpen && link.ExpiresAt > now && link.UsedCount < link.MaxPeople, token));
         }))!;
     }
 

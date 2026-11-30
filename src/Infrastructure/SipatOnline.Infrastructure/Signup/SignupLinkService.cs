@@ -19,8 +19,9 @@ public sealed record SignupLinkView(Guid Id, string Name, string? Key, string St
 /// <summary>
 /// The door of the login page as the company sees it: whether it is open, what it asks and how many wait by it.
 /// <c>Full</c>: as many as may wait at the same time are waiting, and nobody else asks by it until someone decides.
+/// <c>Id</c> is null while nobody used or changed it.
 /// </summary>
-public sealed record SignupDoorView(bool IsOpen, bool RosterOnly, bool AskPlace, string Registration, string Email, string Phone, string Picture, int Waiting, int UsedCount, bool Full);
+public sealed record SignupDoorView(Guid? Id, bool IsOpen, bool RosterOnly, bool AskPlace, string Registration, string Email, string Phone, string Picture, int Waiting, int UsedCount, bool Full);
 
 public sealed record SignupDoorChange(bool IsOpen, bool RosterOnly, bool AskPlace, string? Registration, string? Email, string? Phone, string? Picture);
 
@@ -238,8 +239,8 @@ public sealed class SignupLinkService(
         link.UnitId, link.SectorId, link.Gate == SignupGate.RosterOnly, link.MaxPeople, link.UsedCount, waiting, link.ExpiresAt, link.IsOpen,
         Text(link.Registration), Text(link.Email), Text(link.Phone), Text(link.Picture), link.CreatedAt, link.Misses, link.Misses >= SignupLinkEntity.MissLimit(link.MaxPeople), link.Instant);
 
-    private static SignupDoorView View(SignupLinkEntity door, int waiting, int? maxPeople) => new(door.IsOpen, door.Gate == SignupGate.RosterOnly, door.AskPlace,
-        Text(door.Registration), Text(door.Email), Text(door.Phone), Text(door.Picture), waiting, door.UsedCount, waiting >= SignupDoor.WaitingLimit(maxPeople));
+    private static SignupDoorView View(SignupLinkEntity door, int waiting, int? maxPeople) => new(door.Id == Guid.Empty ? null : door.Id,
+        door.IsOpen, door.Gate == SignupGate.RosterOnly, door.AskPlace, Text(door.Registration), Text(door.Email), Text(door.Phone), Text(door.Picture), waiting, door.UsedCount, waiting >= SignupDoor.WaitingLimit(maxPeople));
 
     private static Result<SignupLinkView> Failure(string code, string message) => Result<SignupLinkView>.Failure(new DomainError(code, message));
 }
