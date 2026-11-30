@@ -1,7 +1,7 @@
 import { Camera, Download, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { getMyData, getMyProfile, removeProfilePicture, saveProfilePicture, type MyProfile } from '@/api';
+import { getMyDataPdf, getMyProfile, removeProfilePicture, saveProfilePicture, type MyProfile } from '@/api';
 import { Button } from '@/components/ui/button';
 import { box, boxText, boxTitle, itemMeta, itemTitle } from '@/learning/box';
 import { saveFile } from '@/lib/saveFile';
@@ -120,13 +120,13 @@ function MyData() {
     setBusy(true);
     setNote('');
     try {
-      saveFile(new Blob([JSON.stringify(await getMyData(), null, 2)], { type: 'application/json' }), 'meus-dados-sipat-online.json');
+      saveFile(await getMyDataPdf(), 'meus-dados-sipat-online.pdf');
       setNote('Arquivo baixado.');
     } catch (error) { setNote(say(error)); } finally { setBusy(false); }
   };
   return <Card title="Meus dados">
     <p className={cn('m-0 text-muted-foreground', boxText)}>
-      Baixe um arquivo com o que a plataforma guarda sobre você: cadastro, treinamentos, comentários e mensagens do chat.
+      Baixe um PDF com o que a plataforma guarda sobre você: cadastro, treinamentos, comentários e mensagens do chat.
     </p>
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <Button className={action} disabled={busy} onClick={() => void download()} size="lg" variant="outline"><Download aria-hidden="true" />{busy ? 'Preparando…' : 'Baixar meus dados'}</Button>
