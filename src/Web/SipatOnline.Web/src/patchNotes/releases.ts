@@ -28,6 +28,12 @@ export const releases: Release[] = [
     ],
   },
   {
+    version: '1.12.5', date: '30/11/2026', title: 'Cadastro no celular',
+    changes: [
+      { kind: 'correcao', text: 'No celular, o autocadastro não deixa mais um vazio entre os campos e o botão: o formulário é um cartão do tamanho do que pede, como no computador.' },
+    ],
+  },
+  {
     version: '1.12.4', date: '30/11/2026', title: 'Próximo segue a ordem do dia',
     changes: [
       { kind: 'melhoria', text: 'Na página do dia, o botão “Próximo vídeo” virou “Próximo” e segue a ordem da lista, seja vídeo ou jogo. Terminado ou pulado o jogo, vem o que está depois dele. No fim do dia, leva ao dia seguinte, começando pelo jogo quando o dia começa por um.' },
