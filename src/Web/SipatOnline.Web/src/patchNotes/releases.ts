@@ -28,7 +28,7 @@ export const releases: Release[] = [
     ],
   },
   {
-    version: '1.12.3', date: '30/11/2026', title: 'Próximo segue a ordem do dia',
+    version: '1.12.4', date: '30/11/2026', title: 'Próximo segue a ordem do dia',
     changes: [
       { kind: 'melhoria', text: 'Na página do dia, o botão “Próximo vídeo” virou “Próximo” e segue a ordem da lista, seja vídeo ou jogo. Terminado ou pulado o jogo, vem o que está depois dele. No fim do dia, leva ao dia seguinte, começando pelo jogo quando o dia começa por um.' },
       { kind: 'melhoria', text: 'Em “Vídeos do dia”, a marcação acompanha a pessoa também nos jogos.' },
@@ -37,7 +37,7 @@ export const releases: Release[] = [
     ],
   },
   {
-    version: '1.12.2', date: '30/11/2026', title: 'Imagens mais leves',
+    version: '1.12.3', date: '30/11/2026', title: 'Imagens mais leves',
     changes: [
       { kind: 'melhoria', text: 'As imagens chegam bem menores ao navegador: capa do login, logo, capas dos treinamentos, miniaturas e jogos abrem mais rápido, principalmente em internet fraca.' },
       { kind: 'melhoria', text: 'A capa e a logo da empresa ficam guardadas no navegador e não são baixadas de novo a cada visita.' },

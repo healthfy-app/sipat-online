@@ -2,6 +2,17 @@
 // of one after the other: whose address this is, who is signed in and, on the participant's home, the trainings.
 // The app picks each answer up once (see api.ts); anything missing or failed is simply asked again the usual way.
 (function () {
+  // a picture the browser kept broken (version 1.12.2 sent some) is fetched again, once, over the copy it kept
+  var again = {};
+  document.addEventListener('error', function (event) {
+    var picture = event.target, address = picture && picture.tagName === 'IMG' ? picture.src : '';
+    if (address.indexOf(location.origin + '/api/') !== 0 || again[address] || !window.fetch) return;
+    again[address] = true;
+    event.stopImmediatePropagation();
+    var retry = function () { if (picture.src === address) picture.src = address; };
+    fetch(address, { cache: 'reload', credentials: 'include', headers: { Accept: 'image/webp,*/*' } })
+      .then(function (response) { return response.blob(); }).then(retry, retry);
+  }, true);
   try {
     // the operation's address has its own sign-in and no participant home: the app asks there as it always did
     if (location.hostname.indexOf('ops.') === 0) {
