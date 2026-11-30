@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   companyEditorLinks, getSipatCatalog, getTrainingEditor, launchSipat, listGameModules, setEditorScope,
   type GameModule, type PlatformLibraryVideo, type TrainingEditorData,
@@ -7,7 +7,7 @@ import {
 import CourseEditor from '@/courseEditor/CourseEditor';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
-import { deliverOnLeaving } from './deliverOnLeaving';
+import { cameUndelivered, deliverOnLeaving } from './deliverOnLeaving';
 
 /**
  * The video editor for a company's own training, opened by its administrator from the pencil on the training.
@@ -15,6 +15,7 @@ import { deliverOnLeaving } from './deliverOnLeaving';
  */
 export default function TrainingEditorPage({ basePath }: { basePath: string }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { sipatId = '' } = useParams();
   const [data, setData] = useState<TrainingEditorData | null>(null);
   const [library, setLibrary] = useState<PlatformLibraryVideo[]>([]);
@@ -22,7 +23,10 @@ export default function TrainingEditorPage({ basePath }: { basePath: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const changed = useRef(false);
+  // saved, and not with the participants yet
+  const changed = useRef(cameUndelivered(location.state));
+  const published = useRef(false);
+  published.current = data?.sipatStatus === 'Published';
 
   const load = useCallback(async (propagate = false) => {
     // the editor's own calls go to the company's routes while this page is open
@@ -44,6 +48,9 @@ export default function TrainingEditorPage({ basePath }: { basePath: string }) {
     return () => setEditorScope('platform');
   }, [load]);
 
+  // left by another way (the browser's own back): what was saved goes to the participants all the same
+  useEffect(() => () => { if (published.current && changed.current) launchSipat(sipatId).catch(() => undefined); }, [sipatId]);
+
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(''), 5000);
@@ -60,6 +67,7 @@ export default function TrainingEditorPage({ basePath }: { basePath: string }) {
   // what changed in a published training goes to its participants when the editor closes
   const back = async (saved: boolean) => {
     if (data?.sipatStatus === 'Published' && (saved || changed.current) && !(await deliverOnLeaving(() => launchSipat(sipatId)))) return;
+    changed.current = false;
     navigate(`${basePath}/${sipatId}`);
   };
   const unavailable = (data?.unavailableVideoIds ?? []).map(id => data?.course.videos.find(video => video.id === id)?.title ?? 'vídeo');
