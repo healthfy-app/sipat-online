@@ -66,7 +66,7 @@ describe('signing up by the link', () => {
     expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain('galo7verde');
   });
 
-  it('holds the step while something is missing, and refuses a password anyone would try', async () => {
+  it('holds the step while something is missing, and takes any password but a short one or the login itself', async () => {
     const user = userEvent.setup();
     open();
     await user.type(await screen.findByLabelText('Nome completo'), 'Maria');
@@ -75,9 +75,15 @@ describe('signing up by the link', () => {
     expect(screen.getByText('Escreva o seu login.')).toBeVisible();
 
     await user.clear(screen.getByLabelText('Nome completo'));
-    await fill(user, 'maria123');
-    expect(await screen.findByText(/fácil de adivinhar/)).toBeVisible();
+    await fill(user, '12345');
+    expect(await screen.findByText('A senha precisa de pelo menos 6 caracteres.')).toBeVisible();
     expect(api.sendSignup).not.toHaveBeenCalled();
+
+    // the rules are the ones of any password: an easy one is the person's own choice
+    await user.type(screen.getByLabelText('Crie uma senha'), '6');
+    expect(screen.getByText('Diferente do login')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Criar meu cadastro' }));
+    await waitFor(() => expect(vi.mocked(api.sendSignup).mock.calls[0][0]).toMatchObject({ password: '123456' }));
   });
 
   it('skips what the link already says', async () => {

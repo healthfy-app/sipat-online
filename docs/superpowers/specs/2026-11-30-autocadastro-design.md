@@ -81,7 +81,7 @@ Data: 2026-11-30
 ### A conta
 - Sempre participante, o que quer que venha no pedido.
 - Login: a matrícula; sem matrícula, um gerado do nome (`maria.souza`). Mostrado grande no fim.
-- Senha: 8 caracteres (a que o RH distribui continua com 6), e recusamos as fáceis de adivinhar (123456, a própria matrícula, o nome, a mesma tecla repetida). Login é matrícula: com senha 123456 qualquer um entraria no lugar dela.
+- Senha: a regra da plataforma, 6 caracteres e nenhuma outra exigência, só não pode ser igual ao login (pedido de 30/11/2026, "libera a senha mais fácil"; antes eram 8 e as fáceis de adivinhar eram recusadas). O que segura quem tenta adivinhar é o bloqueio por tentativas do login.
 - Quem tentar entrar antes da liberação, com a senha certa, lê que está aguardando; com a senha errada, lê o mesmo "Login ou senha inválidos" de sempre.
 
 ### A tela

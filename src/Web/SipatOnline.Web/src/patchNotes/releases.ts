@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.11.1', date: '30/11/2026', title: 'Senha mais fácil no autocadastro',
+    changes: [
+      { kind: 'melhoria', text: 'No autocadastro, a pessoa cria a senha que quiser, com 6 caracteres ou mais. Só não pode ser igual ao login.' },
+      { kind: 'melhoria', text: 'O cadastro pela tela de login aguenta um auditório inteiro ao mesmo tempo, com todos na mesma internet.' },
+    ],
+  },
+  {
     version: '1.11.0', date: '30/11/2026', title: 'Cadastro pela tela de login e empresas mais fáceis de ajustar',
     changes: [
       { kind: 'novo', text: 'Quem ainda não tem login pede o acesso na própria tela de login da empresa, em “Fazer meu cadastro”. Não precisa de chave: a pessoa monta o crachá, entra na lista de espera e só passa quando a empresa libera.' },
