@@ -1,4 +1,4 @@
-import { ClipboardPaste, FileSpreadsheet, Plus, X } from 'lucide-react';
+import { ClipboardPaste, Download, FileSpreadsheet, Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { addSignupRoster, getCompanyRegistry, type CompanyRegistry, type SignupRosterResult, type SignupRosterRow } from '@/api';
 import { MAX_IMPORT_BYTES, readRecords } from '@/collaborators/importSheet';
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { downloadRosterTemplate } from './rosterTemplate';
 import { pastedRecords, readRoster, ROSTER_CHUNK, type RosterRead } from './rosterText';
 import { say, whole } from './signupText';
 
@@ -165,6 +166,7 @@ export function SignupRosterDialog({ onClose, onSaved }: { onClose: () => void; 
         <div className="flex flex-wrap items-center gap-2">
           <Button disabled={busyNow || lines.length >= MOST_LINES} onClick={() => { setLines(current => (current.length < MOST_LINES ? [...current, blank()] : current)); reach(lines.length); }} size="sm" variant="outline"><Plus aria-hidden="true" />Mais uma linha</Button>
           <Button disabled={busyNow} onClick={() => file.current?.click()} size="sm" variant="outline"><FileSpreadsheet aria-hidden="true" />Enviar planilha</Button>
+          <Button disabled={busyNow || !registry} onClick={() => { if (registry) { setError(''); downloadRosterTemplate(registry).catch(() => setError('Não foi possível gerar o modelo. Tente de novo.')); } }} size="sm" variant="outline"><Download aria-hidden="true" />Baixar modelo</Button>
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><ClipboardPaste aria-hidden="true" className="size-3.5" />Do Excel: copie as colunas e cole em qualquer campo.</span>
           <input accept=".csv,.xlsx" aria-label="Planilha da lista do RH" className="hidden" onChange={event => { const chosen = event.target.files?.[0]; event.target.value = ''; if (chosen) void choose(chosen); }} ref={file} type="file" />
         </div>
