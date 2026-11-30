@@ -15,6 +15,7 @@ import { Page } from '@/components/ui/page';
 import { extrasSuffix, getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
+import { CountUp } from '@/components/ui/count-up';
 import '@/OpsIdentity.css';
 import { partWord } from '@/trainings/partWord';
 import { courseLessons as titlesOf } from '@/courseEditor/courseTrack';
@@ -24,6 +25,7 @@ import BuilderSetup from './BuilderSetup';
 const TrainingPreview = lazy(() => import('./preview/TrainingPreview'));
 import { planToCsv } from './csv';
 import AudienceRow from '@/trainings/AudienceRow';
+import { overNote } from '@/trainings/deliverOnLeaving';
 import { useUnitScope } from '@/trainings/unitScope';
 import { copyTrainingLink } from '@/trainings/trainingLink';
 import { checkVideoFile, enqueueUploads, isActive, onVideoUploaded, titleFromFileName, useUploadQueue } from '@/videoUploads/uploadQueue';
@@ -494,7 +496,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
       const events = await listSipatEvents(0, 100);
       setOthers(events.items);
       setSipat(events.items.find(item => item.id === id) ?? null);
-      setNotice(result.created > 0 ? `Treinamento publicado: ${pluralize(result.created, 'dia entregue', 'dias entregues')} aos participantes.` : 'Treinamento atualizado. Os dias que já tinham progresso ficaram como estavam.');
+      setNotice(result.over ? overNote : result.created > 0 ? `Treinamento publicado: ${pluralize(result.created, 'dia entregue', 'dias entregues')} aos participantes.` : 'Treinamento atualizado para os participantes.');
     } catch (failure) {
       setError(getErrorMessage(failure));
     } finally { setBusy(false); }
@@ -598,9 +600,9 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
           <span className="hidden max-[760px]:inline">{canCustomizeGrid ? 'Escolha um assunto para cada dia e confira os vídeos e os jogos.' : 'Escolha um módulo pronto para cada dia e confira o tempo.'}</span>
         </>}</p>
         {stage === 'grid' && <ul aria-label="Resumo do treinamento" className="ops-hero-stats max-[760px]:mt-1! max-[760px]:grid! max-[760px]:basis-full max-[760px]:grid-cols-2 max-[760px]:gap-2! max-[760px]:*:min-w-0 max-[760px]:*:flex-wrap max-[760px]:*:rounded-xl max-[760px]:*:bg-muted max-[760px]:*:px-3 max-[760px]:*:py-2 max-[760px]:*:text-sm">
-          <li><strong>{days.length}</strong> {days.length === 1 ? 'dia' : 'dias'}</li>
-          <li><Film aria-hidden="true" /><strong>{totals.videos}</strong> {totals.videos === 1 ? 'vídeo' : 'vídeos'}{extrasSuffix(totals.extras)}</li>
-          <li><Gamepad2 aria-hidden="true" /><strong>{totals.games}</strong> {totals.games === 1 ? 'jogo' : 'jogos'}</li>
+          <li><strong><CountUp duration={0.6} value={days.length} /></strong> {days.length === 1 ? 'dia' : 'dias'}</li>
+          <li><Film aria-hidden="true" /><strong><CountUp duration={0.6} value={totals.videos} /></strong> {totals.videos === 1 ? 'vídeo' : 'vídeos'}{extrasSuffix(totals.extras)}</li>
+          <li><Gamepad2 aria-hidden="true" /><strong><CountUp duration={0.6} value={totals.games} /></strong> {totals.games === 1 ? 'jogo' : 'jogos'}</li>
           <li><Clock aria-hidden="true" />{totals.time > 0 ? formatSpan(totals.time) : 'sem vídeos'}</li>
         </ul>}
         {/* when it runs: from its first day to its limit date, which can go past the last day */}
@@ -630,8 +632,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
             </>}
           </DropdownMenuContent>
         </DropdownMenu>
-        {/* a published training: saving also delivers the days to the participants (the days someone started stay as they are) */}
-        <Button className={phoneAction} disabled={busy || !dirty} onClick={() => void (published ? publish() : save())} variant="outline"><Save /> {template ? 'Salvar' : published ? 'Salvar alterações' : 'Salvar rascunho'}</Button>
+        {/* a published training: saving also delivers the days to the participants (with nothing to save, it delivers again) */}
+        <Button className={phoneAction} disabled={busy || (!dirty && !published)} onClick={() => void (published ? publish() : save())} variant="outline"><Save /> {template ? 'Salvar' : published ? (dirty ? 'Salvar alterações' : 'Atualizar participantes') : 'Salvar rascunho'}</Button>
         {/* the pencil: this same training in the video editor (títulos, player, questions, cover) */}
         {published && <Button className={phoneAction} disabled={busy} onClick={() => void share()} variant="outline"><Link2 /> Copiar link</Button>}
         <Button className={cn(phoneAction, heroTonal, 'max-[760px]:hidden')} disabled={busy || days.length === 0} onClick={() => void editWeek()} variant="outline"><Pencil /> Editar treinamento</Button>
@@ -738,7 +740,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     </Dialog>}
 
     {confirmingLaunch && <Dialog description={published
-      ? 'Os dias que ninguém começou são atualizados com os assuntos atuais. Os que já têm progresso ficam como estão.'
+      ? 'Os participantes passam a ver os dias como estão agora. O que cada um já fez continua valendo.'
       : 'Ao publicar, cada dia é entregue aos participantes ativos da empresa.'}
       onClose={() => setConfirmingLaunch(false)} title={published ? 'Atualizar os dias do treinamento?' : 'Publicar o treinamento?'}>
       <DialogActions>

@@ -328,12 +328,14 @@ public static partial class PlatformCourseCatalogEndpoints
 
         catalog.MapGet("/courses/{courseId:guid}/cover", async (
             Guid courseId,
+            string? v,
+            HttpContext context,
             PlatformCourseCatalogService catalogService,
             CancellationToken cancellationToken) =>
         {
             var result = await catalogService.GetCoverAsync(courseId, cancellationToken);
             return result.IsSuccess
-                ? Results.File(result.Value.Data, result.Value.ContentType)
+                ? VersionedPicture.File(context, v, result.Value.Data, result.Value.ContentType)
                 : ToProblem(result.Error);
         })
         .WithName("GetPlatformCourseCover");
@@ -526,7 +528,9 @@ public static partial class PlatformCourseCatalogEndpoints
         catalog.MapGet("/videos/{videoId:guid}/file", async (
             Guid videoId,
             string? quality,
+            string? via,
             PlatformCourseCatalogService catalogService,
+            IPlatformCourseVideoStorage storage,
             CancellationToken cancellationToken) =>
         {
             // the previews offer the versions a participant gets: ?quality=1080p, 720p (none) or 480p
@@ -535,21 +539,17 @@ public static partial class PlatformCourseCatalogEndpoints
                 return Results.NotFound();
             }
 
-            var result = await catalogService.GetVideoFileAsync(videoId, cancellationToken, rendition);
+            // ?via=server: the player did not reach the storage, so the file comes through the API (see VideoRelay)
+            var throughServer = VideoRelay.Asked(via);
+            var result = await catalogService.GetVideoFileAsync(videoId, cancellationToken, rendition, throughServer);
             if (!result.IsSuccess)
             {
                 return ToProblem(result.Error);
             }
 
-            if (result.Value.RedirectTo is { } link)
-            {
-                return Results.Redirect(link.AbsoluteUri);
-            }
-
-            return Results.File(
-                result.Value.Content!,
-                result.Value.ContentType,
-                enableRangeProcessing: true);
+            return result.Value.RedirectTo is { } link
+                ? Results.Redirect(link.AbsoluteUri)
+                : VideoRelay.Serve(storage, videoId, result.Value.Rendition, result.Value.ContentType, throughServer);
         })
         .WithName("StreamPlatformCourseVideo");
 
@@ -585,7 +585,7 @@ public static partial class PlatformCourseCatalogEndpoints
 
             var result = await moduleService.CreateAsync(
                 request.Title, gameType, ToQuestions(request.Questions), cancellationToken, request.Content,
-                countsForRanking: request.CountsForRanking ?? false);
+                countsForRanking: request.CountsForRanking ?? false, difficulty: request.Level ?? GameDifficulty.Medium);
             return result.IsSuccess
                 ? Results.Created($"/api/platform/catalog/modules/{result.Value.Id:D}", ToResponse(result.Value, 0))
                 : ToProblem(result.Error);
@@ -606,7 +606,7 @@ public static partial class PlatformCourseCatalogEndpoints
 
             var result = await moduleService.UpdateAsync(
                 moduleId, request.Title, gameType, ToQuestions(request.Questions), cancellationToken, request.Content,
-                request.CountsForRanking);
+                request.CountsForRanking, request.Level);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value, 0)) : ToProblem(result.Error);
         })
         .WithName("UpdateGameModule");
@@ -833,11 +833,13 @@ public static partial class PlatformCourseCatalogEndpoints
 
         group.MapGet("/courses/{courseId:guid}/cover", async (
             Guid courseId,
+            string? v,
+            HttpContext context,
             IPlatformCourseCatalogStore courses,
             CancellationToken cancellationToken) =>
         {
             var cover = await courses.GetCoverAsync(courseId, cancellationToken);
-            return cover is null ? Results.NotFound() : Results.File(cover.Data, cover.ContentType);
+            return cover is null ? Results.NotFound() : VersionedPicture.File(context, v, cover.Data, cover.ContentType);
         })
         .WithName("GetSipatCatalogCover");
 
@@ -967,7 +969,8 @@ public static partial class PlatformCourseCatalogEndpoints
             usageCount,
             module.Content,
             module.TenantId,
-            CountsForRanking: module.CountsForRanking);
+            CountsForRanking: module.CountsForRanking,
+            Difficulty: module.Difficulty.ToString());
 
     private static async Task<VideoSubjectsResponse[]> VideoSubjectMapAsync(SipatOnline.Infrastructure.PlatformDbContext db, CancellationToken cancellationToken)
     {
@@ -1134,7 +1137,12 @@ public sealed record SaveGameModuleRequest(
     string? GameType,
     IReadOnlyList<GameQuestionDto>? Questions,
     GameContent? Content = null,
-    bool? CountsForRanking = null);
+    bool? CountsForRanking = null,
+    string? Difficulty = null)
+{
+    /// <summary>The level asked for; null when it was not said, or is not one there is.</summary>
+    internal GameDifficulty? Level => Enum.TryParse<GameDifficulty>(Difficulty, true, out var level) && Enum.IsDefined(level) ? level : null;
+}
 
 public sealed record SetGamesRankingRequest(IReadOnlyList<Guid>? Ids, bool Counts);
 
@@ -1148,7 +1156,8 @@ public sealed record GameModuleResponse(
     GameContent? Content = null,
     Guid? TenantId = null,
     string? CompanyName = null,
-    bool CountsForRanking = false);
+    bool CountsForRanking = false,
+    string Difficulty = nameof(GameDifficulty.Medium));
 
 public sealed record ProgramDayDto(
     Guid? Id,

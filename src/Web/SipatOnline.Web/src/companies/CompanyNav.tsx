@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { NavLink, useLocation } from 'react-router-dom';
 import { getPlatformDashboard, type CompanyPlan } from '@/api';
+import { CommentsBadge } from '@/comments/CommentsBadge';
+import { SignupBadge } from '@/signup/SignupBadge';
 import { UnitMenu } from '@/trainings/unitScope';
 import CompanyAvatar from './CompanyAvatar';
 import CompanyPlanButton from './CompanyPlanButton';
@@ -61,7 +63,9 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
 
     <NavLink className={link(inSipat)} to={`${base}/treinamentos`}>Conteúdos</NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/participantes`}>Participantes</NavLink>
+    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/autocadastro`}>Autocadastro<SignupBadge key={companyId} /></NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/administradores`}>Administradores</NavLink>
+    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/comentarios`}>Comentários<CommentsBadge key={companyId} /></NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/ranking`}>Ranking dos jogos</NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/qualidade`}>Monitor de Desempenho</NavLink>
 

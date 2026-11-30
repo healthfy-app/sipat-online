@@ -15,6 +15,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* the work screens keep their own type; the ranking and the games bring theirs (font-rank, font-display) */
   --font-sans: 'Geist', system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, monospace;
   /* the games ranking: its own display and text faces, on the participant's forest green */
@@ -68,10 +69,50 @@
   --animate-twinkle: twinkle 2.4s ease-in-out infinite;
   --animate-shine: shine 5s ease-in-out infinite;
   --animate-rise-in: rise-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  /* only until it has arrived: an animation left in place would trap the fixed layers inside the block */
+  --animate-arrive: arrive 440ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 
+  /* the signup's badge: it comes down on its strap and swings to rest, as a pendulum loses its swing */
+  --animate-hang: hang 1700ms both;
+  --animate-sway: sway 6s cubic-bezier(0.37, 0, 0.63, 1) 2s infinite;
+  /* and when the person is let in: the strip turns over, the seal is stamped, a ring leaves it and paper flies */
+  --animate-flap: flap 460ms 120ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-seal: seal 360ms 380ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-ripple: ripple 720ms 560ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-paper: paper 1500ms both;
+  --animate-gleam: gleam 1300ms 900ms cubic-bezier(0.77, 0, 0.175, 1) both;
+  --animate-settle: settle 320ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  /* the steps of the signup come from where they are: the next from the right, the one before from the left */
+  --animate-step-next: step-next 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  --animate-step-back: step-back 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  --animate-sheet-up: sheet-up 560ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+
+  @keyframes hang {
+    0% { transform: translateY(-105%) rotate(-6deg); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+    38% { transform: translateY(0) rotate(4deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+    55% { transform: rotate(-2.6deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+    71% { transform: rotate(1.5deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+    86% { transform: rotate(-0.7deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+    100% { transform: none; }
+  }
+  @keyframes sway { 0%, 50%, 100% { transform: none; } 25% { transform: rotate(0.8deg); } 75% { transform: rotate(-0.8deg); } }
+  @keyframes flap { from { transform: rotateX(-96deg); } }
+  @keyframes seal { from { opacity: 0; transform: scale(1.9) rotate(-22deg); } }
+  @keyframes ripple { from { opacity: 0.9; transform: scale(0.75); } to { opacity: 0; transform: scale(2.2); } }
+  @keyframes paper {
+    0% { opacity: 1; transform: translate(-50%, -50%); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+    45% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(calc(var(--turn) * 0.6)); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+    100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 240px)) rotate(var(--turn)); }
+  }
+  @keyframes gleam { from { transform: translateX(-170%) skewX(-16deg); } to { transform: translateX(430%) skewX(-16deg); } }
+  @keyframes settle { from { opacity: 0; transform: scale(1.08); } }
+  @keyframes step-next { from { opacity: 0; transform: translateX(1.75rem); } }
+  @keyframes step-back { from { opacity: 0; transform: translateX(-1.75rem); } }
+  @keyframes sheet-up { from { opacity: 0; transform: translateY(2.5rem); } }
   @keyframes twinkle { 0%, 100% { opacity: 0.2; transform: scale(0.55) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(18deg); } }
   @keyframes shine { 0%, 62% { transform: translateX(-140%) skewX(-18deg); } 100% { transform: translateX(420%) skewX(-18deg); } }
   @keyframes rise-in { from { opacity: 0; transform: translateY(0.5rem) scale(0.96); } }
+  @keyframes arrive { from { opacity: 0; transform: translateY(0.625rem); } }
   @keyframes overlay-in { from { opacity: 0; } }
   @keyframes tooltip-in { from { opacity: 0; transform: scale(0.96); } }
   @keyframes dialog-in { from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); } }

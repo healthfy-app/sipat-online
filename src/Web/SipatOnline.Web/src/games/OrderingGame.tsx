@@ -8,13 +8,17 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { shuffled, type FinishGame, type useGameScore } from './gameKit';
 import { GameMessage, type HudProgress } from './GameShell';
+import { levelOf } from './difficulty';
 
 export default function OrderingGame({ module, score, onProgress, onFinish }: {
   module: GameModule; score: ReturnType<typeof useGameScore>;
   onProgress: (progress: HudProgress) => void; onFinish: FinishGame;
 }) {
   const items = module.content?.items ?? [];
-  const [order, setOrder] = useState(() => shuffled(items.length));
+  const level = levelOf(module);
+  // the easy level starts with the first step in its place, when there are enough steps left to put in order
+  const [order, setOrder] = useState(() => level === 'Easy' && items.length > 2
+    ? [0, ...shuffled(items.length - 1).map(place => place + 1)] : shuffled(items.length));
   const [checked, setChecked] = useState(false);
   const [attempts, setAttempts] = useState(0);
   const [solved, setSolved] = useState(false);
@@ -56,7 +60,7 @@ export default function OrderingGame({ module, score, onProgress, onFinish }: {
         <ol className="m-0 grid list-none gap-2 p-0">
           {order.map((item, index) => <OrderingRow disabled={solved} first={index === 0} id={item} key={item} last={index === order.length - 1}
             onDown={() => move(index, index + 1)} onUp={() => move(index, index - 1)} position={index + 1}
-            state={!checked ? 'idle' : item === index ? 'right' : 'wrong'} text={items[item]} />)}
+            state={!checked || (level === 'Hard' && !solved) ? 'idle' : item === index ? 'right' : 'wrong'} text={items[item]} />)}
         </ol>
       </SortableContext>
     </DndContext>

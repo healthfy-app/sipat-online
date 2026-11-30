@@ -6,4 +6,5 @@ public sealed record CreateTenantRequest(
     string? AdminLoginIdentifier,
     string? AdminDisplayName,
     string? AdminPassword,
-    string? Plan = null);
+    string? Plan = null,
+    int? MaxPeople = null);

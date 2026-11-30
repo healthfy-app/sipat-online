@@ -1,0 +1,265 @@
+/** What one line of a release is: something new, something that got better, or something fixed. */
+export type ChangeKind = 'novo' | 'melhoria' | 'correcao';
+
+export interface Release {
+  /** MAJOR.MINOR.PATCH, as the login screen shows it. */
+  version: string;
+  /** The day it went to production, dd/mm/aaaa. */
+  date: string;
+  title: string;
+  changes: { kind: ChangeKind; text: string }[];
+}
+
+/**
+ * Every version that went to production, the newest first. A release gets its entry here in the same change that
+ * makes it: a new functionality raises the middle number (the VERSION file), a fix raises the last one by itself.
+ */
+export const releases: Release[] = [
+  {
+    version: '1.10.0', date: '30/11/2026', title: 'Autocadastro pelo link da empresa',
+    changes: [
+      { kind: 'novo', text: 'Autocadastro: a empresa cria um link com chave de acesso, prazo e vagas, e as pessoas se cadastram sozinhas, no celular ou no computador, já com a foto. A tela monta um crachá com a logo e a cor da empresa.' },
+      { kind: 'novo', text: 'O link não dá entrada, só deixa pedir. A empresa vê cada pessoa com a foto, na hora em que ela se cadastra, e libera ou recusa. Quem não foi liberado não vê vídeo, foto nem dado de ninguém; recusado, o que enviou é apagado na hora.' },
+      { kind: 'novo', text: 'Lista do RH: com o login e o nome de quem trabalha na empresa, cada pedido é conferido sozinho. Quem bate é liberado de uma vez; quem não bate aparece com o motivo. Se quiser, a empresa deixa quem está na lista entrar na hora.' },
+      { kind: 'novo', text: 'O link pronto para entregar: copiar, baixar o QR Code ou imprimir um cartaz A4. Um link pode já trazer a unidade e o setor, e trocar a chave encerra na hora um link que vazou.' },
+      { kind: 'novo', text: 'Se alguém tentar adivinhar nomes e logins por um link, ele se protege: ninguém mais entra direto por ele até a empresa olhar.' },
+      { kind: 'melhoria', text: 'No início do participante, o ranking dos jogos fica dentro da caixa verde também antes do primeiro vídeo.' },
+    ],
+  },
+  {
+    version: '1.9.3', date: '30/11/2026', title: 'Som no chat e comentários mais compactos',
+    changes: [
+      { kind: 'novo', text: 'O chat toca um acorde quando um grupo que estava em dia recebe mensagem. Toca uma vez só, até a pessoa ler, e nunca durante um vídeo. O sininho no topo do chat liga e desliga o som.' },
+      { kind: 'melhoria', text: 'Comentários dos vídeos com menos espaço vazio. O aviso sobre o que não escrever agora fica só no Aviso de privacidade.' },
+    ],
+  },
+  {
+    version: '1.9.2', date: '30/11/2026', title: 'Meus dados em PDF',
+    changes: [
+      { kind: 'melhoria', text: 'Em Meu perfil, “Baixar meus dados” gera um PDF para ler e imprimir, no lugar do arquivo JSON.' },
+    ],
+  },
+  {
+    version: '1.9.1', date: '30/11/2026', title: 'Capa do certificado e adicionar participantes',
+    changes: [
+      { kind: 'correcao', text: 'A capa do certificado aparece inteira, de ponta a ponta. Antes, uma faixa larga como a recomendada (1600 × 220 px) perdia as laterais.' },
+      { kind: 'melhoria', text: 'Na empresa, a operação tem o botão “Adicionar participantes”: uma pessoa de cada vez ou pela planilha.' },
+    ],
+  },
+  {
+    version: '1.9.0', date: '30/11/2026', title: 'Limite de acessos, níveis nos jogos e ranking aberto',
+    changes: [
+      { kind: 'novo', text: 'Limite de acessos por empresa: a operação define quantas pessoas podem entrar, como foi vendido. Vale no cadastro, na planilha e ao reativar alguém. Administradores e inativos não contam, e quem já está dentro nunca perde o acesso.' },
+      { kind: 'novo', text: 'A empresa vê quantos dos acessos contratados estão em uso.' },
+      { kind: 'novo', text: 'Jogos nos níveis fácil, médio e difícil. Na biblioteca, “Criar no nível…” faz o mesmo jogo em outro nível. Os jogos que já existiam são médios e continuam iguais.' },
+      { kind: 'novo', text: 'O ranking dos jogos abre para todos. Quem ainda não tem pontos vê o próprio cartão com 0 pontos, e só entra na lista ao pontuar.' },
+      { kind: 'melhoria', text: 'O botão do ranking é prata e fica dourado para quem concluiu o treinamento.' },
+      { kind: 'correcao', text: 'O banner do certificado aparece também nos certificados emitidos antes de ele ser enviado.' },
+    ],
+  },
+  {
+    version: '1.8.0', date: '29/11/2026', title: 'Curtir os vídeos',
+    changes: [
+      { kind: 'novo', text: 'Ao lado do nome de cada vídeo, o botão Curtir, com um coração e quantos colegas já curtiram. Não existe “não curti”: tocar de novo desfaz.' },
+      { kind: 'novo', text: 'Feedback do vídeo: ao curtir, uma caixinha pergunta o que a pessoa achou. Ela aparece a cada curtida enquanto o feedback estiver vazio, some sozinha e não cobre o vídeo. O feedback é só da pessoa e da operação, separado dos comentários do vídeo.' },
+      { kind: 'novo', text: 'Na lista de vídeos do treinamento, os vídeos curtidos ganham um coração, e os que têm feedback um balão. Passando o mouse, aparece o feedback que a pessoa deixou.' },
+      { kind: 'novo', text: 'Curtir comentários: cada comentário e cada resposta embaixo do vídeo tem um coração com quantos colegas curtiram.' },
+      { kind: 'melhoria', text: 'Os comentários embaixo do vídeo ficaram mais bonitos: cada conversa no seu cartão, as respostas destacadas, o nome e a hora na mesma linha.' },
+      { kind: 'melhoria', text: 'Os comentários abrem bem mais rápido em empresas que comentam muito: num vídeo com milhares de comentários, de 0,1 s para 0,02 s.' },
+      { kind: 'novo', text: 'Curtidas dos vídeos, no menu da operação: os vídeos mais curtidos em todas as empresas ou em uma, por período, com curtidas por dia, a taxa de curtida de quem assistiu, os feedbacks, os comentários de cada vídeo, o ranking dos comentários mais curtidos, onde mais curtiram e os vídeos muito vistos e pouco curtidos.' },
+    ],
+  },
+  {
+    version: '1.7.0', date: '29/11/2026', title: 'Comentários nos vídeos e Meu perfil',
+    changes: [
+      { kind: 'novo', text: 'Embaixo de cada vídeo, os participantes comentam, contam uma experiência e respondem uns aos outros. Só quem é da empresa e tem o treinamento vê.' },
+      { kind: 'novo', text: 'Comentários, no menu da empresa: a administração lê tudo num lugar só, responde com a marca “Administração”, remove, analisa denúncias e silencia quem desrespeita. Um número no menu avisa o que espera resposta.' },
+      { kind: 'novo', text: 'As perguntas sem resposta ficam numa aba própria, para nenhuma se perder.' },
+      { kind: 'novo', text: 'Os comentários passam pelo mesmo filtro do chat: palavras bloqueadas, links e textos que travam o celular não entram. Racismo, assédio e ameaça denunciados saem da tela na hora.' },
+      { kind: 'novo', text: 'Cada empresa liga ou desliga os comentários quando quiser. Valem em todos os planos.' },
+      { kind: 'novo', text: 'Meu perfil: cada pessoa tem a sua página no menu para escolher a foto, ver o cadastro e baixar os próprios dados.' },
+      { kind: 'melhoria', text: 'A foto saiu de dentro do chat: agora é da pessoa, e aparece nos comentários e no chat, mesmo na empresa que não usa o chat.' },
+      { kind: 'melhoria', text: 'Quem está escrevendo um comentário não é levado para o próximo vídeo no meio da frase.' },
+    ],
+  },
+  {
+    version: '1.6.3', date: '29/11/2026', title: 'Treinamento publicado atualiza para todos',
+    changes: [
+      { kind: 'correcao', text: 'Vídeos e jogos colocados num treinamento publicado chegam aos participantes ao sair do editor, também nos dias que alguém já começou. O que cada pessoa já fez continua valendo.' },
+      { kind: 'correcao', text: 'Colocar ou tirar um vídeo no editor não empurra mais os jogos para outro dia.' },
+      { kind: 'novo', text: 'Num treinamento publicado, “Atualizar participantes” entrega de novo o que está salvo.' },
+      { kind: 'correcao', text: 'No ranking dos jogos, um nome de empresa muito longo esticava a tela: no celular o texto saía cortado e no computador o cartão dourado ficava por baixo do pódio. Agora o nome termina em “…” e tudo fica no lugar.' },
+    ],
+  },
+  {
+    version: '1.6.2', date: '29/11/2026', title: 'Título do dia como foi escrito',
+    changes: [
+      { kind: 'correcao', text: 'Na tela do participante, o título de cada dia aparece como a empresa escreveu, sem repetir “Dia 1” na frente. O número do dia continua no círculo ao lado.' },
+    ],
+  },
+  {
+    version: '1.6.1', date: '29/11/2026', title: 'Player de vídeo e fotos dos treinamentos',
+    changes: [
+      { kind: 'melhoria', text: 'Na tela do participante, cada treinamento aparece com a capa cadastrada em Conteúdos. Sem capa, fica o quadro verde, como lá.' },
+      { kind: 'melhoria', text: 'Com muitos treinamentos, a fileira desliza para o lado com uma barra verde, e no celular o treinamento escolhido já aparece à vista.' },
+      { kind: 'melhoria', text: 'Os dias do treinamento começam fechados, menos o dia a assistir agora. Um toque na seta abre ou fecha qualquer dia.' },
+      { kind: 'melhoria', text: 'O player de vídeo ganhou o visual do ranking: botão de play dourado, barra de controles escura e linha do tempo dourada, com os jogos marcados nela.' },
+      { kind: 'melhoria', text: 'Quem tenta pular a parte ainda não assistida vê o aviso em cima do vídeo, também em tela cheia.' },
+      { kind: 'novo', text: 'No celular, dois toques no lado esquerdo do vídeo voltam 10 segundos, e a tela não apaga enquanto o vídeo toca.' },
+      { kind: 'melhoria', text: 'Um treinamento liberado antes de existirem os dias aparece no mesmo formato dos outros, com cada parte num bloco.' },
+      { kind: 'melhoria', text: 'O chat ficou mais fácil de ler: mensagens com borda sobre um fundo mais escuro, horários, datas e botões em cores mais fortes.' },
+    ],
+  },
+  {
+    version: '1.6.0', date: '29/11/2026', title: 'Chat da empresa e aviso de privacidade',
+    changes: [
+      { kind: 'novo', text: 'Chat entre os colaboradores, no plano Diamante: um grupo geral da empresa e um grupo por unidade. Abre pela bolinha verde no canto da tela.' },
+      { kind: 'novo', text: 'A operação liga o chat por empresa e por unidade, entra em qualquer grupo como “Equipe SIPAT Online” e mantém a lista de palavras bloqueadas.' },
+      { kind: 'novo', text: 'A administração da empresa modera: remove mensagens, analisa denúncias, silencia quem desrespeita e consulta a auditoria do que foi feito.' },
+      { kind: 'novo', text: 'O chat recusa links e mensagens feitas para travar o celular, e tira caracteres invisíveis usados para driblar o filtro.' },
+      { kind: 'novo', text: 'Denúncia anônima por tipo: racismo, assédio e ameaça ocultam a mensagem na hora e a preservam para apuração.' },
+      { kind: 'novo', text: 'A operação exporta as conversas em Excel, de uma data a outra, com motivo e código de integridade, e tem um guia do que fazer em cada caso, com a lei.' },
+      { kind: 'novo', text: 'Cada pessoa pode escolher uma foto de perfil e baixar os próprios dados.' },
+      { kind: 'novo', text: 'Aviso legal e de privacidade (LGPD), no rodapé do login e do menu.' },
+    ],
+  },
+  {
+    version: '1.5.2', date: '29/11/2026', title: 'Testar o jogo antes de adicionar',
+    changes: [
+      { kind: 'correcao', text: 'No editor do treinamento, o teste de um jogo aberto pela janela “Adicionar jogo” não respondia aos cliques. Agora o jogo abre sozinho na tela e, ao fechar, a escolha volta como estava.' },
+    ],
+  },
+  {
+    version: '1.5.1', date: '29/11/2026', title: 'Editor do treinamento mais limpo',
+    changes: [
+      { kind: 'melhoria', text: 'No editor do treinamento, “Novo jogo” fica ao lado de “Novo vídeo”. O jogo entra no fim da aula e as setas da lista levam para onde você quiser.' },
+      { kind: 'melhoria', text: '“Jogo no meio do vídeo” fica numa barra em cima da prévia e vale para o vídeo que estiver selecionado: pause no momento que quiser e adicione.' },
+      { kind: 'melhoria', text: 'A barra da direita e a janela “Atividades e perguntas” saíram do editor. O que elas faziam está na lista e em cima da prévia, num lugar só.' },
+      { kind: 'melhoria', text: 'O que você move na lista continua selecionado, com as setas à mão para o próximo passo.' },
+      { kind: 'melhoria', text: 'Um vídeo com jogo no meio mostra isso na lista: uma linha embaixo dele com o minuto e o nome do jogo.' },
+      { kind: 'melhoria', text: 'As setas e o “×” de cada linha aparecem só na linha selecionada, para um clique na lista não tirar um vídeo sem querer. Tirar um vídeo que tem jogos no meio pede confirmação.' },
+      { kind: 'melhoria', text: 'As notas de versão ficaram mais sóbrias: fundo claro, com o verde só nos três números da versão.' },
+      { kind: 'correcao', text: 'No editor, um jogo entra uma vez só em cada dia e cada dia leva até 5 jogos, como no quadro do treinamento. Antes o editor deixava repetir e o quadro mostrava só um.' },
+      { kind: 'correcao', text: 'As notas de versão e o ranking dos jogos mostram a marca nova do SIPAT Online, a mesma do ícone da aba.' },
+      { kind: 'correcao', text: 'O quadro “Como ler o número da versão” lê certo uma versão com sufixo, como a do ambiente de testes.' },
+    ],
+  },
+  {
+    version: '1.5.0', date: '29/11/2026', title: 'Jogos por tipo e notas de versão',
+    changes: [
+      { kind: 'novo', text: 'Jogos e perguntas abre em quadrados, um para cada tipo de jogo. Clicar em um mostra só os jogos daquele tipo.' },
+      { kind: 'novo', text: 'No editor do treinamento, o vídeo selecionado oferece um jogo no meio dele (você escolhe o momento) ou depois dele, e cada aula oferece um jogo no fim.' },
+      { kind: 'novo', text: 'Para o participante, os jogos que ficam entre os vídeos e depois deles aparecem na lista “Vídeos do dia”, no lugar em que acontecem, e um toque já abre o jogo.' },
+      { kind: 'melhoria', text: 'Quando um vídeo termina e há um jogo depois dele, o jogo abre primeiro; a contagem para o próximo vídeo só começa quando o jogo fecha.' },
+      { kind: 'novo', text: 'Esta página: o histórico de todas as versões, aberta pelo número da versão no login e no menu.' },
+      { kind: 'melhoria', text: 'A linha de cada jogo ficou mais limpa: Testar e Editar à vista, o troféu liga o ranking e o resto fica no menu de três pontos.' },
+      { kind: 'melhoria', text: 'O formulário do jogo começa pelo tipo e mostra só os assuntos escolhidos.' },
+      { kind: 'melhoria', text: 'Dá para testar um jogo antes de colocá-lo no treinamento, e buscar por nome em todos os tipos.' },
+    ],
+  },
+  {
+    version: '1.4.2', date: '29/11/2026', title: 'Login da operação',
+    changes: [
+      { kind: 'correcao', text: 'O endereço da operação sempre entra como operação, mesmo quando a tela foi carregada com a aparência de uma empresa.' },
+    ],
+  },
+  {
+    version: '1.4.1', date: '29/11/2026', title: 'Contagem do monitor de vídeos',
+    changes: [
+      { kind: 'correcao', text: 'A travada que levou o vídeo a vir pelo nosso servidor é contada mesmo quando a qualidade baixa na mesma troca.' },
+    ],
+  },
+  {
+    version: '1.4.0', date: '29/11/2026', title: 'Vídeo que não para: caminho reserva pelo servidor',
+    changes: [
+      { kind: 'novo', text: 'Quando o armazenamento dos vídeos não responde na rede da pessoa, o vídeo vem pelo nosso servidor, sem ela precisar fazer nada.' },
+      { kind: 'novo', text: 'O servidor guarda uma cópia dos vídeos, e um vídeo novo entra nessa cópia assim que termina de ser convertido.' },
+      { kind: 'novo', text: 'O monitor de desempenho mostra por qual caminho cada vídeo chegou.' },
+      { kind: 'melhoria', text: 'As capas dos treinamentos carregam mais rápido: vão no tamanho em que aparecem e ficam guardadas no navegador.' },
+      { kind: 'correcao', text: 'Um vídeo tocando no cartão da biblioteca não estica mais a tela no celular.' },
+      { kind: 'correcao', text: 'A página Conteúdos da empresa mostra só os treinamentos.' },
+    ],
+  },
+  {
+    version: '1.3.1', date: '28/11/2026', title: 'Certificado em pé',
+    changes: [
+      { kind: 'correcao', text: 'Conferência automática de que o certificado sai em uma página A4 em pé.' },
+    ],
+  },
+  {
+    version: '1.3.0', date: '28/11/2026', title: 'Ranking dos jogos',
+    changes: [
+      { kind: 'novo', text: 'Ranking dos jogos da empresa: os jogos marcados com “Vale para o ranking” guardam a melhor pontuação de cada pessoa.' },
+      { kind: 'novo', text: 'O participante vê a sua posição no cartão de boas-vindas e numa página própria do ranking.' },
+      { kind: 'novo', text: 'Ao terminar um jogo, a pessoa diz se gostou. A operação vê como cada jogo e cada pergunta está indo.' },
+      { kind: 'novo', text: 'O certificado passou a ser A4 em pé, no PDF e na prévia do modelo.' },
+      { kind: 'melhoria', text: 'Os jogos ganharam o visual do ranking: palco verde, dourado e estrelas.' },
+      { kind: 'melhoria', text: 'As telas da operação e da gestão chegam de forma mais suave.' },
+    ],
+  },
+  {
+    version: '1.2.4', date: '28/11/2026', title: 'Planos como no site',
+    changes: [
+      { kind: 'correcao', text: 'Todo plano monta o próprio treinamento. No Bronze, cada dia é um módulo pronto, inteiro.' },
+      { kind: 'correcao', text: 'As instruções do jogo da memória servem para qualquer assunto, não só equipamentos de proteção.' },
+    ],
+  },
+  {
+    version: '1.2.3', date: '28/11/2026', title: 'Lista de empresas',
+    changes: [
+      { kind: 'melhoria', text: 'A lista de empresas abre mostrando as ativas.' },
+    ],
+  },
+  {
+    version: '1.2.2', date: '28/11/2026', title: 'Empresas inativas',
+    changes: [
+      { kind: 'correcao', text: 'Um vídeo que já está em um dia não pode ser colocado em outro.' },
+      { kind: 'correcao', text: 'Uma empresa inativa sai dos números do topo, vai para o fim da lista e aparece como desligada.' },
+    ],
+  },
+  {
+    version: '1.2.1', date: '28/11/2026', title: 'Ligar e desligar empresa',
+    changes: [
+      { kind: 'novo', text: 'Uma empresa pode ser desligada e religada pelo menu dela. Desligada, o endereço dela para de responder.' },
+    ],
+  },
+  {
+    version: '1.2.0', date: '28/11/2026', title: 'Certificados por unidade, setor e pessoa',
+    changes: [
+      { kind: 'novo', text: 'O PDF de cada certificado fica guardado, organizado por empresa, unidade, setor, pessoa e data.' },
+      { kind: 'novo', text: 'A Visão geral tem a coluna Certificado, e o certificado abre no navegador.' },
+      { kind: 'novo', text: 'A operação vê os certificados de todas as empresas.' },
+      { kind: 'novo', text: 'A Identidade visual tem duas abas: o portal e o modelo do certificado.' },
+      { kind: 'melhoria', text: 'Um dia do treinamento recebe vídeos também por um menu, além de arrastar.' },
+      { kind: 'melhoria', text: 'A Visão geral aguenta empresas de 5.000 pessoas sem demorar.' },
+      { kind: 'correcao', text: 'Qualquer imagem PNG, JPEG ou WebP é ajustada ao certificado, e cada recusa diz o motivo.' },
+    ],
+  },
+  {
+    version: '1.1.0', date: '27/11/2026', title: 'Rascunho que salva sozinho e visão do participante',
+    changes: [
+      { kind: 'novo', text: 'O rascunho do treinamento salva sozinho.' },
+      { kind: 'novo', text: '“Visão do participante” mostra o dia exatamente como a pessoa vai ver, em tela cheia.' },
+      { kind: 'novo', text: 'Os jogos são arrastados para os dias e movidos entre os vídeos, como os vídeos.' },
+      { kind: 'novo', text: 'Todo player oferece o vídeo em 1080p, como o participante recebe.' },
+      { kind: 'melhoria', text: 'O filtro de fase ficou só com Rascunho, Publicado e Encerrado.' },
+      { kind: 'melhoria', text: 'Um vídeo aparece como “Enviando” na biblioteca enquanto sobe.' },
+      { kind: 'correcao', text: 'Cada jogo de um dia fica entre os vídeos, no lugar em que o participante o recebe.' },
+      { kind: 'correcao', text: 'Um treinamento encerrado continua na lista, com o aviso de que foi encerrado.' },
+    ],
+  },
+  {
+    version: '1.0.1', date: '27/11/2026', title: 'Painel de monitoramento',
+    changes: [
+      { kind: 'correcao', text: 'O painel de monitoramento do servidor deixou de voltar para o login.' },
+    ],
+  },
+  {
+    version: '1.0.0', date: '27/11/2026', title: 'A plataforma no ar',
+    changes: [
+      { kind: 'novo', text: 'Primeira versão em produção: portal de cada empresa, treinamentos em dias com vídeos e jogos, e a área do participante.' },
+      { kind: 'novo', text: 'Empresa organizada por unidade e setor, com o treinamento chegando sozinho a quem é dele.' },
+      { kind: 'novo', text: 'Biblioteca de vídeos, certificados, identidade visual por empresa e a operação da plataforma.' },
+    ],
+  },
+];

@@ -14,13 +14,15 @@ public enum CompanyPlan
 /// certificate. Silver personalizes the grid of videos; gold adds its own logo and colors and a personalized certificate;
 /// diamond adds a quiz at the end of each module and videos of the company itself.
 /// </summary>
-public sealed record CompanyCapabilities(bool CustomizeGrid, bool CustomBranding, bool CustomCertificate, bool Quizzes, bool InternalVideos)
+public sealed record CompanyCapabilities(bool CustomizeGrid, bool CustomBranding, bool CustomCertificate, bool Quizzes, bool InternalVideos, bool Chat)
 {
     public static CompanyCapabilities For(CompanyPlan plan) => new(
         plan >= CompanyPlan.Prata,
         plan >= CompanyPlan.Ouro,
         plan >= CompanyPlan.Ouro,
         plan >= CompanyPlan.Diamante,
+        plan >= CompanyPlan.Diamante,
+        // the chat between the people of the company: the plan has it, and the operation turns it on
         plan >= CompanyPlan.Diamante);
 }
 

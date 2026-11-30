@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Learning.Domain.Tracks;
 using SipatOnline.Infrastructure.Learning;
@@ -49,7 +50,8 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
                         administratorRoleIds.Contains(userRole.RoleId))),
                 TotalUserCount = dbContext.Users.Count(user => user.TenantId == tenant.Id),
                 tenant.Plan,
-                tenant.LogoReference
+                tenant.LogoReference,
+                tenant.MaxPeople
             })
             .OrderByDescending(company => company.EmployeeCount)
             .ThenBy(company => company.Name)
@@ -66,10 +68,11 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
             company.AdministratorCount,
             company.TotalUserCount,
             Enum.IsDefined(typeof(SipatOnline.Infrastructure.Tenancy.CompanyPlan), company.Plan) ? ((SipatOnline.Infrastructure.Tenancy.CompanyPlan)company.Plan).ToString() : "Bronze",
-            company.LogoReference)).ToArray();
+            company.LogoReference,
+            company.MaxPeople)).ToArray();
     }
 
-    public async Task<IReadOnlyList<Guid>?> SetEmployeesActiveAsync(
+    public async Task<Result<IReadOnlyList<Guid>>?> SetEmployeesActiveAsync(
         Guid tenantId,
         IReadOnlyCollection<Guid> userIds,
         bool isActive,
@@ -86,7 +89,7 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
             .SingleOrDefaultAsync(cancellationToken);
         if (participantRoleId is null)
         {
-            return [];
+            return Result<IReadOnlyList<Guid>>.Success([]);
         }
 
         var users = await dbContext.Users
@@ -98,6 +101,11 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
                                userRole.RoleId == participantRoleId))
             .WithoutAdmins(dbContext)
             .ToListAsync(cancellationToken);
+        if (isActive && await Tenancy.PeopleLimit.CheckAsync(dbContext, tenantId, users.Count, cancellationToken) is { } full)
+        {
+            return Result<IReadOnlyList<Guid>>.Failure(full);
+        }
+
         foreach (var user in users)
         {
             user.IsActive = isActive;
@@ -109,7 +117,7 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        return users.Select(user => user.Id).ToArray();
+        return Result<IReadOnlyList<Guid>>.Success(users.Select(user => user.Id).ToArray());
     }
 
     public async Task<PlatformCompanyEmployeePage?> ListCompanyEmployeesAsync(

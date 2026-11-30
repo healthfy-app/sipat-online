@@ -222,6 +222,28 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<SipatOnline.Infrastructure.Identity.CompanyRegistryService>();
         services.AddScoped<SipatOnline.Infrastructure.Identity.ParticipantImportService>();
         services.AddScoped<SipatOnline.Infrastructure.Tenancy.TenantPlanService>();
+        // the signup by a company's link: the public page, the links, who is waiting and the HR list
+        services.AddScoped<SipatOnline.Infrastructure.Signup.SignupAccounts>();
+        services.AddScoped<SipatOnline.Infrastructure.Signup.SignupService>();
+        services.AddScoped<SipatOnline.Infrastructure.Signup.SignupLinkService>();
+        services.AddScoped<SipatOnline.Infrastructure.Signup.SignupDeskService>();
+        services.AddScoped<SipatOnline.Infrastructure.Signup.SignupRosterService>();
+        // the company's chat: what it keeps in memory is one for the whole API
+        services.AddSingleton<SipatOnline.Infrastructure.Chat.ChatPulse>();
+        services.AddScoped<SipatOnline.Infrastructure.Chat.ChatService>();
+        services.AddScoped<SipatOnline.Infrastructure.Chat.ChatAdministrationService>();
+        services.AddScoped<SipatOnline.Infrastructure.Chat.ChatExportService>();
+        services.AddHostedService<SipatOnline.Infrastructure.Chat.ChatRetentionWorker>();
+        // each person's own profile: who they are, their picture, and what is kept about them
+        services.AddScoped<SipatOnline.Infrastructure.Profile.ProfileService>();
+        services.AddScoped<SipatOnline.Infrastructure.Profile.ProfilePictureService>();
+        services.AddScoped<SipatOnline.Infrastructure.Profile.PersonalDataService>();
+        // the comments under the videos
+        services.AddScoped<SipatOnline.Infrastructure.Comments.CommentRules>();
+        services.AddScoped<SipatOnline.Infrastructure.Comments.CommentService>();
+        services.AddScoped<SipatOnline.Infrastructure.Comments.VideoLikeService>();
+        services.AddScoped<SipatOnline.Infrastructure.Comments.VideoLikeReportService>();
+        services.AddScoped<SipatOnline.Infrastructure.Comments.CommentModerationService>();
         services.AddSingleton<ICertificatePdfRenderer, CertificatePdfRenderer>();
         // the PDFs of the certificates in R2 (or the local folder), in the tree company / unit / sector / person / date
         services.AddSingleton<CertificateArchiveSignal>();
@@ -311,8 +333,17 @@ public static class InfrastructureServiceCollectionExtensions
                 PublicBaseUrl = configuration[$"{R2StorageOptions.SectionName}:{nameof(R2StorageOptions.PublicBaseUrl)}"]
                     ?.Trim().TrimEnd('/') ?? string.Empty,
                 UrlSigningKey = configuration[$"{R2StorageOptions.SectionName}:{nameof(R2StorageOptions.UrlSigningKey)}"]
-                    ?? string.Empty
+                    ?? string.Empty,
+                LocalCopyPath = configuration[$"{R2StorageOptions.SectionName}:{nameof(R2StorageOptions.LocalCopyPath)}"]
+                    ?.Trim() ?? string.Empty,
+                KeepLocalCopy = configuration.GetValue<bool>(
+                    $"{R2StorageOptions.SectionName}:{nameof(R2StorageOptions.KeepLocalCopy)}")
             };
+            if (configuration.GetValue<int?>($"{R2StorageOptions.SectionName}:LocalCopyMinFreeGb") is { } minFreeGb and >= 0)
+            {
+                options.LocalCopyMinFreeBytes = minFreeGb * 1024L * 1024 * 1024;
+            }
+
             SignedVideoUrl.Validate(options.PublicBaseUrl, options.UrlSigningKey);
             services.AddSingleton(options);
             services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(

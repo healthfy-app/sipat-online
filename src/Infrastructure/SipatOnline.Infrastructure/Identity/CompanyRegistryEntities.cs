@@ -19,6 +19,9 @@ public sealed class CompanyUnitEntity
     public bool IsActive { get; set; } = true;
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>The operation left this unit out of the company's chat: it has no group of its own.</summary>
+    public bool ChatDisabled { get; set; }
 }
 
 /// <summary>A sector of one company; picked from a list, never created by the HR import.</summary>

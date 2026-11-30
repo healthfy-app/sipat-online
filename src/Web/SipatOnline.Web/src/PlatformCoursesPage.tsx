@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CourseOwner } from './courseCatalog/catalogFilters';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   duplicatePlatformCourse,
+  inCompany,
+  launchSipat,
   listGameModules,
   listPlatformCourses,
   listPlatformLibraryVideos,
@@ -16,6 +18,7 @@ import LoadingState from './LoadingState';
 import CourseCatalog from './courseCatalog/CourseCatalog';
 import CourseEditor from './courseEditor/CourseEditor';
 import { getErrorMessage } from './courseEditor/courseFormat';
+import { deliverOnLeaving } from './trainings/deliverOnLeaving';
 import { onVideoUploaded } from './videoUploads/uploadQueue';
 import './PlatformCourses.css';
 
@@ -115,6 +118,17 @@ export default function PlatformCoursesPage() {
   // back from a week: to that company's planner, which reads the days from the week's títulos
   const backToWeek = week ? () => navigate(`/platform/companies/${week.tenantId}/treinamentos/${week.sipatEventId}`) : undefined;
 
+  // what changed in a company's published training goes to its participants when the editor closes
+  const changed = useRef(false);
+  useEffect(() => { changed.current = false; }, [courseId]);
+  async function leaveEditor(saved: boolean) {
+    setError('');
+    setNotice('');
+    if (week?.sipatStatus === 'Published' && (saved || changed.current)
+      && !(await deliverOnLeaving(() => inCompany(week.tenantId, () => launchSipat(week.sipatEventId))))) return;
+    if (backToWeek) backToWeek(); else openCourse(null);
+  }
+
   return (
     <div className="page-content course-workspace">
       {notice && <p className="success-message" role="status">{notice}</p>}
@@ -127,8 +141,8 @@ export default function PlatformCoursesPage() {
             key={selectedCourse.id}
             library={library}
             modules={modules}
-            onBack={() => { setError(''); setNotice(''); if (backToWeek) backToWeek(); else openCourse(null); }}
-            onChanged={async (message) => { await refresh(true); setNotice(message); }}
+            onBack={leaveEditor}
+            onChanged={async (message) => { changed.current = true; await refresh(true); setNotice(message); }}
             onDuplicate={() => void duplicate(selectedCourse)}
             onError={setError}
             week={week ? { sipatTitle: week.sipatTitle, companyName: week.companyName } : undefined}

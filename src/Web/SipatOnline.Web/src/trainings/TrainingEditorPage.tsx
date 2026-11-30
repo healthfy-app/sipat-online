@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
-  companyEditorLinks, getSipatCatalog, getTrainingEditor, listGameModules, setEditorScope,
+  companyEditorLinks, getSipatCatalog, getTrainingEditor, launchSipat, listGameModules, setEditorScope,
   type GameModule, type PlatformLibraryVideo, type TrainingEditorData,
 } from '@/api';
 import CourseEditor from '@/courseEditor/CourseEditor';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
+import { deliverOnLeaving } from './deliverOnLeaving';
 
 /**
  * The video editor for a company's own training, opened by its administrator from the pencil on the training.
@@ -21,6 +22,7 @@ export default function TrainingEditorPage({ basePath }: { basePath: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const changed = useRef(false);
 
   const load = useCallback(async (propagate = false) => {
     // the editor's own calls go to the company's routes while this page is open
@@ -55,7 +57,11 @@ export default function TrainingEditorPage({ basePath }: { basePath: string }) {
     plan: data.access.plan,
   }, [data]);
 
-  const back = () => navigate(`${basePath}/${sipatId}`);
+  // what changed in a published training goes to its participants when the editor closes
+  const back = async (saved: boolean) => {
+    if (data?.sipatStatus === 'Published' && (saved || changed.current) && !(await deliverOnLeaving(() => launchSipat(sipatId)))) return;
+    navigate(`${basePath}/${sipatId}`);
+  };
   const unavailable = (data?.unavailableVideoIds ?? []).map(id => data?.course.videos.find(video => video.id === id)?.title ?? 'vídeo');
 
   if (loading) return <LoadingState>Carregando o treinamento...</LoadingState>;
@@ -80,7 +86,7 @@ export default function TrainingEditorPage({ basePath }: { basePath: string }) {
       locks={locks}
       modules={modules}
       onBack={back}
-      onChanged={async message => { await load(true); setNotice(message); }}
+      onChanged={async message => { changed.current = true; await load(true); setNotice(message); }}
       onDuplicate={() => undefined}
       onError={setError}
       week={{ sipatTitle: data.sipatTitle, companyName: `Plano ${data.access.plan}` }}

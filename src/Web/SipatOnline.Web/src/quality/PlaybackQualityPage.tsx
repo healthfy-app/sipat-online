@@ -9,7 +9,7 @@ import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingState from '@/LoadingState';
 import { BarList, HourChart } from './QualityCharts';
-import { connectionLabel, dayLabel, deviceLabel, formatPercent, formatSeconds, levelLabel, qualityLabel } from './qualityLabels';
+import { connectionLabel, dayLabel, deliveryLabel, deviceLabel, formatPercent, formatSeconds, levelLabel, qualityLabel } from './qualityLabels';
 
 const selectClass = 'h-9 rounded-md border border-input bg-card px-3 text-sm text-foreground';
 
@@ -96,6 +96,8 @@ export default function PlaybackQualityPage() {
               <BarList items={asItems(data.byDevice, deviceLabel)} title="Por aparelho" />
               <BarList items={asItems(data.byQuality, qualityLabel)} title="Por qualidade" />
               <BarList items={asItems(data.byDay, dayLabel)} title="Por Dia" />
+              {/* how many videos needed our server, and how they went next to the ones straight from the storage */}
+              {(data.byDelivery?.length ?? 0) > 0 && <BarList items={asItems(data.byDelivery ?? [], deliveryLabel)} title="Por caminho do vídeo" />}
             </div>
             <Card>
               <CardHeader><CardTitle as="h2">Vídeos que mais travam</CardTitle></CardHeader>

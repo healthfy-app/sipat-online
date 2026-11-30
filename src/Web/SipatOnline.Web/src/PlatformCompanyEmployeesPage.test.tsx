@@ -80,9 +80,9 @@ describe('Platform company employees', () => {
     }));
     renderPage();
     await openParticipants();
-    await user.click(screen.getByRole('button', { name: 'Importar participantes' }));
+    await user.click(screen.getByRole('button', { name: 'Adicionar participantes' }));
     const dialog = await screen.findByRole('dialog', { name: 'Adicionar colaboradores' });
-    // opens straight on the sheet, for this company
+    await user.click(within(dialog).getByRole('button', { name: 'Importar planilha' }));
     await user.upload(within(dialog).getByLabelText('Planilha'), new File(['Login;Senha;Nome completo\nbia;Bia@2026x;Bia Souza\n'], 'carga.csv', { type: 'text/csv' }));
     expect(await within(dialog).findByText(/serão criados/)).toHaveTextContent('1 serão criados');
     expect(api.getCompanyRegistry).toHaveBeenCalledWith('company-1');

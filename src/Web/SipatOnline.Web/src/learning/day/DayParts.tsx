@@ -1,6 +1,7 @@
-import { ArrowLeft, ArrowRight, CalendarDays, Check, Play, Trophy } from 'lucide-react';
-import type { CSSProperties, ReactNode } from 'react';
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Gamepad2, Play, Trophy, X } from 'lucide-react';
+import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 import type { LearningLessonProgress } from '@/api';
+import { cn } from '@/lib/utils';
 import { formatDuration } from '../learningHelpers';
 import { extraLabel, type DayStanding } from './dayLessons';
 import '../DayPage.css';
@@ -45,8 +46,23 @@ export function DayTop({ back, word, position, date, title, subtitle, standing, 
 }
 
 /** Every video of the day watched: the trophy, and where to go next. */
-export function DayDone({ word, position, action }: { word: string; position: number | null; action: ReactNode }) {
-  return <section aria-label={position !== null ? `${word} concluído` : 'Tudo assistido'} className="day-done" role="status">
+export function DayDone({ word, position, action, closeKey }: {
+  word: string; position: number | null; action: ReactNode;
+  /** When given, the card has an X, and once closed it stays closed for this key (the day) in this browser. */
+  closeKey?: string;
+}) {
+  const stored = closeKey ? `sipat:day-done-closed:${closeKey}` : null;
+  const [closed, setClosed] = useState(() => {
+    if (!stored) return false;
+    try { return localStorage.getItem(stored) === '1'; } catch { return false; }
+  });
+  if (closed) return null;
+  return <section aria-label={position !== null ? `${word} concluído` : 'Tudo assistido'} className={cn('day-done relative', stored && 'pr-12!')} role="status">
+    {stored && <button aria-label="Fechar o aviso" className="absolute top-2 right-2 grid size-9 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-current opacity-70 transition hover:bg-black/5 hover:opacity-100 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--learner-progress-accent)]"
+      onClick={() => {
+        setClosed(true);
+        try { localStorage.setItem(stored, '1'); } catch { /* closed for now only */ }
+      }} title="Fechar" type="button"><X aria-hidden="true" className="size-5" /></button>}
     <span aria-hidden="true" className="day-done-icon"><Trophy /></span>
     <div>
       <strong>{position !== null ? `${word} ${position} concluído!` : 'Tudo assistido!'}</strong>
@@ -57,8 +73,8 @@ export function DayDone({ word, position, action }: { word: string; position: nu
 }
 
 /** The name of the video on stage, under "Vídeo 2 de 5" (or the mark of an extra). Give it the lesson as `key`. */
-export function DayStageHead({ lesson, standing }: { lesson: LearningLessonProgress; standing: DayStanding }) {
-  return <header className="day-stage-head">
+export function DayStageHead({ lesson, standing, className }: { lesson: LearningLessonProgress; standing: DayStanding; className?: string }) {
+  return <header className={cn('day-stage-head', className)}>
     <p>{lesson.isBonus ? extraLabel(lesson) : `Vídeo ${standing.numberOf(lesson)} de ${standing.counted.length}`}</p>
     <h2>{lesson.title}</h2>
   </header>;
@@ -100,8 +116,14 @@ export function DayAbout({ description }: { description: string }) {
   </section>;
 }
 
-/** "Vídeos do dia": every video in order, each with its number (or check) and how much of it was watched. */
-export function DayPlaylist({ lessons, standing, currentId, playing, busy = false, onSelect }: {
+/** A game of the day in the list of videos: it sits after one video (or before the first, with no video named). */
+export interface DayPlaylistGame { id: string; title: string; outcome: 'completed' | 'skipped' | null; afterLessonId: string | null }
+
+/**
+ * "Vídeos do dia": every video in order, each with its number (or check) and how much of it was watched. The games
+ * that come between the videos and after them show in their place, and one tap plays them.
+ */
+export function DayPlaylist({ lessons, standing, currentId, playing, busy = false, onSelect, games = [], onStartGame }: {
   lessons: LearningLessonProgress[];
   standing: DayStanding;
   currentId: string | null;
@@ -109,7 +131,33 @@ export function DayPlaylist({ lessons, standing, currentId, playing, busy = fals
   playing: boolean;
   busy?: boolean;
   onSelect: (lesson: LearningLessonProgress) => void;
+  /** The games between and after the videos, each after the video it follows. */
+  games?: DayPlaylistGame[];
+  onStartGame?: (gameId: string) => void;
 }) {
+  const gameRows = (afterLessonId: string | null, from: number) => games.filter(game => game.afterLessonId === afterLessonId).map((game, gameIndex) => (
+    <li key={`game-${game.id}`} style={{ '--i': from + gameIndex } as CSSProperties}>
+      <button
+        aria-label={`Jogo: ${game.title} · ${game.outcome === 'completed' ? 'Concluído' : game.outcome === 'skipped' ? 'Pulado' : 'Jogar'}`}
+        className={`day-item is-game${game.outcome === 'completed' ? ' is-complete' : ''}`}
+        disabled={busy || !onStartGame}
+        onClick={() => onStartGame?.(game.id)}
+        type="button"
+      >
+        <span aria-hidden="true" className={game.outcome === 'completed' ? 'day-item-mark' : 'day-item-mark bg-[#fff1cc]! text-[#7a5600]!'}>
+          {game.outcome === 'completed' ? <Check /> : <Gamepad2 className="stroke-[2.25]!" />}
+        </span>
+        <span className="day-item-copy">
+          <span className="day-item-title">{game.title}</span>
+          <span className="day-item-meta">
+            Jogo
+            <span aria-hidden="true">·</span>
+            {game.outcome === 'completed' ? 'Concluído' : game.outcome === 'skipped' ? 'Pulado, toque para jogar' : 'Toque para jogar'}
+          </span>
+        </span>
+      </button>
+    </li>
+  ));
   const hasSections = new Set(lessons.map(lesson => lesson.sectionTitle).filter(Boolean)).size > 1;
   return <section aria-labelledby="learning-curriculum-title" className="day-playlist">
     <div className="day-playlist-head">
@@ -117,11 +165,13 @@ export function DayPlaylist({ lessons, standing, currentId, playing, busy = fals
       <span>{standing.completed}/{standing.counted.length}</span>
     </div>
     <ol>
+      {gameRows(null, 0)}
       {lessons.map((lesson, lessonIndex) => {
         const isCurrent = lesson.id === currentId;
         const showSection = hasSections && lesson.sectionTitle && lesson.sectionTitle !== lessons[lessonIndex - 1]?.sectionTitle;
         return (
-          <li key={lesson.id} style={{ '--i': lessonIndex } as CSSProperties}>
+          <Fragment key={lesson.id}>
+          <li style={{ '--i': lessonIndex } as CSSProperties}>
             {showSection && <p className="day-section">{lesson.sectionTitle}</p>}
             <button
               aria-current={isCurrent ? 'step' : undefined}
@@ -150,6 +200,8 @@ export function DayPlaylist({ lessons, standing, currentId, playing, busy = fals
               </span>
             </button>
           </li>
+          {gameRows(lesson.id, lessonIndex + 1)}
+          </Fragment>
         );
       })}
     </ol>

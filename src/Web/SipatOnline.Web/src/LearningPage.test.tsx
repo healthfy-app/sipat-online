@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import LearningPage, { type LearningSummary } from './LearningPage';
 
-const { getAssignedTrack, listAssignedTracks, startPlayback, savePosition, recordRange, sendQuality, primeToken } = vi.hoisted(() => ({
+const { getAssignedTrack, listAssignedTracks, startPlayback, savePosition, recordRange, sendQuality, primeToken, listComments, sendComment } = vi.hoisted(() => ({
   getAssignedTrack: vi.fn(),
   listAssignedTracks: vi.fn(),
   startPlayback: vi.fn(),
@@ -12,6 +12,8 @@ const { getAssignedTrack, listAssignedTracks, startPlayback, savePosition, recor
   recordRange: vi.fn(),
   sendQuality: vi.fn(),
   primeToken: vi.fn(),
+  listComments: vi.fn(),
+  sendComment: vi.fn(),
 }));
 
 vi.mock('./api', () => ({
@@ -30,6 +32,12 @@ vi.mock('./api', () => ({
   sendPlaybackQuality: sendQuality,
   primeAntiforgeryToken: primeToken,
   getLearningActivities: vi.fn().mockResolvedValue({ revisionId: 'revision-1', items: [] }),
+  listVideoComments: listComments,
+  sendVideoComment: sendComment,
+  // nobody liked anything yet
+  getVideoLike: () => Promise.resolve({ liked: false, count: 0, comment: null }),
+  saveVideoLike: () => Promise.resolve({ liked: true, count: 1, comment: null }),
+  listMyVideoReactions: () => Promise.resolve([]),
   // the welcome card asks for the place in the games ranking: closed here, so no badge shows
   getRanking: () => Promise.resolve({ visible: false }),
 }));
@@ -44,10 +52,17 @@ afterEach(() => {
 beforeEach(() => {
   sendQuality.mockResolvedValue(undefined);
   primeToken.mockResolvedValue(undefined);
+  // the company has its comments off, so nothing of them shows under the video, except where a test turns them on
+  listComments.mockReset().mockResolvedValue(commentPage(false));
+  sendComment.mockReset();
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function (this: HTMLMediaElement) {
     Object.defineProperty(this, 'paused', { configurable: true, writable: true, value: true });
   });
 });
+
+function commentPage(available: boolean) {
+  return { available, muted: false, moderates: false, myName: 'Maria Souza', myPicture: null, total: 0, items: [], more: false };
+}
 
 const trackCard = {
   id: 'track-1',
@@ -117,9 +132,9 @@ function atTime(video: HTMLVideoElement, seconds: number) {
 
 describe('learning experience', () => {
   it.each([90, 99])('shows completed courses and the formation at 100 when raw coverage is %i', async (coverage) => {
-    const user = userEvent.setup();
     const onSummary = vi.fn();
     listAssignedTracks.mockResolvedValue([{ ...trackCard, lessonCount: 5, completedLessonCount: 5, progressPercentage: coverage }]);
+    getAssignedTrack.mockResolvedValue({ track: trackCard, lessons: [lesson] });
     renderAt('/learning', onSummary);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Treinamento concluído. Parabéns!' })).toBeVisible();
@@ -133,17 +148,14 @@ describe('learning experience', () => {
     expect(screen.queryByRole('link', { name: 'Ver certificados' })).not.toBeInTheDocument();
     expect(screen.queryByText('Treinamento concluído. Parabéns por chegar até aqui!')).not.toBeInTheDocument();
     expect(screen.queryByRole('progressbar', { name: 'Progresso da SIPAT' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver certificado de Segurança no trabalho' }))
-      .toHaveAttribute('href', '/learning/certificates');
     // o resumo é enviado por um efeito: sob carga ele pode chegar depois do cabeçalho
     await waitFor(() => expect(onSummary).toHaveBeenLastCalledWith({ percentage: 100, completed: 1, total: 1 }));
+    // a training without days shows its parts as blocks, like the days of the others, without filters
     expect(screen.queryByRole('tab', { name: /Em andamento/ })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: /Concluídos/ }));
-    expect(screen.getByRole('link', { name: 'Ver certificado de Segurança no trabalho' })).toBeVisible();
+    expect(screen.getByRole('region', { name: /Segurança no trabalho/ })).toBeVisible();
   });
 
   it('continues an unfinished course instead of a completed course with 99 percent raw coverage', async () => {
-    const user = userEvent.setup();
     const unfinishedTrack = { ...trackCard, id: 'track-2', title: 'Ergonomia', lessonCount: 5, progressPercentage: 40 };
     listAssignedTracks.mockResolvedValue([
       { ...trackCard, lessonCount: 5, completedLessonCount: 5, progressPercentage: 99 },
@@ -168,10 +180,9 @@ describe('learning experience', () => {
     expect(screen.getByRole('progressbar', {
       name: 'Progresso do treinamento: 1 de 2 cursos concluídos',
     })).toHaveAttribute('aria-valuenow', '50');
-    await user.click(screen.getByRole('tab', { name: /Em andamento/ }));
-    expect(screen.getAllByRole('article')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Continuar curso Ergonomia' })).toBeVisible();
-    expect(screen.queryByRole('heading', { name: 'Segurança no trabalho' })).not.toBeInTheDocument();
+    // each part is a block; the one still to finish opens, the finished one stays closed
+    expect(screen.getByRole('button', { name: 'Recolher Módulo 2' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Abrir Módulo 1' })).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('groups the lesson list by course section only when there is more than one', async () => {
@@ -222,7 +233,7 @@ describe('learning experience', () => {
     listAssignedTracks.mockResolvedValue([{ ...trackCard, lessonCount, progressPercentage: raw }]);
     getAssignedTrack.mockResolvedValue({ track: trackCard, lessons: [lesson] });
     renderAt('/learning');
-    expect(await screen.findByRole('article')).toBeVisible();
+    expect(await screen.findByRole('region', { name: /Segurança no trabalho/ })).toBeVisible();
     expect(screen.getByRole('progressbar', { name: 'Progresso de Segurança no trabalho' })).toHaveAttribute('aria-valuenow', String(expected));
     expect(screen.queryByRole('link', { name: 'Ver certificado de Segurança no trabalho' })).not.toBeInTheDocument();
   });
@@ -284,7 +295,7 @@ describe('learning experience', () => {
     await waitFor(() => expect(timeline).toHaveAttribute('aria-valuetext', '0:12 de 1:00'));
     fireEvent.keyDown(timeline, { key: 'ArrowRight' });
     expect(video.currentTime).toBe(12);
-    expect(screen.getByText(/não é possível avançar além do que você já viu/)).toBeVisible();
+    expect(screen.getByText(/não é possível avançar além do que já assistiu/)).toBeVisible();
     fireEvent.keyDown(timeline, { key: 'ArrowLeft' });
     expect(video.currentTime).toBe(7);
     fireEvent.keyDown(timeline, { key: 'End' });
@@ -403,71 +414,6 @@ describe('learning experience', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('filters assigned courses by status and search and restores the full catalog', async () => {
-    const user = userEvent.setup();
-    const activeTrack = { ...trackCard, id: 'track-2', title: 'Ergonomia', lessonCount: 3, completedLessonCount: 1, progressPercentage: 50 };
-    listAssignedTracks.mockResolvedValue([
-      trackCard,
-      activeTrack,
-      { ...trackCard, id: 'track-3', title: 'Primeiros socorros', completedLessonCount: 1, progressPercentage: 100 },
-    ]);
-    getAssignedTrack.mockResolvedValue({
-      track: activeTrack,
-      lessons: [{ ...lesson, lastPlaybackPositionMilliseconds: 1500, watchedPercentage: 30 }],
-    });
-    renderAt('/learning');
-    expect(await screen.findByRole('progressbar', {
-      name: 'Progresso do treinamento: 1 de 3 cursos concluídos',
-    })).toHaveAttribute('aria-valuenow', '40');
-    expect(screen.getByText('Passo 2 de 3')).toBeVisible();
-    await waitFor(() => expect(screen.getByRole('link', { name: /Continuar vídeo/ }))
-      .toHaveAttribute('href', '/learning/tracks/ergonomia?lesson=lesson-1'));
-    await user.click(screen.getByRole('tab', { name: /Em andamento/ }));
-    expect(screen.getByRole('link', { name: 'Continuar curso Ergonomia' })).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Começar curso Segurança no trabalho' })).not.toBeInTheDocument();
-    await user.type(screen.getByRole('searchbox', { name: 'Buscar curso' }), 'ausente');
-    expect(screen.getByText('Nenhum curso corresponde à sua busca ou filtro.')).toBeVisible();
-    await user.clear(screen.getByRole('searchbox', { name: 'Buscar curso' }));
-    await user.click(screen.getByRole('tab', { name: /Concluídos/ }));
-    expect(screen.getByRole('link', { name: 'Ver certificado de Primeiros socorros' })).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Continuar curso Ergonomia' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: /Todos/ }));
-    expect(screen.getAllByRole('article')).toHaveLength(3);
-    expect(startPlayback).not.toHaveBeenCalled();
-  });
-
-  it('combines status, category, and search filters and supports keyboard tabs', async () => {
-    const user = userEvent.setup();
-    const nutritionTrack = {
-      ...trackCard,
-      id: 'track-2',
-      title: 'Alimentação saudável',
-      progressPercentage: 25,
-    };
-    listAssignedTracks.mockResolvedValue([
-      { ...trackCard, progressPercentage: 40 },
-      nutritionTrack,
-    ]);
-    getAssignedTrack.mockImplementation((trackId: string) => Promise.resolve({
-      track: trackId === nutritionTrack.id ? nutritionTrack : trackCard,
-      lessons: [{ ...lesson, lastPlaybackPositionMilliseconds: 1500, watchedPercentage: 30 }],
-    }));
-
-    renderAt('/learning');
-    const allTab = await screen.findByRole('tab', { name: /Todos/ });
-    allTab.focus();
-    fireEvent.keyDown(allTab, { key: 'ArrowRight' });
-    expect(screen.getByRole('tab', { name: /Em andamento/ })).toHaveAttribute('aria-selected', 'true');
-
-    await user.click(screen.getByRole('button', { name: 'Segurança' }));
-    expect(screen.getAllByRole('article')).toHaveLength(1);
-    expect(screen.getByRole('heading', { name: 'Segurança no trabalho' })).toBeVisible();
-    expect(screen.queryByRole('heading', { name: 'Alimentação saudável' })).not.toBeInTheDocument();
-
-    await user.type(screen.getByRole('searchbox', { name: 'Buscar curso' }), 'ausente');
-    expect(screen.getByText('Nenhum curso corresponde à sua busca ou filtro.')).toBeVisible();
-  });
-
   it('shows a loading state then a retryable failure without presenting an empty catalog', async () => {
     const user = userEvent.setup();
     listAssignedTracks.mockRejectedValueOnce(new Error('Cursos indisponíveis.')).mockResolvedValueOnce([trackCard]);
@@ -476,7 +422,7 @@ describe('learning experience', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Cursos indisponíveis.');
     expect(screen.queryByText('Você ainda não tem um treinamento disponível')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByRole('link', { name: 'Começar curso Segurança no trabalho' })).toBeVisible();
+    expect(await screen.findByRole('link', { name: 'Ir para o Módulo 1' })).toBeVisible();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -487,9 +433,8 @@ describe('learning experience', () => {
 
     renderAt('/learning');
 
-    expect(await screen.findByRole('link', { name: 'Começar curso Segurança no trabalho' })).toHaveAttribute('href', '/learning/tracks/seguranca-no-trabalho');
+    expect(await screen.findByRole('link', { name: 'Ir para o Módulo 1' })).toHaveAttribute('href', '/learning/tracks/seguranca-no-trabalho');
     expect(screen.getByRole('heading', { name: 'Seus cursos. Seu próximo passo.' })).toBeVisible();
-    expect(getAssignedTrack).not.toHaveBeenCalled();
     expect(startPlayback).not.toHaveBeenCalled();
     expect(screen.getByRole('progressbar', { name: 'Progresso do treinamento: 0% concluído' }))
       .toHaveAttribute('aria-valuenow', '0');
@@ -544,85 +489,11 @@ describe('learning experience', () => {
     expect(screen.queryByText('Ergonomia')).not.toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Progresso do dia' })).toHaveAttribute('aria-valuenow', '0');
     await user.click(screen.getByRole('link', { name: /Seu treinamento/ }));
-    await user.click(await screen.findByRole('link', { name: 'Continuar curso Ergonomia' }));
+    await user.click(await screen.findByRole('link', { name: 'Ir para o Módulo 2' }));
 
     expect(await screen.findByRole('heading', { name: 'Postura no computador' })).toBeVisible();
     expect(screen.getByRole('progressbar', { name: 'Progresso do dia' })).toHaveAttribute('aria-valuenow', '0');
     expect(getAssignedTrack).toHaveBeenLastCalledWith('track-2');
-  });
-
-  it('uses subject artwork in the catalog and marks completed courses', async () => {
-    const tracks = [
-      { ...trackCard, title: 'Ergonomia e atividade física' },
-      { ...trackCard, id: 'track-2', title: 'Alimentação para uma vida saudável', progressPercentage: 25 },
-      { ...trackCard, id: 'track-3', title: 'Comportamento seguro', completedLessonCount: 1, progressPercentage: 100 },
-      { ...trackCard, id: 'track-4', title: 'Primeiros socorros' },
-      { ...trackCard, id: 'track-5', title: 'Demonstração técnica — vídeo e progresso' },
-      { ...trackCard, id: 'track-6', title: 'Hábitos de vida' },
-      { ...trackCard, id: 'track-7', title: 'Higiene Mental' },
-    ];
-    listAssignedTracks.mockResolvedValue(tracks);
-    getAssignedTrack.mockResolvedValue({ track: tracks[0], lessons: [lesson] });
-    startPlayback.mockRejectedValue(new Error('A reprodução não está configurada.'));
-
-    const { container } = renderAt('/learning');
-
-    await screen.findByRole('heading', { name: 'Meus cursos 7' });
-    const artworkByTrack = [
-      ['Ergonomia e atividade física', 'ergonomics'],
-      ['Alimentação para uma vida saudável', 'nutrition'],
-      ['Comportamento seguro', 'safety'],
-      ['Primeiros socorros', 'first-aid'],
-      ['Demonstração técnica — vídeo e progresso', 'practice'],
-      ['Hábitos de vida', 'habits'],
-      ['Higiene Mental', 'wellbeing'],
-    ] as const;
-
-    for (const [label, artwork] of artworkByTrack) {
-      const card = Array.from(container.querySelectorAll<HTMLElement>('.learning-catalog-course'))
-        .find(article => article.querySelector('h3')?.textContent === label)!;
-      expect(card.querySelector('.learning-catalog-artwork')).toHaveAttribute('data-artwork', artwork);
-      expect(card.querySelector('img')).toHaveAttribute('alt', '');
-      expect(card.querySelector('img')).toHaveAttribute('loading', 'lazy');
-      expect(card.querySelector('img')?.getAttribute('src')).toMatch(/^\/course-covers\/.+\.jpg$/);
-      expect(card.querySelector('.learning-catalog-course-category')).toBeInTheDocument();
-      expect(card.querySelector('.learning-catalog-video-count')).toBeInTheDocument();
-      expect(card.querySelector('.learning-catalog-description')).not.toBeInTheDocument();
-    }
-
-    const categorylessCards = Array.from(container.querySelectorAll<HTMLElement>('.learning-catalog-course'))
-      .filter(card => ['Hábitos de vida', 'Higiene Mental'].includes(card.querySelector('h3')?.textContent ?? ''));
-    expect(categorylessCards).toHaveLength(2);
-    for (const card of categorylessCards) {
-      expect(card.querySelector('.learning-catalog-course-category')).toHaveAttribute('aria-hidden', 'true');
-      expect(card.querySelector('.learning-catalog-course-category')).toHaveClass('is-empty');
-    }
-
-    expect(screen.getByRole('link', { name: 'Ver certificado de Comportamento seguro' })).toBeVisible();
-    expect(container.querySelectorAll('.learning-catalog-course')).toHaveLength(7);
-  });
-
-  it('hides internal option prefixes and gives adjacent wellness courses distinct covers', async () => {
-    const habitsTrack = { ...trackCard, id: 'track-4', title: 'Opção 1 · Hábitos de vida' };
-    const mentalHealthTrack = { ...trackCard, id: 'track-5', title: 'Opção 1 · Higiene Mental' };
-    listAssignedTracks.mockResolvedValue([habitsTrack, mentalHealthTrack]);
-    startPlayback.mockRejectedValue(new Error('A reprodução não está configurada.'));
-
-    const { container } = renderAt('/learning');
-
-    await screen.findByRole('heading', { name: 'Meus cursos 2' });
-    const cardFor = (title: string) => Array.from(
-      container.querySelectorAll<HTMLElement>('.learning-catalog-course'),
-    ).find(card => card.querySelector('h3 a')?.textContent === title)!;
-    const habitsCard = cardFor('Hábitos de vida');
-    const mentalHealthCard = cardFor('Higiene Mental');
-
-    expect(habitsCard).not.toHaveTextContent('Opção 1');
-    expect(mentalHealthCard).not.toHaveTextContent('Opção 1');
-    expect(habitsCard.querySelector('h3 a')).toHaveTextContent('Hábitos de vida');
-    expect(mentalHealthCard.querySelector('h3 a')).toHaveTextContent('Higiene Mental');
-    expect(habitsCard.querySelector('img')).toHaveAttribute('src', '/course-covers/workplace.jpg');
-    expect(mentalHealthCard.querySelector('img')).toHaveAttribute('src', '/course-covers/wellbeing.jpg');
   });
 
   it('renders the native player and playback speed selector from a real session response', async () => {
@@ -672,6 +543,62 @@ describe('learning experience', () => {
     } finally {
       localStorage.removeItem('sipat-player-quality');
     }
+  });
+
+  it('shows no comments where the company has them off', async () => {
+    await playableCourse();
+    await waitFor(() => expect(listComments).toHaveBeenCalledWith('track-1', 'lesson-1'));
+    expect(screen.queryByRole('heading', { name: /Comentários/ })).not.toBeInTheDocument();
+  });
+
+  it('publishes a comment under the video and keeps a refused one written, with the reason', async () => {
+    listComments.mockResolvedValue(commentPage(true));
+    const user = userEvent.setup();
+    await playableCourse();
+    const field = await screen.findByRole('textbox', { name: 'Escreva um comentário' });
+
+    sendComment.mockRejectedValueOnce(new Error('Os comentários não aceitam links.'));
+    await user.type(field, 'veja www.exemplo.com');
+    await user.click(screen.getByRole('button', { name: 'Publicar' }));
+    expect(await screen.findByText('Os comentários não aceitam links.')).toBeVisible();
+    expect(field).toHaveValue('veja www.exemplo.com');
+
+    sendComment.mockResolvedValueOnce({ id: 1, author: 'Maria Souza', picture: null, mine: true, fromOperation: false, fromCompany: false,
+      body: 'Muito bom', sentAt: new Date().toISOString(), replyCount: 0, replies: [] });
+    await user.clear(field);
+    await user.type(field, 'Muito bom');
+    await user.click(screen.getByRole('button', { name: 'Publicar' }));
+    expect(await screen.findByRole('article')).toHaveTextContent('Muito bom');
+    expect(sendComment).toHaveBeenLastCalledWith('track-1', 'lesson-1', 'Muito bom');
+    expect(field).toHaveValue('');
+  });
+
+  it('does not take who is writing a comment to the next video', async () => {
+    listComments.mockResolvedValue(commentPage(true));
+    const user = userEvent.setup();
+    const { video } = await playableCourse([longLesson[0], { ...longLesson[0], id: 'lesson-2', position: 2, title: 'Postura' }]);
+    const field = await screen.findByRole('textbox', { name: 'Escreva um comentário' });
+    recordRange.mockResolvedValue({ ...progress(60000, 100), isCompleted: true });
+    const finish = () => {
+      atTime(video, 0);
+      fireEvent.playing(video);
+      atTime(video, 60);
+      fireEvent.ended(video);
+    };
+
+    await user.type(field, 'Estou escrevendo');
+    finish();
+    await waitFor(() => expect(recordRange).toHaveBeenCalled());
+    await screen.findByText('Concluído', { selector: '.day-status' });
+    expect(screen.queryByRole('dialog', { name: 'Próximo vídeo' })).not.toBeInTheDocument();
+
+    // with nothing written and the cursor out of the field, the countdown comes; coming back to write stops it
+    await user.clear(field);
+    act(() => field.blur());
+    finish();
+    expect(await screen.findByRole('dialog', { name: 'Próximo vídeo' })).toBeVisible();
+    await user.click(field);
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Próximo vídeo' })).not.toBeInTheDocument());
   });
 
   it('clamps the final playback range to the configured duration', async () => {
@@ -753,8 +680,8 @@ describe('learning experience', () => {
     renderAt('/learning');
 
     expect(await screen.findByRole('heading', { name: 'Vídeos do treinamento' })).toBeVisible();
-    const first = await screen.findByRole('region', { name: 'Dia 1 · Boa postura e movimento' });
-    const second = screen.getByRole('region', { name: 'Dia 2 · Mente tranquila' });
+    const first = await screen.findByRole('region', { name: 'Boa postura e movimento' });
+    const second = screen.getByRole('region', { name: 'Mente tranquila' });
     expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(first).getByText(/segunda-feira, 09\/11 · 1 de 2 vídeos assistidos/i)).toBeVisible();
     // each video opens the day at that video, and the next one to watch is marked
@@ -773,7 +700,7 @@ describe('learning experience', () => {
     getAssignedTrack.mockImplementation((trackId: string) => Promise.resolve({ track: trackId === 'a' ? day1 : day2, lessons: [{ ...lesson, id: trackId, title: trackId === 'a' ? 'Ginástica' : 'Respiração' }] }));
     renderAt('/learning');
 
-    const first = await screen.findByRole('region', { name: 'Dia 1 · Boa postura' });
+    const first = await screen.findByRole('region', { name: 'Boa postura' });
     expect(await within(first).findByRole('link', { name: /Ginástica/ })).toBeVisible();
     const toggle = within(first).getByRole('button', { name: 'Recolher Dia 1' });
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -802,18 +729,18 @@ describe('learning experience', () => {
     expect(await screen.findByRole('heading', { name: 'Vídeos do treinamento' })).toBeVisible();
     expect(document.querySelector('.learning-trail')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ver a semana toda' })).not.toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Dia 1 · Segurança' })).toBeVisible();
-    expect(screen.getByRole('region', { name: 'Dia 2 · Saúde' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Segurança' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Saúde' })).toBeVisible();
     expect(await screen.findByRole('link', { name: /Ginástica/ })).toBeVisible();
     expect(await screen.findByRole('link', { name: /Respiração/ })).toBeVisible();
   });
 
-  it('keeps the plain course list, with its search, when no course belongs to a day', async () => {
+  it('shows a training delivered without days in blocks, like the others, without the old search', async () => {
     listAssignedTracks.mockResolvedValue([trackCard]);
-    const plain = renderAt('/learning');
-    await waitFor(() => expect(plain.container.querySelector('.learning-catalog-course')).not.toBeNull());
-    expect(screen.getByRole('searchbox')).toBeVisible();
-    expect(screen.queryByRole('heading', { name: 'Vídeos do treinamento' })).not.toBeInTheDocument();
+    renderAt('/learning');
+    expect(await screen.findByRole('heading', { name: 'Vídeos do treinamento' })).toBeVisible();
+    expect(screen.getByRole('region', { name: /Segurança no trabalho/ })).toBeVisible();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
     expect(document.querySelector('.learning-trail')).toBeNull();
   });
 
@@ -827,12 +754,12 @@ describe('learning experience', () => {
 
     const years = await screen.findByRole('navigation', { name: 'Treinamentos' });
     expect(within(years).getByRole('button', { name: /2026.*Em andamento/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(await screen.findByRole('region', { name: 'Dia 1 · Boa postura' })).toBeVisible();
-    expect(screen.queryByRole('region', { name: 'Dia 1 · Mente tranquila' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Boa postura' })).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Mente tranquila' })).not.toBeInTheDocument();
 
     await user.click(within(years).getByRole('button', { name: /2025.*Concluído/ }));
-    expect(await screen.findByRole('region', { name: 'Dia 1 · Mente tranquila' })).toBeVisible();
-    expect(screen.queryByRole('region', { name: 'Dia 1 · Boa postura' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Mente tranquila' })).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Boa postura' })).not.toBeInTheDocument();
   });
 
   it('opens on the SIPAT built by days when an older SIPAT of the same year is also published', async () => {
@@ -843,7 +770,7 @@ describe('learning experience', () => {
     renderAt('/learning');
 
     // the week by days wins over the legacy one, even though the legacy one starts later
-    expect(await screen.findByRole('region', { name: 'Dia 1 · Boa postura' })).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Boa postura' })).toBeVisible();
     // two SIPATs of the same year are told apart by their names, not by the year
     const years = screen.getByRole('navigation', { name: 'Treinamentos' });
     expect(within(years).getByRole('button', { name: /SIPAT de demonstração 2026/ })).toHaveAttribute('aria-pressed', 'true');
@@ -857,7 +784,7 @@ describe('learning experience', () => {
     getAssignedTrack.mockImplementation((trackId: string) => Promise.resolve({ track: trackId === 's' ? sipat : fire, lessons: [lesson] }));
     renderAt('/learning');
 
-    expect(await screen.findByRole('region', { name: 'Dia 1 · Boa postura' })).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Boa postura' })).toBeVisible();
     const chips = screen.getByRole('navigation', { name: 'Treinamentos' });
     expect(within(chips).getByRole('button', { name: /Treinamento contra incêndios/ })).toHaveAttribute('aria-pressed', 'false');
   });
@@ -874,7 +801,7 @@ describe('learning experience', () => {
 
     // the home opens again (back from the day): still on the fire training
     renderAt('/learning');
-    expect(await screen.findByRole('region', { name: 'Dia 1 · Combate ao fogo' })).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Combate ao fogo' })).toBeVisible();
   });
 
   it('says Módulo for a training without dates', async () => {
@@ -883,7 +810,7 @@ describe('learning experience', () => {
     getAssignedTrack.mockResolvedValue({ track: part, lessons: [lesson] });
     renderAt('/learning');
 
-    expect(await screen.findByRole('region', { name: 'Módulo 1 · Conheça a empresa' })).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Conheça a empresa' })).toBeVisible();
   });
 
   it.each(['Cancelled', 'Draft'] as const)('does not show the days of a %s SIPAT', async (status) => {
@@ -893,7 +820,7 @@ describe('learning experience', () => {
     getAssignedTrack.mockResolvedValue({ track: live, lessons: [lesson] });
     renderAt('/learning');
 
-    expect(await screen.findByRole('region', { name: 'Dia 1 · Boa postura' })).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Boa postura' })).toBeVisible();
     expect(screen.queryByRole('navigation', { name: 'Treinamentos' })).not.toBeInTheDocument();
     expect(screen.queryByText('Teste antigo')).not.toBeInTheDocument();
   });
@@ -1208,7 +1135,7 @@ describe('extras in the week list', () => {
     getAssignedTrack.mockResolvedValue({ track: day, lessons: [first, extra, second] });
     renderAt('/learning');
 
-    const region = await screen.findByRole('region', { name: 'Dia 1 · Boa postura' });
+    const region = await screen.findByRole('region', { name: 'Boa postura' });
     expect(await within(region).findByRole('link', { name: /Extra.*Dica externa.*Extra · Vimeo/ })).toBeVisible();
     expect(within(region).getByRole('link', { name: /Vídeo 2.*Trabalho sentado.*Próximo/ })).toBeVisible();
   });

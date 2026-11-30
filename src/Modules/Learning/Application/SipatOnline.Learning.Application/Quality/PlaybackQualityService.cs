@@ -21,7 +21,9 @@ public sealed record PlaybackQualityRequest(
     int QualitySwitches,
     string? ConnectionType,
     double? DownlinkMbps,
-    string Device);
+    string Device,
+    string? Delivery = null,
+    string? FallbackReason = null);
 
 public sealed class PlaybackQualityService(
     ITenantContext tenant,
@@ -85,7 +87,9 @@ public sealed class PlaybackQualityService(
             request.ConnectionType,
             request.DownlinkMbps,
             device,
-            clock.GetUtcNow());
+            clock.GetUtcNow(),
+            request.Delivery,
+            request.FallbackReason);
         if (!report.IsSuccess)
         {
             return Result<bool>.Failure(report.Error);

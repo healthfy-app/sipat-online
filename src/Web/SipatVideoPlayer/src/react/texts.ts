@@ -2,6 +2,10 @@
 export const texts = {
   position: 'Posição do vídeo',
   watchToUnlock: 'Assista para liberar',
+  seekBlocked: 'Você pode voltar, mas ainda não é possível avançar além do que já assistiu.',
+  game: 'Jogo',
+  gameDone: 'Jogo concluído',
+  back10: 'Voltou 10 segundos',
   fullscreen: 'Tela cheia',
   exitFullscreen: 'Sair da tela cheia',
   activitiesDone: 'atividades deste vídeo concluídas',

@@ -37,6 +37,7 @@ public static class LearningEngagementEndpoints
                         item.Module.Content,
                         item.Module.CreatedAt,
                         item.Module.CountsForRanking,
+                        Difficulty = item.Module.Difficulty.ToString(),
                         UsageCount = 0
                     }
                 })
@@ -47,14 +48,14 @@ public static class LearningEngagementEndpoints
             LearningEngagementService service, CancellationToken token) =>
         {
             var result = await service.SaveOutcomeAsync(trackId, activityId, request.Outcome, request.LessonId, token, request.Score ?? 0, request.Stars ?? 0,
-                request.Answers?.Take(ActivityOutcomeRequest.MaximumAnswers).ToArray());
+                request.Answers?.Take(ActivityOutcomeRequest.MaximumAnswers).ToArray(), request.GameId);
             return result.IsSuccess ? Results.Ok(new { saved = true }) : Problem(result.Error);
         });
         // what the participant says of the game on its result screen: liked it, did not, or took it back
         learning.MapPut("/tracks/{trackId:guid}/activities/{activityId}/reaction", async (
             Guid trackId, string activityId, ActivityReactionRequest request, LearningEngagementService service, CancellationToken token) =>
         {
-            var result = await service.SaveReactionAsync(trackId, activityId, request.Liked, token);
+            var result = await service.SaveReactionAsync(trackId, activityId, request.Liked, token, request.GameId);
             return result.IsSuccess ? Results.Ok(new { saved = true }) : Problem(result.Error);
         });
         learning.MapGet("/certificates", async (LearningEngagementService service, CancellationToken token) =>
@@ -98,6 +99,23 @@ public static class LearningEngagementEndpoints
                 db.LearningTracks.Any(track => track.Id == trackId && track.TenantId == item.TenantId && track.CurrentRevisionId == item.RevisionId), token);
             return snapshot?.CoverData is null || snapshot.CoverContentType is null
                 ? Results.NotFound() : Results.File(snapshot.CoverData, snapshot.CoverContentType);
+        });
+        // the cover of the training this day belongs to, as the company's "Conteúdos" shows it now (the day's own cover is
+        // the one the training had when the day was delivered). Anyone with the day may see it; the address carries the
+        // version, so each person fetches it once.
+        learning.MapGet("/tracks/{trackId:guid}/training-cover", async (Guid trackId, string? v, HttpContext context,
+            LearningService service, PlatformDbContext db, ITenantContext tenant, IPlatformCourseCatalogStore courses, CancellationToken token) =>
+        {
+            var access = await service.GetAssignedAsync(trackId, token);
+            if (!access.IsSuccess) return Problem(access.Error);
+            var tenantId = tenant.CurrentTenantId!.Value.Value;
+            var sipatId = access.Value.Track.SipatEventId;
+            var courseId = await db.SipatEvents.AsNoTracking()
+                .Where(sipat => sipat.TenantId == tenantId && sipat.Id == sipatId)
+                .Select(sipat => (Guid?)sipat.CourseId)
+                .SingleOrDefaultAsync(token);
+            var cover = courseId is Guid id ? await courses.GetCoverAsync(id, token) : null;
+            return cover is null ? Results.NotFound() : VersionedPicture.File(context, v, cover.Data, cover.ContentType);
         });
         var platform = endpoints.MapGroup("/api/platform/companies/{companyId:guid}/learning").RequireAuthorization("ManagePlatform");
         platform.MapGet("/certificate-logo", async (Guid companyId, LearningDistributionService service,
@@ -276,12 +294,13 @@ public static class LearningEngagementEndpoints
 /// <summary>
 /// An answer to a game; <paramref name="LessonId"/> is the video a game in the middle of a video was shown in (optional);
 /// <paramref name="Score"/> and <paramref name="Stars"/>: what the game gave; <paramref name="Answers"/>: each question as it was answered.
+/// <paramref name="GameId"/>: the game the page showed (optional), so the answer is kept for it even when the day changed meanwhile.
 /// </summary>
 public sealed record ActivityOutcomeRequest(string Outcome, Guid? LessonId = null, int? Score = null, int? Stars = null,
-    IReadOnlyList<GameAnswer>? Answers = null)
+    IReadOnlyList<GameAnswer>? Answers = null, Guid? GameId = null)
 {
     /// <summary>More than any game asks: a longer list is cut.</summary>
     public const int MaximumAnswers = 60;
 }
 
-public sealed record ActivityReactionRequest(bool? Liked);
+public sealed record ActivityReactionRequest(bool? Liked, Guid? GameId = null);

@@ -1,33 +1,48 @@
-/* Lesson player: our own control bar over the browser's video engine (Media Chrome). */
+/*
+ * Lesson player: our own controls over the browser's video engine (Media Chrome), in the look of the ranking and the
+ * games: a golden way forward on dark glass. It has to look right in Chrome, Edge, Firefox and Safari (iPhone too), so
+ * it only leans on what all of them have, and what one may lack (the blur behind the glass) is an extra, never a need.
+ */
 
 .sipat-player {
   /* Every color of the player lives here; a screen can override any of these. */
-  --sipat-player-accent: var(--learner-action, var(--brand-primary, #0f7a3d));
+  --sipat-player-accent: #ffd166;
+  --sipat-player-accent-ink: #0b241f;
+  --sipat-player-accent-soft: rgb(255 209 102 / 22%);
+  --sipat-player-accent-glow: rgb(255 209 102 / 55%);
+  --sipat-player-accent-none: rgb(255 209 102 / 0%);
   --sipat-player-signal: #ffd166;
+  --sipat-player-mint: #7fe0a6;
   --sipat-player-surface: #000;
   --sipat-player-text: #fff;
-  --sipat-player-track: rgb(255 255 255 / 22%);
+  --sipat-player-glass: rgb(11 36 31 / 78%);
+  --sipat-player-glass-strong: rgb(11 36 31 / 95%);
+  --sipat-player-glass-line: rgb(255 255 255 / 14%);
+  --sipat-player-track: rgb(255 255 255 / 26%);
   --sipat-player-unlocked: rgb(255 255 255 / 55%);
-  --sipat-player-marker: #111;
-  --sipat-player-buffered: rgb(255 255 255 / 18%);
+  --sipat-player-marker: #0b241f;
+  --sipat-player-buffered: rgb(255 255 255 / 16%);
   --sipat-player-hover: rgb(255 255 255 / 14%);
   --sipat-player-range: rgb(255 255 255 / 30%);
-  --sipat-player-highlight: rgb(255 255 255 / 22%);
-  --sipat-player-muted-text: rgb(255 255 255 / 75%);
-  --sipat-player-fade-strong: rgb(0 0 0 / 78%);
-  --sipat-player-fade-soft: rgb(0 0 0 / 38%);
+  --sipat-player-muted-text: rgb(255 255 255 / 78%);
+  --sipat-player-fade-strong: rgb(0 0 0 / 68%);
   --sipat-player-fade-none: rgb(0 0 0 / 0%);
   --sipat-player-shadow: rgb(0 0 0 / 45%);
   --sipat-player-thumb-shadow: rgb(0 0 0 / 50%);
-  --sipat-player-tip: rgb(12 20 17 / 92%);
   --sipat-player-scrim: rgb(0 0 0 / 72%);
+  --sipat-player-font: 'Nunito Sans', 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sipat-player-display: 'Outfit', 'Segoe UI', system-ui, -apple-system, sans-serif;
   position: relative;
   width: 100%;
   height: 100%;
   background: var(--sipat-player-surface);
+  /* two quick taps go back ten seconds: the browser must not read them as "zoom in" */
+  touch-action: manipulation;
 }
-.sipat-player.is-filling { position: fixed; inset: 0; z-index: 900; }
+.sipat-player.is-filling { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 900; }
 .sipat-player:fullscreen { width: 100vw; height: 100vh; }
+/* older Safari names the same thing differently (kept apart: an unknown name would void the rule above) */
+.sipat-player:-webkit-full-screen { width: 100vw; height: 100vh; }
 
 /* visually hidden, still read by screen readers */
 .sipat-player-sr-only {
@@ -43,146 +58,258 @@
   --media-secondary-color: transparent;
   --media-control-background: transparent;
   --media-control-hover-background: var(--sipat-player-hover);
-  --media-control-padding: 8px;
-  --media-control-height: 22px;
+  --media-control-padding: 9px;
+  --media-control-height: 24px;
   --media-button-icon-height: 22px;
-  --media-font-family: 'Geist', system-ui, sans-serif;
-  --media-font-size: 13px;
-  --media-font-weight: 500;
-  --media-range-track-height: 3px;
+  --media-font-family: var(--sipat-player-font);
+  --media-font-size: 14px;
+  --media-font-weight: 700;
+  --media-range-track-height: 4px;
   --media-range-track-background: var(--sipat-player-range);
-  --media-range-bar-color: var(--sipat-player-text);
+  --media-range-bar-color: var(--sipat-player-accent);
   --media-range-thumb-background: var(--sipat-player-text);
   --media-focus-box-shadow: 0 0 0 2px var(--sipat-player-signal);
   --media-loading-indicator-icon-height: 56px;
   --media-tooltip-display: none;
 }
+/* the spinner sits on the big play button instead of above it: in the middle column of Media Chrome both would stack,
+   and the hidden spinner pushed the button down onto the timeline */
+.sipat-player-controller media-loading-indicator { --media-primary-color: var(--sipat-player-accent); position: absolute; translate: 0 -44px; }
 .sipat-player .learning-video, .sipat-player .sipat-player-video {
   width: 100%; height: 100%; max-height: none; object-fit: contain; background: var(--sipat-player-surface);
 }
 
-/* ---------- barra ---------- */
-.sipat-player-bar {
-  align-items: center;
-  gap: 2px;
-  padding: 2px 10px 8px;
-  background: linear-gradient(to top, var(--sipat-player-fade-strong), var(--sipat-player-fade-none));
+/* ---------- o nome do vídeo, só enquanto ele ocupa a tela inteira ---------- */
+.sipat-player-top {
+  display: none; align-self: stretch; padding: 16px 20px 32px; pointer-events: none;
+  background: linear-gradient(to bottom, var(--sipat-player-fade-strong), var(--sipat-player-fade-none));
+  color: var(--sipat-player-text); font: 700 18px/1.25 var(--sipat-player-display); text-align: left;
 }
-.sipat-player-bar > * { border-radius: 8px; }
-.sipat-player-bar media-volume-range { width: 72px; }
-.sipat-player-bar media-time-display { font-variant-numeric: tabular-nums; opacity: .92; }
+.sipat-player.is-filling .sipat-player-top { display: block; }
+.sipat-player:fullscreen .sipat-player-top { display: block; }
+.sipat-player:-webkit-full-screen .sipat-player-top { display: block; }
+
+/* ---------- a doca de vidro escuro: linha do tempo em cima, botões embaixo ---------- */
+.sipat-player-dock {
+  display: block; align-self: stretch; box-sizing: border-box; margin: 0 10px 10px; padding: 4px 6px;
+  border: 1px solid var(--sipat-player-glass-line); border-radius: 16px; background: var(--sipat-player-glass);
+  box-shadow: 0 16px 36px var(--sipat-player-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+}
+.sipat-player-bar { display: flex; align-items: center; gap: 2px; width: 100%; padding: 0 2px; background: transparent; }
+.sipat-player-bar > * { border-radius: 10px; }
+/* the button that moves the lesson forward wears the gold */
+.sipat-player-bar media-play-button { --media-primary-color: var(--sipat-player-accent); }
+.sipat-player-bar media-volume-range { width: 76px; }
+.sipat-player-bar media-time-display { font-variant-numeric: tabular-nums; }
 .sipat-player-spacer { flex: 1; }
 .sipat-player-activities {
-  display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; padding: 3px 9px;
-  border-radius: 999px; background: var(--sipat-player-hover); color: var(--sipat-player-text);
-  font: 600 12px/1.4 'Geist', system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; padding: 4px 10px;
+  border-radius: 999px; background: var(--sipat-player-accent-soft); color: var(--sipat-player-accent);
+  font: 700 13px/1.4 var(--sipat-player-display); font-variant-numeric: tabular-nums;
 }
-.sipat-player-activities svg { width: 14px; height: 14px; color: var(--sipat-player-signal); }
+.sipat-player-activities svg { width: 15px; height: 15px; }
 .sipat-player-button {
-  display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 8px;
+  display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 10px;
   background: transparent; color: var(--sipat-player-text); cursor: pointer; transition: background-color 150ms ease, transform 150ms ease;
+  -webkit-tap-highlight-color: transparent;
 }
 .sipat-player-button:hover { background: var(--sipat-player-hover); }
 .sipat-player-button:active { transform: scale(.92); }
 .sipat-player-button:focus-visible { outline: 2px solid var(--sipat-player-signal); outline-offset: -2px; }
-.sipat-player-button svg { width: 20px; height: 20px; }
+.sipat-player-button svg { width: 21px; height: 21px; }
 
 /* ---------- qualidade ---------- */
 .sipat-player-quality { position: relative; display: inline-grid; }
 .sipat-player-menu {
-  position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 3; display: grid; min-width: 150px; padding: 4px;
-  border-radius: 10px; background: var(--sipat-player-surface); box-shadow: 0 12px 32px var(--sipat-player-shadow), inset 0 1px 0 var(--sipat-player-highlight);
+  position: absolute; right: 0; bottom: calc(100% + 12px); z-index: 3; display: grid; min-width: 172px; padding: 6px;
+  border: 1px solid var(--sipat-player-glass-line); border-radius: 14px; background: var(--sipat-player-glass-strong);
+  box-shadow: 0 16px 36px var(--sipat-player-shadow);
 }
 .sipat-player-menuitem {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px;
-  background: transparent; color: var(--sipat-player-text); font: 500 14px/1.2 'Geist', system-ui, sans-serif; text-align: left; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--sipat-player-text); font: 600 15px/1.2 var(--sipat-player-display); text-align: left; cursor: pointer;
 }
 .sipat-player-menuitem:hover { background: var(--sipat-player-hover); }
 .sipat-player-menuitem:focus-visible { outline: 2px solid var(--sipat-player-signal); outline-offset: -2px; }
-.sipat-player-menuitem[aria-checked='true'] { color: var(--sipat-player-signal); font-weight: 700; }
+.sipat-player-menuitem[aria-checked='true'] { color: var(--sipat-player-accent); font-weight: 700; }
 .sipat-player-menuitem[aria-checked='true']::after { content: '\2713'; }
 
-/* ---------- botão central: aparece pausado, some com um leve zoom ao tocar ---------- */
+/* ---------- botão central dourado: aparece pausado, some com um leve zoom ao tocar ---------- */
+/* it sits in the middle of the picture left above the dock (moved up by half the dock's ~88px), so a short video frame
+   never has it over the timeline. `translate`, not a margin: a margin squeezed it into an oval when the frame is short,
+   and `translate` adds to the zoom of `transform` instead of replacing it. */
 .sipat-player-bigplay {
-  --media-button-icon-height: 34px;
-  width: 76px; height: 76px; border-radius: 50%;
-  background: color-mix(in srgb, var(--sipat-player-accent) 92%, var(--sipat-player-surface));
-  box-shadow: 0 12px 32px var(--sipat-player-shadow), inset 0 1px 0 var(--sipat-player-highlight);
-  transition: opacity 220ms ease, transform 220ms cubic-bezier(.2, .8, .2, 1), background-color 150ms ease;
+  --media-button-icon-height: 36px;
+  --media-primary-color: var(--sipat-player-accent-ink);
+  width: 84px; height: 84px; flex: none; translate: 0 -44px; border-radius: 50%;
+  background: var(--sipat-player-accent);
+  box-shadow: 0 0 0 9px var(--sipat-player-accent-soft), 0 18px 40px var(--sipat-player-shadow);
+  transition: opacity 220ms ease, transform 220ms cubic-bezier(.2, .8, .2, 1);
 }
 .sipat-player-bigplay:hover { transform: scale(1.06); background: var(--sipat-player-accent); }
 .sipat-player-bigplay:not([mediapaused]) { opacity: 0; transform: scale(1.35); pointer-events: none; }
+/* a small star beside it, as on the ranking */
+.sipat-player-bigplay::after {
+  content: ''; position: absolute; top: -6px; right: -12px; width: 16px; height: 16px; pointer-events: none;
+  background: var(--sipat-player-text); opacity: .9;
+  -webkit-clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
 
 /* ---------- linha do tempo ---------- */
 .sipat-scrubber {
-  position: relative; display: flex; align-items: center; align-self: stretch; height: 22px; padding: 0 14px; cursor: pointer;
-  touch-action: none; outline: none; background: linear-gradient(to top, var(--sipat-player-fade-soft), transparent);
+  position: relative; display: flex; align-items: center; align-self: stretch; height: 26px; padding: 0 8px; cursor: pointer;
+  touch-action: none; outline: none; -webkit-tap-highlight-color: transparent;
 }
 .sipat-scrubber-track {
-  position: relative; width: 100%; height: 4px; border-radius: 999px; background: var(--sipat-player-track);
+  position: relative; width: 100%; height: 5px; border-radius: 999px; background: var(--sipat-player-track);
   transition: height 140ms ease;
 }
-.sipat-scrubber.is-hovered .sipat-scrubber-track, .sipat-scrubber:focus-visible .sipat-scrubber-track { height: 7px; }
+.sipat-scrubber.is-hovered .sipat-scrubber-track, .sipat-scrubber:focus-visible .sipat-scrubber-track { height: 8px; }
 .sipat-scrubber:focus-visible .sipat-scrubber-track { box-shadow: 0 0 0 2px var(--sipat-player-signal); }
 .sipat-scrubber-track > span { position: absolute; top: 0; left: 0; height: 100%; border-radius: inherit; }
 .sipat-scrubber-buffered { background: var(--sipat-player-buffered); }
 .sipat-scrubber-unlocked { background: var(--sipat-player-unlocked); transition: width 300ms linear; }
-.sipat-scrubber-played { background: var(--sipat-player-accent); filter: brightness(1.35) saturate(1.1); }
+.sipat-scrubber-played { background: var(--sipat-player-accent); box-shadow: 0 0 12px var(--sipat-player-accent-glow); }
 .sipat-scrubber-track > .sipat-scrubber-thumb {
-  top: 50%; width: 14px; height: 14px; border-radius: 50%; background: var(--sipat-player-text);
-  box-shadow: 0 1px 4px var(--sipat-player-thumb-shadow); transform: translate(-50%, -50%) scale(0); transition: transform 140ms ease;
+  top: 50%; box-sizing: border-box; width: 17px; height: 17px; border: 3px solid var(--sipat-player-text); border-radius: 50%;
+  background: var(--sipat-player-accent); box-shadow: 0 1px 6px var(--sipat-player-thumb-shadow);
+  transform: translate(-50%, -50%) scale(0); transition: transform 140ms ease;
 }
 .sipat-scrubber.is-hovered .sipat-scrubber-thumb, .sipat-scrubber:focus-visible .sipat-scrubber-thumb { transform: translate(-50%, -50%) scale(1); }
+/* a game on the timeline: a golden badge with the game's mark, mint once it was played */
 .sipat-scrubber-track > .sipat-scrubber-marker {
-  top: 50%; width: 9px; height: 9px; border: 2px solid var(--sipat-player-marker); border-radius: 50%; background: var(--sipat-player-signal);
+  top: 50%; display: grid; place-items: center; box-sizing: border-box; width: 20px; height: 20px;
+  border: 2px solid var(--sipat-player-marker); border-radius: 50%;
+  background: var(--sipat-player-accent); color: var(--sipat-player-accent-ink); box-shadow: 0 2px 6px var(--sipat-player-thumb-shadow);
   transform: translate(-50%, -50%); transition: transform 140ms ease;
 }
-.sipat-scrubber.is-hovered .sipat-scrubber-marker { transform: translate(-50%, -50%) scale(1.25); }
-.sipat-scrubber-track > .sipat-scrubber-marker.is-done { background: var(--sipat-player-text); }
+.sipat-scrubber-marker svg { width: 11px; height: 11px; stroke-width: 2.6; }
+.sipat-scrubber.is-hovered .sipat-scrubber-marker { transform: translate(-50%, -50%) scale(1.18); }
+.sipat-scrubber-track > .sipat-scrubber-marker.is-done { background: var(--sipat-player-mint); }
 
 .sipat-scrubber-tip {
-  position: absolute; bottom: 24px; display: grid; justify-items: center; gap: 2px; padding: 5px 9px;
-  border-radius: 8px; background: var(--sipat-player-tip); color: var(--sipat-player-text); white-space: nowrap; pointer-events: none;
-  font: 600 12px/1.35 'Geist', system-ui, sans-serif; font-variant-numeric: tabular-nums;
-  transform: translateX(-50%); animation: sipat-tip-in 120ms ease-out;
+  position: absolute; bottom: 30px; display: grid; justify-items: center; gap: 3px; width: max-content; max-width: 86%; padding: 7px 11px;
+  border: 1px solid var(--sipat-player-glass-line); border-radius: 12px; background: var(--sipat-player-glass-strong); color: var(--sipat-player-text);
+  box-shadow: 0 10px 24px var(--sipat-player-shadow); pointer-events: none;
+  font: 700 13px/1.3 var(--sipat-player-font); font-variant-numeric: tabular-nums; text-align: center;
+  transform: translateX(-50%);
 }
-.sipat-scrubber-tip > * { display: inline-flex; align-items: center; gap: 5px; }
-.sipat-scrubber-tip strong { color: var(--sipat-player-signal); font-weight: 600; }
-.sipat-scrubber-tip.is-locked > span { color: var(--sipat-player-muted-text); font-weight: 500; }
-.sipat-scrubber-tip svg { width: 12px; height: 12px; }
-@keyframes sipat-tip-in { from { opacity: 0; transform: translateX(-50%) translateY(4px); } }
+.sipat-scrubber-tip > * { display: inline-flex; align-items: center; gap: 6px; }
+.sipat-scrubber-tip strong { color: var(--sipat-player-accent); font: 700 13px/1.25 var(--sipat-player-display); text-align: left; }
+.sipat-scrubber-tip.is-locked > span { color: var(--sipat-player-accent); }
+.sipat-scrubber-tip svg { flex: none; width: 13px; height: 13px; }
+
+/* ---------- aviso: tentou pular o que ainda não assistiu ---------- */
+.sipat-player-notice {
+  position: absolute; top: 14px; left: 50%; z-index: 4; display: flex; align-items: center; gap: 12px;
+  box-sizing: border-box; width: max-content; max-width: calc(100% - 24px); padding: 10px 16px 10px 10px;
+  border: 1px solid var(--sipat-player-accent-glow); border-radius: 18px; background: var(--sipat-player-glass-strong); color: var(--sipat-player-text);
+  box-shadow: 0 18px 40px var(--sipat-player-shadow); pointer-events: none; text-align: left;
+  font: 400 14px/1.35 var(--sipat-player-font); transform: translateX(-50%);
+}
+.sipat-player-notice-icon {
+  display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--sipat-player-accent); color: var(--sipat-player-accent-ink);
+}
+.sipat-player-notice-icon svg { width: 20px; height: 20px; }
+.sipat-player-notice-text { display: grid; gap: 1px; min-width: 0; max-width: 22rem; }
+.sipat-player-notice-text strong { color: var(--sipat-player-accent); font: 700 16px/1.2 var(--sipat-player-display); }
+.sipat-player-notice-text span { color: var(--sipat-player-muted-text); }
+
+/* ---------- toque duplo: voltou dez segundos ---------- */
+.sipat-player-rewind {
+  position: absolute; top: 50%; left: 20%; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 3px;
+  box-sizing: border-box; width: 84px; height: 84px; border-radius: 50%; background: var(--sipat-player-glass); color: var(--sipat-player-text);
+  pointer-events: none; font: 700 14px/1 var(--sipat-player-display); transform: translate(-50%, -50%);
+}
+.sipat-player-rewind svg { width: 26px; height: 26px; color: var(--sipat-player-accent); }
 
 /* ---------- erro de carregamento e atividade ---------- */
 .sipat-player-error {
-  position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; gap: 12px;
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 2; display: grid; place-content: center; justify-items: center; gap: 14px;
   padding: 16px; text-align: center; background: var(--sipat-player-scrim); color: var(--sipat-player-text);
-  font: 500 14px/1.45 'Geist', system-ui, sans-serif;
+  font: 600 15px/1.45 var(--sipat-player-font);
 }
 .sipat-player-error p { margin: 0; max-width: 32ch; }
 .sipat-player-retry {
-  padding: 8px 16px; border: 0; border-radius: 8px; background: var(--sipat-player-accent); color: var(--sipat-player-text);
-  font: 600 14px/1.2 'Geist', system-ui, sans-serif; cursor: pointer;
+  min-height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--sipat-player-accent); color: var(--sipat-player-accent-ink);
+  font: 700 15px/44px var(--sipat-player-display); cursor: pointer;
 }
-.sipat-player-retry:focus-visible { outline: 2px solid var(--sipat-player-signal); outline-offset: 2px; }
+.sipat-player-retry:focus-visible { outline: 2px solid var(--sipat-player-text); outline-offset: 2px; }
 /* external provider player: the provider's iframe fills the same frame */
-.sipat-player-embed { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.sipat-player-link { text-decoration: none; }
-.sipat-player-outside { margin: 6px 0 0; font: 400 13px/1.4 'Geist', system-ui, sans-serif; color: inherit; opacity: 0.75; }
+.sipat-player-embed { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; border: 0; }
+.sipat-player-link { display: inline-block; text-decoration: none; }
+.sipat-player-outside { margin: 6px 0 0; font: 400 13px/1.4 var(--sipat-player-font); color: inherit; opacity: 0.75; }
 .sipat-player-outside a { color: inherit; text-decoration: underline; }
 /* the activity brings its own stage; this only keeps its place inside the frame */
 .sipat-player-activity { display: contents; }
 
+/* ---------- dedo em vez de mouse: alvos maiores, e a bolinha da linha do tempo sempre à vista ---------- */
+@media (pointer: coarse) {
+  .sipat-player-controller { --media-control-padding: 10px; }
+  .sipat-player-button { width: 44px; height: 44px; }
+  .sipat-scrubber { height: 30px; }
+  .sipat-scrubber-track { height: 6px; }
+  .sipat-scrubber-track > .sipat-scrubber-thumb { transform: translate(-50%, -50%) scale(1); }
+}
 
+@media (max-width: 640px) {
+  /* a phone has less to spare: the glass is simply darker, without the blur behind it */
+  .sipat-player-dock { margin: 0 6px 6px; padding: 2px 4px; border-radius: 14px; background: var(--sipat-player-glass-strong); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .sipat-player-notice { top: 8px; gap: 10px; padding: 8px 12px 8px 8px; font-size: 13px; }
+  .sipat-player-notice-icon { width: 34px; height: 34px; }
+  .sipat-player-notice-text strong { font-size: 15px; }
+}
 @media (max-width: 480px) {
   .sipat-player-bar media-volume-range, .sipat-player-bar media-seek-backward-button { display: none; }
-  /* a 16:9 video is ~190px tall on a phone: a smaller button, lifted above the bar, so a tap on it plays instead of seeking */
-  .sipat-player-bigplay { --media-button-icon-height: 26px; width: 58px; height: 58px; margin-bottom: 44px; }
+  /* a 16:9 video is ~190px tall on a phone: a smaller button, in the middle of the ~100px left above the dock (86px
+     there), so a tap on it plays and a tap on the timeline seeks */
+  .sipat-player-bigplay, .sipat-player-controller media-loading-indicator { translate: 0 -43px; }
+  .sipat-player-bigplay { --media-button-icon-height: 28px; width: 64px; height: 64px; box-shadow: 0 0 0 7px var(--sipat-player-accent-soft), 0 14px 30px var(--sipat-player-shadow); }
+  .sipat-player-bigplay::after { top: -5px; right: -9px; width: 13px; height: 13px; }
+  .sipat-player-rewind { width: 72px; height: 72px; }
+}
+@media (max-width: 400px) {
+  /* the phone's own buttons change the volume: the room goes to what only the player can do */
+  .sipat-player-bar media-mute-button { display: none; }
+}
+
+/* ---------- movimento: só para quem quer ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .sipat-player-bigplay[mediapaused] { animation: sipat-breathe 2.6s ease-in-out infinite; }
+  .sipat-player-bigplay::after { animation: sipat-twinkle 2.4s ease-in-out infinite; }
+  .sipat-scrubber-marker:not(.is-done) { animation: sipat-marker-glow 2.4s ease-in-out infinite; }
+  .sipat-scrubber.is-blocked .sipat-scrubber-unlocked { animation: sipat-unlock-flash 520ms ease 2; }
+  .sipat-scrubber-tip { animation: sipat-tip-in 120ms ease-out; }
+  .sipat-player-menu { animation: sipat-menu-in 160ms ease-out; }
+  .sipat-player-notice { animation: sipat-notice-in 520ms cubic-bezier(.2, .8, .2, 1) both; }
+  .sipat-player-notice-icon { animation: sipat-lock-shake 560ms ease 180ms both; }
+  .sipat-player-rewind { animation: sipat-rewind 760ms ease-out both; }
+  .sipat-player-rewind svg { animation: sipat-rewind-turn 520ms ease-out both; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sipat-player-bigplay, .sipat-scrubber-track, .sipat-scrubber-thumb, .sipat-scrubber-marker, .sipat-scrubber-unlocked { transition: none; }
+  .sipat-player-bigplay, .sipat-scrubber-track, .sipat-scrubber-thumb, .sipat-scrubber-marker, .sipat-scrubber-unlocked, .sipat-player-button { transition: none; }
   .sipat-player-bigplay:not([mediapaused]) { transform: none; }
-  .sipat-scrubber-tip { animation: none; }
 }
+@keyframes sipat-breathe {
+  0%, 100% { box-shadow: 0 0 0 9px var(--sipat-player-accent-soft), 0 18px 40px var(--sipat-player-shadow); }
+  50% { box-shadow: 0 0 0 18px var(--sipat-player-accent-none), 0 18px 40px var(--sipat-player-shadow); }
+}
+@keyframes sipat-twinkle { 0%, 100% { opacity: .25; transform: scale(.55) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(18deg); } }
+@keyframes sipat-marker-glow { 0%, 100% { box-shadow: 0 2px 6px var(--sipat-player-thumb-shadow); } 50% { box-shadow: 0 0 0 5px var(--sipat-player-accent-soft), 0 2px 6px var(--sipat-player-thumb-shadow); } }
+@keyframes sipat-unlock-flash { 50% { background: var(--sipat-player-accent); } }
+@keyframes sipat-tip-in { from { opacity: 0; transform: translateX(-50%) translateY(4px); } }
+@keyframes sipat-menu-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes sipat-notice-in { from { opacity: 0; transform: translate(-50%, -14px) scale(.96); } }
+@keyframes sipat-lock-shake { 20%, 60% { transform: rotate(-14deg); } 40%, 80% { transform: rotate(14deg); } }
+@keyframes sipat-rewind {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.7); }
+  25% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15); }
+}
+@keyframes sipat-rewind-turn { from { transform: rotate(90deg); } }
 
 /* standalone use (previews): the player sizes itself to the video's 16:9 frame */
 .video-preview .sipat-player { height: auto; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; }

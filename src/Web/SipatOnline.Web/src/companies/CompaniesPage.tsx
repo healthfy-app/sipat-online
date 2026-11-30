@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
+import { CountUp } from '@/components/ui/count-up';
 import AddAdministratorDialog from './AddAdministratorDialog';
 import CompanyAddress from './CompanyAddress';
 import CompanyAvatar from './CompanyAvatar';
@@ -139,9 +140,9 @@ export default function CompaniesPage() {
               : hasFilters ? `${visible.length} de ${companies.length} exibidas`
                 : `${pluralize(running.length, 'empresa ativa', 'empresas ativas')} na plataforma`}</p>
             {!isLoading && <ul aria-label="Resumo das empresas" className="ops-hero-stats">
-              <li><strong>{running.length}</strong> {running.length === 1 ? 'empresa ativa' : 'empresas ativas'}</li>
-              <li><strong>{participants.toLocaleString('pt-BR')}</strong> {participants === 1 ? 'participante' : 'participantes'}</li>
-              {stopped > 0 && <li className="opacity-70"><strong>{stopped}</strong> {stopped === 1 ? 'inativa' : 'inativas'}</li>}
+              <li><strong><CountUp value={running.length} /></strong> {running.length === 1 ? 'empresa ativa' : 'empresas ativas'}</li>
+              <li><strong><CountUp value={participants} /></strong> {participants === 1 ? 'participante' : 'participantes'}</li>
+              {stopped > 0 && <li className="opacity-70"><strong><CountUp value={stopped} /></strong> {stopped === 1 ? 'inativa' : 'inativas'}</li>}
             </ul>}
           </div>
           <div className="ops-hero-actions">
@@ -183,7 +184,7 @@ export default function CompaniesPage() {
             </TableHeader>
             <TableBody>
               {pageItems.map((company) => (
-                <TableRow className={cn('cursor-pointer', !company.isActive && 'bg-muted/40')} key={company.id} onClick={() => navigate(`/platform/companies/${company.id}`)}>
+                <TableRow className={cn('group/row cursor-pointer', !company.isActive && 'bg-muted/40')} key={company.id} onClick={() => navigate(`/platform/companies/${company.id}`)}>
                   <TableCell>
                     <div className={cn('flex min-w-0 items-center gap-3', !company.isActive && 'opacity-60')}>
                       <CompanyAvatar logo={company.logoReference} name={company.name} />
@@ -213,7 +214,7 @@ export default function CompaniesPage() {
                     <div className="flex items-center justify-end gap-1">
                       <Link className="companies-open inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-sm font-semibold text-primary no-underline hover:bg-accent"
                         tabIndex={-1} to={`/platform/companies/${company.id}`}>
-                        Abrir <ArrowRight aria-hidden="true" className="size-4" />
+                        Abrir <ArrowRight aria-hidden="true" className="size-4 transition-transform duration-200 ease-out-soft motion-safe:group-hover/row:translate-x-1" />
                       </Link>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>

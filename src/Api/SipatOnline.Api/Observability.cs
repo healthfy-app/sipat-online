@@ -63,7 +63,9 @@ public static class Observability
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddRuntimeInstrumentation()
-                .AddNpgsqlInstrumentation())
+                .AddNpgsqlInstrumentation()
+                // how many videos (and bytes) the API passed on itself, for the networks that do not reach the storage
+                .AddMeter(Endpoints.VideoRelay.MeterName))
             // reads OTEL_EXPORTER_OTLP_ENDPOINT, _PROTOCOL and _HEADERS (environment or configuration)
             .UseOtlpExporter();
 

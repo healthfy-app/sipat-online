@@ -80,6 +80,13 @@ public sealed class ParticipantImportService(
         {
             try
             {
+                // someone else may have taken the last places since they were counted
+                if (await SipatOnline.Infrastructure.Tenancy.PeopleLimit.CheckAsync(db, tenant.Value, plan.Creates.Count, token) is { } full)
+                {
+                    db.ChangeTracker.Clear();
+                    return Failure(full.Code, full.Message);
+                }
+
                 var now = clock.GetUtcNow();
                 foreach (var (id, name, reactivate) in newUnits)
                 {
@@ -175,6 +182,10 @@ public sealed class ParticipantImportService(
                     if (updated.Changed) plan.Updated++;
                     else plan.Unchanged++;
                     break;
+                // the company has no place left for one more: the line says so, and the ones that fit go in
+                case Created created when company.Seats is { } seats && plan.Creates.Count >= seats.Room:
+                    plan.Rejected.Add(new ImportRejection(row.Row, created.Credential.Login, SipatOnline.Infrastructure.Tenancy.PeopleLimit.Message(seats.Limit, 0)));
+                    continue;
                 case Created created:
                     plan.Creates.Add(created);
                     break;
@@ -391,7 +402,8 @@ public sealed class ParticipantImportService(
         var registrations = byLogin.Values.Where(person => person.IsParticipant && person.User.RegistrationNumber is not null)
             .GroupBy(person => person.User.RegistrationNumber!, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => new RegistrationOwner(group.Count() == 1 ? group.Single() : null, null), StringComparer.Ordinal);
-        return new Company(tenant, participantRole, byLogin, nameKeys, registrations, units, sectors, await registry.GetRulesAsync(tenant, token));
+        return new Company(tenant, participantRole, byLogin, nameKeys, registrations, units, sectors, await registry.GetRulesAsync(tenant, token),
+            await SipatOnline.Infrastructure.Tenancy.PeopleLimit.RoomAsync(db, tenant, token));
     }
 
     private static string? LookupText(string? login, string? registration) => IsBlank(login) ? registration : login;
@@ -422,7 +434,8 @@ public sealed class ParticipantImportService(
         IReadOnlyDictionary<string, RegistrationOwner> Registrations,
         Catalog Units,
         Catalog Sectors,
-        ProfileRules Rules);
+        ProfileRules Rules,
+        (int Limit, int Room)? Seats);
 
     private sealed record CatalogItem(Guid Id, string NameKey, bool IsActive);
 

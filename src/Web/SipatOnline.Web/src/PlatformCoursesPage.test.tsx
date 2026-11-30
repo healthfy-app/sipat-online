@@ -378,6 +378,7 @@ describe('Platform course catalog', () => {
     await user.click(await screen.findByRole('tab', { name: /Jogos e perguntas/ }));
     await user.click(screen.getByRole('button', { name: 'Novo jogo' }));
     const dialog = screen.getByRole('dialog', { name: 'Novo jogo' });
+    await user.click(within(dialog).getByRole('button', { name: 'Quiz' }));
     await user.type(within(dialog).getByLabelText('Nome do jogo'), 'Quiz de EPI');
     await user.type(within(dialog).getByLabelText('Texto da pergunta 1'), 'Qual EPI protege a cabeça?');
     await user.type(within(dialog).getByLabelText('Alternativas da pergunta 1'), 'Capacete{Enter}Luva');
@@ -389,6 +390,7 @@ describe('Platform course catalog', () => {
       questions: [{ text: 'Qual EPI protege a cabeça?', options: ['Capacete', 'Luva'], correctIndex: 0 }],
       content: null,
       countsForRanking: false,
+      difficulty: 'Medium',
     });
     expect(await screen.findByRole('status')).toHaveTextContent('O jogo "Quiz de EPI" foi criado.');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -402,12 +404,15 @@ describe('Platform course catalog', () => {
     render(<PlatformCoursesPage />);
 
     await user.click(await screen.findByRole('tab', { name: /Jogos e perguntas/ }));
-    await user.click(screen.getByRole('button', { name: `Remover jogo ${memoryModule.title}` }));
+    await user.click(screen.getByRole('button', { name: /^Jogo da memória/ }));
+    await user.click(screen.getByRole('button', { name: `Mais ações do jogo ${memoryModule.title}` }));
+    await user.click(await screen.findByRole('menuitem', { name: `Remover jogo ${memoryModule.title}` }));
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('2 treinamentos'));
     expect(api.deleteGameModule).not.toHaveBeenCalled();
 
     confirm.mockReturnValue(true);
-    await user.click(screen.getByRole('button', { name: `Remover jogo ${memoryModule.title}` }));
+    await user.click(screen.getByRole('button', { name: `Mais ações do jogo ${memoryModule.title}` }));
+    await user.click(await screen.findByRole('menuitem', { name: `Remover jogo ${memoryModule.title}` }));
     expect(api.deleteGameModule).toHaveBeenCalledWith('g-1');
     confirm.mockRestore();
   });
@@ -532,21 +537,22 @@ describe('Platform course catalog', () => {
     expect(screen.queryByLabelText('Nome da aula 1')).not.toBeInTheDocument();
   });
 
-  it('adds an activity right after a video with one click from the track', async () => {
+  it('adds a game at the end of a título, from beside "Novo vídeo"', async () => {
     const user = userEvent.setup();
     vi.mocked(api.listGameModules).mockResolvedValue([memoryModule]);
     vi.mocked(api.setPlatformCourseModules).mockResolvedValue(ergonomics);
     render(<PlatformCoursesPage />);
     await user.click(await screen.findByRole('button', { name: 'Editar treinamento: Ergonomia' }));
 
-    const buttons = screen.getAllByRole('button', { name: 'Atividade depois deste vídeo' });
-    await user.click(buttons[0]);
-    const dialog = await screen.findByRole('dialog', { name: 'Adicionar atividade' });
-    await user.click(within(dialog).getByRole('button', { name: new RegExp(memoryModule.title) }));
+    // the kind comes first, then the game; it goes after the last video of the título, and the arrows take it from there
+    await user.click(within(screen.getByRole('region', { name: 'Vídeos do treinamento' })).getByRole('button', { name: 'Novo jogo' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Adicionar jogo' });
+    await user.click(within(dialog).getByRole('button', { name: /^Jogo da memória/ }));
+    await user.click(within(dialog).getByRole('button', { name: `Adicionar ${memoryModule.title}` }));
 
     expect(api.setPlatformCourseModules).toHaveBeenCalledWith('c-1', [
       ...ergonomics.modules,
-      { moduleId: memoryModule.id, afterVideoCount: 1 },
+      { moduleId: memoryModule.id, afterVideoCount: 2 },
     ]);
   });
 
@@ -558,8 +564,10 @@ describe('Platform course catalog', () => {
     render(<PlatformCoursesPage />);
     await user.click(await screen.findByRole('button', { name: 'Editar treinamento: Ergonomia' }));
 
-    await user.click(screen.getAllByRole('button', { name: 'Atividade depois deste vídeo' })[0]);
-    await user.click(within(await screen.findByRole('dialog', { name: 'Adicionar atividade' })).getByRole('button', { name: 'Criar jogo' }));
+    await user.click(within(screen.getByRole('region', { name: 'Vídeos do treinamento' })).getByRole('button', { name: 'Novo jogo' }));
+    const picker = await screen.findByRole('dialog', { name: 'Adicionar jogo' });
+    await user.click(within(picker).getByRole('button', { name: /^Quiz/ }));
+    await user.click(within(picker).getByRole('button', { name: 'Criar Quiz' }));
     const form = await screen.findByRole('dialog', { name: 'Novo jogo' });
     await user.type(within(form).getByLabelText('Nome do jogo'), 'Quiz de postura');
     await user.type(within(form).getByLabelText('Texto da pergunta 1'), 'Qual a postura certa?');
@@ -569,7 +577,7 @@ describe('Platform course catalog', () => {
     expect(api.createGameModule).toHaveBeenCalled();
     expect(api.setPlatformCourseModules).toHaveBeenCalledWith('c-1', [
       ...ergonomics.modules,
-      { moduleId: 'm-new', afterVideoCount: 1 },
+      { moduleId: 'm-new', afterVideoCount: 2 },
     ]);
   });
 
@@ -658,7 +666,7 @@ describe('Platform course catalog', () => {
 
     async function openAddVideo(user: ReturnType<typeof userEvent.setup>) {
       render(<PlatformCoursesPage />, '/platform/courses/c-1/edit');
-      await user.click((await screen.findAllByRole('button', { name: 'Adicionar vídeo' }))[0]);
+      await user.click((await screen.findAllByRole('button', { name: 'Novo vídeo' }))[0]);
       return screen.findByRole('dialog', { name: 'Adicionar vídeo' });
     }
 
@@ -789,21 +797,21 @@ describe('Platform course catalog', () => {
 
       await user.click(screen.getByLabelText('Título do vídeo 2'));
       expect(document.querySelector('iframe')).toHaveAttribute('src', expect.stringContaining('/embed/dQw4w9WgXcQ'));
-      const properties = screen.getByRole('complementary', { name: 'Propriedades do conteúdo' });
-      expect(within(properties).queryByRole('button', { name: 'Editar perguntas do vídeo' })).not.toBeInTheDocument();
-      expect(within(properties).getByText('Vídeo extra: sem duração, não conta no progresso nem no certificado.')).toBeVisible();
+      const bar = screen.getByRole('group', { name: 'Item selecionado' });
+      expect(within(bar).queryByRole('button', { name: 'Jogo no meio do vídeo' })).not.toBeInTheDocument();
+      expect(within(bar).getByText('Vídeo extra: sem duração, não conta no progresso nem no certificado.')).toBeVisible();
     });
 
-    it('offers question moments only for house videos', async () => {
+    it('offers a game in the middle of the video only for house videos', async () => {
       const user = userEvent.setup();
       vi.mocked(api.listGameModules).mockResolvedValue([memoryModule]);
       vi.mocked(api.listPlatformCourses).mockResolvedValue([{ ...ergonomics, videos: [opening, extra] }, fire]);
       render(<PlatformCoursesPage />, '/platform/courses/c-1/edit');
 
-      await user.click((await screen.findAllByRole('button', { name: 'Configurar atividades' }))[0]);
-      const dialog = await screen.findByRole('dialog', { name: 'Atividades e perguntas' });
-      expect(within(dialog).getByText('Vídeo 1 · Abertura')).toBeVisible();
-      expect(within(dialog).queryByText(/Dicas de postura/, { selector: 'strong' })).not.toBeInTheDocument();
+      const bar = await screen.findByRole('group', { name: 'Item selecionado' });
+      expect(within(bar).getByRole('button', { name: 'Jogo no meio do vídeo' })).toBeEnabled();
+      await user.click(screen.getByLabelText('Título do vídeo 2'));
+      expect(within(bar).queryByRole('button', { name: 'Jogo no meio do vídeo' })).not.toBeInTheDocument();
     });
 
     it('counts only house videos in the summary and appends the extras', async () => {
@@ -828,31 +836,6 @@ describe('Platform course catalog', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Adicionar vídeo' });
     const options = within(within(dialog).getByLabelText('Vincular da biblioteca')).getAllByRole('option').map(option => option.getAttribute('aria-label'));
     expect(options).toEqual(['Abertura', 'Pronto para usar']);
-  });
-
-  it('explains where optional activities appear and how to configure a video question', async () => {
-    const user = userEvent.setup();
-    vi.mocked(api.listGameModules).mockResolvedValue([memoryModule]);
-    render(<PlatformCoursesPage />, '/platform/courses/c-1/edit');
-
-    await user.click(await screen.findByRole('button', { name: 'Configurar atividades' }));
-    const dialog = screen.getByRole('dialog', { name: 'Atividades e perguntas' });
-    expect(within(dialog).getByRole('heading', { name: 'Atividade entre vídeos' })).toBeVisible();
-    expect(within(dialog).getByRole('heading', { name: 'Atividade durante o vídeo' })).toBeVisible();
-    expect(within(dialog).getByText('Sem pontos · nunca bloqueia o progresso')).toBeVisible();
-    expect(within(dialog).getByLabelText('Atividade')).toBeVisible();
-    expect(within(dialog).getByLabelText('Quando exibir')).toHaveValue('2');
-    expect(within(dialog).getByRole('button', { name: 'Adicionar ao treinamento' })).toBeDisabled();
-
-    await user.selectOptions(within(dialog).getByLabelText('Atividade'), 'g-1');
-    expect(within(dialog).getByRole('button', { name: 'Adicionar ao treinamento' })).toBeEnabled();
-    const firstVideo = within(dialog).getByText('Vídeo 1 · Abertura').closest('details')!;
-    expect(firstVideo).not.toHaveAttribute('open');
-    await user.click(within(dialog).getByText('Vídeo 1 · Abertura'));
-    expect(firstVideo).toHaveAttribute('open');
-    expect(within(firstVideo).getByLabelText('Prévia de Abertura')).toBeVisible();
-    expect(within(firstVideo).getByLabelText('Momento do vídeo (segundos)')).toBeVisible();
-    expect(within(firstVideo).getByLabelText('Atividade a exibir')).toBeVisible();
   });
 
   it('recovers from a media failure in the editor preview', async () => {

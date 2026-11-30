@@ -1,0 +1,12 @@
+[Unit]
+Description=SIPAT Online copy of the R2 videos kept on this VM (contingency)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/sipat-online/app
+ExecStart=/opt/sipat-online/app/deploy/scripts/copy-videos.sh
+# it shares the disk and the network with the viewers and with the database: it works in what they leave
+Nice=10
+IOSchedulingClass=idle

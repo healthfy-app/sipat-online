@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import { attachPlayer, type AttachedPlayer } from '../core/attach';
-import { availableQualities, chooseSource, readConnection, readQualityPreference, saveQualityPreference, type QualityPreference, type VideoSource } from '../core/sources';
+import { readServerHold } from '../core/delivery';
+import { addressOf, availableQualities, chooseSource, readConnection, readQualityPreference, saveQualityPreference, type QualityPreference, type VideoSource } from '../core/sources';
 import type { Checkpoint } from '../core/checkpoints';
 import type { PlayerEvent, PlayerEventHandler, SaveReason } from '../core/events';
 import type { QualityLabel } from '../core/quality';
@@ -53,9 +54,15 @@ export default function SipatVideoPlayer({
   const attached = useRef<AttachedPlayer | null>(null);
   const [failed, setFailed] = useState(false);
   const [fired, setFired] = useState<ReadonlySet<string>>(new Set());
+  // how many jumps ahead the watch-in-order rule refused: the frame says so over the video at each one
+  const [blocked, setBlocked] = useState(0);
   const [preference, setPreference] = useState<QualityPreference>(() => readQualityPreference());
   // The rendition playing (label and meter). Chosen once from the saved choice and the connection; after that attachPlayer changes it and tells us.
-  const [initial] = useState<VideoSource>(() => chooseSource(sources, preference, readConnection()));
+  // Asked through our server from the start when this tab already found that its network does not reach the storage
+  // (see core/delivery.ts); attachPlayer reads the way from the element and changes it by itself when it has to.
+  const [startDelivery] = useState(() => (readServerHold() ? 'server' as const : 'storage' as const));
+  const [initial] = useState<VideoSource>(() => chooseSource(sources, preference, readConnection(), startDelivery));
+  const [initialAddress] = useState(() => addressOf(initial, startDelivery));
   const [current, setCurrent] = useState<VideoSource>(initial);
   // True after the player stepped down by itself: picking Automática again then keeps that rendition instead of climbing back.
   const steppedDown = useRef(false);
@@ -87,6 +94,7 @@ export default function SipatVideoPlayer({
       pauseAtCheckpoints,
       onEvent: (event: PlayerEvent) => {
         if (event.type === 'error') setFailed(true);
+        if (event.type === 'seekBlocked') setBlocked(count => count + 1);
         if (event.type === 'checkpoint') syncFired();
         if (event.type === 'qualityChange') {
           steppedDown.current = event.automatic;
@@ -128,7 +136,7 @@ export default function SipatVideoPlayer({
     setPreference(value);
     saveQualityPreference(value);
     if (value === 'auto' && steppedDown.current) return;
-    const target = chooseSource(sources, value, readConnection());
+    const target = chooseSource(sources, value, readConnection(), attached.current?.delivery() ?? 'storage');
     if (target.quality && target.quality !== current.quality) attached.current?.switchQuality(target.quality);
   }
 
@@ -147,12 +155,12 @@ export default function SipatVideoPlayer({
   </>;
 
   return <PlayerChrome
-    locked={!!watchInOrder} markers={markers} onSeek={seconds => attached.current?.seekTo(seconds)}
+    blocked={blocked} locked={!!watchInOrder} markers={markers} title={title} onSeek={seconds => attached.current?.seekTo(seconds)}
     controls={sources.length > 1 ? <QualityMenu available={availableQualities(sources)} current={current.quality} onChoose={chooseQuality} preference={preference} /> : undefined}
     overlay={overlay} unlocked={() => attached.current?.unlocked() ?? 0} videoRef={video}>
     <video
       aria-label={title} className="sipat-player-video" disablePictureInPicture playsInline preload={preload} slot="media"
-      ref={setVideo} src={initial.src} /* fixed: attachPlayer swaps the file; a re-render with a new src would load it twice */>
+      ref={setVideo} src={initialAddress} /* fixed: attachPlayer swaps the file; a re-render with a new src would load it twice */>
       {texts.unsupported}
     </video>
   </PlayerChrome>;

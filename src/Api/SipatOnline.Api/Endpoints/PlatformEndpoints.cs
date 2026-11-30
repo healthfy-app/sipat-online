@@ -2,6 +2,7 @@ using System.Security.Claims;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Tenancy.Application.Provisioning;
 
 namespace SipatOnline.Api.Endpoints;
@@ -46,6 +47,7 @@ public static class PlatformEndpoints
         identity.MapGet("/session", async (
             HttpContext context,
             PlatformOperatorAuthenticationService authenticationService,
+            IPlatformCourseVideoStorage videoStorage,
             CancellationToken cancellationToken) =>
         {
             context.Response.Headers.CacheControl = "no-store";
@@ -56,7 +58,10 @@ public static class PlatformEndpoints
             }
 
             var session = await authenticationService.GetSessionAsync(id, cancellationToken);
-            return session is null ? Results.Unauthorized() : Results.Ok(session);
+            return session is null
+                ? Results.Unauthorized()
+                : Results.Ok(new IdentitySessionResponse(
+                    session.Id, session.LoginIdentifier, session.DisplayName, session.Roles, VideoRelay.StorageOrigin(videoStorage)));
         })
         .RequireAuthorization("ManagePlatform")
         .WithName("GetPlatformOperatorSession");
@@ -151,6 +156,11 @@ public static class PlatformEndpoints
                 return Results.Problem(statusCode: 400, title: "tenant.plan.invalid", detail: "Escolha um plano válido: Bronze, Prata, Ouro ou Diamante.");
             }
 
+            if (request.MaxPeople is < 1 or > SipatOnline.Infrastructure.Tenancy.PeopleLimit.Maximum)
+            {
+                return Results.Problem(statusCode: 400, title: "tenant.people_limit.invalid", detail: "O limite de acessos deve ser um número a partir de 1, ou ficar em branco para não ter limite.");
+            }
+
             var result = await tenantProvisioningService.CreateAsync(request, cancellationToken);
             if (!result.IsSuccess)
             {
@@ -160,6 +170,7 @@ public static class PlatformEndpoints
             // a company created without a plan starts on the smallest one
             SipatOnline.Infrastructure.Tenancy.CompanyPlans.TryParse(request.Plan, out var plan);
             await planService.SetAsync(result.Value.Id, plan, cancellationToken);
+            if (request.MaxPeople is { } maxPeople) await planService.SetMaxPeopleAsync(result.Value.Id, maxPeople, cancellationToken);
             return Results.Created($"/api/platform/companies/{result.Value.Id:D}", result.Value);
         })
         .WithName("ProvisionCompany");
@@ -182,6 +193,22 @@ public static class PlatformEndpoints
                 : Results.Problem(statusCode: result.Error.Code == "tenant.plan.not_found" ? 404 : 403, title: result.Error.Code, detail: result.Error.Message);
         })
         .WithName("ChangeCompanyPlan");
+
+        // how many participants the company may have, as it was sold; null takes the limit away
+        companies.MapPut("/{tenantId:guid}/people-limit", async (
+            Guid tenantId,
+            ChangePeopleLimitRequest request,
+            SipatOnline.Infrastructure.Tenancy.TenantPlanService planService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await planService.SetMaxPeopleAsync(tenantId, request.MaxPeople, cancellationToken);
+            return result.IsSuccess
+                ? Results.Ok(new { request.MaxPeople })
+                : Results.Problem(
+                    statusCode: result.Error.Code switch { "tenant.people_limit.not_found" => 404, "tenant.people_limit.invalid" => 400, _ => 403 },
+                    title: result.Error.Code, detail: result.Error.Message);
+        })
+        .WithName("ChangePeopleLimit");
 
         // off: the company's address stops answering at once; on: it answers again (HTTPS returns with the next certificate run)
         companies.MapPut("/{tenantId:guid}/status", async (
@@ -262,7 +289,8 @@ public static class PlatformEndpoints
                 "platform.user.tenant_not_found" => StatusCodes.Status404NotFound,
             "identity.platform_user.actor_required" => StatusCodes.Status400BadRequest,
             "platform.user.tenant_inactive" => StatusCodes.Status409Conflict,
-            "tenant.key.duplicate" or "identity.login_identifier.duplicate" => StatusCodes.Status409Conflict,
+            "tenant.key.duplicate" or "identity.login_identifier.duplicate" or
+                SipatOnline.Infrastructure.Tenancy.PeopleLimit.ErrorCode => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status400BadRequest
         };
 
@@ -283,6 +311,8 @@ public sealed record CreatePlatformUserRequest(
     string Role);
 
 public sealed record ChangeCompanyPlanRequest(string? Plan);
+
+public sealed record ChangePeopleLimitRequest(int? MaxPeople);
 
 public sealed record ChangeCompanyStatusRequest(bool IsActive);
 

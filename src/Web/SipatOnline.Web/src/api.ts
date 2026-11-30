@@ -1,4 +1,5 @@
 import type { PlayerQualitySummary } from '@sipat/video-player';
+import { fitPicture } from './pictures/fitPicture';
 import { reportFailedRequest } from './telemetry';
 
 export interface TenantBranding {
@@ -9,6 +10,8 @@ export interface TenantBranding {
   secondaryColor: string;
   customDomain: string | null;
   bannerReference?: string | null;
+  /** The address is the operation's own, whatever look came with it (the operator inside a company gets the company's). */
+  platformPortal?: boolean;
 }
 
 export interface IdentitySession {
@@ -16,6 +19,8 @@ export interface IdentitySession {
   loginIdentifier: string;
   displayName: string;
   roles: string[];
+  /** Where the video files come from: the address of the storage, or null when our own server hands them over. */
+  videoStorageOrigin?: string | null;
 }
 
 export interface PlatformCompany {
@@ -36,6 +41,8 @@ export interface PlatformCompanyOverview extends PlatformCompany {
   totalUserCount: number;
   /** The company's portal logo; absent when it has none. */
   logoReference?: string | null;
+  /** How many participants the company may have, as it was sold; absent or null is no limit. */
+  maxPeople?: number | null;
 }
 
 export interface PlatformCompanyEmployee {
@@ -104,6 +111,9 @@ export interface VideoCheckpoint {
   moduleId: string;
 }
 
+/** How hard a game plays; medium is how every game was before the levels. */
+export type GameDifficulty = 'Easy' | 'Medium' | 'Hard';
+
 export interface GameQuestion {
   text: string;
   options: string[];
@@ -124,6 +134,7 @@ export interface GameModule {
   content?: GameContent | null;
   /** The points made in this game count for the company's ranking. */
   countsForRanking?: boolean;
+  difficulty?: GameDifficulty;
 }
 
 export interface GameContent {
@@ -145,6 +156,7 @@ export interface GameModuleData {
   content?: GameContent | null;
   /** Absent on a save: the game keeps what it had. */
   countsForRanking?: boolean;
+  difficulty?: GameDifficulty;
 }
 
 export interface LearningActivity {
@@ -185,16 +197,22 @@ export function getLearningActivities(trackId: string): Promise<{ revisionId: st
 /** What a finished game gave: its points and stars, and each question as it was answered (for the ranking and the company's numbers). */
 export interface ActivityResult { score: number; stars: number; answers?: { index: number; correct: boolean; chosen?: number | null }[] }
 
-/** A checkpoint outcome names its lesson: the server refuses it (409 `learning.activity.stale`) when the list changed. */
-export function saveLearningActivityOutcome(trackId: string, activityId: string, outcome: string, lessonId?: string, result?: ActivityResult): Promise<{ saved: boolean }> {
+/**
+ * A checkpoint outcome names its lesson: the server refuses it (409 `learning.activity.stale`) when the list changed.
+ * `gameId` is the game that was on screen: the company may change the day meanwhile, and the answer goes to that game.
+ */
+export function saveLearningActivityOutcome(trackId: string, activityId: string, outcome: string, lessonId?: string, result?: ActivityResult, gameId?: string): Promise<{ saved: boolean }> {
   return requestJson(`/api/learning/tracks/${trackId}/activities/${activityId}/outcome`, {
-    method: 'PUT', body: JSON.stringify({ outcome, ...(lessonId ? { lessonId } : {}), ...(result ? { score: result.score, stars: result.stars, answers: result.answers ?? [] } : {}) }),
+    method: 'PUT', body: JSON.stringify({
+      outcome, ...(lessonId ? { lessonId } : {}), ...(gameId ? { gameId } : {}),
+      ...(result ? { score: result.score, stars: result.stars, answers: result.answers ?? [] } : {}),
+    }),
   });
 }
 
 /** What the participant says of a game on its result screen: liked it, did not, or took it back (null). */
-export function saveLearningActivityReaction(trackId: string, activityId: string, liked: boolean | null): Promise<{ saved: boolean }> {
-  return requestJson(`/api/learning/tracks/${trackId}/activities/${activityId}/reaction`, { method: 'PUT', body: JSON.stringify({ liked }) });
+export function saveLearningActivityReaction(trackId: string, activityId: string, liked: boolean | null, gameId?: string): Promise<{ saved: boolean }> {
+  return requestJson(`/api/learning/tracks/${trackId}/activities/${activityId}/reaction`, { method: 'PUT', body: JSON.stringify({ liked, ...(gameId ? { gameId } : {}) }) });
 }
 
 // ---------- the games ranking
@@ -215,7 +233,8 @@ export type ParticipantRanking =
   | { visible: false }
   | {
     visible?: undefined; head: RankingHead; ranked: number; participants?: number;
-    me?: { position: number; points: number; stars: number; games: number; ahead: { name: string; points: number } | null } | null;
+    /** The participant's own card; no position while they have no points. */
+    me?: { position: number | null; points: number; stars: number; games: number; ahead: { name: string; points: number } | null } | null;
     people?: RankingPerson[];
     best?: number; myGroup?: RankingGroup | null; groups?: RankingGroup[];
   };
@@ -376,6 +395,8 @@ export async function deleteSipatProgram(programId: string): Promise<void> {
   await request(`/api/platform/catalog/programs/${programId}`, { method: 'DELETE' });
 }
 export interface ProgramApplication {
+  /** The training is over: the days somebody started stayed as they were. */
+  over?: boolean;
   days: number;
   created: number;
   /** Days nobody had started, refreshed with the program's current content. */
@@ -459,6 +480,7 @@ export interface PlatformCompanyData {
   adminDisplayName: string;
   adminPassword: string;
   plan?: CompanyPlan;
+  maxPeople?: number | null;
 }
 
 export interface PlatformUserSummary {
@@ -608,6 +630,8 @@ export interface LearningTrackCard {
   sipatStartsAt?: string | null;
   sipatStatus?: 'Draft' | 'Published' | 'Cancelled' | null;
   sipatEndsAt?: string | null;
+  /** The cover of the training, as its card in "Conteúdos" shows it; null when it has none. */
+  sipatCoverUrl?: string | null;
 }
 
 export interface ParticipantOutcomes {
@@ -711,8 +735,10 @@ export interface LearningPlaybackSession {
   expiresAt: string;
   sessionId: string;
   isDevelopmentDemo: boolean;
-  sources?: { url: string; quality: '1080p' | '720p' | '480p' | null }[];
+  /** `fallbackUrl`: the same file through our server, for a network that does not reach the storage `url` points to. */
+  sources?: { url: string; quality: '1080p' | '720p' | '480p' | null; fallbackUrl?: string | null }[];
 }
+
 
 export interface LearningProgress {
   lessonId: string;
@@ -849,7 +875,7 @@ async function request(
   const method = (init.method ?? 'GET').toUpperCase();
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
-  const company = path.startsWith('/api/admin/') ? adminCompany()
+  const company = path.startsWith('/api/admin/chat/') && chatCompanyId ? chatCompanyId : path.startsWith('/api/admin/') ? adminCompany()
     : path.startsWith('/api/tenant/branding') || path.startsWith('/api/tenant/certificate-template') ? companyAdministrationId : null;
   if (company) headers.set('X-Sipat-Company', company);
 
@@ -972,7 +998,8 @@ export interface TrainingEditorData { course: PlatformCourse; access: TrainingAc
  */
 export async function setTrainingCover(courseId: string, image: File): Promise<void> {
   const form = new FormData();
-  form.append('cover', image);
+  // sent no larger than it is ever shown (see fitPicture): the cards and the participants' phones get a light picture
+  form.append('cover', await fitPicture(image));
   await request(`${trainingEditor}/courses/${courseId}/cover`, { method: 'PUT', body: form });
 }
 export async function removeTrainingCover(courseId: string): Promise<void> {
@@ -1489,9 +1516,9 @@ export function createExternalPlatformVideo(data: {
   });
 }
 
-export function setPlatformCourseCover(courseId: string, file: File): Promise<PlatformCourse> {
+export async function setPlatformCourseCover(courseId: string, file: File): Promise<PlatformCourse> {
   const formData = new FormData();
-  formData.append('cover', file);
+  formData.append('cover', await fitPicture(file));
   return requestJson<PlatformCourse>(`${editorBase}/courses/${courseId}/cover`, {
     method: 'PUT',
     body: formData,
@@ -1560,6 +1587,11 @@ export function setVideoCheckpoints(
 
 export function changeCompanyPlan(companyId: string, plan: CompanyPlan): Promise<{ plan: CompanyPlan }> {
   return requestJson<{ plan: CompanyPlan }>(`/api/platform/companies/${companyId}/plan`, { method: 'PUT', body: JSON.stringify({ plan }) });
+}
+
+/** The operator sets how many participants the company may have; null takes the limit away. */
+export function changePeopleLimit(companyId: string, maxPeople: number | null): Promise<{ maxPeople: number | null }> {
+  return requestJson<{ maxPeople: number | null }>(`/api/platform/companies/${companyId}/people-limit`, { method: 'PUT', body: JSON.stringify({ maxPeople }) });
 }
 
 /** The operator turns a company off (its address stops answering) or back on. */
@@ -1912,6 +1944,8 @@ export interface CompanyPlaybackQuality {
   sipats: { id: string; title: string; startsAt: string }[]; sipatId: string | null; day: number | null; days: number[];
   indicators: QualityIndicators; byHour: { hour: number; sessions: number; stalledSessions: number }[];
   byConnection: QualityBreakdownItem[]; byDevice: QualityBreakdownItem[]; byQuality: QualityBreakdownItem[]; byDay: QualityBreakdownItem[];
+  /** Which way the videos came: 'storage' (straight from it), 'server' (through ours) or null (before this was measured). */
+  byDelivery?: QualityBreakdownItem[];
   videos: { videoId: string | null; title: string; indicators: QualityIndicators }[];
   people: { participantId: string; displayName: string; loginIdentifier: string; sessions: number; neverStarted: number; stalledTimePercent: number }[];
 }
@@ -1952,7 +1986,7 @@ export interface ProfileRules {
 }
 /** A sector that exists inside a unit (the HR of Minas), and how many people of that unit are in it. */
 export interface UnitSector { unitId: string; sectorId: string; peopleCount: number }
-export interface CompanyRegistry { units: RegistryItem[]; sectors: RegistryItem[]; rules: ProfileRules; unitSectors?: UnitSector[] }
+export interface CompanyRegistry { units: RegistryItem[]; sectors: RegistryItem[]; rules: ProfileRules; unitSectors?: UnitSector[]; maxPeople?: number | null }
 export type RegistryKind = 'units' | 'sectors';
 
 /**
@@ -2056,3 +2090,319 @@ export function importParticipants(dryRun: boolean, rows: ImportRow[], options?:
     method: 'POST', body: JSON.stringify({ dryRun, rows, createOnly: options?.createOnly ?? false }), headers: forCompany(options?.companyId),
   });
 }
+
+// ---------- Autocadastro: o link da empresa ----------
+
+/** What a link asks of who signs up. */
+export type SignupFieldRule = 'none' | 'optional' | 'required';
+export interface SignupPlace { id: string; name: string }
+export interface SignupUnit extends SignupPlace { sectors: SignupPlace[] }
+/** The page of a link. A unit the link fixes comes alone in `units`, with its sectors unless the sector is fixed too. */
+export interface SignupOpening {
+  company: string; unit: SignupPlace | null; sector: SignupPlace | null; units: SignupUnit[];
+  registration: SignupFieldRule; email: SignupFieldRule; phone: SignupFieldRule; picture: SignupFieldRule; rosterOnly: boolean;
+}
+export interface SignupForm {
+  /** Drawn by the device: the same form sent twice is one person, and it is what the waiting screen asks with. */
+  receipt: string;
+  key: string; name: string; registration: string | null; email: string | null; phone: string | null;
+  unitId: string | null; sectorId: string | null; password: string; pictureBase64: string | null;
+}
+export type SignupStanding = 'pending' | 'approved' | 'refused';
+export interface SignupReceipt { status: SignupStanding; login: string | null; name: string | null; unit: string | null; sector: string | null }
+
+/** The company of this address has a link taking people now. */
+export async function isSignupAvailable(): Promise<boolean> {
+  return (await requestJson<{ available: boolean }>('/api/signup/available')).available;
+}
+/** The key goes in the body: an address is written down in logs. */
+export function openSignup(key: string): Promise<SignupOpening> {
+  return requestJson<SignupOpening>('/api/signup/open', { method: 'POST', body: JSON.stringify({ key }) });
+}
+export function sendSignup(form: SignupForm): Promise<SignupReceipt> {
+  return requestJson<SignupReceipt>('/api/signup/register', { method: 'POST', body: JSON.stringify(form) });
+}
+export function getSignupStatus(receipt: string): Promise<SignupReceipt> {
+  return requestJson<SignupReceipt>('/api/signup/status', { method: 'POST', body: JSON.stringify({ receipt }) });
+}
+
+export interface SignupLink {
+  id: string; name: string;
+  /** Null when it can no longer be shown: the link works, and changing its key shows a new one. */
+  key: string | null;
+  state: 'open' | 'closed' | 'expired' | 'full';
+  unitId: string | null; sectorId: string | null; rosterOnly: boolean; maxPeople: number; usedCount: number; waiting: number;
+  expiresAt: string; isOpen: boolean;
+  registration: SignupFieldRule; email: SignupFieldRule; phone: SignupFieldRule; picture: SignupFieldRule; createdAt: string;
+  /** How many gave a name and a registration that are not together on the HR list, since someone of the company last looked. */
+  misses: number;
+  /** Too many of them: the list lets nobody in by itself by this link, until someone looks. */
+  guarded: boolean;
+  /** Who is on the HR list is in at once, without anyone looking. Off unless the company turns it on. */
+  instant: boolean;
+}
+export type SignupLinkChange = Pick<SignupLink, 'name' | 'unitId' | 'sectorId' | 'rosterOnly' | 'instant' | 'maxPeople' | 'expiresAt' | 'isOpen' | 'registration' | 'email' | 'phone' | 'picture'>;
+export interface SignupDesk { companyKey: string; primaryColor: string; links: SignupLink[]; waiting: number; rosterTotal: number; rosterClaimed: number; people: number; maxPeople: number | null }
+/** What does not match what the company knows about who is waiting. */
+export type SignupAlert = 'off_list' | 'other_name' | 'claimed' | 'same_name';
+export interface SignupWaiting {
+  id: string; name: string; registration: string | null; email: string | null; phone: string | null; unitId: string | null; unit: string | null;
+  sectorId: string | null; sector: string | null; login: string; link: string; createdAt: string; picture: string | null; alerts: SignupAlert[];
+  /** The name the HR list has for that registration, when it is another. */
+  listName: string | null;
+}
+/** `clean`: who is on the HR list as they said. Without a list (`listed`) nobody is, and each one is looked at. */
+export interface SignupQueue { items: SignupWaiting[]; total: number; clean: number; listed: boolean }
+export interface SignupOutcome { done: number; left: { id: string; name: string; reason: string }[] }
+export interface SignupRosterRow { row: number; name: string; registration: string; unit?: string; sector?: string }
+export interface SignupRosterResult { added: number; updated: number; unchanged: number; alreadyIn: number; refused: { row: number; message: string }[] }
+export interface SignupRosterLine { id: string; name: string; registration: string; unit: string | null; sector: string | null; claimedAt: string | null }
+export interface SignupRosterPage { items: SignupRosterLine[]; total: number; claimed: number }
+
+const signupDesk = '/api/admin/signup';
+const signupQuery = (values: Record<string, string | number | boolean | null | undefined>): string => {
+  const query = new URLSearchParams();
+  Object.entries(values).forEach(([name, value]) => { if (value !== null && value !== undefined && value !== '' && value !== false) query.set(name, String(value)); });
+  const text = query.toString();
+  return text ? `?${text}` : '';
+};
+export function getSignupDesk(): Promise<SignupDesk> {
+  return requestJson<SignupDesk>(signupDesk);
+}
+/** How many wait and when the last one came: a light question, asked every few seconds. */
+export function getSignupWaiting(): Promise<{ waiting: number; latest: string | null }> {
+  return requestJson<{ waiting: number; latest: string | null }>(`${signupDesk}/waiting`);
+}
+export function createSignupLink(link: SignupLinkChange): Promise<SignupLink> {
+  return requestJson<SignupLink>(`${signupDesk}/links`, { method: 'POST', body: JSON.stringify(link) });
+}
+export function changeSignupLink(id: string, link: SignupLinkChange): Promise<SignupLink> {
+  return requestJson<SignupLink>(`${signupDesk}/links/${id}`, { method: 'PUT', body: JSON.stringify(link) });
+}
+/** A new key for the link: the old one stops opening it at once. */
+export function changeSignupKey(id: string): Promise<SignupLink> {
+  return requestJson<SignupLink>(`${signupDesk}/links/${id}/key`, { method: 'POST' });
+}
+/** The wrong guesses were of the company's own people: the HR list lets in by itself again. */
+export function trustSignupLink(id: string): Promise<SignupLink> {
+  return requestJson<SignupLink>(`${signupDesk}/links/${id}/trust`, { method: 'POST' });
+}
+export async function removeSignupLink(id: string): Promise<void> {
+  await request(`${signupDesk}/links/${id}`, { method: 'DELETE' });
+}
+export function listSignupRequests(options: { unitId?: string | null; linkId?: string | null; q?: string; offset?: number } = {}): Promise<SignupQueue> {
+  return requestJson<SignupQueue>(`${signupDesk}/requests${signupQuery(options)}`);
+}
+/** Everyone waiting with nothing against them, for "Liberar todos". */
+export function listCleanSignups(unitId?: string | null): Promise<{ ids: string[] }> {
+  return requestJson<{ ids: string[] }>(`${signupDesk}/requests/clean${signupQuery({ unitId })}`);
+}
+export function approveSignups(ids: string[], withoutPicture = false): Promise<SignupOutcome> {
+  return requestJson<SignupOutcome>(`${signupDesk}/requests/approve`, { method: 'POST', body: JSON.stringify({ ids, withoutPicture }) });
+}
+export function refuseSignups(ids: string[]): Promise<SignupOutcome> {
+  return requestJson<SignupOutcome>(`${signupDesk}/requests/refuse`, { method: 'POST', body: JSON.stringify({ ids }) });
+}
+export async function correctSignup(id: string, change: { name: string; registration: string | null; unitId: string | null; sectorId: string | null }): Promise<void> {
+  await request(`${signupDesk}/requests/${id}`, { method: 'PUT', body: JSON.stringify(change) });
+}
+export function listSignupRoster(options: { q?: string; missing?: boolean; offset?: number } = {}): Promise<SignupRosterPage> {
+  return requestJson<SignupRosterPage>(`${signupDesk}/roster${signupQuery(options)}`);
+}
+export function addSignupRoster(rows: SignupRosterRow[], dryRun: boolean): Promise<SignupRosterResult> {
+  return requestJson<SignupRosterResult>(`${signupDesk}/roster`, { method: 'POST', body: JSON.stringify({ dryRun, rows }) });
+}
+export async function removeSignupRosterLine(id: string): Promise<void> {
+  await request(`${signupDesk}/roster/${id}`, { method: 'DELETE' });
+}
+export function clearSignupRoster(): Promise<{ removed: number }> {
+  return requestJson<{ removed: number }>(`${signupDesk}/roster`, { method: 'DELETE' });
+}
+
+// ---------- Chat da empresa ----------
+
+export interface ChatGroup { id: string; name: string; unread: number; lastId: number }
+export interface ChatState {
+  available: boolean; accepted: boolean; muted: boolean; moderates: boolean; operation: boolean;
+  me: string; myName: string; myPicture: string | null; noticeVersion: number; reports: number; groups: ChatGroup[];
+}
+export interface ChatMessage {
+  id: number; authorId: string; author: string; picture: string | null; mine: boolean; fromOperation: boolean;
+  body: string | null; sentAt: string; removed: boolean;
+}
+export interface ChatPage { messages: ChatMessage[]; removed: number[]; more: boolean }
+export interface ChatReport {
+  id: string; messageId: number; group: string; author: string; authorId: string; body: string; category: string;
+  reason: string | null; createdAt: string; removed: boolean; hidden: boolean; mine: boolean;
+}
+export interface ChatMuted { userId: string; name: string; reason: string | null; mutedAt: string }
+export interface ChatAuditLine { at: string; action: string; actor: string; subject: string }
+export interface ChatCompanySwitch {
+  id: string; name: string; plan: string; inPlan: boolean; enabled: boolean;
+  units: { id: string; name: string; enabled: boolean }[];
+}
+export interface ChatBlockedWord { id: string; word: string }
+
+/** The operation reaches a company's chat through the company's admin routes; everyone else through the company's own address. */
+const chatBase = (): string => (chatCompanyId || adminCompany() ? '/api/admin/chat' : '/api/chat');
+let chatCompanyId: string | null = null;
+/** The company whose chat the operation is reading on its own chat page (null: none). Only the chat's calls follow it. */
+export function readChatOfCompany(companyId: string | null): void { chatCompanyId = companyId; }
+const json = (method: string, body?: unknown): RequestInit => ({ method, body: JSON.stringify(body ?? {}) });
+
+/** True while the operation is working inside a company (its chat is that company's). */
+export function isInsideCompany(): boolean { return adminCompany() !== null; }
+
+export const getChatState = (): Promise<ChatState> => requestJson<ChatState>(`${chatBase()}/state`);
+export const acceptChatNotice = (): Promise<unknown> => request(`${chatBase()}/accept`, json('POST'));
+export function getChatMessages(group: string, range: { after?: number; before?: number } = {}): Promise<ChatPage> {
+  const query = new URLSearchParams({ group });
+  if (range.after !== undefined) query.set('after', String(range.after));
+  if (range.before !== undefined) query.set('before', String(range.before));
+  return requestJson<ChatPage>(`${chatBase()}/messages?${query}`);
+}
+export const sendChatMessage = (group: string, text: string): Promise<ChatMessage> =>
+  requestJson<ChatMessage>(`${chatBase()}/messages`, json('POST', { group, text }));
+export const markChatRead = (group: string, lastId: number): Promise<unknown> => request(`${chatBase()}/read`, json('POST', { group, lastId }));
+export const removeChatMessage = (id: number, reason?: string): Promise<unknown> => request(`${chatBase()}/messages/${id}/remove`, json('POST', { reason }));
+export const reportChatMessage = (id: number, category: string): Promise<unknown> => request(`${chatBase()}/messages/${id}/report`, json('POST', { category }));
+export const listChatReports = (): Promise<ChatReport[]> => requestJson<ChatReport[]>(`${chatBase()}/reports`);
+export const dismissChatReport = (id: string): Promise<unknown> => request(`${chatBase()}/reports/${id}/dismiss`, json('POST'));
+export const listChatMuted = (): Promise<ChatMuted[]> => requestJson<ChatMuted[]>(`${chatBase()}/muted`);
+export const setChatMuted = (userId: string, muted: boolean, reason?: string): Promise<unknown> =>
+  request(`${chatBase()}/muted/${userId}`, json('PUT', { muted, reason }));
+export const listChatAudit = (): Promise<ChatAuditLine[]> => requestJson<ChatAuditLine[]>(`${chatBase()}/audit`);
+
+// ---------- Perfil de cada pessoa ----------
+
+/** Who is signed in, as their own profile page shows it; what the company did not fill in is null. */
+export interface MyProfile {
+  name: string; login: string; registration: string | null; email: string | null; phone: string | null; unit: string | null; sector: string | null;
+  company: string | null; picture: string | null;
+}
+export const getMyProfile = (): Promise<MyProfile> => requestJson<MyProfile>('/api/profile');
+/** Who administers the company takes down a picture that should not be there. */
+export const removePictureOf = (userId: string): Promise<unknown> => request(`/api/admin/profile/pictures/${userId}`, { method: 'DELETE' });
+export const saveProfilePicture = (pictureBase64: string): Promise<{ picture: string }> =>
+  requestJson<{ picture: string }>('/api/profile/picture', json('PUT', { pictureBase64 }));
+export const removeProfilePicture = (): Promise<unknown> => request('/api/profile/picture', { method: 'DELETE' });
+export const getMyDataPdf = async (): Promise<Blob> => (await request('/api/privacy/my-data.pdf')).blob();
+
+// ---------- Comentários nos vídeos ----------
+
+/** A comment under a video, with its first answers and how many there are (an answer has none of its own). */
+export interface VideoComment {
+  id: number; author: string; picture: string | null; mine: boolean; fromOperation: boolean; fromCompany: boolean;
+  body: string; sentAt: string; replyCount: number; replies: VideoComment[];
+  /** How many liked the comment, and whether the person did. */
+  likes: number; liked: boolean;
+}
+/** `available` false: the company has its comments off, and nothing of them shows. */
+export interface VideoCommentPage {
+  available: boolean; muted: boolean; moderates: boolean; myName: string; myPicture: string | null; total: number; items: VideoComment[]; more: boolean;
+}
+const commentsOf = (trackId: string, lessonId: string): string => `/api/learning/tracks/${trackId}/lessons/${lessonId}/comments`;
+/** The comments of a video, the newest first; with `before`, the ones older than that one. */
+export const listVideoComments = (trackId: string, lessonId: string, before?: number): Promise<VideoCommentPage> =>
+  requestJson<VideoCommentPage>(`${commentsOf(trackId, lessonId)}${before === undefined ? '' : `?before=${before}`}`);
+export const sendVideoComment = (trackId: string, lessonId: string, text: string, parentId?: number): Promise<VideoComment> =>
+  requestJson<VideoComment>(commentsOf(trackId, lessonId), json('POST', { text, parentId }));
+export const listVideoCommentReplies = (id: number, after?: number): Promise<VideoComment[]> =>
+  requestJson<VideoComment[]>(`/api/learning/comments/${id}/replies${after === undefined ? '' : `?after=${after}`}`);
+export const removeVideoComment = (id: number): Promise<unknown> => request(`/api/learning/comments/${id}/remove`, json('POST'));
+export const reportVideoComment = (id: number, category: string): Promise<unknown> => request(`/api/learning/comments/${id}/report`, json('POST', { category }));
+/** Likes a comment (or an answer) or takes the like back; says how many like it now. */
+export const likeVideoComment = (id: number, liked: boolean): Promise<{ liked: boolean; likes: number }> =>
+  requestJson<{ liked: boolean; likes: number }>(`/api/learning/comments/${id}/like`, json('PUT', { liked }));
+
+/**
+ * The like beside a video (there is no dislike). `count`: how many people of the company liked it. `comment`: the
+ * feedback of the person's like (the box after liking), apart from the comments under the video.
+ */
+export interface VideoLike { liked: boolean; count: number; comment: string | null }
+const likeOf = (trackId: string, lessonId: string): string => `/api/learning/tracks/${trackId}/lessons/${lessonId}/like`;
+export const getVideoLike = (trackId: string, lessonId: string): Promise<VideoLike> => requestJson<VideoLike>(likeOf(trackId, lessonId));
+export const saveVideoLike = (trackId: string, lessonId: string, liked: boolean): Promise<VideoLike> =>
+  requestJson<VideoLike>(likeOf(trackId, lessonId), json('PUT', { liked }));
+/** Keeps the feedback of the like: only the person and the operation read it. */
+export const saveVideoLikeComment = (trackId: string, lessonId: string, text: string): Promise<VideoLike> =>
+  requestJson<VideoLike>(`${likeOf(trackId, lessonId)}/comment`, json('PUT', { text }));
+/** A video the person liked, with the feedback of the like when they wrote one. */
+export interface MyVideoReaction { lessonId: string; liked: boolean; comment: string | null; commentedAt: string | null }
+export const listMyVideoReactions = (): Promise<MyVideoReaction[]> => requestJson<MyVideoReaction[]>('/api/learning/video-reactions');
+
+/** The operation's view of the likes. `comments`: under the videos; `feedbacks`: of the likes (the box after liking). */
+export interface VideoLikeCompany { id: string; name: string; likes: number }
+export interface VideoLikeWords { author: string; company: string; body: string; sentAt: string; video: string | null; likes: number }
+export interface VideoLikeRow {
+  reference: string; title: string; picture: string | null; frame: string | null; provider: string; likes: number; viewers: number; rate: number;
+  comments: number; feedbacks: number; lastLikedAt: string; companies: VideoLikeCompany[];
+}
+/** Everything said about one video: every feedback of its likes and every comment under it, with its answers. */
+export interface VideoLikeThread { author: string; company: string; body: string; sentAt: string; replies: VideoLikeWords[]; likes: number }
+export interface VideoLikeConversation { feedback: VideoLikeWords[]; comments: VideoLikeThread[] }
+export const getVideoLikeConversation = (reference: string, companyId?: string): Promise<VideoLikeConversation> => {
+  const query = new URLSearchParams({ reference });
+  if (companyId) query.set('companyId', companyId);
+  return requestJson<VideoLikeConversation>(`/api/platform/video-likes/conversation?${query.toString()}`);
+};
+/** A comment (or an answer) among the most liked, with the video it is under. */
+export interface VideoLikeTopComment {
+  author: string; company: string; body: string; sentAt: string; likes: number; answer: boolean; video: string; picture: string | null; frame: string | null;
+}
+export interface VideoLikeAttention { reference: string; title: string; picture: string | null; frame: string | null; viewers: number; likes: number; rate: number }
+export interface VideoLikeReport {
+  likes: number; previousLikes: number | null; videos: number; people: number; comments: number; replies: number; commentLikes: number; feedbacks: number; rate: number;
+  days: { day: string; likes: number }[]; companies: VideoLikeCompany[]; rows: VideoLikeRow[]; attention: VideoLikeAttention[]; latestFeedback: VideoLikeWords[];
+  topComments: VideoLikeTopComment[];
+}
+export const getVideoLikeReport = (companyId?: string, days?: number): Promise<VideoLikeReport> => {
+  const query = new URLSearchParams();
+  if (companyId) query.set('companyId', companyId);
+  if (days) query.set('days', String(days));
+  const text = query.toString();
+  return requestJson<VideoLikeReport>(`/api/platform/video-likes${text ? `?${text}` : ''}`);
+};
+
+export type CommentView = 'all' | 'questions' | 'reported' | 'removed';
+/** A comment as the company's moderation sees it; `reports`: what the open reports are about, never who reported; `removedBy`: null when the author took it back. */
+export interface ModeratedComment {
+  id: number; authorId: string; author: string; picture: string | null; unit: string | null; mine: boolean; fromOperation: boolean; fromCompany: boolean;
+  muted: boolean; body: string; sentAt: string; video: string; training: string; removed: boolean; removedBy: string | null; hidden: boolean;
+  preserved: boolean; reports: string[]; parent: { author: string; body: string } | null; replies: ModeratedComment[];
+}
+export interface CommentDesk {
+  enabled: boolean; operation: boolean; counts: Record<CommentView, number>; trainings: { id: string; title: string }[]; items: ModeratedComment[]; more: boolean;
+}
+export interface CommentMuted { userId: string; name: string; mutedAt: string }
+export interface CommentQuery { view: CommentView; trainingId?: string | null; unitId?: string | null; q?: string; before?: number }
+const commentDesk = '/api/admin/comments';
+export const listComments = (query: CommentQuery): Promise<CommentDesk> => requestJson<CommentDesk>(`${commentDesk}${rankingQuery({ ...query })}`);
+/** What waits for someone of the company: comments reported, and questions nobody of it answered. */
+export const getCommentAttention = (): Promise<{ reported: number; questions: number }> => requestJson(`${commentDesk}/attention`);
+export const saveCommentSettings = (enabled: boolean): Promise<{ enabled: boolean }> => requestJson(`${commentDesk}/settings`, json('PUT', { enabled }));
+export const replyToComment = (id: number, text: string): Promise<ModeratedComment> => requestJson<ModeratedComment>(`${commentDesk}/${id}/replies`, json('POST', { text }));
+export const removeComment = (id: number): Promise<unknown> => request(`${commentDesk}/${id}/remove`, json('POST'));
+export const keepComment = (id: number): Promise<unknown> => request(`${commentDesk}/${id}/keep`, json('POST'));
+export const releaseComment = (id: number): Promise<unknown> => request(`${commentDesk}/${id}/release`, json('POST'));
+export const listCommentMuted = (): Promise<CommentMuted[]> => requestJson<CommentMuted[]>(`${commentDesk}/muted`);
+export const setCommentMuted = (userId: string, muted: boolean): Promise<unknown> => request(`${commentDesk}/muted/${userId}`, json('PUT', { muted }));
+
+export const listChatCompanies = (): Promise<ChatCompanySwitch[]> => requestJson<ChatCompanySwitch[]>('/api/platform/chat/companies');
+export const setChatCompany = (companyId: string, enabled: boolean): Promise<unknown> =>
+  request(`/api/platform/chat/companies/${companyId}`, json('PUT', { enabled }));
+export const setChatUnit = (companyId: string, unitId: string, enabled: boolean): Promise<unknown> =>
+  request(`/api/platform/chat/companies/${companyId}/units/${unitId}`, json('PUT', { enabled }));
+export const listChatWords = (): Promise<ChatBlockedWord[]> => requestJson<ChatBlockedWord[]>('/api/platform/chat/words');
+export const addChatWords = (words: string[]): Promise<ChatBlockedWord[]> => requestJson<ChatBlockedWord[]>('/api/platform/chat/words', json('POST', { words }));
+export const removeChatWord = (id: string): Promise<unknown> => request(`/api/platform/chat/words/${id}`, { method: 'DELETE' });
+
+export interface ChatExportLine { from: string; to: string; requestedBy: string; reason: string; messages: number; sha256: string; exportedBy: string; exportedAt: string }
+export interface ChatExportRequest { from: string; to: string; group: string; requestedBy: string; reason: string; preserve: boolean }
+export const listChatExports = (companyId: string): Promise<ChatExportLine[]> => requestJson<ChatExportLine[]>(`/api/platform/chat/companies/${companyId}/exports`);
+export async function exportChat(companyId: string, body: ChatExportRequest): Promise<{ blob: Blob; name: string; sha256: string }> {
+  const response = await request(`/api/platform/chat/companies/${companyId}/exports`, json('POST', body));
+  return { blob: await response.blob(), name: `chat-${body.from}-a-${body.to}.xlsx`, sha256: response.headers.get('X-Content-SHA256') ?? '' };
+}
+export const releaseChatPreservation = (companyId: string, from: string, to: string): Promise<unknown> =>
+  request(`/api/platform/chat/companies/${companyId}/release`, json('POST', { from, to }));

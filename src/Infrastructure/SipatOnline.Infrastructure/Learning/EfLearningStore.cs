@@ -470,7 +470,18 @@ public sealed class EfLearningStore(
         var sipatIds = tracks.Values.Select(track => track.SipatEventId).Distinct().ToArray();
         var sipats = await dbContext.SipatEvents.AsNoTracking()
             .Where(item => item.TenantId == tenant && sipatIds.Contains(item.Id))
-            .Select(item => new { item.Id, item.Title, item.StartsAt, item.EndsAt, item.Status })
+            .Select(item => new
+            {
+                item.Id,
+                item.Title,
+                item.StartsAt,
+                item.EndsAt,
+                item.Status,
+                // the training's cover as "Conteúdos" shows it: when it changes, so does its address
+                Cover = dbContext.PlatformCourses.Where(course => course.Id == item.CourseId && course.CoverContentType != null)
+                    .Select(course => course.CoverUpdatedAt).FirstOrDefault(),
+                HasCover = dbContext.PlatformCourses.Any(course => course.Id == item.CourseId && course.CoverContentType != null),
+            })
             .ToDictionaryAsync(item => item.Id, cancellationToken);
 
         var experiences = new List<LearningExperience>(trackIds.Count);
@@ -541,7 +552,10 @@ public sealed class EfLearningStore(
                 hasSipat ? sipat!.Title : null,
                 hasSipat ? sipat!.StartsAt : null,
                 hasSipat ? sipat!.Status.ToString() : null,
-                hasSipat ? sipat!.EndsAt : null);
+                hasSipat ? sipat!.EndsAt : null,
+                hasSipat && sipat!.HasCover
+                    ? $"/api/learning/tracks/{trackId:D}/training-cover?v={sipat.Cover?.ToUnixTimeMilliseconds() ?? 0}"
+                    : null);
             experiences.Add(new LearningExperience(card, lessons));
         }
 

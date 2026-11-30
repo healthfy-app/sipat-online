@@ -11,7 +11,17 @@ public sealed record GameModule(
     GameContent? Content = null,
     Guid? TenantId = null,
     // the points made in this game count for the company's ranking
-    bool CountsForRanking = false);
+    bool CountsForRanking = false,
+    // a game made before the levels existed is a medium one, which plays as it always did
+    GameDifficulty Difficulty = GameDifficulty.Medium);
+
+/// <summary>How hard the same kind of game plays. The numbers are what the database keeps.</summary>
+public enum GameDifficulty
+{
+    Easy = 0,
+    Medium = 1,
+    Hard = 2
+}
 
 public sealed record GamePair(string First, string Second);
 

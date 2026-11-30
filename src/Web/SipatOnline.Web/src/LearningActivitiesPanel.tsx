@@ -7,7 +7,7 @@ import type { GameOutcome, GameResult } from '@/games/gameKit';
 import GameStage from '@/games/GameStage';
 import { createCheckpointWatcher, watchCheckpoints, type Checkpoint } from '@sipat/video-player';
 
-export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosition, boundaryBefore, playbackKey, videoRef, onActivities }: {
+export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosition, boundaryBefore, playbackKey, videoRef, onActivities, startRef, onPlayingGame }: {
   trackId: string; lessonId: string | null; playbackKey: string | undefined;
   lessonPosition: number;
   /** Position of the house video before this one (0 if none): extras in between are skipped. Defaults to `lessonPosition - 1`. */
@@ -15,6 +15,10 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
   videoRef: RefObject<HTMLVideoElement | null>;
   /** Lets the page draw the activities on the video timeline. */
   onActivities?: (activities: LearningActivity[]) => void;
+  /** Told when a game opens over the page and when the last one closes, so nothing else moves on meanwhile. */
+  onPlayingGame?: (playing: boolean) => void;
+  /** Receives the way to start a game by its id, for who lists the games elsewhere on the page. */
+  startRef?: RefObject<((activityId: string) => void) | null>;
 }) {
   const [activities, setActivities] = useState<LearningActivity[]>([]);
   const [active, setActive] = useState<LearningActivity | null>(null);
@@ -39,6 +43,12 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
   }, [trackId, retry]);
 
   useEffect(() => { onActivities?.(activities); }, [activities, onActivities]);
+  useEffect(() => { onPlayingGame?.(active !== null); }, [active, onPlayingGame]);
+  useEffect(() => {
+    if (!startRef) return;
+    startRef.current = id => { const activity = activities.find(item => item.id === id); if (activity) open(activity); };
+    return () => { startRef.current = null; };
+  });
 
   function open(activity: LearningActivity, shouldResume?: boolean) {
     if (activeRef.current) return;
@@ -111,8 +121,7 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
   // only a checkpoint (a moment of one video) names its lesson, so the server can refuse a list that went stale
   const send = (activity: LearningActivity, outcome: GameOutcome, result?: ActivityResult) => {
     const lesson = activity.lessonId && activity.timeMilliseconds !== null ? activity.lessonId : undefined;
-    return result ? saveLearningActivityOutcome(trackId, activity.id, outcome, lesson, result)
-      : lesson ? saveLearningActivityOutcome(trackId, activity.id, outcome, lesson) : saveLearningActivityOutcome(trackId, activity.id, outcome);
+    return saveLearningActivityOutcome(trackId, activity.id, outcome, lesson, result, activity.module.id);
   };
 
   // the game ended: its points go at once, so leaving the page on the result screen does not lose them
@@ -169,7 +178,7 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
     {active && <GameStage busy={busy} label={active.module.title} onClose={() => void close('skipped')}>
       <GamePlayer key={active.id} module={active.module} onClose={outcome => void close(outcome)}
         onFinished={best => finished(active, best)}
-        onReact={liked => void saveLearningActivityReaction(trackId, active.id, liked).catch(() => undefined)} />
+        onReact={liked => void saveLearningActivityReaction(trackId, active.id, liked, active.module.id).catch(() => undefined)} />
       {saveError && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-destructive-soft px-4 py-3 font-sans text-sm text-destructive" role="alert">
         <p className="m-0">{saveError}</p>
         <Button onClick={() => {

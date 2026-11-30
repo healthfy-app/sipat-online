@@ -16,6 +16,7 @@ import {
   ApiError,
   configureCompanyAdministration,
   getCompanyCapabilities,
+  isInsideCompany,
   setUploadScope,
   type CompanyCapabilities,
   getCompanyAdministrationId,
@@ -35,6 +36,9 @@ import LearningPage, { type LearningSummary } from './LearningPage';
 import { isCompanyPanelMode } from './companies/companyContextMode';
 import { linkedTraining } from './trainings/trainingLink';
 
+import { CommentsBadge } from './comments/CommentsBadge';
+import { SignupBadge } from './signup/SignupBadge';
+import { SignupWay } from './signup/SignupWay';
 import CompanyNav from './companies/CompanyNav';
 import PlanMedal from './companies/PlanMedal';
 import { BrandThemeContext, tenantTheme } from './branding';
@@ -76,7 +80,16 @@ const CertificatesPage = lazy(() => import('./CertificatesPage').catch(reloadFor
 const BrandingPage = lazy(() => import('./BrandingPage').catch(reloadForNewVersion));
 const RankingPage = lazy(() => import('./ranking/RankingPage').catch(reloadForNewVersion));
 const CompanyRankingPage = lazy(() => import('./ranking/CompanyRankingPage').catch(reloadForNewVersion));
+const CommentsPage = lazy(() => import('./comments/CommentsPage').catch(reloadForNewVersion));
+const ProfilePage = lazy(() => import('./profile/ProfilePage').catch(reloadForNewVersion));
+const PatchNotesPage = lazy(() => import('./patchNotes/PatchNotesPage').catch(reloadForNewVersion));
+const ChatOperationPage = lazy(() => import('./chat/ChatOperationPage').catch(reloadForNewVersion));
+const LegalPage = lazy(() => import('./legal/LegalPage').catch(reloadForNewVersion));
+const ChatWidget = lazy(() => import('./chat/ChatWidget').then(module => ({ default: module.ChatWidget })).catch(reloadForNewVersion));
 const VideoLibraryPage = lazy(() => import('./videoLibrary/VideoLibraryPage').catch(reloadForNewVersion));
+const VideoLikesPage = lazy(() => import('./comments/VideoLikesPage').catch(reloadForNewVersion));
+const SignupPage = lazy(() => import('./signup/SignupPage').catch(reloadForNewVersion));
+const SignupDeskPage = lazy(() => import('./signup/SignupDeskPage').catch(reloadForNewVersion));
 
 type AppState =
   | { status: 'loading' }
@@ -96,7 +109,9 @@ export default function App() {
       try {
         configureCompanyAdministration(null);
         const portalTenant = await getTenantBranding();
-        const platformPortal = portalTenant.tenantKey === 'platform';
+        // whose address this is comes from the server, not from the look: the operation's address painted as a company
+        // still signs in as the operation (taken for a company's, it refused the operator and hid a session that was on)
+        const platformPortal = portalTenant.platformPortal ?? portalTenant.tenantKey === 'platform';
         const session = await getSession(platformPortal);
         let tenant = portalTenant;
         if (platformPortal && session?.roles.includes('PlatformOperator') &&
@@ -130,6 +145,16 @@ export default function App() {
       active = false;
     };
   }, []);
+
+  // The session says where the video files come from, and that storage is checked as soon as somebody is signed in:
+  // on a network that does not reach it, the first video already starts through our own server (the player's
+  // delivery.ts), and on the others the connection to the storage is left ready. The player is fetched aside for it,
+  // which also has it at hand when the first video is opened.
+  const videoStorageOrigin = state.status === 'ready' ? state.session?.videoStorageOrigin ?? null : null;
+  useEffect(() => {
+    if (!videoStorageOrigin) return;
+    void import('@sipat/video-player').then(player => player.watchStorage(videoStorageOrigin), () => undefined);
+  }, [videoStorageOrigin]);
 
   // the operation's portal painted as a company (the operator was inside one) and nobody signed in any more (the
   // session ended): the login is the operation's own, so the company is left and the operation's look comes back
@@ -216,11 +241,34 @@ export default function App() {
             path="/login"
             element={
               state.session ? (
-                <Navigate to={getLandingPage(state.session)} replace />
+                <Navigate to={new URLSearchParams(window.location.search).get('depois') === 'novidades' ? '/novidades' : getLandingPage(state.session)} replace />
               ) : (
                 <LoginPage tenant={state.tenant} onSignIn={handleSignIn} />
               )
             }
+          />
+          {/* where a person of the company makes their own access, by the link the company hands out; the operation has none */}
+          <Route
+            path="/cadastro"
+            element={isPlatformPortal ? <Navigate to="/" replace />
+              : <Suspense fallback={<div className="min-h-dvh bg-forest" />}>
+                  <SignupPage landing={getLandingPage} onSignIn={handleSignIn} onSignOut={handleSignOut} session={state.session} tenant={state.tenant} />
+                </Suspense>}
+          />
+          {/* the legal notice is open to anyone, signed in or not */}
+          <Route
+            path="/privacidade"
+            element={<Suspense fallback={<div className="min-h-dvh bg-background" />}>
+              <LegalPage back={state.session ? getLandingPage(state.session) : '/login'} tenantName={isPlatformPortal ? 'A sua empresa' : state.tenant.tenantName} />
+            </Suspense>}
+          />
+          {/* the version notes: only for who is signed in, on a page of their own */}
+          <Route
+            path="/novidades"
+            element={!state.session ? <Navigate to="/login?depois=novidades" replace />
+              : <Suspense fallback={<div className="min-h-dvh bg-background" />}>
+                  <PatchNotesPage back={{ to: getLandingPage(state.session), label: 'Voltar' }} current={appVersion} />
+                </Suspense>}
           />
           {/* the games ranking is a page of its own, without the portal's side bar */}
           <Route
@@ -230,6 +278,8 @@ export default function App() {
                 ? <Suspense fallback={<div className="min-h-dvh bg-forest-deep" />}>
                     <RankingPage back={state.session.roles.includes('Participant') ? { to: '/learning', label: 'Meus treinamentos' } : { to: '/admin/dashboard', label: 'Visão geral' }}
                       tenantLogo={state.tenant.logoReference} tenantName={state.tenant.tenantName} />
+                    {/* the ranking has no side bar, but the chat stays one tap away */}
+                    {!state.session.roles.includes('PlatformOperator') && <ChatWidget />}
                   </Suspense>
                 : <Navigate to="/" replace />}
           />
@@ -312,6 +362,26 @@ export default function App() {
                 : <AccessDenied />}
             />
             <Route
+              path="/admin/comentarios"
+              element={state.session && hasAdminRole(state.session) ? <CommentsPage /> : <AccessDenied />}
+            />
+            <Route
+              path="/platform/companies/:companyId/comentarios"
+              element={state.tenant.tenantKey === 'platform' && state.session?.roles.includes('PlatformOperator')
+                ? <CompanyContext>{() => <CommentsPage />}</CompanyContext>
+                : <AccessDenied />}
+            />
+            <Route
+              path="/admin/autocadastro"
+              element={state.session && hasAdminRole(state.session) ? <SignupDeskPage company={state.tenant.tenantName} logo={state.tenant.logoReference} /> : <AccessDenied />}
+            />
+            <Route
+              path="/platform/companies/:companyId/autocadastro"
+              element={state.tenant.tenantKey === 'platform' && state.session?.roles.includes('PlatformOperator')
+                ? <CompanyContext>{companyId => <SignupDeskPage company="" companyId={companyId} logo={null} />}</CompanyContext>
+                : <AccessDenied />}
+            />
+            <Route
               path="/admin/cadastro"
               element={state.session && hasAdminRole(state.session) ? <RegistryPage /> : <AccessDenied />}
             />
@@ -342,6 +412,8 @@ export default function App() {
                 )
               }
             />
+            {/* each person's own page; the operation's accounts belong to no company and have none */}
+            <Route path="/perfil" element={state.session && !state.session.roles.includes('PlatformOperator') ? <ProfilePage /> : <AccessDenied />} />
             <Route path="/learning/certificates" element={state.session?.roles.includes('Participant') ? <CertificatesPage /> : <AccessDenied />} />
             <Route
               path="/learning/tracks/:trackId"
@@ -441,6 +513,10 @@ export default function App() {
                   : <AccessDenied />
               }
             />
+            <Route
+              path="/platform/curtidas"
+              element={state.tenant.tenantKey === 'platform' && state.session?.roles.includes('PlatformOperator') ? <VideoLikesPage /> : <AccessDenied />}
+            />
             {/* a template of the operation on the same board of days a company's training uses */}
             <Route
               path="/platform/courses/:courseId"
@@ -457,6 +533,10 @@ export default function App() {
                   ? <PlatformCoursesPage />
                   : <AccessDenied />
               }
+            />
+            <Route
+              path="/platform/chat"
+              element={state.session?.roles.includes('PlatformOperator') ? <ChatOperationPage /> : <AccessDenied />}
             />
             <Route
               path="/platform/settings"
@@ -489,7 +569,9 @@ function LoginPage({
   onSignIn: (loginIdentifier: string, password: string) => Promise<IdentitySession>;
 }) {
   const navigate = useNavigate();
-  const [loginIdentifier, setLoginIdentifier] = useState('');
+  // who comes from the signup page arrives with the login already written
+  const arrived = useLocation().state as { login?: string } | null;
+  const [loginIdentifier, setLoginIdentifier] = useState(arrived?.login ?? '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -625,12 +707,19 @@ function LoginPage({
           <button className="button button-primary button-wide" aria-busy={isSubmitting} disabled={isSubmitting}>
             {isSubmitting ? 'Entrando...' : <>Entrar no portal <span aria-hidden="true">→</span></>}
           </button>
+          {tenant.tenantKey !== 'platform' && <SignupWay />}
           <p className="login-help">
             {tenant.tenantKey === 'platform'
               ? 'Acesso exclusivo para a equipe de operação.'
               : 'Precisa de ajuda? Fale com o administrador da sua empresa.'}
           </p>
-          {appVersion && <p className="m-0 text-center text-[0.6875rem] text-muted-foreground/70">Versão {appVersion}</p>}
+          <p className="m-0 text-center text-[0.6875rem] text-muted-foreground/70">
+            <Link className="rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" to="/privacidade">Aviso legal e privacidade (LGPD)</Link>
+          </p>
+          {appVersion && <p className="m-0 text-center text-[0.6875rem] text-muted-foreground/70">
+            <Link className="rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" title="Ver o que mudou em cada versão" to="/novidades">Versão {appVersion} · o que mudou</Link>
+          </p>}
+          {new URLSearchParams(window.location.search).get('depois') === 'novidades' && <p className="m-0 text-center text-xs text-muted-foreground motion-safe:animate-arrive" role="status">Entre para ver o histórico das versões.</p>}
         </form>
       </div>
     </section>
@@ -731,6 +820,8 @@ function ProtectedPortal({
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/learning">
             {hasAdminRole(session) ? 'Colaboradores' : 'Acompanhamento'}
           </NavLink>
+          {hasAdminRole(session) && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/autocadastro">Autocadastro<SignupBadge /></NavLink>}
+          {hasAdminRole(session) && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/comentarios">Comentários<CommentsBadge /></NavLink>}
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to={isPlatformOperator ? '/admin/ranking' : '/learning/ranking'}>Ranking dos jogos</NavLink>
         </>
       )}
@@ -741,7 +832,9 @@ function ProtectedPortal({
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform" end>Empresas</NavLink>
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform/courses">Conteúdos</NavLink>
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform/videos">Biblioteca de vídeos</NavLink>
+          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform/curtidas">Curtidas dos vídeos</NavLink>
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform/qualidade">Monitor de Desempenho</NavLink>
+          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform/chat">Chat</NavLink>
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform/settings">Configurações</NavLink>
         </>
       )}
@@ -751,6 +844,8 @@ function ProtectedPortal({
   return (
     <UnitScopeProvider companyId={isPlatformOperator && !isPlatformCompanyContext ? companyWorkspaceId ?? undefined : undefined} enabled={companyPages}
       scopeKey={unitScopeCompany ? `company:${unitScopeCompany}` : tenant.tenantKey}>
+    {/* the chat: for the people of a company, and for the operation while it is inside one */}
+    {(!isPlatformOperator || isInsideCompany()) && <Suspense fallback={null}><ChatWidget aboveBottomBar={isLearnerOnly} key={isPlatformOperator ? location.pathname.split('/').slice(0, 4).join('/') : 'company'} /></Suspense>}
     <div className={`portal-layout${isLearnerOnly ? ' portal-layout-learner' : ''}${isPlatformOperator ? ' portal-layout-platform' : ''}${isPlatformCompanyContext ? ' portal-layout-company-context' : ''}${/^\/platform\/courses\/[^/]+\/edit$/.test(location.pathname) ? ' portal-layout-course-editor' : ''}`}>
       {!isLearnerOnly && isPlatformCompanyContext && (
         <aside aria-label="Modo de administração da empresa" className="company-context-banner" role="status">
@@ -769,7 +864,7 @@ function ProtectedPortal({
             <Link aria-label={`${tenant.tenantName} - início`} className="brand-link" to="/learning">
               <TenantIdentity tenant={tenant} compact />
             </Link>
-            <nav aria-label="Seções da área do aluno" className="learner-sidebar-nav">
+            <nav aria-label="Seções da área do aluno" className="learner-sidebar-nav max-[860px]:grid-cols-3!">
               <Link aria-current={location.pathname === '/learning' || location.pathname.startsWith('/learning/tracks/') ? 'page' : undefined}
                 className={`learner-sidebar-link${location.pathname === '/learning' || location.pathname.startsWith('/learning/tracks/') ? ' active' : ''}`}
                 aria-label="Meus treinamentos"
@@ -783,6 +878,13 @@ function ProtectedPortal({
                 to="/learning/certificates">
                 <span className="learner-nav-desktop-label">Meus certificados</span>
                 <span aria-hidden="true" className="learner-nav-mobile-label">Certificados</span>
+              </NavLink>
+              <NavLink
+                aria-label="Meu perfil"
+                className={({ isActive }) => `learner-sidebar-link${isActive ? ' active' : ''}`}
+                to="/perfil">
+                <span className="learner-nav-desktop-label">Meu perfil</span>
+                <span aria-hidden="true" className="learner-nav-mobile-label">Perfil</span>
               </NavLink>
             </nav>
             {location.pathname === '/learning' && (
@@ -834,6 +936,7 @@ function ProtectedPortal({
             >
               {isSigningOut ? 'Saindo...' : 'Sair'}
             </button>
+            <Link className="mt-2 rounded-sm text-center text-[0.6875rem] text-muted-foreground underline-offset-4 hover:text-primary hover:underline max-[900px]:hidden" to="/privacidade">Aviso legal e privacidade</Link>
           </aside>
         )}
         {!isLearnerOnly && <aside aria-label="Navegação principal" className="sidebar">
@@ -861,6 +964,7 @@ function ProtectedPortal({
           </button>
           <div className="sidebar-account max-[861px]:hidden!">
             <span className="user-name">{session.displayName}</span>
+            {!isPlatformOperator && <Link className="-mt-2 w-fit rounded-sm text-[0.8125rem] font-semibold text-primary underline-offset-4 hover:underline" to="/perfil">Meu perfil</Link>}
             <button
               className="sidebar-signout"
               disabled={isSigningOut}
@@ -873,6 +977,8 @@ function ProtectedPortal({
           <div className="sidebar-footer">
             <span className="tenant-indicator" />
             <span>{tenant.tenantKey === 'platform' ? 'Operação SIPAT Online' : 'Portal da empresa'}</span>
+            <Link className="ml-auto rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline" to="/privacidade">Aviso legal</Link>
+            <Link className="rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline" title="Ver o que mudou em cada versão" to="/novidades">{appVersion ? `v${appVersion}` : 'Novidades'}</Link>
           </div>
         </aside>}
         {!isLearnerOnly && isMenuOpen && (
@@ -889,6 +995,7 @@ function ProtectedPortal({
               {sidebarNav}
               <div className="mt-auto grid gap-2.5 border-t border-border pt-4 text-sm font-bold text-foreground">
                 <span>{session.displayName}</span>
+                {!isPlatformOperator && <Button asChild variant="outline"><Link to="/perfil">Meu perfil</Link></Button>}
                 <Button disabled={isSigningOut} onClick={handleSignOut} type="button" variant="outline">
                   {isSigningOut ? 'Saindo...' : 'Sair'}
                 </Button>
@@ -905,7 +1012,7 @@ function ProtectedPortal({
           {/* an administrator who also takes trainings keeps the admin menu, and the participant pages keep their look */}
           {/* a page that loads on demand shows this for the moment it takes; the menu around it stays */}
           <Suspense fallback={<LoadingState>Carregando...</LoadingState>}>
-            {!isLearnerOnly && location.pathname.startsWith('/learning')
+            {!isLearnerOnly && (location.pathname.startsWith('/learning') || location.pathname === '/perfil')
               ? <div className="portal-layout-learner contents"><Outlet /></div>
               : <Outlet context={isLearnerOnly ? setLearningSummary : undefined} />}
           </Suspense>

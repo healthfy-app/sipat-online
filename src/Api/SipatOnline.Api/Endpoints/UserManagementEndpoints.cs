@@ -202,7 +202,8 @@ public static class UserManagementEndpoints
         {
             "identity.forbidden" or "identity.role.assignment_forbidden" => StatusCodes.Status403Forbidden,
             "user.not_found" => StatusCodes.Status404NotFound,
-            "identity.login_identifier.duplicate" or "profile.registration.duplicate" => StatusCodes.Status409Conflict,
+            "identity.login_identifier.duplicate" or "profile.registration.duplicate" or
+                SipatOnline.Infrastructure.Tenancy.PeopleLimit.ErrorCode => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status400BadRequest
         };
 

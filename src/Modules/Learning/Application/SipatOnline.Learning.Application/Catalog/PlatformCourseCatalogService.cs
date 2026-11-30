@@ -994,12 +994,14 @@ public sealed class PlatformCourseCatalogService(
         return Result<PlatformCourseVideo>.Success(video);
     }
 
-    /// <summary>The operator preview: asks for a signed link first and opens the file only when there is none.</summary>
+    /// <summary>The operator preview: a signed link when the storage gives one; without it the API hands the file over itself.</summary>
     /// <param name="rendition">The version asked for; one the video does not have comes as its 720p, which every video has.</param>
+    /// <param name="throughServer">The player could not reach the storage and asks for the file through the API: no link is given.</param>
     public async Task<Result<PlatformVideoFile>> GetVideoFileAsync(
         Guid videoId,
         CancellationToken cancellationToken,
-        VideoRendition rendition = VideoRendition.Hd720)
+        VideoRendition rendition = VideoRendition.Hd720,
+        bool throughServer = false)
     {
         var permission = EnsurePlatformOperator();
         if (!permission.IsSuccess)
@@ -1044,19 +1046,10 @@ public sealed class PlatformCourseCatalogService(
             rendition = VideoRendition.Hd720;
         }
 
-        var link = await videoStorage.GetPlaybackUrlAsync(
-            videoId, rendition, PreviewLinkLifetime, cancellationToken);
-        if (link is not null)
-        {
-            return Result<PlatformVideoFile>.Success(new PlatformVideoFile(link, null, video.ContentType));
-        }
-
-        var content = await videoStorage.OpenReadAsync(videoId, rendition, cancellationToken);
-        return content is null
-            ? Failure<PlatformVideoFile>(
-                "learning.platform_course.video_file_missing",
-                "O arquivo do vídeo não está disponível no armazenamento.")
-            : Result<PlatformVideoFile>.Success(new PlatformVideoFile(null, content, video.ContentType));
+        var link = throughServer
+            ? null
+            : await videoStorage.GetPlaybackUrlAsync(videoId, rendition, PreviewLinkLifetime, cancellationToken);
+        return Result<PlatformVideoFile>.Success(new PlatformVideoFile(link, rendition, video.ContentType));
     }
 
     private Task WriteAuditAsync(

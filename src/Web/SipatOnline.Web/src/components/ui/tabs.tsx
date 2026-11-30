@@ -36,7 +36,8 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsP
 }
 
 export function TabsContent({ className, ...props }: ComponentProps<typeof TabsPrimitive.Content>) {
-  return <TabsPrimitive.Content className={cn('grid min-w-0 gap-4 outline-none', className)} data-slot="tabs-content" {...props} />;
+  // the tab that opens arrives softly instead of swapping in at once
+  return <TabsPrimitive.Content className={cn('grid min-w-0 gap-4 outline-none motion-safe:data-[state=active]:animate-arrive', className)} data-slot="tabs-content" {...props} />;
 }
 
 export function TabCount({ className, ...props }: ComponentProps<'span'>) {

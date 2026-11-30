@@ -1,9 +1,29 @@
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl libgssapi-krb5-2 ffmpeg \
-    && rm -rf /var/lib/apt/lists
+# curl for the health check, libgssapi for the database driver, ffmpeg for the conversions.
+# The Ubuntu archive is asked first. When it does not answer from where the image is built (29/11/2026: for over an
+# hour, from GitHub's runners and from outside them), the same packages come from a mirror: they are signed, and apt
+# checks the signature whichever address hands them over. A deploy must never wait on one address being up.
+RUN set -eu; \
+    sources="$(ls /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list 2>/dev/null || true)"; \
+    for file in $sources; do cp -p "$file" "$file.pristine"; done; \
+    installed=no; \
+    for address in ubuntu azure kernel; do \
+        case "$address" in \
+            azure) sed -i -E 's#https?://(archive|security)\.ubuntu\.com/ubuntu/?#http://azure.archive.ubuntu.com/ubuntu/#g; s#https?://ports\.ubuntu\.com/ubuntu-ports/?#http://azure.ports.ubuntu.com/ubuntu-ports/#g' $sources ;; \
+            kernel) sed -i -E 's#https?://azure\.archive\.ubuntu\.com/ubuntu/?#http://mirrors.edge.kernel.org/ubuntu/#g' $sources ;; \
+        esac; \
+        if apt-get update -o Acquire::http::Timeout=20 -o Acquire::Retries=1 \
+            && apt-get install -y --no-install-recommends curl libgssapi-krb5-2 ffmpeg; then \
+            installed=yes; \
+            break; \
+        fi; \
+        echo "The packages did not come from the $address address: trying the next one." >&2; \
+    done; \
+    for file in $sources; do mv -f "$file.pristine" "$file"; done; \
+    rm -rf /var/lib/apt/lists/*; \
+    [ "$installed" = "yes" ]
 
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080

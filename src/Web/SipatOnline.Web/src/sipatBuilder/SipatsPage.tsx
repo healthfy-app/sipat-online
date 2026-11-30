@@ -1,15 +1,13 @@
 import { Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
-  cancelSipatEvent, copySipatPlan, createSipatEvent, deleteSipat, setTrainingCover, getCompanyAdministrationId, getCompanyCapabilities, getCompanyRegistry, launchSipat, listSipatEvents, listSipatPlans, openSipatWeek, reactivateSipatEvent,
+  cancelSipatEvent, copySipatPlan, createSipatEvent, deleteSipat, setTrainingCover, getCompanyAdministrationId, getCompanyRegistry, launchSipat, listSipatEvents, listSipatPlans, openSipatWeek, reactivateSipatEvent,
   type CompanyRegistry, type SipatEvent, type SipatPlanSummary,
 } from '@/api';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import CompanyGamesTab from '@/courseCatalog/CompanyGamesTab';
 import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import { phaseGroup, phaseGroups, phaseLabel, sipatPhase, type PhaseGroup } from './sipatPhase';
@@ -31,10 +29,6 @@ import { trainingInUnit, useUnitScope } from '@/trainings/unitScope';
 export default function SipatsPage({ basePath, operator = false }: { basePath: string; operator?: boolean }) {
   const navigate = useNavigate();
   const unitScope = useUnitScope();
-  // the company's own games are of the plan that has quizzes (Diamante): only then does their tab show
-  const [hasGames, setHasGames] = useState(false);
-  const [params, setParams] = useSearchParams();
-  const tab = hasGames && params.get('aba') === 'jogos' ? 'games' : 'trainings';
   const [events, setEvents] = useState<SipatEvent[] | null>(null);
   const [plans, setPlans] = useState<SipatPlanSummary[]>([]);
   // the units and sectors, to say who each training is for; the list works without them
@@ -51,7 +45,6 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
 
   useEffect(() => {
     let current = true;
-    getCompanyCapabilities().then(capabilities => { if (current) setHasGames(!!capabilities.quizzes); }, () => undefined);
     getCompanyRegistry().then(loaded => { if (current) setRegistry(loaded); }, () => undefined);
     Promise.all([listSipatEvents(0, 100), listSipatPlans()])
       .then(([page, summaries]) => { if (current) { setEvents(page.items); setPlans(summaries); } })
@@ -163,14 +156,7 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
   const showAll = () => { setQuery(''); setPhase('all'); setAudience(new Map()); };
   const create = <Link className={buttonVariants()} to={`${basePath}/nova`}><Plus /> Novo treinamento</Link>;
   return <Page>
-    <PageHeader actions={tab === 'trainings' ? create : undefined} description="Os treinamentos da empresa, cada um com os seus dias, e os jogos e perguntas que entram neles." title="Conteúdos" />
-    {hasGames && <Tabs onValueChange={value => setParams(value === 'games' ? { aba: 'jogos' } : {}, { replace: true })} value={tab}>
-      <TabsList aria-label="Seções de Conteúdos">
-        <TabsTrigger value="trainings">Treinamentos</TabsTrigger>
-        <TabsTrigger value="games">Jogos e perguntas</TabsTrigger>
-      </TabsList>
-    </Tabs>}
-    {tab === 'games' ? <CompanyGamesTab /> : <>
+    <PageHeader actions={create} description="Os treinamentos da empresa, cada um com os seus dias." title="Conteúdos" />
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
     {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
     {!events && !error && <LoadingState>Carregando os treinamentos...</LoadingState>}
@@ -231,6 +217,5 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
         })}
       </ul>
     </section>)}
-    </>}
   </Page>;
 }

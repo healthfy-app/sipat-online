@@ -108,7 +108,7 @@ export default function CertificateTemplatePage({ tenant, embedded = false }: { 
       }));
       setDrafts({ cover: untouched, emblem: untouched, footer: untouched });
       setFileVersion((value) => value + 1);
-      setNotice('Certificado salvo. Os próximos certificados emitidos já usam este modelo.');
+      setNotice('Certificado salvo. Vale para os próximos, e os já emitidos ganham as imagens que não tinham.');
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Não foi possível salvar. Suas alterações continuam na prévia.');
     } finally { setBusy(false); }
@@ -220,7 +220,7 @@ export default function CertificateTemplatePage({ tenant, embedded = false }: { 
                 : <a className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary" href={samplePdf} onClick={(event) => void openSample(event)} rel="noreferrer" target="_blank">
                   <ExternalLink aria-hidden="true" className="size-4" /> Abrir PDF de exemplo
                 </a>}
-              <p className="m-0 text-xs text-muted-foreground">Os certificados já emitidos não mudam: cada um guarda o modelo com que foi emitido.</p>
+              <p className="m-0 text-xs text-muted-foreground">Os certificados já emitidos mantêm as imagens que tinham. As que faltavam aparecem neles ao baixar de novo.</p>
             </aside>
           </form>
         )}
@@ -248,40 +248,54 @@ const hairline = '#c8d6ce';
 // the same made-up contents as the sample PDF
 const sampleCourses = ['Segurança em primeiro lugar', 'Ergonomia no dia a dia', 'Saúde e bem-estar', 'Prevenção de acidentes', 'Primeiros socorros'];
 
-/** The certificate drawn with the same measures as the PDF (842 × 595 points), so what is seen here is what is issued. */
+/** The certificate drawn with the same measures as the PDF (A4 standing, 595 × 842 points), so what is seen here is what is issued. */
 function CertificatePreview({ companyName, cover, emblem, footer, logo }: {
   companyName: string; cover: string | null; emblem: string | null; footer: string | null; logo: string | null;
 }) {
   // the text starts under the logos, the cover or the emblem
-  const top = !cover ? 116 : emblem ? 180 : 150;
+  // the cover is as tall as its own shape asks for at the full width, up to 140, as in the PDF
+  const [size, setSize] = useState<{ source: string; height: number } | null>(null);
+  useEffect(() => {
+    if (!cover) return;
+    let current = true;
+    const picture = new Image();
+    picture.onload = () => {
+      if (current && picture.naturalWidth > 0) setSize({ source: cover, height: Math.min(140, (523 * picture.naturalHeight) / picture.naturalWidth) });
+    };
+    picture.src = cover;
+    return () => { current = false; };
+  }, [cover]);
+  const coverHeight = cover && size?.source === cover ? size.height : 140;
+  const raised = 140 - coverHeight;
+  const top = !cover ? 150 : (emblem ? 230 : 200) - raised / 2;
   const footerPicture = footer ?? (cover ? logo : null);
   const year = new Date().getFullYear();
   // a line of text whose top is at `y`, as the PDF places it
   const line = (y: number, size: number, fill: string, content: string, weight = 400) => (
-    <text fill={fill} fontSize={size} fontWeight={weight} textAnchor="middle" x={421} y={y + size}>{content}</text>
+    <text fill={fill} fontSize={size} fontWeight={weight} textAnchor="middle" x={297.5} y={y + size}>{content}</text>
   );
-  // the list as the PDF sets these five names in the room each layout leaves: one column, then two, then three
-  const list = !cover ? { size: 12, columns: 1 } : emblem ? { size: 9, columns: 3 } : { size: 13, columns: 2 };
+  // the page standing has room for these five names in one column, in every layout
+  const list = { size: 13, columns: 1 };
   const rowHeight = list.size + 6;
   const mark = list.size + 7;
   const columnWidth = Math.max(...sampleCourses.map((name) => name.length)) * list.size * 0.54 + mark;
   const perColumn = Math.ceil(sampleCourses.length / list.columns);
-  const gap = 32;
-  const listLeft = 421 - (list.columns * columnWidth + (list.columns - 1) * gap) / 2;
+  const gap = 28;
+  const listLeft = 297.5 - (list.columns * columnWidth + (list.columns - 1) * gap) / 2;
   const listTop = top + 246 + 18;
   return (
-    <svg aria-label="Prévia do certificado" className="block h-auto w-full" data-testid="certificate-preview" role="img" viewBox="0 0 842 595">
-      <defs><clipPath id="certificate-emblem-clip"><circle cx={421} cy={134} r={34} /></clipPath></defs>
-      <rect fill="#fff" height={595} width={842} />
-      {cover && <image height={106} href={cover} preserveAspectRatio="xMidYMid slice" width={774} x={40} y={28} />}
+    <svg aria-label="Prévia do certificado" className="mx-auto block h-auto w-full max-w-[26rem]" data-testid="certificate-preview" role="img" viewBox="0 0 595 842">
+      <defs><clipPath id="certificate-emblem-clip"><circle cx={297.5} cy={168 - raised} r={34} /></clipPath></defs>
+      <rect fill="#fff" height={842} width={595} />
+      {cover && <image height={coverHeight} href={cover} preserveAspectRatio="xMidYMid slice" width={523} x={36} y={28} />}
 
       {!cover && <>
-        {logo && <image height={58} href={logo} preserveAspectRatio="xMaxYMid meet" width={200} x={590} y={50} />}
-        {emblem && <image height={58} href={emblem} width={58} x={392} y={50} />}
+        {logo && <image height={58} href={logo} preserveAspectRatio="xMaxYMid meet" width={180} x={375} y={50} />}
+        {emblem && <image height={58} href={emblem} width={58} x={268.5} y={50} />}
       </>}
       {cover && emblem && <>
-        <circle cx={421} cy={134} fill="#fff" r={38} stroke={gold} strokeWidth={1.5} />
-        <image clipPath="url(#certificate-emblem-clip)" height={68} href={emblem} width={68} x={387} y={100} />
+        <circle cx={297.5} cy={168 - raised} fill="#fff" r={38} stroke={gold} strokeWidth={1.5} />
+        <image clipPath="url(#certificate-emblem-clip)" height={68} href={emblem} width={68} x={263.5} y={134 - raised} />
       </>}
 
       {line(top, 20, ink, 'Certificado de')}
@@ -305,13 +319,13 @@ function CertificatePreview({ companyName, cover, emblem, footer, logo }: {
         );
       })}
 
-      <line stroke={hairline} strokeWidth={0.6} x1={64} x2={790} y1={478} y2={478} />
-      <text fill={muted} fontSize={8} x={64} y={498}>EMITIDO EM</text>
-      <text fill={ink} fontSize={12} x={64} y={516}>13/11/{year}</text>
-      <text fill={muted} fontSize={8} textAnchor="end" x={790} y={498}>IDENTIFICADOR</text>
-      <text fill={ink} fontSize={9} textAnchor="end" x={790} y={516}>00000000-0000-0000-0000-000000000000</text>
-      {footerPicture && <image height={42} href={footerPicture} width={200} x={321} y={484} />}
-      <text fill={muted} fontSize={9} textAnchor="middle" x={421} y={554}>
+      <line stroke={hairline} strokeWidth={0.6} x1={48} x2={547} y1={706} y2={706} />
+      <text fill={muted} fontSize={8} x={48} y={726}>EMITIDO EM</text>
+      <text fill={ink} fontSize={12} x={48} y={743}>13/11/{year}</text>
+      <text fill={muted} fontSize={8} textAnchor="end" x={547} y={726}>IDENTIFICADOR</text>
+      <text fill={ink} fontSize={9} textAnchor="end" x={547} y={743}>00000000-0000-0000-0000-000000000000</text>
+      {footerPicture && <image height={42} href={footerPicture} width={200} x={197.5} y={760} />}
+      <text fill={muted} fontSize={9} textAnchor="middle" x={297.5} y={821}>
         SIPAT Online · Documento de participação, sem assinatura ou habilitação profissional presumida.
       </text>
     </svg>

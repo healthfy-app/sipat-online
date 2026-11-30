@@ -39,6 +39,8 @@ import {
   type SipatVideoPlayerHandle,
   type WatchedRange,
 } from '@sipat/video-player';
+import VideoComments from '@/comments/VideoComments';
+import VideoLikeButton from '@/comments/VideoLikeButton';
 import { partWord } from '@/trainings/partWord';
 import { formatDayDate } from './WeekVideos';
 import UpNextCard from './UpNextCard';
@@ -71,9 +73,11 @@ export default function LearningTrackPage({
   const [saveMessage, setSaveMessage] = useState('');
   const [retry, setRetry] = useState(0);
   const [playbackRetry, setPlaybackRetry] = useState(0);
-  const [seekNotice, setSeekNotice] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [activities, setActivities] = useState<LearningActivity[]>([]);
+  const startActivity = useRef<((activityId: string) => void) | null>(null);
+  // a game is open over the page: the next video waits for it to close before its countdown starts
+  const [playingGame, setPlayingGame] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const playerRef = useRef<SipatVideoPlayerHandle>(null);
@@ -89,17 +93,23 @@ export default function LearningTrackPage({
   /** The video that starts by itself when the countdown over the finished one closes. */
   const [upNextId, setUpNextId] = useState<string | null>(null);
   useEffect(() => { setUpNextId(null); }, [selectedLessonId]);
+  // who is writing a comment is not taken to the next video: the countdown stops, and does not start
+  const commentDrafts = useRef(new Map<string, string>());
+  const writingComment = useRef(false);
+  // two places to write: the comments under the video and the small box that comes after a like
+  const writingIn = useRef({ comments: false, likeBox: false });
+  const writingAt = useCallback((place: 'comments' | 'likeBox', writing: boolean) => {
+    writingIn.current[place] = writing;
+    writingComment.current = writingIn.current.comments || writingIn.current.likeBox;
+    if (writing) setUpNextId(null);
+  }, []);
+  const handleWriting = useCallback((writing: boolean) => writingAt('comments', writing), [writingAt]);
+  const handleLikeBoxWriting = useCallback((writing: boolean) => writingAt('likeBox', writing), [writingAt]);
   const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
     setIsPlaying(false);
   }, [selectedLessonId]);
-
-  useEffect(() => {
-    if (!seekNotice) return;
-    const timer = window.setTimeout(() => setSeekNotice(false), 5000);
-    return () => window.clearTimeout(timer);
-  }, [seekNotice]);
 
   useEffect(() => {
     let active = true;
@@ -203,7 +213,6 @@ export default function LearningTrackPage({
       setPlaybackError('');
       setIsStartingPlayback(false);
       setSaveMessage('');
-      setSeekNotice(false);
       return;
     }
 
@@ -214,7 +223,6 @@ export default function LearningTrackPage({
     setSaveMessage('');
     lastSavePositionRef.current = selectedLesson.lastPlaybackPositionMilliseconds;
     endedSaveRef.current = null;
-    setSeekNotice(false);
 
     const lessonId = selectedLesson.id;
     startLearningPlayback(apiTrackId, lessonId)
@@ -421,7 +429,7 @@ export default function LearningTrackPage({
         handleVideoEnded();
         return;
       case 'seekBlocked':
-        setSeekNotice(true);
+        // the player itself says so over the video (seen in full screen too)
         return;
       case 'error':
         setPlaybackSession(null);
@@ -459,7 +467,7 @@ export default function LearningTrackPage({
       ?? selectedLessonRef.current;
     const next = currentLesson && experienceRef.current ? nextUnfinished(experienceRef.current.lessons, currentLesson) : undefined;
     // not at once: a countdown over the finished video, then the next one starts by itself
-    if (next) {
+    if (next && !writingComment.current) {
       setUpNextId(next.id);
     }
   }
@@ -518,6 +526,11 @@ export default function LearningTrackPage({
   const markers = activities
     .filter(item => item.lessonId === selectedLesson?.id && item.timeMilliseconds !== null)
     .map(item => ({ id: item.id, seconds: item.timeMilliseconds! / 1000, title: item.module.title, done: item.outcome !== null }));
+  // the games between the videos and after them, each after the last video that comes before it
+  const playlistGames = activities.filter(item => item.timeMilliseconds === null).map(item => ({
+    id: item.id, title: item.module.title, outcome: item.outcome,
+    afterLessonId: experience.lessons.filter(lesson => lesson.position <= item.afterVideoCount).at(-1)?.id ?? null,
+  }));
   // where to go when the day is over: the next day of the same SIPAT, or back to the week
   const nextDay = dayPosition === null ? undefined : assignedTracks.find(track =>
     track.sipatEventId === experience.track.sipatEventId && track.dayPosition === dayPosition + 1);
@@ -540,14 +553,23 @@ export default function LearningTrackPage({
           action={nextDay
             ? <Link className="day-done-action" to={getTrackPath(nextDay, assignedTracks)}>Ir para o {word} {nextDay.dayPosition} <ArrowRight aria-hidden="true" /></Link>
             : <Link className="day-done-action" to="/learning">Voltar ao seu treinamento <ArrowRight aria-hidden="true" /></Link>}
+          closeKey={trackId}
+          key={trackId}
           position={dayPosition}
           word={word}
         />
       )}
 
-      <div className="day-layout">
+      <div className="day-layout min-[1101px]:grid-rows-[auto_1fr]">
         <section aria-label="Vídeo" className="day-stage">
-          {selectedLesson && <DayStageHead key={selectedLesson.id} lesson={selectedLesson} standing={standing} />}
+          {selectedLesson && (apiTrackId
+            // the like sits beside the name of the video, as people expect it
+            ? <div className="flex items-end justify-between gap-3">
+                <DayStageHead className="min-w-0 flex-1" key={selectedLesson.id} lesson={selectedLesson} standing={standing} />
+                <VideoLikeButton key={`like-${selectedLesson.id}`} lessonId={selectedLesson.id}
+                  onWriting={handleLikeBoxWriting} trackId={apiTrackId} />
+              </div>
+            : <DayStageHead key={selectedLesson.id} lesson={selectedLesson} standing={standing} />)}
 
           <div className="learning-player-frame day-player">
             {selectedLesson?.isBonus ? (
@@ -584,11 +606,11 @@ export default function LearningTrackPage({
                   ref={playerRef}
                   resumeAt={selectedLesson.lastPlaybackPositionMilliseconds / 1000}
                   rules={{ watchInOrder: true, fixedSpeed: true }}
-                  sources={(activeSession.sources ?? [{ url: activeSession.url, quality: null }]).map(source => ({ src: source.url, quality: source.quality ?? undefined }))}
+                  sources={(activeSession.sources ?? [{ url: activeSession.url, quality: null, fallbackUrl: null }]).map(source => ({ src: source.url, quality: source.quality ?? undefined, fallback: source.fallbackUrl ?? undefined }))}
                   title={selectedLesson.title}
                   videoRef={videoRef}
                 />
-                {upNextLesson && (
+                {upNextLesson && !playingGame && (
                   <UpNextCard
                     key={upNextLesson.id}
                     onCancel={() => setUpNextId(null)}
@@ -644,11 +666,6 @@ export default function LearningTrackPage({
           )}
 
           <div className="day-notices">
-            {seekNotice && (
-              <span className="day-notice" role="status">
-                Assista ao vídeo em sequência: não é possível avançar além do que você já viu.
-              </span>
-            )}
             <span className={`day-save${saveMessage && !isSaving ? ' is-visible' : ''}`} role="status">
               {isSaving ? 'Salvando progresso...' : saveMessage}
             </span>
@@ -659,11 +676,13 @@ export default function LearningTrackPage({
           {selectedLesson?.description && <DayAbout description={selectedLesson.description} key={`about-${selectedLesson.id}`} />}
         </section>
 
-        <aside aria-label="Conteúdo do dia" className="day-rail">
+        <aside aria-label="Conteúdo do dia" className="day-rail min-[1101px]:row-span-2">
           <DayPlaylist
             busy={switchingLesson}
             currentId={selectedLesson?.id ?? null}
+            games={playlistGames}
             lessons={experience.lessons}
+            onStartGame={id => startActivity.current?.(id)}
             onSelect={lesson => void selectLesson(lesson)}
             playing={isPlaying}
             standing={standing}
@@ -674,10 +693,24 @@ export default function LearningTrackPage({
             lessonPosition={selectedLesson?.position ?? 1}
             boundaryBefore={boundaryBefore}
             onActivities={setActivities}
+            onPlayingGame={setPlayingGame}
+            startRef={startActivity}
             playbackKey={activeSession?.sessionId}
             videoRef={videoRef}
           />
         </aside>
+
+        {/* under the video; on a phone, after the videos of the day */}
+        {selectedLesson && apiTrackId && (
+          <VideoComments
+            className="min-w-0 max-[860px]:mb-14 min-[1101px]:col-start-1"
+            drafts={commentDrafts.current}
+            key={`comments-${selectedLesson.id}`}
+            lessonId={selectedLesson.id}
+            onWriting={handleWriting}
+            trackId={apiTrackId}
+          />
+        )}
       </div>
     </main>
   );

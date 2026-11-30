@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Play, Plus, Trophy } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Play, Plus, Trophy } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
   createGameModule,
@@ -14,10 +14,12 @@ import { Button } from '@/components/ui/button';
 import { DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect, Textarea } from '@/components/ui/input';
+import GameTypeGrid, { GameTypeIcon, gameTypeLook } from './GameTypeGrid';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { gameTypeOptions } from '@/gamificationGames';
 import GameContentEditor, { emptyGameContent } from './GameContentEditor';
 import LazyGamePlayer from '@/games/LazyGamePlayer';
+import { difficulties, levelHint, levelOf } from '@/games/difficulty';
 import { cn } from '@/lib/utils';
 
 interface QuestionDraft {
@@ -41,6 +43,7 @@ function toQuestion(draft: QuestionDraft): GameQuestion {
 /** Formulário de criação e edição de um jogo; usado dentro de um diálogo. */
 export default function GameModuleForm({
   module,
+  initialType,
   subjects = [],
   subjectIds = [],
   onBusyChange,
@@ -48,6 +51,8 @@ export default function GameModuleForm({
   onSaved,
 }: {
   module: GameModule | null;
+  /** The kind of a new game, when it is already known (created from the list of one kind); absent, the form asks first. */
+  initialType?: GamificationGameType;
   /** The assuntos a game can be filed under (the videos' list), and the ones this game already has. */
   subjects?: VideoSubject[];
   subjectIds?: string[];
@@ -56,7 +61,10 @@ export default function GameModuleForm({
   onSaved: (message: string, saved: GameModule) => Promise<void> | void;
 }) {
   const [title, setTitle] = useState(module?.title ?? '');
-  const [gameType, setGameType] = useState<GamificationGameType>(module?.gameType ?? 'Quiz');
+  const [gameType, setGameType] = useState<GamificationGameType>(module?.gameType ?? initialType ?? 'Quiz');
+  // a new game starts by its kind, chosen from the squares; the rest of the form comes after
+  const [choosingType, setChoosingType] = useState(!module && !initialType);
+  const [subjectsOpen, setSubjectsOpen] = useState(false);
   const [questions, setQuestions] = useState<QuestionDraft[]>(
     module && module.questions.length > 0 ? module.questions.map(toDraft) : [{ ...emptyQuestion }],
   );
@@ -65,6 +73,7 @@ export default function GameModuleForm({
   const [error, setError] = useState('');
   const [testing, setTesting] = useState(false);
   const [countsForRanking, setCountsForRanking] = useState(module?.countsForRanking ?? false);
+  const [difficulty, setDifficulty] = useState(() => levelOf(module ?? {}));
   const [chosenSubjects, setChosenSubjects] = useState<Set<string>>(() => new Set(subjectIds));
   const toggleSubject = (id: string) => setChosenSubjects((current) => {
     const next = new Set(current);
@@ -81,6 +90,7 @@ export default function GameModuleForm({
       title: title.trim(),
       gameType,
       countsForRanking,
+      difficulty,
       questions: usesQuestions(gameType) ? questions.map(toQuestion) : [],
       content: usesQuestions(gameType) ? null : {
         ...content,
@@ -108,6 +118,20 @@ export default function GameModuleForm({
     );
   }
 
+  if (choosingType) {
+    return (
+      <div className="grid gap-4">
+        <p className="m-0 text-sm text-muted-foreground">Que jogo você quer criar?</p>
+        <GameTypeGrid compact modules={[]} onPick={(type) => { setGameType(type); setChoosingType(false); }} showCount={false} />
+        <DialogActions><Button onClick={onCancel} variant="outline">Cancelar</Button></DialogActions>
+      </div>
+    );
+  }
+
+  const typeOption = gameTypeOptions.find((option) => option.value === gameType);
+  const chosenList = subjects.filter((subject) => chosenSubjects.has(subject.id));
+  const shownSubjects = subjectsOpen ? subjects : chosenList;
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
@@ -129,39 +153,47 @@ export default function GameModuleForm({
 
   return (
     <form className="grid gap-4" onSubmit={handleSubmit}>
-      <p className="m-0 text-sm text-muted-foreground">
-        Jogos entram no treinamento ou param um vídeo num momento escolhido. O participante ganha pontos e estrelas e
-        sempre pode pular.
-      </p>
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field htmlFor="game-module-title" label="Nome do jogo">
-          <Input data-autofocus id="game-module-title" maxLength={200} required value={title} onChange={(event) => setTitle(event.target.value)} />
-        </Field>
-        <Field hint={gameTypeOptions.find((option) => option.value === gameType)?.description} htmlFor="game-module-type" label="Tipo de jogo">
-          <NativeSelect id="game-module-type" value={gameType} onChange={(event) => setGameType(event.target.value as GamificationGameType)}>
-            {gameTypeOptions.filter((option) => !option.retired || option.value === module?.gameType).map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}{option.playable ? '' : ' (jogável em breve)'}
-              </option>
-            ))}
-          </NativeSelect>
-        </Field>
+      <div className="flex items-center gap-3 rounded-lg bg-muted/60 px-3 py-2.5">
+        <GameTypeIcon type={gameType} />
+        <span className="grid min-w-0 flex-1">
+          <strong className="text-sm font-semibold leading-snug">{typeOption?.label}</strong>
+          <span className="truncate text-[0.8125rem] text-muted-foreground">{gameTypeLook[gameType].short}</span>
+        </span>
+        <Button onClick={() => setChoosingType(true)} size="sm" variant="ghost">Trocar tipo</Button>
       </div>
 
+      <Field htmlFor="game-module-title" label="Nome do jogo">
+        <Input data-autofocus id="game-module-title" maxLength={200} required value={title} onChange={(event) => setTitle(event.target.value)} />
+      </Field>
+
+      <fieldset className="m-0 grid gap-2 border-0 p-0">
+        <legend className="mb-2 p-0 text-[0.8125rem] font-semibold">Nível</legend>
+        <div className="flex flex-wrap gap-2">
+          {difficulties.map((item) => (
+            <label
+              className={cn(
+                'flex min-h-9 cursor-pointer items-center rounded-full border px-4 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ring',
+                difficulty === item.value ? 'border-primary bg-accent text-accent-foreground' : 'border-border text-muted-foreground hover:bg-muted/60',
+              )}
+              key={item.value}
+            >
+              <input checked={difficulty === item.value} className="sr-only" name="game-module-difficulty" onChange={() => setDifficulty(item.value)} type="radio" value={item.value} />
+              {item.label}
+            </label>
+          ))}
+        </div>
+        <p className="m-0 text-[0.8125rem] text-muted-foreground">{levelHint(gameType, difficulty)}</p>
+      </fieldset>
+
       <label className={cn(
-        'flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 transition-colors focus-within:ring-2 focus-within:ring-ring',
+        'flex cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-2.5 transition-colors focus-within:ring-2 focus-within:ring-ring',
         countsForRanking ? 'border-[#e9b93a] bg-warning-soft' : 'border-border hover:bg-muted/60',
       )}>
-        <span aria-hidden="true" className={cn('grid size-9 shrink-0 place-items-center rounded-md transition-colors',
-          countsForRanking ? 'bg-signal text-forest' : 'bg-muted text-muted-foreground')}>
-          <Trophy className="size-4" />
-        </span>
-        <span className="grid min-w-0 flex-1 gap-0.5">
+        <Trophy aria-hidden="true" className={cn('size-4 shrink-0 transition-colors', countsForRanking ? 'text-warning' : 'text-muted-foreground')} />
+        <span className="grid min-w-0 flex-1">
           <span className="text-sm font-semibold">Vale para o ranking</span>
-          <span className="text-[0.8125rem] text-muted-foreground">
-            Os pontos deste jogo entram no ranking dos jogos da empresa, esteja ele no meio de um vídeo ou no fim do dia.
-          </span>
+          <span className="text-[0.8125rem] text-muted-foreground">Os pontos deste jogo entram no ranking da empresa.</span>
         </span>
         <input checked={countsForRanking} className="peer sr-only" id="game-module-ranking" onChange={(event) => setCountsForRanking(event.target.checked)} type="checkbox" />
         <span aria-hidden="true" className="relative h-6 w-11 shrink-0 rounded-full bg-[#c9d3cf] transition-colors peer-checked:bg-primary after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
@@ -170,11 +202,11 @@ export default function GameModuleForm({
       {subjects.length > 0 && (
         <fieldset className="m-0 grid gap-2 border-0 p-0">
           <legend className="mb-2 p-0 text-[0.8125rem] font-semibold">Assuntos</legend>
-          <div className="flex flex-wrap gap-2">
-            {subjects.map((subject) => (
+          <div className="flex flex-wrap items-center gap-2">
+            {shownSubjects.map((subject) => (
               <label
                 className={cn(
-                  'flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] font-medium transition-colors',
+                  'flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] font-medium transition-colors motion-safe:animate-arrive',
                   'focus-within:ring-2 focus-within:ring-ring',
                   chosenSubjects.has(subject.id) ? 'border-primary bg-accent text-accent-foreground' : 'border-border text-muted-foreground hover:bg-muted/60',
                 )}
@@ -185,8 +217,11 @@ export default function GameModuleForm({
                 {subject.name}
               </label>
             ))}
+            <Button aria-expanded={subjectsOpen} onClick={() => setSubjectsOpen((open) => !open)} size="sm" variant="ghost">
+              {subjectsOpen ? 'Mostrar só os escolhidos' : chosenList.length === 0 ? 'Escolher assuntos' : 'Trocar assuntos'}
+              <ChevronDown className={cn('transition-transform duration-200', subjectsOpen && 'rotate-180')} />
+            </Button>
           </div>
-          <p className="m-0 text-xs text-muted-foreground">Os mesmos assuntos dos vídeos. O jogo pode ficar em mais de um.</p>
         </fieldset>
       )}
 

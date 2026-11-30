@@ -72,6 +72,18 @@ public sealed class PlaybackQualityDashboardApiTests
         var video = Assert.Single(body.GetProperty("videos").EnumerateArray());
         Assert.Equal("Vídeo de teste", video.GetProperty("title").GetString());
         Assert.Equal(3, video.GetProperty("indicators").GetProperty("sessions").GetInt32());
+
+        // which way the videos came: straight from the storage, through the API, or not told (before it was measured)
+        var delivery = Buckets(body, "byDelivery");
+        Assert.Equal(3, delivery.Count);
+        Assert.Equal(2, delivery["storage"]);
+        Assert.Equal(1, delivery["server"]);
+        Assert.Equal(1, delivery[""]);
+        // and how each way went: the one through the API is the playback that stalled 15 s
+        var throughServer = body.GetProperty("byDelivery").EnumerateArray()
+            .Single(item => item.GetProperty("key").GetString() == "server").GetProperty("indicators");
+        Assert.Equal(100, throughServer.GetProperty("stalledSessionsPercent").GetProperty("value").GetDouble(), 6);
+        Assert.Equal(2000, throughServer.GetProperty("averageStartupMilliseconds").GetProperty("value").GetDouble(), 6);
     }
 
     [DockerFact]
@@ -246,9 +258,9 @@ public sealed class PlaybackQualityDashboardApiTests
         });
 
         db.PlaybackQualitySessions.AddRange(
-            Row(CompanyId, sipatA, p1, video, 1, "2026-11-12T13:30:00Z", 1000, false, 0, 0, 60_000, "Phone", "4g", "720p", null),
-            Row(CompanyId, sipatA, p1, video, 1, "2026-11-12T13:40:00Z", 3000, false, 2, 3_000, 57_000, "Desktop", null, "720p", null),
-            Row(CompanyId, sipatA, p3, video, 2, "2026-11-12T20:10:00Z", 2000, false, 1, 15_000, 85_000, "Phone", "3g", "480p", null),
+            Row(CompanyId, sipatA, p1, video, 1, "2026-11-12T13:30:00Z", 1000, false, 0, 0, 60_000, "Phone", "4g", "720p", null, "storage"),
+            Row(CompanyId, sipatA, p1, video, 1, "2026-11-12T13:40:00Z", 3000, false, 2, 3_000, 57_000, "Desktop", null, "720p", null, "storage"),
+            Row(CompanyId, sipatA, p3, video, 2, "2026-11-12T20:10:00Z", 2000, false, 1, 15_000, 85_000, "Phone", "3g", "480p", null, "server", "stall"),
             Row(CompanyId, sipatA, p2, null, null, "2026-11-12T20:20:00Z", null, true, 0, 0, 0, "Phone", "3g", "single", "Network"),
             Row(otherCompany, otherSipat, p1, video, 1, "2026-11-12T13:30:00Z", 9000, false, 5, 9_000, 1_000, "Phone", "4g", "720p", null),
             Row(CompanyId, sipatC, p1, video, 1, "2026-10-02T13:30:00Z", 9000, false, 5, 9_000, 1_000, "Phone", "4g", "720p", null));
@@ -258,8 +270,11 @@ public sealed class PlaybackQualityDashboardApiTests
 
     private static PlaybackQualitySessionEntity Row(
         Guid tenant, Guid sipat, Guid participant, Guid? video, int? day, string startedAt, long? startup, bool neverStarted,
-        int stallCount, long stallMs, long watchedMs, string device, string? connection, string quality, string? errorKind) => new()
+        int stallCount, long stallMs, long watchedMs, string device, string? connection, string quality, string? errorKind,
+        string? delivery = null, string? fallbackReason = null) => new()
         {
+            Delivery = delivery,
+            FallbackReason = fallbackReason,
             Id = Guid.NewGuid(),
             TenantId = tenant,
             ParticipantId = participant,

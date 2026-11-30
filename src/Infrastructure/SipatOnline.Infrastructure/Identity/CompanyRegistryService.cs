@@ -13,7 +13,9 @@ public sealed record ProfileRules(bool RequireRegistration, bool RequireEmail, b
 /// <summary>A sector that exists inside a unit, and how many people of that unit are in it.</summary>
 public sealed record UnitSector(Guid UnitId, Guid SectorId, int PeopleCount);
 
-public sealed record CompanyRegistry(IReadOnlyList<RegistryItem> Units, IReadOnlyList<RegistryItem> Sectors, ProfileRules Rules, IReadOnlyList<UnitSector> UnitSectors);
+public sealed record CompanyRegistry(IReadOnlyList<RegistryItem> Units, IReadOnlyList<RegistryItem> Sectors, ProfileRules Rules, IReadOnlyList<UnitSector> UnitSectors,
+    // how many participants the company may have, as it was sold; null is no limit
+    int? MaxPeople = null);
 
 public enum RegistryKind { Unit, Sector }
 
@@ -308,7 +310,8 @@ public sealed class CompanyRegistryService(
             .Select(link => new UnitSector(link.UnitId, link.SectorId,
                 pairs.FirstOrDefault(pair => pair.UnitId == link.UnitId && pair.SectorId == link.SectorId)?.Count ?? 0))
             .ToArray();
-        return new CompanyRegistry(units, sectors, await GetRulesAsync(tenant, token), unitSectors);
+        return new CompanyRegistry(units, sectors, await GetRulesAsync(tenant, token), unitSectors,
+            await db.Tenants.AsNoTracking().Where(item => item.Id == tenant).Select(item => item.MaxPeople).SingleOrDefaultAsync(token));
     }
 
     /// <summary>The people of the company with the Participant role, active or not.</summary>

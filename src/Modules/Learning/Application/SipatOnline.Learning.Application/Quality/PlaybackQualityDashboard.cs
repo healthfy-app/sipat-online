@@ -95,7 +95,9 @@ public sealed record QualityAggregate(
     IReadOnlyList<QualityBucket> ByDay,
     IReadOnlyList<VideoQualityRow> Videos,
     IReadOnlyList<ProblemParticipant> People,
-    IReadOnlyList<int> Days);
+    IReadOnlyList<int> Days,
+    // "storage" (straight from it), "server" (through the API) or null (an app from before this was measured)
+    IReadOnlyList<QualityBucket>? ByDelivery = null);
 
 public sealed record CompanyQualityTotals(Guid CompanyId, string Name, QualityTotals Totals);
 
@@ -130,6 +132,7 @@ public sealed record CompanyPlaybackQuality(
     IReadOnlyList<QualityBreakdownItem> ByQuality,
     IReadOnlyList<QualityBreakdownItem> ByDay,
     IReadOnlyList<VideoQualityItem> Videos,
-    IReadOnlyList<ProblemParticipant> People);
+    IReadOnlyList<ProblemParticipant> People,
+    IReadOnlyList<QualityBreakdownItem> ByDelivery);
 
 public sealed record CompanyQualityComparison(DateOnly From, DateOnly To, IReadOnlyList<CompanyQualityItem> Companies);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { chosenTrainingKey, clearLinkedTraining, linkedTraining } from '@/trainings/trainingLink';
 import { getCourseCover } from '@/courseCover';
@@ -13,34 +13,29 @@ import {
 } from '@/api';
 import {
   getTrackDisplayTitle,
-  getTrackArtwork,
-  courseCategories,
-  getCourseCategory,
-  getTrackDuration,
-  getTrackDate,
   getTrackMetadata,
   getResumeLesson,
   getRemainingCourseMinutes,
   getTrackPath,
   getTrackProgress,
-  getTrackShare,
   getOverallProgress,
   getMotivation,
   groupTracksByDay,
   sortTracksByProgram,
   formatDuration,
   getLearningErrorMessage,
-  type CourseCategory,
-  type CourseSort,
   type LearningSummary,
 } from './learningHelpers';
-import DayHeader from './DayHeader';
 import { orderTrainings, pickDefaultTraining } from '@/trainings/defaultTraining';
 import WeekVideos from './WeekVideos';
 import { sipatPhase } from '@/sipatBuilder/sipatPhase';
 import ProgressBar from './ProgressBar';
 import LearnerBuddy from './buddy/LearnerBuddy';
 import RankingBadge, { useRankingStanding } from '@/ranking/RankingBadge';
+import { cn } from '@/lib/utils';
+
+/** The trophy of the first three of the ranking: gold is the yellow of the ranking badge. The card's CSS colours it, so with ! */
+const podiumColor = { 1: 'text-signal!', 2: 'text-[#d7dee4]!', 3: 'text-[#d9925a]!' } as const;
 import './CourseCards.css';
 import './LearningHero.css';
 
@@ -105,10 +100,6 @@ export default function LearningHomePage({ participantName, participantId, setSu
   const [error, setError] = useState('');
   const [resumeError, setResumeError] = useState('');
   const [retry, setRetry] = useState(0);
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<'all' | 'started' | 'completed'>('all');
-  const [category, setCategory] = useState<CourseCategory>('all');
-  const [sortMode, setSortMode] = useState<CourseSort>('recommended');
   const [shownMilestone, setShownMilestone] = useState<number | null>(null);
   // the first arrival of the session opens in a short cascade; later visits show the page at once
   const [isFirstArrival] = useState(() => readSessionFlag(firstArrivalKey) !== '1');
@@ -121,9 +112,12 @@ export default function LearningHomePage({ participantName, participantId, setSu
   const sipats = Array.from(new Map(allTracks.map(track => [track.sipatEventId, track])).values())
     .map(track => {
       const event = { status: track.sipatStatus ?? 'Published', startsAt: track.sipatStartsAt ?? '', endsAt: track.sipatEndsAt ?? track.sipatStartsAt ?? '' };
+      const parts = allTracks.filter(item => item.sipatEventId === track.sipatEventId);
       return {
         id: track.sipatEventId, title: track.sipatTitle ?? 'Treinamento', startsAt: event.startsAt, endsAt: event.endsAt, status: event.status,
-        phase: sipatPhase(event, 1), hasDays: allTracks.some(item => item.sipatEventId === track.sipatEventId && !!item.dayTitle),
+        phase: sipatPhase(event, 1), hasDays: parts.some(item => !!item.dayTitle),
+        // the training's cover, the same one its card in "Conteúdos" shows; without one, the same dark green as there
+        cover: parts.find(item => item.sipatCoverUrl)?.sipatCoverUrl ?? null,
       };
     })
     .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
@@ -152,40 +146,6 @@ export default function LearningHomePage({ participantName, participantId, setSu
     : tracks.findIndex(track => getTrackProgress(track) < 100);
   const currentStepNumber = activeStepIndex >= 0 ? activeStepIndex + 1 : tracks.length;
   const milestone = overallProgress >= 100 ? 100 : overallProgress >= 50 ? 50 : overallProgress >= 25 ? 25 : null;
-  const statusCounts = {
-    all: tracks.length,
-    started: tracks.filter(track => getTrackProgress(track) > 0 && getTrackProgress(track) < 100).length,
-    completed: completedCourses,
-  };
-  const statusFilterOptions = [
-    { value: 'all' as const, label: 'Todos' },
-    ...(statusCounts.started > 0 ? [{ value: 'started' as const, label: 'Em andamento' }] : []),
-    ...(statusCounts.completed > 0 ? [{ value: 'completed' as const, label: 'Concluídos' }] : []),
-  ];
-  const sortOptions: { value: CourseSort; label: string }[] = [{ value: 'recommended', label: 'Recomendados' }];
-  if (tracks.length > 0 && tracks.every(track => getTrackDate(track) !== null)) {
-    sortOptions.push({ value: 'newest', label: 'Mais recentes' });
-  }
-  if (tracks.length > 0 && tracks.every(track => getTrackDuration(track) !== null)) {
-    sortOptions.push({ value: 'shortest', label: 'Menor duração' });
-  }
-  const orderedTracks = [...tracks];
-  if (sortMode === 'newest' && sortOptions.some(option => option.value === 'newest')) {
-    orderedTracks.sort((first, second) => (getTrackDate(second) ?? 0) - (getTrackDate(first) ?? 0));
-  } else if (sortMode === 'shortest' && sortOptions.some(option => option.value === 'shortest')) {
-    orderedTracks.sort((first, second) => (getTrackDuration(first) ?? 0) - (getTrackDuration(second) ?? 0));
-  } else if (recommendedTrack) {
-    orderedTracks.sort((first, second) =>
-      Number(second.id === recommendedTrack.id) - Number(first.id === recommendedTrack.id));
-  }
-  const normalizedSearch = search.trim().toLocaleLowerCase('pt-BR');
-  const visibleTracks = orderedTracks.filter(track => (
-    (filter === 'all' || (filter === 'started'
-      ? getTrackProgress(track) > 0 && getTrackProgress(track) < 100
-      : getTrackProgress(track) === 100)) &&
-    (category === 'all' || getCourseCategory(track) === category) &&
-    `${track.title} ${track.description ?? ''}`.toLocaleLowerCase('pt-BR').includes(normalizedSearch)
-  ));
 
   useEffect(() => {
     setSummary?.(!isLoading && !error ? {
@@ -284,92 +244,34 @@ export default function LearningHomePage({ participantName, participantId, setSu
     setShownMilestone(milestone);
   }, [milestone]);
 
-  const handleStatusTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const nextIndex = event.key === 'ArrowRight'
-      ? (index + 1) % statusFilterOptions.length
-      : event.key === 'ArrowLeft'
-        ? (index + statusFilterOptions.length - 1) % statusFilterOptions.length
-        : event.key === 'Home'
-          ? 0
-          : event.key === 'End'
-            ? statusFilterOptions.length - 1
-            : -1;
-    if (nextIndex < 0) {
-      return;
-    }
-    event.preventDefault();
-    const nextFilter = statusFilterOptions[nextIndex].value;
-    setFilter(nextFilter);
-    event.currentTarget.parentElement
-      ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]
-      ?.focus();
-  };
-
   const continuePath = continueTrack
     ? `${getTrackPath(continueTrack, tracks)}${resumeTrack && resumeLesson ? `?lesson=${encodeURIComponent(resumeLesson.id)}` : ''}`
     : '';
   const remainingCourseMinutes = resumeExperience && resumeLesson
     ? getRemainingCourseMinutes(resumeExperience.lessons, resumeLesson)
     : null;
-  const categoryOptions = [
-    { value: 'all', label: 'Todas as categorias' },
-    ...courseCategories.map(value => ({ value, label: value })),
-  ] as const;
-
-  const dayGroups = groupTracksByDay(visibleTracks, tracks);
   const weekDays = groupTracksByDay(tracks, tracks);
   const roomy = useRoomyScreen();
   const dayMode = weekDays !== null;
+  // a training delivered before the days existed has parts without a day: each part is shown as one block, in the
+  // same layout as the days of the others (the old course list with filters is not shown to anyone any more)
+  const weekBlocks = weekDays ?? tracks.map((track, index) => ({
+    key: `part|${track.id}`, position: index + 1, title: getTrackDisplayTitle(track.title), tracks: [track],
+    completed: getTrackProgress(track) === 100 ? 1 : 0, total: 1, percentage: getTrackProgress(track),
+  }));
   const programDays = weekDays?.filter(day => day.position !== null) ?? [];
   const completedDays = programDays.filter(day => day.total > 0 && day.completed === day.total).length;
-  const renderCourse = (track: LearningTrackCard) => {
-    const percentage = getTrackProgress(track);
-    const completed = percentage === 100;
-    const started = percentage > 0;
-    const isRecommended = !startedAnyCourse && track.id === recommendedTrack?.id;
-    const categoryLabel = getCourseCategory(track);
-    const title = getTrackDisplayTitle(track.title);
-    return <article className="learning-catalog-course" key={track.id}>
-      <div className={`learning-catalog-artwork${isRecommended ? ' is-recommended' : ''}`} data-artwork={getTrackArtwork(track.title)}>
-        <img alt="" decoding="async" loading="lazy" src={track.coverUrl ?? getCourseCover(track.title)} />
-        {isRecommended
-          ? <span className="is-recommended">Comece por aqui</span>
-          : <span aria-hidden="true" className={`learning-catalog-course-state is-${completed ? 'done' : started ? 'progress' : 'new'}`}>
-              {completed ? 'Concluído' : started ? 'Em andamento' : 'Para fazer'}
-            </span>}
-      </div>
-      <div className="learning-catalog-course-content">
-        <div className="learning-catalog-course-metadata">
-          <span
-            aria-hidden={!categoryLabel}
-            className={`learning-catalog-course-category${categoryLabel ? '' : ' is-empty'}`}
-          >
-            {categoryLabel ?? ''}
-          </span>
-          <span className="learning-catalog-video-count">
-            <svg aria-hidden="true" viewBox="0 0 16 16">
-              <rect height="10" rx="2" width="10" x="1" y="3" />
-              <path d="m11 6 4-2v8l-4-2" />
-            </svg>
-            {track.lessonCount} {track.lessonCount === 1 ? 'vídeo' : 'vídeos'}
-          </span>
-        </div>
-        <h3><Link to={getTrackPath(track, tracks)}>{title}</Link></h3>
-        <div className="learning-catalog-course-progress">
-          <span>{track.completedLessonCount} de {track.lessonCount} vídeos{started && !completed ? ` · ${getTrackShare(track)}%` : ''}</span>
-        </div>
-        <ProgressBar value={getTrackShare(track)} label={`Progresso de ${title}`} />
-        <Link
-          aria-label={`${completed ? 'Ver certificado de' : started ? 'Continuar curso' : 'Começar curso'} ${title}`}
-          className={`learning-catalog-course-action${isRecommended && !started ? ' is-primary' : ''}${completed ? ' is-complete' : ''}${started && !completed ? ' is-started' : ''}`}
-          to={completed ? '/learning/certificates' : getTrackPath(track, tracks)}
-        >
-          {completed ? 'Ver certificado' : started ? 'Continuar de onde parou' : 'Começar curso'}
-          <span aria-hidden="true">→</span>
-        </Link>
-      </div>
-    </article>;
-  };
+  // on arrival, the training shown is in sight in its row, also when it is far to the right on a phone (the page itself
+  // does not move); a tap on another one brings that one into sight by itself
+  const trainingsRow = useRef<HTMLElement>(null);
+  const hasTrainingsRow = sipats.length > 1;
+  useEffect(() => {
+    const row = trainingsRow.current;
+    const chosen = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!row || !chosen) return;
+    const offset = chosen.getBoundingClientRect().left - row.getBoundingClientRect().left;
+    if (offset < 0 || offset + chosen.offsetWidth > row.clientWidth) row.scrollLeft += offset;
+  }, [isLoading, hasTrainingsRow]);
 
   const buddyProgress = {
     done: dayMode ? completedDays : completedCourses,
@@ -385,7 +287,9 @@ export default function LearningHomePage({ participantName, participantId, setSu
   // once the formation has started, the greeting lives inside the green card instead of floating above it
   const heroGreets = startedAnyCourse && !isLoading && !error && tracks.length > 0;
   // the place in the games ranking, for the badge on the welcome card: asked for only when that card shows
-  const rankingStanding = useRankingStanding(participantId, heroGreets);
+  const rankingStanding = useRankingStanding(participantId, !isLoading && !error && tracks.length > 0);
+  const place = rankingStanding?.position;
+  const podium = place === 1 || place === 2 || place === 3 ? place : null;
 
   return (
     <main className={`learning-page learning-catalog${startedAnyCourse ? ' is-returning' : ''}${isArriving ? ' is-arriving' : ''}`}>
@@ -399,6 +303,8 @@ export default function LearningHomePage({ participantName, participantId, setSu
               ? 'Explore os vídeos do seu treinamento e acompanhe seu progresso, no seu ritmo.'
               : 'Explore os cursos do seu treinamento e acompanhe cada conquista, no seu ritmo.'}
         </p>
+        {/* with nothing to start there is no green box: the ranking is one tap away all the same */}
+        {!isLoading && !error && tracks.length > 0 && !recommendedTrack && <RankingBadge className="mt-3" standing={rankingStanding} />}
       </header>}
 
       {/* the first visit on a device: the shape of the page while the answer comes, instead of a line of text on an empty screen */}
@@ -455,9 +361,14 @@ export default function LearningHomePage({ participantName, participantId, setSu
                 <p className="learning-catalog-first-note">{getMotivation(overallProgress)}</p>
               </div>
             </div>
-            <div className="learning-catalog-first-next relative">
+            {/* the place in the games ranking lives in the green box, in its top corner as on the welcome card; where the
+                box is too narrow for that, after the way in. The character stands behind it. */}
+            <div className="learning-catalog-first-next relative @container">
               {roomy && <LearnerBuddy {...buddyProgress} stage className="absolute top-1/2 right-6 h-[13.5rem] w-[17rem] -translate-y-1/2" />}
-              <p className="learning-catalog-eyebrow">Comece por aqui</p>
+              <div className="relative z-10 flex w-full items-center justify-between gap-4">
+                <p className="learning-catalog-eyebrow">Comece por aqui</p>
+                <RankingBadge className="hidden @min-[26rem]:inline-flex" standing={rankingStanding} />
+              </div>
               <h2>{recommendedTitle ?? recommendedTrack.title}</h2>
               <p>{getTrackMetadata(recommendedTrack)}</p>
               <div className="flex items-end justify-between gap-3 self-stretch">
@@ -466,6 +377,7 @@ export default function LearningHomePage({ participantName, participantId, setSu
                 </Link>
                 {sideBuddy}
               </div>
+              <RankingBadge className="mt-1 @min-[26rem]:hidden" standing={rankingStanding} />
             </div>
           </section>
         )}
@@ -488,7 +400,7 @@ export default function LearningHomePage({ participantName, participantId, setSu
                     : 'Continue de onde parou e avance no seu ritmo.'}
                 </p>
                 {/* the place in the games ranking, on a narrow screen: under the greeting (a wide one has it on the right, see below) */}
-                <RankingBadge className="mt-2 justify-self-start min-[801px]:hidden" standing={rankingStanding} />
+                <RankingBadge className="mt-2 justify-self-start min-[801px]:hidden" gold={isFormationComplete} standing={rankingStanding} />
               </div>
               <div className="learning-completion-progress">
                 <div className="learning-completion-progress-heading">
@@ -533,7 +445,7 @@ export default function LearningHomePage({ participantName, participantId, setSu
             <div className={!rankingStanding ? 'contents'
               : isFormationComplete ? 'grid w-fit min-w-0 content-start gap-3 self-start justify-self-end max-[800px]:contents'
                 : 'grid min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-4 self-stretch max-[800px]:contents'}>
-            <RankingBadge className="justify-self-end max-[800px]:hidden" standing={rankingStanding} />
+            <RankingBadge className="justify-self-end max-[800px]:hidden" gold={isFormationComplete} standing={rankingStanding} />
             {!isFormationComplete && continueTrack && (
               <Link aria-hidden="true" className="learning-resume-cover learning-hero-cover self-center" tabIndex={-1} to={continuePath}>
                 <LessonPicture cover={continueTrack.coverUrl ?? getCourseCover(continueTrack.title)} eager
@@ -545,25 +457,46 @@ export default function LearningHomePage({ participantName, participantId, setSu
               </Link>
             )}
             {isFormationComplete && (
-              <div aria-hidden="true" className={`learning-completion-illustration${rankingStanding ? ' min-[801px]:w-0 min-[801px]:min-w-full' : ''}`}>
-                <svg viewBox="0 0 140 140">
+              <div aria-hidden="true" className={cn('learning-completion-illustration', rankingStanding && 'min-[801px]:w-0 min-[801px]:min-w-full',
+                podium && podiumColor[podium])}>
+                {/* first, second and third of the ranking: a gold, silver or bronze trophy, with the light of the badge passing over it */}
+                <span className="relative block w-[min(100%,10rem)] overflow-hidden rounded-full">
+                <svg className="block w-full!" viewBox="0 0 140 140">
                   <circle cx="70" cy="70" r="62" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeOpacity="0.24" />
                   <path d="M48 30h44v24c0 18-9 29-22 29S48 72 48 54V30Z" fill="currentColor" />
                   <path d="M48 39H32v11c0 14 8 22 21 23M92 39h16v11c0 14-8 22-21 23" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="7" />
                   <path d="M70 84v17M51 108h38" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="7" />
                   <path d="m70 42 3.5 7 7.5 1-5.5 5.2 1.3 7.3-6.8-3.6-6.8 3.6 1.3-7.3-5.5-5.2 7.5-1L70 42Z" fill="var(--learner-deep)" />
                 </svg>
+                {podium && <span className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/4 bg-linear-to-r from-transparent via-white/55 to-transparent motion-safe:block motion-safe:animate-shine" />}
+                </span>
               </div>
             )}
             </div>
           </section>
         )}
 
-        {sipats.length > 1 && currentSipat && <nav aria-label="Treinamentos" className="sipat-years">
-          {orderTrainings(sipats).map(item => <button aria-pressed={item.id === currentSipat.id} className="sipat-year" key={item.id} type="button"
+        {/* the trainings of the participant, in one row, each with its photo: the current one is shown, the others are one
+            tap away. Many trainings scroll sideways (most participants are on a phone), and a bar in the portal's green says
+            there is more to the right: a rounded one where the browser lets it be drawn (Chrome, Edge, Safari), the thin
+            one in the same colors in Firefox. */}
+        {sipats.length > 1 && currentSipat && <nav aria-label="Treinamentos" ref={trainingsRow}
+          className="mb-4 flex snap-x snap-proximity gap-2 overflow-x-auto overscroll-x-contain pt-0.5 pb-3 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--learner-forest)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--learner-action)] [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-[var(--learner-border)] [@supports_not_selector(::-webkit-scrollbar)]:[scrollbar-color:var(--learner-forest)_var(--learner-border)] [@supports_not_selector(::-webkit-scrollbar)]:[scrollbar-width:thin]">
+          {orderTrainings(sipats).map(item => <button aria-pressed={item.id === currentSipat.id} key={item.id} type="button"
+            className="group grid min-h-16 shrink-0 cursor-pointer snap-start grid-cols-[auto_auto] items-center gap-3 rounded-[14px] border border-[var(--learner-border)] bg-[var(--learner-surface)] py-2.5 pr-5 pl-2.5 text-left text-[var(--learner-forest)] transition-colors hover:border-[var(--learner-forest)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--learner-progress-accent)] aria-pressed:border-[var(--learner-forest)] aria-pressed:bg-[var(--learner-forest)] aria-pressed:text-white"
             onClick={event => { setChosenSipat(item.id); event.currentTarget.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }); }}>
-            <strong title={item.title}>{item.title}</strong>
-            <span>{item.phase === 'running' ? 'Em andamento' : item.phase === 'published' ? 'Em breve' : 'Concluído'}</span>
+            {item.cover
+              ? <img alt="" className="h-12 w-[4.5rem] rounded-[10px] bg-[var(--learner-canvas)] object-cover" decoding="async" loading="lazy" src={item.cover} />
+              : <span aria-hidden="true"
+                  className="grid h-11 w-16 place-items-center rounded-[10px] bg-forest text-lg font-extrabold text-white group-aria-pressed:bg-forest-deep group-aria-pressed:ring-1 group-aria-pressed:ring-white/20">
+                  {item.title.trim().charAt(0).toLocaleUpperCase('pt-BR')}
+                </span>}
+            <span className="grid min-w-0 gap-0.5">
+              <strong className="whitespace-nowrap text-base font-extrabold">{item.title}</strong>
+              <span className="text-[0.8125rem] font-semibold text-[var(--learner-text-secondary)] group-aria-pressed:text-white/80">
+                {item.phase === 'running' ? 'Em andamento' : item.phase === 'published' ? 'Em breve' : 'Concluído'}
+              </span>
+            </span>
           </button>)}
         </nav>}
 
@@ -577,88 +510,10 @@ export default function LearningHomePage({ participantName, participantId, setSu
           </p>
         )}
 
-        {dayMode && weekDays && <WeekVideos allTracks={tracks} days={weekDays} known={Object.keys(knownLessons).length > 0 ? knownLessons : undefined} />}
+        {/* one per training: another training opens with its own days closed, the first one open */}
+        {weekBlocks.length > 0 && <WeekVideos allTracks={tracks} days={weekBlocks} key={currentSipat?.id ?? 'all'}
+          known={Object.keys(knownLessons).length > 0 ? knownLessons : undefined} />}
 
-        {!dayMode && <section aria-labelledby="learning-catalog-title" className="learning-catalog-list-section">
-          <div className="learning-catalog-list-heading">
-            <h2 id="learning-catalog-title">Meus cursos <span>{tracks.length}</span></h2>
-          </div>
-          <div className="learning-catalog-toolbar">
-            <div aria-label="Filtrar por situação" className="learning-catalog-filters" role="tablist">
-              {statusFilterOptions.map(({ value, label }, index) => (
-                <button
-                  aria-selected={filter === value}
-                  aria-controls="learning-status-panel"
-                  id={`learning-status-tab-${value}`}
-                  key={value}
-                  onClick={() => setFilter(value)}
-                  onKeyDown={event => handleStatusTabKeyDown(event, index)}
-                  role="tab"
-                  tabIndex={filter === value ? 0 : -1}
-                  type="button"
-                >
-                  {label} <span>{statusCounts[value]}</span>
-                </button>
-              ))}
-            </div>
-            <label className="learning-catalog-search" htmlFor="learning-course-search">
-              Buscar curso
-              <span className="learning-catalog-search-control">
-                <svg aria-hidden="true" viewBox="0 0 24 24">
-                  <circle cx="10.8" cy="10.8" r="6.8" />
-                  <path d="m16 16 4.5 4.5" />
-                </svg>
-                <input
-                  id="learning-course-search"
-                  onChange={event => setSearch(event.target.value)}
-                  placeholder="O que você quer aprender?"
-                  type="search"
-                  value={search}
-                />
-              </span>
-            </label>
-          </div>
-          <div className="learning-catalog-category-toolbar">
-            <div aria-label="Categorias de cursos" className="learning-catalog-category-list">
-              {categoryOptions.map(option => (
-                <button
-                  aria-pressed={category === option.value}
-                  className={`learning-catalog-category-chip${category === option.value ? ' is-active' : ''}`}
-                  key={option.value}
-                  onClick={() => setCategory(option.value)}
-                  type="button"
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            {sortOptions.length > 1
-              ? <label className="learning-catalog-sort">Ordenar
-                  <select onChange={event => setSortMode(event.target.value as CourseSort)} value={sortMode}>
-                    {sortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-                  </select>
-                </label>
-              : <p className="learning-catalog-sort-note">Ordenar: Recomendados</p>}
-          </div>
-          <div
-            aria-labelledby={`learning-status-tab-${filter}`}
-            className="learning-catalog-tab-panel"
-            id="learning-status-panel"
-            role="tabpanel"
-            tabIndex={0}
-          >
-            {visibleTracks.length === 0
-              ? <p className="learning-state" role="status">Nenhum curso corresponde à sua busca ou filtro.</p>
-              : dayGroups
-                ? <div className="learning-days">
-                    {dayGroups.map((group, dayIndex) => <section aria-labelledby={`learning-day-${dayIndex}`} className="learning-day" key={group.key}>
-                      <DayHeader group={group} titleId={`learning-day-${dayIndex}`} />
-                      <div className="learning-catalog-grid">{group.tracks.map(renderCourse)}</div>
-                    </section>)}
-                  </div>
-                : <div className="learning-catalog-grid">{visibleTracks.map(renderCourse)}</div>}
-          </div>
-        </section>}
       </>}
     </main>
   );

@@ -221,7 +221,9 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
             item.Id == certificateId && item.TenantId == tenantId && (administrator || item.ParticipantId == participantId), token);
         if (entity is null) return null;
         var certificate = Deserialize(entity);
-        return certificate with { Template = await CertificateTemplates.FindAsync(db, tenantId, certificate.TemplateId, token) };
+        var issued = await CertificateTemplates.FindAsync(db, tenantId, certificate.TemplateId, token);
+        var template = await CertificateTemplates.CompleteAsync(db, tenantId, issued, token);
+        return certificate with { Template = template, PicturesCompleted = template != issued };
     }
 
     private static ParticipationCertificate Deserialize(ParticipationCertificateEntity entity) =>

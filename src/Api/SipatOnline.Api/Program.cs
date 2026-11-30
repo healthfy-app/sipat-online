@@ -138,6 +138,7 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
+    SignupEndpoints.AddPolicies(options);
 });
 builder.Services.AddScoped<LoginAttemptLimiter>();
 builder.Services.AddSipatInfrastructure(builder.Configuration);
@@ -234,6 +235,7 @@ app.MapGet("/health/conversion", (SipatOnline.Infrastructure.Learning.VideoConve
     .WithName("GetConversionHealth");
 app.MapClientErrorEndpoints();
 app.MapIdentityEndpoints();
+app.MapSignupEndpoints();
 app.MapPlatformEndpoints();
 app.MapPlatformCourseCatalogEndpoints();
 app.MapCourseCategoryEndpoints();
@@ -254,6 +256,9 @@ app.MapPlanSubjectEndpoints();
 app.MapLearningEndpoints();
 app.MapLearningEngagementEndpoints();
 app.MapGameRankingEndpoints();
+app.MapProfileEndpoints();
+app.MapChatEndpoints();
+app.MapCommentEndpoints();
 app.MapLessonMediaEndpoints();
 app.MapPlaybackQualityDashboardEndpoints();
 
