@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import LearningActivitiesPanel from '@/LearningActivitiesPanel';
 import {
   getAssignedLearningTrack,
@@ -63,6 +63,9 @@ export default function LearningTrackPage({
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
   const [query] = useSearchParams();
   const askedVideoId = query.get('video');
+  // arrived by a button that plays: the first video starts by itself, once
+  const { state: arrival } = useLocation();
+  const playAsked = useRef(!!(arrival as { play?: boolean } | null)?.play);
   // the session remembers its lesson, so a player never mounts with one lesson's session under another lesson
   const [playbackSession, setPlaybackSession] = useState<(LearningPlaybackSession & { lessonId: string }) | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -360,12 +363,22 @@ export default function LearningTrackPage({
   }, [activeSessionId]);
 
   useEffect(() => {
+    const video = videoRef.current;
+    if (!activeSessionId || !video || !playAsked.current) return;
+    // after the player put the video where the person stopped; a browser that refuses leaves it ready to be played
+    const start = () => { playAsked.current = false; playerRef.current?.play().catch(() => undefined); };
+    if (video.readyState >= 1) { start(); return; }
+    video.addEventListener('loadedmetadata', start, { once: true });
+    return () => video.removeEventListener('loadedmetadata', start);
+  }, [activeSessionId]);
+
+  useEffect(() => {
     function leave(event: MouseEvent) {
       if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
       if (!link || link.target || link.hasAttribute('download') || !videoRef.current) return;
-      const destination = new URL(link.href, location.href);
-      if (destination.origin !== location.origin || destination.pathname === location.pathname) return;
+      const destination = new URL(link.href, window.location.href);
+      if (destination.origin !== window.location.origin || destination.pathname === window.location.pathname) return;
       event.preventDefault();
       if (switchingLessonRef.current) return;
       switchingLessonRef.current = true; setSwitchingLesson(true);

@@ -11,7 +11,7 @@ import { getOverallProgress, type LearningSummary } from './learningHelpers';
 import LessonPicture from './LessonPicture';
 import { stage, StageRings } from './Stage';
 import TrainingBox from './TrainingBox';
-import { findTraining, getResumePoint, getTrainingPath, groupTrainings, type TrainingState } from './trainings';
+import { findTraining, getPlayPath, getResumePoint, getTrainingPath, groupTrainings, playOnArrival, type TrainingState } from './trainings';
 import { useLearningHome } from './useLearningHome';
 
 /** What the line under the title counts, each with the color it has on the boxes. */
@@ -92,7 +92,7 @@ export default function TrainingsPage({ participantName, participantId, setSumma
         {badge}
         {resume && current && <Link className={cn('group grid w-full max-w-[26rem] grid-cols-[auto_minmax(0,1fr)] items-center gap-3.5 rounded-[1.25rem] bg-white/8 p-2.5 pr-4 min-[480px]:grid-cols-[auto_minmax(0,1fr)_auto] text-white no-underline',
           'shadow-[inset_0_0_0_1px_rgb(255_255_255/14%)] transition-[background-color,scale] duration-200 ease-out-soft hover:bg-white/14 active:scale-[0.98] focus-visible:outline-3! focus-visible:outline-offset-2! focus-visible:outline-signal!')}
-          to={resume.path}>
+          state={playOnArrival} to={resume.path}>
           <span className="relative block aspect-video w-28 overflow-hidden rounded-xl bg-forest-deep max-[400px]:w-24">
             <LessonPicture className="block size-full object-cover" cover={resume.track.coverUrl ?? getCourseCover(resume.track.title)} eager lesson={resume.lesson} />
             {/* on a narrow phone the mark to play is on the picture, and the words take the room */}
@@ -139,7 +139,8 @@ export default function TrainingsPage({ participantName, participantId, setSumma
 
       {ready && trainings.length > 0 && <ul aria-label="Seus treinamentos" className={cn('m-0 grid list-none gap-6 p-0', columns(trainings.length), cascade)}>
         {trainings.map((training, index) => <li className="min-w-0" key={training.id}>
-          <TrainingBox alone={trainings.length === 1} eager={index < 4} onOpen={event => travel(event, training.id)} to={getTrainingPath(training, trainings)} training={training} />
+          <TrainingBox alone={trainings.length === 1} eager={index < 4} onOpen={event => travel(event, training.id)} playTo={getPlayPath(training, tracks, experiences)}
+            to={getTrainingPath(training, trainings)} training={training} />
         </li>)}
       </ul>}
     </div>

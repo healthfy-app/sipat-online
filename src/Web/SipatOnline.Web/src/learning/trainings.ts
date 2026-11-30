@@ -4,7 +4,7 @@ import { partWord } from '@/trainings/partWord';
 import { dayLabel, periodLabel, runtime } from '@/trainings/trainingFormat';
 import {
   createTrackSlug, getOverallProgress, getRemainingCourseMinutes, getResumeLesson, getTrackPath, getTrackProgress,
-  groupTracksByDay, sortTracksByProgram,
+  groupTracksByDay, houseLessons, sortTracksByProgram,
 } from './learningHelpers';
 
 /**
@@ -124,6 +124,18 @@ export function getTrainingPath(training: Named, trainings: readonly Named[]): s
 export function findTraining<T extends Named>(value: string, trainings: readonly T[]): T | undefined {
   const named = trainings.filter(training => createTrackSlug(training.title) === value);
   return trainings.find(training => training.id === value) ?? (named.length === 1 ? named[0] : undefined);
+}
+
+/** Goes with a link to a video: the day opens with it already playing (where the browser allows it). */
+export const playOnArrival = { play: true };
+
+/** The way to the video the training's ball plays: the one to watch now, or the first one once all is watched. */
+export function getPlayPath(training: Training, tracks: LearningTrackCard[], experiences: Readonly<Record<string, LearningExperience>>): string {
+  const resume = getResumePoint(training, tracks, experiences);
+  if (resume) return resume.path;
+  const track = training.tracks.find(item => getTrackProgress(item) < 100) ?? training.tracks[0];
+  const first = experiences[track.id] && houseLessons(experiences[track.id].lessons)[0];
+  return `${getTrackPath(track, tracks)}${first ? `?lesson=${encodeURIComponent(first.id)}` : ''}`;
 }
 
 /** Where the person stopped in a training: the video, how much is left of its day, and the way straight to it. */
