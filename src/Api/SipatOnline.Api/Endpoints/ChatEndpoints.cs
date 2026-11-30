@@ -22,6 +22,8 @@ public static class ChatEndpoints
             Answer(await service.SetCompanyAsync(companyId, request.Enabled, token)));
         platform.MapPut("/companies/{companyId:guid}/units/{unitId:guid}", async (Guid companyId, Guid unitId, ChatSwitchRequest request,
             ChatAdministrationService service, CancellationToken token) => Answer(await service.SetUnitAsync(companyId, unitId, request.Enabled, token)));
+        platform.MapPut("/companies/{companyId:guid}/help", async (Guid companyId, ChatSwitchRequest request, ChatAdministrationService service, CancellationToken token) =>
+            Answer(await service.SetHelpAsync(companyId, request.Enabled, token)));
         platform.MapGet("/words", async (ChatAdministrationService service, CancellationToken token) => Answer(await service.WordsAsync(token)));
         platform.MapPost("/words", async (ChatWordsRequest request, ChatAdministrationService service, CancellationToken token) =>
             Answer(await service.AddWordsAsync(request.Words, token)));

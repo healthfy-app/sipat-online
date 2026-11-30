@@ -126,6 +126,13 @@ public static class PersonalDataPdf
                 Entry($"{When(comment.EnviadoEm)} · {comment.Video}{(comment.Removido ? " · removido" : "")}", comment.Texto);
         }
 
+        if (data.PedidosDeAjuda.Count > 0)
+        {
+            Section("Ajuda e suporte");
+            foreach (var message in data.PedidosDeAjuda)
+                Entry($"{When(message.EnviadoEm)} · {message.Assunto}", message.Texto);
+        }
+
         if (data.AvisoDoChatConfirmadoEm is not null || data.MensagensDoChat.Count > 0)
         {
             Section("Chat");
