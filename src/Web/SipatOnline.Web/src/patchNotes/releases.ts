@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.12.1', date: '30/11/2026', title: 'Plano e limite num clique',
+    changes: [
+      { kind: 'melhoria', text: 'Na lista de empresas, clicar no plano (ou na quantidade de pessoas) abre uma janela para mudar o plano e o limite de uma vez.' },
+    ],
+  },
+  {
     version: '1.12.0', date: '30/11/2026', title: 'Meus treinamentos em caixas',
     changes: [
       { kind: 'novo', text: 'Meus treinamentos mostra cada treinamento numa caixa: a capa, as datas, quanto já foi assistido e um botão com o próximo passo (Começar, Continuar ou Rever).' },
