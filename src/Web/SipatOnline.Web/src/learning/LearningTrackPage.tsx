@@ -20,14 +20,13 @@ import {
 import {
   getTrackDisplayTitle,
   getTrackPath,
-  getTrackProgress,
   getNextLesson,
-  getOverallProgress,
   houseLessons,
   resolveAssignedTrackId,
   getLearningErrorMessage,
   type LearningSummary,
 } from './learningHelpers';
+import { getTrainingPath, groupTrainings } from './trainings';
 import LoadingState from '@/LoadingState';
 import {
   ExternalVideoLink,
@@ -184,25 +183,20 @@ export default function LearningTrackPage({
       : assignedTracks,
     [assignedTracks, experience],
   );
-  const overallProgress = useMemo(
-    () => getOverallProgress(journeyTracks),
-    [journeyTracks],
-  );
+  // the training this day belongs to: what the side bar counts, and where the way back leads
+  const trainings = useMemo(() => groupTrainings(journeyTracks), [journeyTracks]);
+  const trainingId = experience?.track.sipatEventId;
+  const training = useMemo(() => trainings.find(item => item.id === trainingId), [trainings, trainingId]);
+  const trainingPath = training ? getTrainingPath(training, trainings) : '/learning';
 
   useEffect(() => {
     if (!setSummary) {
       return;
     }
-    if (!experience) {
-      setSummary(null);
-      return;
-    }
-    setSummary({
-      percentage: overallProgress,
-      completed: journeyTracks.filter(track => getTrackProgress(track) === 100).length,
-      total: journeyTracks.length,
-    });
-  }, [setSummary, experience, journeyTracks, overallProgress]);
+    setSummary(training
+      ? { percentage: training.percentage, completed: training.partsDone, total: training.parts, word: training.word }
+      : null);
+  }, [setSummary, training]);
 
   useEffect(() => () => setSummary?.(null), [setSummary]);
 
@@ -494,14 +488,14 @@ export default function LearningTrackPage({
   if (error || !experience) {
     return (
       <main className="learning-page">
-        <Link className="learning-back-to-courses" to="/learning">← Seu treinamento</Link>
+        <Link className="learning-back-to-courses" to="/learning">← Meus treinamentos</Link>
         <div className="learning-state learning-error" role="alert">
           <p>{error || 'Não foi possível carregar este dia.'}</p>
           <div className="learning-state-actions">
             <button className="button button-secondary" onClick={() => setRetry((value) => value + 1)} type="button">
               Tentar novamente
             </button>
-            <Link className="button button-quiet" to="/learning">Voltar ao treinamento</Link>
+            <Link className="button button-quiet" to="/learning">Voltar aos treinamentos</Link>
           </div>
         </div>
       </main>
@@ -538,7 +532,7 @@ export default function LearningTrackPage({
   return (
     <main className="learning-page day-page">
       <DayTop
-        back={<Link className="day-back" to="/learning"><ArrowLeft aria-hidden="true" /> Seu treinamento</Link>}
+        back={<Link className="day-back" to={trainingPath}><ArrowLeft aria-hidden="true" /> Seu treinamento</Link>}
         currentId={selectedLesson?.id ?? null}
         date={dayDate}
         position={dayPosition}
@@ -552,7 +546,7 @@ export default function LearningTrackPage({
         <DayDone
           action={nextDay
             ? <Link className="day-done-action" to={getTrackPath(nextDay, assignedTracks)}>Ir para o {word} {nextDay.dayPosition} <ArrowRight aria-hidden="true" /></Link>
-            : <Link className="day-done-action" to="/learning">Voltar ao seu treinamento <ArrowRight aria-hidden="true" /></Link>}
+            : <Link className="day-done-action" to={trainingPath}>Voltar ao seu treinamento <ArrowRight aria-hidden="true" /></Link>}
           closeKey={trackId}
           key={trackId}
           position={dayPosition}

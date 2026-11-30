@@ -86,6 +86,8 @@
   --animate-step-next: step-next 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   --animate-step-back: step-back 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   --animate-sheet-up: sheet-up 560ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+  /* the ring of a training's seal fills up to where the person is */
+  --animate-ring-draw: ring-draw 1100ms 180ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 
   @keyframes hang {
     0% { transform: translateY(-105%) rotate(-6deg); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
@@ -109,6 +111,7 @@
   @keyframes step-next { from { opacity: 0; transform: translateX(1.75rem); } }
   @keyframes step-back { from { opacity: 0; transform: translateX(-1.75rem); } }
   @keyframes sheet-up { from { opacity: 0; transform: translateY(2.5rem); } }
+  @keyframes ring-draw { from { stroke-dashoffset: 100; } }
   @keyframes twinkle { 0%, 100% { opacity: 0.2; transform: scale(0.55) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(18deg); } }
   @keyframes shine { 0%, 62% { transform: translateX(-140%) skewX(-18deg); } 100% { transform: translateX(420%) skewX(-18deg); } }
   @keyframes rise-in { from { opacity: 0; transform: translateY(0.5rem) scale(0.96); } }
@@ -118,6 +121,10 @@
   @keyframes dialog-in { from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); } }
   @keyframes sheet-in { from { transform: translateX(100%); } }
 }
+
+/* the cover of a training on its way between its box and its page (see learning/coverTravel.ts) */
+::view-transition-group(training-cover) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; }
 
 /* seta do select nativo do design system */
 select[data-slot="select"] {
