@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, EllipsisVertical, LogIn, Plus, Power, PowerOff, Search, UserPlus } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, EllipsisVertical, Gem, LogIn, Plus, Power, PowerOff, Search, UserPlus, Users } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { changeCompanyStatus, getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
@@ -18,7 +18,9 @@ import { CountUp } from '@/components/ui/count-up';
 import AddAdministratorDialog from './AddAdministratorDialog';
 import CompanyAddress from './CompanyAddress';
 import CompanyAvatar from './CompanyAvatar';
+import CompanyPlanDialog from './CompanyPlanDialog';
 import CreateCompanyDialog from './CreateCompanyDialog';
+import PeopleLimitDialog, { limitText, PeopleCount } from './PeopleLimitDialog';
 
 type StatusFilter = 'all' | 'active' | 'inactive';
 type SortKey = 'name' | 'participants' | 'status';
@@ -38,6 +40,8 @@ export default function CompaniesPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [adminTarget, setAdminTarget] = useState<PlatformCompanyOverview | null>(null);
+  const [planTarget, setPlanTarget] = useState<PlatformCompanyOverview | null>(null);
+  const [limitTarget, setLimitTarget] = useState<PlatformCompanyOverview | null>(null);
   const [statusTarget, setStatusTarget] = useState<PlatformCompanyOverview | null>(null);
   const [statusBusy, setStatusBusy] = useState(false);
   const [statusError, setStatusError] = useState('');
@@ -202,8 +206,8 @@ export default function CompaniesPage() {
                     </div>
                   </TableCell>
                   <TableCell className="max-lg:hidden"><PlanBadge plan={company.plan ?? 'Diamante'} /></TableCell>
-                  <TableCell className={cn('text-right tabular-nums max-md:hidden', !company.isActive && 'text-muted-foreground')}
-                    title={company.isActive ? undefined : 'Não entram no total: a empresa está inativa'}>{company.employeeCount.toLocaleString('pt-BR')}</TableCell>
+                  <TableCell className={cn('text-right max-md:hidden', !company.isActive && 'text-muted-foreground')}
+                    title={company.isActive ? undefined : 'Não entram no total: a empresa está inativa'}><PeopleCount company={company} /></TableCell>
                   <TableCell className="max-sm:hidden">
                     {/* active is the normal case and stays quiet; only an inactive company stands out */}
                     {company.isActive
@@ -225,6 +229,9 @@ export default function CompaniesPage() {
                             <a href={`/admin/dashboard?companyId=${encodeURIComponent(company.id)}`}><LogIn /> Entrar no painel da empresa</a>
                           </DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => setAdminTarget(company)}><UserPlus /> Adicionar administrador</DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onSelect={() => setPlanTarget(company)}><Gem /> Mudar plano</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => setLimitTarget(company)}><Users /> Mudar limite de pessoas</DropdownMenuItem>
                           <DropdownMenuSeparator />
                           {company.isActive
                             ? <DropdownMenuItem onSelect={() => { setStatusError(''); setStatusTarget(company); }} variant="destructive"><PowerOff /> Inativar empresa</DropdownMenuItem>
@@ -272,6 +279,33 @@ export default function CompaniesPage() {
             setNotice(`${administrator.displayName} agora administra a ${adminTarget.name}.`);
             await load();
           }}
+        />
+      )}
+
+      {planTarget && (
+        <CompanyPlanDialog
+          companyId={planTarget.id}
+          companyName={planTarget.name}
+          onChanged={(plan) => {
+            setNotice(`${planTarget.name} agora está no plano ${plan}.`);
+            setPlanTarget(null);
+            void load();
+          }}
+          onClose={() => setPlanTarget(null)}
+          plan={planTarget.plan ?? 'Diamante'}
+        />
+      )}
+
+      {limitTarget && (
+        <PeopleLimitDialog
+          company={limitTarget}
+          named
+          onChanged={(limit) => {
+            setNotice(`${limitTarget.name}: ${limitText(limit)}.`);
+            setLimitTarget(null);
+            void load();
+          }}
+          onClose={() => setLimitTarget(null)}
         />
       )}
 

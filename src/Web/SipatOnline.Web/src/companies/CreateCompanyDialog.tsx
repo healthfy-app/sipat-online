@@ -89,7 +89,7 @@ export default function CreateCompanyDialog({
           <legend className="mb-3 p-0 text-xs font-bold uppercase tracking-[0.06em] text-muted-foreground">Plano contratado</legend>
           <PlanSelect disabled={isSaving} id="company-plan" onChange={(plan) => setForm((current) => ({ ...current, plan }))} value={form.plan ?? 'Bronze'} />
           <p className="m-0 text-xs text-muted-foreground">O plano define o que a empresa pode personalizar. Ela não vê o nome do plano; só as opções que ele libera.</p>
-          <Field hint="Quantos colaboradores podem ter acesso, como foi vendido. Em branco, sem limite." htmlFor="company-max-people" label="Limite de acessos">
+          <Field hint="Quantos colaboradores podem ter acesso, como foi vendido. Em branco, sem limite." htmlFor="company-max-people" label="Limite de pessoas">
             <Input className="max-w-40" id="company-max-people" inputMode="numeric" max={1000000} min={1} step={1} type="number"
               value={form.maxPeople ?? ''} onChange={(event) => setForm((current) => ({ ...current, maxPeople: event.target.value ? Number(event.target.value) : null }))} />
           </Field>
