@@ -69,6 +69,9 @@ public sealed class HelpRules(PlatformDbContext db, ITenantContext tenantContext
     public const int MaximumOfPerson = 5;
     public const int MaximumOfCompany = 20;
 
+    /// <summary>How many messages a request may have before who asked has to open another one. Who answers still can, to end it.</summary>
+    public const int MaximumMessages = 300;
+
     /// <summary>The same words again within this time are the same message: a second tap, or a retry on a bad connection.</summary>
     private static readonly TimeSpan SameWords = TimeSpan.FromMinutes(2);
 
@@ -176,6 +179,8 @@ public sealed class HelpRules(PlatformDbContext db, ITenantContext tenantContext
         var last = await db.HelpMessages.AsNoTracking().Where(item => item.RequestId == request.Id).OrderByDescending(item => item.Id).FirstOrDefaultAsync(token);
         if (last is not null && last.AuthorId == author && last.Side == side && last.Body == body && now - last.SentAt < SameWords && request.Status != HelpStatus.Closed)
             return Result<HelpRequestEntity>.Success(request);
+        if (side == HelpSide.Requester && await db.HelpMessages.CountAsync(item => item.RequestId == request.Id, token) >= MaximumMessages)
+            return Failure<HelpRequestEntity>("help.too_many", "Esta conversa já tem muitas mensagens. Abra um novo pedido.");
 
         await using var transaction = await db.Database.BeginTransactionAsync(token);
         var message = Message(request, author, side, body, now);

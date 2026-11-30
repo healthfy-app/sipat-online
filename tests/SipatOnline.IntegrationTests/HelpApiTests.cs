@@ -297,6 +297,25 @@ public sealed class HelpApiTests
         await SendAsync(ana, $"{Mine}/{id}/close", new { });
         await SendAsync(ana, Mine, new { subject = "video", text = "Sexto" });
 
+        // a conversation does not grow without end: past what anyone would write, the person opens another
+        await using (var scope = scenario.Factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var long_ = await db.HelpRequests.Where(item => item.Status == HelpStatus.Waiting).OrderBy(item => item.Id).FirstAsync();
+            db.HelpMessages.AddRange(Enumerable.Range(1, HelpRules.MaximumMessages).Select(number => new HelpMessageEntity
+            {
+                RequestId = long_.Id,
+                TenantId = long_.TenantId,
+                AuthorId = long_.RequesterId,
+                Body = $"Mensagem {number}",
+                SentAt = DateTimeOffset.UtcNow.AddHours(-1)
+            }));
+            await db.SaveChangesAsync();
+            Assert.Equal("help.too_many", await CodeAsync(ana, $"{Mine}/{long_.Id}/messages", new { text = "Mais uma" }, HttpStatusCode.Conflict));
+            // who answers still can, to end it
+            await scenario.Send(HttpMethod.Post, $"{Desk}/{long_.Id}/messages", new { text = "Resolvido" });
+        }
+
         // who is silenced in the chat still asks for help
         Guid anaId;
         await using (var scope = scenario.Factory.Services.CreateAsyncScope())
