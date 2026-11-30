@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.9.1', date: '30/11/2026', title: 'Capa do certificado e adicionar participantes',
+    changes: [
+      { kind: 'correcao', text: 'A capa do certificado aparece inteira, de ponta a ponta. Antes, uma faixa larga como a recomendada (1600 × 220 px) perdia as laterais.' },
+      { kind: 'melhoria', text: 'Na empresa, a operação tem o botão “Adicionar participantes”: uma pessoa de cada vez ou pela planilha.' },
+    ],
+  },
+  {
     version: '1.9.0', date: '30/11/2026', title: 'Limite de acessos, níveis nos jogos e ranking aberto',
     changes: [
       { kind: 'novo', text: 'Limite de acessos por empresa: a operação define quantas pessoas podem entrar, como foi vendido. Vale no cadastro, na planilha e ao reativar alguém. Administradores e inativos não contam, e quem já está dentro nunca perde o acesso.' },
