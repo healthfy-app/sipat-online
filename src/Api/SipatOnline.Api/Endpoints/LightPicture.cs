@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
@@ -32,7 +33,7 @@ internal sealed class LightPicture(byte[] data, string contentType, int maximumW
             if (!settled) context.Response.Headers.CacheControl = "private, max-age=60";
         }
 
-        var tag = new EntityTagHeaderValue(light is null ? $"\"{hash[..32]}\"" : $"\"{hash[..32]}-w{maximumWidth}\"");
+        var tag = new EntityTagHeaderValue(light is null ? $"\"{hash[..32]}\"" : $"\"{hash[..32]}-webp{maximumWidth}\"");
         await Results.File(light ?? data, light is null ? contentType : "image/webp", entityTag: tag).ExecuteAsync(context);
     }
 }
@@ -116,7 +117,8 @@ internal sealed class LightPictureConverter(IServiceProvider services, ILogger<L
             "-hide_banner", "-loglevel", "fatal", "-protocol_whitelist", "pipe", "-max_pixels", "40000000", "-threads", "1",
             "-f", format, "-i", "pipe:0", "-frames:v", "1",
             "-vf", $"scale='min({maximumWidth.ToString(CultureInfo.InvariantCulture)},iw)':-1:flags=lanczos",
-            "-c:v", "libwebp", "-quality", "82", "-compression_level", "4", "-f", "webp", "pipe:1"
+            // image2pipe hands over the file libwebp made; the webp format needs to go back in the file, and a pipe cannot
+            "-c:v", "libwebp", "-quality", "82", "-compression_level", "4", "-f", "image2pipe", "pipe:1"
         })
         {
             info.ArgumentList.Add(argument);
@@ -134,12 +136,28 @@ internal sealed class LightPictureConverter(IServiceProvider services, ILogger<L
             process.StandardOutput.BaseStream.CopyTo(output);
             process.WaitForExit();
             if (process.ExitCode != 0 || output.Length < 16) throw new InvalidOperationException($"ffmpeg ended with {process.ExitCode}");
-            return output.ToArray();
+            return Whole(output.ToArray());
         }
         finally
         {
             Stop(process);
         }
+    }
+
+    /// <summary>Browsers refuse a WebP whose sizes do not add up, even when ffmpeg itself still opens it.</summary>
+    private static byte[] Whole(byte[] webp)
+    {
+        if (!webp.AsSpan(0, 4).SequenceEqual("RIFF"u8) || !webp.AsSpan(8, 4).SequenceEqual("WEBP"u8) ||
+            BinaryPrimitives.ReadUInt32LittleEndian(webp.AsSpan(4)) != webp.Length - 8)
+            throw new InvalidOperationException("ffmpeg did not write a whole WebP");
+        long at = 12;
+        while (at + 8 <= webp.Length)
+        {
+            var size = BinaryPrimitives.ReadUInt32LittleEndian(webp.AsSpan((int)at + 4));
+            at += 8 + size + (size & 1);
+        }
+
+        return at == webp.Length ? webp : throw new InvalidOperationException("ffmpeg wrote a WebP with a part missing");
     }
 
     private static void Stop(Process process)
