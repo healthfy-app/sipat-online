@@ -123,6 +123,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   const [busy, setBusy] = useState(false);
   // where the save is: a published training is saved and then goes to its participants, one after the other
   const [doing, setDoing] = useState<'saving' | 'updating' | null>(null);
+  // saved, and what was saved did not get to the participants: the page does not let go of it before it is said
+  const [undelivered, setUndelivered] = useState(false);
   const [copying, setCopying] = useState(false);
   const [confirmingLaunch, setConfirmingLaunch] = useState(false);
   // where the user tried to go while the SIPAT had unsaved changes
@@ -197,7 +199,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && !undelivered) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
     window.addEventListener('beforeunload', warn);
     // links inside the portal (back link, sidebar) change the page without unloading it: ask before leaving
@@ -218,7 +220,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
       window.removeEventListener('beforeunload', warn);
       document.removeEventListener('click', guardLinks, true);
     };
-  }, [dirty]);
+  }, [dirty, undelivered]);
 
   // success notices float at the bottom of the screen, where they are seen however the grid is scrolled, and leave on their own
   useEffect(() => {
@@ -374,6 +376,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
         : !published ? result.created > 0 ? `Treinamento publicado: ${pluralize(result.created, 'dia entregue', 'dias entregues')} aos participantes.` : 'Treinamento publicado e atualizado para os participantes.'
           : result.created > 0 ? `Salvo e atualizado para os participantes: ${pluralize(result.created, 'dia novo', 'dias novos')}.`
             : 'Salvo e atualizado para os participantes.');
+      setUndelivered(false);
       setSipat(current => current && { ...current, status: 'Published' });
       listSipatEvents(0, 100).then(events => {
         setOthers(events.items);
@@ -381,6 +384,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
       }, () => undefined);
       return !result.over;
     } catch (failure) {
+      setUndelivered(published);
       setError(`${published ? 'As alterações estão salvas, mas os participantes não foram atualizados' : 'Os dias estão salvos, mas o treinamento não foi publicado'}: ${getErrorMessage(failure)}`);
       return false;
     } finally { setBusy(false); setDoing(null); }
@@ -458,7 +462,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
       navigate(`/platform/courses/${templateId}/edit`);
       return;
     }
-    const stored = dirty || !sipat ? await store(true) : { id: sipat.id, delivered: true };
+    const stored = dirty || !sipat ? await store(true) : { id: sipat.id, delivered: !undelivered };
     if (!stored) return;
     const { id } = stored;
     // what did not get to the participants from here goes when the editor closes
@@ -468,7 +472,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     setBusy(true); setError('');
     try {
       const { courseId } = await openSipatWeek(id);
-      setDirty(false);
+      setDirty(false); setUndelivered(false);
       navigate(`/platform/courses/${courseId}/edit`, { state });
     } catch (failure) {
       setError(getErrorMessage(failure));
@@ -619,7 +623,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
             ? <Badge variant="outline">Salvando...</Badge>
             : dirty
               ? <Badge variant="outline">{canAutoSave ? (autoSave === 'failed' ? 'Não foi possível salvar sozinho: use Salvar rascunho' : 'Salvando em instantes...') : 'Alterações não salvas'}</Badge>
-              : canAutoSave && autoSave === 'saved' && <Badge variant="outline">Rascunho salvo automaticamente</Badge>}
+              : undelivered ? <Badge variant="warning">Participantes ainda não atualizados</Badge>
+                : canAutoSave && autoSave === 'saved' && <Badge variant="outline">Rascunho salvo automaticamente</Badge>}
           {stage === 'grid' && sipat && sipat.status === 'Published' && <span className="text-xs text-muted-foreground">O nome fica fixo depois de publicado.</span>}
         </div>
         <p className="ops-hero-lead is-keep max-[760px]:text-[0.875rem]! max-[760px]:leading-[1.45]">{stage === 'setup' ? 'Defina quando começa, quantos dias tem e o assunto de cada dia.' : <>
@@ -763,11 +768,12 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
       </DialogActions>
     </Dialog>}
 
-    {leavingTo && <Dialog description={`As alterações deste treinamento ainda não foram salvas${published ? ' nem chegaram aos participantes' : ''}. Se sair agora, elas se perdem.`} onClose={() => setLeavingTo(null)} title="Sair sem salvar?">
+    {leavingTo && <Dialog description={dirty ? `As alterações deste treinamento ainda não foram salvas${published ? ' nem chegaram aos participantes' : ''}. Se sair agora, elas se perdem.`
+      : 'As alterações estão salvas, mas ainda não chegaram aos participantes.'} onClose={() => setLeavingTo(null)} title={dirty ? 'Sair sem salvar?' : 'Sair sem atualizar os participantes?'}>
       <DialogActions>
         <Button onClick={() => setLeavingTo(null)} variant="outline">Continuar editando</Button>
-        <Button onClick={() => { const to = leavingTo; setDirty(false); setLeavingTo(null); navigate(to); }} variant="destructive">Sair sem salvar</Button>
-        <Button disabled={busy} onClick={() => { const to = leavingTo; setLeavingTo(null); void store().then(done => { if (done?.delivered) navigate(to); }); }}><Save /> {published ? 'Salvar, atualizar e sair' : 'Salvar e sair'}</Button>
+        <Button onClick={() => { const to = leavingTo; setDirty(false); setUndelivered(false); setLeavingTo(null); navigate(to); }} variant="destructive">{dirty ? 'Sair sem salvar' : 'Sair sem atualizar'}</Button>
+        <Button disabled={busy} onClick={() => { const to = leavingTo; setLeavingTo(null); void store().then(done => { if (done?.delivered) navigate(to); }); }}><Save /> {!published ? 'Salvar e sair' : dirty ? 'Salvar, atualizar e sair' : 'Atualizar e sair'}</Button>
       </DialogActions>
     </Dialog>}
 

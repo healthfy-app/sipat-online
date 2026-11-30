@@ -180,10 +180,12 @@ describe('SIPAT builder', () => {
       await user.click(screen.getByRole('button', { name: 'Salvar, atualizar e sair' }));
       expect(await screen.findByText('As alterações estão salvas, mas os participantes não foram atualizados: O dia "Abertura" não tem vídeos.')).toBeVisible();
       expect(screen.queryByText('Lista de SIPATs')).not.toBeInTheDocument();
+      expect(screen.getByText('Participantes ainda não atualizados')).toBeVisible();
 
-      await user.type(screen.getByRole('textbox', { name: 'Título do dia 1' }), '!');
+      // saved, and still it does not let go without saying what is missing
       await user.click(screen.getByRole('link', { name: /Todos os treinamentos/ }));
-      await user.click(await screen.findByRole('button', { name: 'Salvar, atualizar e sair' }));
+      expect(await screen.findByRole('dialog', { name: 'Sair sem atualizar os participantes?' })).toBeVisible();
+      await user.click(screen.getByRole('button', { name: 'Atualizar e sair' }));
       expect(await screen.findByText('Lista de SIPATs')).toBeVisible();
       expect(calls).toEqual(['saved', 'saved', 'delivered']);
     });
