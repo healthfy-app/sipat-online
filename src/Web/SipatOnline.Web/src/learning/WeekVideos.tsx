@@ -127,7 +127,7 @@ export default function WeekVideos({ days, allTracks, known }: {
                   const reaction = reactions.get(lesson.id);
                   return <li key={lesson.id}>
                     <WithMyComment reaction={reaction}>
-                    <Link className={`week-video is-${state}${lesson.isBonus ? ' is-extra' : ''}`} to={`${path}?video=${encodeURIComponent(lesson.id)}`}>
+                    <Link className={`week-video relative is-${state}${lesson.isBonus ? ' is-extra' : ''}`} to={`${path}?video=${encodeURIComponent(lesson.id)}`}>
                       <span className="week-video-cover">
                         <LessonPicture cover={cover} lesson={lesson} />
                         {reaction && <ReactionMarks reaction={reaction} />}

@@ -6,34 +6,31 @@ import { companyAddress } from '@/companies/CompanyAddress';
  * training. It carries no password: whoever opens it signs in with the login the company gave them, and lands there.
  */
 
-/** The training the participant's home shows (kept for the session; the link sets it on arrival). */
-export const chosenTrainingKey = 'sipat:learning-training';
-/** Set when the session started from a link, until the participant's home has shown what the link asked for. */
+/** Set when the session started from a link, until the participant was taken to what the link asked for. */
 const linkArrivalKey = 'sipat:link-arrival';
 
 const read = (key: string) => { try { return sessionStorage.getItem(key); } catch { return null; } };
 const write = (key: string, value: string | null) => {
-  try { if (value === null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, value); } catch { /* no storage: the home opens on its default training */ }
+  try { if (value === null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, value); } catch { /* no storage: the link opens the list */ }
 };
 
 /**
  * On arriving by a link (before signing in, usually): remembers which training it asked for, so that after the login
- * the participant's home opens on it instead of on the default one.
+ * the participant lands on its page instead of on the list.
  */
 export function rememberLinkedTraining(location: Pick<Location, 'pathname' | 'search'> = window.location): void {
   if (location.pathname !== '/learning') return;
   const id = new URLSearchParams(location.search).get('treinamento');
   if (!id) return;
-  write(chosenTrainingKey, id);
   write(linkArrivalKey, id);
 }
 
-/** The training a link asked for in this session, if the home has not shown it yet. */
+/** The training a link asked for in this session, if the participant was not taken to it yet. */
 export function linkedTraining(): string | null {
   return read(linkArrivalKey);
 }
 
-/** The home showed what the link asked for (or said it could not): the link is done. */
+/** The participant is on what the link asked for (or was told it is not theirs): the link is done. */
 export function clearLinkedTraining(): void {
   write(linkArrivalKey, null);
 }

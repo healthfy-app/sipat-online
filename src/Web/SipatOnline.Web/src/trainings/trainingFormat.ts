@@ -10,6 +10,9 @@ export function periodLabel(startsAt: string, endsAt: string): string {
   return from === to ? from : `${from} a ${to}`;
 }
 
+/** "09/11": one date. */
+export const dayLabel = (value: string): string => dateFormat.format(new Date(value));
+
 /** "45 min", "1 h 20 min": how long the videos of the training run. */
 export function runtime(milliseconds: number): string {
   const minutes = Math.max(1, Math.round(milliseconds / 60_000));

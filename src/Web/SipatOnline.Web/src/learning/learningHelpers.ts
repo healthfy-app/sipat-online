@@ -1,9 +1,12 @@
 import { ApiError, type LearningLessonProgress, type LearningTrackCard } from '@/api';
 
+/** What the side bar says: how far the person is, and how many of what they finished. */
 export interface LearningSummary {
   percentage: number;
   completed: number;
   total: number;
+  /** What is counted: "treinamento" over all of them, "Dia" or "Módulo" inside one. */
+  word: string;
 }
 
 export function getTrackDisplayTitle(title: string): string {

@@ -90,7 +90,7 @@ function Picture({ profile, onChanged }: { profile: MyProfile; onChanged: (pictu
     </div>
     {note && <p className={cn('m-0', boxText, 'font-bold', note.failed ? 'text-destructive' : 'text-success')} role={note.failed ? 'alert' : 'status'}>{note.text}</p>}
     <p className={cn('m-0 text-muted-foreground', boxText)}>
-      A foto é opcional. Ela aparece ao lado do seu nome para os colegas da sua empresa, nos comentários dos vídeos e no chat. Você pode trocar ou remover quando quiser.
+      A foto é opcional. Ela aparece ao lado do seu nome para os colegas da sua empresa, nos comentários dos vídeos, no chat e no ranking dos jogos. Você pode trocar ou remover quando quiser.
     </p>
   </Card>;
 }

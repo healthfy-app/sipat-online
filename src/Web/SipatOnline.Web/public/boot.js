@@ -23,7 +23,7 @@
     }
     var get = function (path) { return fetch(path, { credentials: 'include', headers: { Accept: 'application/json' } }); };
     var boot = { branding: get('/api/tenant/branding'), session: get('/api/identity/session') };
-    if (location.pathname === '/learning' || location.pathname === '/') boot.home = get('/api/learning/home');
+    if (location.pathname === '/' || /^\/learning(\/treinamentos\/|$)/.test(location.pathname)) boot.home = get('/api/learning/home');
     // a call that fails here must not show as an unhandled error: the app decides what to do with it
     for (var key in boot) boot[key].catch(function () {});
     window.__sipatBoot = boot;
