@@ -20,7 +20,9 @@ export const releases: Release[] = [
     changes: [
       { kind: 'novo', text: 'Meus treinamentos mostra cada treinamento numa caixa: a capa, as datas, quanto já foi assistido e um botão com o próximo passo (Começar, Continuar ou Rever).' },
       { kind: 'novo', text: 'Cada treinamento tem a sua página, com a capa, o nome e os dias dele. “Meus treinamentos”, no alto, volta para as caixas.' },
-      { kind: 'novo', text: '“Continue de onde parou”, no topo das caixas, abre direto o vídeo em que a pessoa estava.' },
+      { kind: 'novo', text: '“Continue de onde parou”, no topo, e a bola de cada caixa abrem direto o vídeo da vez, já tocando.' },
+      { kind: 'novo', text: 'A foto da pessoa aparece ao lado da saudação e leva ao Meu perfil. Quem não tem foto vê as iniciais e o convite para escolher uma.' },
+      { kind: 'novo', text: 'O ranking dos jogos mostra a foto de cada pessoa. Se a empresa escolheu mostrar só o primeiro nome, cada um vê só a própria foto.' },
       { kind: 'melhoria', text: 'O link de um treinamento leva direto à página dele. Dentro de um treinamento, o “voltar” do dia e o círculo da barra lateral são os daquele treinamento.' },
       { kind: 'correcao', text: 'No celular, a página ficava mais larga que a tela (e a barra de baixo sumia) quando um vídeo mais à frente na fileira tinha curtida.' },
       { kind: 'correcao', text: 'Com dois treinamentos que têm um assunto de mesmo nome, abrir o dia leva ao treinamento certo.' },

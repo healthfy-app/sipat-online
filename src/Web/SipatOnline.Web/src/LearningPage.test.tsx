@@ -38,6 +38,7 @@ vi.mock('./api', () => ({
   getVideoLike: () => Promise.resolve({ liked: false, count: 0, comment: null }),
   saveVideoLike: () => Promise.resolve({ liked: true, count: 1, comment: null }),
   listMyVideoReactions: () => Promise.resolve([]),
+  getMyProfile: () => Promise.resolve({ picture: null }),
   // the welcome card asks for the place in the games ranking: closed here, so no badge shows
   getRanking: () => Promise.resolve({ visible: false }),
 }));

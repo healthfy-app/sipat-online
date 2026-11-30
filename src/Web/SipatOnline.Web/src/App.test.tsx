@@ -397,6 +397,8 @@ describe('tenant portal', () => {
           roles: ['Participant'],
         }),
       )
+      // the person's own picture, by the greeting
+      .mockResolvedValueOnce(Response.json({ picture: null }))
       // the participant's home, in one answer
       .mockResolvedValueOnce(Response.json({ tracks: [], experiences: [] }));
     vi.stubGlobal('fetch', fetchMock);
@@ -417,7 +419,7 @@ describe('tenant portal', () => {
     expect(screen.getByRole('link', { name: 'Meus treinamentos' })).toHaveAttribute('href', '/learning');
     expect(screen.queryByText('Fórum')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sair' })).toBeVisible();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(7));
   });
 
   it('shows assigned learning progress in the learner sidebar', async () => {

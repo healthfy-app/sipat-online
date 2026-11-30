@@ -9,6 +9,7 @@ import { cascade } from '@/ui/motion';
 import { useCoverArrival, useCoverTravel } from './coverTravel';
 import { getOverallProgress, type LearningSummary } from './learningHelpers';
 import LessonPicture from './LessonPicture';
+import MyPhoto from './MyPhoto';
 import { stage, StageRings } from './Stage';
 import TrainingBox from './TrainingBox';
 import { findTraining, getPlayPath, getResumePoint, getTrainingPath, groupTrainings, playOnArrival, type TrainingState } from './trainings';
@@ -78,15 +79,19 @@ export default function TrainingsPage({ participantName, participantId, setSumma
     <header className={cn(stage, 'grid gap-6 rounded-[1.75rem] px-9 py-9 max-[640px]:rounded-[1.5rem] max-[640px]:px-5 max-[640px]:py-6',
       'min-[1000px]:grid-cols-[minmax(0,1fr)_auto] min-[1000px]:items-center')}>
       <StageRings />
-      <div className="grid gap-2">
+      {/* the person's face beside the greeting; on a phone the counts go under both */}
+      <div className={cn('grid min-w-0 content-center gap-x-6 gap-y-2 max-[640px]:gap-x-4', firstName && 'grid-cols-[auto_minmax(0,1fr)]')}>
+        {firstName && <MyPhoto className="row-span-2 self-center max-[640px]:row-span-1" name={participantName ?? firstName} participantId={participantId} />}
+        <div className="grid gap-1.5 self-end max-[640px]:gap-0.5 max-[640px]:self-center">
         {firstName && <p className="m-0 text-base font-semibold text-white/80">Olá, {firstName}.</p>}
-        <h1 className="m-0 text-[clamp(2rem,3.4vw,3rem)] leading-[1.05] font-extrabold tracking-[-0.04em] text-white">Meus treinamentos</h1>
-        {ready && trainings.length > 0 && <ul aria-label="Como estão os seus treinamentos" className="m-0 mt-1 flex list-none flex-wrap gap-x-5 gap-y-1 p-0 text-[0.9375rem] font-semibold text-white/85 tabular-nums">
+        <h1 className="m-0 text-[clamp(2rem,3.4vw,3rem)] leading-[1.05] font-extrabold tracking-[-0.04em] text-white max-[640px]:text-[clamp(1.25rem,6.2vw,2rem)]">Meus treinamentos</h1>
+        </div>
+        {ready && trainings.length > 0 && <ul aria-label="Como estão os seus treinamentos" className="m-0 flex list-none flex-wrap gap-x-5 max-[640px]:col-span-full max-[640px]:mt-2 gap-y-1 p-0 text-[0.9375rem] font-semibold text-white/85 tabular-nums">
           {tally.map(({ state, dot, text }) => ({ state, dot, text, count: trainings.filter(training => training.state === state).length }))
             .filter(item => item.count > 0)
             .map(item => <li className="flex items-center gap-2" key={item.state}><span aria-hidden="true" className={cn('size-2 rounded-full', item.dot)} />{item.text(item.count)}</li>)}
         </ul>}
-        {isLoading && <span aria-hidden="true" className="mt-1 block h-6 w-56 animate-pulse rounded-full bg-white/10 motion-reduce:animate-none" />}
+        {isLoading && <span aria-hidden="true" className="block h-6 w-56 animate-pulse max-[640px]:col-span-full max-[640px]:mt-2 rounded-full bg-white/10 motion-reduce:animate-none" />}
       </div>
       {(standing || resume) && <div className="grid justify-items-start gap-4 min-[1000px]:justify-items-end">
         {badge}
