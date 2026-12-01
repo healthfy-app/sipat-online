@@ -23,6 +23,7 @@ import { periodLabel, runtime } from '@/trainings/trainingFormat';
 import { copyTrainingLink } from '@/trainings/trainingLink';
 import { inChoice } from '@/trainings/UnitTree';
 import { trainingInUnit, useUnitScope } from '@/trainings/unitScope';
+import { trainingGrid } from '@/trainings/trainingGrid';
 
 /**
  * The trainings of a company, the way Conteúdos lists its own: a search, a filter by phase and by who they are for, and
@@ -205,7 +206,7 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
 
     {years.map(([year, items]) => <section aria-label={`Treinamentos de ${year}`} className="grid gap-3" key={year}>
       <h2 className="m-0 text-sm font-semibold tracking-wide text-muted-foreground">{year}</h2>
-      <ul className="m-0 grid list-none gap-5 p-0 md:grid-cols-2 xl:grid-cols-3">
+      <ul className={trainingGrid}>
         {items.map(event => {
           const summary = summaryOf(event);
           const current = phaseOf(event);
