@@ -7,6 +7,7 @@ import { PlanMedallion, PlanTag } from '@/plans/PlanPieces';
 import { runtime } from '@/trainings/trainingFormat';
 import { cascade } from '@/ui/motion';
 import { cn } from '@/lib/utils';
+import { trainingGrid } from '@/trainings/trainingGrid';
 
 const card = 'group flex h-full flex-col overflow-hidden rounded-[1.25rem] border text-foreground no-underline transition-[box-shadow,transform,border-color] duration-200 ease-out-soft hover:-translate-y-1 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0';
 
@@ -20,7 +21,7 @@ export default function ReadyShelf({ items, basePath }: { items: ReadyTraining[]
       <h2 className="m-0 text-lg font-semibold tracking-tight" id="ready-trainings">Treinamentos prontos da SIPAT Online</h2>
       <p className="m-0 text-sm text-muted-foreground">Entre, veja a grade de cada dia e use na sua empresa.</p>
     </div>
-    <ul className={cn('m-0 grid list-none gap-5 p-0 md:grid-cols-2 xl:grid-cols-3', cascade)}>
+    <ul className={cn(trainingGrid, cascade)}>
       {items.map(({ courseId, title, coverUrl, days, videos, durationMilliseconds }) => <li key={courseId}>
         <Link className={cn(card, 'border-border bg-card shadow-card hover:shadow-card-hover')} to={`${basePath}/nova?pronto=${courseId}`}>
           <span className="relative block aspect-video w-full overflow-hidden bg-forest">
