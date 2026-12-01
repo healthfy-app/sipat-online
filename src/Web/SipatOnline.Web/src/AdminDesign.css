@@ -66,12 +66,12 @@
 
 .portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .portal-body {
   min-height: calc(100vh - 64px);
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: 264px minmax(0, 1fr);
 }
 
 .portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .sidebar {
   top: 64px;
-  width: 232px;
+  width: 264px;
   height: calc(100vh - 64px);
   gap: 2px;
   padding: var(--admin-space-4) var(--admin-space-3);
