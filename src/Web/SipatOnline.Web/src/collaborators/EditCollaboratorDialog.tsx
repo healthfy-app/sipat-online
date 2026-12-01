@@ -23,7 +23,8 @@ const mark = (required?: boolean) => (required ? requiredMark : '');
  * Everything the administrator can correct about a collaborator in one place: name, login, a new password, whether the
  * access is active and, when the profile is known, registration number, e-mail, phone, unit and sector. Only what changed
  * is sent. The fields the company made required are flagged but do not block saving: the rule applies on creation. Of
- * who is above, only the record is theirs to correct: the login, the password and the access are not there.
+ * who is above, only the record is theirs to correct: the login, the password and the access are not there. The access of
+ * who administrates the company is given and taken elsewhere, never here.
  */
 
 export default function EditCollaboratorDialog({ person, profile, registry, onClose, onSaved }: {
@@ -33,6 +34,8 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
   onSaved: (message: string, moved?: MovedCoordinator) => Promise<void>;
 }) {
   const account = may(person, 'Account');
+  const administrator = person.level === 'Administrator';
+  const who = administrator ? 'administrador' : 'colaborador';
   // who looks after only some units moves people between them, and to none of the others
   const { mine } = useUnitScope();
   const [name, setName] = useState(person.displayName);
@@ -72,7 +75,7 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim() || !login.trim()) { setError('Informe o nome e o login do colaborador.'); return; }
+    if (!name.trim() || !login.trim()) { setError(`Informe o nome e o login do ${who}.`); return; }
     setBusy(true); setError('');
     const done: string[] = [];
     let moved: MovedCoordinator | undefined;
@@ -97,13 +100,13 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
     }
   }
 
-  return <Dialog busy={busy} description={account ? 'Corrija os dados do colaborador. A senha só muda se você preencher o campo.' : 'Corrija o cadastro. O login, a senha e o acesso de um administrador são da SIPAT Online.'} onClose={onClose} title="Editar colaborador">
+  return <Dialog busy={busy} description={account ? `Corrija os dados do ${who}. A senha só muda se você preencher o campo.` : 'Corrija o cadastro. O login, a senha e o acesso de um administrador são da SIPAT Online.'} onClose={onClose} title={`Editar ${who}`}>
     <form className="grid gap-4" onSubmit={save}>
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
       <Field htmlFor="edit-name" label="Nome">
         <Input autoComplete="off" data-autofocus id="edit-name" maxLength={200} onChange={event => setName(event.target.value)} value={name} />
       </Field>
-      {account && <Field hint="É o que o colaborador digita para entrar." htmlFor="edit-login" label="Login">
+      {account && <Field hint={`É o que o ${who} digita para entrar.`} htmlFor="edit-login" label="Login">
         <Input autoCapitalize="none" autoComplete="off" id="edit-login" maxLength={128} onChange={event => setLogin(event.target.value)} value={login} />
       </Field>}
       {profile && <>
@@ -137,7 +140,7 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
           <Button onClick={() => { setPassword(generateInitialPassword()); setShowPassword(true); }} type="button" variant="outline"><KeyRound /> Gerar</Button>
         </div>
       </Field>}
-      {account && <label className="m-0 flex cursor-pointer items-center gap-2.5 text-sm font-medium">
+      {account && !administrator && <label className="m-0 flex cursor-pointer items-center gap-2.5 text-sm font-medium">
         <input checked={active} className="size-4 accent-[var(--brand-primary)]" onChange={event => setActive(event.target.checked)} type="checkbox" />
         Acesso ativo
         <span className="font-normal text-muted-foreground">· desmarque para impedir a entrada, mantendo o histórico</span>

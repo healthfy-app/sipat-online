@@ -56,6 +56,14 @@ const progressBar = cn(
 
 const pluralize = (count: number, one: string, many: string) => `${count.toLocaleString('pt-BR')} ${count === 1 ? one : many}`;
 
+/** What each person has finished, on average, of the videos they have: "1,4 de 5". */
+function videosPerPerson(rows: readonly ParticipantRow[]): string {
+  const people = rows.filter(row => row.lessonCount > 0);
+  const average = (videos: (row: ParticipantRow) => number) =>
+    (people.reduce((sum, row) => sum + videos(row), 0) / Math.max(1, people.length)).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  return `${average(row => row.completedLessonCount)} de ${average(row => row.lessonCount)}`;
+}
+
 const noRows: LearningParticipantProgress[] = [];
 
 interface DashboardData {
@@ -151,16 +159,18 @@ export default function TenantLearningDashboardPage({
   const loadOverview = useCallback(async () => {
     setIsLoading(true);
     setError('');
+    const asked = ++lastLoad.current;
     try {
       // with a unit chosen at the top, the server sends its people only
-      const asked = ++lastLoad.current;
       const [participants, participation] = await Promise.all([place ? listAllParticipants(place) : listAllParticipants(), place ? listLearningParticipation(place) : listLearningParticipation()]);
       if (asked !== lastLoad.current) return;
       setLoaded({ participants, participation });
     } catch (loadError) {
+      if (asked !== lastLoad.current) return;
       setError(loadError instanceof Error ? loadError.message : 'Não foi possível carregar o painel.');
     } finally {
-      setIsLoading(false);
+      // the answer for a unit that is no longer the one chosen changes nothing on screen
+      if (asked === lastLoad.current) setIsLoading(false);
     }
   }, [place]);
 
@@ -230,7 +240,7 @@ export default function TenantLearningDashboardPage({
           <>
             <section aria-label="Indicadores de aprendizagem da empresa" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13.5rem),1fr))] gap-4">
               <SummaryCard icon={Users} label={training.current ? 'Recebem o treinamento' : 'Recebem algum treinamento'}
-                note={data.outside > 0 ? `${pluralize(data.outside, 'pessoa com acesso não recebe', 'pessoas com acesso não recebem')}` : 'Todos os que têm acesso'}
+                note={[unitScope.unit?.name, data.outside > 0 ? pluralize(data.outside, 'pessoa com acesso não recebe', 'pessoas com acesso não recebem') : 'Todos os que têm acesso'].filter(Boolean).join(' · ')}
                 value={overview.participantCount.toLocaleString('pt-BR')} />
               <SummaryCard
                 icon={CheckCircle2}
@@ -240,10 +250,10 @@ export default function TenantLearningDashboardPage({
               />
               <SummaryCard
                 icon={PlayCircle}
-                label="Vídeos concluídos"
-                note={`${overview.overallProgressPercentage}% do total entregue`}
+                label="Vídeos por pessoa"
+                note={overview.lessonCount === 0 ? 'Nenhum vídeo entregue' : `Em média, ${overview.overallProgressPercentage}% dos vídeos concluídos`}
                 progress={overview.overallProgressPercentage}
-                value={`${overview.completedLessonCount.toLocaleString('pt-BR')} / ${overview.lessonCount.toLocaleString('pt-BR')}`}
+                value={videosPerPerson(data.rows)}
               />
               <SummaryCard icon={Clock3} label="Tempo assistido" note="Somando todos os que recebem" value={formatDuration(totalWatchedMilliseconds(data.participation))} />
             </section>

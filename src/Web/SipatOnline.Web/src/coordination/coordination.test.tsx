@@ -11,7 +11,7 @@ import FirstCoordinationCard from './FirstCoordinationCard';
 vi.mock('@/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api')>()),
   getCompanyTeam: vi.fn(), setCoordination: vi.fn(), delegateCoordination: vi.fn(), addRegistryItems: vi.fn(), getCompanyRegistry: vi.fn(),
-  listAllParticipants: vi.fn(), listParticipantProfiles: vi.fn(), promoteToAdministrator: vi.fn(),
+  listAllParticipants: vi.fn(), listParticipantProfiles: vi.fn(), promoteToAdministrator: vi.fn(), changeEmployeeLogin: vi.fn(),
 }));
 
 const member = (id: string, name: string, unitId: string | null = null, unitName: string | null = null): api.TeamMember =>
@@ -179,6 +179,21 @@ describe('the administration of the company', () => {
     await user.click(choose.getByRole('radio', { name: /Ana Costa/ }));
     await user.click(choose.getByRole('button', { name: 'Continuar' }));
     expect(await screen.findByRole('dialog', { name: 'Tornar administrador' })).toBeVisible();
+  });
+
+  it('lets the operation correct the name, the login and the password of an administrator, and not the access, which is elsewhere', async () => {
+    vi.mocked(api.getCompanyTeam).mockResolvedValue(team({ appoints: true }));
+    vi.mocked(api.changeEmployeeLogin).mockResolvedValue({ loginIdentifier: 'rita.paes' });
+    const user = await open({ id: 'c-1', name: 'Acme' });
+    await user.click(screen.getByRole('button', { name: 'Editar Rita Paes' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Editar administrador' }));
+    expect(dialog.queryByLabelText(/Acesso ativo/)).not.toBeInTheDocument();
+    expect(dialog.getByLabelText('Nova senha (opcional)')).toBeVisible();
+    await user.clear(dialog.getByLabelText('Login'));
+    await user.type(dialog.getByLabelText('Login'), 'rita.paes');
+    await user.click(dialog.getByRole('button', { name: 'Salvar alterações' }));
+    expect(api.changeEmployeeLogin).toHaveBeenCalledWith('rita', 'rita.paes');
+    expect(await screen.findByRole('status')).toHaveTextContent('Dados de Rita Paes atualizados (login).');
   });
 
   it('a company without units is told where they are made', async () => {

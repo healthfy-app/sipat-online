@@ -207,6 +207,6 @@ export default function AdministrationPanel({ company, unitsHref, onChanged }: {
     {action?.kind === 'demote' && <DemoteDialog onClose={() => setAction(null)} onDone={message => void done(message)} person={action.person} />}
     {action?.kind === 'delete' && <DeleteAccountsDialog onClose={() => setAction(null)} onDone={message => void done(message)} people={[action.person]} />}
     {action?.kind === 'edit' && <EditCollaboratorDialog onClose={() => setAction(null)} onSaved={message => done(message)} profile={action.profile} registry={action.registry}
-      person={{ id: action.member.id, displayName: action.member.name, loginIdentifier: action.member.login, isActive: action.member.isActive, power: 'Account' }} />}
+      person={{ id: action.member.id, displayName: action.member.name, loginIdentifier: action.member.login, isActive: action.member.isActive, level: 'Administrator', power: 'Account' }} />}
   </div>;
 }
