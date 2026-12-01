@@ -103,6 +103,6 @@ describe('playback quality page', () => {
   it('links each person with a problem to their progress', async () => {
     renderPage();
     expect(await screen.findByText('2 não começaram')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Ver progresso' })).toHaveAttribute('href', '/platform/companies/c1/participantes?busca=joao.silva');
+    expect(screen.getByRole('link', { name: 'Ver progresso' })).toHaveAttribute('href', '/platform/companies/c1/colaboradores?busca=joao.silva');
   });
 });
