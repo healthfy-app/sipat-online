@@ -63,4 +63,7 @@ public sealed class TenantEntity
 
     /// <summary>The company turned off the comments under its videos. Starts on, in every plan.</summary>
     public bool CommentsDisabled { get; set; }
+
+    /// <summary>The operation turned off, for this company, its people asking the administration for help in the chat. Starts on, in every plan.</summary>
+    public bool HelpDisabled { get; set; }
 }

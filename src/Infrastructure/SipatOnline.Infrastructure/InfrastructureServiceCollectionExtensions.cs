@@ -244,6 +244,12 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<SipatOnline.Infrastructure.Comments.VideoLikeService>();
         services.AddScoped<SipatOnline.Infrastructure.Comments.VideoLikeReportService>();
         services.AddScoped<SipatOnline.Infrastructure.Comments.CommentModerationService>();
+        // the help: people ask their administration, the administration asks the operation, and the frequent questions
+        services.AddScoped<SipatOnline.Infrastructure.Help.HelpRules>();
+        services.AddScoped<SipatOnline.Infrastructure.Help.HelpFaqService>();
+        services.AddScoped<SipatOnline.Infrastructure.Help.HelpService>();
+        services.AddScoped<SipatOnline.Infrastructure.Help.HelpDeskService>();
+        services.AddScoped<SipatOnline.Infrastructure.Help.HelpOperationService>();
         services.AddSingleton<ICertificatePdfRenderer, CertificatePdfRenderer>();
         // the PDFs of the certificates in R2 (or the local folder), in the tree company / unit / sector / person / date
         services.AddSingleton<CertificateArchiveSignal>();

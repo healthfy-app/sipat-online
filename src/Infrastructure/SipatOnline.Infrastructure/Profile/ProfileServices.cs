@@ -123,6 +123,12 @@ public sealed class PersonalDataService(PlatformDbContext db, ICurrentActor acto
             .Select(item => new PersonalMessage(item.SentAt, item.Body, item.RemovedAt != null)).ToListAsync(token);
         var comments = await db.VideoComments.AsNoTracking().Where(item => item.AuthorId == userId).OrderBy(item => item.Id)
             .Select(item => new PersonalComment(item.SentAt, item.VideoTitle, item.Body, item.RemovedAt != null)).ToListAsync(token);
+        var help = (await (from message in db.HelpMessages.AsNoTracking()
+                           join request in db.HelpRequests.AsNoTracking() on message.RequestId equals request.Id
+                           where message.AuthorId == userId
+                           orderby message.Id
+                           select new { message.SentAt, request.Subject, message.Body }).ToListAsync(token))
+            .Select(item => new PersonalHelp(item.SentAt, Help.HelpSubjects.NameOf(item.Subject), item.Body)).ToArray();
         var videos = await db.LearningProgress.AsNoTracking().CountAsync(item => item.ParticipantId == userId, token);
         var games = await db.LearningActivityOutcomes.AsNoTracking().CountAsync(item => item.ParticipantId == userId, token);
         var certificates = await db.ParticipationCertificates.AsNoTracking().CountAsync(item => item.ParticipantId == userId, token);
@@ -137,17 +143,20 @@ public sealed class PersonalDataService(PlatformDbContext db, ICurrentActor acto
             new PersonalTrainings(videos, games, certificates),
             messages,
             comments,
-            await Comments.VideoLikeService.OfPersonAsync(db, userId, token));
+            await Comments.VideoLikeService.OfPersonAsync(db, userId, token),
+            help);
     }
 }
 
 /// <summary>Named in Portuguese because it is handed to the person as it is.</summary>
 public sealed record PersonalData(DateTimeOffset GeradoEm, string? Empresa, PersonalRegistration Cadastro, bool FotoDePerfil,
     DateTimeOffset? AvisoDoChatConfirmadoEm, PersonalTrainings Treinamentos, IReadOnlyList<PersonalMessage> MensagensDoChat,
-    IReadOnlyList<PersonalComment> ComentariosNosVideos, PersonalLikes CurtidasNosVideos);
+    IReadOnlyList<PersonalComment> ComentariosNosVideos, PersonalLikes CurtidasNosVideos, IReadOnlyList<PersonalHelp> PedidosDeAjuda);
 public sealed record PersonalRegistration(string Nome, string Login, string? Matricula, string? Email, string? Telefone, string? Unidade, string? Setor, DateTimeOffset CriadoEm);
 public sealed record PersonalTrainings(int VideosComAndamento, int JogosEAtividades, int Certificados);
 public sealed record PersonalMessage(DateTimeOffset EnviadaEm, string Texto, bool Removida);
 public sealed record PersonalComment(DateTimeOffset EnviadoEm, string Video, string Texto, bool Removido);
+/// <summary>What the person wrote asking for help, or answering who asked.</summary>
+public sealed record PersonalHelp(DateTimeOffset EnviadoEm, string Assunto, string Texto);
 public sealed record PersonalLikes(int Quantidade, IReadOnlyList<PersonalLikeComment> Comentarios);
 public sealed record PersonalLikeComment(DateTimeOffset? EscritoEm, string? Texto);

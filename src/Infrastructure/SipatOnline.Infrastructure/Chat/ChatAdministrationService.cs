@@ -5,14 +5,18 @@ using Microsoft.Extensions.Logging;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Comments;
+using SipatOnline.Infrastructure.Help;
 using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Infrastructure.Chat;
 
 public sealed record ChatUnitSwitch(Guid Id, string Name, bool Enabled);
 
-/// <summary><paramref name="InPlan"/>: the company's plan has the chat; without it the switch does nothing.</summary>
-public sealed record ChatCompanySwitch(Guid Id, string Name, string Plan, bool InPlan, bool Enabled, IReadOnlyList<ChatUnitSwitch> Units);
+/// <summary>
+/// <paramref name="InPlan"/>: the company's plan has the chat's groups; without it their switch does nothing.
+/// <paramref name="Help"/>: its people may ask the administration for help, which no plan decides.
+/// </summary>
+public sealed record ChatCompanySwitch(Guid Id, string Name, string Plan, bool InPlan, bool Enabled, bool Help, IReadOnlyList<ChatUnitSwitch> Units);
 
 public sealed record ChatBlockedWord(Guid Id, string Word);
 
@@ -29,13 +33,13 @@ public sealed class ChatAdministrationService(PlatformDbContext db, ITenantConte
     {
         if (Guard() is { } denied) return Result<IReadOnlyList<ChatCompanySwitch>>.Failure(denied);
         var companies = await db.Tenants.AsNoTracking().Where(item => item.IsActive).OrderBy(item => item.Name)
-            .Select(item => new { item.Id, item.Name, item.Plan, item.ChatEnabled }).ToListAsync(token);
+            .Select(item => new { item.Id, item.Name, item.Plan, item.ChatEnabled, item.HelpDisabled }).ToListAsync(token);
         var units = (await db.CompanyUnits.AsNoTracking().Where(item => item.IsActive).OrderBy(item => item.Name)
             .Select(item => new { item.TenantId, item.Id, item.Name, item.ChatDisabled }).ToListAsync(token)).ToLookup(item => item.TenantId);
         return Result<IReadOnlyList<ChatCompanySwitch>>.Success(companies.Select(company =>
         {
             var plan = Enum.IsDefined(typeof(CompanyPlan), company.Plan) ? (CompanyPlan)company.Plan : CompanyPlan.Bronze;
-            return new ChatCompanySwitch(company.Id, company.Name, plan.ToString(), CompanyCapabilities.For(plan).Chat, company.ChatEnabled,
+            return new ChatCompanySwitch(company.Id, company.Name, plan.ToString(), CompanyCapabilities.For(plan).Chat, company.ChatEnabled, !company.HelpDisabled,
                 units[company.Id].Select(unit => new ChatUnitSwitch(unit.Id, unit.Name, !unit.ChatDisabled)).ToArray());
         }).ToArray());
     }
@@ -51,6 +55,23 @@ public sealed class ChatAdministrationService(PlatformDbContext db, ITenantConte
         {
             company.ChatEnabled = enabled;
             await audit.WriteAsync(new AuditRecord(actor.UserId!, new TenantId(companyId), enabled ? "chat.enabled" : "chat.disabled", "tenant",
+                companyId.ToString("D"), clock.GetUtcNow()), token);
+            await db.SaveChangesAsync(token);
+        }
+
+        return Result<bool>.Success(true);
+    }
+
+    /// <summary>Whether the people of the company ask its administration for help. What the administration asks the operation is always on.</summary>
+    public async Task<Result<bool>> SetHelpAsync(Guid companyId, bool enabled, CancellationToken token)
+    {
+        if (Guard() is { } denied) return Result<bool>.Failure(denied);
+        var company = await db.Tenants.SingleOrDefaultAsync(item => item.Id == companyId, token);
+        if (company is null) return Failure("chat.not_found", "A empresa não foi encontrada.");
+        if (company.HelpDisabled == enabled)
+        {
+            company.HelpDisabled = !enabled;
+            await audit.WriteAsync(new AuditRecord(actor.UserId!, new TenantId(companyId), enabled ? "help.enabled" : "help.disabled", "tenant",
                 companyId.ToString("D"), clock.GetUtcNow()), token);
             await db.SaveChangesAsync(token);
         }
@@ -132,7 +153,7 @@ public sealed class ChatAdministrationService(PlatformDbContext db, ITenantConte
     private static Result<bool> Failure(string code, string message) => Result<bool>.Failure(new DomainError(code, message));
 }
 
-/// <summary>Once a day, what the chat and the comments kept longer than their time goes away for good, with its reports.</summary>
+/// <summary>Once a day, what the chat, the comments and the help kept longer than their time goes away for good, with its reports.</summary>
 public sealed class ChatRetentionWorker(IServiceScopeFactory scopes, TimeProvider clock, ILogger<ChatRetentionWorker> logger) : BackgroundService
 {
     public static readonly TimeSpan Kept = TimeSpan.FromDays(180);
@@ -152,6 +173,8 @@ public sealed class ChatRetentionWorker(IServiceScopeFactory scopes, TimeProvide
                 if (signups > 0) logger.LogInformation("{Count} signup requests past their time were deleted", signups);
                 var comments = await CommentRetention.PurgeAsync(db, clock.GetUtcNow(), stoppingToken);
                 if (comments > 0) logger.LogInformation("{Count} video comments past their time were deleted", comments);
+                var help = await HelpRetention.PurgeAsync(db, clock.GetUtcNow(), stoppingToken);
+                if (help > 0) logger.LogInformation("{Count} help requests past their time were deleted", help);
                 await Task.Delay(TimeSpan.FromHours(24), stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

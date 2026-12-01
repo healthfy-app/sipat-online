@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure.Help;
 using SipatOnline.Infrastructure.Profile;
 using SipatOnline.Infrastructure.Tenancy;
 
@@ -10,9 +11,12 @@ namespace SipatOnline.Infrastructure.Chat;
 /// <summary>A group of the chat: "geral" (the whole company) or a unit's id.</summary>
 public sealed record ChatGroup(string Id, string Name, int Unread, long LastId);
 
-/// <summary>What the chat is for the person asking: whether it is on, what they still have to do, and their groups.</summary>
+/// <summary>
+/// What the chat is for the person asking: whether its groups are on, what they still have to do, and their groups. The
+/// help is there in every company, whether the groups are on or not.
+/// </summary>
 public sealed record ChatState(bool Available, bool Accepted, bool Muted, bool Moderates, bool Operation, Guid Me, string MyName,
-    string? MyPicture, int NoticeVersion, int Reports, IReadOnlyList<ChatGroup> Groups);
+    string? MyPicture, int NoticeVersion, int Reports, IReadOnlyList<ChatGroup> Groups, ChatHelp Help);
 
 /// <summary><paramref name="Body"/> is null for a removed message, except for who moderates.</summary>
 public sealed record ChatMessage(long Id, Guid AuthorId, string Author, string? Picture, bool Mine, bool FromOperation, string? Body,
@@ -34,7 +38,7 @@ public sealed record ChatAuditLine(DateTimeOffset At, string Action, string Acto
 /// the plan has it and the operation turned it on. Every act of moderation goes to the audit trail.
 /// </summary>
 public sealed class ChatService(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, IAuditTrail audit,
-    ChatPulse pulse, IMemoryCache cache, TimeProvider clock)
+    ChatPulse pulse, HelpRules help, IMemoryCache cache, TimeProvider clock)
 {
     /// <summary>The notice a person confirms before using the chat; raise it when its text changes.</summary>
     public const int NoticeVersion = 2;
@@ -44,7 +48,7 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
     private const int PageSize = 50;
     private static readonly TimeSpan RemovedShownFor = TimeSpan.FromMinutes(5);
 
-    private sealed record Viewer(Guid Tenant, Guid User, string Name, Guid? UnitId, bool Operation, bool Moderates, bool Available);
+    private sealed record Viewer(Guid Tenant, Guid User, string Name, Guid? UnitId, bool Operation, bool Moderates, bool Available, bool HelpEnabled);
 
     private sealed record Unit(Guid Id, string Name);
 
@@ -54,9 +58,10 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
         if (!found.IsSuccess) return Result<ChatState>.Failure(found.Error);
         var viewer = found.Value;
         var picture = await PictureOfAsync(viewer.User, token);
+        var channel = await help.ChannelAsync(viewer.Tenant, viewer.User, viewer.Operation, viewer.Moderates, viewer.HelpEnabled, token);
         if (!viewer.Available)
             return Result<ChatState>.Success(new ChatState(false, false, false, viewer.Moderates, viewer.Operation, viewer.User, viewer.Name,
-                picture, NoticeVersion, 0, []));
+                picture, NoticeVersion, 0, [], channel));
 
         var accepted = viewer.Operation || await db.ChatAcceptances.AsNoTracking()
             .AnyAsync(item => item.UserId == viewer.User && item.Version >= NoticeVersion, token);
@@ -78,7 +83,7 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
         var reports = viewer.Moderates
             ? await db.ChatReports.AsNoTracking().CountAsync(item => item.TenantId == viewer.Tenant && item.ResolvedAt == null, token) : 0;
         return Result<ChatState>.Success(new ChatState(true, accepted, muted, viewer.Moderates, viewer.Operation, viewer.User, viewer.Name,
-            picture, NoticeVersion, reports, groups));
+            picture, NoticeVersion, reports, groups, channel));
     }
 
     public async Task<Result<bool>> AcceptAsync(CancellationToken token)
@@ -442,11 +447,12 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
         if (user is null || !user.IsActive || (!operation && user.TenantId != tenant.Value))
             return Failure<Viewer>("chat.forbidden", "Você não participa do chat desta empresa.");
         var company = await db.Tenants.AsNoTracking().Where(item => item.Id == tenant.Value)
-            .Select(item => new { item.Plan, item.ChatEnabled, item.IsActive }).SingleOrDefaultAsync(token);
+            .Select(item => new { item.Plan, item.ChatEnabled, item.HelpDisabled, item.IsActive }).SingleOrDefaultAsync(token);
         var available = company is { IsActive: true, ChatEnabled: true } && Enum.IsDefined(typeof(CompanyPlan), company.Plan) &&
             CompanyCapabilities.For((CompanyPlan)company.Plan).Chat;
         var moderates = operation || actor.IsInRole(PlatformRoles.ClientAdmin) || actor.IsInRole(PlatformRoles.SuperAdmin);
-        return Result<Viewer>.Success(new Viewer(tenant.Value, userId, user.DisplayName, operation ? null : user.UnitId, operation, moderates, available));
+        return Result<Viewer>.Success(new Viewer(tenant.Value, userId, user.DisplayName, operation ? null : user.UnitId, operation, moderates, available,
+            company is { IsActive: true, HelpDisabled: false }));
     }
 
     private Task WriteAsync(Viewer viewer, string action, string subjectType, string subjectId, CancellationToken token) =>
