@@ -50,6 +50,8 @@ declare
     'delete from comments."Comments" where "TenantId" = $1',
     -- the likes of the videos and their feedback
     'delete from comments."VideoLikes" where "TenantId" = $1',
+    -- the help: what its people asked and what it asked the operation (the messages go with each request)
+    'delete from help."HelpRequests" where "TenantId" = $1',
     -- the signup: who asked to come in, the HR list and the links
     'delete from signup."SignupRequests" where "TenantId" = $1',
     'delete from signup."SignupRoster" where "TenantId" = $1',

@@ -260,6 +260,7 @@ app.MapGameRankingEndpoints();
 app.MapProfileEndpoints();
 app.MapChatEndpoints();
 app.MapCommentEndpoints();
+app.MapHelpEndpoints();
 app.MapLessonMediaEndpoints();
 app.MapPlaybackQualityDashboardEndpoints();
 
