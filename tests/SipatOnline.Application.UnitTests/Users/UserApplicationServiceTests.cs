@@ -104,6 +104,126 @@ public sealed class UserApplicationServiceTests
         Assert.Equal("Ana Silva", user.DisplayName.Value);
     }
 
+    [Theory]
+    [InlineData(PlatformRoles.ClientAdmin)]
+    [InlineData(PlatformRoles.SuperAdmin)]
+    public async Task ChangeActiveStatusAsync_AnAdministratorIsNotTouchedByAnother(string role)
+    {
+        var tenantId = TenantId.New();
+        var store = new FakeUserAccountStore();
+        var other = CreateUser(tenantId, "admin-2", "Bruno Lima");
+        store.AddAdministrator(other, role);
+        store.AddAdministrator(CreateUser(tenantId, "admin-3", "Carla Dias"));
+        var auditTrail = new FakeAuditTrail();
+        var service = CreateService(tenantId, PlatformRoles.ClientAdmin, store, auditTrail: auditTrail);
+
+        var result = await service.ChangeActiveStatusAsync(other.Id, false, CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("identity.forbidden", result.Error.Code);
+        Assert.True(other.IsActive);
+        Assert.Empty(auditTrail.Records);
+    }
+
+    [Fact]
+    public async Task ChangeActiveStatusAsync_ACollaboratorIsInactivatedByTheAdministrator()
+    {
+        var tenantId = TenantId.New();
+        var store = new FakeUserAccountStore();
+        var person = CreateUser(tenantId, "mat-1", "Ana Silva");
+        store.AddExisting(person);
+        var service = CreateService(tenantId, PlatformRoles.ClientAdmin, store);
+
+        var result = await service.ChangeActiveStatusAsync(person.Id, false, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.False(person.IsActive);
+    }
+
+    [Fact]
+    public async Task ChangeActiveStatusAsync_NobodyTakesTheirOwnAccessAway()
+    {
+        var tenantId = TenantId.New();
+        var store = new FakeUserAccountStore();
+        var me = CreateUser(tenantId, "admin-1", "Ana Silva");
+        store.AddAdministrator(me, PlatformRoles.SuperAdmin);
+        store.AddAdministrator(CreateUser(tenantId, "admin-2", "Bruno Lima"));
+        var service = CreateService(tenantId, PlatformRoles.SuperAdmin, store, actorId: me.Id.Value.ToString("D"));
+
+        var result = await service.ChangeActiveStatusAsync(me.Id, false, CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("identity.self", result.Error.Code);
+        Assert.True(me.IsActive);
+    }
+
+    [Fact]
+    public async Task ChangeActiveStatusAsync_TheCompanyIsNeverLeftWithoutAnActiveAdministrator()
+    {
+        var tenantId = TenantId.New();
+        var store = new FakeUserAccountStore();
+        var last = CreateUser(tenantId, "admin-1", "Ana Silva");
+        store.AddAdministrator(last);
+        var resting = CreateUser(tenantId, "admin-2", "Bruno Lima");
+        resting.Deactivate();
+        store.AddAdministrator(resting);
+        store.AddExisting(CreateUser(tenantId, "mat-1", "Carla Dias"));
+        var service = CreateService(tenantId, PlatformRoles.PlatformOperator, store);
+
+        var result = await service.ChangeActiveStatusAsync(last.Id, false, CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("identity.admin.last", result.Error.Code);
+        Assert.True(last.IsActive);
+    }
+
+    [Fact]
+    public async Task ChangeActiveStatusAsync_TheOperationInactivatesAnAdministratorWhenAnotherStays()
+    {
+        var tenantId = TenantId.New();
+        var store = new FakeUserAccountStore();
+        var leaving = CreateUser(tenantId, "admin-1", "Ana Silva");
+        store.AddAdministrator(leaving);
+        store.AddAdministrator(CreateUser(tenantId, "admin-2", "Bruno Lima"));
+        var service = CreateService(tenantId, PlatformRoles.PlatformOperator, store);
+
+        var result = await service.ChangeActiveStatusAsync(leaving.Id, false, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.False(leaving.IsActive);
+    }
+
+    [Fact]
+    public async Task RenameAsync_AnAdministratorIsNotRenamedByAnother()
+    {
+        var tenantId = TenantId.New();
+        var store = new FakeUserAccountStore();
+        var other = CreateUser(tenantId, "admin-2", "Bruno Lima");
+        store.AddAdministrator(other);
+        var service = CreateService(tenantId, PlatformRoles.ClientAdmin, store);
+
+        var result = await service.RenameAsync(other.Id, "Outro Nome", CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("identity.forbidden", result.Error.Code);
+        Assert.Equal("Bruno Lima", other.DisplayName.Value);
+    }
+
+    [Fact]
+    public async Task RenameAsync_AnAdministratorCorrectsTheirOwnName()
+    {
+        var tenantId = TenantId.New();
+        var store = new FakeUserAccountStore();
+        var me = CreateUser(tenantId, "admin-1", "Ana Silva");
+        store.AddAdministrator(me);
+        var service = CreateService(tenantId, PlatformRoles.ClientAdmin, store, actorId: me.Id.Value.ToString("D"));
+
+        var result = await service.RenameAsync(me.Id, "Ana Souza", CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("Ana Souza", me.DisplayName.Value);
+    }
+
     [Fact]
     public async Task ListAsync_ReturnsOnlyUsersFromCurrentTenant()
     {
@@ -168,9 +288,10 @@ public sealed class UserApplicationServiceTests
         string role,
         FakeUserAccountStore store,
         FakeSignInService? signInService = null,
-        FakeAuditTrail? auditTrail = null)
+        FakeAuditTrail? auditTrail = null,
+        string actorId = "00000000-0000-0000-0000-000000000001")
     {
-        var actor = new FakeCurrentActor(role);
+        var actor = new FakeCurrentActor(role, actorId);
         return new UserApplicationService(
             new FakeTenantContext(tenantId),
             actor,
@@ -195,9 +316,9 @@ public sealed class UserApplicationServiceTests
         public TenantId? CurrentTenantId { get; } = tenantId;
     }
 
-    private sealed class FakeCurrentActor(string role) : ICurrentActor
+    private sealed class FakeCurrentActor(string role, string actorId) : ICurrentActor
     {
-        public string? UserId { get; } = "00000000-0000-0000-0000-000000000001";
+        public string? UserId { get; } = actorId;
 
         public bool IsInRole(string candidateRole) =>
             string.Equals(role, candidateRole, StringComparison.Ordinal);
@@ -235,6 +356,7 @@ public sealed class UserApplicationServiceTests
     private sealed class FakeUserAccountStore : IUserAccountStore
     {
         private readonly List<User> users = [];
+        private readonly Dictionary<UserId, string> administrators = [];
 
         public User? LastCreatedUser { get; private set; }
 
@@ -291,6 +413,18 @@ public sealed class UserApplicationServiceTests
             Task.FromResult(Result<User>.Success(user));
 
         public void AddExisting(User user) => users.Add(user);
+
+        public void AddAdministrator(User user, string role = PlatformRoles.ClientAdmin)
+        {
+            users.Add(user);
+            administrators.Add(user.Id, role);
+        }
+
+        public Task<bool> IsAdministratorAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken) =>
+            Task.FromResult(administrators.ContainsKey(userId) && users.Any(user => user.Id == userId && user.TenantId == tenantId));
+
+        public Task<bool> OthersAdministerAsync(TenantId tenantId, UserId leaving, CancellationToken cancellationToken) =>
+            Task.FromResult(users.Any(user => user.TenantId == tenantId && user.IsActive && user.Id != leaving && administrators.ContainsKey(user.Id)));
     }
 
     private sealed class FakeSignInService : IUserSignInService

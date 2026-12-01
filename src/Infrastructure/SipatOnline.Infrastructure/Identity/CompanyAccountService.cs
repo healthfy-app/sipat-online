@@ -34,7 +34,7 @@ public sealed class CompanyAccountService(
         var guard = CheckAppoints();
         if (!guard.IsSuccess) return Result<bool>.Failure(guard.Error);
         await using var transaction = await db.Database.BeginTransactionAsync(token);
-        await LockCompanyAsync(guard.Value, token);
+        await AdminAccounts.LockCompanyAsync(db, guard.Value, token);
         var found = await EmployeeCredentialService.FindParticipantAsync(db, tenantContext, actor, userId, token);
         if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
         if (!found.Value.IsActive)
@@ -55,10 +55,10 @@ public sealed class CompanyAccountService(
         if (!guard.IsSuccess) return Result<bool>.Failure(guard.Error);
         if (IsActor(userId)) return Failure<bool>("identity.self", "Você não pode remover a sua própria administração.");
         await using var transaction = await db.Database.BeginTransactionAsync(token);
-        await LockCompanyAsync(guard.Value, token);
+        await AdminAccounts.LockCompanyAsync(db, guard.Value, token);
         var admin = await FindAdminAsync(guard.Value, userId, token);
         if (!admin.IsSuccess) return Result<bool>.Failure(admin.Error);
-        if (await IsLastAdminAsync(guard.Value, [userId], token)) return LastAdmin<bool>();
+        if (!await AdminAccounts.OthersAdministerAsync(db, guard.Value, [userId], token)) return LastAdmin<bool>();
         if (admin.Value.IsActive && await PeopleLimit.CheckAsync(db, guard.Value, 1, token) is { } full) return Result<bool>.Failure(full);
 
         await WriteAuditAsync("identity.user.admin_removed", userId, token);
@@ -89,7 +89,7 @@ public sealed class CompanyAccountService(
             return Failure<DeletedAccounts>("identity.users.deletion_size", $"Escolha de 1 a {MaximumDeletion} pessoas para excluir.");
 
         await using var transaction = await db.Database.BeginTransactionAsync(token);
-        await LockCompanyAsync(tenant, token);
+        await AdminAccounts.LockCompanyAsync(db, tenant, token);
         var people = await db.Users.AsNoTracking().Where(user => user.TenantId == tenant && asked.Contains(user.Id))
             .Select(user => new
             {
@@ -115,7 +115,7 @@ public sealed class CompanyAccountService(
 
         if (going.Count == 0) return Result<DeletedAccounts>.Success(new DeletedAccounts(0, kept));
         var admins = people.Where(person => person.Admin && going.Contains(person.Id)).Select(person => person.Id).ToArray();
-        if (admins.Length > 0 && await IsLastAdminAsync(tenant, admins, token)) return LastAdmin<DeletedAccounts>();
+        if (admins.Length > 0 && !await AdminAccounts.OthersAdministerAsync(db, tenant, admins, token)) return LastAdmin<DeletedAccounts>();
 
         var accounts = await db.Users.Where(user => user.TenantId == tenant && user.IsActive && going.Contains(user.Id)).ToListAsync(token);
         foreach (var account in accounts)
@@ -150,16 +150,6 @@ public sealed class CompanyAccountService(
             ? Failure<PlatformIdentityUser>("user.not_found", "O administrador não foi encontrado.")
             : Result<PlatformIdentityUser>.Success(admin);
     }
-
-    /// <summary>Whether nobody active would be left to administrate the company without these people.</summary>
-    private async Task<bool> IsLastAdminAsync(Guid tenant, Guid[] leaving, CancellationToken token) =>
-        !await db.Users.AnyAsync(user => user.TenantId == tenant && user.IsActive && !leaving.Contains(user.Id) &&
-            db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId &&
-                (role.NormalizedName == ClientAdmin || role.NormalizedName == SuperAdmin))), token);
-
-    /// <summary>One change of administrators at a time in the company: two at once could leave it without any.</summary>
-    private Task LockCompanyAsync(Guid tenant, CancellationToken token) =>
-        db.Database.ExecuteSqlInterpolatedAsync($"""SELECT 1 FROM tenancy."Tenants" WHERE "Id" = {tenant} FOR UPDATE""", token);
 
     private bool IsActor(Guid userId) => Guid.TryParse(actor.UserId, out var id) && id == userId;
 

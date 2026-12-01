@@ -187,6 +187,16 @@ public sealed class EfUserAccountStore(
                 new DomainError("identity.user.update_failed", "Não foi possível atualizar o usuário."));
     }
 
+    public Task<bool> IsAdministratorAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken) =>
+        dbContext.Users.Where(user => user.Id == userId.Value && user.TenantId == tenantId.Value)
+            .OnlyAdmins(dbContext).AnyAsync(cancellationToken);
+
+    public async Task<bool> OthersAdministerAsync(TenantId tenantId, UserId leaving, CancellationToken cancellationToken)
+    {
+        await AdminAccounts.LockCompanyAsync(dbContext, tenantId.Value, cancellationToken);
+        return await AdminAccounts.OthersAdministerAsync(dbContext, tenantId.Value, [leaving.Value], cancellationToken);
+    }
+
     private static DomainError MapIdentityErrors(IdentityResult result)
     {
         if (result.Errors.Any(error =>

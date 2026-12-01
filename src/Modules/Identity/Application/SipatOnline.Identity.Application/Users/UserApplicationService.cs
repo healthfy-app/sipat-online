@@ -184,16 +184,24 @@ public sealed class UserApplicationService(
                 new DomainError("user.not_found", "O usuário não foi encontrado."));
         }
 
+        if (!IsActor(userId) && !CommandsAdministrators() &&
+            await accountStore.IsAdministratorAsync(tenantId.Value, userId, cancellationToken))
+        {
+            return Result<User>.Failure(AdministratorForbidden);
+        }
+
         var renameResult = user.Rename(displayName);
         if (!renameResult.IsSuccess)
         {
             return Result<User>.Failure(renameResult.Error);
         }
 
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         return await UpdateWithAuditAsync(
             user,
             tenantId.Value,
             "identity.user.renamed",
+            transaction,
             cancellationToken);
     }
 
@@ -214,11 +222,33 @@ public sealed class UserApplicationService(
             return Result<User>.Failure(tenantId.Error);
         }
 
+        if (!isActive && IsActor(userId))
+        {
+            return Result<User>.Failure(
+                new DomainError("identity.self", "Você não pode tirar o seu próprio acesso."));
+        }
+
         var user = await accountStore.FindAsync(tenantId.Value, userId, cancellationToken);
         if (user is null)
         {
             return Result<User>.Failure(
                 new DomainError("user.not_found", "O usuário não foi encontrado."));
+        }
+
+        var administrates = await accountStore.IsAdministratorAsync(tenantId.Value, userId, cancellationToken);
+        if (administrates && !CommandsAdministrators())
+        {
+            return Result<User>.Failure(AdministratorForbidden);
+        }
+
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
+        if (administrates && !isActive &&
+            !await accountStore.OthersAdministerAsync(tenantId.Value, userId, cancellationToken))
+        {
+            return Result<User>.Failure(
+                new DomainError(
+                    "identity.admin.last",
+                    "A empresa ficaria sem nenhum administrador ativo. Escolha outro administrador antes."));
         }
 
         if (isActive)
@@ -234,6 +264,7 @@ public sealed class UserApplicationService(
             user,
             tenantId.Value,
             isActive ? "identity.user.activated" : "identity.user.deactivated",
+            transaction,
             cancellationToken);
     }
 
@@ -263,10 +294,22 @@ public sealed class UserApplicationService(
         currentActor.IsInRole(PlatformRoles.SuperAdmin) ||
         currentActor.IsInRole(PlatformRoles.ClientAdmin);
 
+    private static DomainError AdministratorForbidden { get; } =
+        new("identity.forbidden", "Só a SIPAT Online muda a conta de um administrador da empresa.");
+
+    /// <summary>Who may change the account of an administrator: the operation and the company's main one.</summary>
+    private bool CommandsAdministrators() =>
+        currentActor.IsInRole(PlatformRoles.PlatformOperator) ||
+        currentActor.IsInRole(PlatformRoles.SuperAdmin);
+
+    private bool IsActor(UserId userId) =>
+        Guid.TryParse(currentActor.UserId, out var actorId) && actorId == userId.Value;
+
     private async Task<Result<User>> UpdateWithAuditAsync(
         User user,
         TenantId tenantId,
         string action,
+        IApplicationTransaction transaction,
         CancellationToken cancellationToken)
     {
         var actorId = currentActor.UserId;
@@ -276,7 +319,6 @@ public sealed class UserApplicationService(
                 new DomainError("identity.actor.required", "Não foi possível identificar o administrador."));
         }
 
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         var updateResult = await accountStore.UpdateAsync(user, cancellationToken);
         if (!updateResult.IsSuccess)
         {

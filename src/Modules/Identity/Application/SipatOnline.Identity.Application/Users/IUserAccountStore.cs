@@ -30,4 +30,14 @@ public interface IUserAccountStore
         CancellationToken cancellationToken);
 
     Task<Result<User>> UpdateAsync(User user, CancellationToken cancellationToken);
+
+    /// <summary>Whether the account administrates the company.</summary>
+    Task<bool> IsAdministratorAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Whether someone active still administrates the company without <paramref name="leaving"/>. It runs inside the
+    /// transaction that takes the person out and holds the company's row until it ends: two administrators leaving at
+    /// the same time cannot both see each other staying.
+    /// </summary>
+    Task<bool> OthersAdministerAsync(TenantId tenantId, UserId leaving, CancellationToken cancellationToken);
 }
