@@ -5,6 +5,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Profile;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Infrastructure.Comments;
 
@@ -37,6 +38,8 @@ public sealed class CommentRules(PlatformDbContext db, ITenantContext tenantCont
             return Failure<CommentViewer>("comments.forbidden", "Entre de novo para ver os comentários.");
         var tenantId = tenant.Value;
         var operation = actor.IsInRole(PlatformRoles.PlatformOperator);
+        // the comments are of a plan: in a company whose plan has none they are off, whatever its switch says
+        var inPlan = (int)PlanFeatures.From(PlanFeature.Comments);
         var found = await db.Users.AsNoTracking().Where(user => user.Id == userId).Select(user => new
         {
             user.DisplayName,
@@ -44,7 +47,7 @@ public sealed class CommentRules(PlatformDbContext db, ITenantContext tenantCont
             user.TenantId,
             Picture = db.UserPictures.Where(picture => picture.UserId == user.Id).Select(picture => picture.Version).FirstOrDefault(),
             Muted = db.ChatMutes.Any(mute => mute.TenantId == tenantId && mute.UserId == user.Id),
-            Enabled = db.Tenants.Any(company => company.Id == tenantId && company.IsActive && !company.CommentsDisabled)
+            Enabled = db.Tenants.Any(company => company.Id == tenantId && company.IsActive && !company.CommentsDisabled && company.Plan >= inPlan)
         }).SingleOrDefaultAsync(token);
         if (found is null || !found.IsActive || (!operation && found.TenantId != tenantId))
             return Failure<CommentViewer>("comments.forbidden", "Você não participa dos comentários desta empresa.");

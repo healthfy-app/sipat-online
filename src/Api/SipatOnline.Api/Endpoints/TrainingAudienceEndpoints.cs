@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Api.Endpoints;
 
@@ -30,6 +31,7 @@ public static class TrainingAudienceEndpoints
                 await distribution.AudienceChangedAsync(tenant.Value, sipatId, result.Value.Before, token);
             return Results.Ok(result.Value.Saved);
         })
+        .RequirePlan(PlanFeature.Grid)
         .WithName("SaveTrainingAudience");
 
         // how many people an audience reaches, before it is saved

@@ -46,7 +46,7 @@ public static class TenantAppearanceEndpoints
             TimeProvider clock, ILoggerFactory logs, CancellationToken token) =>
         {
             if (!(await plans.CapabilitiesAsync(token)).CustomBranding)
-                return Results.Problem(statusCode: 403, title: "tenant.branding.unavailable", detail: "A personalização da identidade visual não está disponível para a sua empresa.");
+                return PlanGate.Refused(PlanFeature.Branding, "Logo e cores da empresa estão disponíveis a partir do plano Ouro.", "tenant.branding.unavailable");
             if (tenant.CurrentTenantId is not { } companyId || string.IsNullOrWhiteSpace(actor.UserId)) return Results.Forbid();
             if (request.RemoveLogo && request.LogoBase64 is not null)
                 return Results.Problem(statusCode: 400, detail: "Escolha entre enviar uma logo ou remover a atual.");

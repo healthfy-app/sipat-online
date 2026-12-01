@@ -78,7 +78,7 @@ public static class TenantEndpoints
             CancellationToken cancellationToken) =>
         {
             if (!(await plans.CapabilitiesAsync(cancellationToken)).CustomBranding)
-                return Results.Problem(statusCode: 403, title: "tenant.branding.unavailable", detail: "A personalização da identidade visual não está disponível para a sua empresa.");
+                return PlanGate.Refused(PlanFeature.Branding, "Logo e cores da empresa estão disponíveis a partir do plano Ouro.", "tenant.branding.unavailable");
             var result = await brandingService.UpdateAsync(request, cancellationToken);
             return result.IsSuccess
                 ? Results.Ok(result.Value)

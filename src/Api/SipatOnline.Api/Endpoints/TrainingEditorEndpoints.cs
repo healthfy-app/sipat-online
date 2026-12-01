@@ -278,17 +278,18 @@ public static partial class PlatformCourseCatalogEndpoints
 
         var plan = await services.GetRequiredService<TenantPlanService>().CurrentAsync(token);
         var capabilities = CompanyCapabilities.For(plan);
-        // every plan names its training and sets its cover; the grid and the activities follow the plan
-        var access = new TrainingAccess(true, capabilities.CustomizeGrid, capabilities.Quizzes, capabilities.InternalVideos, plan.ToString());
+        // on Bronze the training is the operation's: the company sees it and does not change it. The activities follow the plan for both
+        var builds = capabilities.CustomizeGrid || services.GetRequiredService<ICurrentActor>().IsInRole(PlatformRoles.PlatformOperator);
+        var access = new TrainingAccess(builds, builds, capabilities.Quizzes, capabilities.InternalVideos, plan.ToString());
 
-        var (allowed, from) = need switch
+        var (allowed, feature) = need switch
         {
-            TrainingNeed.EditGrid => (access.EditGrid, "Prata"),
-            TrainingNeed.EditActivities => (access.EditActivities, "Diamante"),
-            _ => (true, string.Empty),
+            TrainingNeed.EditDetails => (access.EditDetails, PlanFeature.Grid),
+            TrainingNeed.EditGrid => (access.EditGrid, PlanFeature.Grid),
+            TrainingNeed.EditActivities => (access.EditActivities, PlanFeature.Games),
+            _ => (true, PlanFeature.Grid),
         };
-        if (!allowed)
-            return (access, sipat, Denied(StatusCodes.Status403Forbidden, "sipat.plan_required", $"Disponível a partir do plano {from}."));
+        if (!allowed) return (access, sipat, PlanGate.Refused(feature));
 
         services.GetRequiredService<CatalogAccessGrant>().Grant();
         return (access, sipat, null);
@@ -311,7 +312,7 @@ public static partial class PlatformCourseCatalogEndpoints
         if (services.GetRequiredService<ITenantContext>().CurrentTenantId is not { IsEmpty: false } tenant)
             return (default, Denied(StatusCodes.Status400BadRequest, "tenant.context.required", "Não foi possível identificar a empresa."));
         if (!(await services.GetRequiredService<TenantPlanService>().CapabilitiesAsync(token)).Quizzes)
-            return (tenant.Value, Denied(StatusCodes.Status403Forbidden, "sipat.plan_required", "Disponível a partir do plano Diamante."));
+            return (tenant.Value, PlanGate.Refused(PlanFeature.Games));
         if (moduleId is { } id)
         {
             var owner = await services.GetRequiredService<PlatformDbContext>().GameModules.AsNoTracking()
