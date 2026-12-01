@@ -46,25 +46,25 @@ export function SignupDoorCard({ door, origin, onChanged }: { door: SignupDoor; 
     });
   };
 
-  return <section aria-label="Cadastro pela tela de login" className={cn('relative isolate grid gap-4 overflow-hidden rounded-xl p-5 text-white shadow-card transition-colors', door.isOpen ? 'bg-forest' : 'bg-[#4b5a54]')}>
+  return <section aria-label="Cadastro pela tela de login" className={cn('relative isolate grid gap-3 overflow-hidden rounded-xl p-4 text-white shadow-card transition-colors', door.isOpen ? 'bg-forest' : 'bg-[#4b5a54]')}>
     {floor}
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
-      <span aria-hidden="true" className={cn('grid size-14 shrink-0 place-items-center rounded-lg border-2 bg-white/5', door.isOpen ? 'border-signal text-signal' : 'border-white/40 text-white/70')}>
-        {door.isOpen ? <DoorOpen className="size-7" /> : <DoorClosed className="size-7" />}
+    <div className="grid gap-3">
+      <div className="flex items-center gap-3">
+      <span aria-hidden="true" className={cn('grid size-10 shrink-0 place-items-center rounded-lg border-2 bg-white/5', door.isOpen ? 'border-signal text-signal' : 'border-white/40 text-white/70')}>
+        {door.isOpen ? <DoorOpen className="size-5" /> : <DoorClosed className="size-5" />}
       </span>
-      <div className="grid min-w-0 flex-1 basis-80 gap-1.5">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <h2 className="m-0 text-base leading-snug font-semibold text-white">Cadastro pela tela de login</h2>
           <Badge variant={door.isOpen ? 'success' : 'neutral'}>{door.isOpen ? 'Ligado' : 'Desligado'}</Badge>
           {door.waiting > 0 && <Badge variant="warning">{whole(door.waiting)} esperando</Badge>}
         </div>
-        <p className="m-0 max-w-[46rem] text-sm leading-relaxed text-[#dbe9e1]">
+      </div>
+        <p className="m-0 text-sm leading-normal text-[#dbe9e1]">
           {door.isOpen
             ? <>Quem abre <strong className="font-semibold wrap-anywhere text-white">{host}</strong> e ainda não tem login pede o cadastro por ali, sem chave. {door.rosterOnly ? 'Só quem está na lista do RH consegue pedir, e todos' : 'Todos'} entram em Esperando, até você liberar.</>
             : <>A tela de login de <strong className="font-semibold wrap-anywhere text-white">{host}</strong> não recebe cadastros. Só se cadastra quem tiver um link.</>}
         </p>
-      </div>
-      <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
+      <div className="grid grid-cols-2 gap-2">
         <Button className={onGreen} disabled={busy} onClick={() => setEditing(true)} variant="outline"><Pencil aria-hidden="true" />O que pedir</Button>
         <Button className={door.isOpen ? onGreen : 'bg-signal text-[#0b241f] hover:bg-[#ffdc85]'} disabled={busy} variant={door.isOpen ? 'outline' : 'default'}
           onClick={() => void run('Salvando…', () => changeSignupDoor({ ...changeOf(door), isOpen: !door.isOpen }))}>
