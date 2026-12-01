@@ -981,7 +981,7 @@ function ProtectedPortal({
               // inside a company's panel the logo is that company's: it leads to its overview, not out of it
               to={isPlatformCompanyContext ? '/admin/dashboard' : getLandingPage(session)}
             >
-              <TenantIdentity tenant={tenant} compact />
+              <TenantIdentity tenant={tenant} compact wideFrom={1.6} />
             </Link>
             {capabilities?.plan && (!isPlatformOperator || isPlatformCompanyContext) && <PlanMedal plan={capabilities.plan} />}
           </div>
@@ -1061,9 +1061,12 @@ function ProtectedPortal({
 function TenantIdentity({
   tenant,
   compact,
+  wideFrom = 2,
 }: {
   tenant: TenantBranding;
   compact: boolean;
+  /** How many times wider than tall a logo has to be to stand alone, without the name. */
+  wideFrom?: number;
 }) {
   // a wide logo is already the company name written out, so the compact header shows it alone, centered
   const [isWideLogo, setIsWideLogo] = useState(false);
@@ -1077,7 +1080,7 @@ function TenantIdentity({
           className="tenant-logo"
           onLoad={(event) => {
             const image = event.currentTarget;
-            setIsWideLogo(image.naturalHeight > 0 && image.naturalWidth / image.naturalHeight >= 2);
+            setIsWideLogo(image.naturalHeight > 0 && image.naturalWidth / image.naturalHeight >= wideFrom);
           }}
           src={tenant.logoReference}
         />
