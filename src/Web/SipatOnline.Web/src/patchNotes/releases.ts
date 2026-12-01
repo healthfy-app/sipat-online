@@ -26,6 +26,7 @@ export const releases: Release[] = [
       { kind: 'melhoria', text: 'Um administrador corrige o cadastro de outro, mas não o login, a senha nem o acesso: isso é da SIPAT Online. A empresa nunca fica sem um administrador ativo.' },
       { kind: 'correcao', text: 'Quem está sem unidade aparecia nos números de todas as unidades. Agora fica só em Empresa inteira e em Sem unidade, com um aviso e um botão para colocar a pessoa em uma unidade.' },
       { kind: 'correcao', text: 'Também em Colaboradores e nas planilhas, os números de um treinamento contam só quem o recebe. Os outros aparecem só quando você pede.' },
+      { kind: 'melhoria', text: 'Na Visão geral, em Todos os treinamentos, entram só as pessoas com acesso que recebem algum treinamento. Quem está inativo ou não recebe nenhum fica fora dos números, e o cartão diz quantas pessoas com acesso não recebem.' },
       { kind: 'melhoria', text: 'Todo treinamento diz para quem é, na lista, no quadro e nos números. O público é gravado junto com o treinamento, e publicar confirma o nome das unidades e quantas pessoas recebem.' },
       { kind: 'melhoria', text: 'Adicionar colaborador pergunta a unidade, e a planilha diz quantas pessoas ficariam sem uma e deixa escolher para onde vão.' },
       { kind: 'melhoria', text: 'Na operação, Participantes passa a se chamar Colaboradores e mostra a unidade e o papel de cada pessoa. Administradores vira Administração, com os coordenadores e o histórico.' },
