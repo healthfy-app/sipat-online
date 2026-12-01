@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.15.1', date: '01/12/2026', title: 'Nome da empresa inteiro no menu',
+    changes: [
+      { kind: 'melhoria', text: 'O menu lateral da gestão ficou um pouco mais largo. O nome da empresa não quebra mais no meio da palavra: quando não cabe ao lado da logo, vai para a linha de baixo.' },
+    ],
+  },
+  {
     version: '1.15.0', date: '01/12/2026', title: 'Cada dia abre na sua data',
     changes: [
       { kind: 'novo', text: 'Liberação dos dias: cada treinamento escolhe entre tudo de uma vez, como sempre foi, e cada dia na sua data. O dia abre à meia-noite, no horário de Brasília, e os anteriores continuam abertos até a data limite.' },

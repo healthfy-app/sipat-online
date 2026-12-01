@@ -7,10 +7,10 @@
 .portal-layout-company-context { --shell-top: 2.75rem; }
 
 .portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .portal-body {
-  min-height: calc(100vh - var(--shell-top)); grid-template-columns: 232px minmax(0, 1fr);
+  min-height: calc(100vh - var(--shell-top)); grid-template-columns: 264px minmax(0, 1fr);
 }
 .portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .portal-body .sidebar {
-  position: sticky; top: var(--shell-top); width: 232px; height: calc(100vh - var(--shell-top)); overflow-y: auto;
+  position: sticky; top: var(--shell-top); width: 264px; height: calc(100vh - var(--shell-top)); overflow-y: auto;
   gap: 2px; padding: 1rem 0.75rem; border-right: 1px solid #dfe6e3; background: #fff;
 }
 .portal-layout:not(.portal-layout-learner) .sidebar-brand {
@@ -43,7 +43,13 @@
 }
 
 /* Logo rule for the compact header: a wide logo (a wordmark) stands alone and centered, its name kept for screen readers;
-   a square logo or the SIPAT gear keeps the name beside it, wrapping to two lines instead of being cut off */
+   a square logo or the SIPAT gear keeps the name beside it when it fits there; a longer name goes whole to the line below
+   the logo, where it breaks between words, up to three lines */
+.sidebar-brand:has(.tenant-identity-compact:not(.has-wide-logo)) { align-items: flex-start; }
+.sidebar-brand .tenant-identity-compact:not(.has-wide-logo) { display: flex; width: 100%; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
+.portal-layout:not(.portal-layout-learner) .sidebar-brand .tenant-identity-compact:not(.has-wide-logo) .tenant-name {
+  max-width: 100%; overflow-wrap: break-word; text-wrap: balance; -webkit-line-clamp: 3;
+}
 .tenant-identity-compact.has-wide-logo { display: flex; width: 100%; justify-content: center; }
 .tenant-identity-compact.has-wide-logo .tenant-logo { max-width: 100%; }
 .tenant-identity-compact.has-wide-logo .tenant-name {

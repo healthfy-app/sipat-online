@@ -1084,7 +1084,7 @@ function TenantIdentity({
       ) : (
         <img alt="SIPAT Online" className="sipat-default-logo" height={48} src="/favicon.svg" width={48} />
       )}
-      <span className="tenant-name">{tenant.tenantName}</span>
+      <span className="tenant-name" title={compact ? tenant.tenantName : undefined}>{tenant.tenantName}</span>
     </div>
   );
 }
