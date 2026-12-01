@@ -64,8 +64,9 @@ export default function TrainingsPage({ participantName, participantId, setSumma
 
   const standing = useRankingStanding(participantId, ready && trainings.length > 0);
   const firstName = participantName?.trim().split(' ')[0];
-  // what is on the way is one tap from the video where it stopped, without going through its page
-  const current = trainings.find(training => training.state === 'progress');
+  // what is on the way is one tap from the video where it stopped, without going through its page (while there is one
+  // to watch: in a training that waits for its next day there is not)
+  const current = trainings.find(training => training.state === 'progress' && !training.waiting);
   const resume = current ? getResumePoint(current, tracks, experiences) : null;
   const [chosen, setChosen] = useState<TrainingState | null>(null);
   const offered = filters.map(item => ({ ...item, count: trainings.filter(training => training.state === item.state).length })).filter(item => item.count > 0);

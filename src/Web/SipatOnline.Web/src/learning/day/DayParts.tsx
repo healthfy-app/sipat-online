@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, CalendarDays, Check, Gamepad2, Play, Trophy, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Gamepad2, Lock, Play, Trophy, X } from 'lucide-react';
 import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 import type { LearningLessonProgress } from '@/api';
 import { cn } from '@/lib/utils';
@@ -26,14 +26,7 @@ export function DayTop({ back, word, position, date, title, subtitle, standing, 
 }) {
   return <header className="day-top">
     {back}
-    <div className="day-heading">
-      {(position !== null || date) && <p className="day-kicker">
-        {position !== null && <span className="day-chip">{word} {position}</span>}
-        {date && <span className="day-date"><CalendarDays aria-hidden="true" />{date}</span>}
-      </p>}
-      <h1>{title}</h1>
-      {subtitle && <p className="day-subject">{subtitle}</p>}
-    </div>
+    <DayHeading date={date} position={position} subtitle={subtitle} title={title} word={word} />
     <div className="day-progress">
       <span className="day-progress-text">{standing.completed} de {standing.counted.length} vídeos · {standing.percentage}%</span>
       <div aria-label="Progresso do dia" aria-valuemax={100} aria-valuemin={0} aria-valuenow={standing.percentage} className="day-progress-steps" role="progressbar">
@@ -45,9 +38,43 @@ export function DayTop({ back, word, position, date, title, subtitle, standing, 
   </header>;
 }
 
+function DayHeading({ word, position, date, title, subtitle }: { word: string; position: number | null; date: string | null; title: string; subtitle: string | null }) {
+  return <div className="day-heading">
+    {(position !== null || date) && <p className="day-kicker">
+      {position !== null && <span className="day-chip">{word} {position}</span>}
+      {date && <span className="day-date"><CalendarDays aria-hidden="true" />{date}</span>}
+    </p>}
+    <h1>{title}</h1>
+    {subtitle && <p className="day-subject">{subtitle}</p>}
+  </div>;
+}
+
+/** The page of a day that has not opened yet, for who came by its address: which day it is, when it opens, and the way back. */
+export function DayClosed({ back, word, position, date, title, opens, action }: {
+  back: ReactNode; word: string; position: number | null; date: string | null; title: string;
+  /** When it opens, as it is said: "amanhã", "qui, 10/12". */
+  opens: string;
+  action: ReactNode;
+}) {
+  return <>
+    <header className="day-top">
+      {back}
+      <DayHeading date={date} position={position} subtitle={null} title={title} word={word} />
+    </header>
+    <section className="day-stage justify-items-center gap-3! px-6! py-14! text-center max-[640px]:py-10!" role="status">
+      <span aria-hidden="true" className="grid size-16 place-items-center rounded-full bg-[var(--learner-progress-accent)] text-[var(--learner-forest)]"><Lock className="size-7" strokeWidth={2.4} /></span>
+      <h2 className="m-0! text-[clamp(1.375rem,2.4vw,1.875rem)]! leading-tight! font-extrabold! tracking-[-0.02em] text-balance text-white!">Este {word.toLocaleLowerCase('pt-BR')} abre {opens}</h2>
+      <p className="m-0! max-w-[34rem] text-base! leading-normal! font-medium text-white/80!">Até lá, os dias que já abriram continuam disponíveis para você assistir.</p>
+      <div className="mt-3">{action}</div>
+    </section>
+  </>;
+}
+
 /** Every video of the day watched: the trophy, and where to go next. */
-export function DayDone({ word, position, action, closeKey }: {
+export function DayDone({ word, position, action, closeKey, note }: {
   word: string; position: number | null; action: ReactNode;
+  /** What comes next when it cannot be gone to yet: "Dia 4 abre amanhã". */
+  note?: string | null;
   /** When given, the card has an X, and once closed it stays closed for this key (the day) in this browser. */
   closeKey?: string;
 }) {
@@ -66,7 +93,7 @@ export function DayDone({ word, position, action, closeKey }: {
     <span aria-hidden="true" className="day-done-icon"><Trophy /></span>
     <div>
       <strong>{position !== null ? `${word} ${position} concluído!` : 'Tudo assistido!'}</strong>
-      <p>Você assistiu a todos os vídeos. Pode rever qualquer um quando quiser.</p>
+      <p>Você assistiu a todos os vídeos. {note ? `${note}.` : 'Pode rever qualquer um quando quiser.'}</p>
     </div>
     {action}
   </section>;
@@ -81,10 +108,12 @@ export function DayStageHead({ lesson, standing, className }: { lesson: Learning
 }
 
 /** Back to the video before and forward to what comes next, a video or a game, with a quiet word on the video on stage in between. */
-export function DayControls({ lesson, canGoBack, canGoForward, busy = false, onBack, onForward }: {
+export function DayControls({ lesson, canGoBack, canGoForward, closed = null, busy = false, onBack, onForward }: {
   lesson: LearningLessonProgress;
   canGoBack: boolean;
   canGoForward: boolean;
+  /** The next day has not opened yet: when it does ("Dia 4 abre amanhã"), in the place of the way to it. */
+  closed?: string | null;
   /** A video is being changed: both wait. */
   busy?: boolean;
   onBack: () => void;
@@ -102,9 +131,13 @@ export function DayControls({ lesson, canGoBack, canGoForward, busy = false, onB
           ? <><Check aria-hidden="true" />Concluído</>
           : lesson.watchedPercentage > 0 ? `${lesson.watchedPercentage}% assistido` : null}
       </span>}
-    <button className="day-control is-next" disabled={!canGoForward || busy} onClick={onForward} type="button">
-      <span>Próximo</span> <ArrowRight aria-hidden="true" />
-    </button>
+    {closed && !canGoForward
+      ? <p className="m-0! inline-flex min-h-12 items-center gap-2 rounded-xl bg-white/10 px-4 text-[0.9375rem]! leading-tight! font-bold text-white! max-[640px]:min-h-10 max-[640px]:rounded-full max-[640px]:px-3.5">
+        <Lock aria-hidden="true" className="size-4 shrink-0 text-[var(--learner-progress-accent)]" strokeWidth={2.5} />{closed}
+      </p>
+      : <button className="day-control is-next" disabled={!canGoForward || busy} onClick={onForward} type="button">
+        <span>Próximo</span> <ArrowRight aria-hidden="true" />
+      </button>}
   </div>;
 }
 

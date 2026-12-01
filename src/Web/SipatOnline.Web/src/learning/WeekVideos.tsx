@@ -1,5 +1,5 @@
 import { TooltipArrow } from '@radix-ui/react-tooltip';
-import { ArrowRight, Check, ChevronDown, Heart, MessageCircle, Play } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Heart, Lock, MessageCircle, Play } from 'lucide-react';
 import { useEffect, useState, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 import { getAssignedLearningTrack, listMyVideoReactions, type LearningLessonProgress, type LearningTrackCard, type MyVideoReaction } from '@/api';
@@ -7,7 +7,8 @@ import { commentTime } from '@/comments/commentText';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { getCourseCover } from '@/courseCover';
 import LessonPicture from './LessonPicture';
-import { formatDuration, getTrackDisplayTitle, getTrackPath, type DayGroup } from './learningHelpers';
+import { formatDuration, getTrackDisplayTitle, getTrackPath, isClosed, type DayGroup } from './learningHelpers';
+import { opensWhen } from '@/trainings/dayOpening';
 import { partWord } from '@/trainings/partWord';
 import ProgressBar from './ProgressBar';
 import './WeekVideos.css';
@@ -35,8 +36,10 @@ export default function WeekVideos({ days, allTracks, known }: {
   // The participant opens and closes any of them as they like; `toggled` keeps the days they changed.
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
   const toggle = (key: string) => setToggled(known => { const next = new Set(known); if (!next.delete(key)) next.add(key); return next; });
-  const startsOpen = (days.find(day => day.tracks.some(track => track.completedLessonCount < track.lessonCount)) ?? days[0])?.key;
-  const trackIds = days.flatMap(day => day.tracks.map(track => track.id)).join(',');
+  // (a day that has not opened yet is none of them: it has nothing to show)
+  const reached = days.filter(day => !day.tracks.every(isClosed));
+  const startsOpen = (reached.find(day => day.tracks.some(track => track.completedLessonCount < track.lessonCount)) ?? reached[0])?.key;
+  const trackIds = reached.flatMap(day => day.tracks.map(track => track.id)).join(',');
   // "Dia" when the training has dates, "Módulo" when none of its parts has one
   const word = partWord(days.flatMap(day => day.tracks.map(track => track.dayDate)));
   // the videos the person liked: a heart on each, and the feedback of the like under the pointer
@@ -76,6 +79,7 @@ export default function WeekVideos({ days, allTracks, known }: {
         const complete = total > 0 && done === total;
         const headingId = `week-day-${dayIndex}`;
         const bodyId = `week-day-body-${dayIndex}`;
+        if (!reached.includes(day)) return <ClosedDay day={day} headingId={headingId} key={day.key} total={total} word={word} />;
         const open = (day.key === startsOpen) !== toggled.has(day.key);
         return <section aria-labelledby={headingId} className={`week-day${open ? '' : ' is-collapsed'}`} key={day.key}>
           <header className="week-day-header">
@@ -156,6 +160,19 @@ export default function WeekVideos({ days, allTracks, known }: {
       })}
     </div>
   </section></TooltipProvider>;
+}
+
+/** A day that has not opened yet: which one it is and when it opens. Nothing in it can be reached, so nothing in it is a link. */
+function ClosedDay({ day, word, total, headingId }: { day: DayGroup; word: string; total: number; headingId: string }) {
+  const opensOn = day.tracks.map(track => track.opensOn ?? '').sort()[0];
+  return <section aria-labelledby={headingId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 rounded-[18px] border border-dashed border-[#c5d0cb] bg-white/55 p-5 motion-safe:animate-rise-in max-[640px]:grid-cols-[auto_minmax(0,1fr)] max-[640px]:p-4">
+    <span aria-hidden="true" className="grid size-11 place-items-center rounded-full bg-[#dde5e1] text-[#3d514b]"><Lock className="size-[1.125rem]" strokeWidth={2.5} /></span>
+    <div className="min-w-0">
+      <h3 className="m-0! text-[1.1875rem]! leading-tight! font-extrabold! text-[#3d514b]! wrap-anywhere" id={headingId}>{day.title}</h3>
+      <p className="m-0 mt-0.5 text-[0.875rem] leading-snug font-semibold text-[#3d514b]">{[day.position && `${word} ${day.position}`, `${total} ${total === 1 ? 'vídeo' : 'vídeos'}`].filter(Boolean).join(' · ')}</p>
+    </div>
+    <p className="m-0 w-fit rounded-full bg-[#e6ecea] px-4 py-2 text-[0.9375rem] leading-none font-bold whitespace-nowrap text-forest max-[640px]:col-start-2">Abre {opensWhen(opensOn)}</p>
+  </section>;
 }
 
 /** The marks on the picture of a video: a heart when the person liked it, a balloon when the like has a feedback. */
