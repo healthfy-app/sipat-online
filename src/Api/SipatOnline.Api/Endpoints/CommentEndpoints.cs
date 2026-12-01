@@ -62,7 +62,7 @@ public static class CommentEndpoints
             return Results.Ok(await service.ConversationAsync(reference ?? string.Empty, CompanyOf(companyId), token));
         }).RequireAuthorization("ManagePlatform").WithTags("Video likes");
 
-        var admin = endpoints.MapGroup("/api/admin/comments").RequireAuthorization("ManageTenantSipats").RequirePlan(PlanFeature.Comments).WithTags("Comments moderation");
+        var admin = endpoints.MapGroup("/api/admin/comments").RequireAuthorization("ManageUnits").RequirePlan(PlanFeature.Comments).WithTags("Comments moderation");
         // view: all | questions | reported | removed
         admin.MapGet("", async (string? view, Guid? trainingId, Guid? unitId, bool? unplaced, string? q, long? before, HttpContext context,
             CommentModerationService service, CancellationToken token) =>
@@ -70,7 +70,7 @@ public static class CommentEndpoints
         admin.MapGet("/attention", async (HttpContext context, CommentModerationService service, CancellationToken token) =>
             Fresh(context, await service.AttentionAsync(token)));
         admin.MapPut("/settings", async (CommentSettings request, CommentModerationService service, CancellationToken token) =>
-            Answer(await service.SaveSettingsAsync(request, token)));
+            Answer(await service.SaveSettingsAsync(request, token))).RequireAuthorization("ManageCompany");
         admin.MapPost("/{commentId:long}/replies", async (long commentId, CommentSendRequest request, CommentModerationService service,
             CancellationToken token) => Answer(await service.ReplyAsync(commentId, request.Text, token)))
             .WithMetadata(new RequestSizeLimitAttribute(BodyLimit));

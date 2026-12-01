@@ -135,6 +135,9 @@ public sealed class GameModuleEntity
 
     /// <summary>The level (see GameDifficulty): easy, medium or hard.</summary>
     public int Difficulty { get; set; } = 1;
+
+    /// <summary>Who made it; null for the ones from before this was kept.</summary>
+    public Guid? CreatedBy { get; set; }
 }
 
 public sealed class PlatformCourseModuleLinkEntity

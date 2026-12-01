@@ -10,29 +10,35 @@ namespace SipatOnline.Infrastructure.Identity;
 /// <summary>A line of the HR sheet. <c>Row</c> is its number in the sheet; a blank or missing cell means "not informed".</summary>
 public sealed record ImportRow(int Row, string? Name, string? Login, string? RegistrationNumber, string? Email, string? Phone, string? Unit, string? Sector, string? Password);
 
-/// <summary><c>CreateOnly</c> is the form of one person: a line that names someone who already exists is refused instead of updating them.</summary>
-public sealed record ImportRequest(bool DryRun, IReadOnlyList<ImportRow> Rows, bool CreateOnly = false);
+/// <summary>
+/// <c>CreateOnly</c> is the form of one person: a line that names someone who already exists is refused instead of updating them.
+/// <c>DefaultUnitId</c>: where whoever is left without a unit goes, the line not naming one and the person not having one.
+/// </summary>
+public sealed record ImportRequest(bool DryRun, IReadOnlyList<ImportRow> Rows, bool CreateOnly = false, Guid? DefaultUnitId = null);
 
 public sealed record ImportRejection(int Row, string? Login, string Message);
 
 /// <summary>Someone the import creates (or would create, in the preview). The front joins it with the password it sent.</summary>
 public sealed record ImportCredential(int Row, string Name, string Login);
 
-/// <summary><c>NewUnits</c>/<c>NewSectors</c>: names the sheet brings that the company did not have; the import adds them to its lists.</summary>
+/// <summary>
+/// <c>NewUnits</c>/<c>NewSectors</c>: names the sheet brings that the company did not have; the import adds them to its lists.
+/// <c>Unplaced</c>: how many of the accepted people are left without a unit, in a company that has units.
+/// </summary>
 public sealed record ImportResult(int Created, int Updated, int Unchanged, IReadOnlyList<ImportRejection> Rejected, IReadOnlyList<ImportCredential> Credentials,
-    IReadOnlyList<string>? NewUnits = null, IReadOnlyList<string>? NewSectors = null);
+    IReadOnlyList<string>? NewUnits = null, IReadOnlyList<string>? NewSectors = null, int Unplaced = 0);
 
 /// <summary>
 /// The HR sheet of participants: each line updates the participant it names (by login, or registration when there is no login)
-/// or creates a new one. A blank cell never erases what is there, the login of whoever exists never changes, and administrators
-/// are never touched. The preview runs the same rules and saves nothing; each save call is one transaction (the front sends a big sheet in chunks of 100 lines, to fit the request timeout).
+/// or creates a new one. A blank cell never erases what is there, the login of whoever exists never changes, and nobody out of
+/// reach of who imports, or above them, is touched. The preview runs the same rules and saves nothing; each save call is one transaction (the front sends a big sheet in chunks of 100 lines, to fit the request timeout).
 /// </summary>
 public sealed class ParticipantImportService(
     PlatformDbContext db,
     UserManager<PlatformIdentityUser> users,
     CompanyRegistryService registry,
     LearningDistributionService distribution,
-    ITenantContext tenantContext,
+    CompanyPeople managers,
     ICurrentActor actor,
     IAuditTrail audit,
     TimeProvider clock)
@@ -46,18 +52,27 @@ public sealed class ParticipantImportService(
     private const char ReplacementCharacter = (char)0xFFFD;
     private const string UnreadableMessage = "A linha tem caracteres ilegíveis. Salve a planilha como .xlsx ou CSV UTF-8 e envie de novo.";
     private const string AlreadyExistsMessage = "Já existe um colaborador com esse login ou matrícula.";
+    private const string NotYourUnitMessage = "A unidade não é uma das suas.";
+    /// <summary>The only thing a coordinator reads about someone out of their reach: it says neither whose it is nor where they are.</summary>
+    private const string InUseMessage = "Esse login já está em uso na empresa. Peça ao administrador para trazer a pessoa para a sua unidade.";
 
     public async Task<Result<ImportResult>> ImportAsync(ImportRequest request, CancellationToken token)
     {
-        if (!(actor.IsInRole(PlatformRoles.SuperAdmin) || actor.IsInRole(PlatformRoles.ClientAdmin) || actor.IsInRole(PlatformRoles.PlatformOperator)))
-            return Failure("identity.forbidden", "Você não tem permissão para alterar usuários.");
-        if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant)
-            return Failure("tenant.context.required", "Não foi possível identificar a empresa.");
+        var manager = await managers.ManagerAsync(token);
+        if (!manager.IsSuccess) return Result<ImportResult>.Failure(manager.Error);
+        var (tenantId, reach, me) = manager.Value;
+        var tenant = new TenantId(tenantId);
         var rows = request.Rows ?? [];
         if (rows.Count > MaximumRows)
             return Failure("import.too_many_rows", $"A carga aceita no máximo {MaximumRows} linhas.");
 
-        var company = await LoadAsync(tenant.Value, request.DryRun, token);
+        // a coordinator of one unit has nothing to choose: whoever comes without a unit goes into it
+        var defaultUnit = request.DefaultUnitId ?? (reach.Units is { Count: 1 } only ? only.Single() : null);
+        if (defaultUnit is { } chosen && (!reach.Covers(chosen) ||
+            !await db.CompanyUnits.AnyAsync(unit => unit.Id == chosen && unit.TenantId == tenantId && unit.IsActive, token)))
+            return Failure("import.unit.invalid", reach.WholeCompany ? "A unidade não está na lista da empresa." : "Escolha uma das suas unidades.");
+
+        var company = await LoadAsync(tenant.Value, reach, me, defaultUnit, request.DryRun, token);
         // where each person was before the sheet: someone it moves gets the trainings of where they go
         var placedBefore = company.People.Values.Select(person => new SipatOnline.Infrastructure.Learning.PlacementBefore(
             person.User.Id, person.User.UnitId, person.User.SectorId)).ToArray();
@@ -70,7 +85,8 @@ public sealed class ParticipantImportService(
         var newSectors = company.Sectors.Added.Where(item => usedSectors.Contains(item.Id)).ToArray();
         var result = new ImportResult(plan.Creates.Count, plan.Updated, plan.Unchanged, plan.Rejected,
             plan.Creates.Select(item => item.Credential).ToArray(),
-            newUnits.Select(item => item.Name).ToArray(), newSectors.Select(item => item.Name).ToArray());
+            newUnits.Select(item => item.Name).ToArray(), newSectors.Select(item => item.Name).ToArray(),
+            company.Units.HasAny ? plan.Creates.Select(item => item.User).Concat(plan.Touched).Count(user => user.UnitId is null) : 0);
         if (request.DryRun) return Result<ImportResult>.Success(result);
 
         if (plan.Creates.Count > 0 && company.ParticipantRoleId is null) return Failed();
@@ -81,7 +97,7 @@ public sealed class ParticipantImportService(
             try
             {
                 // someone else may have taken the last places since they were counted
-                if (await SipatOnline.Infrastructure.Tenancy.PeopleLimit.CheckAsync(db, tenant.Value, plan.Creates.Count, token) is { } full)
+                if (await SipatOnline.Infrastructure.Tenancy.PeopleLimit.CheckAsync(db, tenant.Value, plan.Creates.Count, token, reach.WholeCompany) is { } full)
                 {
                     db.ChangeTracker.Clear();
                     return Failure(full.Code, full.Message);
@@ -181,10 +197,11 @@ public sealed class ParticipantImportService(
                 case Updated updated:
                     if (updated.Changed) plan.Updated++;
                     else plan.Unchanged++;
+                    plan.Touched.Add(updated.User);
                     break;
                 // the company has no place left for one more: the line says so, and the ones that fit go in
                 case Created created when company.Seats is { } seats && plan.Creates.Count >= seats.Room:
-                    plan.Rejected.Add(new ImportRejection(row.Row, created.Credential.Login, SipatOnline.Infrastructure.Tenancy.PeopleLimit.Message(seats.Limit, 0)));
+                    plan.Rejected.Add(new ImportRejection(row.Row, created.Credential.Login, SipatOnline.Infrastructure.Tenancy.PeopleLimit.Message(seats.Limit, 0, company.Reach.WholeCompany)));
                     continue;
                 case Created created:
                     plan.Creates.Add(created);
@@ -240,14 +257,17 @@ public sealed class ParticipantImportService(
             if (owner.Person is null && owner.Row is { } ownerRow)
                 return new Rejected(shownLogin, $"Matrícula repetida: a linha {ownerRow} já tem essa matrícula.");
             if (owner.Person is null || (byLogin is not null && byLogin.User.Id != owner.Person.User.Id))
-                return new Rejected(shownLogin, RegistrationOfAnotherMessage);
+                return new Rejected(shownLogin, company.Reach.WholeCompany ? RegistrationOfAnotherMessage : InUseMessage);
             person = owner.Person;
         }
         else if (byLogin is not null)
         {
-            if (!byLogin.IsParticipant) return new Rejected(shownLogin, "Esse login é de um administrador.");
             person = byLogin;
         }
+
+        // who is out of reach is not even said to exist; who is above is not changed by a sheet of who is below
+        if (person is not null && company.Reach.Over(person.Level, person.PlacedAt, person.User.Id == company.Me) is var power and < AccountPower.Record)
+            return new Rejected(shownLogin, power == AccountPower.None ? InUseMessage : "Quem cuida do cadastro dessa pessoa é o administrador da empresa.");
 
         // the form of one person creates; it never overwrites someone who already exists
         if (createOnly && person is not null) return new Rejected(shownLogin, AlreadyExistsMessage);
@@ -267,8 +287,15 @@ public sealed class ParticipantImportService(
         Guid? unitId = null;
         if (!IsBlank(row.Unit))
         {
-            unitId = company.Units.Resolve(row.Unit!);
+            // a coordinator's sheet makes no unit, and another unit's name is the same as one that does not exist
+            unitId = company.Units.Resolve(row.Unit!, company.Reach.WholeCompany);
+            if (!company.Reach.WholeCompany && !company.Reach.Covers(unitId)) return new Rejected(shownLogin, NotYourUnitMessage);
             if (unitId is null) return new Rejected(shownLogin, $"O nome da unidade pode ter até {Catalog.MaximumNameLength} caracteres.");
+        }
+        else if (person is null ? true : person.User.UnitId is null)
+        {
+            unitId = company.DefaultUnit;
+            if (unitId is null && !company.Reach.WholeCompany) return new Rejected(shownLogin, "Falta a unidade.");
         }
 
         Guid? sectorId = null;
@@ -283,7 +310,7 @@ public sealed class ParticipantImportService(
         {
             var user = person.User;
             if (newRegistration is not null && registrations.TryGetValue(newRegistration, out var holder) && holder.Person?.User.Id != user.Id)
-                return new Rejected(shownLogin, RegistrationOfAnotherMessage);
+                return new Rejected(shownLogin, company.Reach.WholeCompany ? RegistrationOfAnotherMessage : InUseMessage);
 
             var changed = false;
             if (name is not null && !user.DisplayNameLocked && user.DisplayName != name) { user.DisplayName = name; changed = true; }
@@ -302,7 +329,7 @@ public sealed class ParticipantImportService(
             if (unitId is not null && user.UnitId != unitId) { user.UnitId = unitId; changed = true; }
             if (sectorId is not null && user.SectorId != sectorId) { user.SectorId = sectorId; changed = true; }
             if (changed) user.ConcurrencyStamp = Guid.NewGuid().ToString();
-            return new Updated(changed) { SheetKey = sheetKey };
+            return new Updated(changed, user) { SheetKey = sheetKey };
         }
 
         // 5. create
@@ -314,7 +341,7 @@ public sealed class ParticipantImportService(
         if (rules.RequireUnit && unitId is null) return new Rejected(shownLogin, "Falta a unidade, obrigatória nesta empresa.");
         if (rules.RequireSector && sectorId is null) return new Rejected(shownLogin, "Falta o setor, obrigatório nesta empresa.");
         if (newRegistration is not null && registrations.ContainsKey(newRegistration))
-            return new Rejected(shownLogin, RegistrationOfAnotherMessage);
+            return new Rejected(shownLogin, company.Reach.WholeCompany ? RegistrationOfAnotherMessage : InUseMessage);
         // without a login, a name already in the company is most likely that person under an older login or registration
         if (IsBlank(row.Login) && company.ParticipantNameKeys.Contains(ProfileText.CatalogKey(name)))
             return new Rejected(null, "Já existe um colaborador com esse nome. Informe o login para atualizar.");
@@ -375,23 +402,19 @@ public sealed class ParticipantImportService(
         return true;
     }
 
-    private async Task<Company> LoadAsync(Guid tenant, bool readOnly, CancellationToken token)
+    private async Task<Company> LoadAsync(Guid tenant, CompanyReach reach, Guid? me, Guid? defaultUnit, bool readOnly, CancellationToken token)
     {
         var participantRole = await db.Roles.AsNoTracking()
             .Where(role => role.NormalizedName == PlatformRoles.Participant.ToUpperInvariant())
             .Select(role => (Guid?)role.Id).SingleOrDefaultAsync(token);
-        var participantIds = (await db.UserRoles.AsNoTracking()
-            .Where(link => link.RoleId == participantRole && db.Users.Any(user => user.Id == link.UserId && user.TenantId == tenant))
-            .Select(link => link.UserId).ToListAsync(token)).ToHashSet();
-        // an admin is a participant too, but the sheet never changes it
-        participantIds.ExceptWith(await AdminAccounts.AdminIdsAsync(db, tenant, token));
-
         // the preview reads; the save tracks the people so their changes go in the same transaction
         var accounts = db.Users.Where(user => user.TenantId == tenant);
         var people = await (readOnly ? accounts.AsNoTracking() : accounts).ToListAsync(token);
+        var levels = await CompanyLevels.OfAsync(db, tenant, people.Select(user => user.Id).ToArray(), token);
         var byLogin = people.ToDictionary(user => user.NormalizedEmployeeIdentifier,
-            user => new Person(user, participantIds.Contains(user.Id)), StringComparer.Ordinal);
-        var nameKeys = people.Where(user => participantIds.Contains(user.Id))
+            user => new Person(user, levels.GetValueOrDefault(user.Id), user.UnitId), StringComparer.Ordinal);
+        // the names of the people reached: a coordinator is not told that someone of another unit has a name
+        var nameKeys = people.Where(user => reach.Covers(user.UnitId))
             .Select(user => ProfileText.CatalogKey(ProfileText.PersonName(user.DisplayName))).ToHashSet(StringComparer.Ordinal);
 
         var units = new Catalog(await db.CompanyUnits.AsNoTracking().Where(item => item.TenantId == tenant)
@@ -399,11 +422,11 @@ public sealed class ParticipantImportService(
         var sectors = new Catalog(await db.CompanySectors.AsNoTracking().Where(item => item.TenantId == tenant)
             .Select(item => new CatalogItem(item.Id, item.NameKey, item.IsActive)).ToListAsync(token));
         // a registration number stored on two people (data from before the import existed) belongs to no one in particular
-        var registrations = byLogin.Values.Where(person => person.IsParticipant && person.User.RegistrationNumber is not null)
+        var registrations = byLogin.Values.Where(person => person.User.RegistrationNumber is not null)
             .GroupBy(person => person.User.RegistrationNumber!, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => new RegistrationOwner(group.Count() == 1 ? group.Single() : null, null), StringComparer.Ordinal);
         return new Company(tenant, participantRole, byLogin, nameKeys, registrations, units, sectors, await registry.GetRulesAsync(tenant, token),
-            await SipatOnline.Infrastructure.Tenancy.PeopleLimit.RoomAsync(db, tenant, token));
+            await SipatOnline.Infrastructure.Tenancy.PeopleLimit.RoomAsync(db, tenant, token), reach, me, defaultUnit);
     }
 
     private static string? LookupText(string? login, string? registration) => IsBlank(login) ? registration : login;
@@ -421,7 +444,8 @@ public sealed class ParticipantImportService(
     private static Result<ImportResult> Failure(string code, string message) =>
         Result<ImportResult>.Failure(new DomainError(code, message));
 
-    private sealed record Person(PlatformIdentityUser User, bool IsParticipant);
+    /// <summary><c>PlacedAt</c>: the unit they were of before the sheet, which says whether they are within reach.</summary>
+    private sealed record Person(PlatformIdentityUser User, CompanyLevel Level, Guid? PlacedAt);
 
     /// <summary>Who has a registration number: an existing participant, or (<c>Person</c> null) a new one of line <c>Row</c>; both null when two people share it.</summary>
     private sealed record RegistrationOwner(Person? Person, int? Row);
@@ -435,7 +459,10 @@ public sealed class ParticipantImportService(
         Catalog Units,
         Catalog Sectors,
         ProfileRules Rules,
-        (int Limit, int Room)? Seats);
+        (int Limit, int Room)? Seats,
+        CompanyReach Reach,
+        Guid? Me,
+        Guid? DefaultUnit);
 
     private sealed record CatalogItem(Guid Id, string NameKey, bool IsActive);
 
@@ -448,7 +475,11 @@ public sealed class ParticipantImportService(
         /// <summary>What the import adds (Reactivate: it existed, deactivated), in the order the sheet first names them.</summary>
         public List<(Guid Id, string Name, bool Reactivate)> Added { get; } = [];
 
-        public Guid? Resolve(string raw)
+        /// <summary>Whether there is any in use, with what the import adds.</summary>
+        public bool HasAny => Added.Count > 0 || byKey.Values.Any(item => item.IsActive);
+
+        /// <param name="creates">False: only what is already there and in use is found.</param>
+        public Guid? Resolve(string raw, bool creates = true)
         {
             var name = string.Join(' ', raw.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
             if (name.Length > MaximumNameLength) return null;
@@ -456,11 +487,13 @@ public sealed class ParticipantImportService(
             if (byKey.TryGetValue(key, out var known))
             {
                 if (known.IsActive) return known.Id;
+                if (!creates) return null;
                 Added.Add((known.Id, name, true));
                 byKey[key] = known with { IsActive = true };
                 return known.Id;
             }
 
+            if (!creates) return null;
             var id = Guid.NewGuid();
             Added.Add((id, name, false));
             byKey[key] = new CatalogItem(id, key, true);
@@ -476,7 +509,7 @@ public sealed class ParticipantImportService(
 
     private sealed record Rejected(string? Login, string Message) : Outcome;
 
-    private sealed record Updated(bool Changed) : Outcome;
+    private sealed record Updated(bool Changed, PlatformIdentityUser User) : Outcome;
 
     private sealed record Created(PlatformIdentityUser User, string Password, ImportCredential Credential) : Outcome;
 
@@ -485,6 +518,9 @@ public sealed class ParticipantImportService(
         public List<ImportRejection> Rejected { get; } = [];
 
         public List<Created> Creates { get; } = [];
+
+        /// <summary>The ones who already existed and the sheet names.</summary>
+        public List<PlatformIdentityUser> Touched { get; } = [];
 
         public int Updated { get; set; }
 

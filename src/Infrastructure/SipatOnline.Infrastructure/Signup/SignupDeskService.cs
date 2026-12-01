@@ -36,11 +36,16 @@ public sealed record SignupOutcome(int Done, IReadOnlyList<SignupLeftOut> Left);
 
 public sealed record SignupCorrection(string? Name, string? Registration, Guid? UnitId, Guid? SectorId);
 
-/// <summary>The people waiting to be let in, for the administration of the company (or the operation inside it) to decide.</summary>
+/// <summary>
+/// The people waiting to be let in, for the administration of the company (or the operation inside it) to decide. A
+/// coordinator decides about who said they are of their units; who is of none of them, or said none, they never see.
+/// </summary>
 public sealed class SignupDeskService(
     PlatformDbContext db,
     ITenantContext tenantContext,
     ICurrentActor actor,
+    CompanyPeople managers,
+    ICompanyReach companyReach,
     SignupAccounts accounts,
     LearningDistributionService distribution,
     IAuditTrail audit,
@@ -51,19 +56,19 @@ public sealed class SignupDeskService(
 
     public async Task<Result<SignupPulse>> WaitingAsync(CancellationToken token)
     {
-        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        var guard = await managers.ManagerAsync(token);
         if (!guard.IsSuccess) return Result<SignupPulse>.Failure(guard.Error);
-        var waiting = await db.SignupRequests.AsNoTracking().Where(item => item.TenantId == guard.Value && item.Status == SignupStatus.Pending)
+        var waiting = await Pending(guard.Value, PeopleScope.Everyone)
             .GroupBy(_ => 1).Select(group => new { Count = group.Count(), Latest = group.Max(item => item.CreatedAt) }).SingleOrDefaultAsync(token);
         return Result<SignupPulse>.Success(new SignupPulse(waiting?.Count ?? 0, waiting?.Latest));
     }
 
     public async Task<Result<SignupQueue>> ListAsync(PeopleScope scope, Guid? linkId, string? search, int offset, CancellationToken token)
     {
-        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        var guard = await managers.ManagerAsync(token);
         if (!guard.IsSuccess) return Result<SignupQueue>.Failure(guard.Error);
-        var tenant = guard.Value;
-        var query = Within(db.SignupRequests.AsNoTracking().Where(item => item.TenantId == tenant && item.Status == SignupStatus.Pending), scope);
+        var (tenant, reach, _) = guard.Value;
+        var query = Pending(guard.Value, scope);
         if (linkId is not null) query = query.Where(item => item.LinkId == linkId);
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -92,7 +97,7 @@ public sealed class SignupDeskService(
                 item.PictureVersion
             }).ToListAsync(token);
         var listed = await db.SignupRoster.AnyAsync(line => line.TenantId == tenant, token);
-        var alerts = await AlertsAsync(tenant, listed,
+        var alerts = await AlertsAsync(tenant, reach, listed,
             all.Select(item => new Asking(item.Id, item.Name, item.NameKey, item.RegistrationNumber, item.LoginGenerated ? null : item.NormalizedLogin)).ToArray(), token);
         var door = await db.SignupLinks.AsNoTracking().Where(item => item.TenantId == tenant && item.AtLogin).Select(item => (Guid?)item.Id).SingleOrDefaultAsync(token);
         var page = all.Skip(Math.Max(0, offset)).Take(PageSize).ToArray();
@@ -108,19 +113,24 @@ public sealed class SignupDeskService(
     /// <summary>Everyone waiting who is on the HR list as they said, for "approve all": the ids, in the order they came. Nobody without a list.</summary>
     public async Task<Result<IReadOnlyList<Guid>>> CleanIdsAsync(PeopleScope scope, Guid? linkId, CancellationToken token)
     {
-        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        var guard = await managers.ManagerAsync(token);
         if (!guard.IsSuccess) return Result<IReadOnlyList<Guid>>.Failure(guard.Error);
-        if (!await db.SignupRoster.AnyAsync(line => line.TenantId == guard.Value, token)) return Result<IReadOnlyList<Guid>>.Success([]);
-        var query = Within(db.SignupRequests.AsNoTracking().Where(item => item.TenantId == guard.Value && item.Status == SignupStatus.Pending), scope);
+        var (tenant, reach, _) = guard.Value;
+        if (!await db.SignupRoster.AnyAsync(line => line.TenantId == tenant, token)) return Result<IReadOnlyList<Guid>>.Success([]);
+        var query = Pending(guard.Value, scope);
         if (linkId is not null) query = query.Where(item => item.LinkId == linkId);
         var all = await query.OrderBy(item => item.CreatedAt).ThenBy(item => item.Id)
             .Select(item => new Asking(item.Id, item.Name, item.NameKey, item.RegistrationNumber, item.LoginGenerated ? null : item.NormalizedLogin)).ToListAsync(token);
-        var alerts = await AlertsAsync(guard.Value, true, all, token);
+        var alerts = await AlertsAsync(tenant, reach, true, all, token);
         return Result<IReadOnlyList<Guid>>.Success(all.Where(item => alerts[item.Id].Alerts.Count == 0).Select(item => item.Id).ToArray());
     }
 
+    /// <summary>Who waits, of the units asked for, that is theirs to decide about.</summary>
+    private IQueryable<SignupRequestEntity> Pending(CompanyManager manager, PeopleScope asked) =>
+        Within(db.SignupRequests.Where(item => item.TenantId == manager.Tenant && item.Status == SignupStatus.Pending), manager.Reach.Narrow(asked));
+
     /// <summary>The requests of who said they are of the units of the scope (or of none).</summary>
-    private static IQueryable<SignupRequestEntity> Within(IQueryable<SignupRequestEntity> requests, PeopleScope scope)
+    internal static IQueryable<SignupRequestEntity> Within(IQueryable<SignupRequestEntity> requests, PeopleScope scope)
     {
         if (scope.OnlyUnplaced) return requests.Where(item => item.UnitId == null);
         if (scope.Units is null) return requests;
@@ -134,12 +144,12 @@ public sealed class SignupDeskService(
     /// </summary>
     public async Task<byte[]?> PictureAsync(Guid id, CancellationToken token)
     {
-        var operation = actor.IsInRole(PlatformRoles.PlatformOperator);
-        var manages = operation || actor.IsInRole(PlatformRoles.SuperAdmin) || actor.IsInRole(PlatformRoles.ClientAdmin);
+        var reach = await companyReach.CurrentAsync(token);
+        var operation = reach.Level == CompanyLevel.Operation;
         var tenant = tenantContext.CurrentTenantId?.Value;
-        if (!manages || (!operation && tenant is null)) return null;
-        return await db.SignupRequests.AsNoTracking()
-            .Where(item => item.Id == id && item.Status == SignupStatus.Pending && (operation || item.TenantId == tenant))
+        if (!reach.Manages || (!operation && tenant is null)) return null;
+        return await Within(db.SignupRequests.AsNoTracking()
+            .Where(item => item.Id == id && item.Status == SignupStatus.Pending && (operation || item.TenantId == tenant)), reach.Narrow(PeopleScope.Everyone))
             .Select(item => item.Picture).SingleOrDefaultAsync(token);
     }
 
@@ -149,9 +159,9 @@ public sealed class SignupDeskService(
     /// </summary>
     public async Task<Result<SignupOutcome>> ApproveAsync(SignupDecision decision, CancellationToken token)
     {
-        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        var guard = await managers.ManagerAsync(token);
         if (!guard.IsSuccess) return Failure(guard.Error.Code, guard.Error.Message);
-        var tenant = guard.Value;
+        var (tenant, reach, _) = guard.Value;
         var ids = (decision.Ids ?? []).Distinct().ToArray();
         if (ids.Length is 0 or > MaximumDecisions) return Failure("signup.too_many_ids", $"Escolha de 1 a {MaximumDecisions} pessoas por vez.");
 
@@ -163,9 +173,9 @@ public sealed class SignupDeskService(
             // two administrators deciding about the same person at the same moment: the second waits here and finds it decided
             await db.Database.ExecuteSqlInterpolatedAsync(
                 $"""SELECT 1 FROM signup."SignupRequests" WHERE "TenantId" = {tenant} AND "Id" = ANY({ids}) ORDER BY "Id" FOR UPDATE""", token);
-            var waiting = await db.SignupRequests.Where(item => item.TenantId == tenant && item.Status == SignupStatus.Pending && ids.Contains(item.Id))
+            var waiting = await Pending(guard.Value, PeopleScope.Everyone).Where(item => ids.Contains(item.Id))
                 .OrderBy(item => item.CreatedAt).ToListAsync(token);
-            if (waiting.Count > 0 && await PeopleLimit.CheckAsync(db, tenant, waiting.Count, token) is { } full) return Failure(full.Code, full.Message);
+            if (waiting.Count > 0 && await PeopleLimit.CheckAsync(db, tenant, waiting.Count, token, told: reach.WholeCompany) is { } full) return Failure(full.Code, full.Message);
 
             var now = clock.GetUtcNow();
             var role = await accounts.ParticipantRoleAsync(token);
@@ -230,16 +240,16 @@ public sealed class SignupDeskService(
     /// <summary>Refuses: what the person sent is deleted at once, and the place goes back to the link.</summary>
     public async Task<Result<SignupOutcome>> RefuseAsync(SignupDecision decision, CancellationToken token)
     {
-        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        var guard = await managers.ManagerAsync(token);
         if (!guard.IsSuccess) return Failure(guard.Error.Code, guard.Error.Message);
-        var tenant = guard.Value;
+        var tenant = guard.Value.Tenant;
         var ids = (decision.Ids ?? []).Distinct().ToArray();
         if (ids.Length is 0 or > MaximumDecisions) return Failure("signup.too_many_ids", $"Escolha de 1 a {MaximumDecisions} pessoas por vez.");
 
         await using var transaction = await db.Database.BeginTransactionAsync(token);
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"""SELECT 1 FROM signup."SignupRequests" WHERE "TenantId" = {tenant} AND "Id" = ANY({ids}) ORDER BY "Id" FOR UPDATE""", token);
-        var waiting = await db.SignupRequests.Where(item => item.TenantId == tenant && item.Status == SignupStatus.Pending && ids.Contains(item.Id)).ToListAsync(token);
+        var waiting = await Pending(guard.Value, PeopleScope.Everyone).Where(item => ids.Contains(item.Id)).ToListAsync(token);
         var now = clock.GetUtcNow();
         foreach (var request in waiting)
         {
@@ -262,22 +272,48 @@ public sealed class SignupDeskService(
         return Result<SignupOutcome>.Success(new SignupOutcome(waiting.Count, []));
     }
 
+    /// <summary>"Não é da minha unidade": who waits is of no unit, and only the administration still sees them.</summary>
+    public async Task<Result<SignupOutcome>> NotMineAsync(SignupDecision decision, CancellationToken token)
+    {
+        var guard = await managers.ManagerAsync(token);
+        if (!guard.IsSuccess) return Failure(guard.Error.Code, guard.Error.Message);
+        var ids = (decision.Ids ?? []).Distinct().ToArray();
+        if (ids.Length is 0 or > MaximumDecisions) return Failure("signup.too_many_ids", $"Escolha de 1 a {MaximumDecisions} pessoas por vez.");
+
+        await using var transaction = await db.Database.BeginTransactionAsync(token);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""SELECT 1 FROM signup."SignupRequests" WHERE "TenantId" = {guard.Value.Tenant} AND "Id" = ANY({ids}) ORDER BY "Id" FOR UPDATE""", token);
+        var waiting = await Pending(guard.Value, PeopleScope.Everyone).Where(item => ids.Contains(item.Id) && item.UnitId != null).ToListAsync(token);
+        foreach (var request in waiting)
+        {
+            request.UnitId = null;
+            request.SectorId = null;
+            await WriteAsync("signup.request.not_of_unit", request.Id, token);
+        }
+
+        await db.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return Result<SignupOutcome>.Success(new SignupOutcome(waiting.Count, []));
+    }
+
     /// <summary>Someone typed their registration or name wrong: corrected before letting them in. The login follows the registration.</summary>
     public async Task<Result<bool>> CorrectAsync(Guid id, SignupCorrection correction, CancellationToken token)
     {
         static Result<bool> Wrong(string field, string message) => Result<bool>.Failure(new DomainError($"signup.{field}.invalid", message));
-        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        var guard = await managers.ManagerAsync(token);
         if (!guard.IsSuccess) return Result<bool>.Failure(guard.Error);
-        var tenant = guard.Value;
-        var request = await db.SignupRequests.SingleOrDefaultAsync(item => item.Id == id && item.TenantId == tenant && item.Status == SignupStatus.Pending, token);
+        var (tenant, reach, _) = guard.Value;
+        var request = await Pending(guard.Value, PeopleScope.Everyone).SingleOrDefaultAsync(item => item.Id == id, token);
         if (request is null) return Result<bool>.Failure(new DomainError("signup.request.not_found", "Esse pedido já foi decidido."));
         if (SignupName.Clean(correction.Name) is not { } name) return Wrong("name", "Escreva o nome completo, só com letras.");
         var number = ProfileText.RegistrationNumber(correction.Registration);
         if (!number.IsSuccess) return Wrong("registration", number.Error.Message);
+        if (!reach.Covers(correction.UnitId)) return Wrong("unit", "Escolha uma unidade que você coordena.");
         if (correction.UnitId is { } unit && unit != request.UnitId && !await db.CompanyUnits.AnyAsync(item => item.Id == unit && item.TenantId == tenant && item.IsActive, token))
             return Wrong("unit", "A unidade não está na lista da empresa.");
-        if (correction.SectorId is { } sector && sector != request.SectorId && !await db.CompanySectors.AnyAsync(item => item.Id == sector && item.TenantId == tenant && item.IsActive, token))
-            return Wrong("sector", "O setor não está na lista da empresa.");
+        if (correction.SectorId is { } sector && sector != request.SectorId && !await db.CompanySectors.AnyAsync(item => item.Id == sector && item.TenantId == tenant && item.IsActive &&
+            (reach.WholeCompany || db.CompanyUnitSectors.Any(link => link.UnitId == correction.UnitId && link.SectorId == sector)), token))
+            return Wrong("sector", reach.WholeCompany ? "O setor não está na lista da empresa." : "O setor não é desta unidade.");
 
         if (number.Value.Value != request.RegistrationNumber)
         {
@@ -337,14 +373,15 @@ public sealed class SignupDeskService(
     /// <summary>Someone waiting, as they are checked against what the company knows. <c>Login</c> is null when it was made from the name: it gives way to whoever has it.</summary>
     private sealed record Asking(Guid Id, string Name, string NameKey, string? Registration, string? Login);
 
-    private async Task<IReadOnlyDictionary<Guid, (IReadOnlyList<string> Alerts, string? ListName)>> AlertsAsync(Guid tenant, bool hasList,
+    /// <remarks>To a coordinator an alert tells about nobody outside their units: not who has the name, nor the name the HR list has.</remarks>
+    private async Task<IReadOnlyDictionary<Guid, (IReadOnlyList<string> Alerts, string? ListName)>> AlertsAsync(Guid tenant, CompanyReach reach, bool hasList,
         IReadOnlyCollection<Asking> people, CancellationToken token)
     {
         var known = new Dictionary<Guid, (IReadOnlyList<string>, string?)>();
         if (people.Count == 0) return known;
         var users = await db.Users.AsNoTracking().Where(user => user.TenantId == tenant)
-            .Select(user => new { user.DisplayName, user.NormalizedEmployeeIdentifier, user.RegistrationNumber }).ToListAsync(token);
-        var participants = users.Select(user => ProfileText.CatalogKey(user.DisplayName)).ToHashSet(StringComparer.Ordinal);
+            .Select(user => new { user.DisplayName, user.NormalizedEmployeeIdentifier, user.RegistrationNumber, user.UnitId }).ToListAsync(token);
+        var participants = users.Where(user => reach.Covers(user.UnitId)).Select(user => ProfileText.CatalogKey(user.DisplayName)).ToHashSet(StringComparer.Ordinal);
         var logins = users.Select(user => user.NormalizedEmployeeIdentifier).ToHashSet(StringComparer.Ordinal);
         var taken = users.Select(user => user.RegistrationNumber).OfType<string>().ToHashSet(StringComparer.Ordinal);
         var registrations = people.Select(item => item.Registration).OfType<string>().ToArray();
@@ -363,7 +400,7 @@ public sealed class SignupDeskService(
             else if (used) alerts.Add("claimed");
             else if (line is not null && !SignupName.IsSame(name, line.Name)) alerts.Add("other_name");
             if (participants.Contains(nameKey)) alerts.Add("same_name");
-            known[id] = (alerts, line is not null && !SignupName.IsSame(name, line.Name) ? line.Name : null);
+            known[id] = (alerts, reach.WholeCompany && line is not null && !SignupName.IsSame(name, line.Name) ? line.Name : null);
         }
 
         return known;

@@ -125,6 +125,39 @@ public sealed class CompanyUnitSectorEntity
     public Guid TenantId { get; set; }
 }
 
+/// <summary>
+/// A unit someone coordinates. Who has at least one is a coordinator: it is kept nowhere else, so there is nothing to
+/// disagree with it. It goes with the person and with the unit.
+/// </summary>
+public sealed class UnitCoordinatorEntity
+{
+    public Guid UserId { get; set; }
+
+    public Guid UnitId { get; set; }
+
+    public Guid TenantId { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>Who delegated it.</summary>
+    public Guid? CreatedBy { get; set; }
+}
+
+public sealed class UnitCoordinatorEntityConfiguration : IEntityTypeConfiguration<UnitCoordinatorEntity>
+{
+    public void Configure(EntityTypeBuilder<UnitCoordinatorEntity> builder)
+    {
+        builder.ToTable("UnitCoordinators", "identity");
+        builder.HasKey(item => new { item.UserId, item.UnitId });
+        builder.Property(item => item.TenantId).IsRequired();
+        builder.Property(item => item.CreatedAt).IsRequired();
+        builder.HasIndex(item => item.UnitId);
+        builder.HasIndex(item => item.TenantId);
+        builder.HasOne<PlatformIdentityUser>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<CompanyUnitEntity>().WithMany().HasForeignKey(item => item.UnitId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 public sealed class CompanyUnitSectorEntityConfiguration : IEntityTypeConfiguration<CompanyUnitSectorEntity>
 {
     public void Configure(EntityTypeBuilder<CompanyUnitSectorEntity> builder)

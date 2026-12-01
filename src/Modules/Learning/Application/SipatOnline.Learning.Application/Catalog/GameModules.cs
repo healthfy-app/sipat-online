@@ -13,7 +13,9 @@ public sealed record GameModule(
     // the points made in this game count for the company's ranking
     bool CountsForRanking = false,
     // a game made before the levels existed is a medium one, which plays as it always did
-    GameDifficulty Difficulty = GameDifficulty.Medium);
+    GameDifficulty Difficulty = GameDifficulty.Medium,
+    // who made it; a coordinator changes only the company's games they made
+    Guid? CreatedBy = null);
 
 /// <summary>How hard the same kind of game plays. The numbers are what the database keeps.</summary>
 public enum GameDifficulty

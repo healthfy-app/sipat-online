@@ -18,9 +18,8 @@ public interface IPlatformUserDirectoryStore
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Activates or deactivates participants of one company. Only participants are touched; administrators are not.
-    /// Returns the ids whose state really changed, or null when the company does not exist. It fails, changing nobody,
-    /// when the ones coming back do not fit in the company's people limit.
+    /// Activates or deactivates people of one company. Returns the ids whose state really changed, or null when the company does not exist. It fails, changing nobody,
+    /// when the ones coming back do not fit in the company's people limit, or when it would be left without an active administrator.
     /// </summary>
     Task<Result<IReadOnlyList<Guid>>?> SetEmployeesActiveAsync(
         Guid tenantId,
@@ -71,6 +70,7 @@ public sealed record PlatformCompanyEmployeeSummary(
     int LessonCount,
     // where the person is; null when they are of no unit (or sector)
     string? UnitName = null,
-    string? SectorName = null);
+    string? SectorName = null,
+    CompanyLevel Level = CompanyLevel.Collaborator);
 
 public sealed record PlatformEmployeeStatusChange(int Requested, int Changed);

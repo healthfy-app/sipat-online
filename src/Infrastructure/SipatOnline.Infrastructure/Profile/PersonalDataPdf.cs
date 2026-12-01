@@ -103,6 +103,7 @@ public static class PersonalDataPdf
         Line("Telefone", data.Cadastro.Telefone);
         Line("Unidade", data.Cadastro.Unidade);
         Line("Setor", data.Cadastro.Setor);
+        if (data.Cadastro.Coordena is { } coordinated) Line("Coordena", string.Join(", ", coordinated));
         Line("Cadastrado em", When(data.Cadastro.CriadoEm));
         Line("Foto de perfil", data.FotoDePerfil ? "Sim" : "Não");
 

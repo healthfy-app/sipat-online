@@ -6,6 +6,9 @@ using SipatOnline.Learning.Domain.Tracks;
 
 namespace SipatOnline.Learning.Application;
 
+/// <summary>Where someone is: their unit, or none.</summary>
+public sealed record PersonPlace(Guid? UnitId);
+
 public interface ILearningStore
 {
     Task<bool> SipatBelongsToTenantAsync(
@@ -70,6 +73,12 @@ public interface ILearningStore
         TenantId tenantId,
         PeopleScope scope,
         CancellationToken cancellationToken);
+
+    /// <summary>The trainings of the company whoever asks sees; null is every one of them.</summary>
+    Task<IReadOnlySet<Guid>?> VisibleTrainingsAsync(TenantId tenantId, CancellationToken cancellationToken);
+
+    /// <summary>The unit of someone of the company; null when they are not of it.</summary>
+    Task<PersonPlace?> PlaceOfAsync(TenantId tenantId, Guid participantId, CancellationToken cancellationToken);
 
     /// <summary>The same rows as <see cref="ListParticipantProgressAsync(TenantId, PeopleScope, CancellationToken)"/>, for one participant only.</summary>
     Task<IReadOnlyList<LearningParticipantProgress>> ListParticipantProgressAsync(

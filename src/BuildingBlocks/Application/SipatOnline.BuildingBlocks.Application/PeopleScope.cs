@@ -28,6 +28,7 @@ public sealed class PeopleScope
     /// <summary>Tells one scope from another, to keep what was computed for each apart.</summary>
     public string Key => OnlyUnplaced ? "unplaced" : Units is null ? "everyone" : string.Join('-', Units.Order().Select(unit => unit.ToString("N")));
 
+    /// <summary>The people of these units; of none, nobody.</summary>
     public static PeopleScope Of(IReadOnlyCollection<Guid> units) => new(units, false);
 
     /// <summary>What a page asks for in its address: a unit, who has none, or (neither) everyone.</summary>

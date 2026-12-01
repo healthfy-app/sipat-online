@@ -13,8 +13,9 @@ public sealed record SipatWeekInfo(Guid CourseId, Guid SipatEventId, Guid Tenant
 
 /// <summary>A training as its card shows it: how much it has, how long it runs, and its cover (the version changes with the photo).</summary>
 /// <param name="OpensByDay">Its days open to the participants each on its own date.</param>
+/// <param name="Own">Whoever asks may change it. The others they only see: the company's, for a coordinator.</param>
 public sealed record SipatPlanSummary(Guid SipatEventId, int Days, int Videos, Guid CourseId, long DurationMilliseconds, long? CoverVersion,
-    IReadOnlyList<SipatOnline.Learning.Application.AudienceTarget> Targets, bool OpensByDay = false);
+    IReadOnlyList<SipatOnline.Learning.Application.AudienceTarget> Targets, bool OpensByDay = false, bool Own = true);
 
 /// <summary>A training of the operation as a company would take it: whole, each of its Títulos a day, still without dates.</summary>
 public sealed record ReadyTraining(Guid CourseId, string Title, long? CoverVersion, IReadOnlyList<ProgramDay> Days, int Videos, long DurationMilliseconds,
@@ -34,6 +35,8 @@ public sealed class SipatPlanService(
     PlatformDbContext db,
     ITenantContext tenantContext,
     ICurrentActor actor,
+    ICompanyReach companyReach,
+    TrainingReach trainings,
     IPlatformCourseCatalogStore catalog,
     IGameModuleStore games,
     LearningDistributionService distribution,
@@ -43,7 +46,7 @@ public sealed class SipatPlanService(
 {
     public async Task<Result<IReadOnlyList<ProgramDay>>> GetAsync(Guid sipatId, CancellationToken token)
     {
-        var found = await FindEventAsync(sipatId, token);
+        var found = await FindEventAsync(sipatId, changes: false, token);
         if (!found.IsSuccess) return Result<IReadOnlyList<ProgramDay>>.Failure(found.Error);
         return Result<IReadOnlyList<ProgramDay>>.Success(await InPlanAsync(await ReadDaysAsync(found.Value.CourseId, token), token));
     }
@@ -58,7 +61,7 @@ public sealed class SipatPlanService(
     {
         if (!actor.IsInRole(SipatOnline.BuildingBlocks.Application.PlatformRoles.PlatformOperator))
             return Failure<Guid>("sipat.week.forbidden", "Só a operação edita a semana no editor de vídeos.");
-        var found = await FindEventAsync(sipatId, token);
+        var found = await FindEventAsync(sipatId, changes: true, token);
         if (!found.IsSuccess) return Result<Guid>.Failure(found.Error);
         return Result<Guid>.Success(found.Value.CourseId);
     }
@@ -281,7 +284,8 @@ public sealed class SipatPlanService(
     {
         var tenant = Tenant();
         if (!tenant.IsSuccess) return Result<IReadOnlyList<SipatPlanSummary>>.Failure(tenant.Error);
-        var rows = await db.SipatEvents.AsNoTracking().Where(sipat => sipat.TenantId == tenant.Value)
+        var reach = await companyReach.CurrentAsync(token);
+        var rows = await (await trainings.VisibleAsync(db.SipatEvents.AsNoTracking().Where(sipat => sipat.TenantId == tenant.Value), token))
             .Select(sipat => new
             {
                 sipat.Id,
@@ -299,7 +303,8 @@ public sealed class SipatPlanService(
             .ToLookup(target => target.SipatEventId, target => new SipatOnline.Learning.Application.AudienceTarget(target.UnitId, target.SectorId));
         return Result<IReadOnlyList<SipatPlanSummary>>.Success(rows
             .Select(row => new SipatPlanSummary(row.Id, row.Days, row.Videos, row.CourseId, row.Duration,
-                row.HasCover ? row.Cover?.ToUnixTimeMilliseconds() ?? 0 : null, targets[row.Id].ToArray(), row.OpensByDay))
+                row.HasCover ? row.Cover?.ToUnixTimeMilliseconds() ?? 0 : null, reach.Read(targets[row.Id].ToArray()), row.OpensByDay,
+                reach.Owns(new SipatOnline.Learning.Application.TrainingAudience(targets[row.Id].ToArray()))))
             .ToArray());
     }
 
@@ -309,7 +314,7 @@ public sealed class SipatPlanService(
     /// </summary>
     public async Task<Result<bool>> DeleteAsync(Guid sipatId, CancellationToken token)
     {
-        var found = await FindEventAsync(sipatId, token);
+        var found = await FindEventAsync(sipatId, changes: true, token);
         if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
         var sipat = found.Value;
         var trackIds = await db.LearningTracks.Where(track => track.SipatEventId == sipatId).Select(track => track.Id).ToListAsync(token);
@@ -355,7 +360,7 @@ public sealed class SipatPlanService(
     public async Task<Result<IReadOnlyList<ProgramDay>>> SaveAsync(Guid sipatId, IReadOnlyList<ProgramDay>? days, CancellationToken token, DateOnly? endsOn = null, bool keepLimit = true,
         bool? opensByDay = null)
     {
-        var found = await FindEventAsync(sipatId, token);
+        var found = await FindEventAsync(sipatId, changes: true, token);
         if (!found.IsSuccess) return Result<IReadOnlyList<ProgramDay>>.Failure(found.Error);
         // an ended training can still be put in order; it stays ended (out of the participants' reach) until brought back
         var sipat = found.Value;
@@ -537,7 +542,7 @@ public sealed class SipatPlanService(
     /// <summary>Publishes the training and delivers its days. Other published trainings of the company stay as they are.</summary>
     public async Task<Result<ProgramApplication>> LaunchAsync(Guid sipatId, CancellationToken token)
     {
-        var found = await FindEventAsync(sipatId, token);
+        var found = await FindEventAsync(sipatId, changes: true, token);
         if (!found.IsSuccess) return Result<ProgramApplication>.Failure(found.Error);
         var sipat = found.Value;
         if (sipat.Status == SipatEventStatus.Cancelled)
@@ -610,14 +615,11 @@ public sealed class SipatPlanService(
             ? Result<Guid>.Success(tenant.Value)
             : Failure<Guid>("tenant.context.required", "Não foi possível identificar a empresa.");
 
-    private async Task<Result<SipatEventEntity>> FindEventAsync(Guid sipatId, CancellationToken token)
+    /// <summary>The training, when whoever asks sees it; to change it, when it is theirs.</summary>
+    private async Task<Result<SipatEventEntity>> FindEventAsync(Guid sipatId, bool changes, CancellationToken token)
     {
         var tenant = Tenant();
-        if (!tenant.IsSuccess) return Result<SipatEventEntity>.Failure(tenant.Error);
-        var sipat = await db.SipatEvents.SingleOrDefaultAsync(item => item.Id == sipatId && item.TenantId == tenant.Value, token);
-        return sipat is null
-            ? Failure<SipatEventEntity>("sipat.not_found", "O treinamento não foi encontrado.")
-            : Result<SipatEventEntity>.Success(sipat);
+        return tenant.IsSuccess ? await trainings.FindAsync(tenant.Value, sipatId, changes, token) : Result<SipatEventEntity>.Failure(tenant.Error);
     }
 
     private static Result<T> Failure<T>(string code, string message) where T : notnull =>

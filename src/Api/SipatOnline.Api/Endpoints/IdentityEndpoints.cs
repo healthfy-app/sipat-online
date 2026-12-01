@@ -29,8 +29,11 @@ public static class IdentityEndpoints
         group.MapGet("/session", async (
             HttpContext context,
             UserManager<PlatformIdentityUser> userManager,
+            SignInManager<PlatformIdentityUser> signInManager,
+            UnitCoordination coordination,
             ITenantContext tenantContext,
-            IPlatformCourseVideoStorage videoStorage) =>
+            IPlatformCourseVideoStorage videoStorage,
+            CancellationToken cancellationToken) =>
         {
             context.Response.Headers.CacheControl = "no-store";
             var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -49,11 +52,24 @@ public static class IdentityEndpoints
             }
 
             var roles = await userManager.GetRolesAsync(user);
+            IReadOnlyList<CoordinatedUnit> units = roles.Contains(PlatformRoles.ClientAdmin) ? [] : await coordination.UnitsOfAsync(userTenantId, user.Id, cancellationToken);
+            var reach = roles.Contains(PlatformRoles.ClientAdmin) ? CompanyReach.Administrator : CompanyReach.Coordinator(units.Select(unit => unit.Id));
+            // a level given or taken since they signed in: the cookie follows now, so what this answer says they may do, they
+            // may. One whose stamp changed is ending, and stays as it is
+            if ((context.User.IsInRole(PlatformRoles.ClientAdmin) != (reach.Level == CompanyLevel.Administrator) ||
+                    context.User.IsInRole(PlatformRoles.Coordinator) != (reach.Level == CompanyLevel.Coordinator)) &&
+                await signInManager.ValidateSecurityStampAsync(context.User) is { } same)
+            {
+                await signInManager.RefreshSignInAsync(same);
+            }
+
             return Results.Ok(new IdentitySessionResponse(
                 user.Id,
                 user.EmployeeIdentifier,
                 user.DisplayName,
-                roles.ToArray(),
+                reach.Level,
+                units,
+                SessionCan.Of(reach, learns: roles.Contains(PlatformRoles.Participant)),
                 VideoRelay.StorageOrigin(videoStorage)));
         })
         .RequireAuthorization()
@@ -119,18 +135,36 @@ public sealed record LoginRequest(string? LoginIdentifier, string? Password);
 
 public sealed record AntiforgeryTokenResponse(string? RequestToken);
 
+/// <param name="Coordinates">The units they coordinate; none for who reaches the whole company, or nobody's.</param>
 /// <param name="VideoStorageOrigin">Where the video files come from (see <see cref="VideoRelay.StorageOrigin"/>); null when the API serves them.</param>
 public sealed record IdentitySessionResponse(
     Guid Id,
     string LoginIdentifier,
     string DisplayName,
-    IReadOnlyList<string> Roles,
+    CompanyLevel Level,
+    IReadOnlyList<CoordinatedUnit> Coordinates,
+    SessionCan Can,
     string? VideoStorageOrigin = null);
 
+/// <summary>What whoever signed in may do. The pages ask this, and know nothing of levels.</summary>
+/// <param name="Learn">Takes the trainings.</param>
+/// <param name="Manage">Administrates the company, or at least one unit of it.</param>
+/// <param name="WholeCompany">Administrates the whole of it.</param>
+/// <param name="Delegate">Chooses who coordinates each unit.</param>
+/// <param name="Operate">Is of SIPAT Online: chooses the administrators of every company.</param>
+public sealed record SessionCan(bool Learn, bool Manage, bool WholeCompany, bool Delegate, bool Operate)
+{
+    public static SessionCan Of(CompanyReach reach, bool learns) =>
+        new(learns, reach.Manages, reach.WholeCompany, reach.WholeCompany, reach.Level == CompanyLevel.Operation);
+}
+
+/// <summary><c>Level</c> and <c>Power</c> (what whoever asked may do about them) come in the lists; null in the answer of a change.</summary>
 public sealed record UserResponse(
     Guid Id,
     string LoginIdentifier,
     string DisplayName,
-    bool IsActive);
+    bool IsActive,
+    CompanyLevel? Level = null,
+    AccountPower? Power = null);
 
 public sealed record ChangeUserStatusRequest(bool IsActive);

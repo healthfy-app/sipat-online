@@ -3,14 +3,21 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Chat;
+using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Profile;
 
 namespace SipatOnline.Infrastructure.Help;
 
 /// <summary>Who is at the help of a company, and what they are there.</summary>
 /// <param name="Enabled">The people of the company may ask its administration. What the administration asks the operation does not depend on it.</param>
-public sealed record HelpViewer(Guid Tenant, Guid User, bool Operation, bool Administers, bool Enabled)
+public sealed record HelpViewer(Guid Tenant, Guid User, bool Operation, CompanyReach Reach, bool Enabled)
 {
+    /// <summary>Administers the whole company: answers everyone, and asks the operation instead of asking itself.</summary>
+    public bool Administers => Reach.WholeCompany;
+
+    /// <summary>Answers someone: everyone, or (a coordinator) the collaborators of their units.</summary>
+    public bool Answers => Reach.Manages;
+
     /// <summary>The side they are on when they answer a person of the company.</summary>
     public HelpSide AnswersAs => Operation ? HelpSide.Operation : HelpSide.Company;
 }
@@ -43,13 +50,14 @@ public sealed record HelpRows(IReadOnlyList<HelpRow> Items, bool More);
 
 /// <summary>
 /// The help as the chat shows it, with everything that is new, so the chat asks for nothing else. <paramref name="Asks"/>:
-/// the person asks the administration of the company; <paramref name="Answers"/>: they are of the administration, which
-/// answers the people and asks the operation.
+/// the person asks the administration of the company; <paramref name="Answers"/>: they answer people. The administration
+/// answers everyone and asks the operation (<paramref name="Support"/>); a coordinator does both: answers the people of
+/// their units and asks the administration.
 /// </summary>
-/// <param name="Waiting">The people who wait for the administration.</param>
+/// <param name="Waiting">The people who wait for who answers.</param>
 /// <param name="Unread">The answers not read: to the person, or to the company's support.</param>
 /// <param name="Open">What the person, or the company at the operation, asked and is not over.</param>
-public sealed record ChatHelp(bool Asks, bool Answers, int Waiting, int Unread, int Open);
+public sealed record ChatHelp(bool Asks, bool Answers, int Waiting, int Unread, int Open, bool Support = false);
 
 /// <summary>Who reads a request, and from where: it decides what of it they see.</summary>
 public sealed record HelpReader(Guid User, bool Asking, bool CanAnswer, bool Operation, bool SeesTies);
@@ -58,7 +66,7 @@ public sealed record HelpReader(Guid User, bool Asking, bool CanAnswer, bool Ope
 /// What every side of the help shares: who is asking, what may be written, how a request goes from one hand to the other,
 /// and how it is read. Nothing here decides whose request it is; each service only brings the ones its people reach.
 /// </summary>
-public sealed class HelpRules(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, IAuditTrail audit, ChatPulse pulse, TimeProvider clock)
+public sealed class HelpRules(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, ICompanyReach companyReach, IAuditTrail audit, ChatPulse pulse, TimeProvider clock)
 {
     public const int MaximumLength = 2000;
     public const int ExcerptLength = 160;
@@ -83,21 +91,35 @@ public sealed class HelpRules(PlatformDbContext db, ITenantContext tenantContext
         var user = await db.Users.AsNoTracking().Where(item => item.Id == userId).Select(item => new { item.TenantId, item.IsActive }).SingleOrDefaultAsync(token);
         if (user is null || !user.IsActive || (!operation && user.TenantId != tenant.Value))
             return Forbidden<HelpViewer>("Você não participa desta empresa.");
-        var administers = operation || actor.IsInRole(PlatformRoles.ClientAdmin) || actor.IsInRole(PlatformRoles.SuperAdmin);
         var enabled = await db.Tenants.AsNoTracking().AnyAsync(item => item.Id == tenant.Value && item.IsActive && !item.HelpDisabled, token);
-        return Result<HelpViewer>.Success(new HelpViewer(tenant.Value, userId, operation, administers, enabled));
+        return Result<HelpViewer>.Success(new HelpViewer(tenant.Value, userId, operation, await companyReach.CurrentAsync(token), enabled));
+    }
+
+    /// <summary>
+    /// What the people of the company asked that is theirs to answer: all of it for the administration; for a coordinator,
+    /// what the collaborators of their units asked. What a coordinator (or an administrator) asks only the administration sees.
+    /// </summary>
+    public IQueryable<HelpRequestEntity> ToAnswer(Guid tenant, CompanyReach reach)
+    {
+        var asked = db.HelpRequests.Where(item => item.TenantId == tenant && !item.ToOperation);
+        if (reach.WholeCompany) return asked;
+        var people = db.People(tenant).Within(reach.Narrow(PeopleScope.Everyone));
+        var above = people.OnlyAdministrators(db).Select(user => user.Id);
+        return asked.Where(item => people.Any(user => user.Id == item.RequesterId) && !above.Contains(item.RequesterId) &&
+            !db.UnitCoordinators.Any(row => row.UserId == item.RequesterId));
     }
 
     /// <summary>The help as the chat of the company shows it to one of its people, or to the operation inside it.</summary>
-    public async Task<ChatHelp> ChannelAsync(Guid tenant, Guid user, bool operation, bool administers, bool enabled, CancellationToken token)
+    public async Task<ChatHelp> ChannelAsync(Guid tenant, Guid user, bool operation, CompanyReach reach, bool enabled, CancellationToken token)
     {
-        if (!administers && !enabled) return new ChatHelp(false, false, 0, 0, 0);
+        if (!reach.WholeCompany && !enabled) return new ChatHelp(false, false, 0, 0, 0);
         var all = db.HelpRequests.AsNoTracking().Where(item => item.TenantId == tenant);
-        if (!administers)
+        if (!reach.WholeCompany)
         {
+            var waiting = reach.Manages ? await ToAnswer(tenant, reach).CountAsync(item => item.Status == HelpStatus.Waiting, token) : 0;
             var mine = await all.Where(item => item.RequesterId == user && !item.ToOperation && (item.Status != HelpStatus.Closed || item.LastAnswerId > item.RequesterReadId))
                 .Select(item => new { Open = item.Status != HelpStatus.Closed, Unread = item.LastAnswerId > item.RequesterReadId }).ToListAsync(token);
-            return new ChatHelp(true, false, 0, mine.Count(item => item.Unread), mine.Count(item => item.Open));
+            return new ChatHelp(true, reach.Manages, waiting, mine.Count(item => item.Unread), mine.Count(item => item.Open));
         }
 
         var found = await all.Where(item => item.ToOperation ? item.Status != HelpStatus.Closed || item.LastAnswerId > item.RequesterReadId : item.Status == HelpStatus.Waiting)
@@ -106,7 +128,7 @@ public sealed class HelpRules(PlatformDbContext db, ITenantContext tenantContext
         return new ChatHelp(false, true, found.Where(item => !item.ToOperation).Sum(item => item.Count),
             // what the operation answered is news for the company, not for the operation looking at it
             operation ? 0 : found.Where(item => item.ToOperation && item.Unread).Sum(item => item.Count),
-            found.Where(item => item.ToOperation && item.Open).Sum(item => item.Count));
+            found.Where(item => item.ToOperation && item.Open).Sum(item => item.Count), Support: true);
     }
 
     /// <summary>The operation at its own address, looking at every company.</summary>

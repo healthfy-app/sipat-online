@@ -112,13 +112,7 @@ public sealed class PlatformUserDirectoryService(
 
         var normalizedSearch = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
         var normalizedRole = string.IsNullOrWhiteSpace(role) ? null : role.Trim();
-        var validRoles = new[]
-        {
-            PlatformRoles.SuperAdmin,
-            PlatformRoles.ClientAdmin,
-            PlatformRoles.Participant,
-            PlatformRoles.Supervisor,
-        };
+        var validRoles = new[] { PlatformRoles.ClientAdmin, PlatformRoles.Participant };
         if (tenantId == Guid.Empty || offset < 0 || limit is < 1 or > MaximumPageSize ||
             normalizedSearch is { Length: > 128 } ||
             normalizedRole is not null && !validRoles.Contains(normalizedRole, StringComparer.OrdinalIgnoreCase))

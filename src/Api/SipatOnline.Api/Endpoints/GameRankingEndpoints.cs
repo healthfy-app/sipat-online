@@ -13,15 +13,14 @@ public static class GameRankingEndpoints
     {
         // by: people | sector | unit; scope: all | unit | sector (the participant's own); period: all | week | today
         endpoints.MapGet("/api/learning/ranking", async (string? by, string? scope, string? period, ITenantContext tenant,
-            ICurrentActor actor, GameRankingService ranking, CancellationToken token) =>
+            ICurrentActor actor, ICompanyReach reach, GameRankingService ranking, CancellationToken token) =>
         {
             if (tenant.CurrentTenantId is not { } tenantId || !Guid.TryParse(actor.UserId, out var userId)) return Results.Forbid();
             var (settings, inPlan) = await ranking.StandingAsync(tenantId.Value, token);
             // a plan without games has no ranking, for anyone
             if (!inPlan) return Results.Ok(new { visible = false });
-            // who manages the company sees the ranking even while it is closed to the participants
-            var manages = actor.IsInRole(PlatformRoles.ClientAdmin) || actor.IsInRole(PlatformRoles.SuperAdmin) ||
-                actor.IsInRole(PlatformRoles.Supervisor) || actor.IsInRole(PlatformRoles.PlatformOperator);
+            // who administrates the whole company sees the ranking even while it is closed to the participants
+            var manages = (await reach.CurrentAsync(token)).WholeCompany;
             if (!settings.Visible && !manages) return Results.Ok(new { visible = false });
             var chosen = GameRankingService.Period(period);
             var board = await ranking.BoardAsync(tenantId.Value, chosen, token);
@@ -170,20 +169,20 @@ public static class GameRankingEndpoints
                 sectors = Groups(GameRankingService.RankSectors(board.Players.Where(player => scope.Includes(player.UnitId)), board)),
                 units = Groups(GameRankingService.RankUnits(board.Players, board))
             });
-        }).RequireAuthorization("ViewTenantLearning");
+        }).RequireAuthorization("ManageCompany");
 
         // how each game went: who played, the stars, whether they liked it, and every question with its right answers
         admin.MapGet("/games", async (Guid? unitId, bool? unplaced, Guid? sectorId, ITenantContext tenant, GameRankingService ranking, CancellationToken token) =>
             tenant.CurrentTenantId is { } tenantId ? Results.Ok(await ranking.GamesAsync(tenantId.Value, PeopleScope.Asked(unitId, unplaced), sectorId, token)) : Results.Forbid())
-            .RequireAuthorization("ViewTenantLearning");
+            .RequireAuthorization("ManageCompany");
 
         admin.MapGet("/settings", async (ITenantContext tenant, GameRankingService ranking, CancellationToken token) =>
             tenant.CurrentTenantId is { } tenantId ? Results.Ok(await ranking.SettingsAsync(tenantId.Value, token)) : Results.Forbid())
-            .RequireAuthorization("ViewTenantLearning");
+            .RequireAuthorization("ManageCompany");
 
         admin.MapPut("/settings", async (RankingSettings request, ITenantContext tenant, GameRankingService ranking, CancellationToken token) =>
             tenant.CurrentTenantId is { } tenantId ? Results.Ok(await ranking.SaveSettingsAsync(tenantId.Value, request, token)) : Results.Forbid())
-            .RequireAuthorization("ManageTenantSipats");
+            .RequireAuthorization("ManageCompany");
 
         return endpoints;
     }

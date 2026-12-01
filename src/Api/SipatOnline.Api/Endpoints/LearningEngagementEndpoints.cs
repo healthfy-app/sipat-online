@@ -199,17 +199,25 @@ public static class LearningEngagementEndpoints
         {
             var access = await service.GetAsync(companyId, token);
             if (!access.IsSuccess) return Problem(access.Error);
-            var certificate = await store.FindCertificateAsync(companyId, Guid.Empty, certificateId, true, token);
+            var certificate = await store.FindCertificateAsync(companyId, Guid.Empty, certificateId, PeopleScope.Everyone, token);
             return certificate is null ? Results.NotFound() : await PdfAsync(context, archiver, certificate, inline == true, token);
         });
         endpoints.MapGet("/api/admin/learning/participants/{participantId:guid}/outcomes", async (
-            Guid participantId, ITenantContext tenant, PlatformDbContext db, CancellationToken token) =>
-            tenant.CurrentTenantId is { } tenantId ? await OutcomesAsync(tenantId.Value, participantId, db, token) : Results.Forbid())
-            .RequireAuthorization("ViewTenantLearning");
+            Guid participantId, ITenantContext tenant, ICompanyReach companyReach, TrainingReach trainings, PlatformDbContext db, CancellationToken token) =>
+        {
+            if (tenant.CurrentTenantId is not { } tenantId) return Results.Forbid();
+            var reach = await companyReach.CurrentAsync(token);
+            // who is out of reach is as if they did not exist
+            return await db.Users.Where(item => item.TenantId == tenantId.Value && item.Id == participantId).Within(reach.Narrow(PeopleScope.Everyone)).AnyAsync(token)
+                ? await OutcomesAsync(tenantId.Value, participantId, db, token, await trainings.VisibleIdsAsync(tenantId.Value, token)) : Results.NotFound();
+        })
+            .RequireAuthorization("ManageUnits");
         endpoints.MapGet("/api/admin/learning/certificates", async (
-            Guid? unitId, bool? unplaced, ITenantContext tenant, PlatformDbContext db, CancellationToken token) =>
-            tenant.CurrentTenantId is { } tenantId ? Results.Ok(await CompanyCertificatesAsync(tenantId.Value, PeopleScope.Asked(unitId, unplaced), db, token)) : Results.Forbid())
-            .RequireAuthorization("ViewTenantLearning");
+            Guid? unitId, bool? unplaced, ITenantContext tenant, ICompanyReach companyReach, PlatformDbContext db, CancellationToken token) =>
+            tenant.CurrentTenantId is { } tenantId
+                ? Results.Ok(await CompanyCertificatesAsync(tenantId.Value, (await companyReach.CurrentAsync(token)).Narrow(PeopleScope.Asked(unitId, unplaced)), db, token))
+                : Results.Forbid())
+            .RequireAuthorization("ManageUnits");
         return endpoints;
     }
 
@@ -251,11 +259,15 @@ public static class LearningEngagementEndpoints
         string? RegistrationNumber, bool IsActive, Guid? UnitId, string? UnitName, Guid? SectorId, string? SectorName,
         Guid SipatEventId, string EventTitle, DateTimeOffset IssuedAt, bool IsDemonstration, bool Saved);
 
-    private static async Task<IResult> OutcomesAsync(Guid tenantId, Guid participantId, PlatformDbContext db, CancellationToken token)
+    /// <param name="trainings">Only the activities of these trainings count; null is every one. The certificates go with the person.</param>
+    private static async Task<IResult> OutcomesAsync(Guid tenantId, Guid participantId, PlatformDbContext db, CancellationToken token, IReadOnlySet<Guid>? trainings = null)
     {
         if (!await db.Users.AnyAsync(item => item.TenantId == tenantId && item.Id == participantId, token)) return Results.NotFound();
+        var seen = trainings?.ToArray();
         var outcomes = await db.LearningActivityOutcomes.AsNoTracking()
-            .Where(item => item.TenantId == tenantId && item.ParticipantId == participantId).ToArrayAsync(token);
+            .Where(item => item.TenantId == tenantId && item.ParticipantId == participantId && (seen == null ||
+                db.LearningTrackRevisions.Any(revision => revision.Id == item.RevisionId &&
+                    db.LearningTracks.Any(track => track.Id == revision.TrackId && seen.Contains(track.SipatEventId))))).ToArrayAsync(token);
         var certificates = await db.ParticipationCertificates.AsNoTracking()
             .Where(item => item.TenantId == tenantId && item.ParticipantId == participantId).ToArrayAsync(token);
         return Results.Ok(new

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Sipats;
 using SipatOnline.Learning.Application;
 
@@ -26,6 +27,8 @@ public sealed class TrainingAudienceService(
     PlatformDbContext db,
     ITenantContext tenantContext,
     ICurrentActor actor,
+    ICompanyReach companyReach,
+    TrainingReach trainings,
     IAuditTrail audit,
     TimeProvider clock)
 {
@@ -35,9 +38,10 @@ public sealed class TrainingAudienceService(
     {
         var tenant = Tenant();
         if (!tenant.IsSuccess) return Result<AudienceView>.Failure(tenant.Error);
-        if (!await db.SipatEvents.AnyAsync(item => item.Id == sipatId && item.TenantId == tenant.Value, token)) return NotFound<AudienceView>();
+        var found = await trainings.FindAsync(tenant.Value, sipatId, changes: false, token);
+        if (!found.IsSuccess) return Result<AudienceView>.Failure(found.Error);
         var audience = (await OfAsync(db, tenant.Value, [sipatId], token))[sipatId];
-        return Result<AudienceView>.Success(new AudienceView(audience.Targets));
+        return Result<AudienceView>.Success(new AudienceView((await companyReach.CurrentAsync(token)).Read(audience.Targets)));
     }
 
     /// <summary>
@@ -48,9 +52,13 @@ public sealed class TrainingAudienceService(
     {
         var tenant = Tenant();
         if (!tenant.IsSuccess) return Result<AudienceSaved>.Failure(tenant.Error);
-        if (!await db.SipatEvents.AnyAsync(item => item.Id == sipatId && item.TenantId == tenant.Value, token)) return NotFound<AudienceSaved>();
+        var found = await trainings.FindAsync(tenant.Value, sipatId, changes: true, token);
+        if (!found.IsSuccess) return Result<AudienceSaved>.Failure(found.Error);
 
         var wanted = Tidy(targets);
+        // no group at all is the whole company, which is not a coordinator's to choose
+        if (!(await companyReach.CurrentAsync(token)).Owns(new TrainingAudience(wanted)))
+            return Failure<AudienceSaved>("sipat.audience.reach", "Escolha só as unidades que você coordena.");
         var rows = await db.SipatEventTargets.Where(row => row.SipatEventId == sipatId).ToListAsync(token);
         var before = new TrainingAudience(rows.Select(row => new AudienceTarget(row.UnitId, row.SectorId)).ToArray());
         if (await CheckAsync(db, tenant.Value, wanted, before, token) is { } refused) return Result<AudienceSaved>.Failure(refused);
@@ -73,10 +81,9 @@ public sealed class TrainingAudienceService(
         var tenant = Tenant();
         if (!tenant.IsSuccess) return Result<AudienceCount>.Failure(tenant.Error);
         var audience = new TrainingAudience(Tidy(targets));
-        var role = PlatformRoles.Participant.ToUpperInvariant();
-        var people = await db.Users.AsNoTracking()
-            .Where(user => user.TenantId == tenant.Value && user.IsActive && db.UserRoles.Any(link =>
-                link.UserId == user.Id && db.Roles.Any(item => item.Id == link.RoleId && item.NormalizedName == role)))
+        var reach = await companyReach.CurrentAsync(token);
+        // a coordinator counts only their own people, whatever the training reaches beyond them
+        var people = await db.People(tenant.Value).AsNoTracking().Where(user => user.IsActive).Within(reach.Narrow(PeopleScope.Everyone))
             .Select(user => new { user.UnitId, user.SectorId })
             .ToListAsync(token);
         return Result<AudienceCount>.Success(new AudienceCount(
@@ -136,8 +143,6 @@ public sealed class TrainingAudienceService(
         tenantContext.CurrentTenantId is { IsEmpty: false } tenant
             ? Result<Guid>.Success(tenant.Value)
             : Failure<Guid>("tenant.context.required", "Não foi possível identificar a empresa.");
-
-    private static Result<T> NotFound<T>() where T : notnull => Failure<T>("sipat.not_found", "O treinamento não foi encontrado.");
 
     private static Result<T> Failure<T>(string code, string message) where T : notnull =>
         Result<T>.Failure(new DomainError(code, message));

@@ -15,7 +15,8 @@ namespace SipatOnline.Infrastructure.Learning;
 
 public sealed class EfLearningStore(
     PlatformDbContext dbContext,
-    UserManager<PlatformIdentityUser> userManager) : ILearningStore
+    UserManager<PlatformIdentityUser> userManager,
+    TrainingReach trainings) : ILearningStore
 {
     public Task<bool> SipatBelongsToTenantAsync(
         TenantId tenantId,
@@ -229,6 +230,13 @@ public sealed class EfLearningStore(
         CancellationToken cancellationToken) =>
         ListParticipantProgressAsync(tenantId, null, scope, cancellationToken);
 
+    public Task<IReadOnlySet<Guid>?> VisibleTrainingsAsync(TenantId tenantId, CancellationToken cancellationToken) =>
+        trainings.VisibleIdsAsync(tenantId.Value, cancellationToken);
+
+    public Task<PersonPlace?> PlaceOfAsync(TenantId tenantId, Guid participantId, CancellationToken cancellationToken) =>
+        dbContext.Users.AsNoTracking().Where(user => user.Id == participantId && user.TenantId == tenantId.Value)
+            .Select(user => new PersonPlace(user.UnitId)).SingleOrDefaultAsync(cancellationToken);
+
     public Task<IReadOnlyList<LearningParticipantProgress>> ListParticipantProgressAsync(
         TenantId tenantId,
         Guid participantId,
@@ -273,7 +281,7 @@ public sealed class EfLearningStore(
         var tracks = await dbContext.LearningTracks.AsNoTracking()
             .Where(track => track.TenantId == tenantId.Value && trackIds.Contains(track.Id))
             .ToDictionaryAsync(track => track.Id, cancellationToken);
-        // the training of each row, so a viewer who cannot list trainings (a Supervisor) can still pick one
+        // the training of each row, for the pages that pick one among what people actually have
         var rowSipatIds = tracks.Values.Select(track => track.SipatEventId).Distinct().ToArray();
         var rowSipats = await dbContext.SipatEvents.AsNoTracking()
             .Where(item => item.TenantId == tenantId.Value && rowSipatIds.Contains(item.Id))

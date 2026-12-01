@@ -8,6 +8,7 @@ namespace SipatOnline.Sipats.Application.Sipats;
 public sealed class SipatEventApplicationService(
     ITenantContext tenantContext,
     ICurrentActor currentActor,
+    ICompanyReach companyReach,
     ISipatEventStore sipatEventStore,
     IApplicationUnitOfWork unitOfWork,
     IAuditTrail auditTrail,
@@ -19,7 +20,7 @@ public sealed class SipatEventApplicationService(
         ListSipatEventsRequest request,
         CancellationToken cancellationToken)
     {
-        var permission = EnsureAdministrator();
+        var permission = await EnsureManagerAsync(cancellationToken);
         if (!permission.IsSuccess)
         {
             return Result<SipatEventPage>.Failure(permission.Error);
@@ -47,7 +48,7 @@ public sealed class SipatEventApplicationService(
 
     public async Task<Result<SipatEvent>> GetAsync(Guid id, CancellationToken cancellationToken)
     {
-        var permission = EnsureAdministrator();
+        var permission = await EnsureManagerAsync(cancellationToken);
         if (!permission.IsSuccess)
         {
             return Result<SipatEvent>.Failure(permission.Error);
@@ -70,7 +71,7 @@ public sealed class SipatEventApplicationService(
         SipatEventDataRequest request,
         CancellationToken cancellationToken)
     {
-        var permission = EnsureAdministrator();
+        var permission = await EnsureManagerAsync(cancellationToken);
         if (!permission.IsSuccess)
         {
             return Result<SipatEvent>.Failure(permission.Error);
@@ -131,7 +132,7 @@ public sealed class SipatEventApplicationService(
         SipatEventDataRequest request,
         CancellationToken cancellationToken)
     {
-        var permission = EnsureAdministrator();
+        var permission = await EnsureManagerAsync(cancellationToken);
         if (!permission.IsSuccess)
         {
             return Result<SipatEvent>.Failure(permission.Error);
@@ -159,6 +160,12 @@ public sealed class SipatEventApplicationService(
         if (!actorId.IsSuccess)
         {
             return Result<SipatEvent>.Failure(actorId.Error);
+        }
+
+        var owned = await sipatEventStore.CheckOwnedAsync(tenantId.Value, id, cancellationToken);
+        if (!owned.IsSuccess)
+        {
+            return Result<SipatEvent>.Failure(owned.Error);
         }
 
         var updateResult = sipatEventResult.Value.Update(
@@ -212,6 +219,12 @@ public sealed class SipatEventApplicationService(
             return Result<SipatEvent>.Failure(actorId.Error);
         }
 
+        var owned = await sipatEventStore.CheckOwnedAsync(tenantId.Value, id, cancellationToken);
+        if (!owned.IsSuccess)
+        {
+            return Result<SipatEvent>.Failure(owned.Error);
+        }
+
         var changeResult = change(sipatEventResult.Value);
         if (!changeResult.IsSuccess)
         {
@@ -256,10 +269,8 @@ public sealed class SipatEventApplicationService(
                 timeProvider.GetUtcNow()),
             cancellationToken);
 
-    private Result<bool> EnsureAdministrator() =>
-        currentActor.IsInRole(PlatformRoles.PlatformOperator) ||
-        currentActor.IsInRole(PlatformRoles.SuperAdmin) ||
-        currentActor.IsInRole(PlatformRoles.ClientAdmin)
+    private async Task<Result<bool>> EnsureManagerAsync(CancellationToken cancellationToken) =>
+        (await companyReach.CurrentAsync(cancellationToken)).Manages
             ? Result<bool>.Success(true)
             : Result<bool>.Failure(
                 new DomainError("sipat.forbidden", "Você não tem permissão para gerenciar treinamentos."));

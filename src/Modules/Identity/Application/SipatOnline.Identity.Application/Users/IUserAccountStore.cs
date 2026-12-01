@@ -32,8 +32,8 @@ public interface IUserAccountStore
 
     Task<Result<User>> UpdateAsync(User user, CancellationToken cancellationToken);
 
-    /// <summary>Whether the account administrates the company.</summary>
-    Task<bool> IsAdministratorAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken);
+    /// <summary>What the account is in the company; null when it is not of it.</summary>
+    Task<AccountStanding?> StandingAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Whether someone active still administrates the company without <paramref name="leaving"/>. It runs inside the

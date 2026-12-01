@@ -84,7 +84,7 @@ public static class TenantEndpoints
                 ? Results.Ok(result.Value)
                 : ToProblem(result.Error);
         })
-        .RequireAuthorization("ManageTenantBranding")
+        .RequireAuthorization("ManageCompany")
         .WithName("UpdateTenantBranding");
 
         return endpoints;

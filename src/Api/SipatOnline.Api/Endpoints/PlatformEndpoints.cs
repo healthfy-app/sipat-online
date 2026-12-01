@@ -62,7 +62,8 @@ public static class PlatformEndpoints
             return session is null
                 ? Results.Unauthorized()
                 : Results.Ok(new IdentitySessionResponse(
-                    session.Id, session.LoginIdentifier, session.DisplayName, session.Roles, VideoRelay.StorageOrigin(videoStorage)));
+                    session.Id, session.LoginIdentifier, session.DisplayName, CompanyLevel.Operation, [],
+                    SessionCan.Of(CompanyReach.Operation, learns: false), VideoRelay.StorageOrigin(videoStorage)));
         })
         .RequireAuthorization("ManagePlatform")
         .WithName("GetPlatformOperatorSession");
@@ -293,7 +294,7 @@ public static class PlatformEndpoints
                 "platform.user.tenant_not_found" => StatusCodes.Status404NotFound,
             "identity.platform_user.actor_required" => StatusCodes.Status400BadRequest,
             "platform.user.tenant_inactive" => StatusCodes.Status409Conflict,
-            "tenant.key.duplicate" or "identity.login_identifier.duplicate" or
+            "tenant.key.duplicate" or "identity.login_identifier.duplicate" or "identity.admin.last" or
                 SipatOnline.Infrastructure.Tenancy.PeopleLimit.ErrorCode => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status400BadRequest
         };

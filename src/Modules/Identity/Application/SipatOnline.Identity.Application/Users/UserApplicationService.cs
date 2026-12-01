@@ -8,6 +8,7 @@ namespace SipatOnline.Identity.Application.Users;
 public sealed class UserApplicationService(
     ITenantContext tenantContext,
     ICurrentActor currentActor,
+    ICompanyReach companyReach,
     IUserAccountStore accountStore,
     IUserSignInService signInService,
     IApplicationUnitOfWork unitOfWork,
@@ -28,7 +29,8 @@ public sealed class UserApplicationService(
                 new DomainError(failure.ErrorCode, failure.ErrorMessage));
         }
 
-        if (!CanManageUsers())
+        // every account of the company, whoever it is: only for who reaches all of it
+        if (!(await companyReach.CurrentAsync(cancellationToken)).WholeCompany)
         {
             return Result<UserAccountPage>.Failure(
                 new DomainError("identity.forbidden", "Você não tem permissão para consultar usuários."));
@@ -63,7 +65,8 @@ public sealed class UserApplicationService(
                     $"A paginação deve ter deslocamento não negativo e limite entre 1 e {MaximumParticipantPageSize}."));
         }
 
-        if (!CanManageUsers() && !currentActor.IsInRole(PlatformRoles.Supervisor))
+        var reach = await companyReach.CurrentAsync(cancellationToken);
+        if (!reach.Manages)
         {
             return Result<UserAccountPage>.Failure(
                 new DomainError("identity.forbidden", "Você não tem permissão para consultar participantes."));
@@ -79,7 +82,7 @@ public sealed class UserApplicationService(
             tenantId.Value,
             request.Offset,
             request.Limit,
-            PeopleScope.Asked(request.UnitId, request.Unplaced),
+            reach.Narrow(PeopleScope.Asked(request.UnitId, request.Unplaced)),
             cancellationToken);
         return Result<UserAccountPage>.Success(page);
     }
@@ -102,21 +105,19 @@ public sealed class UserApplicationService(
                 new DomainError("tenant.context.required", "Não foi possível identificar a empresa."));
         }
 
-        var isSuperAdmin = currentActor.IsInRole(PlatformRoles.SuperAdmin) ||
-            currentActor.IsInRole(PlatformRoles.PlatformOperator);
-        var isClientAdmin = currentActor.IsInRole(PlatformRoles.ClientAdmin);
-        if (!isSuperAdmin && !isClientAdmin)
+        var reach = await companyReach.CurrentAsync(cancellationToken);
+        if (!reach.WholeCompany)
         {
             return Result<User>.Failure(
                 new DomainError("identity.forbidden", "Você não tem permissão para cadastrar usuários."));
         }
 
-        if (!isSuperAdmin && request.Role != PlatformRoles.Participant)
+        if (reach.Level != CompanyLevel.Operation && request.Role != PlatformRoles.Participant)
         {
             return Result<User>.Failure(
                 new DomainError(
                     "identity.role.assignment_forbidden",
-                    "Administradores da empresa só podem cadastrar participantes."));
+                    "Só a SIPAT Online escolhe os administradores da empresa."));
         }
 
         var userResult = User.Create(
@@ -165,31 +166,13 @@ public sealed class UserApplicationService(
         string? displayName,
         CancellationToken cancellationToken)
     {
-        if (!CanManageUsers())
+        var found = await FindAsync(userId, AccountPower.Record, cancellationToken);
+        if (!found.IsSuccess)
         {
-            return Result<User>.Failure(
-                new DomainError("identity.forbidden", "Você não tem permissão para alterar usuários."));
+            return Result<User>.Failure(found.Error);
         }
 
-        var tenantId = GetCurrentTenantId();
-        if (!tenantId.IsSuccess)
-        {
-            return Result<User>.Failure(tenantId.Error);
-        }
-
-        var user = await accountStore.FindAsync(tenantId.Value, userId, cancellationToken);
-        if (user is null)
-        {
-            return Result<User>.Failure(
-                new DomainError("user.not_found", "O usuário não foi encontrado."));
-        }
-
-        if (!IsActor(userId) && !CommandsAdministrators() &&
-            await accountStore.IsAdministratorAsync(tenantId.Value, userId, cancellationToken))
-        {
-            return Result<User>.Failure(AdministratorForbidden);
-        }
-
+        var (user, tenantId, _) = found.Value;
         var renameResult = user.Rename(displayName);
         if (!renameResult.IsSuccess)
         {
@@ -199,7 +182,7 @@ public sealed class UserApplicationService(
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         return await UpdateWithAuditAsync(
             user,
-            tenantId.Value,
+            tenantId,
             "identity.user.renamed",
             transaction,
             cancellationToken);
@@ -210,40 +193,16 @@ public sealed class UserApplicationService(
         bool isActive,
         CancellationToken cancellationToken)
     {
-        if (!CanManageUsers())
+        var found = await FindAsync(userId, AccountPower.Account, cancellationToken);
+        if (!found.IsSuccess)
         {
-            return Result<User>.Failure(
-                new DomainError("identity.forbidden", "Você não tem permissão para alterar usuários."));
+            return Result<User>.Failure(found.Error);
         }
 
-        var tenantId = GetCurrentTenantId();
-        if (!tenantId.IsSuccess)
-        {
-            return Result<User>.Failure(tenantId.Error);
-        }
-
-        if (!isActive && IsActor(userId))
-        {
-            return Result<User>.Failure(
-                new DomainError("identity.self", "Você não pode tirar o seu próprio acesso."));
-        }
-
-        var user = await accountStore.FindAsync(tenantId.Value, userId, cancellationToken);
-        if (user is null)
-        {
-            return Result<User>.Failure(
-                new DomainError("user.not_found", "O usuário não foi encontrado."));
-        }
-
-        var administrates = await accountStore.IsAdministratorAsync(tenantId.Value, userId, cancellationToken);
-        if (administrates && !CommandsAdministrators())
-        {
-            return Result<User>.Failure(AdministratorForbidden);
-        }
-
+        var (user, tenantId, level) = found.Value;
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        if (administrates && !isActive &&
-            !await accountStore.OthersAdministerAsync(tenantId.Value, userId, cancellationToken))
+        if (level == CompanyLevel.Administrator && !isActive &&
+            !await accountStore.OthersAdministerAsync(tenantId, userId, cancellationToken))
         {
             return Result<User>.Failure(
                 new DomainError(
@@ -262,7 +221,7 @@ public sealed class UserApplicationService(
 
         return await UpdateWithAuditAsync(
             user,
-            tenantId.Value,
+            tenantId,
             isActive ? "identity.user.activated" : "identity.user.deactivated",
             transaction,
             cancellationToken);
@@ -289,21 +248,45 @@ public sealed class UserApplicationService(
     public Task SignOutAsync(CancellationToken cancellationToken) =>
         signInService.SignOutAsync(cancellationToken);
 
-    private bool CanManageUsers() =>
-        currentActor.IsInRole(PlatformRoles.PlatformOperator) ||
-        currentActor.IsInRole(PlatformRoles.SuperAdmin) ||
-        currentActor.IsInRole(PlatformRoles.ClientAdmin);
+    private sealed record Found(User User, TenantId TenantId, CompanyLevel Level);
 
-    private static DomainError AdministratorForbidden { get; } =
-        new("identity.forbidden", "Só a SIPAT Online muda a conta de um administrador da empresa.");
+    /// <summary>The account, when whoever asks may do what they need about it: not found when it is out of reach, refused when it is above.</summary>
+    private async Task<Result<Found>> FindAsync(UserId userId, AccountPower need, CancellationToken cancellationToken)
+    {
+        var reach = await companyReach.CurrentAsync(cancellationToken);
+        if (!reach.Manages)
+        {
+            return Result<Found>.Failure(
+                new DomainError("identity.forbidden", "Você não tem permissão para alterar usuários."));
+        }
 
-    /// <summary>Who may change the account of an administrator: the operation and the company's main one.</summary>
-    private bool CommandsAdministrators() =>
-        currentActor.IsInRole(PlatformRoles.PlatformOperator) ||
-        currentActor.IsInRole(PlatformRoles.SuperAdmin);
+        var tenantId = GetCurrentTenantId();
+        if (!tenantId.IsSuccess)
+        {
+            return Result<Found>.Failure(tenantId.Error);
+        }
 
-    private bool IsActor(UserId userId) =>
-        Guid.TryParse(currentActor.UserId, out var actorId) && actorId == userId.Value;
+        var user = await accountStore.FindAsync(tenantId.Value, userId, cancellationToken);
+        var standing = user is null ? null : await accountStore.StandingAsync(tenantId.Value, userId, cancellationToken);
+        var self = Guid.TryParse(currentActor.UserId, out var actorId) && actorId == userId.Value;
+        var power = standing is null ? AccountPower.None : reach.Over(standing.Level, standing.UnitId, self);
+        if (user is null || standing is null || power == AccountPower.None)
+        {
+            return Result<Found>.Failure(
+                new DomainError("user.not_found", "O usuário não foi encontrado."));
+        }
+
+        if (power < need)
+        {
+            return Result<Found>.Failure(
+                self ? new DomainError("identity.self", "Você não pode mudar o seu próprio acesso.")
+                    : new DomainError("identity.forbidden", standing.Level == CompanyLevel.Administrator
+                        ? "Só a SIPAT Online muda a conta de um administrador da empresa."
+                        : "Quem cuida de um coordenador é o administrador da empresa."));
+        }
+
+        return Result<Found>.Success(new Found(user, tenantId.Value, standing.Level));
+    }
 
     private async Task<Result<User>> UpdateWithAuditAsync(
         User user,

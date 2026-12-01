@@ -2,45 +2,46 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Infrastructure.Identity;
 
-/// <summary>Someone who was not deleted, and why.</summary>
+/// <summary>Someone left as they were, and why.</summary>
 public sealed record KeptAccount(Guid Id, string Name, string Reason);
 
 public sealed record DeletedAccounts(int Deleted, IReadOnlyList<KeptAccount> Kept);
 
 /// <summary>
-/// What changes the account itself: a collaborator who starts administrating the company (or stops), and taking
-/// accounts out of it. The company's main administrator (SuperAdmin) is never touched here.
+/// What changes the account itself: a collaborator who starts administrating the company (or stops), which only the
+/// operation decides, and taking accounts out of it. The company never stays without an active administrator.
 /// </summary>
 public sealed class CompanyAccountService(
     PlatformDbContext db,
     UserManager<PlatformIdentityUser> users,
+    CompanyPeople people,
+    UnitCoordination coordination,
     ITenantContext tenantContext,
     ICurrentActor actor,
     IAuditTrail audit,
     TimeProvider clock)
 {
     public const int MaximumDeletion = 5_000;
-    private static readonly string ClientAdmin = PlatformRoles.ClientAdmin.ToUpperInvariant();
-    private static readonly string SuperAdmin = PlatformRoles.SuperAdmin.ToUpperInvariant();
-    private static readonly string Participant = PlatformRoles.Participant.ToUpperInvariant();
 
-    /// <summary>The same account, password and progress; only what it may do changes.</summary>
+    /// <summary>The same account, password and progress; only what it may do changes. Whoever coordinated stops: they reach everything.</summary>
     public async Task<Result<bool>> PromoteAsync(Guid userId, CancellationToken token)
     {
-        var guard = CheckAppoints();
+        var guard = await AppointsAsync(token);
         if (!guard.IsSuccess) return Result<bool>.Failure(guard.Error);
         await using var transaction = await db.Database.BeginTransactionAsync(token);
-        await AdminAccounts.LockCompanyAsync(db, guard.Value, token);
-        var found = await EmployeeCredentialService.FindParticipantAsync(db, tenantContext, actor, userId, token);
+        await CompanyLevels.LockCompanyAsync(db, guard.Value.Tenant, token);
+        var found = await people.FindAsync(userId, AccountPower.Account, token);
         if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
         if (!found.Value.IsActive)
             return Failure<bool>("user.inactive", "Esta pessoa está inativa. Reative o acesso antes de torná-la administradora.");
+        if (await users.IsInRoleAsync(found.Value, PlatformRoles.ClientAdmin))
+            return Failure<bool>("identity.admin.already", "Esta pessoa já é administradora da empresa.");
 
         // the audit goes in the same save as the change
+        await coordination.RevokeAsync(guard.Value.Tenant, [userId], token);
         await WriteAuditAsync("identity.user.promoted_to_admin", userId, token);
         var result = await users.AddToRoleAsync(found.Value, PlatformRoles.ClientAdmin);
         if (!result.Succeeded) return Failure<bool>("identity.role.assignment_failed", "Não foi possível atribuir o perfil.");
@@ -48,27 +49,26 @@ public sealed class CompanyAccountService(
         return Result<bool>.Success(true);
     }
 
-    /// <summary>Back to being a collaborator, taking a place of the company's limit again.</summary>
+    /// <summary>Back to being a collaborator.</summary>
     public async Task<Result<bool>> DemoteAsync(Guid userId, CancellationToken token)
     {
-        var guard = CheckAppoints();
+        var guard = await AppointsAsync(token);
         if (!guard.IsSuccess) return Result<bool>.Failure(guard.Error);
-        if (IsActor(userId)) return Failure<bool>("identity.self", "Você não pode remover a sua própria administração.");
+        var tenant = guard.Value.Tenant;
         await using var transaction = await db.Database.BeginTransactionAsync(token);
-        await AdminAccounts.LockCompanyAsync(db, guard.Value, token);
-        var admin = await FindAdminAsync(guard.Value, userId, token);
-        if (!admin.IsSuccess) return Result<bool>.Failure(admin.Error);
-        if (!await AdminAccounts.OthersAdministerAsync(db, guard.Value, [userId], token)) return LastAdmin<bool>();
-        if (admin.Value.IsActive && await PeopleLimit.CheckAsync(db, guard.Value, 1, token) is { } full) return Result<bool>.Failure(full);
+        await CompanyLevels.LockCompanyAsync(db, tenant, token);
+        var admin = await db.Users.Where(user => user.TenantId == tenant).OnlyAdministrators(db).SingleOrDefaultAsync(user => user.Id == userId, token);
+        if (admin is null) return Failure<bool>("user.not_found", "O administrador não foi encontrado.");
+        if (!await CompanyLevels.OthersAdministerAsync(db, tenant, [userId], token)) return LastAdmin<bool>();
 
         await WriteAuditAsync("identity.user.admin_removed", userId, token);
         // an admin from before the rule may not have the participant profile, and would be left without any
-        if (!await users.IsInRoleAsync(admin.Value, PlatformRoles.Participant)
-            && !(await users.AddToRoleAsync(admin.Value, PlatformRoles.Participant)).Succeeded)
+        if (!await users.IsInRoleAsync(admin, PlatformRoles.Participant)
+            && !(await users.AddToRoleAsync(admin, PlatformRoles.Participant)).Succeeded)
             return Failure<bool>("identity.role.assignment_failed", "Não foi possível atribuir o perfil.");
-        var result = await users.RemoveFromRoleAsync(admin.Value, PlatformRoles.ClientAdmin);
+        var result = await users.RemoveFromRoleAsync(admin, PlatformRoles.ClientAdmin);
         // the sessions that still carry the administrator's profile end
-        if (result.Succeeded) result = await users.UpdateSecurityStampAsync(admin.Value);
+        if (result.Succeeded) result = await users.UpdateSecurityStampAsync(admin);
         if (!result.Succeeded) return Failure<bool>("identity.role.assignment_failed", "Não foi possível alterar o perfil.");
         await transaction.CommitAsync(token);
         return Result<bool>.Success(true);
@@ -77,81 +77,60 @@ public sealed class CompanyAccountService(
     /// <summary>
     /// Takes the people out of the company: they lose the access, leave the lists and give their place back. Nothing is
     /// erased (progress, certificates and what they wrote stay) and the access can be given back. Who cannot be taken
-    /// out comes back with the reason.
+    /// out comes back with the reason; who is out of reach is not even said to exist.
     /// </summary>
     public async Task<Result<DeletedAccounts>> DeleteAsync(IReadOnlyCollection<Guid>? userIds, CancellationToken token)
     {
-        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        var guard = await people.ManagerAsync(token);
         if (!guard.IsSuccess) return Result<DeletedAccounts>.Failure(guard.Error);
-        var tenant = guard.Value;
+        var (tenant, reach, me) = guard.Value;
         var asked = (userIds ?? []).Distinct().ToArray();
         if (asked.Length is 0 or > MaximumDeletion)
             return Failure<DeletedAccounts>("identity.users.deletion_size", $"Escolha de 1 a {MaximumDeletion} pessoas para excluir.");
 
         await using var transaction = await db.Database.BeginTransactionAsync(token);
-        await AdminAccounts.LockCompanyAsync(db, tenant, token);
-        var people = await db.Users.AsNoTracking().Where(user => user.TenantId == tenant && asked.Contains(user.Id))
-            .Select(user => new
-            {
-                user.Id,
-                user.DisplayName,
-                Admin = db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == ClientAdmin)),
-                Main = db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == SuperAdmin)),
-                Takes = db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == Participant))
-            }).ToListAsync(token);
-        var appoints = CheckAppoints().IsSuccess;
+        await CompanyLevels.LockCompanyAsync(db, tenant, token);
+        var found = await db.People(tenant).AsNoTracking().Where(user => asked.Contains(user.Id))
+            .Select(user => new { user.Id, user.DisplayName, user.UnitId }).ToListAsync(token);
+        var levels = await CompanyLevels.OfAsync(db, tenant, asked, token);
         var kept = new List<KeptAccount>();
         var going = new List<Guid>();
-        foreach (var person in people)
+        foreach (var person in found)
         {
-            var reason = IsActor(person.Id) ? "É a sua própria conta."
-                : person.Main ? "É o administrador principal da empresa."
-                : person.Admin && !appoints ? "É um administrador da empresa."
-                : !person.Admin && !person.Takes ? "Não é um colaborador."
-                : null;
-            if (reason is null) going.Add(person.Id);
-            else kept.Add(new KeptAccount(person.Id, person.DisplayName, reason));
+            var level = levels.GetValueOrDefault(person.Id);
+            var power = reach.Over(level, person.UnitId, person.Id == me);
+            if (power == AccountPower.Account) going.Add(person.Id);
+            else if (power != AccountPower.None)
+                kept.Add(new KeptAccount(person.Id, person.DisplayName, person.Id == me ? "É a sua própria conta."
+                    : level == CompanyLevel.Administrator ? "É um administrador da empresa." : "É um coordenador."));
         }
 
         if (going.Count == 0) return Result<DeletedAccounts>.Success(new DeletedAccounts(0, kept));
-        var admins = people.Where(person => person.Admin && going.Contains(person.Id)).Select(person => person.Id).ToArray();
-        if (admins.Length > 0 && !await AdminAccounts.OthersAdministerAsync(db, tenant, admins, token)) return LastAdmin<DeletedAccounts>();
+        var admins = going.Where(id => levels.GetValueOrDefault(id) == CompanyLevel.Administrator).ToArray();
+        if (admins.Length > 0 && !await CompanyLevels.OthersAdministerAsync(db, tenant, admins, token)) return LastAdmin<DeletedAccounts>();
 
         var accounts = await db.Users.Where(user => user.TenantId == tenant && user.IsActive && going.Contains(user.Id)).ToListAsync(token);
         foreach (var account in accounts)
         {
             account.IsActive = false;
             // their open sessions end with the access
-            account.SecurityStamp = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(20));
+            account.SecurityStamp = CompanyLevels.NewStamp();
         }
 
+        await coordination.RevokeAsync(tenant, going, token);
         foreach (var account in accounts) await WriteAuditAsync("identity.user.deleted", account.Id, token);
         await db.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         return Result<DeletedAccounts>.Success(new DeletedAccounts(accounts.Count, kept));
     }
 
-    /// <summary>Who may choose the administrators: the company's main one and the operation, as when creating them.</summary>
-    private Result<Guid> CheckAppoints()
+    /// <summary>Who chooses the administrators of a company: the operation.</summary>
+    private async Task<Result<CompanyManager>> AppointsAsync(CancellationToken token)
     {
-        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
-        if (!guard.IsSuccess) return guard;
-        return actor.IsInRole(PlatformRoles.SuperAdmin) || actor.IsInRole(PlatformRoles.PlatformOperator)
-            ? guard
-            : Failure<Guid>("identity.role.assignment_forbidden", "Só o administrador principal da empresa e a SIPAT Online escolhem os administradores.");
+        var guard = await people.ManagerAsync(token);
+        return !guard.IsSuccess || guard.Value.Reach.Level == CompanyLevel.Operation ? guard
+            : Failure<CompanyManager>("identity.role.assignment_forbidden", "Só a SIPAT Online escolhe os administradores da empresa.");
     }
-
-    private async Task<Result<PlatformIdentityUser>> FindAdminAsync(Guid tenant, Guid userId, CancellationToken token)
-    {
-        var admin = await db.Users.SingleOrDefaultAsync(user => user.Id == userId && user.TenantId == tenant &&
-            db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == ClientAdmin)) &&
-            !db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == SuperAdmin)), token);
-        return admin is null
-            ? Failure<PlatformIdentityUser>("user.not_found", "O administrador não foi encontrado.")
-            : Result<PlatformIdentityUser>.Success(admin);
-    }
-
-    private bool IsActor(Guid userId) => Guid.TryParse(actor.UserId, out var id) && id == userId;
 
     private Task WriteAuditAsync(string action, Guid userId, CancellationToken token) =>
         audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenantContext.CurrentTenantId, action, "user", userId.ToString("D"), clock.GetUtcNow()), token);
