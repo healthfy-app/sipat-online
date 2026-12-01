@@ -116,6 +116,23 @@ public sealed class DayOpeningApiTests
         Assert.Equal(2000, back.GetProperty("lastPlaybackPositionMilliseconds").GetInt64());
     }
 
+    [DockerFact]
+    public async Task TheLongestSloganADayTakes_ReachesTheParticipantWhole()
+    {
+        await using var scenario = await TrainingAudienceScenario.StartAsync();
+        await scenario.PersonAsync("ana");
+        var training = await scenario.TrainingAsync("SIPAT", days: 1);
+        var day = Assert.Single((await scenario.Get($"/api/admin/sipats/{training}/plan")).EnumerateArray());
+        var slogan = new string('á', SipatOnline.Learning.Application.Catalog.SipatProgramService.MaximumDayTitleLength);
+        await scenario.Send(HttpMethod.Put, $"/api/admin/sipats/{training}/plan", new
+        {
+            days = new[] { new { id = day.GetProperty("id").GetGuid(), title = slogan, date = $"{Today:yyyy-MM-dd}", videoIds = TrainingAudienceScenario.Ids(day, "videoIds"), gameIds = Array.Empty<Guid>() } }
+        });
+        await scenario.LaunchAsync(training);
+        using var ana = await SignInAsync(scenario.Factory, "ana");
+        Assert.Equal(slogan, Assert.Single((await GetAsync(ana, "/api/learning/tracks")).EnumerateArray()).GetProperty("dayTitle").GetString());
+    }
+
     /// <summary>The days of the training as they are saved, with these dates.</summary>
     private static async Task<object[]> DatedAsync(TrainingAudienceScenario scenario, Guid training, params DateOnly[] dates) =>
         (await scenario.Get($"/api/admin/sipats/{training}/plan")).EnumerateArray().Select((day, index) => (object)new

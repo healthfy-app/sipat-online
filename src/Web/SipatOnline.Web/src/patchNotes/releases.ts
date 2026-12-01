@@ -24,6 +24,7 @@ export const releases: Release[] = [
       { kind: 'novo', text: 'Quem já viu tudo o que abriu sabe quando volta: a caixa do treinamento, a página dele e o botão Próximo dizem quando abre o próximo dia. A página aberta se atualiza sozinha na virada.' },
       { kind: 'novo', text: 'No Bronze, a escolha está em Usar este treinamento. Um treinamento duplicado leva a escolha do original.' },
       { kind: 'melhoria', text: 'Na Visão do participante, os dias que ainda não abriram têm um cadeado. Quem monta continua vendo todos.' },
+      { kind: 'correcao', text: 'Um dia com slogan de mais de 120 letras não deixava publicar o treinamento. Agora vale o limite da tela, 160.' },
     ],
   },
   {

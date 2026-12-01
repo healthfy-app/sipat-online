@@ -790,8 +790,8 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.Property<string>("DayTitle")
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)");
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
 
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
