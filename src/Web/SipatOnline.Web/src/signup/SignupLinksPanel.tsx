@@ -74,7 +74,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
     } catch { setSharing(link); }
   };
 
-  return <div className="grid gap-4">
+  return <div className="grid content-start gap-4">
     <p aria-live="polite" className={cn('m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success', !notice && 'sr-only')} role="status">{notice}</p>
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
     {desk.door && <SignupDoorCard door={desk.door} onChanged={onChanged} origin={origin} />}
@@ -90,9 +90,9 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
           const share = Math.min(100, Math.round((link.usedCount / link.maxPeople) * 100));
           return <li className="flex flex-col overflow-hidden rounded-xl bg-card shadow-card" key={link.id}>
             {/* the top is the link itself, as the person finds it: the green of their page, the code and the key */}
-            <div className={cn('relative isolate flex items-start gap-4 p-4 text-white', link.state === 'open' ? 'bg-forest' : 'bg-[#4b5a54]')}>
+            <div className={cn('relative isolate flex items-start gap-3.5 p-3.5 text-white', link.state === 'open' ? 'bg-forest' : 'bg-[#4b5a54]')}>
               {floor}
-              {link.key && <button aria-label={`Ver o QR Code de ${link.name}`} className={cn('m-0 block w-22 shrink-0 cursor-pointer overflow-hidden rounded-lg border-2 bg-white p-0 transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal active:scale-[0.97]',
+              {link.key && <button aria-label={`Ver o QR Code de ${link.name}`} className={cn('m-0 block w-20 shrink-0 cursor-pointer overflow-hidden rounded-lg border-2 bg-white p-0 transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal active:scale-[0.97]',
                 link.state === 'open' ? 'border-signal' : 'border-white/40 opacity-60')} onClick={() => setSharing(link)} type="button">
                 <Code address={signupAddress(origin, link.key)} />
               </button>}
@@ -121,7 +121,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
               </DropdownMenu>
             </div>
 
-            <div className="flex flex-1 flex-col gap-4 p-5">
+            <div className="flex flex-1 flex-col gap-3 p-4">
             {link.guarded && <div className="grid gap-2.5 rounded-md bg-warning-soft px-3 py-3 text-warning" role="alert">
               <p className="m-0 flex items-start gap-2 text-sm leading-snug font-medium"><ShieldAlert aria-hidden="true" className="mt-px size-4.5 shrink-0" />
                 <span>Ninguém entra direto por este link agora. {whole(link.misses)} tentativas deram nome ou matrícula que não batem com a lista do RH: pode ser alguém adivinhando. Todos esperam você liberar.</span></p>

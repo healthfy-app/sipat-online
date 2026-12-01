@@ -35,11 +35,7 @@ const people = (count: number) => pluralize(count, 'pessoa', 'pessoas');
  * with one button; who does not shows why, and is decided one by one. New people show up by themselves. A coordinator has
  * the ones who said one of their units, and hands back to the administration who is not of it.
  */
-export function SignupQueuePanel({ company, logo, color, onChanged, onList }: {
-  company: string; logo: string | null; color: string | null; onChanged: () => void;
-  /** Opens the HR list, for who has it. */
-  onList?: () => void;
-}) {
+export function SignupQueuePanel({ company, logo, color, onChanged }: { company: string; logo: string | null; color: string | null; onChanged: () => void }) {
   const { place, mine } = useUnitScope();
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -137,22 +133,21 @@ export function SignupQueuePanel({ company, logo, color, onChanged, onList }: {
   const allChosen = items.length > 0 && chosen.length === items.length;
   const busy = working !== '';
 
-  return <div className="grid gap-4">
-    <div className="flex flex-wrap items-center gap-3">
+  return <div className="grid content-start gap-4">
+    <div className={cn('flex flex-wrap items-center gap-3', queue?.total === 0 && !query && !search && 'hidden')}>
       {items.length > 0 && <span className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground">
         <SelectCheck checked={allChosen} label="Selecionar todos os listados" mixed={chosen.length > 0} onChange={on => setSelected(on ? new Set(items.map(item => item.id)) : new Set())} />Selecionar
       </span>}
-      <label className="relative flex min-w-48 flex-1 items-center text-muted-foreground sm:max-w-sm">
+      <label className="relative flex min-w-48 flex-1 items-center text-muted-foreground">
         <Search aria-hidden="true" className="pointer-events-none absolute left-3 size-4" />
         <Input aria-label="Buscar por nome ou matrícula" className="pl-9" onChange={event => setQuery(event.target.value)} placeholder="Buscar por nome ou matrícula" type="search" value={query} />
       </label>
-      {queue && queue.clean > 1 && !search && chosen.length === 0 && <Button className="ml-auto max-sm:ml-0 max-sm:w-full" disabled={busy} onClick={() => void approveClean()}>
+      {queue && queue.clean > 1 && !search && chosen.length === 0 && <Button className="w-full" disabled={busy} onClick={() => void approveClean()}>
         <CheckCheck aria-hidden="true" />Liberar {queue.clean === queue.total ? `todas as ${whole(queue.clean)}` : `as ${whole(queue.clean)} sem alerta`}
       </Button>}
     </div>
-    {queue && !queue.listed && queue.total > 0 && <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+    {queue && !queue.listed && queue.total > 0 && <p className="m-0 text-sm text-muted-foreground">
       Sem a lista do RH não há com o que conferir: olhe cada pessoa antes de liberar.
-      {onList && <Button onClick={onList} size="sm" variant="link">Adicionar a lista do RH</Button>}
     </p>}
 
     <p aria-live="polite" className={cn('m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success', !notice && !working && 'sr-only')} role="status">{working || notice}</p>
