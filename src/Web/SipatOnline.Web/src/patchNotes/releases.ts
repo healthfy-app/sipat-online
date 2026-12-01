@@ -16,7 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.13.0', date: '01/12/2026', title: 'Pedir ajuda pelo chat',
+    version: '1.13.4', date: '01/12/2026', title: 'Número da versão nas novidades',
+    changes: [
+      { kind: 'correcao', text: 'O pedido de ajuda pelo chat aparecia nas novidades como 1.13.0; o número certo é 1.13.3.' },
+    ],
+  },
+  {
+    version: '1.13.3', date: '01/12/2026', title: 'Pedir ajuda pelo chat',
     changes: [
       { kind: 'novo', text: 'Pedir ajuda, dentro do chat: a pessoa escolhe o assunto, conta o que aconteceu e a administração da empresa responde ali mesmo. Um número na bolinha avisa quando chega a resposta. Os colegas não veem.' },
       { kind: 'novo', text: 'Existe em toda empresa e em todos os planos: onde os grupos do chat estão desligados, a bolinha abre direto no pedido de ajuda.' },
