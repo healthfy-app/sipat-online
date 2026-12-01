@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
 /** Texto editável no próprio lugar: confirma com Enter ou ao sair do campo, Esc desfaz. */
@@ -19,10 +19,14 @@ export default function InlineText({
 }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => { setDraft(value); }, [value]);
+  // Esc leaves the field too, and leaving it is what saves
+  const dropped = useRef(false);
 
   function commit() {
     const next = draft.trim();
-    if (!next || next === value) {
+    const drop = dropped.current;
+    dropped.current = false;
+    if (drop || !next || next === value) {
       setDraft(value);
       return;
     }
@@ -44,7 +48,7 @@ export default function InlineText({
       onKeyDown={(event) => {
         if (event.key === 'Enter') event.currentTarget.blur();
         if (event.key === 'Escape') {
-          setDraft(value);
+          dropped.current = true;
           event.currentTarget.blur();
         }
       }}

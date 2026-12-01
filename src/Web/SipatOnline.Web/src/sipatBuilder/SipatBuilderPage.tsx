@@ -3,7 +3,7 @@ import { ArrowLeft, Ban, CalendarDays, Clock, Copy, Eye, FileDown, Film, Gamepad
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  acceptCompanyVideoTerms, cancelSipatEvent, companyEditorLinks, copySipatPlan, saveTrainingAudience, setTrainingCover, createSipatEvent, getCompanyCapabilities, getSipatCatalog, getSipatPlan, getTemplateDays, getTrainingSchedule, listCompanyVideos, listCourseCategories, listGameModules, listPlatformCourses, listPlatformLibraryVideos, listReadyTrainings, listSubjects, listVideoSubjects, saveTemplateDays, launchSipat, listSipatEvents, listSipatPlans, openSipatWeek, saveSipatPlan, updateSipatEvent,
+  acceptCompanyVideoTerms, cancelSipatEvent, companyEditorLinks, copySipatPlan, saveTrainingAudience, setTrainingCover, createSipatEvent, getCompanyCapabilities, getSipatCatalog, getSipatPlan, getTemplateDays, getTrainingSchedule, listCompanyVideos, listCourseCategories, listGameModules, listPlatformCourses, listPlatformLibraryVideos, listReadyTrainings, listSubjects, listVideoSubjects, saveTemplateDays, launchSipat, listSipatEvents, listSipatPlans, openSipatWeek, saveSipatPlan, updatePlatformCourse, updateSipatEvent,
   type CompanyCapabilities, type PlatformCourse, type ReadyTraining, type SipatEvent, type SipatPlanSummary,
 } from '@/api';
 import { Badge } from '@/components/ui/badge';
@@ -34,6 +34,7 @@ import PlanStrip from '@/plans/PlanStrip';
 import TasteBanner from '@/plans/TasteBanner';
 import AudienceRow from '@/trainings/AudienceRow';
 import { overNote } from '@/trainings/deliverOnLeaving';
+import TrainingTitle from '@/trainings/TrainingTitle';
 import { periodLabel } from '@/trainings/trainingFormat';
 import { useUnitScope } from '@/trainings/unitScope';
 import { copyTrainingLink } from '@/trainings/trainingLink';
@@ -142,6 +143,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   const [autoSave, setAutoSave] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
   // the save on its way, so a second one waits for it (and never creates the training twice)
   const saving = useRef<Promise<string | null> | null>(null);
+  // a new name on its way to the server; answers whether it got there
+  const naming = useRef<Promise<boolean> | null>(null);
   // what the screen holds right now, read after a save to know whether something changed meanwhile
   const latest = useRef({ name: '', days: [] as DaySlots[], limit: '', opensByDay: false });
   // the training once created, read by a save that waited for another
@@ -171,7 +174,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   const [confirmingEnd, setConfirmingEnd] = useState(false);
   // the training the way the participant sees it, from what is on the board now
   const [previewing, setPreviewing] = useState(false);
-  const [editingName, setEditingName] = useState(false);
+  // a template of the operation: what its name is saved with
+  const [templateCourse, setTemplateCourse] = useState<PlatformCourse | null>(null);
   // the trainings of Conteúdo; starting from one makes a day of each of its Títulos
   const [trainings, setTrainings] = useState<PlatformCourse[]>([]);
   const [training, setTraining] = useState('');
@@ -203,7 +207,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
         const found = all.find(item => item.id === templateId && !item.tenantId);
         applyContent(content);
         if (!found) { setError('Não encontrei este treinamento.'); return; }
-        setName(found.title);
+        setTemplateCourse(found); setName(found.title);
         setDays((await getTemplateDays(templateId)).map(fromProgramDay));
         const schedule = await getTrainingSchedule(templateId).catch(() => null);
         setLimit(schedule?.endsOn ?? '');
@@ -234,11 +238,12 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
-    if (!dirty && !undelivered) return;
+    const unsaved = dirty || undelivered;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
-    window.addEventListener('beforeunload', warn);
+    if (unsaved) window.addEventListener('beforeunload', warn);
     // links inside the portal (back link, sidebar) change the page without unloading it: ask before leaving
     const guardLinks = (event: MouseEvent) => {
+      if (!unsaved && !naming.current) return;
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = (event.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
       if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return;
@@ -248,14 +253,16 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
       if (destination === `${window.location.pathname}${window.location.search}${window.location.hash}`) return;
       event.preventDefault();
       event.stopPropagation();
-      setLeavingTo(destination);
+      if (unsaved) { setLeavingTo(destination); return; }
+      // a new name still on its way: the page opens once it is there, already with it
+      void naming.current?.then(saved => { if (saved) navigate(destination); });
     };
     document.addEventListener('click', guardLinks, true);
     return () => {
       window.removeEventListener('beforeunload', warn);
       document.removeEventListener('click', guardLinks, true);
     };
-  }, [dirty, undelivered]);
+  }, [dirty, undelivered, navigate]);
 
   // success notices float at the bottom of the screen, where they are seen however the grid is scrolled, and leave on their own
   useEffect(() => {
@@ -344,7 +351,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   }, [startTaste]);
   /** Out of the demonstration: the training as it is, with nothing of what was tried; a new one goes back to the list. */
   function leaveTaste() {
-    setRemoved(null); setNotice(''); setShowIssues(false); setEditingName(false);
+    setRemoved(null); setNotice(''); setShowIssues(false);
     if (isNew && !ready) { navigate(basePath); return; }
     taste(false);
     if (ready) showReady(ready); else void load();
@@ -410,6 +417,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     if (!skipChecks && !checkIssues()) return null;
     setBusy(true); setDoing('saving'); setError(''); setNotice('');
     if (saving.current) await saving.current.catch(() => null);
+    if (naming.current) await naming.current;
     // a limit behind the last day would end the training before its days: it follows the last day then
     const endsOn = lastDate ? (isValidDate(limit) && limit > lastDate ? limit : lastDate) : null;
     try {
@@ -489,6 +497,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     const endsOn = lastDate ? (isValidDate(limit) && limit > lastDate ? limit : lastDate) : null;
     setAutoSave('saving');
     try {
+      if (naming.current) await naming.current;
       let current = sipatRef.current;
       if (!current) {
         const first = sent.days.find(day => day.date)?.date ?? startDate;
@@ -533,8 +542,37 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dirty, canAutoSave, name, days, limit, opensByDay]);
 
+  /**
+   * The name typed in the title is saved by itself, at once and for everyone, whatever the training's status; one not
+   * created yet takes it along when it is.
+   */
+  function rename(title: string): Promise<void> | undefined {
+    if (tasting || (template ? !templateCourse : !sipat)) { setName(title); touch(); return undefined; }
+    // one at a time, and after the save on its way: each one sends the training as the other left it
+    const before = [saving.current, naming.current];
+    const renaming = Promise.allSettled(before).then(async () => {
+      if (template && templateCourse) {
+        const { description, status, gamificationEnabled, gameType } = templateCourse;
+        setTemplateCourse(await updatePlatformCourse(templateId, { title, description, status, gamificationEnabled, gameType }));
+      } else if (sipatRef.current) {
+        const { id, description, startsAt, endsAt } = sipatRef.current;
+        const saved = await updateSipatEvent(id, { title, description, startsAt, endsAt });
+        // a save waiting for this one reads the ref before the page is drawn again
+        if (sipatRef.current) sipatRef.current = { ...sipatRef.current, title: saved.title };
+        setSipat(known => known && { ...known, title: saved.title });
+      }
+      setName(title);
+      setNotice('Nome do treinamento trocado.');
+    });
+    const queued: Promise<boolean> = renaming.then(() => true, () => false).finally(() => { if (naming.current === queued) naming.current = null; });
+    naming.current = queued;
+    return renaming;
+  }
+
   /** The pencil: saves what is pending and opens this same training in the video editor. */
   async function editWeek() {
+    // a name just typed goes first, and the editor reads it; refused, it is in its field with the reason
+    if (naming.current && !(await naming.current)) return;
     // the plan holds the training as it is: the editor (or, for a ready one, the board) opens to be tried
     if (held) { if (sipat) navigate(`${basePath}/${sipat.id}/editar`); else if (fixed) taste(true); else ask('grid'); return; }
     if (template) {
@@ -619,6 +657,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     if (!sipat) return;
     setConfirmingEnd(false);
     setBusy(true); setError('');
+    if (naming.current) await naming.current;
     try {
       const cancelled = await cancelSipatEvent(sipat.id);
       setSipat(cancelled); setDirty(false);
@@ -687,10 +726,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   const canCopy = sources.length > 0 || templateSources.length > 0;
   const phase = sipat ? sipatPhase(sipat, days.filter(day => day.videos.some(Boolean)).length) : null;
   const label = phase && (held && phaseGroup(phase) === 'draft' ? inPreparation : phaseLabel[phase]);
-  // the name is edited in the title itself, while the SIPAT is a draft; after publishing it stays as it is
-  const canRename = tasting || (!template && !held && stage === 'grid' && !cancelled && (sipat === null || sipat.status === 'Draft'));
-  const nameMissing = showIssues && !!issues.name;
-  const showNameInput = canRename && (editingName || nameMissing);
+  // the name is edited in the title itself, whatever the training's status
+  const canRename = tasting || (!held && stage === 'grid' && (!template || templateCourse !== null));
   const exportCsv = () => download(`${(name || 'sipat').trim().toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.csv`, planToCsv(days, catalog));
 
   return <Page className="builder-page">
@@ -699,14 +736,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
         <Link className="ops-hero-back max-[760px]:-mb-1! max-[760px]:min-h-11" to={basePath}><ArrowLeft aria-hidden="true" /> Todos os treinamentos</Link>
         <p className="ops-hero-eyebrow">{template ? 'Template' : fixed && ready ? 'Treinamento pronto' : 'Treinamento'}</p>
         <div className="flex flex-wrap items-center gap-3 max-[760px]:min-w-0 max-[760px]:basis-full max-[760px]:gap-x-2 max-[760px]:gap-y-1.5">
-          {showNameInput
-            ? <Input aria-invalid={nameMissing} aria-label="Nome do treinamento" autoFocus className="ops-hero-title h-auto w-[min(100%,28rem)] border-dashed bg-transparent px-2 py-1 max-[760px]:text-[1.5rem]!"
-              data-name-issue={nameMissing ? true : undefined} maxLength={200} onBlur={() => setEditingName(false)}
-              onChange={event => { setName(event.target.value); touch(); }}
-              onKeyDown={event => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur(); }}
-              placeholder="Ex.: SIPAT 2026" value={name} />
-            : <h1 className="ops-hero-title max-[760px]:text-[1.5rem]!">{isNew && stage === 'setup' ? 'Novo treinamento' : name || 'Treinamento'}</h1>}
-          {canRename && !showNameInput && <Button aria-label="Renomear o treinamento" className="max-[760px]:-my-1.5 max-[760px]:size-11 max-[760px]:min-h-11" onClick={() => setEditingName(true)} size="icon-sm" variant="ghost"><Pencil /></Button>}
+          <TrainingTitle className="ops-hero-title max-[760px]:text-[1.5rem]!" editable={canRename} fallback={isNew && stage === 'setup' ? 'Novo treinamento' : 'Treinamento'}
+            invalid={showIssues && !!issues.name} onCommit={rename} value={isNew && stage === 'setup' ? '' : name} />
           {fixed && !cancelled && <Button aria-label="Renomear o treinamento, disponível a partir do plano Prata" className="relative max-[760px]:-my-1.5 max-[760px]:size-11 max-[760px]:min-h-11" onClick={() => ask('grid')} size="icon-sm" title="Renomear (a partir do plano Prata)" variant="ghost"><Pencil /><LockDot className="max-[760px]:right-2 max-[760px]:bottom-2" /></Button>}
           {label && <Badge variant={label.variant}>{label.text}</Badge>}
           {fixed && ready && <Badge variant="success">Pronto</Badge>}
@@ -717,7 +748,6 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
               ? <Badge variant="outline">{canAutoSave ? (autoSave === 'failed' ? 'Não foi possível salvar sozinho: use Salvar rascunho' : 'Salvando em instantes...') : 'Alterações não salvas'}</Badge>
               : undelivered ? <Badge variant="warning">Participantes ainda não atualizados</Badge>
                 : canAutoSave && autoSave === 'saved' && <Badge variant="outline">Rascunho salvo automaticamente</Badge>}
-          {stage === 'grid' && sipat && !held && sipat.status === 'Published' && <span className="text-xs text-muted-foreground">O nome fica fixo depois de publicado.</span>}
         </div>
         <p className="ops-hero-lead is-keep max-[760px]:text-[0.875rem]! max-[760px]:leading-[1.45]">{fixed ? ready ? 'Montado pela SIPAT Online. Veja a grade de cada dia e, se for o que você procura, use na sua empresa.' : 'Preparado pela SIPAT Online para a sua empresa. Aqui você vê a grade de cada dia.' : stage === 'setup' ? 'Defina quando começa, quantos dias tem e o assunto de cada dia.' : <>
           <span className="max-[760px]:hidden">Cada coluna é um dia. Arraste um título ou vídeos da lista para cada dia e confira o tempo.</span>

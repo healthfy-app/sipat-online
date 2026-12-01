@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.15.4', date: '01/12/2026', title: 'Nome do treinamento a um clique',
+    changes: [
+      { kind: 'melhoria', text: 'Clique no nome do treinamento para trocar, na grade ou dentro de Editar treinamento, esteja ele em rascunho, publicado ou encerrado. Enter, o ✓ ou clicar fora gravam na hora; Esc ou o ✕ desistem. Os participantes passam a ver o nome novo, e os certificados já emitidos ficam como estão.' },
+      { kind: 'melhoria', text: 'Se o nome não puder ser salvo, o que foi digitado continua no campo, com o motivo, para tentar de novo.' },
+      { kind: 'melhoria', text: 'No menu da gestão, a logo fica à esquerda e o nome da empresa à direita dela.' },
+      { kind: 'correcao', text: 'No editor e na biblioteca, Esc gravava o nome digitado em vez de desfazer.' },
+    ],
+  },
+  {
     version: '1.15.3', date: '01/12/2026', title: 'Acabamento do menu',
     changes: [
       { kind: 'correcao', text: 'No menu lateral da gestão, a medalha do plano estava esticada e o rodapé quebrava no meio das frases. A medalha voltou a ser quadrada, alinhada com a logo, e cada texto do rodapé fica em uma linha só.' },

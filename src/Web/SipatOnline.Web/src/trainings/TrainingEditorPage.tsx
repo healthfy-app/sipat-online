@@ -99,7 +99,7 @@ export default function TrainingEditorPage({ basePath }: { basePath: string }) {
       locks={locks}
       modules={modules}
       onBack={back}
-      onChanged={async message => { changed.current = true; await load(true); setNotice(message); }}
+      onChanged={async (message, delivers = true) => { if (delivers) changed.current = true; await load(true); setNotice(message); }}
       onDuplicate={() => undefined}
       onError={setError}
       week={{ sipatTitle: data.sipatTitle, companyName: `Plano ${data.access.plan}` }}
