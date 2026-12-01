@@ -25,10 +25,19 @@ export const releases: Release[] = [
       { kind: 'melhoria', text: 'Todo mundo é colaborador: administradores e coordenadores aparecem na lista, com um selo, têm unidade e setor, recebem treinamentos e contam no limite de pessoas.' },
       { kind: 'melhoria', text: 'Um administrador corrige o cadastro de outro, mas não o login, a senha nem o acesso: isso é da SIPAT Online. A empresa nunca fica sem um administrador ativo.' },
       { kind: 'correcao', text: 'Quem está sem unidade aparecia nos números de todas as unidades. Agora fica só em Empresa inteira e em Sem unidade, com um aviso e um botão para colocar a pessoa em uma unidade.' },
-      { kind: 'correcao', text: 'Com um treinamento escolhido, os cartões, os gráficos, a tabela e as planilhas contam só quem o recebe.' },
+      { kind: 'correcao', text: 'Também em Colaboradores e nas planilhas, os números de um treinamento contam só quem o recebe. Os outros aparecem só quando você pede.' },
       { kind: 'melhoria', text: 'Todo treinamento diz para quem é, na lista, no quadro e nos números. O público é gravado junto com o treinamento, e publicar confirma o nome das unidades e quantas pessoas recebem.' },
       { kind: 'melhoria', text: 'Adicionar colaborador pergunta a unidade, e a planilha diz quantas pessoas ficariam sem uma e deixa escolher para onde vão.' },
-      { kind: 'melhoria', text: 'Na operação, a lista da empresa segue a unidade escolhida no menu, mostra a unidade e o papel de cada pessoa, e o login e a senha de um administrador podem ser trocados ali.' },
+      { kind: 'melhoria', text: 'Na operação, Participantes passa a se chamar Colaboradores e mostra a unidade e o papel de cada pessoa. Administradores vira Administração, com os coordenadores e o histórico.' },
+    ],
+  },
+  {
+    version: '1.16.5', date: '01/12/2026', title: 'Números da unidade e edição de administradores',
+    changes: [
+      { kind: 'correcao', text: 'Na Visão geral, os números de um treinamento contam só quem o recebe. Com uma unidade escolhida, o nome dela aparece junto do total.' },
+      { kind: 'correcao', text: 'Na operação, a lista de participantes segue a unidade escolhida no menu.' },
+      { kind: 'melhoria', text: 'O total de vídeos virou "Vídeos por pessoa": quantos cada um concluiu, em média, e quantos tem para ver.' },
+      { kind: 'correcao', text: 'A operação edita o nome, o login e a senha dos administradores das empresas.' },
     ],
   },
   {
