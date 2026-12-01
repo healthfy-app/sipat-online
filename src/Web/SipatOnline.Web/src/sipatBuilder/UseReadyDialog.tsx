@@ -54,7 +54,7 @@ export default function UseReadyDialog({ ready, onClose, onTaken }: {
           <span className="min-w-0 break-words">{day.title}</span>
         </li>)}
       </ol>
-      <p className="m-0 text-sm leading-snug text-muted-foreground">Confira as datas: depois de publicado, elas não mudam no seu plano.</p>
+      <p className="m-0 text-sm leading-snug text-muted-foreground">Confira: depois de publicado, as datas e a liberação dos dias não mudam no seu plano.</p>
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
       <DialogActions>
         <Button disabled={busy} onClick={onClose} variant="outline">Voltar</Button>

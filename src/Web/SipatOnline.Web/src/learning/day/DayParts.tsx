@@ -93,7 +93,7 @@ export function DayDone({ word, position, action, closeKey, note }: {
     <span aria-hidden="true" className="day-done-icon"><Trophy /></span>
     <div>
       <strong>{position !== null ? `${word} ${position} concluído!` : 'Tudo assistido!'}</strong>
-      <p>Você assistiu a todos os vídeos. {note ? `${note}.` : 'Pode rever qualquer um quando quiser.'}</p>
+      <p>Você assistiu a todos os vídeos. {note ? `O ${note}.` : 'Pode rever qualquer um quando quiser.'}</p>
     </div>
     {action}
   </section>;

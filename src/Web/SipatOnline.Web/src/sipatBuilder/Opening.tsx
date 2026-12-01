@@ -69,7 +69,7 @@ export function OpeningCards({ byDay, onChange, dayCount, startDate, limit }: {
   </label>;
 
   return <fieldset className="m-0 grid gap-3 border-0 p-0">
-    <legend className="p-0 text-lg font-semibold">Como os dias abrem para os participantes?</legend>
+    <legend className="p-0 pb-2.5 text-lg font-semibold">Como os dias abrem para os participantes?</legend>
     <div className="grid gap-3 sm:grid-cols-2">
       {option(false, allAtOnce, 'Todos os dias ficam abertos desde a publicação.', days.length)}
       {option(true, eachOnItsDate, 'O dia abre na data dele e os anteriores continuam abertos. Os próximos ficam com cadeado.', Math.ceil(days.length / 2))}
