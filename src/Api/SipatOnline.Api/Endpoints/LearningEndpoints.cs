@@ -285,7 +285,7 @@ public static class LearningEndpoints
             "learning.assignment_exists" or "learning.track_not_published" or
                 "learning.draft_not_found" or "learning.published_revision_not_found" or
                 "learning.revision.immutable" or "learning.draft_exists" or
-                BonusLesson.RefusedCode => StatusCodes.Status409Conflict,
+                BonusLesson.RefusedCode or DayOpening.ClosedCode => StatusCodes.Status409Conflict,
             "learning.evidence_invalid" => StatusCodes.Status400BadRequest,
             "learning.video_provider_unavailable" => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status400BadRequest

@@ -8,7 +8,8 @@ public sealed record LearningActivity(string Id, GameModule Module, int AfterVid
     Guid? LessonId, long? TimeMilliseconds, string? Outcome);
 /// <summary>How one question of a game was answered: its place in the game, whether it was right, and the alternative chosen.</summary>
 public sealed record GameAnswer(int Index, bool Correct, int? Chosen = null);
-public sealed record LearningActivities(Guid RevisionId, IReadOnlyList<LearningActivity> Items);
+/// <param name="OpensOn">The date the day of the games opens on; null when it is open since it was delivered.</param>
+public sealed record LearningActivities(Guid RevisionId, IReadOnlyList<LearningActivity> Items, DateOnly? OpensOn = null);
 public sealed record CertificateLogo(byte[] Data, string ContentType);
 public sealed record ParticipationCertificate(Guid Id, Guid TenantId, Guid ParticipantId, Guid SipatEventId,
     string ParticipantName, string CompanyName, string EventTitle, DateTimeOffset StartsAt,
@@ -65,8 +66,10 @@ public sealed class LearningEngagementService(
         if (!TryIdentity(out var tenantId, out var participantId) || !actor.IsInRole(PlatformRoles.Participant))
             return Failure<LearningActivities>("learning.forbidden", "Acesso não autorizado.");
         var activities = await store.GetActivitiesAsync(tenantId, participantId, trackId, token);
-        return activities is null
-            ? Failure<LearningActivities>("learning.track_not_found", "Curso não encontrado para este participante.")
+        if (activities is null)
+            return Failure<LearningActivities>("learning.track_not_found", "Curso não encontrado para este participante.");
+        return DayOpening.Refusal(activities.OpensOn, timeProvider) is { } closed
+            ? Result<LearningActivities>.Failure(closed)
             : Result<LearningActivities>.Success(activities);
     }
 

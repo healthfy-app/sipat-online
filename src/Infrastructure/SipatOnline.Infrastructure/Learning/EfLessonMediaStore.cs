@@ -4,17 +4,18 @@ using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Infrastructure.Learning;
 
-public sealed class EfLessonMediaStore(PlatformDbContext db) : ILessonMediaStore
+public sealed class EfLessonMediaStore(PlatformDbContext db, TimeProvider clock) : ILessonMediaStore
 {
     private const string Prefix = "catalog:";
 
     public async Task<LessonMedia?> FindAssignedCatalogMediaAsync(
         Guid tenantId, Guid participantId, Guid lessonId, CancellationToken cancellationToken)
     {
+        var today = DayOpening.Today(clock);
         var lesson = await db.LearningLessons.AsNoTracking().SingleOrDefaultAsync(item =>
             item.Id == lessonId && item.TenantId == tenantId && !item.IsBonus &&
             db.LearningTracks.Any(track => track.Id == item.TrackId && track.TenantId == tenantId &&
-                track.CurrentRevisionId == item.RevisionId) &&
+                track.CurrentRevisionId == item.RevisionId && (track.OpensOn == null || track.OpensOn <= today)) &&
             db.LearningAssignments.Any(assignment => assignment.TrackId == item.TrackId &&
                 assignment.TenantId == tenantId && assignment.ParticipantId == participantId &&
                 assignment.RevokedAt == null), cancellationToken);
