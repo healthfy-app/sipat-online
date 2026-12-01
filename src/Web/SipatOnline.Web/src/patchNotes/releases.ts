@@ -16,6 +16,18 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.14.0', date: '01/12/2026', title: 'Cada plano com o que é dele',
+    changes: [
+      { kind: 'novo', text: 'O que é de outro plano agora aparece no portal do administrador com um cadeado na cor do plano: prata, ouro ou diamante. Um clique mostra o que é, em que plano está e o botão de upgrade.' },
+      { kind: 'novo', text: 'Dá para entrar e experimentar: montar a grade, identidade visual, certificado, vídeos da empresa, comentários, chat e ranking abrem como demonstração, e nada do que for feito ali fica salvo. Nos jogos, dá para jogar um exemplo.' },
+      { kind: 'novo', text: 'Fazer upgrade, no menu do administrador: os quatro planos lado a lado, com o que a empresa tem e o que falta.' },
+      { kind: 'novo', text: 'No Bronze, os treinamentos são os que a SIPAT Online prepara. A empresa entra, vê a grade de cada dia e acompanha. Nome, datas, vídeos, capa, para quem é, publicar, encerrar, excluir e duplicar ficam com cadeado.' },
+      { kind: 'novo', text: 'Treinamentos prontos da SIPAT Online, também no Bronze: a empresa vê a grade, diz em que dia começa e o treinamento vai ao ar.' },
+      { kind: 'novo', text: 'A operação monta à vontade dentro de uma empresa Bronze e vê, no menu da empresa, o que o plano dela não tem.' },
+      { kind: 'correcao', text: 'Jogos, ranking e comentários chegavam a empresas de planos que não os têm. Nada foi apagado: volta tudo com o upgrade.' },
+    ],
+  },
+  {
     version: '1.13.4', date: '01/12/2026', title: 'Número da versão nas novidades',
     changes: [
       { kind: 'correcao', text: 'O pedido de ajuda pelo chat aparecia nas novidades como 1.13.0; o número certo é 1.13.3.' },
