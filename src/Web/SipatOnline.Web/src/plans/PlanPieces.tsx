@@ -5,6 +5,7 @@ import { planInfo } from '@/companies/PlanSelect';
 import { cn } from '@/lib/utils';
 import { metal, metalButton } from './metal';
 import { availableIn, upgradeLink } from './offers';
+import { usePlan } from './PlanContext';
 
 /** The small lock beside what a plan above has (in the menu, on a button), in the metal of that plan. */
 export function PlanTag({ plan, compact = false, className }: { plan: CompanyPlan; /** Only the lock: the menu has no room for the name. */ compact?: boolean; className?: string }) {
@@ -42,8 +43,13 @@ export function PlanMedallion({ plan, className }: { plan: CompanyPlan; classNam
   </span>;
 }
 
-/** The way to buy it: the sales conversation, in another tab. The button is made of the plan's metal. */
+/**
+ * The way to buy it: the sales conversation, in another tab. The button is made of the plan's metal. Who does not choose
+ * the plan (a coordinator) reads who does.
+ */
 export function UpgradeButton({ plan, companyName, children, className }: { plan: CompanyPlan; companyName?: string; children?: ReactNode; className?: string }) {
+  const { buys } = usePlan();
+  if (!buys) return <p className="m-0 text-[0.8125rem] leading-snug opacity-85">Quem muda o plano é o administrador da sua empresa.</p>;
   return <a className={cn(
     'group/upgrade relative inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden rounded-xl px-5 text-[0.9375rem] leading-tight font-bold no-underline',
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal', metalButton[plan], className)}

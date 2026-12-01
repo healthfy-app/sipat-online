@@ -8,6 +8,7 @@ import { Page, PageHeader, Stat } from '@/components/ui/page';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
+import { useUnitScope } from '@/trainings/unitScope';
 import { SignupLinksPanel } from './SignupLinksPanel';
 import { SignupQueuePanel } from './SignupQueuePanel';
 import { SignupRosterPanel } from './SignupRosterPanel';
@@ -20,8 +21,10 @@ type Tab = (typeof tabs)[number];
 /**
  * The signup of the company's people: who is waiting to be let in, the ways in (the login page and the links handed out)
  * and the HR list. The operation uses the same page inside a company; the links are always of the company's own address.
+ * A coordinator has who waits for their units and the links of them: the login page and the HR list are of the company.
  */
 export default function SignupDeskPage({ company, logo, companyId }: { company: string; logo: string | null; companyId?: string }) {
+  const { mine } = useUnitScope();
   const [params, setParams] = useSearchParams();
   const [desk, setDesk] = useState<SignupDesk | null>(null);
   const [identity, setIdentity] = useState({ company, logo });
@@ -54,7 +57,7 @@ export default function SignupDeskPage({ company, logo, companyId }: { company: 
 
   const asked = params.get('aba') as Tab | null;
   // with nobody waiting and no link yet, what there is to do is make the link
-  const tab: Tab = asked && tabs.includes(asked) ? asked : desk && desk.links.length === 0 && desk.waiting === 0 ? 'links' : 'esperando';
+  const tab: Tab = asked && tabs.includes(asked) && !(mine && asked === 'lista') ? asked : desk && desk.links.length === 0 && desk.waiting === 0 ? 'links' : 'esperando';
   const open = (to: Tab) => setParams(current => { const next = new URLSearchParams(current); next.set('aba', to); return next; }, { replace: true });
   const origin = /^ops\./.test(window.location.hostname) && desk ? companyAddress(desk.companyKey) : window.location.origin;
   const changed = async () => { await load(); window.dispatchEvent(new Event(signupChanged)); };
@@ -64,15 +67,17 @@ export default function SignupDeskPage({ company, logo, companyId }: { company: 
   return <div className="page-content">
     <Page>
       <PageHeader actions={<Button onClick={() => { open('links'); setCreating(true); }}><Link2 aria-hidden="true" />Novo link</Button>}
-        description="As pessoas se cadastram sozinhas, pela tela de login ou por um link da empresa. Isso só deixa pedir: quem põe para dentro é você." eyebrow="Gestão da empresa" title="Autocadastro" />
+        description={`As pessoas se cadastram sozinhas, pela tela de login ou por um link da empresa. Isso só deixa pedir: quem põe para dentro é você${mine ? ', quando são da sua unidade' : ''}.`}
+        eyebrow={mine ? 'Gestão da unidade' : 'Gestão da empresa'} title="Autocadastro" />
       {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
         <p className="m-0 text-sm font-medium text-destructive">{error}</p><Button onClick={() => void load()} size="sm" variant="outline">Tentar novamente</Button>
       </div>}
       {!desk && !error && <LoadingState className="list-state">Carregando o autocadastro...</LoadingState>}
       {desk && <section aria-label="Resumo do autocadastro" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3 max-[720px]:grid-cols-2">
         <Stat className="content-start" label="Esperando você" value={whole(desk.waiting)} />
-        <Stat className="content-start" hint={desk.maxPeople === null ? 'Sem limite de acessos' : `de ${whole(desk.maxPeople)} acessos contratados`} label="Com acesso ativo" value={whole(desk.people)} />
-        <Stat className="content-start" hint={desk.rosterTotal === 0 ? 'Ainda vazia' : `${whole(desk.rosterClaimed)} já ${desk.rosterClaimed === 1 ? 'entrou' : 'entraram'}`} label="Na lista do RH" value={whole(desk.rosterTotal)} />
+        {/* how many fit and the HR list are of the whole company */}
+        {!mine && <Stat className="content-start" hint={desk.maxPeople === null ? 'Sem limite de acessos' : `de ${whole(desk.maxPeople)} acessos contratados`} label="Com acesso ativo" value={whole(desk.people)} />}
+        {!mine && <Stat className="content-start" hint={desk.rosterTotal === 0 ? 'Ainda vazia' : `${whole(desk.rosterClaimed)} já ${desk.rosterClaimed === 1 ? 'entrou' : 'entraram'}`} label="Na lista do RH" value={whole(desk.rosterTotal)} />}
         <Stat className="content-start" label="Links abertos" value={whole(desk.links.filter(link => link.state === 'open').length)} />
       </section>}
       {full && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="note">A empresa chegou ao limite de acessos contratados. Quem se cadastrar fica esperando até abrir vaga: inative alguém ou fale com a SIPAT Online.</p>}
@@ -81,7 +86,7 @@ export default function SignupDeskPage({ company, logo, companyId }: { company: 
         <Button onClick={() => open('links')} size="sm" variant="outline">Ver o link</Button>
       </div>}
 
-      {desk?.door.full && tab !== 'links' && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-warning-soft px-3 py-2 text-warning" role="alert">
+      {desk?.door?.full && tab !== 'links' && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-warning-soft px-3 py-2 text-warning" role="alert">
         <p className="m-0 min-w-0 flex-1 basis-72 text-sm font-medium">A fila da tela de login está cheia: ninguém mais consegue pedir por ali até você decidir quem já está nela.</p>
         <Button onClick={() => open('links')} size="sm" variant="outline">Ver a tela de login</Button>
       </div>}
@@ -90,11 +95,11 @@ export default function SignupDeskPage({ company, logo, companyId }: { company: 
         <TabsList aria-label="Partes do autocadastro">
           <TabsTrigger value="esperando">Esperando <TabCount className={cn(desk.waiting > 0 && 'bg-signal! font-bold text-[#3d2c00]!')}>{whole(desk.waiting)}</TabCount></TabsTrigger>
           <TabsTrigger value="links">Links <TabCount>{whole(desk.links.length)}</TabCount></TabsTrigger>
-          <TabsTrigger value="lista">Lista do RH <TabCount>{whole(desk.rosterTotal)}</TabCount></TabsTrigger>
+          {!mine && <TabsTrigger value="lista">Lista do RH <TabCount>{whole(desk.rosterTotal)}</TabCount></TabsTrigger>}
         </TabsList>
-        <TabsContent className="data-[state=inactive]:hidden" value="esperando">{tab === 'esperando' && <SignupQueuePanel color={desk.primaryColor} company={identity.company} logo={identity.logo} onChanged={() => void load()} onList={() => { open('lista'); setAdding(true); }} />}</TabsContent>
+        <TabsContent className="data-[state=inactive]:hidden" value="esperando">{tab === 'esperando' && <SignupQueuePanel color={desk.primaryColor} company={identity.company} logo={identity.logo} onChanged={() => void load()} onList={mine ? undefined : () => { open('lista'); setAdding(true); }} />}</TabsContent>
         <TabsContent className="data-[state=inactive]:hidden" value="links">{tab === 'links' && <SignupLinksPanel color={desk.primaryColor} company={identity.company} creating={creating} desk={desk} logo={identity.logo} onChanged={changed} onCreating={setCreating} origin={origin} />}</TabsContent>
-        <TabsContent className="data-[state=inactive]:hidden" value="lista">{tab === 'lista' && <SignupRosterPanel adding={adding} onAdding={setAdding} onChanged={load} />}</TabsContent>
+        {!mine && <TabsContent className="data-[state=inactive]:hidden" value="lista">{tab === 'lista' && <SignupRosterPanel adding={adding} onAdding={setAdding} onChanged={load} />}</TabsContent>}
       </Tabs>}
     </Page>
   </div>;

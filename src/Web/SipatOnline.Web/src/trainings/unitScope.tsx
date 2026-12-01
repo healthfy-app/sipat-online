@@ -50,7 +50,7 @@ const write = (scopeKey: string, place: Place) => {
   try { if (place === null) localStorage.removeItem(storageKey(scopeKey)); else localStorage.setItem(storageKey(scopeKey), place); } catch { /* no storage: the choice lasts while the page is open */ }
 };
 
-export function UnitScopeProvider({ scopeKey, companyId, enabled, mine = false, children }: {
+export function UnitScopeProvider({ scopeKey, companyId, enabled, mine = false, reaches = '', children }: {
   /** Whose units these are (the company's key): each company remembers its own choice. */
   scopeKey: string;
   /** The company the operation is looking at from its own area, when it is not inside the company. */
@@ -59,6 +59,8 @@ export function UnitScopeProvider({ scopeKey, companyId, enabled, mine = false, 
   enabled: boolean;
   /** Who is looking coordinates the units the server lists, and reaches no other. */
   mine?: boolean;
+  /** The units they reach: one delegated or taken meanwhile, and the list is read again. */
+  reaches?: string;
   children: ReactNode;
 }) {
   const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
@@ -76,7 +78,7 @@ export function UnitScopeProvider({ scopeKey, companyId, enabled, mine = false, 
     void load();
     window.addEventListener(registryChangedEvent, reload);
     return () => { current = false; window.clearTimeout(timer); window.removeEventListener(registryChangedEvent, reload); };
-  }, [enabled, companyId, scopeKey]);
+  }, [enabled, companyId, scopeKey, reaches]);
 
   const units = useMemo(() => (registry?.units ?? []).filter(unit => unit.isActive), [registry]);
   const unplacedCount = mine ? 0 : registry?.unplaced ?? 0;
@@ -126,7 +128,7 @@ const number = (value: number) => value.toLocaleString('pt-BR');
  * to search them. Who coordinates one unit has it fixed here, without a list.
  */
 export function UnitMenu({ manageHref, className }: {
-  /** Where units and sectors are made, for who can make them. */
+  /** Where the units and their sectors are made; for a coordinator, the sectors of their units. */
   manageHref?: string; className?: string;
 }) {
   const { place, unit, unplaced, units, people, unplacedCount, mine, active, setPlace } = useUnitScope();
@@ -145,7 +147,13 @@ export function UnitMenu({ manageHref, className }: {
     </span>
   </>;
   const card = cn('m-0 mb-2 flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-[0.625rem] border border-[#dfe6e3] bg-white px-2.5 py-1.5 text-left', className);
-  if (mine && units.length <= 1) return <div aria-label={`${eyebrow}: ${unit?.name ?? 'nenhuma'}`} className={card} role="group" title={unit?.name}>{face}</div>;
+  if (mine && units.length <= 1) return <div aria-label={`${eyebrow}: ${unit?.name ?? 'nenhuma'}`} className={card} role="group" title={unit?.name}>
+    {face}
+    {manageHref && unit && <Link aria-label={`Setores de ${unit.name}`} title="Setores da unidade" to={manageHref}
+      className="-mr-1 grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">
+      <Settings2 aria-hidden="true" className="size-4" />
+    </Link>}
+  </div>;
 
   const shown = units.filter(item => lower(item.name).includes(lower(query.trim())));
   const option = (id: Place, name: string, count: number | null, warn = false) => <DropdownMenuItem className="items-start" key={id ?? 'all'} onSelect={() => setPlace(id)}>
@@ -181,8 +189,8 @@ export function UnitMenu({ manageHref, className }: {
       {manageHref && <div className="border-t border-border p-1">
         <DropdownMenuItem asChild>
           <Link className="font-semibold text-primary no-underline" to={manageHref}>
-            {units.length === 0 ? <Plus aria-hidden="true" /> : <Settings2 aria-hidden="true" />}
-            {units.length === 0 ? 'Criar unidades' : 'Unidades e setores'}
+            {units.length === 0 && !mine ? <Plus aria-hidden="true" /> : <Settings2 aria-hidden="true" />}
+            {mine ? 'Setores das unidades' : units.length === 0 ? 'Criar unidades' : 'Unidades e setores'}
           </Link>
         </DropdownMenuItem>
       </div>}

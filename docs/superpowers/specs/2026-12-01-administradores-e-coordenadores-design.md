@@ -323,7 +323,7 @@ HISTÓRICO
 
 ## Ordem de entrega
 
-Cada versão serve sozinha, vai para a dev e depois para a produção.
+**O usuário pediu um PR só (01/12/2026): as três partes saem juntas, na 1.17.0.** A lista abaixo é a ordem em que foram construídas; os números 1.18.0 e 1.19.0 não existem como versões.
 
 1. **1.17.0 · Números certos, "Para quem" à vista e a trava entre administradores.** Corrige o que o usuário viu: seções 6 (parte do administrador), 7 e 8, sem papel novo (a coluna Coordenador do quadro Por unidade vem na 1.19.0). E fecha a falha de segurança que já está no ar: inativar e renomear passam a olhar de quem é a conta, e o último administrador fica protegido. *Servidor pequeno, o resto é tela.*
 2. **1.18.0 · Todo mundo é colaborador.** Administrador na lista, com unidade e no limite; a tabela "quem mexe em quem" inteira; operação troca a senha do administrador; `SuperAdmin` de empresa e `Supervisor` saem. No dia do deploy, os administradores que nunca puderam ter unidade aparecem em "Sem unidade", com o selo do papel, para serem colocados. *Quase tudo servidor.*

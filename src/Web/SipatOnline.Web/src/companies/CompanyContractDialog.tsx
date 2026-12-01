@@ -44,7 +44,7 @@ export default function CompanyContractDialog({ company, onClose, onChanged }: {
     }
   }
 
-  return <Dialog busy={busy} description="O plano define o que a empresa pode personalizar. O limite é quantos colaboradores podem ter acesso; administradores e inativos não contam."
+  return <Dialog busy={busy} description="O plano define o que a empresa pode personalizar. O limite é quantas pessoas podem ter acesso, com administradores e coordenadores; quem está inativo não conta."
     onClose={close} title={`Plano e limite da ${company.name}`}>
     <form className="grid gap-4" onSubmit={event => void save(event)}>
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}

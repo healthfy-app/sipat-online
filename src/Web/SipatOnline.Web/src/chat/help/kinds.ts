@@ -36,12 +36,19 @@ export const askKind: AskKind = {
   subtitle: 'À administração da sua empresa',
   question: 'Com o que você precisa de ajuda?',
   yours: 'Seus pedidos',
-  reads: 'Só a administração da sua empresa e a equipe da SIPAT Online leem.',
+  reads: 'Só a administração da sua empresa, quem coordena a sua unidade e a equipe da SIPAT Online leem.',
   load: () => getHelp(),
   open: ask => askForHelp(ask),
   talk: {
     get: id => getHelpRequest(id), send: (id, text) => writeHelpRequest(id, text), close: id => closeHelpRequest(id), read: (id, lastId) => readHelpRequest(id, lastId),
   },
+};
+
+/** A coordinator asks who is above them: what they ask is not read by who coordinates with them. */
+export const coordinatorAskKind: AskKind = {
+  ...askKind,
+  subtitle: 'Ao administrador da sua empresa',
+  reads: 'Só os administradores da sua empresa e a equipe da SIPAT Online leem.',
 };
 
 export const supportKind: AskKind = {

@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**Um PR só:** o usuário pediu (01/12/2026) que as três partes do desenho saiam juntas, na 1.17.0. Este plano é o da primeira parte; as outras duas (todo mundo é colaborador, coordenadores) seguem o desenho, que traz as regras e os fluxos.
+
 **Goal:** os números de um treinamento contam só quem o recebe, quem está sem unidade tem um lugar só dele, um treinamento nunca nasce para a empresa inteira sem alguém escolher, e um administrador não inativa nem renomeia outro.
 
 **Architecture:** no servidor, um `PeopleScope` (todos, algumas unidades, sem unidade) substitui o `unitId` solto nas consultas de pessoas; o público entra na criação do treinamento, na mesma transação; a trava entra em `UserApplicationService`. Na tela, uma função só (`receiving`) diz de quem são os números, e o seletor do topo ganha "Empresa inteira" e "Sem unidade".

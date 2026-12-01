@@ -16,6 +16,22 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.17.0', date: '01/12/2026', title: 'Coordenadores por unidade e números certos',
+    changes: [
+      { kind: 'novo', text: 'Coordenador: o administrador delega a uma pessoa o cuidado de uma ou mais unidades. Ela acompanha, cadastra, libera e monta treinamentos só do que é da unidade dela, com o mesmo login e os mesmos treinamentos de sempre.' },
+      { kind: 'novo', text: 'Delegar coordenação em Colaboradores, em Unidades e setores e em Administração. Para várias pessoas de uma vez, cada uma fica com a própria unidade em um clique.' },
+      { kind: 'novo', text: 'Administração: uma tela diz quem administra a empresa, quem coordena cada unidade, qual está sem coordenador e o histórico do que foi dado e retirado.' },
+      { kind: 'novo', text: 'O coordenador recebe os pedidos de ajuda, os comentários, o chat e o autocadastro de quem é da unidade dele, cria links de cadastro da unidade e pode duplicar para ela um treinamento da empresa.' },
+      { kind: 'melhoria', text: 'Todo mundo é colaborador: administradores e coordenadores aparecem na lista, com um selo, têm unidade e setor, recebem treinamentos e contam no limite de pessoas.' },
+      { kind: 'melhoria', text: 'Um administrador corrige o cadastro de outro, mas não o login, a senha nem o acesso: isso é da SIPAT Online. A empresa nunca fica sem um administrador ativo.' },
+      { kind: 'correcao', text: 'Quem está sem unidade aparecia nos números de todas as unidades. Agora fica só em Empresa inteira e em Sem unidade, com um aviso e um botão para colocar a pessoa em uma unidade.' },
+      { kind: 'correcao', text: 'Com um treinamento escolhido, os cartões, os gráficos, a tabela e as planilhas contam só quem o recebe.' },
+      { kind: 'melhoria', text: 'Todo treinamento diz para quem é, na lista, no quadro e nos números. O público é gravado junto com o treinamento, e publicar confirma o nome das unidades e quantas pessoas recebem.' },
+      { kind: 'melhoria', text: 'Adicionar colaborador pergunta a unidade, e a planilha diz quantas pessoas ficariam sem uma e deixa escolher para onde vão.' },
+      { kind: 'melhoria', text: 'Na operação, a lista da empresa segue a unidade escolhida no menu, mostra a unidade e o papel de cada pessoa, e o login e a senha de um administrador podem ser trocados ali.' },
+    ],
+  },
+  {
     version: '1.16.2', date: '01/12/2026', title: 'Cartões menores em Conteúdos',
     changes: [
       { kind: 'melhoria', text: 'Em Conteúdos, na empresa e na operação, os cartões dos treinamentos ficam no tamanho dos de Meus treinamentos, e cabem mais por linha.' },

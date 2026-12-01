@@ -1,9 +1,10 @@
 import { TriangleAlert } from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
-import { getCompanyRegistry, listAllParticipants, listParticipantProfiles, NO_UNIT, type CompanyRegistry, type ParticipantProfile } from '@/api';
+import { getCompanyRegistry, listAllParticipants, listParticipantProfiles, NO_UNIT, type CompanyRegistry, type MovedCoordinator, type ParticipantProfile } from '@/api';
 import { Button } from '@/components/ui/button';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { useUnitScope } from '@/trainings/unitScope';
+import MovedCoordinatorsDialog from '@/coordination/MovedCoordinatorsDialog';
 import PlacementDialog from './PlacementDialog';
 
 /**
@@ -15,6 +16,7 @@ export function PlaceUnplaced({ label = 'Colocar em uma unidade', onPlaced, onEr
 } & Omit<ComponentProps<typeof Button>, 'onClick' | 'onError' | 'children'>) {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<{ people: string[]; profiles: Map<string, ParticipantProfile>; registry: CompanyRegistry } | null>(null);
+  const [moved, setMoved] = useState<{ people: MovedCoordinator[]; message: string } | null>(null);
 
   async function start() {
     setBusy(true);
@@ -28,7 +30,8 @@ export function PlaceUnplaced({ label = 'Colocar em uma unidade', onPlaced, onEr
 
   return <>
     <Button disabled={busy} onClick={() => void start()} {...button}>{busy ? 'Abrindo...' : label}</Button>
-    {open && <PlacementDialog {...open} onClose={() => setOpen(null)} onSaved={async message => { setOpen(null); await onPlaced(message); }} />}
+    {moved && <MovedCoordinatorsDialog moved={moved.people} onDone={async text => { setMoved(null); await onPlaced([moved.message, text].filter(Boolean).join(' ')); }} />}
+    {open && <PlacementDialog {...open} onClose={() => setOpen(null)} onSaved={async (message, moved) => { setOpen(null); if (moved.length > 0) setMoved({ people: moved, message }); else await onPlaced(message); }} />}
   </>;
 }
 

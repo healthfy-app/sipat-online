@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
-import { configureCompanyAdministration } from './api';
+import { configureCompanyAdministration, type CompanyLevel } from './api';
+import { sessionOf } from './testSession';
 
 // the chat asks the server for its own state on every page; these tests count and order the portal's own calls
 vi.mock('./chat/ChatWidget', () => ({ ChatWidget: () => null }));
@@ -23,25 +24,28 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** What a page that is not theirs says to each of them. */
+const closed = (level: CompanyLevel) => (level === 'Coordinator' ? 'Esta página é do administrador da empresa' : 'Acesso não autorizado');
+
 describe('tenant portal', () => {
-  it.each(['ClientAdmin', 'Supervisor', 'Participant'])('restricts identity settings for a %s account', async (role) => {
+  it.each<CompanyLevel>(['Administrator', 'Coordinator', 'Collaborator'])('restricts identity settings for a %s account', async (level) => {
     window.history.pushState({}, '', '/admin/appearance');
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       if (url === '/api/tenant/branding') return Response.json({
         tenantKey: 'acme', tenantName: 'Acme', primaryColor: '#123456', secondaryColor: '#FFFFFF',
         logoReference: null, customDomain: null,
       });
-      if (url === '/api/identity/session') return Response.json({
-        id: 'user', loginIdentifier: 'user', displayName: 'User', roles: [role],
-      });
+      if (url === '/api/identity/session') return Response.json(sessionOf(level));
       throw new Error(`Unexpected request: ${url}`);
     }));
     render(<App />);
-    if (role === 'ClientAdmin') {
+    if (level === 'Administrator') {
       expect(await screen.findByRole('heading', { name: 'Identidade visual' })).toBeVisible();
       expect(screen.getByRole('link', { name: 'Identidade visual' })).toBeVisible();
     } else {
-      expect(await screen.findByRole('heading', { name: 'Acesso não autorizado' })).toBeVisible();
+      // a coordinator is told whose page it is, and both have the way back
+      expect(await screen.findByRole('heading', { name: level === 'Coordinator' ? 'Esta página é do administrador da empresa' : 'Acesso não autorizado' })).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Voltar' })).toHaveAttribute('href', level === 'Coordinator' ? '/admin/dashboard' : '/learning');
       expect(screen.queryByRole('link', { name: 'Identidade visual' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Salvar identidade visual' })).not.toBeInTheDocument();
     }
@@ -53,9 +57,7 @@ describe('tenant portal', () => {
         tenantKey: 'acme', tenantName: 'Acme', primaryColor: '#123456', secondaryColor: '#FFFFFF',
         logoReference: null, customDomain: null,
       });
-      if (url === '/api/identity/session') return Response.json({
-        id: 'user', loginIdentifier: 'user', displayName: 'User', roles: ['ClientAdmin'],
-      });
+      if (url === '/api/identity/session') return Response.json(sessionOf('Administrator'));
       if (url === '/api/admin/capabilities') return Response.json({
         customizeGrid: true, customBranding: true, customCertificate: true, quizzes: false, internalVideos: false, plan: 'Ouro',
       });
@@ -69,30 +71,108 @@ describe('tenant portal', () => {
     const tooltip = await screen.findByRole('tooltip');
     expect(within(tooltip).getByText(/Inclusão de logos e cores personalizadas/)).toHaveTextContent('(incluído)');
   });
-  it('lets a supervisor view company progress without administration controls', async () => {
-    window.history.pushState({}, '', '/');
+  describe('for who coordinates a unit', () => {
+    const units = (...names: string[]) => ({
+      units: names.map(name => ({ id: name.slice(0, 4).toLowerCase(), name, isActive: true, peopleCount: 300 })), sectors: [], people: 300 * names.length, unplaced: 0,
+      rules: { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false },
+    });
+    const open = (path: string, session: unknown, registry = units('Vila Velha')) => {
+      window.history.pushState({}, '', path);
+      vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+        if (url === '/api/tenant/branding') return Response.json({
+          tenantKey: 'acme', tenantName: 'Acme', primaryColor: '#123456', secondaryColor: '#FFFFFF',
+          logoReference: null, customDomain: null,
+        });
+        if (url === '/api/identity/session') return Response.json(session);
+        if (url === '/api/admin/registry') return Response.json(registry);
+        if (url.startsWith('/api/admin/users/participants?')) return Response.json({ offset: 0, limit: 100, totalCount: 0, items: [] });
+        if (url === '/api/admin/learning/participation' || url === '/api/admin/learning/tracks') return Response.json([]);
+        throw new Error(`Unexpected request: ${url}`);
+      }));
+      render(<App />);
+    };
+
+    it('opens on the overview, with the menu of the unit and the unit fixed at the top', async () => {
+      open('/', sessionOf('Coordinator', { id: 'rita', displayName: 'Rita' }));
+      // the first to load the page waits for it
+      expect(await screen.findByRole('heading', { name: 'Visão geral' }, { timeout: 10_000 })).toBeVisible();
+      expect(window.location.pathname).toBe('/admin/dashboard');
+      const menu = screen.getByRole('complementary', { name: 'Navegação principal' });
+      expect(within(menu).getByText('GESTÃO DA UNIDADE')).toBeVisible();
+      const links = within(menu).getAllByRole('link').filter(link => link.classList.contains('sidebar-link')).map(link => link.textContent);
+      expect(links).toEqual(['Meus treinamentos', 'Visão geral', 'Conteúdos', 'Colaboradores', 'Autocadastro', 'Comentários', 'Ranking dos jogos']);
+      expect(await within(menu).findByRole('group', { name: 'Sua unidade: Vila Velha' })).toBeVisible();
+      expect(within(menu).queryByRole('button', { name: /Vendo|Suas unidades/ })).not.toBeInTheDocument();
+    });
+
+    it('lets who coordinates two units choose among them, and only them', async () => {
+      open('/admin/dashboard', sessionOf('Coordinator', { coordinates: [{ id: 'vila', name: 'Vila Velha' }, { id: 'serr', name: 'Serra' }] }), units('Vila Velha', 'Serra'));
+      const menu = await screen.findByRole('complementary', { name: 'Navegação principal' });
+      expect(within(menu).getByText('GESTÃO DAS UNIDADES')).toBeVisible();
+      await userEvent.setup().click(await within(menu).findByRole('button', { name: 'Suas unidades: As minhas unidades' }));
+      const options = (await screen.findAllByRole('menuitem')).map(item => item.textContent);
+      expect(options).toEqual(['As minhas unidades600', 'Vila Velha300', 'Serra300', 'Setores das unidades']);
+    });
+
+    it.each(['/admin/administracao', '/admin/videos', '/admin/plano', '/admin/certificate'])('keeps %s to the administrator', async (path) => {
+      open(path, sessionOf('Coordinator'));
+      expect(await screen.findByRole('heading', { name: 'Esta página é do administrador da empresa' })).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Voltar' })).toHaveAttribute('href', '/admin/dashboard');
+    });
+
+    it('takes them to the sectors of their unit, and to nothing of the lists of the company', async () => {
+      open('/admin/dashboard', sessionOf('Coordinator'));
+      const menu = await screen.findByRole('complementary', { name: 'Navegação principal' });
+      await userEvent.setup().click(await within(menu).findByRole('link', { name: 'Setores de Vila Velha' }));
+      expect(await screen.findByRole('heading', { name: 'Setores', level: 1 }, { timeout: 10_000 })).toBeVisible();
+      expect(await screen.findByLabelText('Novo setor em Vila Velha')).toBeVisible();
+      expect(screen.queryByLabelText('Nova unidade')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Ações de Vila Velha|quem coordena/ })).not.toBeInTheDocument();
+    });
+
+    it('shows the menu of a unit delegated while the person is inside, without signing in again', async () => {
+      let session = sessionOf('Collaborator');
+      let now = Date.now();
+      vi.spyOn(Date, 'now').mockImplementation(() => now);
+      window.history.pushState({}, '', '/learning');
+      vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+        if (url === '/api/tenant/branding') return Response.json({
+          tenantKey: 'acme', tenantName: 'Acme', primaryColor: '#123456', secondaryColor: '#FFFFFF',
+          logoReference: null, customDomain: null,
+        });
+        if (url === '/api/identity/session') return Response.json(session);
+        if (url === '/api/admin/registry') return Response.json(units('Vila Velha'));
+        if (url === '/api/learning/certificates') return Response.json([]);
+        throw new Error(`Unexpected request: ${url}`);
+      }));
+      render(<App />);
+      const sidebar = await screen.findByRole('complementary', { name: 'Área do aluno' });
+      session = sessionOf('Coordinator');
+      const user = userEvent.setup();
+      // read a moment ago: it is not asked again at every page
+      const certificates = within(sidebar).getByRole('link', { name: 'Meus certificados' });
+      await user.click(certificates);
+      await waitFor(() => expect(certificates).toHaveAttribute('aria-current', 'page'), { timeout: 10_000 });
+      expect(screen.getByRole('complementary', { name: 'Área do aluno' })).toBeVisible();
+      now += 6 * 60_000;
+      await user.click(screen.getByRole('link', { name: 'Meus treinamentos' }));
+      expect(await screen.findByText('GESTÃO DA UNIDADE', {}, { timeout: 10_000 })).toBeInTheDocument();
+    });
+  });
+
+  it('has the page that says who takes care of the company for its administrator, and not for a collaborator', async () => {
+    window.history.pushState({}, '', '/admin/administracao');
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       if (url === '/api/tenant/branding') return Response.json({
         tenantKey: 'acme', tenantName: 'Acme', primaryColor: '#123456', secondaryColor: '#FFFFFF',
         logoReference: null, customDomain: null,
       });
-      if (url === '/api/identity/session') return Response.json({
-        id: 'supervisor', loginIdentifier: 'supervisor', displayName: 'Supervisor', roles: ['Supervisor'],
-      });
-      if (url.startsWith('/api/admin/users/participants?')) return Response.json({
-        offset: 0, limit: 100, totalCount: 0, items: [],
-      });
-      if (url === '/api/admin/learning/participation' || url === '/api/admin/learning/tracks') return Response.json([]);
+      if (url === '/api/identity/session') return Response.json(sessionOf('Administrator'));
       throw new Error(`Unexpected request: ${url}`);
     }));
     render(<App />);
-    expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeVisible();
-    expect(window.location.pathname).toBe('/admin/dashboard');
-    expect(screen.queryByRole('link', { name: 'Conteúdos' })).not.toBeInTheDocument();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('link', { name: 'Acompanhamento' }));
-    expect(await screen.findByText(/Modo de consulta/)).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Adicionar participantes' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Administração' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Administração' })).toHaveAttribute('href', '/admin/administracao');
   });
 
   it('opens the selected company for the owner while preserving the platform session and explicit exit', async () => {
@@ -105,9 +185,7 @@ describe('tenant portal', () => {
         tenantKey: company ? 'acme' : 'platform', tenantName: company ? 'Acme' : 'SIPAT Online',
         primaryColor: '#123456', secondaryColor: '#FFFFFF', logoReference: null, customDomain: null,
       });
-      if (url === '/api/platform/identity/session') return Response.json({
-        id: 'owner', loginIdentifier: 'owner', displayName: 'Owner', roles: ['PlatformOperator'],
-      });
+      if (url === '/api/platform/identity/session') return Response.json(sessionOf('Operation', { id: 'owner', loginIdentifier: 'owner', displayName: 'Owner' }));
       if (url.startsWith('/api/admin/users/participants?')) return Response.json({
         offset: 0, limit: 100, totalCount: 0, items: [],
       });
@@ -147,9 +225,7 @@ describe('tenant portal', () => {
         tenantKey: 'acme', tenantName: 'Acme', logoReference: null,
         primaryColor: '#123456', secondaryColor: '#FFFFFF', customDomain: null,
       });
-      if (url === '/api/identity/session') return Response.json({
-        id: 'participant', loginIdentifier: 'participant', displayName: 'Maria', roles: ['Participant'],
-      });
+      if (url === '/api/identity/session') return Response.json(sessionOf('Collaborator', { id: 'participant', loginIdentifier: 'participant', displayName: 'Maria' }));
       if (url === '/api/learning/tracks' || url === '/api/learning/certificates') return Response.json([]);
       throw new Error(`Unexpected request: ${url}`);
     }));
@@ -165,53 +241,51 @@ describe('tenant portal', () => {
     expect(coursesActive ? certificates : courses).not.toHaveAttribute('aria-current');
     expect(within(sidebar).getByRole('img', { name: 'SIPAT Online' })).toHaveAttribute('src', '/favicon.svg');
   });
-  it.each(['ClientAdmin', 'Participant', 'Supervisor'])('keeps the company video quality screen away from a platform %s account', async (role) => {
+  it.each<CompanyLevel>(['Administrator', 'Coordinator', 'Collaborator'])('keeps the company video quality screen away from a platform %s account', async (level) => {
     window.history.pushState({}, '', '/platform/companies/c1/qualidade');
     const fetch = vi.fn(async (url: string) => {
       if (url === '/api/tenant/branding') return Response.json({
         tenantKey: 'platform', tenantName: 'SIPAT Online', logoReference: null, primaryColor: '#123456', secondaryColor: '#FFFFFF', customDomain: null,
       });
-      if (url === '/api/platform/identity/session') return Response.json({ id: 'user-1', loginIdentifier: 'user', displayName: 'User', roles: [role] });
+      if (url === '/api/platform/identity/session') return Response.json(sessionOf(level));
       return Response.json({});
     });
     vi.stubGlobal('fetch', fetch);
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: 'Acesso não autorizado' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: closed(level) })).toBeVisible();
     expect(fetch.mock.calls.some(([url]) => String(url).includes('playback-quality'))).toBe(false);
     expect(screen.queryByRole('heading', { name: /Monitor de Desempenho/ })).not.toBeInTheDocument();
   });
-  it.each(['ClientAdmin', 'Participant', 'Supervisor'])('keeps the company comparison screen away from a platform %s account', async (role) => {
+  it.each<CompanyLevel>(['Administrator', 'Coordinator', 'Collaborator'])('keeps the company comparison screen away from a platform %s account', async (level) => {
     window.history.pushState({}, '', '/platform/qualidade');
     const fetch = vi.fn(async (url: string) => {
       if (url === '/api/tenant/branding') return Response.json({
         tenantKey: 'platform', tenantName: 'SIPAT Online', logoReference: null, primaryColor: '#123456', secondaryColor: '#FFFFFF', customDomain: null,
       });
-      if (url === '/api/platform/identity/session') return Response.json({ id: 'user-1', loginIdentifier: 'user', displayName: 'User', roles: [role] });
+      if (url === '/api/platform/identity/session') return Response.json(sessionOf(level));
       return Response.json({});
     });
     vi.stubGlobal('fetch', fetch);
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: 'Acesso não autorizado' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: closed(level) })).toBeVisible();
     expect(fetch.mock.calls.some(([url]) => String(url).includes('playback-quality'))).toBe(false);
     expect(screen.queryByRole('heading', { name: 'Monitor de Desempenho' })).not.toBeInTheDocument();
   });
-  it.each(['ClientAdmin', 'Participant', 'Supervisor'])('denies the operational editor to a %s account', async (role) => {
+  it.each<CompanyLevel>(['Administrator', 'Coordinator', 'Collaborator'])('denies the operational editor to a %s account', async (level) => {
     window.history.pushState({}, '', '/platform/courses/course-1/edit');
     const fetch = vi.fn()
       .mockResolvedValueOnce(Response.json({
         tenantKey: 'acme', tenantName: 'Acme', logoReference: null,
         primaryColor: '#123456', secondaryColor: '#FFFFFF', customDomain: null,
       }))
-      .mockResolvedValueOnce(Response.json({
-        id: 'user-1', loginIdentifier: 'user', displayName: 'User', roles: [role],
-      }));
+      .mockResolvedValueOnce(Response.json(sessionOf(level)));
     vi.stubGlobal('fetch', fetch);
     render(<App />);
-    expect(await screen.findByRole('heading', { name: 'Acesso não autorizado' })).toBeVisible();
-    // a company admin also asks for its capabilities, which may land just after the heading
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(role === 'ClientAdmin' ? 3 : 2));
+    expect(await screen.findByRole('heading', { name: closed(level) })).toBeVisible();
+    // whoever administrates also asks for the company's capabilities, which may land just after the heading
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(level === 'Collaborator' ? 2 : 3));
     expect(screen.queryByRole('navigation', { name: 'Etapas do assunto' })).not.toBeInTheDocument();
   });
 
@@ -249,12 +323,7 @@ describe('tenant portal', () => {
           secondaryColor: '#FFFFFF',
           customDomain: null,
         }))
-        .mockResolvedValueOnce(Response.json({
-          id: 'admin-1',
-          loginIdentifier: 'admin',
-          displayName: 'Admin SIPAT',
-          roles: ['SuperAdmin'],
-        }))
+        .mockResolvedValueOnce(Response.json(sessionOf('Administrator', { displayName: 'Admin SIPAT' })))
         .mockResolvedValueOnce(Response.json({ offset: 0, limit: 100, totalCount: 0, items: [] }))
         .mockResolvedValueOnce(Response.json([])),
     );
@@ -325,7 +394,7 @@ describe('tenant portal', () => {
     expect(password).toHaveValue('Segredo123');
   });
 
-  it('keeps a tenant Super Admin inside the tenant administration portal', async () => {
+  it('keeps an administrator of the company inside its administration', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(
         Response.json({
@@ -343,12 +412,7 @@ describe('tenant portal', () => {
       .mockResolvedValueOnce(Response.json({ requestToken: 'csrf-token' }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(
-        Response.json({
-          id: 'a09c6796-0797-4bea-b46b-9888f6575904',
-          loginIdentifier: 'admin',
-          displayName: 'Admin SIPAT',
-          roles: ['SuperAdmin'],
-        }),
+        Response.json(sessionOf('Administrator', { loginIdentifier: 'admin', displayName: 'Admin SIPAT' })),
       )
       .mockResolvedValueOnce(
         Response.json({ offset: 0, limit: 100, totalCount: 0, items: [] }),
@@ -369,8 +433,11 @@ describe('tenant portal', () => {
     expect(screen.getByRole('link', { name: 'Conteúdos' })).toHaveAttribute('href', '/admin/treinamentos');
     expect(screen.queryByRole('link', { name: 'Trilhas e vídeos' })).not.toBeInTheDocument();
     // the page's own calls, plus the units for the switch at the top, where each person is and the lists of the company
-    // (the overview by unit), and the company's certificates (the Certificado column of the table)
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(12));
+    // (the overview by unit), who each training is for, and the company's certificates (the Certificado column of the table)
+    await waitFor(() => expect(fetchMock.mock.calls.slice(5).map(([url]) => url).sort()).toEqual([
+      '/api/admin/capabilities', '/api/admin/learning/certificates', '/api/admin/learning/participation', '/api/admin/registry', '/api/admin/registry', '/api/admin/sipat-plans',
+      '/api/admin/users/participants/profiles', '/api/admin/users/participants?offset=0&limit=1000',
+    ]));
   });
 
   it('shows the learner portal without the administration sidebar for participants', async () => {
@@ -391,12 +458,7 @@ describe('tenant portal', () => {
       .mockResolvedValueOnce(Response.json({ requestToken: 'csrf-token' }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(
-        Response.json({
-          id: 'b6f0ed4e-b3dd-40a4-b584-844fa71694b5',
-          loginIdentifier: 'participant',
-          displayName: 'Maria Participante',
-          roles: ['Participant'],
-        }),
+        Response.json(sessionOf('Collaborator', { loginIdentifier: 'participant', displayName: 'Maria Participante' })),
       )
       // the person's own picture, by the greeting
       .mockResolvedValueOnce(Response.json({ picture: null }))
@@ -459,7 +521,7 @@ describe('tenant portal', () => {
       }
       if (input === '/api/identity/session') {
         return signedIn
-          ? Response.json({ id: 'participant-1', loginIdentifier: 'participant', displayName: 'Maria', roles: ['Participant'] })
+          ? Response.json(sessionOf('Collaborator', { id: 'participant-1', loginIdentifier: 'participant', displayName: 'Maria' }))
           : Response.json({ title: 'Não autenticado.' }, { status: 401 });
       }
       if (input === '/api/identity/antiforgery') return Response.json({ requestToken: 'csrf-token' });
@@ -507,12 +569,7 @@ describe('tenant portal', () => {
       .mockResolvedValueOnce(Response.json({ requestToken: 'csrf-token' }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(
-        Response.json({
-          id: 'a09c6796-0797-4bea-b46b-9888f6575904',
-          loginIdentifier: 'operator',
-          displayName: 'Operador',
-          roles: ['PlatformOperator'],
-        }),
+        Response.json(sessionOf('Operation', { loginIdentifier: 'operator', displayName: 'Operador' })),
       )
       .mockResolvedValueOnce(Response.json([]))
       .mockResolvedValueOnce(Response.json([]));

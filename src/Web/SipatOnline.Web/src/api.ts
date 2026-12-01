@@ -14,11 +14,31 @@ export interface TenantBranding {
   platformPortal?: boolean;
 }
 
+/** What an account is in a company: each level is above the ones before it, and everyone is also a collaborator. */
+export type CompanyLevel = 'Collaborator' | 'Coordinator' | 'Administrator' | 'Operation';
+/** What whoever is signed in may do about an account: nothing, see it, correct its record, change the account itself. Each brings the ones before it. */
+export type AccountPower = 'None' | 'See' | 'Record' | 'Account';
+export interface CoordinatedUnit { id: string; name: string }
+
 export interface IdentitySession {
   id: string;
   loginIdentifier: string;
   displayName: string;
-  roles: string[];
+  level: CompanyLevel;
+  /** The units they coordinate; none for who reaches the whole company, or nobody. */
+  coordinates: CoordinatedUnit[];
+  /** What they may do, as the server says it: the pages ask this, and know nothing of levels. */
+  can: {
+    /** Takes the trainings. */
+    learn: boolean;
+    /** Administrates the company, or at least one unit of it. */
+    manage: boolean;
+    wholeCompany: boolean;
+    /** Chooses who coordinates each unit. */
+    delegate: boolean;
+    /** Is of SIPAT Online. */
+    operate: boolean;
+  };
   /** Where the video files come from: the address of the storage, or null when our own server hands them over. */
   videoStorageOrigin?: string | null;
 }
@@ -56,6 +76,8 @@ export interface PlatformCompanyEmployee {
   /** Where the person is; null when they are of no unit (or sector). */
   unitName?: string | null;
   sectorName?: string | null;
+  unitId?: string | null;
+  level?: CompanyLevel;
 }
 
 export interface PlatformCompanyEmployeePage {
@@ -140,6 +162,8 @@ export interface GameModule {
   /** The points made in this game count for the company's ranking. */
   countsForRanking?: boolean;
   difficulty?: GameDifficulty;
+  /** Of the company's own games: false for the ones whoever is signed in may only use and copy. */
+  canChange?: boolean;
 }
 
 export interface GameContent {
@@ -364,6 +388,8 @@ export interface SipatPlanSummary {
   sipatEventId: string; days: number; videos: number; courseId?: string; durationMilliseconds?: number; coverVersion?: number | null; targets?: AudienceTarget[];
   /** Its days open to the participants each on its own date. */
   opensByDay?: boolean;
+  /** False: it also reaches others, so whoever is signed in (a coordinator) sees it and does not change it. */
+  own?: boolean;
 }
 /** Deletes a training that was never delivered; one that was published stays in the history. */
 export async function deleteSipat(sipatId: string): Promise<void> {
@@ -525,28 +551,22 @@ export interface PlatformUserSummary {
   createdAt: string;
 }
 
-export interface PlatformUserDirectoryPage {
-  offset: number;
-  limit: number;
-  totalCount: number;
-  items: PlatformUserSummary[];
-}
-
 export interface PlatformUserProvisionData {
   tenantId: string;
   loginIdentifier: string;
   displayName: string;
   initialPassword: string;
-  role: 'Participant' | 'ClientAdmin' | 'Supervisor';
+  role: 'Participant' | 'ClientAdmin';
 }
-
-export type PlatformUserRoleFilter = PlatformUserProvisionData['role'] | 'SuperAdmin';
 
 export interface ParticipantAccount {
   id: string;
   loginIdentifier: string;
   displayName: string;
   isActive: boolean;
+  /** What they are in the company, and what whoever is signed in may do about them; the lists say it. */
+  level?: CompanyLevel | null;
+  power?: AccountPower | null;
 }
 
 export interface ParticipantAccountPage {
@@ -1041,7 +1061,7 @@ export async function deleteCompanyVideo(videoId: string): Promise<void> {
 }
 
 /** What the company's plan lets it change in one of its trainings. */
-export interface TrainingAccess { editDetails: boolean; editGrid: boolean; editActivities: boolean; uploadVideo: boolean; plan: string }
+export interface TrainingAccess { editDetails: boolean; editGrid: boolean; editActivities: boolean; uploadVideo: boolean; plan: string; /** False: it also reaches others, and is only seen. */ own?: boolean }
 export interface TrainingEditorData { course: PlatformCourse; access: TrainingAccess; sipatId: string; sipatTitle: string; sipatStatus: string; unavailableVideoIds?: string[] }
 /**
  * The cover of a company's training (PNG, JPEG or WebP, up to 2 MB), from its card or its page. It goes by the
@@ -1684,22 +1704,6 @@ export function createPlatformCompany(data: PlatformCompanyData): Promise<Platfo
   });
 }
 
-export function listPlatformUsers(
-  offset = 0,
-  limit = 50,
-  tenantId?: string,
-  search?: string,
-  role?: PlatformUserRoleFilter,
-): Promise<PlatformUserDirectoryPage> {
-  const query = new URLSearchParams({ offset: String(offset), limit: String(limit) });
-  if (tenantId) query.set('tenantId', tenantId);
-  if (search?.trim()) query.set('search', search.trim());
-  if (role) query.set('role', role);
-  return requestJson<PlatformUserDirectoryPage>(
-    `/api/platform/users?${query.toString()}`,
-  );
-}
-
 export function createPlatformUser(data: PlatformUserProvisionData): Promise<PlatformUserSummary> {
   return requestJson<PlatformUserSummary>('/api/platform/users', {
     method: 'POST',
@@ -1741,6 +1745,26 @@ export async function listAllParticipants(place?: Place): Promise<ParticipantAcc
   }
 
   return participants;
+}
+
+/** Someone of the company's administration, or who coordinates a unit of it. */
+export interface TeamMember { id: string; name: string; login: string; isActive: boolean; unitId: string | null; unitName: string | null; picture: string | null }
+/** A unit, how many people with access it has, and who coordinates it. */
+export interface TeamUnit { id: string; name: string; isActive: boolean; people: number; coordinators: TeamMember[] }
+/** One level that was given or taken: when, by whom, whose, and of which unit. */
+export interface TeamEvent { at: string; what: 'admin.given' | 'admin.removed' | 'unit.given' | 'unit.removed'; by: string; whose: string; unit: string | null }
+/** Who takes care of the company and of each unit of it; `appoints`: whoever asks chooses the administrators (the operation). */
+export interface CompanyTeam { administrators: TeamMember[]; units: TeamUnit[]; history: TeamEvent[]; appoints: boolean }
+export function getCompanyTeam(): Promise<CompanyTeam> {
+  return requestJson<CompanyTeam>('/api/admin/team');
+}
+/** The units someone coordinates, in place of the ones they had; none takes the coordination from them. */
+export async function setCoordination(userId: string, unitIds: string[]): Promise<{ userId: string; units: CoordinatedUnit[] }> {
+  return registryChanged(await requestJson<{ userId: string; units: CoordinatedUnit[] }>(`/api/admin/users/${userId}/coordination`, { method: 'PUT', body: JSON.stringify({ unitIds }) }));
+}
+/** Units given to many at once, on top of what each already coordinates; with `own`, each one the unit they are of. Who cannot is left out, with the reason. */
+export async function delegateCoordination(data: { userIds: string[]; unitIds?: string[]; own?: boolean }): Promise<{ delegated: number; kept: { id: string; name: string; reason: string }[] }> {
+  return registryChanged(await requestJson<{ delegated: number; kept: { id: string; name: string; reason: string }[] }>('/api/admin/users/coordination', { method: 'POST', body: JSON.stringify(data) }));
 }
 
 export function createParticipant(data: CreateParticipantData): Promise<ParticipantAccount> {
@@ -2070,6 +2094,8 @@ export interface CompanyRegistry {
   units: RegistryItem[]; sectors: RegistryItem[]; rules: ProfileRules; unitSectors?: UnitSector[]; maxPeople?: number | null;
   /** The collaborators with access, and how many of them are of no unit (none, while the company has no unit in use). */
   people?: number; unplaced?: number;
+  /** Who coordinates each unit; only for who reaches the whole company. */
+  coordinators?: { unitId: string; userId: string; name: string }[] | null;
 }
 export type RegistryKind = 'units' | 'sectors';
 
@@ -2135,8 +2161,12 @@ export function saveProfileRules(rules: ProfileRules): Promise<ProfileRules> {
 
 export interface ParticipantProfile {
   id: string; registrationNumber: string | null; email: string | null; phone: string | null; unitId: string | null; sectorId: string | null;
+  /** After the unit of someone who coordinates others was changed: the coordination did not change by itself. */
+  moved?: MovedCoordinator | null;
 }
-export type ProfileChange = Omit<ParticipantProfile, 'id'>;
+export type ProfileChange = Omit<ParticipantProfile, 'id' | 'moved'>;
+/** Someone who changed unit and coordinates some that is not the one they are of now. */
+export interface MovedCoordinator { id: string; name: string; unitId: string | null; unitName: string | null; coordinates: CoordinatedUnit[] }
 
 export function listParticipantProfiles(place?: Place): Promise<ParticipantProfile[]> {
   return requestJson<ParticipantProfile[]>(`/api/admin/users/participants/profiles${placeQuery(place, true)}`);
@@ -2148,7 +2178,7 @@ export async function saveParticipantProfile(userId: string, data: ProfileChange
 
 /** Moves many collaborators to one unit or sector at once; a null `valueId` takes them out of it. */
 /** What moving people did: how many moved, the days of trainings they received and lost, and the trainings received. */
-export interface PlacementResult { changed: number; added: number; removed: number; receivedTrainings: string[] }
+export interface PlacementResult { changed: number; added: number; removed: number; receivedTrainings: string[]; coordinators?: MovedCoordinator[] | null }
 export async function changePlacement(userIds: string[], field: 'unit' | 'sector', valueId: string | null): Promise<PlacementResult> {
   return registryChanged(await requestJson<PlacementResult>('/api/admin/users/placement', { method: 'PUT', body: JSON.stringify({ userIds, field, valueId }) }));
 }
@@ -2163,15 +2193,19 @@ export interface ImportResult {
   credentials: { row: number; name: string; login: string }[];
   /** Units and sectors the sheet brings that the company did not have: the import adds them. */
   newUnits?: string[] | null; newSectors?: string[] | null;
+  /** How many of the accepted people are left without a unit, in a company that has units. */
+  unplaced?: number;
 }
 
 /**
  * Reads the HR sheet on the server; with `dryRun` nothing is written. With `createOnly` (the form of one person) a line that
- * names someone who already exists is refused instead of updating them.
+ * names someone who already exists is refused instead of updating them. `defaultUnitId`: where whoever is left without a unit goes.
  */
-export async function importParticipants(dryRun: boolean, rows: ImportRow[], options?: { createOnly?: boolean; companyId?: string }): Promise<ImportResult> {
+export async function importParticipants(dryRun: boolean, rows: ImportRow[], options?: { createOnly?: boolean; companyId?: string; defaultUnitId?: string | null }): Promise<ImportResult> {
   const result = await requestJson<ImportResult>('/api/admin/users/import', {
-    method: 'POST', body: JSON.stringify({ dryRun, rows, createOnly: options?.createOnly ?? false }), headers: forCompany(options?.companyId),
+    method: 'POST',
+    body: JSON.stringify({ dryRun, rows, createOnly: options?.createOnly ?? false, ...(options?.defaultUnitId ? { defaultUnitId: options.defaultUnitId } : {}) }),
+    headers: forCompany(options?.companyId),
   });
   return dryRun ? result : registryChanged(result);
 }
@@ -2245,8 +2279,9 @@ export interface SignupDoor {
   full: boolean;
 }
 export type SignupDoorChange = Pick<SignupDoor, 'isOpen' | 'rosterOnly' | 'askPlace' | 'registration' | 'email' | 'phone' | 'picture'>;
+/** The HR list, the numbers of the company and the door of the login page are the administration's: a coordinator has none of them (`door` null). */
 export interface SignupDesk {
-  companyKey: string; primaryColor: string; links: SignupLink[]; waiting: number; rosterTotal: number; rosterClaimed: number; people: number; maxPeople: number | null; door: SignupDoor;
+  companyKey: string; primaryColor: string; links: SignupLink[]; waiting: number; rosterTotal: number; rosterClaimed: number; people: number; maxPeople: number | null; door: SignupDoor | null;
 }
 /** What does not match what the company knows about who is waiting. */
 export type SignupAlert = 'off_list' | 'other_name' | 'claimed' | 'taken' | 'same_name';
@@ -2314,6 +2349,10 @@ export function approveSignups(ids: string[], withoutPicture = false): Promise<S
 export function refuseSignups(ids: string[]): Promise<SignupOutcome> {
   return requestJson<SignupOutcome>(`${signupDesk}/requests/refuse`, { method: 'POST', body: JSON.stringify({ ids }) });
 }
+/** "Não é da minha unidade": they are of no unit any more, and only the administration still sees them. */
+export function signupsNotMine(ids: string[]): Promise<SignupOutcome> {
+  return requestJson<SignupOutcome>(`${signupDesk}/requests/not-mine`, { method: 'POST', body: JSON.stringify({ ids }) });
+}
 export async function correctSignup(id: string, change: { name: string; registration: string | null; unitId: string | null; sectorId: string | null }): Promise<void> {
   await request(`${signupDesk}/requests/${id}`, { method: 'PUT', body: JSON.stringify(change) });
 }
@@ -2336,21 +2375,26 @@ export interface ChatGroup { id: string; name: string; unread: number; lastId: n
 export interface ChatState {
   available: boolean; accepted: boolean; muted: boolean; moderates: boolean; operation: boolean;
   me: string; myName: string; myPicture: string | null; noticeVersion: number; reports: number; groups: ChatGroup[]; help: ChatHelp;
+  /** Reads what was done in the chat of the whole company; a coordinator does not. */
+  audits?: boolean;
 }
 /**
  * The help inside the chat, which every company has, with its groups on or off. `asks`: the person asks the administration
- * of the company; `answers`: they are of the administration. `waiting`: people who wait for it; `unread`: answers not read
- * (the person's, or the company's support); `open`: what was asked and is not over.
+ * of the company; `answers`: they answer people (a coordinator does both, and has no support to ask: `support` is the
+ * administration's). `waiting`: people who wait for an answer; `unread`: answers not read (the person's, or the company's
+ * support); `open`: what was asked and is not over.
  */
-export interface ChatHelp { asks: boolean; answers: boolean; waiting: number; unread: number; open: number }
+export interface ChatHelp { asks: boolean; answers: boolean; waiting: number; unread: number; open: number; support?: boolean }
 export interface ChatMessage {
   id: number; authorId: string; author: string; picture: string | null; mine: boolean; fromOperation: boolean;
   body: string | null; sentAt: string; removed: boolean;
+  /** What whoever reads may do about it, and about who wrote it. */
+  mayModerate?: boolean; mayMute?: boolean;
 }
 export interface ChatPage { messages: ChatMessage[]; removed: number[]; more: boolean }
 export interface ChatReport {
   id: string; messageId: number; group: string; author: string; authorId: string; body: string; category: string;
-  reason: string | null; createdAt: string; removed: boolean; hidden: boolean; mine: boolean;
+  reason: string | null; createdAt: string; removed: boolean; hidden: boolean; mine: boolean; mayMute?: boolean;
 }
 export interface ChatMuted { userId: string; name: string; reason: string | null; mutedAt: string }
 export interface ChatAuditLine { at: string; action: string; actor: string; subject: string }
@@ -2397,6 +2441,8 @@ export const listChatAudit = (): Promise<ChatAuditLine[]> => requestJson<ChatAud
 export interface MyProfile {
   name: string; login: string; registration: string | null; email: string | null; phone: string | null; unit: string | null; sector: string | null;
   company: string | null; picture: string | null;
+  /** The units they coordinate. */
+  coordinates?: string[];
 }
 export const getMyProfile = (): Promise<MyProfile> => requestJson<MyProfile>('/api/profile');
 /** Who administers the company takes down a picture that should not be there. */
@@ -2488,6 +2534,10 @@ export interface ModeratedComment {
   id: number; authorId: string; author: string; picture: string | null; unit: string | null; mine: boolean; fromOperation: boolean; fromCompany: boolean;
   muted: boolean; body: string; sentAt: string; video: string; training: string; removed: boolean; removedBy: string | null; hidden: boolean;
   preserved: boolean; reports: string[]; parent: { author: string; body: string } | null; replies: ModeratedComment[];
+  /** Whoever reads may silence the author, and take their picture down. */
+  mayMute?: boolean;
+  /** Whoever reads may take it down. */
+  mayModerate?: boolean;
 }
 export interface CommentDesk {
   enabled: boolean; operation: boolean; /** False: the company's plan has no comments. */ inPlan?: boolean; counts: Record<CommentView, number>; trainings: { id: string; title: string }[]; items: ModeratedComment[]; more: boolean;

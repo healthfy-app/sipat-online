@@ -151,6 +151,61 @@ describe('the help inside the chat, for a person of the company', () => {
   });
 });
 
+describe('the chat, for who coordinates a unit', () => {
+  const coordinator = (over: Partial<api.ChatState> = {}, help: Partial<api.ChatHelp> = {}) =>
+    state({ moderates: true, audits: false, myName: 'Cida', ...over }, { asks: true, answers: true, support: false, ...help });
+
+  it('answers the people of the unit and asks the administrator; the support of the operation is not theirs', async () => {
+    vi.mocked(api.getChatState).mockResolvedValue(coordinator({}, { waiting: 1, unread: 1 }));
+    vi.mocked(api.listHelpDesk).mockResolvedValue({ operation: false, counts: { waiting: 1, answered: 0, closed: 0 }, items: [row()], more: false });
+    vi.mocked(api.getHelpDeskRequest).mockResolvedValue(thread({ asking: false, canAnswer: true, messages: [message(1, 'O vídeo não abre', { mine: false })] }));
+    show('/admin/dashboard');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Abrir o chat, 2 novidades' }));
+    expect(screen.getByRole('button', { name: /^Pedir ajuda/ })).toHaveTextContent('Ao administrador da sua empresa1 resposta nova');
+    expect(screen.queryByRole('button', { name: /Suporte SIPAT Online/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Pedidos de ajuda/ }));
+    await user.click(await screen.findByRole('button', { name: /O vídeo não abre/ }));
+    expect(await screen.findByText('O vídeo não abre')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Pedir suporte/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Voltar' }));
+    await user.click(screen.getByRole('button', { name: 'Voltar' }));
+    await user.click(screen.getByRole('button', { name: /^Pedir ajuda/ }));
+    await user.click(await screen.findByRole('button', { name: /^Vídeo/ }));
+    // who coordinates with them does not read what they ask
+    expect(screen.getByText(/Só os administradores da sua empresa/)).toBeVisible();
+  });
+
+  it('moderates, in the general group, only what the people of the unit wrote', async () => {
+    const said = (id: number, author: string, over: Partial<api.ChatMessage>): api.ChatMessage =>
+      ({ id, authorId: author, author, picture: null, mine: false, fromOperation: false, body: `Mensagem de ${author}`, sentAt: '2026-11-30T20:00:00Z', removed: false, mayModerate: false, mayMute: false, ...over });
+    vi.mocked(api.getChatState).mockResolvedValue(coordinator({ available: true, accepted: true, reports: 1, groups: [{ id: 'geral', name: 'Geral', unread: 0, lastId: 0 }] }));
+    vi.mocked(api.getChatMessages).mockResolvedValue({ messages: [said(1, 'Da unidade', { mayModerate: true, mayMute: true }), said(2, 'De outra', {}), said(3, 'Outra coordenadora', { mayModerate: true })], removed: [], more: false });
+    vi.mocked(api.markChatRead).mockResolvedValue(undefined as never);
+    vi.mocked(api.listChatReports).mockResolvedValue([{ id: 'r', messageId: 1, group: 'Geral', author: 'Outra coordenadora', authorId: 'x', body: 'Texto', category: 'outro', reason: null, createdAt: '2026-11-30T20:00:00Z', removed: false, hidden: false, mine: false, mayMute: false }]);
+    show('/admin/dashboard');
+    const user = await open();
+    await user.click(screen.getByRole('button', { name: /Geral/ }));
+    const options = async (author: string) => { await user.click(await screen.findByRole('button', { name: `Opções da mensagem de ${author}` })); };
+    await options('Da unidade');
+    expect(screen.getByRole('button', { name: 'Remover' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Silenciar' })).toBeVisible();
+    await options('Outra coordenadora');
+    expect(screen.getByRole('button', { name: 'Remover' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Silenciar' })).not.toBeInTheDocument();
+    // of another unit they are a participant like any other: they report
+    await options('De outra');
+    expect(screen.queryByRole('button', { name: 'Remover' })).not.toBeInTheDocument();
+    expect(screen.getByText('Denunciar por:')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Voltar' }));
+    await user.click(screen.getByRole('button', { name: /Moderação/ }));
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Denúncias', 'Silenciados']);
+    expect(await screen.findByRole('button', { name: 'Manter' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Silenciar autor' })).not.toBeInTheDocument();
+  });
+});
+
 describe('the help inside the chat, for the administration of the company', () => {
   const administration = (over: Partial<api.ChatHelp> = {}) => state({ moderates: true, myName: 'Rita do RH' }, { asks: false, answers: true, ...over });
 

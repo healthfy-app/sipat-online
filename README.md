@@ -9,7 +9,7 @@ Plataforma EAD para apoiar empresas na realização da **Semana Interna de Preve
 ## O que já existe
 
 - Portal por empresa com identidade visual própria.
-- Perfis de Operacional, Admin, Supervisor e Participante, com dados isolados por empresa.
+- Níveis: operação, administrador da empresa, coordenador (por unidade) e colaborador, que são todos. Dados isolados por empresa e, para o coordenador, por unidade.
 - Catálogo de cursos, editor de conteúdo, gamificação opcional e progresso de aprendizagem.
 - API .NET, frontend React/TypeScript e persistência PostgreSQL.
 

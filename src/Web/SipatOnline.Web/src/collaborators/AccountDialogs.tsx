@@ -51,7 +51,7 @@ export function PromoteDialog({ people, onClose, onDone }: AccountDialogProps) {
       <ul className="m-0 grid gap-1.5 pl-5 text-sm">
         <li>Passa a cuidar da empresa: colaboradores, treinamentos e certificados.</li>
         <li>Continua com o mesmo login, a mesma senha e o mesmo andamento, e ainda faz os treinamentos.</li>
-        <li>Sai da lista de colaboradores e deixa de contar no limite de acessos.</li>
+        <li>Continua na lista de colaboradores e no limite de acessos. Se coordenava uma unidade, deixa de coordenar: passa a alcançar todas.</li>
       </ul>
       <DialogActions>
         <Button disabled={busy} onClick={close} variant="outline">{changed > 0 ? 'Fechar' : 'Cancelar'}</Button>
@@ -70,7 +70,7 @@ export function DemoteDialog({ person, onClose, onDone }: { person: AccountTarge
     setBusy(true); setError('');
     try {
       await removeAdministrator(person.id);
-      onDone(`${person.displayName ?? 'A pessoa'} voltou para a lista de colaboradores.`);
+      onDone(`${person.displayName ?? 'A pessoa'} não administra mais a empresa.`);
     } catch (failure) {
       setError(getErrorMessage(failure));
       setBusy(false);
@@ -81,9 +81,8 @@ export function DemoteDialog({ person, onClose, onDone }: { person: AccountTarge
     <div className="grid gap-4">
       {error && <ErrorNote>{error}</ErrorNote>}
       <ul className="m-0 grid gap-1.5 pl-5 text-sm">
-        <li>Deixa de ver a gestão da empresa e volta para a lista de colaboradores.</li>
+        <li>Deixa de ver a gestão da empresa e continua como colaborador. Pode passar a coordenar uma unidade.</li>
         <li>Continua com o mesmo login, a mesma senha e o mesmo andamento.</li>
-        <li>Volta a contar no limite de acessos.</li>
       </ul>
       <DialogActions>
         <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
@@ -133,7 +132,7 @@ export function DeleteAccountsDialog({ people, onClose, onDone }: AccountDialogP
     <form className="grid gap-4" onSubmit={event => void remove(event)}>
       {error && <ErrorNote>{error}</ErrorNote>}
       <ul className="m-0 grid gap-1.5 pl-5 text-sm">
-        <li>Perde o acesso e sai da lista, e a vaga fica livre.</li>
+        <li>Perde o acesso e sai da lista, e a vaga fica livre. Se coordena uma unidade, deixa de coordenar.</li>
         <li>O andamento e os certificados ficam guardados.</li>
         <li>Se precisar, dá para reativar: o cadastro fica entre os inativos.</li>
       </ul>

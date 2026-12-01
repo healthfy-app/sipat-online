@@ -31,15 +31,15 @@ import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
 import UnplacedNotice, { PlaceUnplaced } from './collaborators/UnplacedNotice';
+import FirstCoordinationCard from './coordination/FirstCoordinationCard';
 import { activeParticipantsByDay, totalWatchedMilliseconds } from './dashboard/activity';
 import { byUnit } from './dashboard/byUnit';
 import { ColumnChart, Donut, type ColumnPoint } from './dashboard/charts';
 import LoadingState from './LoadingState';
 import PlanStrip from './plans/PlanStrip';
-import { audienceLabel } from './trainings/audienceLabel';
 import { TrainingSelect } from './trainings/TrainingSelect';
 import { inPlace, unplacedName, useUnitScope } from './trainings/unitScope';
-import { useAudiences } from './trainings/useAudiences';
+import { forWhom, useAudiences } from './trainings/useAudiences';
 import { filterByTraining, useTrainingFilter } from './trainings/useTrainingFilter';
 
 const PAGE_SIZE = 8;
@@ -67,10 +67,10 @@ interface DashboardData {
 }
 
 export default function TenantLearningDashboardPage({
-  readOnly = false,
   companyName = 'Empresa',
   brandColor,
-}: { readOnly?: boolean; companyName?: string; brandColor?: string }) {
+  personId,
+}: { companyName?: string; brandColor?: string; /** Who is looking: a coordinator's first time is theirs alone. */ personId?: string }) {
   const [loaded, setLoaded] = useState<{ participants: Awaited<ReturnType<typeof listAllParticipants>>; participation: LearningParticipantProgress[] } | null>(null);
   const training = useTrainingFilter(loaded?.participation ?? noRows);
   const audiences = useAudiences();
@@ -111,8 +111,14 @@ export default function TenantLearningDashboardPage({
     };
   }, [loaded, training.selectedId, profiles, place]);
   // who the training on screen is for, in a company that has units to tell apart
-  const targets = training.current ? audiences.get(training.current.id) : undefined;
-  const audience = targets && registry && unitScope.units.length > 0 ? audienceLabel(targets, registry) : null;
+  const groups = training.current ? audiences.get(training.current.id) : undefined;
+  const audience = groups && registry && unitScope.units.length > 0 ? forWhom(groups, registry) : null;
+  // who coordinates each unit, for the column of the board of units; only the administration has them
+  const coordinators = useMemo(() => {
+    const byUnitId = new Map<string, string[]>();
+    for (const person of registry?.coordinators ?? []) byUnitId.set(person.unitId, [...(byUnitId.get(person.unitId) ?? []), person.name]);
+    return byUnitId;
+  }, [registry]);
   // each person's certificates, for the column of the table: of the training chosen, or all of them; without them (the
   // call failed), the table goes on without the column
   const [certificates, setCertificates] = useState<CompanyCertificate[] | null>(null);
@@ -192,11 +198,11 @@ export default function TenantLearningDashboardPage({
                 <FileSpreadsheet />
                 {exportState.busy ? 'Gerando Excel...' : 'Baixar relatório Excel'}
               </Button>
-              <Link className={buttonVariants()} to="/admin/learning">Ver participantes</Link>
+              <Link className={buttonVariants()} to="/admin/learning">Ver colaboradores</Link>
             </>
           )}
-          description="Acompanhe o progresso dos colaboradores em cada treinamento da sua empresa."
-          eyebrow="GESTÃO DA EMPRESA"
+          description={unitScope.mine ? `Acompanhe o progresso de quem é ${unitScope.units.length === 1 ? 'da sua unidade' : 'das suas unidades'} em cada treinamento.` : 'Acompanhe o progresso dos colaboradores em cada treinamento da sua empresa.'}
+          eyebrow={unitScope.mine ? (unitScope.units.length > 1 ? 'GESTÃO DAS UNIDADES' : 'GESTÃO DA UNIDADE') : 'GESTÃO DA EMPRESA'}
           title="Visão geral"
         />
 
@@ -214,11 +220,12 @@ export default function TenantLearningDashboardPage({
           </div>
         )}
 
-        <UnplacedNotice canPlace={!readOnly} onPlaced={afterPlacing} onSee={() => navigate('/admin/learning')} />
-        {!readOnly && <PlanStrip />}
+        {personId && <FirstCoordinationCard personId={personId} />}
+        <UnplacedNotice onPlaced={afterPlacing} onSee={() => navigate('/admin/learning')} />
+        <PlanStrip />
 
         {isLoading ? (
-          <LoadingState className="list-state">Carregando o progresso da empresa...</LoadingState>
+          <LoadingState className="list-state">Carregando o progresso...</LoadingState>
         ) : data && overview && (
           <>
             <section aria-label="Indicadores de aprendizagem da empresa" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13.5rem),1fr))] gap-4">
@@ -248,6 +255,7 @@ export default function TenantLearningDashboardPage({
                   <thead>
                     <tr className="text-left text-xs font-semibold text-muted-foreground [&>th]:px-2 [&>th]:pb-2">
                       <th scope="col">Unidade</th>
+                      {!unitScope.mine && <th scope="col">Coordenador</th>}
                       <th className="text-right" scope="col">Pessoas</th>
                       <th className="text-right" scope="col">Concluíram</th>
                       <th className="text-right" scope="col">Em andamento</th>
@@ -263,8 +271,13 @@ export default function TenantLearningDashboardPage({
                           ? <button className="m-0 cursor-pointer border-0 bg-transparent p-0 text-left text-sm font-semibold text-primary underline-offset-2 hover:underline"
                             onClick={() => unitScope.setPlace(row.unitId ?? NO_UNIT)} title={`Ver só ${row.name}`} type="button">{row.name}</button>
                           : <span className="text-muted-foreground">{row.name} <span className="text-xs">desativada</span></span>}
-                        {row.unitId === null && !readOnly && <PlaceUnplaced className="ml-2" onError={setError} onPlaced={afterPlacing} size="sm" variant="ghost" />}
+                        {row.unitId === null && <PlaceUnplaced className="ml-2" onError={setError} onPlaced={afterPlacing} size="sm" variant="ghost" />}
                       </td>
+                      {!unitScope.mine && <td className="max-w-56">
+                        {row.unitId === null ? <span className="text-muted-foreground">—</span>
+                          : (coordinators.get(row.unitId) ?? []).length > 0 ? <span className="line-clamp-2">{coordinators.get(row.unitId)!.join(', ')}</span>
+                            : <Link className="text-warning underline-offset-2 hover:underline" to="/admin/administracao">Sem coordenador</Link>}
+                      </td>}
                       <td className="text-right tabular-nums">{row.people}</td>
                       <td className="text-right tabular-nums">{row.completed}</td>
                       <td className="text-right tabular-nums">{row.inProgress}</td>
@@ -309,7 +322,7 @@ export default function TenantLearningDashboardPage({
               </Panel>
             </section>
 
-            <Panel count={pluralize(overview.participantCount, 'colaborador', 'colaboradores')} id="company-participants-title" title={`Colaboradores da ${companyName}`}>
+            <Panel count={pluralize(overview.participantCount, 'colaborador', 'colaboradores')} id="company-participants-title" title={unitScope.mine ? 'Colaboradores' : `Colaboradores da ${companyName}`}>
               {overview.participantCount === 0 && data.outside > 0 ? (
                 <EmptyState
                   action={<Link className={buttonVariants({ variant: 'outline' })} to="/admin/learning">Ver os colaboradores</Link>}
@@ -318,7 +331,7 @@ export default function TenantLearningDashboardPage({
                 />
               ) : overview.participantCount === 0 ? (
                 <EmptyState
-                  action={<Link className={buttonVariants({ variant: 'outline' })} to="/admin/learning">{readOnly ? 'Ver acompanhamento' : 'Adicionar colaboradores'}</Link>}
+                  action={<Link className={buttonVariants({ variant: 'outline' })} to="/admin/learning">Adicionar colaboradores</Link>}
                   description="Cadastre ou importe os colaboradores para acompanhar o progresso."
                   title="Ainda não há colaboradores"
                 />

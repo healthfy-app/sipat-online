@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
+import { sessionOf } from '@/testSession';
 import SignupPage from './SignupPage';
 
 vi.mock('@/api', async importOriginal => ({
@@ -103,7 +104,7 @@ describe('signing up by the link', () => {
     const approved = { ...waiting, status: 'approved' as const };
     vi.mocked(api.sendSignup).mockResolvedValue(approved);
     vi.mocked(api.getSignupStatus).mockResolvedValue(approved);
-    onSignIn.mockResolvedValue({ id: 'p', loginIdentifier: '12345', displayName: 'Maria', roles: ['Participant'] });
+    onSignIn.mockResolvedValue(sessionOf('Collaborator', { id: 'p', loginIdentifier: '12345', displayName: 'Maria' }));
     open();
     const user = await fill();
     expect(await screen.findByRole('heading', { name: 'Tudo certo, Maria' })).toBeVisible();
@@ -274,7 +275,7 @@ describe('a link that does not take anyone', () => {
 
   it('does not sign up one person in the account of another', async () => {
     const user = userEvent.setup();
-    open(`/cadastro#${key}`, { id: 'x', loginIdentifier: 'joao', displayName: 'João Lima', roles: ['Participant'] });
+    open(`/cadastro#${key}`, sessionOf('Collaborator', { id: 'x', loginIdentifier: 'joao', displayName: 'João Lima' }));
     const page = screen.getByRole('heading', { name: 'Este aparelho já tem alguém conectado' }).closest('div') as HTMLElement;
     expect(page).toBeVisible();
     expect(api.openSignup).not.toHaveBeenCalled();

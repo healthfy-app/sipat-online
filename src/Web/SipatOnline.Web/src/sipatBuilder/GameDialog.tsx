@@ -29,7 +29,8 @@ export default function GameDialog({ game, template, onClose, onSaved, onDuplica
     setEditorScope(template ? 'platform' : 'company');
     return () => setEditorScope('platform');
   }, [template]);
-  const canEdit = template ? !current.tenantId : !!current.tenantId;
+  // the company's games are the administration's; a coordinator changes the ones they made, and copies the others
+  const canEdit = template ? !current.tenantId : !!current.tenantId && current.canChange !== false;
 
   if (canEdit) {
     return <Dialog busy={busy} onClose={onClose} size="lg" title="Editar jogo">

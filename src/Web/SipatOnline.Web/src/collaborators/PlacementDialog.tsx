@@ -2,13 +2,14 @@ import { Building2, Network } from 'lucide-react';
 import { useState } from 'react';
 import {
   addRegistryItems, addUnitSectors, changePlacement, getCompanyRegistry, removeRegistryItem, removeUnitSector,
-  type CompanyRegistry, type ParticipantProfile, type PlacementResult, type RegistryKind,
+  type CompanyRegistry, type MovedCoordinator, type ParticipantProfile, type PlacementResult, type RegistryKind,
 } from '@/api';
 import { Button } from '@/components/ui/button';
 import { ChoiceList, type Choice, type Mark } from '@/components/ui/choice-list';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
+import { useUnitScope } from '@/trainings/unitScope';
 
 type Tab = 'unit' | 'sector';
 /** What "no unit" / "no sector" is in the list. */
@@ -33,12 +34,16 @@ function sentence(result: PlacementResult, tab: Tab, name: string | null): strin
  * Puts the chosen people in a unit and in a sector, picked the way the videos' assuntos are: search, pick, make the
  * one that is missing, take off the one not wanted. A person has one unit and one sector, so each list is a choice of
  * one. Only the list that was touched changes anyone; the trainings follow the people (the server says what they got).
+ * Who looks after only some units moves people between those: the units of the company are not theirs to make or to leave.
  */
 export default function PlacementDialog({ people, profiles, registry: givenRegistry, onClose, onSaved, onRegistryChanged }: {
   people: string[]; profiles: ReadonlyMap<string, ParticipantProfile>; registry: CompanyRegistry;
-  onClose: () => void; onSaved: (message: string) => void | Promise<void>;
+  onClose: () => void;
+  /** `moved`: the ones who changed unit and coordinate another, which is asked about next. */
+  onSaved: (message: string, moved: MovedCoordinator[]) => void | Promise<void>;
   onRegistryChanged?: (registry: CompanyRegistry) => void;
 }) {
+  const { mine } = useUnitScope();
   const [registry, setRegistry] = useState(givenRegistry);
   const [tab, setTab] = useState<Tab>('unit');
   // what was picked in each list (undefined: not touched, so nobody changes)
@@ -59,7 +64,7 @@ export default function PlacementDialog({ people, profiles, registry: givenRegis
     .map(item => inUnit ? { ...item, peopleCount: links.find(link => link.sectorId === item.id)?.peopleCount ?? 0 } : item);
   const placeOf = (id: string) => (tab === 'unit' ? profiles.get(id)?.unitId : profiles.get(id)?.sectorId) ?? none;
   const choices: Choice[] = [
-    { id: none, title: text.without },
+    ...(mine && tab === 'unit' ? [] : [{ id: none, title: text.without }]),
     ...items.filter(item => item.isActive).map(item => ({ id: item.id, title: item.name, hint: pluralize(item.peopleCount, 'pessoa', 'pessoas') })),
   ];
   const marks = new Map(choices.map(choice => {
@@ -94,14 +99,16 @@ export default function PlacementDialog({ people, profiles, registry: givenRegis
     setBusy(true); setError('');
     try {
       const parts: string[] = [];
+      const moved: MovedCoordinator[] = [];
       for (const field of ['unit', 'sector'] as const) {
         const value = picked[field];
         if (value === undefined) continue;
         const result = await changePlacement(people, field, value === none ? null : value);
+        moved.push(...(result.coordinators ?? []));
         if (result.changed === 0) continue;
         parts.push(sentence(result, field, value === none ? null : registry[words[field].kind].find(item => item.id === value)?.name ?? ''));
       }
-      await onSaved(parts.length > 0 ? parts.join(' ') : 'Nada mudou: as pessoas já estavam ali.');
+      await onSaved(parts.length > 0 ? parts.join(' ') : 'Nada mudou: as pessoas já estavam ali.', moved);
     } catch (failure) { setError(getErrorMessage(failure)); setBusy(false); }
   }
 
@@ -119,7 +126,7 @@ export default function PlacementDialog({ people, profiles, registry: givenRegis
       </div>
       <p className="m-0 text-[0.8125rem] text-muted-foreground">{tab === 'sector' ? (inUnit && sectorUnit ? `Setores de ${sectorUnit.name}.` : 'O setor das pessoas. Com uma unidade escolhida, aparecem só os setores dela.') : text.hint}</p>
       <ChoiceList canRemove={choice => choice.id !== none} choices={choices} disabled={busy} key={tab} marks={marks} mode="single" noun={text.noun}
-        onCreate={create} onRemove={remove} onToggle={id => setPicked(current => ({ ...current, [tab]: id }))}
+        onCreate={mine && !inUnit ? undefined : create} onRemove={mine && !inUnit ? undefined : remove} onToggle={id => setPicked(current => ({ ...current, [tab]: id }))}
         removeNote={choice => {
           const count = items.find(item => item.id === choice.id)?.peopleCount ?? 0;
           if (inUnit && sectorUnit) return count === 0 ? `Sai de ${sectorUnit.name}; continua na lista da empresa.` : `${pluralize(count, 'pessoa', 'pessoas')} de ${sectorUnit.name} ${count === 1 ? 'está' : 'estão'} nele: mude o setor antes.`;
