@@ -197,7 +197,7 @@ public static class UserManagementEndpoints
         })
         .WithName("RemoveAdministrator");
 
-        // for good; who cannot be deleted comes back with the reason
+        // takes the access away, erasing nothing; who cannot be taken out comes back with the reason
         group.MapPost("/delete", async (
             DeleteUsersRequest request,
             SipatOnline.Infrastructure.Identity.CompanyAccountService accounts,

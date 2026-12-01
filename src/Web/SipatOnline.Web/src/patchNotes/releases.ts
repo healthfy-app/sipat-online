@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.16.1', date: '01/12/2026', title: 'Excluir à vista',
+    changes: [
+      { kind: 'melhoria', text: 'O botão Excluir, em vermelho, fica em cada linha das listas de pessoas, na operação e no portal da empresa.' },
+      { kind: 'novo', text: 'Excluir muitos de uma vez: marque as pessoas, ou todas as páginas na operação, e use o botão vermelho, que diz quantas são.' },
+      { kind: 'melhoria', text: 'Excluir tira o acesso e tira a pessoa da lista, sem apagar nada: o andamento e os certificados ficam guardados e dá para reativar. Vale também para quem tem certificado.' },
+      { kind: 'melhoria', text: 'A lista de colaboradores abre só com quem tem acesso. Os inativos aparecem no filtro Situação.' },
+    ],
+  },
+  {
     version: '1.16.0', date: '01/12/2026', title: 'Administradores e exclusão de pessoas',
     changes: [
       { kind: 'novo', text: 'Tornar administrador: um participante passa a cuidar da empresa com o mesmo login, a mesma senha e o mesmo andamento. Vale para uma pessoa ou para várias selecionadas.' },
