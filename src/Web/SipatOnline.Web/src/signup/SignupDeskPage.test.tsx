@@ -116,7 +116,7 @@ describe('the page follows who signs up', () => {
     vi.mocked(api.listSignupRequests).mockResolvedValue({ ...queue, items: [...queue.items, person('3', 'Bia Ramos')], total: 3 });
     window.dispatchEvent(new Event('focus'));
     expect(await screen.findByText('Bia Ramos')).toBeVisible();
-    expect(await screen.findByRole('tab', { name: 'Esperando 3' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Esperando 3' })).toBeVisible();
   });
 
   it('does not read everything again while nothing changes', async () => {
@@ -174,7 +174,7 @@ describe('the door of the login page', () => {
     await user.click((await card()).getByRole('button', { name: 'Recusar todos da tela de login' }));
     await waitFor(() => expect(api.refuseSignups).toHaveBeenCalledTimes(2));
     expect(vi.mocked(api.refuseSignups).mock.calls.map(([ids]) => ids)).toEqual([['1', '2'], ['3']]);
-    expect(api.listSignupRequests).toHaveBeenLastCalledWith({ linkId: 'd-1' });
+    expect(api.listSignupRequests).toHaveBeenCalledWith({ linkId: 'd-1' });
   });
 
   it('tells who asked there, and whose login already has an owner', async () => {

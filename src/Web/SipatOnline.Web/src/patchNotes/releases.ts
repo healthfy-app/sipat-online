@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.16.3', date: '01/12/2026', title: 'Autocadastro em três colunas',
+    changes: [
+      { kind: 'melhoria', text: 'No Autocadastro, quem está esperando, os links e a lista do RH ficam lado a lado, sem abas. Cada coluna rola sozinha.' },
+    ],
+  },
+  {
     version: '1.16.2', date: '01/12/2026', title: 'Cartões menores em Conteúdos',
     changes: [
       { kind: 'melhoria', text: 'Em Conteúdos, na empresa e na operação, os cartões dos treinamentos ficam no tamanho dos de Meus treinamentos, e cabem mais por linha.' },
