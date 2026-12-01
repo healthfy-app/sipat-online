@@ -156,7 +156,7 @@ export default function PlatformCoursesPage() {
             library={library}
             modules={modules}
             onBack={leaveEditor}
-            onChanged={async (message) => { changed.current = true; await refresh(true); setNotice(message); }}
+            onChanged={async (message, delivers = true) => { if (delivers) changed.current = true; await refresh(true); setNotice(message); }}
             onDuplicate={() => void duplicate(selectedCourse)}
             onError={setError}
             week={week ? { sipatTitle: week.sipatTitle, companyName: week.companyName } : undefined}

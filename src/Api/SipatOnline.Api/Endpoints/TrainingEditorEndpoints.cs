@@ -5,7 +5,6 @@ using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Api.Endpoints;
 
@@ -70,12 +69,11 @@ public static partial class PlatformCourseCatalogEndpoints
             if (denied is not null) return denied;
             var current = await courses.FindCourseAsync(courseId, token);
             if (current is null) return Results.NotFound();
-            // the name stays as it is once the training is published; its status and its game setting are the operation's
-            var title = sipat!.Status == SipatEventStatus.Draft ? request.Title : current.Title;
-            var result = await catalogService.UpdateAsync(courseId, title, request.Description, current.Status, current.GamificationEnabled, current.GameType, token);
+            // its status and its game setting are the operation's
+            var result = await catalogService.UpdateAsync(courseId, request.Title, request.Description, current.Status, current.GamificationEnabled, current.GameType, token);
             if (!result.IsSuccess) return ToProblem(result.Error);
             // one name: the training carries it too
-            if (sipat.Title != result.Value.Title)
+            if (sipat!.Title != result.Value.Title)
             {
                 sipat.Title = result.Value.Title;
                 await db.SaveChangesAsync(token);
