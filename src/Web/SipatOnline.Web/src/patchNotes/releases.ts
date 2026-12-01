@@ -18,7 +18,10 @@ export const releases: Release[] = [
   {
     version: '1.15.4', date: '01/12/2026', title: 'Nome do treinamento a um clique',
     changes: [
-      { kind: 'melhoria', text: 'Na grade, clique no nome do treinamento para trocar, esteja ele em rascunho, publicado ou encerrado. No publicado e no encerrado, Enter grava na hora e Esc desiste. Os participantes passam a ver o nome novo; os certificados já emitidos ficam como estão.' },
+      { kind: 'melhoria', text: 'Clique no nome do treinamento para trocar, na grade ou dentro de Editar treinamento, esteja ele em rascunho, publicado ou encerrado. Enter, o ✓ ou clicar fora gravam na hora; Esc ou o ✕ desistem. Os participantes passam a ver o nome novo, e os certificados já emitidos ficam como estão.' },
+      { kind: 'melhoria', text: 'Se o nome não puder ser salvo, o que foi digitado continua no campo, com o motivo, para tentar de novo.' },
+      { kind: 'melhoria', text: 'No menu da gestão, a logo fica à esquerda e o nome da empresa à direita dela.' },
+      { kind: 'correcao', text: 'No editor e na biblioteca, Esc gravava o nome digitado em vez de desfazer.' },
     ],
   },
   {

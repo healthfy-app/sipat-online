@@ -12,6 +12,7 @@ import { maxGameRows } from '@/sipatBuilder/model';
 import { metalButton } from '@/plans/metal';
 import type { PlanLock } from '@/plans/offers';
 import { PlanTag } from '@/plans/PlanPieces';
+import TrainingTitle from '@/trainings/TrainingTitle';
 
 export const editorPanel = 'relative z-[1] flex min-h-0 min-w-0 flex-col overflow-y-auto bg-card shadow-panel max-[1180px]:min-h-auto max-[1180px]:overflow-visible';
 
@@ -69,6 +70,7 @@ export default function CourseOutlinePanel({
   week = false,
   locks = noLocks,
   onCover,
+  onRename,
 }: {
   course: PlatformCourse;
   status: PlatformCourseStatus;
@@ -84,6 +86,8 @@ export default function CourseOutlinePanel({
   locks?: EditorLocks;
   /** Opens the cover of the training (a company's training has no Configurar step to change it in). */
   onCover?: () => void;
+  /** Keeps a new name of a company's training, changed in its title. */
+  onRename?: (title: string) => Promise<void>;
 }) {
   const house = houseVideos(course.videos);
   const totalMilliseconds = house.reduce((total, video) => total + video.durationMilliseconds, 0);
@@ -113,10 +117,14 @@ export default function CourseOutlinePanel({
           ? <button aria-label="Trocar a capa do treinamento" className="m-0 min-h-0 shrink-0 cursor-pointer rounded-sm border-0 bg-transparent p-0 transition-opacity hover:opacity-80" onClick={onCover} title="Trocar a capa" type="button"><CourseThumb coverUrl={course.coverUrl} title={title} /></button>
           : <CourseThumb coverUrl={course.coverUrl} title={title} />}
         <div className="grid min-w-0 flex-1 gap-1">
-          <h1 className="m-0 text-sm font-semibold leading-snug focus:outline-none" ref={headingRef} tabIndex={-1}>
-            {/* the week shows the training's own name, which is renamed in "Editar treinamento" */}
-            {week ? title : <InlineText className="font-semibold" disabled={busy || locks.details} label="Renomear treinamento" onCommit={actions.onTitle} value={title || course.title} />}
-          </h1>
+          {week && onRename
+            ? <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 px-1.5">
+              <TrainingTitle className="m-0 text-sm font-semibold leading-snug focus:outline-none" compact editable fallback={course.title} headingRef={headingRef} onCommit={onRename} openClassName="w-full" value={title} />
+            </div>
+            : <h1 className="m-0 text-sm font-semibold leading-snug focus:outline-none" ref={headingRef} tabIndex={-1}>
+              {/* where the plan holds it, the training's own name is only read */}
+              {week ? title : <InlineText className="font-semibold" disabled={busy || locks.details} label="Renomear treinamento" onCommit={actions.onTitle} value={title || course.title} />}
+            </h1>}
           <div className="flex flex-wrap items-center gap-2 px-1.5 text-xs text-muted-foreground">
             {week
               ? <Badge variant="default">Treinamento da empresa</Badge>
