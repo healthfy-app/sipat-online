@@ -88,16 +88,16 @@ public sealed class SipatEventTests
     }
 
     [Fact]
-    public void Update_WhenCancelledFailsWithoutChangingEvent()
+    public void Update_WhenCancelledChangesTheNameAndKeepsItCancelled()
     {
         var sipatEvent = CreateSipatEvent();
         Assert.True(sipatEvent.Cancel().IsSuccess);
 
         var result = sipatEvent.Update("New title", null, StartsAt, EndsAt);
 
-        Assert.False(result.IsSuccess);
-        Assert.Equal("sipat.cancelled", result.Error.Code);
-        Assert.Equal("SIPAT", sipatEvent.Title.Value);
+        Assert.True(result.IsSuccess);
+        Assert.Equal("New title", sipatEvent.Title.Value);
+        Assert.Equal(SipatEventStatus.Cancelled, sipatEvent.Status);
     }
 
     [Fact]

@@ -65,7 +65,8 @@ export default function CourseEditor({
   modules: GameModule[];
   /** Leaves the editor; `saved` when it was by the button that saves. */
   onBack: (saved: boolean) => void | Promise<void>;
-  onChanged: (message: string) => Promise<void>;
+  /** Something was saved; `delivers` is false for what the participants get without a delivery (the name). */
+  onChanged: (message: string, delivers?: boolean) => Promise<void>;
   onDuplicate: () => void;
   onError: (message: string) => void;
   /** The training is the week of a SIPAT (its Títulos are the days): the editor only edits, saves and goes back. */
@@ -136,10 +137,33 @@ export default function CourseEditor({
     }
   }
 
-  /** A published training is delivered on the way out: the editor waits for it. */
+  // a new name on its way to the server; answers whether it got there
+  const naming = useRef<Promise<boolean> | null>(null);
+  /** The name of a company's training is saved by itself, as soon as it is typed. */
+  function rename(title: string): Promise<void> {
+    const before = naming.current;
+    const renaming = (async () => {
+      await before;
+      const { description, status: stage, gamificationEnabled, gameType } = course;
+      const saved = await updatePlatformCourse(course.id, { title, description, status: stage, gamificationEnabled, gameType });
+      const named = (current: CourseSettingsValues) => ({ ...current, title: saved.title });
+      setValues(named);
+      setSavedValues(named);
+      // saved: a page that could not be read again says so by itself
+      await onChanged('Nome do treinamento trocado.', false).catch(() => undefined);
+    })();
+    const queued: Promise<boolean> = renaming.then(() => true, () => false).finally(() => { if (naming.current === queued) naming.current = null; });
+    naming.current = queued;
+    return renaming;
+  }
+
+  /** A published training is delivered on the way out: the editor waits for it, and for a name just typed (refused, it is in its field). */
   async function leave(saved: boolean) {
     setIsSaving(true);
-    try { await onBack(saved); } finally { setIsSaving(false); }
+    try {
+      if (naming.current && !(await naming.current)) return;
+      await onBack(saved);
+    } finally { setIsSaving(false); }
   }
 
   /** On a plan that holds it, what was tried is not kept: it offers the upgrade instead. Says whether it did. */
@@ -358,6 +382,7 @@ export default function CourseEditor({
             headingRef={heading}
             selectedKey={selectedItem?.key ?? null}
             status={status}
+            onRename={week && !locks?.details ? rename : undefined}
             title={week ? week.sipatTitle : values.title}
             week={!!week}
             locks={locks}
