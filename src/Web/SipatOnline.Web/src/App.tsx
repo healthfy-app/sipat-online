@@ -1008,11 +1008,11 @@ function ProtectedPortal({
               {isSigningOut ? 'Saindo...' : 'Sair'}
             </button>
           </div>
-          <div className="sidebar-footer">
-            <span className="tenant-indicator" />
-            <span>{tenant.tenantKey === 'platform' ? 'Operação SIPAT Online' : 'Portal da empresa'}</span>
-            <Link className="ml-auto rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline" to="/privacidade">Aviso legal</Link>
-            <Link className="rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline" title="Ver o que mudou em cada versão" to="/novidades">{appVersion ? `v${appVersion}` : 'Novidades'}</Link>
+          <div className="sidebar-footer flex-wrap gap-y-1 [&>*]:whitespace-nowrap">
+            <span className="tenant-indicator shrink-0" />
+            <span className="basis-[calc(100%-2rem)]">{tenant.tenantKey === 'platform' ? 'Operação SIPAT Online' : 'Portal da empresa'}</span>
+            <Link className="rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline" to="/privacidade">Aviso legal</Link>
+            <Link className="ml-auto rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline" title="Ver o que mudou em cada versão" to="/novidades">{appVersion ? `v${appVersion}` : 'Novidades'}</Link>
           </div>
         </aside>}
         {!isLearnerOnly && isMenuOpen && (

@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.15.3', date: '01/12/2026', title: 'Acabamento do menu',
+    changes: [
+      { kind: 'correcao', text: 'No menu lateral da gestão, a medalha do plano estava esticada e o rodapé quebrava no meio das frases. A medalha voltou a ser quadrada, alinhada com a logo, e cada texto do rodapé fica em uma linha só.' },
+    ],
+  },
+  {
     version: '1.15.2', date: '01/12/2026', title: 'Menu certo em janelas estreitas',
     changes: [
       { kind: 'correcao', text: 'Em janelas estreitas e alguns tablets, o menu lateral da gestão saía em linha e se embaralhava dentro da coluna. Agora fica em coluna, como no computador.' },
