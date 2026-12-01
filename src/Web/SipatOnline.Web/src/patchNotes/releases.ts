@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.16.0', date: '01/12/2026', title: 'Administradores e exclusão de pessoas',
+    changes: [
+      { kind: 'novo', text: 'Tornar administrador: um participante passa a cuidar da empresa com o mesmo login, a mesma senha e o mesmo andamento. Vale para uma pessoa ou para várias selecionadas.' },
+      { kind: 'novo', text: 'Remover da administração: o administrador volta a ser participante. A empresa nunca fica sem nenhum administrador ativo.' },
+      { kind: 'novo', text: 'Excluir: apaga de vez a conta e o andamento de quem não deveria estar na lista, uma pessoa ou várias. O que ela escreveu no chat e nos comentários fica sem o nome.' },
+      { kind: 'melhoria', text: 'Quem já tem certificado, ou uma denúncia em aberto, não é excluído, e a tela diz o motivo. O acesso pode ser inativado.' },
+    ],
+  },
+  {
     version: '1.15.4', date: '01/12/2026', title: 'Nome do treinamento a um clique',
     changes: [
       { kind: 'melhoria', text: 'Clique no nome do treinamento para trocar, na grade ou dentro de Editar treinamento, esteja ele em rascunho, publicado ou encerrado. Enter, o ✓ ou clicar fora gravam na hora; Esc ou o ✕ desistem. Os participantes passam a ver o nome novo, e os certificados já emitidos ficam como estão.' },

@@ -1,4 +1,4 @@
-import { Award, MoreHorizontal, Search, TriangleAlert, UserPlus } from 'lucide-react';
+import { Award, MoreHorizontal, Search, ShieldCheck, ShieldOff, Trash2, TriangleAlert, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -19,6 +19,7 @@ import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingState from '@/LoadingState';
 import ParticipantOutcomesPanel from '@/ParticipantOutcomesPanel';
+import { DeleteAccountsDialog, DemoteDialog, PromoteDialog, type AccountTarget } from '@/collaborators/AccountDialogs';
 import AddCollaboratorsDialog from '@/collaborators/AddCollaboratorsDialog';
 import AddAdministratorDialog from './AddAdministratorDialog';
 import CompanyAddress from './CompanyAddress';
@@ -57,6 +58,7 @@ export default function CompanyPage() {
   const [notice, setNotice] = useState('');
   const [addingAdmin, setAddingAdmin] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [accountAction, setAccountAction] = useState<{ kind: 'promote' | 'demote' | 'delete'; people: AccountTarget[] } | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [reload, setReload] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -150,6 +152,19 @@ export default function CompanyPage() {
     }
   }
 
+  function accountsChanged(message: string) {
+    setAccountAction(null);
+    setSelected(new Set());
+    setError('');
+    setNotice(message);
+    setOffset(0);
+    setReload((value) => value + 1);
+    setRefreshKey((value) => value + 1);
+  }
+
+  /** The people selected; someone chosen on another page comes without the name. */
+  const chosen = (): AccountTarget[] => [...selected].map((id) => page?.items.find((employee) => employee.id === id) ?? { id });
+
   const companyName = page?.companyName ?? overview?.name ?? '';
   const currentPage = Math.floor(offset / pageSize) + 1;
   const pageCount = Math.max(1, Math.ceil((page?.totalCount ?? 0) / pageSize));
@@ -224,6 +239,8 @@ export default function CompanyPage() {
               <strong className="text-sm">{selected.size} {selected.size === 1 ? 'selecionado' : 'selecionados'}</strong>
               {selectionHas(true) && <Button disabled={isChangingStatus} onClick={() => void changeStatus(false)} size="sm" variant="outline">Inativar</Button>}
               {selectionHas(false) && <Button disabled={isChangingStatus} onClick={() => void changeStatus(true)} size="sm" variant="outline">Reativar</Button>}
+              {!selectionHas(false) && <Button disabled={isChangingStatus} onClick={() => setAccountAction({ kind: 'promote', people: chosen() })} size="sm" variant="outline">Tornar administrador</Button>}
+              <Button disabled={isChangingStatus} onClick={() => setAccountAction({ kind: 'delete', people: chosen() })} size="sm" variant="destructive">Excluir</Button>
               <Button disabled={isChangingStatus} onClick={() => setSelected(new Set())} size="sm" variant="ghost">Limpar seleção</Button>
             </div>}
 
@@ -242,7 +259,7 @@ export default function CompanyPage() {
                       <TableHead className="max-sm:hidden" scope="col">Login</TableHead>
                       <TableHead scope="col">Conclusão</TableHead>
                       <TableHead className="max-md:hidden" scope="col">Status</TableHead>
-                      <TableHead className="w-28" scope="col"><span className="sr-only">Histórico</span></TableHead>
+                      <TableHead className="w-40" scope="col"><span className="sr-only">Histórico</span></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -280,7 +297,18 @@ export default function CompanyPage() {
                           </div>
                         </TableCell>
                         <TableCell className="max-md:hidden"><ActiveStatus isActive={employee.isActive} /></TableCell>
-                        <TableCell className="py-2 pr-2 text-right"><ParticipantOutcomesPanel companyId={companyId} participantId={employee.id} participantName={employee.displayName} quiet /></TableCell>
+                        <TableCell className="py-2 pr-2 text-right">
+                          <span className="inline-flex items-center gap-1">
+                          <ParticipantOutcomesPanel companyId={companyId} participantId={employee.id} participantName={employee.displayName} quiet />
+                          <DropdownMenu modal={false}>
+                            <DropdownMenuTrigger asChild><Button aria-label={`Ações de ${employee.displayName}`} size="sm" variant="ghost"><MoreHorizontal /></Button></DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                              {employee.isActive && <DropdownMenuItem onSelect={() => setAccountAction({ kind: 'promote', people: [employee] })}><ShieldCheck /> Tornar administrador</DropdownMenuItem>}
+                              <DropdownMenuItem onSelect={() => setAccountAction({ kind: 'delete', people: [employee] })} variant="destructive"><Trash2 /> Excluir</DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                          </span>
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -324,6 +352,7 @@ export default function CompanyPage() {
                     <TableHead scope="col">Login</TableHead>
                     <TableHead className="max-sm:hidden" scope="col">Papel</TableHead>
                     <TableHead scope="col">Status</TableHead>
+                    <TableHead className="w-12" scope="col"><span className="sr-only">Ações</span></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -335,6 +364,15 @@ export default function CompanyPage() {
                         {administrator.roles.includes('SuperAdmin') ? 'Administrador principal' : 'Administrador'}
                       </TableCell>
                       <TableCell><ActiveStatus isActive={administrator.isActive} /></TableCell>
+                      <TableCell className="py-2 pr-2 text-right">
+                        {!administrator.roles.includes('SuperAdmin') && <DropdownMenu modal={false}>
+                            <DropdownMenuTrigger asChild><Button aria-label={`Ações de ${administrator.displayName}`} size="sm" variant="ghost"><MoreHorizontal /></Button></DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                              <DropdownMenuItem onSelect={() => setAccountAction({ kind: 'demote', people: [administrator] })}><ShieldOff /> Remover da administração</DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => setAccountAction({ kind: 'delete', people: [administrator] })} variant="destructive"><Trash2 /> Excluir</DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -357,6 +395,9 @@ export default function CompanyPage() {
           }}
         />
       )}
+      {accountAction?.kind === 'promote' && <PromoteDialog onClose={() => setAccountAction(null)} onDone={accountsChanged} people={accountAction.people} />}
+      {accountAction?.kind === 'demote' && <DemoteDialog onClose={() => setAccountAction(null)} onDone={accountsChanged} person={accountAction.people[0]} />}
+      {accountAction?.kind === 'delete' && <DeleteAccountsDialog onClose={() => setAccountAction(null)} onDone={accountsChanged} people={accountAction.people} />}
       {addingAdmin && (
         <AddAdministratorDialog
           companyId={companyId}

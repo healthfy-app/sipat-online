@@ -20,6 +20,7 @@ import {
   filterParticipantProgress, summarizeParticipants, type ParticipantProgressFilter, type ParticipantProgressStatus, type ParticipantProgressSummary,
 } from '@/participantProgress';
 import { companyReportCsv, reportFileName } from '@/participantReports';
+import { DeleteAccountsDialog, PromoteDialog } from './AccountDialogs';
 import AddCollaboratorsDialog from './AddCollaboratorsDialog';
 import { downloadCsv } from './csvFile';
 import EditCollaboratorDialog from './EditCollaboratorDialog';
@@ -54,7 +55,7 @@ const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(word
  * The collaborators of the company in one list: who they are, how far each one got in the SIPAT, and what the administrator
  * can do about them — correct their data and password, give or take away access, download the report.
  */
-export default function CollaboratorsPage({ readOnly = false }: { readOnly?: boolean }) {
+export default function CollaboratorsPage({ canAppoint = false, readOnly = false }: { canAppoint?: boolean; readOnly?: boolean }) {
   const [params] = useSearchParams();
   const [people, setPeople] = useState<ParticipantAccount[] | null>(null);
   const [rows, setRows] = useState<LearningParticipantProgress[]>([]);
@@ -82,6 +83,7 @@ export default function CollaboratorsPage({ readOnly = false }: { readOnly?: boo
   useEffect(() => { if (unitScope.unitId !== null) setOwnUnitFilter('all'); }, [unitScope.unitId]);
   const [sectorFilter, setSectorFilter] = useState<PlacementFilter>('all');
   const [placing, setPlacing] = useState(false);
+  const [accountAction, setAccountAction] = useState<'promote' | 'delete' | null>(null);
 
   const lastLoad = useRef(0);
   const load = useCallback(async () => {
@@ -152,6 +154,7 @@ export default function CollaboratorsPage({ readOnly = false }: { readOnly?: boo
   const clearFilters = () => { setSearch(''); setFilter('all'); setUnitFilter('all'); setSectorFilter('all'); };
 
   const ids = visible.map(item => item.participant.id);
+  const chosen = (people ?? []).filter(person => selected.has(person.id));
   const allSelected = ids.length > 0 && ids.every(id => selected.has(id));
   const toggle = (id: string) => setSelected(current => { const next = new Set(current); if (!next.delete(id)) next.add(id); return next; });
 
@@ -172,6 +175,7 @@ export default function CollaboratorsPage({ readOnly = false }: { readOnly?: boo
   }
 
 
+  const accountsChanged = (message: string) => { setAccountAction(null); setSelected(new Set()); setError(''); setNotice(message); void load(); };
   const refreshWith = async (message: string) => { setEditing(null); setAdding(false); if (message) setNotice(message); await load(); };
 
   return <Page>
@@ -247,6 +251,8 @@ export default function CollaboratorsPage({ readOnly = false }: { readOnly?: boo
       {(people ?? []).some(person => selected.has(person.id) && person.isActive) && <Button disabled={busy} onClick={() => void setStatus(false)} size="sm" variant="outline">Inativar</Button>}
       {/* always there: a company with no unit yet makes the first one right in the dialog */}
       {showPlacement && <Button disabled={busy} onClick={() => setPlacing(true)} size="sm" variant="outline">Unidade e setor</Button>}
+      {canAppoint && chosen.some(person => person.isActive) && chosen.every(person => person.isActive) && <Button disabled={busy} onClick={() => setAccountAction('promote')} size="sm" variant="outline">Tornar administrador</Button>}
+      <Button disabled={busy} onClick={() => setAccountAction('delete')} size="sm" variant="destructive">Excluir</Button>
       <Button disabled={busy} onClick={() => setSelected(new Set())} size="sm" variant="ghost">Limpar seleção</Button>
     </div>}
 
@@ -305,6 +311,8 @@ export default function CollaboratorsPage({ readOnly = false }: { readOnly?: boo
     {editing && <EditCollaboratorDialog onClose={() => setEditing(null)} onSaved={refreshWith} person={editing} profiles={profiles ? [...profiles.values()] : []} profile={profiles ? (profiles.get(editing.id) ?? { id: editing.id, registrationNumber: null, email: null, phone: null, unitId: null, sectorId: null }) : undefined} registry={registry} />}
     {placing && registry && profiles && <PlacementDialog onClose={() => setPlacing(false)} onRegistryChanged={setRegistry} people={[...selected]} profiles={profiles} registry={registry}
       onSaved={async message => { setPlacing(false); setSelected(new Set()); setError(''); setNotice(message); await load(); }} />}
+    {accountAction === 'promote' && <PromoteDialog onClose={() => setAccountAction(null)} onDone={accountsChanged} people={chosen} />}
+    {accountAction === 'delete' && <DeleteAccountsDialog onClose={() => setAccountAction(null)} onDone={accountsChanged} people={chosen} />}
     {viewing && <ProgressDialog onClose={() => setViewing(null)} person={viewing} trainingId={training.selectedId} />}
     {adding && <AddCollaboratorsDialog onClose={() => setAdding(false)} onCreated={refreshWith} />}
   </Page>;
