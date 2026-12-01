@@ -50,7 +50,7 @@ export default function CompanyPage() {
   const initialSearch = useSearchParams()[0].get('busca')?.trim() ?? '';
   const location = useLocation();
   const showingAdministration = section === 'administracao';
-  const { place, units } = useUnitScope();
+  const { unit, unplaced, place, units } = useUnitScope();
   const [page, setPage] = useState<PlatformCompanyEmployeePage | null>(null);
   const [overview, setOverview] = useState<PlatformCompanyOverview | null>(null);
   const [searchInput, setSearchInput] = useState(initialSearch);
@@ -196,6 +196,8 @@ export default function CompanyPage() {
   const canSetCertificateLogo = overview?.plan === undefined || overview.plan === 'Ouro' || overview.plan === 'Diamante';
   const missingAdministrator = overview !== null && overview.administratorCount === 0;
   const participantCount = page?.totalCount ?? overview?.employeeCount ?? 0;
+  // whose number it is, when it is not the whole company's
+  const placeName = unplaced ? unplacedName : unit?.name;
 
   return (
     <div className="page-content">
@@ -240,7 +242,7 @@ export default function CompanyPage() {
             <UnplacedNotice onPlaced={(message) => accountsChanged(message)} />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="m-0 text-lg font-semibold tracking-tight" id="company-participants-title">
-                Colaboradores <span className="font-normal text-muted-foreground tabular-nums">· {participantCount.toLocaleString('pt-BR')}</span>
+                Colaboradores <span className="font-normal text-muted-foreground tabular-nums">· {placeName ? `${placeName} · ` : ''}{participantCount.toLocaleString('pt-BR')}</span>
               </h2>
               <div className="flex flex-wrap items-center gap-2">
                 {overview && <PeopleLimitButton company={overview} onChanged={() => setRefreshKey((value) => value + 1)} />}
