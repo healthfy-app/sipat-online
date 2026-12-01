@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.16.2', date: '01/12/2026', title: 'Cartões menores em Conteúdos',
+    changes: [
+      { kind: 'melhoria', text: 'Em Conteúdos, na empresa e na operação, os cartões dos treinamentos ficam no tamanho dos de Meus treinamentos, e cabem mais por linha.' },
+    ],
+  },
+  {
     version: '1.16.1', date: '01/12/2026', title: 'Excluir à vista',
     changes: [
       { kind: 'melhoria', text: 'O botão Excluir, em vermelho, fica em cada linha das listas de pessoas, na operação e no portal da empresa.' },
