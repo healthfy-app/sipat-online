@@ -56,6 +56,9 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
         return id;
     }
 
+    /// <summary>The administrator whose session this is.</summary>
+    public async Task<Guid> RootAsync() => (await Get("/api/identity/session")).GetProperty("id").GetGuid();
+
     /// <summary>Moves people to a unit (or out of any, with null) the way the list of collaborators does.</summary>
     public Task<JsonElement> PlaceAsync(string field, Guid? valueId, params string[] logins) =>
         Send(HttpMethod.Put, "/api/admin/users/placement", new { userIds = logins.Select(login => people[login]).ToArray(), field, valueId });

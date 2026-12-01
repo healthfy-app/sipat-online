@@ -52,6 +52,9 @@ public sealed class UserApplicationService(
 
     public const int MaximumParticipantPageSize = 1000;
 
+    /// <summary>How the history of a company writes that someone started administrating it.</summary>
+    public const string LevelGiven = "identity.user.promoted_to_admin";
+
     public async Task<Result<UserAccountPage>> ListParticipantsAsync(
         ListUsersRequest request,
         CancellationToken cancellationToken)
@@ -157,6 +160,19 @@ public sealed class UserApplicationService(
                 createResult.Value.Id.Value.ToString("D"),
                 timeProvider.GetUtcNow()),
             cancellationToken);
+        if (request.Role == PlatformRoles.ClientAdmin)
+        {
+            await auditTrail.WriteAsync(
+                new AuditRecord(
+                    actorId,
+                    tenantId.Value,
+                    LevelGiven,
+                    "user",
+                    createResult.Value.Id.Value.ToString("D"),
+                    timeProvider.GetUtcNow()),
+                cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
         return createResult;
     }

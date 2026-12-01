@@ -126,13 +126,24 @@ public sealed class HelpApiTests
         // nor does the operation, which belongs to no company
         await SendAsync(operation, Mine, new { subject = "video", text = "Oi" }, expected: HttpStatusCode.Forbidden);
 
-        // the supervision asks as anyone of the company
-        await scenario.Send(HttpMethod.Post, "/api/admin/users",
-            new { loginIdentifier = "sara", displayName = "Sara", initialPassword = "SenhaInicial123", role = "Supervisor" }, HttpStatusCode.Created);
+        // a coordinator asks as anyone of the company, which only the administration answers; and answers who is of their unit
+        var serra = await scenario.UnitAsync("Serra");
+        var saraId = await scenario.PersonAsync("sara", serra);
+        await scenario.PersonAsync("davi", serra);
+        await scenario.Send(HttpMethod.Put, $"/api/admin/users/{saraId}/coordination", new { unitIds = new[] { serra } });
         using var sara = await SignInAsync(factory, "sara");
+        using var davi = await SignInAsync(factory, "davi");
         await SendAsync(sara, Mine, new { subject = "outro", text = "Como vejo o relatório da unidade?" });
-        Assert.Equal(2, (await scenario.Get("/api/chat/state")).GetProperty("help").GetProperty("waiting").GetInt32());
-        await GetAsync(sara, Desk, HttpStatusCode.Forbidden);
+        var asked = (await SendAsync(davi, Mine, new { subject = "video", text = "O vídeo trava" })).GetProperty("id").GetInt64();
+        Assert.Equal(3, (await scenario.Get("/api/chat/state")).GetProperty("help").GetProperty("waiting").GetInt32());
+        var help = (await GetAsync(sara, "/api/chat/state")).GetProperty("help");
+        Assert.Equal((true, true, false, 1), (help.GetProperty("asks").GetBoolean(), help.GetProperty("answers").GetBoolean(),
+            help.GetProperty("support").GetBoolean(), help.GetProperty("waiting").GetInt32()));
+        Assert.Equal(asked, Assert.Single((await GetAsync(sara, $"{Desk}?view=all")).GetProperty("items").EnumerateArray()).GetProperty("id").GetInt64());
+        await GetAsync(sara, $"{Desk}/{id}", HttpStatusCode.NotFound);
+        await SendAsync(sara, $"{Desk}/{id}/messages", new { text = "Oi" }, expected: HttpStatusCode.NotFound);
+        await GetAsync(sara, Support, HttpStatusCode.Forbidden);
+        Assert.Equal("answered", (await SendAsync(sara, $"{Desk}/{asked}/messages", new { text = "Vou ver." })).GetProperty("status").GetString());
     }
 
     [DockerFact]
@@ -172,8 +183,8 @@ public sealed class HelpApiTests
 
         // the answer is for the administration, whoever of it looks: never a name of the operation
         Assert.Equal(1, (await scenario.Get("/api/chat/state")).GetProperty("help").GetProperty("unread").GetInt32());
-        await scenario.Send(HttpMethod.Post, "/api/admin/users",
-            new { loginIdentifier = "rh", displayName = "Rita do RH", initialPassword = "SenhaInicial123", role = "ClientAdmin" }, HttpStatusCode.Created);
+        await SendAsync(operation, "/api/platform/users",
+            new CreatePlatformUserRequest(SipatOnlineApiFactory.DefaultTenantId, "rh", "Rita do RH", "SenhaInicial123", "ClientAdmin"), expected: HttpStatusCode.Created);
         using var rh = await SignInAsync(factory, "rh");
         var read = await GetAsync(rh, $"{Support}/{id}");
         var answer = read.GetProperty("messages").EnumerateArray().Last();

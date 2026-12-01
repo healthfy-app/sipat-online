@@ -70,7 +70,8 @@ public static class IdentityEndpoints
                 reach.Level,
                 units,
                 SessionCan.Of(reach, learns: roles.Contains(PlatformRoles.Participant)),
-                VideoRelay.StorageOrigin(videoStorage)));
+                VideoRelay.StorageOrigin(videoStorage),
+                roles.ToArray()));
         })
         .RequireAuthorization()
         .WithName("GetIdentitySession");
@@ -137,6 +138,7 @@ public sealed record AntiforgeryTokenResponse(string? RequestToken);
 
 /// <param name="Coordinates">The units they coordinate; none for who reaches the whole company, or nobody's.</param>
 /// <param name="VideoStorageOrigin">Where the video files come from (see <see cref="VideoRelay.StorageOrigin"/>); null when the API serves them.</param>
+/// <param name="Roles">Read only by a tab left open on the version before the levels (1.16), which signs in with them; out in the next version.</param>
 public sealed record IdentitySessionResponse(
     Guid Id,
     string LoginIdentifier,
@@ -144,7 +146,8 @@ public sealed record IdentitySessionResponse(
     CompanyLevel Level,
     IReadOnlyList<CoordinatedUnit> Coordinates,
     SessionCan Can,
-    string? VideoStorageOrigin = null);
+    string? VideoStorageOrigin = null,
+    IReadOnlyList<string>? Roles = null);
 
 /// <summary>What whoever signed in may do. The pages ask this, and know nothing of levels.</summary>
 /// <param name="Learn">Takes the trainings.</param>

@@ -8,8 +8,8 @@ using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Api.Endpoints;
 
-/// <summary>What the company of the request may do in one of its trainings, by its plan.</summary>
-public sealed record TrainingAccess(bool EditDetails, bool EditGrid, bool EditActivities, bool UploadVideo, string Plan);
+/// <summary>What the company of the request may do in one of its trainings, by its plan. <c>Own</c> false: it also reaches others, and whoever asks (a coordinator) only sees it.</summary>
+public sealed record TrainingAccess(bool EditDetails, bool EditGrid, bool EditActivities, bool UploadVideo, string Plan, bool Own = true);
 
 public enum TrainingNeed
 {
@@ -285,7 +285,7 @@ public static partial class PlatformCourseCatalogEndpoints
         var builds = capabilities.CustomizeGrid || services.GetRequiredService<ICurrentActor>().IsInRole(PlatformRoles.PlatformOperator);
         // what also reaches others, a coordinator sees and does not change
         var theirs = await trainings.OwnsAsync(tenant.Value, sipat.Id, token);
-        var access = new TrainingAccess(theirs && builds, theirs && builds, theirs && capabilities.Quizzes, theirs && capabilities.InternalVideos, plan.ToString());
+        var access = new TrainingAccess(theirs && builds, theirs && builds, theirs && capabilities.Quizzes, theirs && capabilities.InternalVideos, plan.ToString(), theirs);
         if (!theirs && need != TrainingNeed.View) return (access, sipat, Denied(StatusCodes.Status403Forbidden, TrainingReach.NotTheirs.Code, TrainingReach.NotTheirs.Message));
 
         var (allowed, feature) = need switch

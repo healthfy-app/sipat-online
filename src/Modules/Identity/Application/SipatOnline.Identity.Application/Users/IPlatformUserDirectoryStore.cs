@@ -71,6 +71,7 @@ public sealed record PlatformCompanyEmployeeSummary(
     // where the person is; null when they are of no unit (or sector)
     string? UnitName = null,
     string? SectorName = null,
-    CompanyLevel Level = CompanyLevel.Collaborator);
+    CompanyLevel Level = CompanyLevel.Collaborator,
+    Guid? UnitId = null);
 
 public sealed record PlatformEmployeeStatusChange(int Requested, int Changed);

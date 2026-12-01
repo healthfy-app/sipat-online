@@ -13,9 +13,12 @@ public sealed record CommentContext(string Author, string Body);
 /// <summary>A comment as the moderation sees it: who wrote it, where, and what was done or said about it.</summary>
 /// <param name="Reports">What the open reports are about; never who reported.</param>
 /// <param name="RemovedBy">Who of the moderation removed it; null when the author took it back.</param>
+/// <param name="MayMute">Whoever reads may silence the author, and take their picture down.</param>
+/// <param name="MayModerate">Whoever reads may take it down: what a coordinator's company said is there to be read.</param>
 public sealed record ModeratedComment(long Id, Guid AuthorId, string Author, string? Picture, string? Unit, bool Mine, bool FromOperation,
     bool FromCompany, bool Muted, string Body, DateTimeOffset SentAt, string Video, string Training, bool Removed, string? RemovedBy,
-    bool Hidden, bool Preserved, IReadOnlyList<string> Reports, CommentContext? Parent, IReadOnlyList<ModeratedComment> Replies);
+    bool Hidden, bool Preserved, IReadOnlyList<string> Reports, CommentContext? Parent, IReadOnlyList<ModeratedComment> Replies, bool MayMute = false,
+    bool MayModerate = false);
 
 public sealed record CommentCounts(int All, int Questions, int Reported, int Removed);
 
@@ -83,6 +86,7 @@ public sealed class CommentModerationService(PlatformDbContext db, CommentRules 
         var listed = page.Concat(replies).ToArray();
         var authors = await rules.AuthorsAsync(listed.Concat(parents), token);
         var authorIds = listed.Select(item => item.AuthorId).Distinct().ToArray();
+        var muteable = await CompanyLevels.ModeratedAsync(db, viewer.Tenant, viewer.Reach, authorIds, token);
         var muted = (await db.ChatMutes.AsNoTracking().Where(item => item.TenantId == viewer.Tenant && authorIds.Contains(item.UserId))
             .Select(item => item.UserId).ToListAsync(token)).ToHashSet();
         var units = await db.CompanyUnits.AsNoTracking().Where(unit => unit.TenantId == viewer.Tenant).ToDictionaryAsync(unit => unit.Id, unit => unit.Name, token);
@@ -103,22 +107,24 @@ public sealed class CommentModerationService(PlatformDbContext db, CommentRules 
         {
             var author = AuthorOf(item);
             var parent = conversation ? null : parents.FirstOrDefault(other => other.Id == item.ParentId);
-            return new ModeratedComment(item.Id, item.AuthorId, author.Name, author.Picture,
+            return new ModeratedComment(item.Id, Veiled(item) ? Guid.Empty : item.AuthorId, author.Name, author.Picture,
                 author.UnitId is { } unit ? units.GetValueOrDefault(unit) : null, item.AuthorId == viewer.User, item.FromOperation, item.FromCompany,
                 muted.Contains(item.AuthorId), item.Body, item.SentAt, item.VideoTitle, titles.GetValueOrDefault(item.SipatEventId, viewer.Reach.WholeCompany ? "Treinamento excluído" : "Outro treinamento"),
                 item.RemovedAt is not null, item.RemovedBy is not { } by || by == item.AuthorId ? null
                     : viewer.Reach.WholeCompany || by == viewer.User ? removers.GetValueOrDefault(by, "alguém da moderação") : "alguém da moderação",
                 item.HiddenAt is not null, item.PreservedAt is not null, reports[item.Id].ToArray(),
                 parent is null ? null : new CommentContext(AuthorOf(parent).Name, parent.Body),
-                conversation && item.ParentId is null ? replies.Where(reply => reply.ParentId == item.Id).Select(Shown).ToArray() : []);
+                conversation && item.ParentId is null ? replies.Where(reply => reply.ParentId == item.Id).Select(Shown).ToArray() : [],
+                item.AuthorId != viewer.User && !item.FromOperation && muteable.Contains(item.AuthorId),
+                viewer.Reach.WholeCompany || item.AuthorId == viewer.User || (!item.FromOperation && viewer.Reach.Covers(author.UnitId)));
         }
 
         // who answered as the company, and is not of the units of who reads, is the company
-        CommentAuthor AuthorOf(VideoCommentEntity item)
-        {
-            var author = CommentRules.AuthorOf(item, authors);
-            return item.FromCompany && item.AuthorId != viewer.User && !viewer.Reach.Covers(author.UnitId) ? new CommentAuthor("Administração", null, null) : author;
-        }
+        bool Veiled(VideoCommentEntity item) =>
+            item.FromCompany && item.AuthorId != viewer.User && !viewer.Reach.Covers(CommentRules.AuthorOf(item, authors).UnitId);
+
+        CommentAuthor AuthorOf(VideoCommentEntity item) =>
+            Veiled(item) ? new CommentAuthor("Administração", null, null) : CommentRules.AuthorOf(item, authors);
 
         var counts = new CommentCounts(await roots.CountAsync(token), await questions.CountAsync(token), await reported.CountAsync(token),
             await removed.CountAsync(token));
@@ -153,7 +159,7 @@ public sealed class CommentModerationService(PlatformDbContext db, CommentRules 
         var row = await rules.AddAsync(viewer, new CommentPlace(parent.SipatEventId, parent.VideoReference, parent.VideoTitle),
             parent.ParentId ?? parent.Id, body.Value, token, answers: true);
         return Result<ModeratedComment>.Success(new ModeratedComment(row.Id, row.AuthorId, viewer.Name, viewer.Picture, null, true,
-            row.FromOperation, row.FromCompany, false, row.Body, row.SentAt, row.VideoTitle, string.Empty, false, null, false, false, [], null, []));
+            row.FromOperation, row.FromCompany, false, row.Body, row.SentAt, row.VideoTitle, string.Empty, false, null, false, false, [], null, [], MayModerate: true));
     }
 
     public async Task<Result<bool>> RemoveAsync(long commentId, CancellationToken token)
@@ -256,8 +262,10 @@ public sealed class CommentModerationService(PlatformDbContext db, CommentRules 
         var moderator = await ModeratorAsync(token);
         if (!moderator.IsSuccess) return Result<Found>.Failure(moderator.Error);
         var viewer = moderator.Value;
-        return await Reached(db.VideoComments, viewer).SingleOrDefaultAsync(item => item.Id == commentId && item.TenantId == viewer.Tenant, token) is { } comment
-            ? Result<Found>.Success(new Found(viewer, comment)) : NotFound<Found>();
+        var comment = await Reached(db.VideoComments, viewer).SingleOrDefaultAsync(item => item.Id == commentId && item.TenantId == viewer.Tenant, token)
+            // what they wrote themselves, also when the unit they work in is not one they coordinate
+            ?? await db.VideoComments.SingleOrDefaultAsync(item => item.Id == commentId && item.TenantId == viewer.Tenant && item.AuthorId == viewer.User, token);
+        return comment is null ? NotFound<Found>() : Result<Found>.Success(new Found(viewer, comment));
     }
 
     private async Task<Result<CommentViewer>> ModeratorAsync(CancellationToken token)

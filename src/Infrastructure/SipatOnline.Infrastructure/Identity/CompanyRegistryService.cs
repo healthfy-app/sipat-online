@@ -164,7 +164,13 @@ public sealed class CompanyRegistryService(
             if (item is CompanyUnitEntity unit) unit.IsActive = false;
             else ((CompanySectorEntity)item).IsActive = false;
         }
-        else db.Remove(item);
+        else
+        {
+            db.Remove(item);
+            // whoever coordinated a unit that is gone does not any more, and the history says it
+            foreach (var coordinator in isUnit ? await db.UnitCoordinators.AsNoTracking().Where(row => row.UnitId == id && row.TenantId == tenant).Select(row => row.UserId).ToListAsync(token) : [])
+                await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenantContext.CurrentTenantId, UnitCoordination.Removed, "user", $"{coordinator:D}:{id:D}", clock.GetUtcNow()), token);
+        }
 
         // the audit goes in the same save as the change
         await WriteAuditAsync(isUnit ? "identity.registry.unit_removed" : "identity.registry.sector_removed", kind, id.ToString("D"), token);
@@ -204,6 +210,9 @@ public sealed class CompanyRegistryService(
             }
             else if (!sector.IsActive)
             {
+                // a name put away is put away for every unit: it is not a unit's to bring back
+                if (!(await companyReach.CurrentAsync(token)).WholeCompany)
+                    return Failure<CompanyRegistry>("registry.sector.inactive", $"O setor {sector.Name} está desativado na empresa. Peça ao administrador para reativar.");
                 sector.IsActive = true;
                 changed = true;
             }

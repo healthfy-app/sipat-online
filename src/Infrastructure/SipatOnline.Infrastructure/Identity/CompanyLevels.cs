@@ -29,14 +29,19 @@ internal static class CompanyLevels
         return levels;
     }
 
-    /// <summary>Whether someone's words are theirs to moderate: of the company, or a collaborator of their units.</summary>
-    public static async Task<bool> MayModerateAsync(PlatformDbContext db, Guid tenant, CompanyReach reach, Guid userId, CancellationToken token)
+    /// <summary>Whose words, of these people, are theirs to moderate: anyone of the company, or only the collaborators of their units.</summary>
+    public static async Task<IReadOnlySet<Guid>> ModeratedAsync(PlatformDbContext db, Guid tenant, CompanyReach reach, IReadOnlyCollection<Guid> ids, CancellationToken token)
     {
-        var person = await db.Users.AsNoTracking().Where(user => user.Id == userId && user.TenantId == tenant).Select(user => new { user.UnitId }).SingleOrDefaultAsync(token);
-        if (person is null) return false;
-        return reach.WholeCompany ||
-            reach.Over((await OfAsync(db, tenant, [userId], token)).GetValueOrDefault(userId), person.UnitId, self: false) == AccountPower.Account;
+        var people = await db.Users.AsNoTracking().Where(user => user.TenantId == tenant && ids.Contains(user.Id))
+            .Select(user => new { user.Id, user.UnitId }).ToListAsync(token);
+        if (reach.WholeCompany) return people.Select(user => user.Id).ToHashSet();
+        var levels = await OfAsync(db, tenant, ids, token);
+        return people.Where(user => reach.Over(levels.GetValueOrDefault(user.Id), user.UnitId, self: false) == AccountPower.Account)
+            .Select(user => user.Id).ToHashSet();
     }
+
+    public static async Task<bool> MayModerateAsync(PlatformDbContext db, Guid tenant, CompanyReach reach, Guid userId, CancellationToken token) =>
+        (await ModeratedAsync(db, tenant, reach, [userId], token)).Contains(userId);
 
     /// <summary>One change of administrators at a time in the company: two at once could leave it without any.</summary>
     public static Task LockCompanyAsync(PlatformDbContext db, Guid tenant, CancellationToken token) =>

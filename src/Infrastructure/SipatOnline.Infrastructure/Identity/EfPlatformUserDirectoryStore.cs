@@ -159,7 +159,8 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext, Un
                 user.DisplayName,
                 user.IsActive,
                 dbContext.CompanyUnits.Where(unit => unit.Id == user.UnitId && unit.TenantId == tenantId).Select(unit => unit.Name).FirstOrDefault(),
-                dbContext.CompanySectors.Where(sector => sector.Id == user.SectorId && sector.TenantId == tenantId).Select(sector => sector.Name).FirstOrDefault()))
+                dbContext.CompanySectors.Where(sector => sector.Id == user.SectorId && sector.TenantId == tenantId).Select(sector => sector.Name).FirstOrDefault(),
+                user.UnitId))
             .ToListAsync(cancellationToken);
 
         var participantIds = users.Select(user => user.Id).ToArray();
@@ -278,7 +279,8 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext, Un
                 lessonCount,
                 user.UnitName,
                 user.SectorName,
-                levels.GetValueOrDefault(user.Id));
+                levels.GetValueOrDefault(user.Id),
+                user.UnitId);
         }).ToArray();
 
         return new PlatformCompanyEmployeePage(
@@ -389,7 +391,8 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext, Un
         string DisplayName,
         bool IsActive,
         string? UnitName,
-        string? SectorName);
+        string? SectorName,
+        Guid? UnitId);
 
     private sealed record AssignmentRow(Guid ParticipantId, Guid TrackId);
 

@@ -54,8 +54,8 @@ public sealed class SignupApiTests
         Assert.Equal("Maria das Graças de Souza", sent.GetProperty("name").GetString());
         Assert.Equal("Produção", sent.GetProperty("sector").GetString());
 
-        // in no list of people, takes no place, and nobody sees the picture
-        Assert.Equal(0, (await scenario.Get("/api/admin/users/participants")).GetProperty("totalCount").GetInt32());
+        // in no list of people (only the administrator is), takes no place, and nobody sees the picture
+        Assert.Equal(1, (await scenario.Get("/api/admin/users/participants")).GetProperty("totalCount").GetInt32());
         var waiting = (await scenario.Get("/api/admin/signup/requests")).GetProperty("items")[0];
         var id = waiting.GetProperty("id").GetGuid();
         var picture = waiting.GetProperty("picture").GetString()!;
@@ -64,7 +64,7 @@ public sealed class SignupApiTests
         var queued = await scenario.Get("/api/admin/signup/requests");
         Assert.Equal((false, 0), (queued.GetProperty("listed").GetBoolean(), queued.GetProperty("clean").GetInt32()));
         Assert.Empty((await scenario.Get("/api/admin/signup/requests/clean")).GetProperty("ids").EnumerateArray());
-        Assert.Equal(0, (await scenario.Get("/api/admin/signup")).GetProperty("people").GetInt32());
+        Assert.Equal(1, (await scenario.Get("/api/admin/signup")).GetProperty("people").GetInt32());
         await scenario.PersonAsync("colega");
         using var colleague = await SignInAsync(factory, "colega", "SenhaInicial123");
         Assert.Equal(HttpStatusCode.Unauthorized, (await visitor.GetAsync(picture)).StatusCode);
@@ -92,7 +92,7 @@ public sealed class SignupApiTests
 
         // now a participant like any other, and nothing more: with the trainings, the unit, the sector and the picture
         using var maria = await SignInAsync(factory, "123456", Password);
-        Assert.Equal(["Participant"], (await GetAsync(maria, "/api/identity/session")).GetProperty("roles").EnumerateArray().Select(role => role.GetString()));
+        Assert.Equal("Collaborator", (await GetAsync(maria, "/api/identity/session")).GetProperty("level").GetString());
         Assert.Equal(2, (await GetAsync(maria, "/api/learning/tracks")).GetArrayLength());
         var profile = await GetAsync(maria, "/api/profile");
         Assert.Equal("Fábrica", profile.GetProperty("unit").GetString());
@@ -234,7 +234,7 @@ public sealed class SignupApiTests
         // the right one, at last: it waits for a person, like anyone
         Assert.Equal("pending", (await SendAsync(visitor, "/api/signup/register", Guess("Maria Souza", "123"))).GetProperty("status").GetString());
         Assert.Equal((true, 40), ((await DeskAsync()).GetProperty("guarded").GetBoolean(), (await DeskAsync()).GetProperty("misses").GetInt32()));
-        Assert.Equal(1, (await scenario.Get("/api/admin/signup")).GetProperty("people").GetInt32());
+        Assert.Equal(2, (await scenario.Get("/api/admin/signup")).GetProperty("people").GetInt32());
         // it is on the list as it said, so the company decides about it with the others it can check
         Assert.Equal(1, (await scenario.Get("/api/admin/signup/requests")).GetProperty("clean").GetInt32());
 
@@ -258,7 +258,7 @@ public sealed class SignupApiTests
         }
 
         Assert.Equal("signup.too_many", await CodeAsync(visitor, Guess("Bia Ramos", "126"), HttpStatusCode.TooManyRequests));
-        Assert.Equal(2, (await scenario.Get("/api/admin/signup")).GetProperty("people").GetInt32());
+        Assert.Equal(3, (await scenario.Get("/api/admin/signup")).GetProperty("people").GetInt32());
     }
 
     [DockerFact]
@@ -373,9 +373,10 @@ public sealed class SignupApiTests
         var claim = await Task.WhenAll(Enumerable.Range(0, 8).Select(index => RegisterAloneAsync(factory, Form(numbered, Receipt(), "Carla Dias", "777"))));
         Assert.Equal(1, claim.Count(status => status == HttpStatusCode.OK));
 
-        // what the company bought holds when letting people in, also with two administrators pressing at once
+        // what the company bought holds when letting people in, also with two administrators pressing at once; the
+        // administrator takes one of the places
         var tenant = SipatOnlineApiFactory.DefaultTenantId;
-        await WriteAsync(factory, db => db.Tenants.Where(item => item.Id == tenant).ExecuteUpdateAsync(set => set.SetProperty(item => item.MaxPeople, 5)));
+        await WriteAsync(factory, db => db.Tenants.Where(item => item.Id == tenant).ExecuteUpdateAsync(set => set.SetProperty(item => item.MaxPeople, 6)));
         var ids = (await scenario.Get("/api/admin/signup/requests")).GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetGuid()).ToArray();
         await scenario.Send(HttpMethod.Post, "/api/admin/signup/requests/approve", new { ids = ids[..6] }, HttpStatusCode.Conflict);
         using var second = await SignInAsync(factory, "admin-root", "AdminPassword123");
@@ -383,16 +384,16 @@ public sealed class SignupApiTests
             StatusOfAsync(scenario.Admin, "/api/admin/signup/requests/approve", new { ids = ids[..3] }),
             StatusOfAsync(second, "/api/admin/signup/requests/approve", new { ids = ids[..3] }));
         Assert.All(both, status => Assert.Equal(HttpStatusCode.OK, status));
-        Assert.Equal(3, (await scenario.Get("/api/admin/signup")).GetProperty("people").GetInt32());
+        Assert.Equal(4, (await scenario.Get("/api/admin/signup")).GetProperty("people").GetInt32());
 
         // full: who is on the list waits too, instead of being turned away or passing the limit
         await scenario.Send(HttpMethod.Post, "/api/admin/signup/requests/approve", new { ids = ids[3..5] });
         await scenario.Send(HttpMethod.Post, "/api/admin/signup/roster", new { dryRun = false, rows = new[] { new { row = 2, name = "Bia Ramos", registration = "4242" } } });
         using var visitor = Visitor(factory);
         Assert.Equal("pending", (await SendAsync(visitor, "/api/signup/register", Form(numbered, Receipt(), "Bia Ramos", "4242"))).GetProperty("status").GetString());
-        Assert.Equal(5, (await scenario.Get("/api/admin/signup")).GetProperty("people").GetInt32());
+        Assert.Equal(6, (await scenario.Get("/api/admin/signup")).GetProperty("people").GetInt32());
         // and once there is room, it is let in with no alert, and its line is used
-        await WriteAsync(factory, db => db.Tenants.Where(item => item.Id == tenant).ExecuteUpdateAsync(set => set.SetProperty(item => item.MaxPeople, 6)));
+        await WriteAsync(factory, db => db.Tenants.Where(item => item.Id == tenant).ExecuteUpdateAsync(set => set.SetProperty(item => item.MaxPeople, 7)));
         var clean = (await scenario.Get("/api/admin/signup/requests/clean")).GetProperty("ids").EnumerateArray().Select(item => item.GetGuid()).ToArray();
         await scenario.Send(HttpMethod.Post, "/api/admin/signup/requests/approve", new { ids = clean });
         Assert.Equal(1, (await scenario.Get("/api/admin/signup/roster")).GetProperty("claimed").GetInt32());
@@ -429,7 +430,7 @@ public sealed class SignupApiTests
                 pictureBase64 = picture ?? Jpeg(),
                 // what a hopeful hand would add
                 role = "ClientAdmin",
-                roles = new[] { "SuperAdmin" },
+                roles = new[] { "ClientAdmin" },
                 tenantId = Guid.NewGuid(),
                 isActive = true,
                 status = "approved"
@@ -475,7 +476,7 @@ public sealed class SignupApiTests
         var id = (await scenario.Get("/api/admin/signup/requests")).GetProperty("items")[0].GetProperty("id").GetGuid();
         await scenario.Send(HttpMethod.Post, "/api/admin/signup/requests/approve", new { ids = new[] { id }, withoutPicture = true });
         using var maria = await SignInAsync(factory, "1", Password);
-        Assert.Equal(["Participant"], (await GetAsync(maria, "/api/identity/session")).GetProperty("roles").EnumerateArray().Select(role => role.GetString()));
+        Assert.Equal("Collaborator", (await GetAsync(maria, "/api/identity/session")).GetProperty("level").GetString());
         var profile = await GetAsync(maria, "/api/profile");
         Assert.Equal(JsonValueKind.Null, profile.GetProperty("picture").ValueKind);
         Assert.Equal("31987654321", profile.GetProperty("phone").GetString());
@@ -504,11 +505,9 @@ public sealed class SignupApiTests
         var picture = waiting.GetProperty("picture").GetString()!;
 
         await scenario.PersonAsync("colega");
-        await scenario.Send(HttpMethod.Post, "/api/admin/users", new { loginIdentifier = "encarregado", displayName = "Encarregado", initialPassword = "SenhaInicial123", role = "Supervisor" }, HttpStatusCode.Created);
         using var operation = await SignInAsync(factory, "platform-operator", "PlatformPassword123", "ops.localhost");
         await SendAsync(operation, "/api/platform/companies", new CreateTenantRequest("outra-empresa", "Outra Empresa", "outra-admin", "Admin Outra", "AdminPassword123", "Diamante"), HttpStatusCode.Created);
         using var colleague = await SignInAsync(factory, "colega", "SenhaInicial123");
-        using var supervisor = await SignInAsync(factory, "encarregado", "SenhaInicial123");
         using var other = await SignInAsync(factory, "outra-admin", "AdminPassword123", "outra-empresa.localhost");
 
         (HttpMethod Method, string Path, object Body)[] decisions =
@@ -527,7 +526,6 @@ public sealed class SignupApiTests
         {
             Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(visitor, path, body, method));
             Assert.Equal(HttpStatusCode.Forbidden, await StatusOfAsync(colleague, path, body, method));
-            Assert.Equal(HttpStatusCode.Forbidden, await StatusOfAsync(supervisor, path, body, method));
             // the operation, outside a company, acts in none
             Assert.Equal(HttpStatusCode.Forbidden, await StatusOfAsync(operation, path, body, method));
         }
@@ -536,7 +534,6 @@ public sealed class SignupApiTests
         {
             Assert.Equal(HttpStatusCode.Unauthorized, (await visitor.GetAsync(path)).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await colleague.GetAsync(path)).StatusCode);
-            Assert.Equal(HttpStatusCode.Forbidden, (await supervisor.GetAsync(path)).StatusCode);
         }
 
         // the administrator of another company finds nothing of this one, and changes nothing of it
@@ -613,7 +610,7 @@ public sealed class SignupApiTests
         Assert.Equal("signup.unit.invalid", await CodeAsync(visitor, AtDoor("Maria Souza", "123"), HttpStatusCode.BadRequest));
         var receipt = Receipt();
         Assert.Equal("pending", (await SendAsync(visitor, "/api/signup/register", AtDoor("Maria Souza", "123", plant, receipt, Jpeg()))).GetProperty("status").GetString());
-        Assert.Equal(0, (await scenario.Get("/api/admin/signup")).GetProperty("people").GetInt32());
+        Assert.Equal(1, (await scenario.Get("/api/admin/signup")).GetProperty("people").GetInt32());
         Assert.Equal(HttpStatusCode.Forbidden, await StatusOfAsync(visitor, "/api/identity/login", new LoginRequest("123", Password)));
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusOfAsync(visitor, "/api/identity/login", new LoginRequest("123", "outra-senha")));
         var maria = (await scenario.Get("/api/admin/signup/requests")).GetProperty("items")[0];
@@ -623,7 +620,7 @@ public sealed class SignupApiTests
         Assert.Equal("approved", (await SendAsync(visitor, "/api/signup/status", new { receipt })).GetProperty("status").GetString());
         using (var signedIn = await SignInAsync(factory, "123", Password))
         {
-            Assert.Equal(["Participant"], (await GetAsync(signedIn, "/api/identity/session")).GetProperty("roles").EnumerateArray().Select(role => role.GetString()));
+            Assert.Equal("Collaborator", (await GetAsync(signedIn, "/api/identity/session")).GetProperty("level").GetString());
             Assert.Equal(1, (await GetAsync(signedIn, "/api/learning/tracks")).GetArrayLength());
         }
 

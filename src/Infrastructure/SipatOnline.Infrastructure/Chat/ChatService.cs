@@ -14,20 +14,24 @@ public sealed record ChatGroup(string Id, string Name, int Unread, long LastId);
 
 /// <summary>
 /// What the chat is for the person asking: whether its groups are on, what they still have to do, and their groups. The
-/// help is there in every company, whether the groups are on or not.
+/// help is there in every company, whether the groups are on or not. <paramref name="Audits"/>: reads what was done in the
+/// chat of the whole company, which a coordinator does not.
 /// </summary>
 public sealed record ChatState(bool Available, bool Accepted, bool Muted, bool Moderates, bool Operation, Guid Me, string MyName,
-    string? MyPicture, int NoticeVersion, int Reports, IReadOnlyList<ChatGroup> Groups, ChatHelp Help);
+    string? MyPicture, int NoticeVersion, int Reports, IReadOnlyList<ChatGroup> Groups, ChatHelp Help, bool Audits = false);
 
-/// <summary><paramref name="Body"/> is null for a removed message, except for who moderates.</summary>
+/// <summary>
+/// <paramref name="Body"/> is null for a removed message, except for who moderates it. <paramref name="MayModerate"/> and
+/// <paramref name="MayMute"/>: what whoever reads may do about it, and about who wrote it.
+/// </summary>
 public sealed record ChatMessage(long Id, Guid AuthorId, string Author, string? Picture, bool Mine, bool FromOperation, string? Body,
-    DateTimeOffset SentAt, bool Removed);
+    DateTimeOffset SentAt, bool Removed, bool MayModerate = false, bool MayMute = false);
 
 /// <summary><paramref name="Removed"/>: the messages of the group removed in the last minutes, for an open chat to hide them.</summary>
 public sealed record ChatPage(IReadOnlyList<ChatMessage> Messages, IReadOnlyList<long> Removed, bool More);
 
 public sealed record ChatReport(Guid Id, long MessageId, string Group, string Author, Guid AuthorId, string Body, string Category, string? Reason,
-    DateTimeOffset CreatedAt, bool Removed, bool Hidden, bool Mine);
+    DateTimeOffset CreatedAt, bool Removed, bool Hidden, bool Mine, bool MayMute);
 
 public sealed record ChatMuted(Guid UserId, string Name, string? Reason, DateTimeOffset MutedAt);
 
@@ -67,7 +71,7 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
         var channel = await help.ChannelAsync(viewer.Tenant, viewer.User, viewer.Operation, viewer.Reach, viewer.HelpEnabled, token);
         if (!viewer.Available)
             return Result<ChatState>.Success(new ChatState(false, false, false, viewer.Moderates, viewer.Operation, viewer.User, viewer.Name,
-                picture, NoticeVersion, 0, [], channel));
+                picture, NoticeVersion, 0, [], channel, viewer.Reach.WholeCompany));
 
         var accepted = viewer.Operation || await db.ChatAcceptances.AsNoTracking()
             .AnyAsync(item => item.UserId == viewer.User && item.Version >= NoticeVersion, token);
@@ -90,7 +94,7 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
             ? await Moderated(viewer, db.ChatMessages.AsNoTracking())
                 .SelectMany(message => db.ChatReports.Where(report => report.MessageId == message.Id && report.TenantId == viewer.Tenant && report.ResolvedAt == null)).CountAsync(token) : 0;
         return Result<ChatState>.Success(new ChatState(true, accepted, muted, viewer.Moderates, viewer.Operation, viewer.User, viewer.Name,
-            picture, NoticeVersion, reports, groups, channel));
+            picture, NoticeVersion, reports, groups, channel, viewer.Reach.WholeCompany));
     }
 
     public async Task<Result<bool>> AcceptAsync(CancellationToken token)
@@ -154,14 +158,16 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
             : await all.Where(item => item.RemovedAt > removedSince || item.HiddenAt > removedSince).Select(item => item.Id).ToListAsync(token);
 
         // what was removed is read only by who moderates it
-        var rowIds = rows.Where(item => item.RemovedAt is not null || item.HiddenAt is not null).Select(item => item.Id).ToArray();
-        var read = !viewer.Moderates || rowIds.Length == 0 ? []
+        var rowIds = rows.Select(item => item.Id).ToArray();
+        var moderated = !viewer.Moderates || rowIds.Length == 0 ? []
             : (await Moderated(viewer, db.ChatMessages.AsNoTracking()).Where(item => rowIds.Contains(item.Id)).Select(item => item.Id).ToListAsync(token)).ToHashSet();
+        var muteable = await CompanyLevels.ModeratedAsync(db, viewer.Tenant, viewer.Reach, viewer.Moderates ? authors : [], token);
         var messages = rows.Select(item => new ChatMessage(item.Id, item.AuthorId,
             item.FromOperation ? OperationName : names.GetValueOrDefault(item.AuthorId, "Colaborador"),
             item.FromOperation || !pictures.TryGetValue(item.AuthorId, out var version) ? null : UserPictureEntity.Link(item.AuthorId, version),
             item.AuthorId == viewer.User, item.FromOperation,
-            (item.RemovedAt is null && item.HiddenAt is null) || read.Contains(item.Id) ? item.Body : null, item.SentAt, item.RemovedAt is not null || item.HiddenAt is not null)).ToArray();
+            (item.RemovedAt is null && item.HiddenAt is null) || moderated.Contains(item.Id) ? item.Body : null, item.SentAt, item.RemovedAt is not null || item.HiddenAt is not null,
+            moderated.Contains(item.Id), item.AuthorId != viewer.User && !item.FromOperation && muteable.Contains(item.AuthorId))).ToArray();
         return Result<ChatPage>.Success(new ChatPage(messages, removed, more));
     }
 
@@ -217,7 +223,8 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
         await MarkAsync(viewer, row.UnitId, row.Id, token);
         var picture = viewer.Operation ? null : await PictureOfAsync(viewer.User, token);
         return Result<ChatMessage>.Success(new ChatMessage(row.Id, row.AuthorId, viewer.Operation ? OperationName : viewer.Name, picture, true,
-            row.FromOperation, row.Body, row.SentAt, false));
+            row.FromOperation, row.Body, row.SentAt, false,
+            viewer.Moderates && await Moderated(viewer, db.ChatMessages.AsNoTracking()).AnyAsync(item => item.Id == row.Id, token)));
     }
 
     public async Task<Result<bool>> ReadAsync(string? group, long lastId, CancellationToken token)
@@ -307,12 +314,14 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
                           orderby report.CreatedAt
                           select new { report, message }).Take(200).ToListAsync(token);
         var people = rows.Select(row => row.message.AuthorId).Distinct().ToArray();
+        var muteable = await CompanyLevels.ModeratedAsync(db, viewer.Tenant, viewer.Reach, people, token);
         var names = await db.Users.AsNoTracking().Where(user => people.Contains(user.Id)).ToDictionaryAsync(user => user.Id, user => user.DisplayName, token);
         var units = await db.CompanyUnits.AsNoTracking().Where(unit => unit.TenantId == viewer.Tenant).ToDictionaryAsync(unit => unit.Id, unit => unit.Name, token);
         return Result<IReadOnlyList<ChatReport>>.Success(rows.Select(row => new ChatReport(row.report.Id, row.message.Id,
             row.message.UnitId is { } unit ? units.GetValueOrDefault(unit, "Unidade") : "Geral",
             row.message.FromOperation ? OperationName : names.GetValueOrDefault(row.message.AuthorId, "Colaborador"), row.message.AuthorId, row.message.Body,
-            row.report.Category, row.report.Reason, row.report.CreatedAt, row.message.RemovedAt is not null, row.message.HiddenAt is not null, row.message.AuthorId == viewer.User)).ToArray());
+            row.report.Category, row.report.Reason, row.report.CreatedAt, row.message.RemovedAt is not null, row.message.HiddenAt is not null, row.message.AuthorId == viewer.User,
+            row.message.AuthorId != viewer.User && !row.message.FromOperation && muteable.Contains(row.message.AuthorId))).ToArray());
     }
 
     /// <summary>The moderation looked at a report and left the message where it is.</summary>

@@ -387,6 +387,7 @@ public sealed class HelpRules(PlatformDbContext db, ITenantContext tenantContext
             ["admin", "treinamentos"] => "Conteúdos",
             ["admin", "videos"] => "Vídeos da empresa",
             ["admin", "learning"] => "Colaboradores",
+            ["admin", "administracao"] => "Administração",
             ["admin", "autocadastro"] => "Autocadastro",
             ["admin", "comentarios"] => "Comentários",
             ["admin", "cadastro"] => "Unidades e setores",

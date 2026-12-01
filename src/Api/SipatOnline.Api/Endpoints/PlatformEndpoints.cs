@@ -287,8 +287,7 @@ public static class PlatformEndpoints
         {
             "tenant.provisioning.forbidden" or
                 "identity.platform_directory.forbidden" or
-                "identity.platform_user.forbidden" or
-                "identity.platform_user.role_forbidden" => StatusCodes.Status403Forbidden,
+                "identity.platform_user.forbidden" => StatusCodes.Status403Forbidden,
             "identity.platform_directory.pagination_invalid" => StatusCodes.Status400BadRequest,
             "identity.platform_directory.tenant_not_found" or
                 "platform.user.tenant_not_found" => StatusCodes.Status404NotFound,
