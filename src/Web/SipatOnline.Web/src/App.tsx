@@ -343,7 +343,7 @@ export default function App() {
               path="/admin/learning"
               element={
                 state.session && canViewCompany(state.session) ? (
-                  <CollaboratorsPage readOnly={!hasAdminRole(state.session)} />
+                  <CollaboratorsPage canAppoint={state.session.roles.includes('SuperAdmin') || state.session.roles.includes('PlatformOperator')} readOnly={!hasAdminRole(state.session)} />
                 ) : (
                   <AccessDenied />
                 )

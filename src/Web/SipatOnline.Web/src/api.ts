@@ -1771,6 +1771,22 @@ export function changeUserStatus(userId: string, isActive: boolean): Promise<Par
   });
 }
 
+/** The collaborator starts administrating the company, with the same account. On the operation's pages, of the company in the address. */
+export async function promoteToAdministrator(userId: string): Promise<void> {
+  await request(`/api/admin/users/${userId}/administrator`, { method: 'PUT', body: '{}' });
+}
+
+export async function removeAdministrator(userId: string): Promise<void> {
+  await request(`/api/admin/users/${userId}/administrator`, { method: 'DELETE' });
+}
+
+/** Who was deleted for good, and who could not be, with the reason. */
+export interface DeletedUsers { deleted: number; kept: { id: string; name: string; reason: string }[] }
+
+export function deleteUsers(userIds: string[]): Promise<DeletedUsers> {
+  return requestJson<DeletedUsers>('/api/admin/users/delete', { method: 'POST', body: JSON.stringify({ userIds }) });
+}
+
 export function listLearningParticipation(unitId?: string | null): Promise<LearningParticipantProgress[]> {
   return requestJson<LearningParticipantProgress[]>(`/api/admin/learning/participation${unitQuery(unitId, true)}`);
 }
