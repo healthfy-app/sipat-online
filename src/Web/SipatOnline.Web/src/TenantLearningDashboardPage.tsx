@@ -52,12 +52,22 @@ const progressBar = cn(
 
 const pluralize = (count: number, one: string, many: string) => `${count.toLocaleString('pt-BR')} ${count === 1 ? one : many}`;
 
+/** What each person has finished, on average, of the videos they have: "1,4 de 5". */
+function videosPerPerson(rows: readonly ParticipantRow[]): string {
+  const people = rows.filter(row => row.lessonCount > 0);
+  const average = (videos: (row: ParticipantRow) => number) =>
+    (people.reduce((sum, row) => sum + videos(row), 0) / Math.max(1, people.length)).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  return `${average(row => row.completedLessonCount)} de ${average(row => row.lessonCount)}`;
+}
+
 const noRows: LearningParticipantProgress[] = [];
 
 interface DashboardData {
   overview: CompanyLearningOverview;
   rows: ParticipantRow[];
   participation: LearningParticipantProgress[];
+  /** The numbers are of one training, and only of who receives it. */
+  oneTraining: boolean;
 }
 
 export default function TenantLearningDashboardPage({
@@ -91,12 +101,18 @@ export default function TenantLearningDashboardPage({
     const ofUnit = inUnit(profiles ?? new Map(), profiles ? unitScope.unitId : null);
     const participants = loaded.participants.filter(person => ofUnit(person.id));
     const participation = filterByTraining(loaded.participation, training.selectedId).filter(row => ofUnit(row.participantId));
+    // of one training, who counts is who has access and receives it: the others are not behind in it
+    const oneTraining = training.selectedId !== null || training.trainings.length === 1;
+    const receiving = new Set(participation.map(row => row.participantId));
+    const people = oneTraining ? participants.filter(person => person.isActive && receiving.has(person.id)) : participants;
+    const counted = new Set(people.map(person => person.id));
     return {
-      overview: summarizeCompanyProgress(participants, participation),
-      rows: toParticipantRows(summarizeParticipants(participants, participation)),
-      participation,
+      overview: summarizeCompanyProgress(people, participation),
+      rows: toParticipantRows(summarizeParticipants(people, participation)),
+      participation: oneTraining ? participation.filter(row => counted.has(row.participantId)) : participation,
+      oneTraining,
     };
-  }, [loaded, training.selectedId, profiles, unitScope.unitId]);
+  }, [loaded, training.selectedId, training.trainings, profiles, unitScope.unitId]);
   // each person's certificates, for the column of the table: of the training chosen, or all of them; without them (the
   // call failed), the table goes on without the column
   const [certificates, setCertificates] = useState<CompanyCertificate[] | null>(null);
@@ -129,17 +145,19 @@ export default function TenantLearningDashboardPage({
   const loadOverview = useCallback(async () => {
     setIsLoading(true);
     setError('');
+    const asked = ++lastLoad.current;
     try {
       // with a unit chosen at the top, the server sends its people only
       const unit = unitScope.unitId;
-      const asked = ++lastLoad.current;
       const [participants, participation] = await Promise.all([unit ? listAllParticipants(unit) : listAllParticipants(), unit ? listLearningParticipation(unit) : listLearningParticipation()]);
       if (asked !== lastLoad.current) return;
       setLoaded({ participants, participation });
     } catch (loadError) {
+      if (asked !== lastLoad.current) return;
       setError(loadError instanceof Error ? loadError.message : 'Não foi possível carregar o painel.');
     } finally {
-      setIsLoading(false);
+      // the answer for a unit that is no longer the one chosen changes nothing on screen
+      if (asked === lastLoad.current) setIsLoading(false);
     }
   }, [unitScope.unitId]);
 
@@ -202,7 +220,7 @@ export default function TenantLearningDashboardPage({
         ) : data && overview && (
           <>
             <section aria-label="Indicadores de aprendizagem da empresa" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13.5rem),1fr))] gap-4">
-              <SummaryCard icon={Users} label="Participantes ativos" note={pluralize(overview.participantCount, 'colaborador cadastrado', 'colaboradores cadastrados')} value={overview.activeParticipantCount.toLocaleString('pt-BR')} />
+              <SummaryCard icon={Users} label="Participantes ativos" note={[data.oneTraining ? 'Recebem este treinamento' : pluralize(overview.participantCount, 'colaborador cadastrado', 'colaboradores cadastrados'), unitScope.unit?.name].filter(Boolean).join(' · ')} value={overview.activeParticipantCount.toLocaleString('pt-BR')} />
               <SummaryCard
                 icon={CheckCircle2}
                 label="Concluíram tudo"
@@ -211,10 +229,10 @@ export default function TenantLearningDashboardPage({
               />
               <SummaryCard
                 icon={PlayCircle}
-                label="Vídeos concluídos"
-                note={`${overview.overallProgressPercentage}% do total entregue`}
+                label="Vídeos por pessoa"
+                note={overview.lessonCount === 0 ? 'Nenhum vídeo entregue' : `Em média, ${overview.overallProgressPercentage}% dos vídeos concluídos`}
                 progress={overview.overallProgressPercentage}
-                value={`${overview.completedLessonCount.toLocaleString('pt-BR')} / ${overview.lessonCount.toLocaleString('pt-BR')}`}
+                value={videosPerPerson(data.rows)}
               />
               <SummaryCard icon={Clock3} label="Tempo assistido" note="Somando todos os participantes" value={formatDuration(totalWatchedMilliseconds(data.participation))} />
             </section>

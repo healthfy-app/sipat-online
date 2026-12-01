@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.16.5', date: '01/12/2026', title: 'Números da unidade e edição de administradores',
+    changes: [
+      { kind: 'correcao', text: 'Na Visão geral, os números de um treinamento contam só quem o recebe. Com uma unidade escolhida, o nome dela aparece junto do total.' },
+      { kind: 'correcao', text: 'Na operação, a lista de participantes segue a unidade escolhida no menu.' },
+      { kind: 'melhoria', text: 'O total de vídeos virou "Vídeos por pessoa": quantos cada um concluiu, em média, e quantos tem para ver.' },
+      { kind: 'correcao', text: 'A operação edita o nome, o login e a senha dos administradores das empresas.' },
+    ],
+  },
+  {
     version: '1.16.4', date: '01/12/2026', title: 'YouTube e Vimeo na Biblioteca',
     changes: [
       { kind: 'melhoria', text: 'Na Biblioteca de vídeos da operação, o botão YouTube ou Vimeo adiciona um vídeo pelo link, sem precisar abrir o editor de um treinamento.' },

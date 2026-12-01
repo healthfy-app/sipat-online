@@ -105,7 +105,7 @@ function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInput, bra
     { label: 'Participantes', value: overview.participantCount, format: '#,##0', note: `${overview.activeParticipantCount} ativos` },
     { label: 'Dias entregues', value: overview.assignedTrackCount, format: '#,##0', note: `${overview.trackProgress.length} dias distintos` },
     { label: 'Dias concluídos', value: overview.completedTrackCount, format: '#,##0', note: `de ${overview.assignedTrackCount} entregues` },
-    { label: 'Vídeos concluídos', value: overview.completedLessonCount, format: '#,##0', note: `de ${overview.lessonCount} entregues` },
+    { label: 'Vídeos concluídos', value: overview.completedLessonCount, format: '#,##0', note: `de ${overview.lessonCount}, somando todas as pessoas` },
     { label: 'Progresso geral', value: overview.overallProgressPercentage / 100, format: '0%', note: 'vídeos concluídos / entregues' },
   ];
   // B5:F7 — um cartão por coluna (B..F)

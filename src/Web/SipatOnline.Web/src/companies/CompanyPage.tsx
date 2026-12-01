@@ -1,4 +1,4 @@
-import { Award, MoreHorizontal, Search, ShieldCheck, ShieldOff, Trash2, TriangleAlert, UserPlus } from 'lucide-react';
+import { Award, MoreHorizontal, Pencil, Search, ShieldCheck, ShieldOff, Trash2, TriangleAlert, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -22,6 +22,8 @@ import LoadingState from '@/LoadingState';
 import ParticipantOutcomesPanel from '@/ParticipantOutcomesPanel';
 import { DeleteAccountsDialog, DemoteDialog, PromoteDialog, type AccountTarget } from '@/collaborators/AccountDialogs';
 import AddCollaboratorsDialog from '@/collaborators/AddCollaboratorsDialog';
+import EditCollaboratorDialog from '@/collaborators/EditCollaboratorDialog';
+import { useUnitScope } from '@/trainings/unitScope';
 import AddAdministratorDialog from './AddAdministratorDialog';
 import CompanyAddress from './CompanyAddress';
 import CompanyAvatar from './CompanyAvatar';
@@ -46,6 +48,7 @@ export default function CompanyPage() {
   const { companyId = '', section } = useParams<{ companyId: string; section?: string }>();
   const initialSearch = useSearchParams()[0].get('busca')?.trim() ?? '';
   const showingAdministrators = section === 'administradores';
+  const { unitId, unit } = useUnitScope();
   const [page, setPage] = useState<PlatformCompanyEmployeePage | null>(null);
   const [overview, setOverview] = useState<PlatformCompanyOverview | null>(null);
   const [administrators, setAdministrators] = useState<PlatformUserSummary[] | null>(null);
@@ -60,6 +63,7 @@ export default function CompanyPage() {
   const [addingAdmin, setAddingAdmin] = useState(false);
   const [importing, setImporting] = useState(false);
   const [accountAction, setAccountAction] = useState<{ kind: 'promote' | 'demote' | 'delete'; people: AccountTarget[] } | null>(null);
+  const [editing, setEditing] = useState<PlatformUserSummary | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [reload, setReload] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -98,11 +102,14 @@ export default function CompanyPage() {
     return () => window.clearTimeout(timer);
   }, [searchInput, search]);
 
+  // the list follows the unit chosen in the sidebar; another unit is another list: first page, nobody selected
+  useEffect(() => { setOffset(0); setSelected(new Set()); }, [unitId]);
+
   useEffect(() => {
     let current = true;
     setIsLoading(true);
     setError('');
-    getPlatformCompanyEmployees(companyId, { offset, limit: pageSize, search, includeInactive })
+    getPlatformCompanyEmployees(companyId, { offset, limit: pageSize, search, includeInactive, ...(unitId ? { unitId } : {}) })
       .then((result) => { if (current) setPage(result); })
       .catch((loadError) => {
         if (!current) return;
@@ -111,7 +118,7 @@ export default function CompanyPage() {
       })
       .finally(() => { if (current) setIsLoading(false); });
     return () => { current = false; };
-  }, [companyId, includeInactive, offset, search, reload]);
+  }, [companyId, includeInactive, offset, search, reload, unitId]);
 
   const pageIds = page?.items.map((employee) => employee.id) ?? [];
   const allSelected = pageIds.length > 0 && pageIds.every((id) => selected.has(id));
@@ -131,7 +138,7 @@ export default function CompanyPage() {
     try {
       const all = new Set(selected);
       for (let next = 0, total = 1; next < total; next += pageSize) {
-        const part = await getPlatformCompanyEmployees(companyId, { offset: next, limit: pageSize, search, includeInactive });
+        const part = await getPlatformCompanyEmployees(companyId, { offset: next, limit: pageSize, search, includeInactive, ...(unitId ? { unitId } : {}) });
         part.items.forEach((employee) => all.add(employee.id));
         total = part.totalCount;
       }
@@ -244,7 +251,7 @@ export default function CompanyPage() {
           <section aria-labelledby="company-participants-title" className="grid gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="m-0 text-lg font-semibold tracking-tight" id="company-participants-title">
-                Participantes <span className="font-normal text-muted-foreground tabular-nums">· {participantCount.toLocaleString('pt-BR')}</span>
+                Participantes <span className="font-normal text-muted-foreground tabular-nums">· {unit ? `${unit.name} · ` : ''}{participantCount.toLocaleString('pt-BR')}</span>
               </h2>
               <div className="flex flex-wrap items-center gap-2">
                 {overview && <PeopleLimitButton company={overview} onChanged={() => setRefreshKey((value) => value + 1)} />}
@@ -398,6 +405,8 @@ export default function CompanyPage() {
                       </TableCell>
                       <TableCell><ActiveStatus isActive={administrator.isActive} /></TableCell>
                       <TableCell className="py-2 pr-2 text-right">
+                        <span className="inline-flex items-center gap-1">
+                        <Button aria-label={`Editar ${administrator.displayName}`} onClick={() => setEditing(administrator)} size="sm" variant="outline"><Pencil /> <span className="max-sm:sr-only">Editar</span></Button>
                         {!administrator.roles.includes('SuperAdmin') && (administrator.isActive ? <span className="inline-flex items-center gap-1">
                           <Button aria-label={`Excluir ${administrator.displayName}`} onClick={() => setAccountAction({ kind: 'delete', people: [administrator] })} size="sm" variant="danger"><Trash2 /> <span className="max-sm:sr-only">Excluir</span></Button>
                           <DropdownMenu modal={false}>
@@ -407,6 +416,7 @@ export default function CompanyPage() {
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </span> : <Button onClick={() => void reactivate(administrator)} size="sm" variant="outline">Reativar</Button>)}
+                        </span>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -433,6 +443,8 @@ export default function CompanyPage() {
       {accountAction?.kind === 'promote' && <PromoteDialog onClose={() => setAccountAction(null)} onDone={accountsChanged} people={accountAction.people} />}
       {accountAction?.kind === 'demote' && <DemoteDialog onClose={() => setAccountAction(null)} onDone={accountsChanged} person={accountAction.people[0]} />}
       {accountAction?.kind === 'delete' && <DeleteAccountsDialog onClose={() => setAccountAction(null)} onDone={accountsChanged} people={accountAction.people} />}
+      {editing && <EditCollaboratorDialog administrator onClose={() => setEditing(null)} person={editing}
+        onSaved={async (message) => { setEditing(null); setSummaryError(''); setNotice(message); setRefreshKey((value) => value + 1); }} />}
       {addingAdmin && (
         <AddAdministratorDialog
           companyId={companyId}

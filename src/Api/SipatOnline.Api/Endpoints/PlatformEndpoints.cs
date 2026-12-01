@@ -94,6 +94,7 @@ public static class PlatformEndpoints
 
         companies.MapGet("/{tenantId:guid}/employees", async (
             Guid tenantId,
+            Guid? unitId,
             string? search,
             bool? includeInactive,
             int? offset,
@@ -103,6 +104,7 @@ public static class PlatformEndpoints
         {
             var result = await userDirectoryService.ListCompanyEmployeesAsync(
                 tenantId,
+                unitId,
                 search,
                 includeInactive ?? false,
                 offset ?? 0,
