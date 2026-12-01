@@ -176,6 +176,38 @@ public static class UserManagementEndpoints
         })
         .WithName("ResetEmployeePassword");
 
+        // a collaborator starts (or stops) administrating the company, with the same account
+        group.MapPut("/{userId:guid}/administrator", async (
+            Guid userId,
+            SipatOnline.Infrastructure.Identity.CompanyAccountService accounts,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await accounts.PromoteAsync(userId, cancellationToken);
+            return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
+        })
+        .WithName("PromoteToAdministrator");
+
+        group.MapDelete("/{userId:guid}/administrator", async (
+            Guid userId,
+            SipatOnline.Infrastructure.Identity.CompanyAccountService accounts,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await accounts.DemoteAsync(userId, cancellationToken);
+            return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
+        })
+        .WithName("RemoveAdministrator");
+
+        // for good; who cannot be deleted comes back with the reason
+        group.MapPost("/delete", async (
+            DeleteUsersRequest request,
+            SipatOnline.Infrastructure.Identity.CompanyAccountService accounts,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await accounts.DeleteAsync(request.UserIds, cancellationToken);
+            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
+        })
+        .WithName("DeleteUsers");
+
         group.MapPost("/import", async (
             SipatOnline.Infrastructure.Identity.ImportRequest request,
             SipatOnline.Infrastructure.Identity.ParticipantImportService import,
@@ -203,6 +235,7 @@ public static class UserManagementEndpoints
             "identity.forbidden" or "identity.role.assignment_forbidden" => StatusCodes.Status403Forbidden,
             "user.not_found" => StatusCodes.Status404NotFound,
             "identity.login_identifier.duplicate" or "profile.registration.duplicate" or
+                "identity.admin.last" or "identity.self" or "user.inactive" or
                 SipatOnline.Infrastructure.Tenancy.PeopleLimit.ErrorCode => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status400BadRequest
         };
@@ -227,3 +260,5 @@ public sealed record UserListResponse(
 public sealed record ChangeLoginRequest(string? LoginIdentifier);
 
 public sealed record ResetPasswordRequest(string? NewPassword);
+
+public sealed record DeleteUsersRequest(IReadOnlyList<Guid>? UserIds);
