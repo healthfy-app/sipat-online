@@ -56,6 +56,12 @@
 .portal-layout:not(.portal-layout-learner) .sidebar-brand .sipat-default-logo { width: 2.25rem; height: 2.25rem; }
 .portal-layout:not(.portal-layout-learner) .sidebar-brand .tenant-name { font-size: 1rem; font-weight: 800; letter-spacing: -0.01em; }
 
+/* styles.css lays every menu in a row from 900px down; this one stays a column until it becomes the phone bar, at 860px */
+@media (min-width: 861px) and (max-width: 900px) {
+  .portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .portal-body .sidebar { flex-flow: column nowrap; align-items: stretch; }
+  .portal-layout:not(.portal-layout-learner) .sidebar-footer { margin-left: 0; }
+}
+
 /* One header for every company: the logo on the left, the medal fixed at the top right, the name below across the whole column */
 @media (min-width: 861px) {
   .portal-layout:not(.portal-layout-learner) .sidebar-brand { position: relative; justify-content: flex-start; }
