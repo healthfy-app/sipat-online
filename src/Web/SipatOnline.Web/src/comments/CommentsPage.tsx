@@ -15,9 +15,11 @@ import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
+import { usePlan } from '@/plans/PlanContext';
 import { useUnitScope } from '@/trainings/unitScope';
 import { commentsChanged } from './CommentsBadge';
 import { commentTime, MAXIMUM, sayError } from './commentText';
+import { sampleDesk, sampleMuted } from './sampleComments';
 
 const views: { id: CommentView; label: string; empty: string; hint: string }[] = [
   { id: 'all', label: 'Todos', empty: 'Nenhum comentário ainda', hint: 'O que os participantes escreverem embaixo dos vídeos aparece aqui.' },
@@ -29,9 +31,12 @@ const views: { id: CommentView; label: string; empty: string; hint: string }[] =
 /**
  * The comments of the company's videos in one place: what is new, the questions nobody answered, what was reported and
  * what was removed. It answers, moderates and turns the comments on or off. It follows the unit chosen at the top.
+ * On a plan without comments it opens on made-up ones, to be tried: what would change something offers the upgrade.
  */
 export default function CommentsPage() {
   const { unitId, unit } = useUnitScope();
+  const { locked, ask: askUpgrade } = usePlan();
+  const tasting = locked('comments');
   const [view, setView] = useState<CommentView | 'muted'>('all');
   const [trainingId, setTrainingId] = useState('');
   const [query, setQuery] = useState('');
@@ -53,6 +58,11 @@ export default function CommentsPage() {
   const ask = useCallback((before?: number) =>
     listComments({ view: view === 'muted' ? 'all' : view, trainingId: trainingId || null, unitId, q: search, before }), [view, trainingId, unitId, search]);
   const load = useCallback(() => {
+    if (tasting) {
+      const sample = sampleDesk(view === 'muted' ? 'all' : view, search);
+      setDesk(sample); setItems(sample.items); setMuted(sampleMuted()); setLoading(false);
+      return;
+    }
     const turn = ++asked.current;
     setLoading(true);
     setError('');
@@ -60,7 +70,7 @@ export default function CommentsPage() {
     Promise.all([ask(), list]).then(
       ([loaded]) => { if (turn === asked.current) { setDesk(loaded); setItems(loaded.items); setLoading(false); } },
       (failure: unknown) => { if (turn === asked.current) { setError(sayError(failure)); setLoading(false); } });
-  }, [ask, view]);
+  }, [ask, view, tasting, search]);
   useEffect(() => { load(); }, [load]);
   // the last one of the page was dealt with, and there are more: they come
   const emptied = !loading && !error && view !== 'muted' && items.length === 0 && (desk?.more ?? false);
@@ -87,6 +97,7 @@ export default function CommentsPage() {
   };
   const act = async (work: () => Promise<unknown>, said: string, next: (list: ModeratedComment[]) => ModeratedComment[]) => {
     setNotice('');
+    if (tasting) { askUpgrade('comments'); return; }
     try { await work(); done(said, next); } catch (failure) { setError(sayError(failure)); }
   };
   const without = (id: number) => (list: ModeratedComment[]) =>
@@ -98,7 +109,7 @@ export default function CommentsPage() {
   };
 
   const row = (item: ModeratedComment) => (
-    <Row item={item} key={item.id} operation={desk?.operation ?? false} view={view === 'muted' ? 'all' : view}
+    <Row item={item} key={item.id} operation={desk?.operation ?? false} tasting={tasting} view={view === 'muted' ? 'all' : view}
       onKeep={target => act(() => keepComment(target.id), target.removed ? 'Denúncia encerrada.' : 'Comentário mantido. Ele está de volta para os participantes.', without(target.id))}
       onMute={(target, on) => act(() => setCommentMuted(target.authorId, on), on ? `${target.author} não escreve mais nos comentários nem no chat.` : `${target.author} voltou a poder escrever.`, ofPerson(target.authorId, { muted: on }))}
       onPicture={target => act(() => removePictureOf(target.authorId), `A foto de ${target.author} foi removida.`, ofPerson(target.authorId, { picture: null }))}
@@ -106,6 +117,7 @@ export default function CommentsPage() {
         list => list.map(other => (other.id === target.id ? { ...other, preserved: false } : other)))}
       onRemove={target => act(() => removeComment(target.id), target.mine ? 'Comentário apagado.' : 'Comentário removido.', without(target.id))}
       onReply={async (target, text) => {
+        if (tasting) { askUpgrade('comments'); throw new Error('Responder está disponível no plano Diamante.'); }
         const sent = await replyToComment(target.id, text);
         done('Resposta publicada.', list => (view === 'questions' ? list.filter(other => other.id !== target.id)
           : list.map(other => (other.id === target.id ? { ...other, replies: [...other.replies, sent] } : other))));
@@ -121,7 +133,8 @@ export default function CommentsPage() {
         title="Comentários"
       />
 
-      {desk && <Enabled enabled={desk.enabled} onChanged={enabled => { setDesk({ ...desk, enabled }); window.dispatchEvent(new Event(commentsChanged)); }} />}
+      {desk?.inPlan === false && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">O plano desta empresa não tem comentários: os participantes não veem nem escrevem. O que já foi escrito continua aqui e volta se ela for para o Diamante.</p>}
+      {desk && desk.inPlan !== false && <Enabled enabled={desk.enabled} onTry={tasting ? () => askUpgrade('comments') : undefined} onChanged={enabled => { setDesk({ ...desk, enabled }); window.dispatchEvent(new Event(commentsChanged)); }} />}
 
       {desk && <div className="flex flex-wrap items-end gap-3">
         {desk.trainings.length > 1 && <Field className="min-w-48 flex-1 sm:max-w-xs" htmlFor="comments-training" label="Treinamento">
@@ -180,7 +193,7 @@ export default function CommentsPage() {
 }
 
 /** The company's switch: off, the participants neither see nor write; on again, everything is where it was. */
-function Enabled({ enabled, onChanged }: { enabled: boolean; onChanged: (enabled: boolean) => void }) {
+function Enabled({ enabled, onChanged, onTry }: { enabled: boolean; onChanged: (enabled: boolean) => void; /** A demonstration: nothing is turned on or off. */ onTry?: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const change = async (next: boolean) => {
@@ -191,7 +204,7 @@ function Enabled({ enabled, onChanged }: { enabled: boolean; onChanged: (enabled
   return <div className="grid gap-1.5">
     <Switch checked={enabled} disabled={busy} id="comments-enabled" label={enabled ? 'Comentários ligados' : 'Comentários desligados'}
       description={enabled ? 'Os participantes leem e escrevem embaixo de cada vídeo.' : 'Os participantes não veem nem escrevem. O que já foi escrito volta quando você ligar.'}
-      onChange={event => void change(event.target.checked)} />
+      onChange={event => (onTry ? onTry() : void change(event.target.checked))} />
     {error && <p className="m-0 text-sm font-medium text-destructive" role="alert">{error}</p>}
   </div>;
 }
@@ -202,6 +215,8 @@ interface RowActions {
   onPicture: (item: ModeratedComment) => Promise<void>;
   onRelease: (item: ModeratedComment) => Promise<void>;
   onRemove: (item: ModeratedComment) => Promise<void>;
+  /** A demonstration: nothing is asked before doing, since nothing is done. */
+  tasting?: boolean;
 }
 
 /** A comment with its answers (a conversation), or one comment alone with what it answered (a report, a removal). */
@@ -246,7 +261,7 @@ function Row({ item, view, operation, onReply, ...actions }: RowActions & {
   );
 }
 
-function Entry({ item, view, operation, place = false, children, onKeep, onMute, onPicture, onRelease, onRemove }: RowActions & {
+function Entry({ item, view, operation, place = false, children, tasting = false, onKeep, onMute, onPicture, onRelease, onRemove }: RowActions & {
   item: ModeratedComment;
   view: CommentView;
   operation: boolean;
@@ -260,7 +275,7 @@ function Entry({ item, view, operation, place = false, children, onKeep, onMute,
   // who was reported does not decide about it
   const decides = !(reported && item.mine);
   const remove = () => {
-    if (reported || window.confirm(item.mine ? 'Apagar este comentário?' : `Remover o comentário de ${item.author}?${item.replies.length > 0 ? ' As respostas somem junto.' : ''}`)) void run(onRemove(item));
+    if (reported || tasting || window.confirm(item.mine ? 'Apagar este comentário?' : `Remover o comentário de ${item.author}?${item.replies.length > 0 ? ' As respostas somem junto.' : ''}`)) void run(onRemove(item));
   };
   const release = operation && item.removed && item.preserved;
   const menu = decides && (person || (!item.removed && !reported) || release);

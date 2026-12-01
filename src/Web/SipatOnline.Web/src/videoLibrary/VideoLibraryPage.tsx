@@ -15,6 +15,8 @@ import { formatBytes, formatDuration, getErrorMessage, pluralize } from '@/cours
 import InlineText from '@/courseEditor/InlineText';
 import { ExternalVideoFrame } from '@/ExternalVideoPreview';
 import LoadingState from '@/LoadingState';
+import { usePlan } from '@/plans/PlanContext';
+import TasteBanner from '@/plans/TasteBanner';
 import { cascade } from '@/ui/motion';
 import { cn } from '@/lib/utils';
 import { SipatVideoPlayer } from '@sipat/video-player';
@@ -24,6 +26,7 @@ import {
   type UploadItem,
 } from '@/videoUploads/uploadQueue';
 import AssociateVideosDialog, { type Choice } from './AssociateVideosDialog';
+import SampleVideos from './SampleVideos';
 
 /** A video on the page: the video, and where it is used (the names, for a company; how many, for the operation). */
 interface LibraryItem { video: PlatformCourseVideo; trainings: string[]; uses: number }
@@ -55,6 +58,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const queue = useUploadQueue();
+  const plan = usePlan();
 
   const loadVideos = useCallback(async (): Promise<LibraryItem[]> => {
     if (company) {
@@ -136,8 +140,10 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
   }), [subjects, companies]);
 
   // the operation always sends; a company, when its plan has its own videos
-  const canSend = !company || !!room?.canSend;
-  const needsTerms = company && !!room && !room.termsAccepted;
+  // on a plan without them the page is there to be tried: the files chosen open the upgrade
+  const tasting = company && plan.locked('videos');
+  const canSend = !company || tasting || !!room?.canSend;
+  const needsTerms = company && !tasting && !!room && !room.termsAccepted;
   const sending = queue.items.filter(item => isActive(item.status) || item.status === 'failed');
   const totalBytes = all.reduce((sum, item) => sum + (item.video.sizeBytes ?? 0), 0);
   const narrowed = query.trim() !== '' || subjectFilter !== '';
@@ -145,6 +151,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
 
   function send(files: FileList | File[] | null) {
     if (!files || files.length === 0) return;
+    if (tasting) { plan.ask('videos'); return; }
     setError('');
     const list = Array.from(files);
     const refused = list.map(file => ({ file, problem: checkVideoFile(file) })).find(item => item.problem);
@@ -215,9 +222,10 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
     return next;
   });
 
-  if (!items && !error) return <LoadingState>Carregando os vídeos...</LoadingState>;
+  if ((!items && !error) || (company && !plan.settled)) return <LoadingState>Carregando os vídeos...</LoadingState>;
 
   return <Page>
+    {tasting && <TasteBanner lock="videos" />}
     <PageHeader
       description={company
         ? 'Os vídeos da sua empresa, só para ela. Depois de enviados, entram na lista de vídeos dos seus treinamentos.'
@@ -226,7 +234,9 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
     {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
 
-    {company && room && !room.canSend && <EmptyState description="Enviar vídeos da própria empresa faz parte do plano Diamante. Fale com a operação para mudar de plano." title="Disponível no plano Diamante" />}
+    {company && !tasting && room && !room.canSend && <EmptyState description="Enviar vídeos da própria empresa faz parte do plano Diamante. Fale com a operação para mudar de plano." title="Disponível no plano Diamante" />}
+    {/* a company that came down from the plan still finds (and may delete) the videos it sent */}
+    {tasting && all.length > 0 && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning" role="status">Os vídeos que a sua empresa já enviou continuam aqui, fora dos treinamentos novos. Para voltar a usá-los e enviar outros, faça upgrade para o Diamante.</p>}
 
     {canSend && (needsTerms
       ? <section className="grid justify-items-start gap-3 rounded-3xl border border-border bg-card p-6">
@@ -234,6 +244,8 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
         <Button onClick={() => void agree()}>Concordo, quero enviar</Button>
       </section>
       : <DropZone compact={sending.length > 0 || all.length > 0} onFiles={send} />)}
+
+    {tasting && all.length === 0 && <SampleVideos onOpen={() => plan.ask('videos')} />}
 
     {all.length > 0 && <div className="flex flex-wrap items-center gap-2.5" role="search">
       <label className="relative flex min-w-0 flex-[1_1_16rem] items-center text-muted-foreground sm:max-w-md">
