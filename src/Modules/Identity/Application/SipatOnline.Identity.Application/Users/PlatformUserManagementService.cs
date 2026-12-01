@@ -35,13 +35,6 @@ public sealed class PlatformUserManagementService(
             return Failure<PlatformUserSummary>(failure.ErrorCode, failure.ErrorMessage);
         }
 
-        if (request.Role is not (PlatformRoles.Participant or PlatformRoles.ClientAdmin or PlatformRoles.Supervisor))
-        {
-            return Failure<PlatformUserSummary>(
-                "identity.platform_user.role_forbidden",
-                "O perfil informado não pode ser atribuído pelo portal da plataforma.");
-        }
-
         if (!Guid.TryParse(currentActor.UserId, out var actorId))
         {
             return Failure<PlatformUserSummary>(
@@ -102,6 +95,19 @@ public sealed class PlatformUserManagementService(
                 createResult.Value.Id.Value.ToString("D"),
                 timeProvider.GetUtcNow()),
             cancellationToken);
+        if (request.Role == PlatformRoles.ClientAdmin)
+        {
+            await auditTrail.WriteAsync(
+                new AuditRecord(
+                    actorId.ToString("D"),
+                    tenantId,
+                    UserApplicationService.LevelGiven,
+                    "user",
+                    createResult.Value.Id.Value.ToString("D"),
+                    timeProvider.GetUtcNow()),
+                cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
 
         var user = createResult.Value;

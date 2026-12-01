@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Infrastructure.Identity;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
@@ -219,11 +221,14 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
             "Outra atualização está em andamento. Aguarde um momento e tente emitir novamente."));
     }
 
-    public async Task<ParticipationCertificate?> FindCertificateAsync(Guid tenantId, Guid participantId, Guid certificateId, bool administrator, CancellationToken token)
+    public async Task<ParticipationCertificate?> FindCertificateAsync(Guid tenantId, Guid participantId, Guid certificateId, PeopleScope? others, CancellationToken token)
     {
-        var entity = await db.ParticipationCertificates.AsNoTracking().SingleOrDefaultAsync(item =>
-            item.Id == certificateId && item.TenantId == tenantId && (administrator || item.ParticipantId == participantId), token);
+        var entity = await db.ParticipationCertificates.AsNoTracking().SingleOrDefaultAsync(item => item.Id == certificateId && item.TenantId == tenantId, token);
         if (entity is null) return null;
+        // a certificate goes with the person: whoever reaches them now reads it
+        if (entity.ParticipantId != participantId && (others is null || (!others.IsEveryone &&
+            !await db.Users.Where(user => user.TenantId == tenantId && user.Id == entity.ParticipantId).Within(others).AnyAsync(token))))
+            return null;
         var certificate = Deserialize(entity);
         var issued = await CertificateTemplates.FindAsync(db, tenantId, certificate.TemplateId, token);
         var template = await CertificateTemplates.CompleteAsync(db, tenantId, issued, token);

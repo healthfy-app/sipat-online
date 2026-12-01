@@ -34,7 +34,7 @@ public static partial class PlatformCourseCatalogEndpoints
 
         var company = endpoints.MapGroup("/api/admin/company-videos/{videoId:guid}")
             .WithTags("Video details")
-            .RequireAuthorization("ManageTenantSipats");
+            .RequireAuthorization("ManageCompany");
         company.MapPut("/thumbnail", (Guid videoId, HttpContext context, ITenantContext tenant, PlatformDbContext db, TimeProvider clock, CancellationToken token) =>
                 tenant.CurrentTenantId is { IsEmpty: false } id ? SetThumbnailAsync(context, db, clock, videoId, id.Value, token) : Task.FromResult(NoCompany()))
             .WithMetadata(new RequestSizeLimitAttribute(MaximumThumbnailBytes + 1_048_576))
@@ -49,7 +49,7 @@ public static partial class PlatformCourseCatalogEndpoints
                 Guid videoId, SipatPlanService plan, PlatformDbContext db, HttpContext context, CancellationToken token) =>
                 (await plan.BlockedVideosAsync(token)).Contains(videoId) ? Results.NotFound() : await ThumbnailFileAsync(db, context, videoId, token))
             .WithTags("Video details")
-            .RequireAuthorization("ManageTenantSipats")
+            .RequireAuthorization("ManageUnits")
             .WithName("GetCompanyVideoThumbnail");
 
         return endpoints;

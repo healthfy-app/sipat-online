@@ -238,7 +238,7 @@
 <section class="page">
   <p class="eyebrow">Parte 2 · Administrador da empresa</p>
   <h2>Visão geral</h2>
-  <p>A primeira tela do administrador resume o treinamento escolhido: quantos <strong>participantes</strong> estão ativos, quantos <strong>dias foram entregues</strong>, quantos vídeos foram concluídos, a situação dos participantes e a <strong>conclusão média por dia</strong>.</p>
+  <p>A primeira tela do administrador resume o treinamento escolhido: quantas <strong>pessoas o recebem</strong>, quantas <strong>concluíram</strong>, quantos vídeos foram vistos, a situação de cada uma, a <strong>conclusão média por dia</strong> e o quadro <strong>Por unidade</strong>, com o coordenador de cada uma. Os números contam só quem recebe o treinamento.</p>
   <figure><img src="shots/20-admin-overview.png" alt=""><figcaption>Visão geral da empresa (dados fictícios).</figcaption></figure>
   <h4>O menu lateral</h4>
   <table>
@@ -246,7 +246,8 @@
     <tr><td><strong>Visão geral</strong></td><td>Indicadores de participação e de conclusão.</td></tr>
     <tr><td><strong>Treinamentos</strong></td><td>Criar, montar, publicar, duplicar, cancelar e reativar as Treinamentos da empresa.</td></tr>
     <tr><td><strong>Identidade visual</strong></td><td>Logo, cores e banner da empresa, quando o plano contratado permite.</td></tr>
-    <tr><td><strong>Colaboradores</strong></td><td>Cadastro e acesso dos participantes, com os dados e a senha de cada um.</td></tr>
+    <tr><td><strong>Colaboradores</strong></td><td>Cadastro e acesso de todas as pessoas da empresa, com os dados e a senha de cada uma.</td></tr>
+    <tr><td><strong>Administração</strong></td><td>Quem administra a empresa, quem coordena cada unidade e o histórico do que foi dado e retirado.</td></tr>
   </table>
 </section>
 
@@ -307,6 +308,32 @@
   <div class="note"><strong>Identidade visual.</strong> Em planos que permitem, o administrador envia a logo, escolhe as cores e o banner da tela de entrada. A logo cadastrada também é usada no <strong>certificado</strong> dos participantes.</div>
 </section>
 
+<section class="page">
+  <p class="eyebrow">Parte 2 · Administrador da empresa</p>
+  <h2>Administração e coordenadores</h2>
+  <p>Todas as pessoas da empresa são <strong>colaboradores</strong>: fazem treinamentos, têm unidade e setor e contam no limite de pessoas. Algumas também cuidam de alguma coisa:</p>
+  <table>
+    <tr><th>Nível</th><th>Até onde alcança</th><th>Quem dá</th></tr>
+    <tr><td><strong>Administrador</strong></td><td>A empresa inteira, inclusive quem está sem unidade.</td><td>A SIPAT Online.</td></tr>
+    <tr><td><strong>Coordenador</strong></td><td>Só as unidades que recebeu, uma ou mais.</td><td>O administrador da empresa.</td></tr>
+  </table>
+  <h3>Delegar a coordenação de uma unidade</h3>
+  <ol class="steps">
+    <li><strong>Escolha a pessoa</strong> em <em>Colaboradores</em> (uma ou várias), ou a unidade em <em>Administração</em> ou em <em>Unidades e setores</em>, e use <strong>Delegar coordenação</strong>.</li>
+    <li><strong>Marque as unidades.</strong> A unidade em que a pessoa trabalha já vem marcada. Com várias pessoas, <em>Cada uma coordena a própria unidade</em> resolve a empresa toda de uma vez.</li>
+    <li><strong>Pronto.</strong> O login, a senha e os treinamentos da pessoa continuam os mesmos. A gestão aparece para ela no próximo acesso, ou em até 5 minutos.</li>
+  </ol>
+  <h3>O que o coordenador faz</h3>
+  <ul>
+    <li><strong>Acompanha</strong> a unidade: visão geral, relatórios e certificados de quem é dela.</li>
+    <li><strong>Cuida das pessoas</strong> da unidade: adiciona, edita, troca a senha, inativa e libera o autocadastro.</li>
+    <li><strong>Monta e publica</strong> treinamentos da unidade. Os da empresa, ou de várias unidades, ele vê depois de publicados e pode <em>fazer um igual para a unidade dele</em>.</li>
+    <li><strong>Responde</strong> comentários e pedidos de ajuda e modera o chat do que é da unidade.</li>
+  </ul>
+  <div class="note"><strong>O que ele não vê.</strong> As outras unidades, quem está sem unidade, a identidade visual, o plano, os vídeos da empresa e a lista do RH.</div>
+  <div class="tip"><strong>Mudar ou retirar.</strong> Pela mesma janela: desmarcar uma unidade tira só aquela, e vale na hora. O que a pessoa montou continua da unidade. Inativar a pessoa também retira a coordenação.</div>
+</section>
+
 <!-- ============ PARTE 3 ============ -->
 <section class="part">
   <div class="no">3</div>
@@ -322,7 +349,7 @@
   <figure><img src="shots/11-ops-companies.png" alt=""><figcaption>Empresas da plataforma (todas fictícias).</figcaption></figure>
   <ol class="steps">
     <li><strong>Cadastre a empresa.</strong> Toque em <strong>Nova empresa</strong>, informe o nome, o identificador e o <strong>plano</strong>, e crie o <strong>primeiro administrador</strong> (login, nome e senha inicial).</li>
-    <li><strong>Entre na empresa.</strong> O botão <strong>Entrar</strong> abre a área da empresa dentro da operação, com o seu próprio menu: <em>Treinamentos</em>, <em>Participantes</em> e <em>Administradores</em>.</li>
+    <li><strong>Entre na empresa.</strong> O botão <strong>Entrar</strong> abre a área da empresa dentro da operação, com o seu próprio menu: <em>Treinamentos</em>, <em>Colaboradores</em> e <em>Administração</em>, onde a operação escolhe quem administra e troca o login e a senha de um administrador.</li>
     <li><strong>Monte e publique</strong> os treinamentos ali mesmo, com as mesmas telas do administrador (Parte 2).</li>
   </ol>
   <figure><img src="shots/12-ops-company-sipats.png" alt=""><figcaption>Dentro da empresa: menu próprio, plano da empresa e os treinamentos dela.</figcaption></figure>

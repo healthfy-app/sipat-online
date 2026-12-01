@@ -19,7 +19,7 @@ export interface TrainingCardProps {
   period?: string | null;
   /** "5 dias · 10 vídeos · 51 min". */
   stats: string;
-  /** Who it is for, when it is not the whole company. */
+  /** Who it is for ("Empresa inteira" too), in a company that has units to tell apart. */
   audience?: string | null;
   /** Ended: the card goes quiet, and keeps its actions. */
   ended?: boolean;
@@ -32,6 +32,7 @@ export interface TrainingCardProps {
   editLabel?: string;
   onShare?: () => void;
   onDuplicate?: () => void;
+  duplicateLabel?: string;
   onCover?: (image: File) => void;
   onPublish?: () => void;
   onEnd?: () => void;
@@ -50,7 +51,7 @@ export interface TrainingCardProps {
  */
 export default function TrainingCard({
   title, phase, cover, owner, period, stats, audience, ended = false, live = false, busy = false, openTo,
-  onEdit, editLabel = 'Editar treinamento', onShare, onDuplicate, onCover, onPublish, onEnd, onReactivate, onDelete, onLocked, children,
+  onEdit, editLabel = 'Editar treinamento', onShare, onDuplicate, duplicateLabel = 'Duplicar', onCover, onPublish, onEnd, onReactivate, onDelete, onLocked, children,
 }: TrainingCardProps) {
   const hasMenu = !!(onPublish || onEnd || onReactivate || onDelete);
   // what changes where it stands, or the upgrade that has it
@@ -96,7 +97,7 @@ export default function TrainingCard({
       <Link aria-hidden="true" className="mr-auto inline-block whitespace-nowrap rounded-full bg-[#12332c] px-3.5 py-1.5 text-[0.8125rem] font-bold text-white no-underline transition-colors hover:bg-[#0f7a3d]" tabIndex={-1} to={openTo}>Abrir →</Link>
       {onEdit && <button aria-label={`${editLabel}: ${title}`} className={cn(iconAction, !onLocked && 'max-[760px]:hidden')} disabled={busy} onClick={() => (onLocked ? onLocked('edit') : onEdit())} title={onLocked ? `${editLabel} (a partir do plano Prata)` : editLabel} type="button"><Pencil aria-hidden="true" />{onLocked && <LockDot />}</button>}
       {onShare && <button aria-label={`Copiar o link de ${title}`} className={iconAction} disabled={busy} onClick={onShare} title="Copiar link para os participantes" type="button"><Link2 aria-hidden="true" /></button>}
-      {onDuplicate && <button aria-label={`Duplicar ${title}`} className={iconAction} disabled={busy} onClick={() => (onLocked ? onLocked('duplicate') : onDuplicate())} title={onLocked ? 'Duplicar (a partir do plano Prata)' : 'Duplicar'} type="button"><Copy aria-hidden="true" />{onLocked && <LockDot />}</button>}
+      {onDuplicate && <button aria-label={`${duplicateLabel}${duplicateLabel === 'Duplicar' ? '' : ':'} ${title}`} className={iconAction} disabled={busy} onClick={() => (onLocked ? onLocked('duplicate') : onDuplicate())} title={onLocked ? `${duplicateLabel} (a partir do plano Prata)` : duplicateLabel} type="button"><Copy aria-hidden="true" />{onLocked && <LockDot />}</button>}
       {hasMenu && <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <button aria-label={`Mais ações de ${title}`} className={iconAction} disabled={busy} title="Mais ações" type="button"><Ellipsis aria-hidden="true" /></button>

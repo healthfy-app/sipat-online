@@ -3,21 +3,22 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import { MemoryRouter } from 'react-router-dom';
-import { UnitMenu, UnitScopeProvider, inUnit, trainingInUnit, useUnitScope } from './unitScope';
+import { UnitMenu, UnitScopeProvider, inPlace, trainingInPlace, useUnitScope } from './unitScope';
 
 vi.mock('@/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/api')>()), getCompanyRegistry: vi.fn() }));
 
 const rules = { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false };
 const unit = (id: string, name: string, isActive = true) => ({ id, name, isActive, peopleCount: 1 });
 const company = (...units: ReturnType<typeof unit>[]): api.CompanyRegistry => ({ units, sectors: [], rules });
+const withUnplaced = (unplaced: number, ...units: ReturnType<typeof unit>[]): api.CompanyRegistry => ({ ...company(...units), people: 700, unplaced });
 
 function Probe() {
   const scope = useUnitScope();
-  return <p data-testid="scope">{scope.unit?.name ?? 'todas'}</p>;
+  return <p data-testid="scope">{scope.unplaced ? 'sem unidade' : scope.unit?.name ?? 'todas'}</p>;
 }
-const mount = (scopeKey = 'acme', manageHref?: string) =>
-  render(<MemoryRouter><UnitScopeProvider enabled scopeKey={scopeKey}><UnitMenu manageHref={manageHref} /><Probe /></UnitScopeProvider></MemoryRouter>);
-const open = async (user: ReturnType<typeof userEvent.setup>, name = 'Unidade: Todas as unidades') => user.click(await screen.findByRole('button', { name }));
+const mount = (scopeKey = 'acme', manageHref?: string, mine = false) =>
+  render(<MemoryRouter><UnitScopeProvider enabled mine={mine} scopeKey={scopeKey}><UnitMenu manageHref={manageHref} /><Probe /></UnitScopeProvider></MemoryRouter>);
+const open = async (user: ReturnType<typeof userEvent.setup>, name = 'Vendo: Empresa inteira') => user.click(await screen.findByRole('button', { name }));
 
 beforeEach(() => { localStorage.clear(); });
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
@@ -32,8 +33,8 @@ describe('the unit chosen in the side bar', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Minas Gerais' }));
     expect(screen.getByTestId('scope')).toHaveTextContent('Minas Gerais');
     expect(localStorage.getItem('sipat:unit:acme')).toBe('minas');
-    await open(user, 'Unidade: Minas Gerais');
-    await user.click(screen.getByRole('menuitem', { name: 'Todas as unidades' }));
+    await open(user, 'Vendo: Minas Gerais');
+    await user.click(screen.getByRole('menuitem', { name: 'Empresa inteira' }));
     expect(screen.getByTestId('scope')).toHaveTextContent('todas');
     expect(localStorage.getItem('sipat:unit:acme')).toBeNull();
   });
@@ -61,7 +62,7 @@ describe('the unit chosen in the side bar', () => {
     vi.mocked(api.getCompanyRegistry).mockResolvedValue(company(unit('cd', long), unit('sp', 'São Paulo')));
     mount();
     // cut in the narrow button, but its name and its tooltip say it whole
-    const button = await screen.findByRole('button', { name: `Unidade: ${long}` });
+    const button = await screen.findByRole('button', { name: `Vendo: ${long}` });
     expect(button).toHaveAttribute('title', long);
     await user.click(button);
     expect(screen.getByRole('menuitem', { name: long })).toBeInTheDocument();
@@ -93,19 +94,54 @@ describe('the unit chosen in the side bar', () => {
     localStorage.setItem('sipat:unit:acme', 'sp');
     vi.mocked(api.getCompanyRegistry).mockResolvedValue(company(unit('sp', 'São Paulo'), unit('minas', 'Minas Gerais')));
     mount('acme');
-    expect(await screen.findByRole('button', { name: 'Unidade: São Paulo' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Vendo: São Paulo' })).toBeVisible();
     cleanup();
     mount('other');
-    expect(await screen.findByRole('button', { name: 'Unidade: Todas as unidades' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Vendo: Empresa inteira' })).toBeVisible();
   });
 
   it('goes back to every unit when the one remembered is gone or put away', async () => {
     localStorage.setItem('sipat:unit:acme', 'old');
     vi.mocked(api.getCompanyRegistry).mockResolvedValue(company(unit('sp', 'São Paulo'), unit('minas', 'Minas Gerais'), unit('old', 'Antiga', false)));
     mount();
-    expect(await screen.findByRole('button', { name: 'Unidade: Todas as unidades' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Vendo: Empresa inteira' })).toBeVisible();
     expect(screen.getByTestId('scope')).toHaveTextContent('todas');
     await waitFor(() => expect(localStorage.getItem('sipat:unit:acme')).toBeNull());
+  });
+
+  it('has a place of its own for who has no unit, with how many they are, and never shows it when there is nobody', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getCompanyRegistry).mockResolvedValue(withUnplaced(1, unit('sp', 'São Paulo')));
+    mount();
+    await open(user);
+    expect(screen.getByRole('menu')).toHaveTextContent('Empresa inteira700');
+    await user.click(screen.getByRole('menuitem', { name: 'Sem unidade' }));
+    expect(screen.getByTestId('scope')).toHaveTextContent('sem unidade');
+    expect(localStorage.getItem('sipat:unit:acme')).toBe(api.NO_UNIT);
+    expect(screen.getByRole('button', { name: 'Vendo: Sem unidade' })).toBeVisible();
+    cleanup();
+
+    // remembered, and the last one was placed meanwhile: back to the whole company
+    vi.mocked(api.getCompanyRegistry).mockResolvedValue(withUnplaced(0, unit('sp', 'São Paulo')));
+    mount();
+    await open(user);
+    expect(screen.queryByRole('menuitem', { name: 'Sem unidade' })).not.toBeInTheDocument();
+    expect(localStorage.getItem('sipat:unit:acme')).toBeNull();
+  });
+
+  it('is fixed for who coordinates one unit, and only theirs for who coordinates several', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getCompanyRegistry).mockResolvedValue(withUnplaced(3, unit('sp', 'São Paulo')));
+    mount('acme', undefined, true);
+    expect(await screen.findByRole('group', { name: 'Sua unidade: São Paulo' })).toBeVisible();
+    expect(screen.getByTestId('scope')).toHaveTextContent('São Paulo');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    cleanup();
+
+    vi.mocked(api.getCompanyRegistry).mockResolvedValue(withUnplaced(3, unit('sp', 'São Paulo'), unit('minas', 'Minas Gerais')));
+    mount('acme', undefined, true);
+    await open(user, 'Suas unidades: As minhas unidades');
+    expect(screen.getAllByRole('menuitem').map(item => item.querySelector('[title]')?.textContent)).toEqual(['As minhas unidades', 'São Paulo', 'Minas Gerais']);
   });
 
   it('is everything, with nothing to show, where no company is being looked at', () => {
@@ -117,17 +153,24 @@ describe('the unit chosen in the side bar', () => {
 
 describe('what belongs to a unit', () => {
   it('a training of the whole company or of every unit shows in any unit; one of another unit does not', () => {
-    expect(trainingInUnit({ targets: [] }, 'sp')).toBe(true);
-    expect(trainingInUnit(undefined, 'sp')).toBe(true);
-    expect(trainingInUnit({ targets: [{ unitId: 'minas', sectorId: null }] }, 'sp')).toBe(false);
-    expect(trainingInUnit({ targets: [{ unitId: 'minas', sectorId: 'hr' }, { unitId: 'sp', sectorId: 'it' }] }, 'sp')).toBe(true);
-    expect(trainingInUnit({ targets: [{ unitId: null, sectorId: 'hr' }] }, 'sp')).toBe(true);
-    expect(trainingInUnit({ targets: [{ unitId: 'minas', sectorId: null }] }, null)).toBe(true);
+    expect(trainingInPlace({ targets: [] }, 'sp')).toBe(true);
+    expect(trainingInPlace(undefined, 'sp')).toBe(true);
+    expect(trainingInPlace({ targets: [{ unitId: 'minas', sectorId: null }] }, 'sp')).toBe(false);
+    expect(trainingInPlace({ targets: [{ unitId: 'minas', sectorId: 'hr' }, { unitId: 'sp', sectorId: 'it' }] }, 'sp')).toBe(true);
+    expect(trainingInPlace({ targets: [{ unitId: null, sectorId: 'hr' }] }, 'sp')).toBe(true);
+    expect(trainingInPlace({ targets: [{ unitId: 'minas', sectorId: null }] }, null)).toBe(true);
   });
 
-  it('a person is of the unit chosen, and everyone is of "Todas"', () => {
+  it('who has no unit can only receive what is of the whole company, or of a sector of every unit', () => {
+    expect(trainingInPlace({ targets: [] }, api.NO_UNIT)).toBe(true);
+    expect(trainingInPlace({ targets: [{ unitId: 'sp', sectorId: null }] }, api.NO_UNIT)).toBe(false);
+    expect(trainingInPlace({ targets: [{ unitId: null, sectorId: 'hr' }] }, api.NO_UNIT)).toBe(true);
+  });
+
+  it('a person is of the unit chosen, and everyone is of the whole company', () => {
     const profiles = new Map([['lucia', { unitId: 'minas' }], ['paula', { unitId: 'sp' }], ['caio', { unitId: null }]]);
-    expect(['lucia', 'paula', 'caio', 'unknown'].filter(inUnit(profiles, 'minas'))).toEqual(['lucia']);
-    expect(['lucia', 'paula', 'caio', 'unknown'].filter(inUnit(profiles, null))).toEqual(['lucia', 'paula', 'caio', 'unknown']);
+    expect(['lucia', 'paula', 'caio', 'unknown'].filter(inPlace(profiles, 'minas'))).toEqual(['lucia']);
+    expect(['lucia', 'paula', 'caio', 'unknown'].filter(inPlace(profiles, null))).toEqual(['lucia', 'paula', 'caio', 'unknown']);
+    expect(['lucia', 'paula', 'caio'].filter(inPlace(profiles, api.NO_UNIT))).toEqual(['caio']);
   });
 });

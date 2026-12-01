@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Tenancy.Application.Provisioning;
@@ -12,6 +13,8 @@ namespace SipatOnline.Infrastructure.Identity;
 public sealed class EfInitialClientAdminProvisioner(
     PlatformDbContext dbContext,
     UserManager<PlatformIdentityUser> userManager,
+    ICurrentActor actor,
+    IAuditTrail audit,
     TimeProvider timeProvider) : IInitialClientAdminProvisioner
 {
     public async Task<Result<Guid>> ProvisionAsync(
@@ -99,6 +102,9 @@ public sealed class EfInitialClientAdminProvisioner(
                 "Já existe uma conta com esse login nesta empresa.");
         }
 
+        // the history of the company starts with who was given it
+        await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenantId, UserApplicationService.LevelGiven, "user",
+            account.Id.ToString("D"), timeProvider.GetUtcNow()), cancellationToken);
         return Result<Guid>.Success(account.Id);
     }
 

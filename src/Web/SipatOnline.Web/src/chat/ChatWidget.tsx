@@ -13,7 +13,7 @@ import { AskedConversation, AskHome, NewRequest } from './help/AskChannel';
 import { DeskConversation, DeskHome } from './help/DeskChannel';
 import { plural } from './help/helpText';
 import { mark } from './help/HelpPieces';
-import { askKind, supportKind } from './help/kinds';
+import { askKind, coordinatorAskKind, supportKind } from './help/kinds';
 import { subjectOf, supportSubject } from './help/subjects';
 import { Bubble, Composer, DayMark, ground, sameDay, sayError as message } from './parts';
 import { hidesAtOnce, kindName, reportKinds } from './reportKinds';
@@ -59,6 +59,9 @@ interface Heading { title: string; subtitle: string }
 
 /** The help of a server that does not know it yet: the page of a new version may ask one that is still the old one. */
 const noHelp: ChatState['help'] = { asks: false, answers: false, waiting: 0, unread: 0, open: 0 };
+
+/** Has the operation to ask: the administration does. A server that does not say it yet knows no coordinator, who answers and asks. */
+const hasSupport = ({ support, answers, asks }: ChatState['help']): boolean => support ?? (answers && !asks);
 
 /** What is new in the help: answers to read and, for the administration, people to answer. */
 const helpNews = (state: ChatState): number => state.help.unread + state.help.waiting;
@@ -124,15 +127,19 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
   if (!state || (!state.available && !state.help.asks && !state.help.answers)) return null;
   const unread = state.groups.reduce((total, item) => total + item.unread, 0) + (state.available && state.moderates ? state.reports : 0) + helpNews(state);
   const version = `${state.help.waiting}.${state.help.unread}.${state.help.open}`;
+  // who coordinates a unit answers its people and asks the administrators
+  const coordinates = state.help.asks && state.help.answers;
+  const asking = coordinates ? coordinatorAskKind : askKind;
+  const asked = coordinates ? 'De quem você coordena' : 'Dos colaboradores';
   const support = state.operation ? { title: 'Suporte da empresa', subtitle: 'O que ela pediu à SIPAT Online' } : { title: supportKind.title, subtitle: supportKind.subtitle };
   const said: Heading = heading ?? {
     list: { title: 'Chat', subtitle: state.operation ? 'Você fala como Equipe SIPAT Online' : state.myName },
     group: place.at === 'group' ? { title: place.group.name, subtitle: place.group.id === 'geral' ? 'Toda a empresa' : 'Grupo da unidade' } : null,
     moderation: { title: 'Moderação', subtitle: state.myName },
-    ask: { title: askKind.title, subtitle: askKind.subtitle },
-    desk: { title: 'Pedidos de ajuda', subtitle: 'Dos colaboradores' },
+    ask: { title: asking.title, subtitle: asking.subtitle },
+    desk: { title: 'Pedidos de ajuda', subtitle: asked },
     support,
-    new: place.at === 'new' ? { title: 'Novo pedido', subtitle: place.channel === 'ask' ? askKind.subtitle : 'À equipe da SIPAT Online' } : null,
+    new: place.at === 'new' ? { title: 'Novo pedido', subtitle: place.channel === 'ask' ? asking.subtitle : 'À equipe da SIPAT Online' } : null,
     request: { title: 'Pedido', subtitle: '' },
   }[place.at] ?? { title: 'Chat', subtitle: '' };
 
@@ -186,27 +193,28 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
             </HeaderButton>
             <HeaderButton label="Fechar o chat" onClick={() => setOpen(false)}><X aria-hidden="true" /></HeaderButton>
           </header>
-          {place.at === 'list' && <Places onPlace={go} state={state} support={support} />}
+          {place.at === 'list' && <Places asking={asking} desk={asked} onPlace={go} state={state} support={support} />}
           {/* the notice is about the groups: asking for help does not wait for it */}
           {(place.at === 'group' || place.at === 'moderation') && !state.accepted && !state.operation && <Notice onAccepted={refresh} />}
           {place.at === 'group' && (state.accepted || state.operation) && <Conversation group={place.group} key={place.group.id} state={state} />}
-          {place.at === 'moderation' && (state.accepted || state.operation) && <Moderation onChanged={refresh} />}
+          {place.at === 'moderation' && (state.accepted || state.operation) && <Moderation audits={state.audits ?? true} onChanged={refresh} />}
           {(place.at === 'ask' || place.at === 'support') && (
-            <AskHome key={place.at} kind={place.at === 'ask' ? askKind : supportKind} onNew={subject => go({ at: 'new', channel: place.at, subject })}
+            <AskHome key={place.at} kind={place.at === 'ask' ? asking : supportKind} onNew={subject => go({ at: 'new', channel: place.at, subject })}
               onOpen={id => go({ at: 'request', channel: place.at, id })} operation={state.operation} version={version} />
           )}
           {place.at === 'desk' && <DeskHome onOpen={id => go({ at: 'request', channel: 'desk', id })} version={version} />}
           {place.at === 'new' && (
-            <NewRequest drafts={drafts} key={`${place.channel}:${place.subject}:${place.originId ?? ''}`} kind={place.channel === 'ask' ? askKind : supportKind} originId={place.originId}
+            <NewRequest drafts={drafts} key={`${place.channel}:${place.subject}:${place.originId ?? ''}`} kind={place.channel === 'ask' ? asking : supportKind} originId={place.originId}
               onSent={thread => { go({ at: 'request', channel: place.channel, id: thread.id }, true); void refresh(); }} start={place.start} subject={place.subject} />
           )}
           {place.at === 'request' && place.channel !== 'desk' && (
-            <AskedConversation drafts={drafts} id={place.id} kind={place.channel === 'ask' ? askKind : supportKind} onChanged={() => void refresh()}
+            <AskedConversation drafts={drafts} id={place.id} kind={place.channel === 'ask' ? asking : supportKind} onChanged={() => void refresh()}
               onOrigin={(id, draft) => go({ at: 'request', channel: 'desk', id, draft })} onThread={name} />
           )}
           {place.at === 'request' && place.channel === 'desk' && (
-            <DeskConversation draft={place.draft} drafts={drafts} id={place.id} key={`${place.id}:${place.draft ?? ''}`} onChanged={() => void refresh()} onThread={name} operation={state.operation}
-              onAsk={thread => go({ at: 'new', channel: 'support', subject: supportSubject(thread.subject), originId: thread.id, start: `Pedido de ${thread.requester}: “${thread.messages[0]?.body ?? ''}”\n\n` })}
+            <DeskConversation draft={place.draft} drafts={drafts} id={place.id} key={`${place.id}:${place.draft ?? ''}`} onChanged={() => void refresh()} onThread={name}
+              onAsk={state.operation || !hasSupport(state.help) ? undefined
+                : thread => go({ at: 'new', channel: 'support', subject: supportSubject(thread.subject), originId: thread.id, start: `Pedido de ${thread.requester}: “${thread.messages[0]?.body ?? ''}”\n\n` })}
               onSupport={id => go({ at: 'request', channel: 'support', id })} />
           )}
         </section>
@@ -264,16 +272,16 @@ function HelpRowButton({ icon: Icon, title, subtitle, news, onOpen }: { icon: ty
 }
 
 /** What there is in the chat: the help first, then the groups the person is in. */
-function Places({ state, support, onPlace }: { state: ChatState; support: Heading; onPlace: (place: Place) => void }) {
+function Places({ state, asking, desk, support, onPlace }: { state: ChatState; asking: Heading; /** Whose requests there are to answer. */ desk: string; support: Heading; onPlace: (place: Place) => void }) {
   const { asks, answers, waiting, unread } = state.help;
   const answered = unread > 0 ? plural(unread, 'resposta nova', 'respostas novas') : null;
   return (
     <div className="flex flex-1 flex-col overflow-y-auto">
       {state.available && state.muted && <p className="m-0 bg-warning-soft px-4 py-2.5 text-[0.8125rem] text-warning" role="status">Você pode ler, mas não pode escrever nos grupos. Fale com a administração da sua empresa.</p>}
       <ul className="m-0 list-none p-0">
-        {asks && <li><HelpRowButton icon={LifeBuoy} news={answered} onOpen={() => onPlace({ at: 'ask' })} subtitle={askKind.subtitle} title={askKind.title} /></li>}
-        {answers && <li><HelpRowButton icon={LifeBuoy} news={waiting > 0 ? `${waiting > 99 ? '99+' : waiting} esperando` : null} onOpen={() => onPlace({ at: 'desk' })} subtitle="Dos colaboradores" title="Pedidos de ajuda" /></li>}
-        {answers && <li><HelpRowButton icon={Headset} news={answered} onOpen={() => onPlace({ at: 'support' })} subtitle={support.subtitle} title={support.title} /></li>}
+        {asks && <li><HelpRowButton icon={LifeBuoy} news={answered} onOpen={() => onPlace({ at: 'ask' })} subtitle={asking.subtitle} title={asking.title} /></li>}
+        {answers && <li><HelpRowButton icon={LifeBuoy} news={waiting > 0 ? `${waiting > 99 ? '99+' : waiting} esperando` : null} onOpen={() => onPlace({ at: 'desk' })} subtitle={desk} title="Pedidos de ajuda" /></li>}
+        {hasSupport(state.help) && <li><HelpRowButton icon={Headset} news={answered} onOpen={() => onPlace({ at: 'support' })} subtitle={support.subtitle} title={support.title} /></li>}
         {state.groups.map(item => (
           <li key={item.id}>
             <button className={placeRow} onClick={() => onPlace({ at: 'group', group: item })} type="button">
@@ -320,7 +328,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
       for (const item of arrived) known.set(item.id, item);
       for (const id of removed) {
         const item = known.get(id);
-        if (item && !item.removed) known.set(id, { ...item, removed: true, body: state.moderates ? item.body : null });
+        if (item && !item.removed) known.set(id, { ...item, removed: true, body: item.mayModerate ?? state.moderates ? item.body : null });
       }
       const all = [...known.values()].sort((a, b) => a.id - b.id);
       last.current = all.length > 0 ? all[all.length - 1].id : 0;
@@ -400,13 +408,13 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
               </Bubble>
               {selected === item.id && (
                 <div className={cn('mt-1 flex flex-wrap gap-1.5 motion-safe:animate-arrive', item.mine ? 'justify-end' : 'pl-11')}>
-                  {(item.mine || state.moderates) && (
+                  {(item.mine || (item.mayModerate ?? state.moderates)) && (
                     <Button onClick={() => void act(() => removeChatMessage(item.id), () => merge([], [item.id]))} size="sm" variant="destructive"><Trash2 aria-hidden="true" />{item.mine ? 'Apagar' : 'Remover'}</Button>
                   )}
-                  {!item.mine && !state.moderates && (
+                  {!item.mine && !(item.mayModerate ?? state.moderates) && (
                     <><span className="flex w-full items-center gap-1 text-xs font-semibold text-muted-foreground"><Flag aria-hidden="true" className="size-3.5" />Denunciar por:</span>{reportKinds.map(([kind, label]) => <Button key={kind} onClick={() => void act(() => reportChatMessage(item.id, kind), () => { if (hidesAtOnce(kind)) merge([], [item.id]); setError('Denúncia enviada. Seu nome não é mostrado a ninguém.'); })} size="sm" variant="outline">{label}</Button>)}</>
                   )}
-                  {!item.mine && state.moderates && !item.fromOperation && (
+                  {(item.mayMute ?? (!item.mine && state.moderates && !item.fromOperation)) && (
                     <Button onClick={() => void act(() => setChatMuted(item.authorId, true, 'Silenciado a partir de uma mensagem'), () => setSilenced({ id: item.authorId, name: item.author }))} size="sm" variant="outline"><VolumeX aria-hidden="true" />Silenciar</Button>
                   )}
                 </div>
@@ -432,7 +440,9 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
   );
 }
 
-export function Moderation({ onChanged }: { onChanged: () => Promise<unknown> }) {
+const moderationTabs = [['reports', 'Denúncias'], ['muted', 'Silenciados'], ['audit', 'Auditoria']] as const;
+
+export function Moderation({ audits = true, onChanged }: { /** The audit trail is of the whole company. */ audits?: boolean; onChanged: () => Promise<unknown> }) {
   const [tab, setTab] = useState<'reports' | 'muted' | 'audit'>('reports');
   const [reports, setReports] = useState<ChatReport[] | null>(null);
   const [muted, setMuted] = useState<ChatMuted[] | null>(null);
@@ -454,8 +464,8 @@ export function Moderation({ onChanged }: { onChanged: () => Promise<unknown> })
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="grid grid-cols-3 gap-1 border-b border-border p-1.5" role="tablist">
-        {([['reports', 'Denúncias'], ['muted', 'Silenciados'], ['audit', 'Auditoria']] as const).map(([id, label]) => (
+      <div className="grid auto-cols-fr grid-flow-col gap-1 border-b border-border p-1.5" role="tablist">
+        {moderationTabs.filter(([id]) => audits || id !== 'audit').map(([id, label]) => (
           <button aria-selected={tab === id} className={cn('min-h-9 cursor-pointer rounded-lg border-0 bg-transparent px-2 text-[0.8125rem] font-semibold text-muted-foreground transition-colors hover:bg-accent',
             tab === id && 'bg-accent text-accent-foreground')} key={id} onClick={() => setTab(id)} role="tab" type="button">{label}</button>
         ))}
@@ -472,7 +482,7 @@ export function Moderation({ onChanged }: { onChanged: () => Promise<unknown> })
                 {!report.mine && <div className="flex flex-wrap gap-1.5">
                   <Button onClick={() => void act(() => removeChatMessage(report.messageId, 'Denúncia aceita'))} size="sm" variant="destructive"><Trash2 aria-hidden="true" />Remover</Button>
                   <Button onClick={() => void act(() => dismissChatReport(report.id))} size="sm" variant="outline">Manter</Button>
-                  <Button onClick={() => void act(() => setChatMuted(report.authorId, true, 'Silenciado a partir de uma denúncia'))} size="sm" variant="outline"><VolumeX aria-hidden="true" />Silenciar autor</Button>
+                  {(report.mayMute ?? true) && <Button onClick={() => void act(() => setChatMuted(report.authorId, true, 'Silenciado a partir de uma denúncia'))} size="sm" variant="outline"><VolumeX aria-hidden="true" />Silenciar autor</Button>}
                 </div>}
               </li>
             ))}

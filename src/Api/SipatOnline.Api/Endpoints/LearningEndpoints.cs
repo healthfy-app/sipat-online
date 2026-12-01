@@ -14,11 +14,11 @@ public static class LearningEndpoints
     {
         var admin = endpoints.MapGroup("/api/admin")
             .WithTags("Learning administration")
-            .RequireAuthorization("ManageTenantSipats");
+            .RequireAuthorization("ManageCompany");
 
         var reports = endpoints.MapGroup("/api/admin")
             .WithTags("Learning reports")
-            .RequireAuthorization("ViewTenantLearning");
+            .RequireAuthorization("ManageUnits");
 
         reports.MapGet("/learning/tracks", async (
             LearningService learningService,
@@ -27,14 +27,17 @@ public static class LearningEndpoints
             var result = await learningService.ListTenantTracksAsync(cancellationToken);
             return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
         })
+        .RequireAuthorization("ManageCompany")
         .WithName("ListTenantLearningTracks");
 
         reports.MapGet("/learning/participation", async (
             Guid? unitId,
+            bool? unplaced,
             LearningService learningService,
             CancellationToken cancellationToken) =>
         {
-            var result = await learningService.ListParticipantProgressAsync(unitId, cancellationToken);
+            var result = await learningService.ListParticipantProgressAsync(
+                SipatOnline.BuildingBlocks.Application.PeopleScope.Asked(unitId, unplaced), cancellationToken);
             return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
         })
         .WithName("ListLearningParticipation");

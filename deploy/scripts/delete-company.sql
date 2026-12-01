@@ -58,6 +58,8 @@ declare
     'delete from signup."SignupLinks" where "TenantId" = $1',
     -- the profile pictures
     'delete from identity."UserPictures" where "TenantId" = $1',
+    -- who coordinates each unit
+    'delete from identity."UnitCoordinators" where "TenantId" = $1',
     -- the people and where they work (roles, claims, logins and tokens go with each user)
     'delete from identity."Users" where "TenantId" = $1',
     'delete from identity."CompanyProfileRules" where "TenantId" = $1',

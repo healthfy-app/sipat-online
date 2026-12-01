@@ -56,19 +56,28 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
         return id;
     }
 
+    /// <summary>The administrator whose session this is.</summary>
+    public async Task<Guid> RootAsync() => (await Get("/api/identity/session")).GetProperty("id").GetGuid();
+
     /// <summary>Moves people to a unit (or out of any, with null) the way the list of collaborators does.</summary>
     public Task<JsonElement> PlaceAsync(string field, Guid? valueId, params string[] logins) =>
         Send(HttpMethod.Put, "/api/admin/users/placement", new { userIds = logins.Select(login => people[login]).ToArray(), field, valueId });
 
-    /// <summary>A draft training that is live today, with one video in each of its days.</summary>
-    public async Task<Guid> TrainingAsync(string title, int days = 2)
+    /// <summary>A draft training that is live today, with one video in each of its days, for the groups given (none: the whole company).</summary>
+    public async Task<Guid> TrainingAsync(string title, int days = 2, params (Guid? Unit, Guid? Sector)[] targets)
     {
-        var start = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero);
-        var created = await Send(HttpMethod.Post, "/api/admin/sipats",
-            new { title, description = (string?)null, startsAt = start, endsAt = start.AddDays(5) }, HttpStatusCode.Created);
-        var id = created.GetProperty("id").GetGuid();
+        var id = (await CreateAsync(title, new { targets = Targets(targets) })).GetProperty("id").GetGuid();
         await PlanAsync(id, days);
         return id;
+    }
+
+    /// <summary>Creates a training saying (or not) who it is for, exactly as given.</summary>
+    public Task<JsonElement> CreateAsync(string title, object audience, HttpStatusCode expected = HttpStatusCode.Created)
+    {
+        var start = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero);
+        var body = JsonSerializer.SerializeToNode(new { title, description = (string?)null, startsAt = start, endsAt = start.AddDays(5) })!.AsObject();
+        foreach (var (name, value) in JsonSerializer.SerializeToNode(audience)!.AsObject()) body[name] = value?.DeepClone();
+        return Send(HttpMethod.Post, "/api/admin/sipats", body, expected);
     }
 
     public async Task PlanAsync(Guid sipatId, int days)
@@ -94,8 +103,10 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
     public static (Guid? Unit, Guid? Sector)[] Targets(JsonElement audience) =>
         audience.GetProperty("targets").EnumerateArray().Select(item => (Optional(item, "unitId"), Optional(item, "sectorId"))).ToArray();
 
-    private static object Body((Guid? Unit, Guid? Sector)[] targets) =>
-        new { targets = targets.Select(target => new { unitId = target.Unit, sectorId = target.Sector }).ToArray() };
+    private static object Body((Guid? Unit, Guid? Sector)[] targets) => new { targets = Targets(targets) };
+
+    public static object[] Targets((Guid? Unit, Guid? Sector)[] targets) =>
+        targets.Select(object (target) => new { unitId = target.Unit, sectorId = target.Sector }).ToArray();
 
     private static Guid? Optional(JsonElement item, string property) =>
         item.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetGuid() : null;
@@ -169,6 +180,21 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
         if (text.Length == 0) return default;
         using var json = JsonDocument.Parse(text);
         return json.RootElement.Clone();
+    }
+
+    /// <summary>The operation, signed in to its own portal.</summary>
+    public async Task<HttpClient> OperationAsync()
+    {
+        var operation = Factory.CreateClient(new() { BaseAddress = new Uri("https://ops.localhost"), AllowAutoRedirect = false });
+        var token = (await operation.GetFromJsonAsync<AntiforgeryTokenResponse>("/api/identity/antiforgery"))!.RequestToken;
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/platform/identity/login")
+        {
+            Content = JsonContent.Create(new LoginRequest("platform-operator", "PlatformPassword123"))
+        };
+        request.Headers.Add("X-CSRF-TOKEN", token);
+        using var response = await operation.SendAsync(request);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        return operation;
     }
 
     public async ValueTask DisposeAsync()

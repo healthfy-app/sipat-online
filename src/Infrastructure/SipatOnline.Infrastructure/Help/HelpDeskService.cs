@@ -14,13 +14,14 @@ public sealed record HelpSupport(bool Operation, IReadOnlyList<HelpArticle> Faq,
 /// <summary>
 /// The administration of a company on its two sides: it answers the people of the company, and asks the operation for
 /// support. What it asks is the company's, so anyone who administers it reads it and goes on. The operation, inside the
-/// company, does what the administration does, as its team; it answers the support instead of asking for it.
+/// company, does what the administration does, as its team; it answers the support instead of asking for it. A
+/// coordinator answers the collaborators of their units, and has no support to ask: they ask the administration.
 /// </summary>
 public sealed class HelpDeskService(PlatformDbContext db, HelpRules rules, HelpFaqService faq)
 {
     public async Task<Result<HelpDesk>> ListAsync(string? view, string? subject, string? search, int offset, CancellationToken token)
     {
-        var found = await AdministrationAsync(token);
+        var found = await AnswererAsync(token);
         if (!found.IsSuccess) return Result<HelpDesk>.Failure(found.Error);
         var viewer = found.Value;
         var people = OfPeople(viewer).AsNoTracking();
@@ -87,19 +88,19 @@ public sealed class HelpDeskService(PlatformDbContext db, HelpRules rules, HelpF
         return Result<bool>.Success(true);
     }
 
-    private IQueryable<HelpRequestEntity> OfPeople(HelpViewer viewer) => db.HelpRequests.Where(item => item.TenantId == viewer.Tenant && !item.ToOperation);
+    private IQueryable<HelpRequestEntity> OfPeople(HelpViewer viewer) => rules.ToAnswer(viewer.Tenant, viewer.Reach);
 
     private IQueryable<HelpRequestEntity> ToOperation(HelpViewer viewer) => db.HelpRequests.Where(item => item.TenantId == viewer.Tenant && item.ToOperation);
 
     private async Task<Result<HelpThread>> OnPersonAsync(long id, Func<HelpViewer, HelpRequestEntity, Task<Result<HelpRequestEntity>>> act, CancellationToken token)
     {
-        var found = await AdministrationAsync(token);
+        var found = await AnswererAsync(token);
         if (!found.IsSuccess) return Result<HelpThread>.Failure(found.Error);
         var viewer = found.Value;
         if (await OfPeople(viewer).SingleOrDefaultAsync(item => item.Id == id, token) is not { } request) return HelpRules.NotFound<HelpThread>();
         var done = await act(viewer, request);
         return !done.IsSuccess ? Result<HelpThread>.Failure(done.Error)
-            : Result<HelpThread>.Success(await rules.ThreadAsync(done.Value, new HelpReader(viewer.User, Asking: false, CanAnswer: true, viewer.Operation, SeesTies: true), token));
+            : Result<HelpThread>.Success(await rules.ThreadAsync(done.Value, new HelpReader(viewer.User, Asking: false, CanAnswer: true, viewer.Operation, SeesTies: viewer.Administers), token));
     }
 
     private async Task<Result<HelpThread>> OnSupportAsync(long id, Func<HelpViewer, HelpRequestEntity, Task<Result<HelpRequestEntity>>> act, CancellationToken token)
@@ -121,10 +122,17 @@ public sealed class HelpDeskService(PlatformDbContext db, HelpRules rules, HelpF
         return Result<HelpRequestEntity>.Success(request);
     }
 
+    private async Task<Result<HelpViewer>> AnswererAsync(CancellationToken token)
+    {
+        var found = await rules.ViewerAsync(token);
+        if (!found.IsSuccess) return found;
+        return found.Value.Answers ? found : HelpRules.Forbidden<HelpViewer>("Só a administração da empresa responde aos pedidos de ajuda.");
+    }
+
     private async Task<Result<HelpViewer>> AdministrationAsync(CancellationToken token)
     {
         var found = await rules.ViewerAsync(token);
         if (!found.IsSuccess) return found;
-        return found.Value.Administers ? found : HelpRules.Forbidden<HelpViewer>("Só a administração da empresa responde aos pedidos de ajuda.");
+        return found.Value.Administers ? found : HelpRules.Forbidden<HelpViewer>("Quem pede suporte à SIPAT Online é o administrador da empresa.");
     }
 }

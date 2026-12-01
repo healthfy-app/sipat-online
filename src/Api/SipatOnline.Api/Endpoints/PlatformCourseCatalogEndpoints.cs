@@ -786,7 +786,7 @@ public static partial class PlatformCourseCatalogEndpoints
     {
         var group = endpoints.MapGroup("/api/admin/sipat-catalog")
             .WithTags("SIPAT catalog")
-            .RequireAuthorization("ManageTenantSipats");
+            .RequireAuthorization("ManageUnits");
 
         group.MapGet("/", async (
             IPlatformCourseCatalogStore courses,
@@ -795,9 +795,12 @@ public static partial class PlatformCourseCatalogEndpoints
             SipatOnline.Infrastructure.PlatformDbContext db,
             SipatOnline.Infrastructure.Learning.SipatPlanService sipatPlans,
             SipatOnline.BuildingBlocks.Application.ITenantContext tenantContext,
+            SipatOnline.BuildingBlocks.Application.ICompanyReach companyReach,
+            SipatOnline.BuildingBlocks.Application.ICurrentActor actor,
             CancellationToken cancellationToken) =>
         {
             var capabilities = await plans.CapabilitiesAsync(cancellationToken);
+            var reach = await companyReach.CurrentAsync(cancellationToken);
             // the assuntos of its plan, without other companies' own ones; its own (internal videos) only on Diamante
             var excluded = await plans.HiddenSubjectsAsync(cancellationToken);
             // a SIPAT's week copy is that SIPAT's days, never something to start another from
@@ -826,7 +829,7 @@ public static partial class PlatformCourseCatalogEndpoints
             var games = capabilities.Quizzes
                 // the operation's games and the company's own, never another company's
                 ? (await modules.ListAsync(cancellationToken)).Where(item => item.Module.TenantId is null || item.Module.TenantId == tenantContext.CurrentTenantId?.Value)
-                    .Select(item => ToResponse(item.Module, item.UsageCount)).ToArray()
+                    .Select(item => ToResponse(item.Module, item.UsageCount) with { CanChange = MayChange(reach, actor, item.Module) }).ToArray()
                 : [];
             var categories = await db.CourseCategories.AsNoTracking().OrderBy(item => item.Position).ThenBy(item => item.Name)
                 .Select(item => new CourseCategoryResponse(item.Id, item.Name, 0)).ToArrayAsync(cancellationToken);
@@ -841,8 +844,22 @@ public static partial class PlatformCourseCatalogEndpoints
             string? v,
             HttpContext context,
             IPlatformCourseCatalogStore courses,
+            SipatOnline.Infrastructure.Learning.TrainingReach trainings,
+            SipatOnline.Infrastructure.PlatformDbContext db,
+            SipatOnline.BuildingBlocks.Application.ITenantContext tenantContext,
             CancellationToken cancellationToken) =>
         {
+            // the content of a training is its company's, and in it of who sees that training; the rest is the operation's library
+            var training = db.SipatEvents.AsNoTracking().Where(sipat => sipat.CourseId == courseId);
+            if (await training.AnyAsync(cancellationToken))
+            {
+                var company = tenantContext.CurrentTenantId?.Value;
+                if (!await (await trainings.VisibleAsync(training.Where(sipat => sipat.TenantId == company), cancellationToken)).AnyAsync(cancellationToken))
+                {
+                    return Results.NotFound();
+                }
+            }
+
             var cover = await courses.GetCoverAsync(courseId, cancellationToken);
             return cover is null ? Results.NotFound() : VersionedPicture.File(context, v, cover.Data, cover.ContentType);
         })
@@ -964,6 +981,10 @@ public static partial class PlatformCourseCatalogEndpoints
 
     private static IReadOnlyList<ProgramDay>? ToProgramDays(IReadOnlyList<ProgramDayDto>? days) =>
         days?.Select(day => new ProgramDay(day.Id ?? Guid.Empty, day.Title ?? string.Empty, day.Date, day.Subject, day.VideoIds ?? [], day.GameIds ?? [])).ToArray();
+
+    /// <summary>The company's games are the administration's to change; a coordinator changes the ones they made.</summary>
+    private static bool MayChange(SipatOnline.BuildingBlocks.Application.CompanyReach reach, SipatOnline.BuildingBlocks.Application.ICurrentActor actor, GameModule module) =>
+        reach.WholeCompany || (module.CreatedBy is { } author && Guid.TryParse(actor.UserId, out var me) && author == me);
 
     private static GameModuleResponse ToResponse(GameModule module, int usageCount) =>
         new(
@@ -1164,7 +1185,9 @@ public sealed record GameModuleResponse(
     Guid? TenantId = null,
     string? CompanyName = null,
     bool CountsForRanking = false,
-    string Difficulty = nameof(GameDifficulty.Medium));
+    string Difficulty = nameof(GameDifficulty.Medium),
+    // of the company's games: whether whoever asks may change it
+    bool CanChange = true);
 
 public sealed record ProgramDayDto(
     Guid? Id,

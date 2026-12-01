@@ -5,8 +5,8 @@ export const statusLabels: Record<ParticipantProgressStatus, string> = {
   completed: 'Concluíram todos os dias',
   'in-progress': 'Em andamento',
   'not-started': 'Ainda não iniciaram',
-  'no-tracks': 'Sem dias',
-  inactive: 'Participantes inativos',
+  'no-tracks': 'Não recebem',
+  inactive: 'Inativos',
 };
 
 /** Rótulo curto, para tabela e planilha (uma pessoa por linha). */
@@ -14,7 +14,7 @@ export const statusShortLabels: Record<ParticipantProgressStatus, string> = {
   completed: 'Concluiu',
   'in-progress': 'Em andamento',
   'not-started': 'Não iniciou',
-  'no-tracks': 'Sem dias',
+  'no-tracks': 'Não recebe',
   inactive: 'Inativo',
 };
 

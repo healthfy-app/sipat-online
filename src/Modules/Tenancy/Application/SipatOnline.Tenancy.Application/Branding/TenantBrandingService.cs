@@ -33,8 +33,7 @@ public sealed class TenantBrandingService(
         UpdateTenantBrandingRequest request,
         CancellationToken cancellationToken)
     {
-        if (!currentActor.IsInRole(PlatformRoles.SuperAdmin) &&
-            !currentActor.IsInRole(PlatformRoles.ClientAdmin) &&
+        if (!currentActor.IsInRole(PlatformRoles.ClientAdmin) &&
             !currentActor.IsInRole(PlatformRoles.PlatformOperator))
         {
             return Result<TenantBrandingResponse>.Failure(

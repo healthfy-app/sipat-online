@@ -85,6 +85,14 @@ export default function TrainingEditorPage({ basePath }: { basePath: string }) {
     </div></div>;
   }
 
+  // it also reaches others: a coordinator sees it on its board, and changes nothing of it
+  if (data.access.own === false) {
+    return <div className="page-content"><div className="empty-state">
+      <p>Este treinamento é da empresa e também chega a outras unidades: quem o altera é o administrador.</p>
+      <button className="button" onClick={() => navigate(`${basePath}/${sipatId}`)} type="button">Ver a grade do treinamento</button>
+    </div></div>;
+  }
+
   return <div className="page-content course-workspace">
     {notice && <p className="success-message" role="status">{notice}</p>}
     {/* a video of the training the company can no longer use (made private to another company, or out of its plan) does not play: say so instead of a player that fails */}

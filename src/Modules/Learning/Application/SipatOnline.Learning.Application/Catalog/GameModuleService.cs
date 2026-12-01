@@ -58,7 +58,8 @@ public sealed class GameModuleService(
             content,
             ownerTenantId,
             countsForRanking,
-            difficulty);
+            difficulty,
+            Guid.TryParse(currentActor.UserId, out var author) ? author : null);
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         await moduleStore.AddAsync(module, cancellationToken);
         await WriteAuditAsync("learning.game_module.created", "game_module", module.Id, cancellationToken);

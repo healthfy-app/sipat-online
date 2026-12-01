@@ -136,8 +136,7 @@ public sealed class DevelopmentLearningSampleInitializer(
                     "The configured development learning participant is inactive.");
             }
 
-            if (await userManager.IsInRoleAsync(participant, PlatformRoles.SuperAdmin) ||
-                await userManager.IsInRoleAsync(participant, PlatformRoles.ClientAdmin))
+            if (await userManager.IsInRoleAsync(participant, PlatformRoles.ClientAdmin))
             {
                 throw new InvalidOperationException(
                     "The development learning participant must not share an administrator account.");

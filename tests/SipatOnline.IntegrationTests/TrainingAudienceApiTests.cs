@@ -17,6 +17,57 @@ public sealed class TrainingAudienceApiTests
     }
 
     [DockerFact]
+    public async Task A_training_is_created_with_who_it_is_for()
+    {
+        await using var company = await TrainingAudienceScenario.StartAsync();
+        var minas = await company.UnitAsync("Minas Gerais");
+        var rio = await company.UnitAsync("Rio de Janeiro");
+        await company.PersonAsync("ana", minas);
+        await company.PersonAsync("bia", rio);
+        await company.PersonAsync("caio");
+
+        var training = await company.TrainingAsync("SIPAT de Minas", 1, (minas, null));
+        Assert.Equal([(minas, (Guid?)null)], TrainingAudienceScenario.Targets(await company.Get($"/api/admin/sipats/{training}/audience")));
+        await company.LaunchAsync(training);
+        Assert.Equal((1, 0, 0), (await company.DaysAsync("ana", training), await company.DaysAsync("bia", training), await company.DaysAsync("caio", training)));
+
+        // the whole company is said out loud
+        var everyone = (await company.CreateAsync("Para todos", new { targets = Array.Empty<object>() })).GetProperty("id").GetGuid();
+        Assert.Empty(TrainingAudienceScenario.Targets(await company.Get($"/api/admin/sipats/{everyone}/audience")));
+    }
+
+    [DockerFact]
+    public async Task A_company_with_units_creates_no_training_without_saying_who_it_is_for()
+    {
+        await using var company = await TrainingAudienceScenario.StartAsync();
+        // without units there is nothing to say
+        await company.CreateAsync("Antes das unidades", new { });
+
+        await company.UnitAsync("Minas Gerais");
+        await company.CreateAsync("Esquecido", new { }, HttpStatusCode.BadRequest);
+        await company.CreateAsync("De ninguém", new { targets = new[] { new { unitId = (Guid?)null, sectorId = (Guid?)null } } }, HttpStatusCode.BadRequest);
+        await company.CreateAsync("De fora", new { targets = new[] { new { unitId = (Guid?)Guid.NewGuid(), sectorId = (Guid?)null } } }, HttpStatusCode.BadRequest);
+
+        var kept = await company.Get("/api/admin/sipats?limit=50");
+        Assert.Equal(["Antes das unidades"], kept.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("title").GetString()));
+    }
+
+    [DockerFact]
+    public async Task A_copy_is_for_the_same_people_even_of_a_unit_put_away()
+    {
+        await using var company = await TrainingAudienceScenario.StartAsync();
+        var minas = await company.UnitAsync("Minas Gerais");
+        await company.UnitAsync("Rio de Janeiro");
+        var original = await company.TrainingAsync("SIPAT de Minas", 1, (minas, null));
+        await company.Send(HttpMethod.Put, $"/api/admin/registry/units/{minas}", new { isActive = false });
+
+        var copy = (await company.CreateAsync("SIPAT de Minas (cópia)", new { audienceFrom = original })).GetProperty("id").GetGuid();
+
+        Assert.Equal([(minas, (Guid?)null)], TrainingAudienceScenario.Targets(await company.Get($"/api/admin/sipats/{copy}/audience")));
+        await company.CreateAsync("De outro lugar", new { audienceFrom = Guid.NewGuid() }, HttpStatusCode.NotFound);
+    }
+
+    [DockerFact]
     public async Task The_groups_marked_read_back_on_the_training_and_on_its_card()
     {
         await using var company = await TrainingAudienceScenario.StartAsync();

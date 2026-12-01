@@ -15,8 +15,8 @@ describe('company sidebar', () => {
     expect(await screen.findByText('Acme')).toBeVisible();
     expect(screen.getByRole('link', { name: /Todas as empresas/ })).toHaveAttribute('href', '/platform');
     expect(screen.getByRole('link', { name: 'Conteúdos' })).toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Participantes' })).toHaveAttribute('href', '/platform/companies/c-1/participantes');
-    expect(screen.getByRole('link', { name: 'Administradores' })).toHaveAttribute('href', '/platform/companies/c-1/administradores');
+    expect(screen.getByRole('link', { name: 'Colaboradores' })).toHaveAttribute('href', '/platform/companies/c-1/colaboradores');
+    expect(screen.getByRole('link', { name: 'Administração' })).toHaveAttribute('href', '/platform/companies/c-1/administracao');
   });
 
   it('breaks a long company name at its dash, in lines of even length, and keeps it whole in the tooltip', async () => {

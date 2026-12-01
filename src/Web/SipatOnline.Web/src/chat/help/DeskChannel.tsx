@@ -89,15 +89,17 @@ export function Context({ thread }: { thread: HelpThread }) {
   );
 }
 
-/** A person's request, for who answers it. What the administration does not know, it asks the operation about, from here. */
-export function DeskConversation({ id, draft, drafts, operation, onThread, onChanged, onAsk, onSupport }: {
+/**
+ * A person's request, for who answers it. What the administration does not know, it asks the operation about, from here;
+ * who has no support to ask (a coordinator, the operation itself) has no `onAsk`.
+ */
+export function DeskConversation({ id, draft, drafts, onThread, onChanged, onAsk, onSupport }: {
   id: number;
   draft?: string;
   drafts: Map<string, string>;
-  operation: boolean;
   onThread: (thread: HelpThread) => void;
   onChanged: () => void;
-  onAsk: (thread: HelpThread) => void;
+  onAsk?: (thread: HelpThread) => void;
   onSupport: (id: number) => void;
 }) {
   return (
@@ -112,9 +114,9 @@ export function DeskConversation({ id, draft, drafts, operation, onThread, onCha
             {thread.status !== 'closed' && <StripButton disabled={busy} icon={Check} onClick={() => void act(deskTalk.close)}>Encerrar</StripButton>}
           </div>
           <Context thread={thread} />
-          <div className="flex flex-wrap gap-1.5">{thread.support
+          {(thread.support || onAsk) && <div className="flex flex-wrap gap-1.5">{thread.support
             ? <StripButton icon={Headset} onClick={() => onSupport(thread.support!.id)}>Suporte SIPAT Online: {askedStatus[thread.support.status].toLocaleLowerCase('pt-BR')}</StripButton>
-            : !operation && <StripButton icon={Headset} onClick={() => onAsk(thread)}>Pedir suporte à SIPAT Online</StripButton>}</div>
+            : <StripButton icon={Headset} onClick={() => onAsk?.(thread)}>Pedir suporte à SIPAT Online</StripButton>}</div>}
         </div>
       )}
     </HelpConversation>

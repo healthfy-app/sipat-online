@@ -98,7 +98,7 @@ function Picture({ profile, onChanged }: { profile: MyProfile; onChanged: (pictu
 function Registration({ profile }: { profile: MyProfile }) {
   const lines: [string, string | null][] = [
     ['Nome', profile.name], ['Login', profile.login], ['Matrícula', profile.registration], ['E-mail', profile.email],
-    ['Telefone', profile.phone], ['Unidade', profile.unit], ['Setor', profile.sector],
+    ['Telefone', profile.phone], ['Unidade', profile.unit], ['Setor', profile.sector], ['Coordena', profile.coordinates?.join(', ') || null],
   ];
   return <Card title="Cadastro">
     <dl className="m-0 grid divide-y divide-border">

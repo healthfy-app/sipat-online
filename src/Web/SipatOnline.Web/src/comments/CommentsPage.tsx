@@ -32,9 +32,10 @@ const views: { id: CommentView; label: string; empty: string; hint: string }[] =
  * The comments of the company's videos in one place: what is new, the questions nobody answered, what was reported and
  * what was removed. It answers, moderates and turns the comments on or off. It follows the unit chosen at the top.
  * On a plan without comments it opens on made-up ones, to be tried: what would change something offers the upgrade.
+ * A coordinator has the ones of their units; turning them on or off is of who answers for the company.
  */
 export default function CommentsPage() {
-  const { unitId, unit } = useUnitScope();
+  const { place, unit, unplaced, mine } = useUnitScope();
   const { locked, ask: askUpgrade } = usePlan();
   const tasting = locked('comments');
   const [view, setView] = useState<CommentView | 'muted'>('all');
@@ -56,7 +57,7 @@ export default function CommentsPage() {
 
   const asked = useRef(0);
   const ask = useCallback((before?: number) =>
-    listComments({ view: view === 'muted' ? 'all' : view, trainingId: trainingId || null, unitId, q: search, before }), [view, trainingId, unitId, search]);
+    listComments({ view: view === 'muted' ? 'all' : view, trainingId: trainingId || null, place, q: search, before }), [view, trainingId, place, search]);
   const load = useCallback(() => {
     if (tasting) {
       const sample = sampleDesk(view === 'muted' ? 'all' : view, search);
@@ -128,13 +129,14 @@ export default function CommentsPage() {
     <Page>
       <PageHeader
         actions={<Button disabled={loading} onClick={load} variant="outline">Atualizar</Button>}
-        description={`O que os participantes escrevem embaixo dos vídeos${unit ? `, só da unidade ${unit.name}` : ''}.`}
-        eyebrow="GESTÃO DA EMPRESA"
+        description={`O que os participantes escrevem embaixo dos vídeos${unit ? `, só da unidade ${unit.name}` : unplaced ? ', só de quem está sem unidade' : ''}.`}
+        eyebrow={mine ? 'GESTÃO DA UNIDADE' : 'GESTÃO DA EMPRESA'}
         title="Comentários"
       />
 
       {desk?.inPlan === false && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">O plano desta empresa não tem comentários: os participantes não veem nem escrevem. O que já foi escrito continua aqui e volta se ela for para o Diamante.</p>}
-      {desk && desk.inPlan !== false && <Enabled enabled={desk.enabled} onTry={tasting ? () => askUpgrade('comments') : undefined} onChanged={enabled => { setDesk({ ...desk, enabled }); window.dispatchEvent(new Event(commentsChanged)); }} />}
+      {desk && desk.inPlan !== false && mine && !desk.enabled && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">Os comentários estão desligados na sua empresa: ninguém lê nem escreve. Quem liga é o administrador.</p>}
+      {desk && desk.inPlan !== false && !mine && <Enabled enabled={desk.enabled} onTry={tasting ? () => askUpgrade('comments') : undefined} onChanged={enabled => { setDesk({ ...desk, enabled }); window.dispatchEvent(new Event(commentsChanged)); }} />}
 
       {desk && <div className="flex flex-wrap items-end gap-3">
         {desk.trainings.length > 1 && <Field className="min-w-48 flex-1 sm:max-w-xs" htmlFor="comments-training" label="Treinamento">
@@ -271,14 +273,15 @@ function Entry({ item, view, operation, place = false, children, tasting = false
   const [busy, setBusy] = useState(false);
   const run = async (work: Promise<void>) => { setBusy(true); try { await work; } finally { setBusy(false); } };
   const reported = view === 'reported';
-  const person = !item.fromOperation && !item.mine;
+  const person = item.mayMute ?? (!item.fromOperation && !item.mine);
+  const removable = !item.removed && !reported && (item.mayModerate ?? true);
   // who was reported does not decide about it
   const decides = !(reported && item.mine);
   const remove = () => {
     if (reported || tasting || window.confirm(item.mine ? 'Apagar este comentário?' : `Remover o comentário de ${item.author}?${item.replies.length > 0 ? ' As respostas somem junto.' : ''}`)) void run(onRemove(item));
   };
   const release = operation && item.removed && item.preserved;
-  const menu = decides && (person || (!item.removed && !reported) || release);
+  const menu = decides && (person || removable || release);
   return (
     <article className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
       <Avatar className={place ? undefined : 'size-7 text-[0.625rem]'} name={item.author} operation={item.fromOperation} picture={item.picture} />
@@ -300,7 +303,7 @@ function Entry({ item, view, operation, place = false, children, tasting = false
             <Button aria-label={`Opções do comentário de ${item.mine ? 'você' : item.author}`} className="-my-1 rounded-full" disabled={busy} size="icon-sm" variant="ghost"><MoreHorizontal aria-hidden="true" /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
-            {!item.removed && !reported && <DropdownMenuItem onSelect={remove} variant="destructive"><Trash2 aria-hidden="true" />{item.mine ? 'Apagar' : 'Remover'}</DropdownMenuItem>}
+            {removable && <DropdownMenuItem onSelect={remove} variant="destructive"><Trash2 aria-hidden="true" />{item.mine ? 'Apagar' : 'Remover'}</DropdownMenuItem>}
             {person && <DropdownMenuItem onSelect={() => void run(onMute(item, !item.muted))}>
               {item.muted ? <><Volume2 aria-hidden="true" />Liberar para escrever</> : <><VolumeX aria-hidden="true" />Silenciar a pessoa</>}
             </DropdownMenuItem>}

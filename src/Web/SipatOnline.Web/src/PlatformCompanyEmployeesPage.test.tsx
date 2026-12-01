@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import PlatformCompanyEmployeesPage from './PlatformCompanyEmployeesPage';
 import * as api from './api';
 
@@ -9,23 +9,23 @@ vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api')>()),
   getPlatformCompanyEmployees: vi.fn(),
   getPlatformDashboard: vi.fn(),
-  listPlatformUsers: vi.fn(),
+  getCompanyTeam: vi.fn(),
   listSipatPrograms: vi.fn(),
   changePlatformCompanyEmployeesStatus: vi.fn(),
   getCompanyRegistry: vi.fn(),
   importParticipants: vi.fn(),
 }));
 
-/** the company page opens on its participants (the sidebar picks the section; there are no tabs) */
-async function openParticipants() {
-  await screen.findByRole('heading', { name: /Participantes/ });
+/** the company page opens on its collaborators (the sidebar picks the section; there are no tabs) */
+async function openCollaborators() {
+  await screen.findByRole('heading', { name: /Colaboradores/ });
 }
 
 afterEach(cleanup);
 
 beforeEach(() => {
   vi.mocked(api.listSipatPrograms).mockResolvedValue([]);
-  vi.mocked(api.listPlatformUsers).mockResolvedValue({ offset: 0, limit: 50, totalCount: 0, items: [] });
+  vi.mocked(api.getCompanyTeam).mockResolvedValue({ administrators: [], units: [], history: [], appoints: true });
   vi.mocked(api.getPlatformDashboard).mockResolvedValue([{
     id: 'company-1',
     key: 'acme',
@@ -38,9 +38,15 @@ beforeEach(() => {
   }]);
 });
 
-function renderPage() {
+function Where() {
+  const { pathname, search } = useLocation();
+  return <p aria-label="Endereço">{pathname + search}</p>;
+}
+
+function renderPage(at = '/platform/companies/company-1') {
   return render(
-    <MemoryRouter initialEntries={['/platform/companies/company-1']}>
+    <MemoryRouter initialEntries={[at]}>
+      <Where />
       <Routes>
         <Route path="/platform/companies/:companyId/:section?" element={<PlatformCompanyEmployeesPage />} />
       </Routes>
@@ -79,18 +85,18 @@ describe('Platform company employees', () => {
       credentials: rows.map(row => ({ row: row.row, name: row.name ?? '', login: row.login ?? '' })),
     }));
     renderPage();
-    await openParticipants();
-    await user.click(screen.getByRole('button', { name: 'Adicionar participantes' }));
+    await openCollaborators();
+    await user.click(screen.getByRole('button', { name: 'Adicionar colaboradores' }));
     const dialog = await screen.findByRole('dialog', { name: 'Adicionar colaboradores' });
     await user.click(within(dialog).getByRole('button', { name: 'Importar planilha' }));
     await user.upload(within(dialog).getByLabelText('Planilha'), new File(['Login;Senha;Nome completo\nbia;Bia@2026x;Bia Souza\n'], 'carga.csv', { type: 'text/csv' }));
     expect(await within(dialog).findByText(/serão criados/)).toHaveTextContent('1 serão criados');
     expect(api.getCompanyRegistry).toHaveBeenCalledWith('company-1');
-    expect(vi.mocked(api.importParticipants).mock.calls[0][2]).toEqual({ companyId: 'company-1' });
+    expect(vi.mocked(api.importParticipants).mock.calls[0][2]).toEqual({ companyId: 'company-1', defaultUnitId: null });
 
     await user.click(within(dialog).getByRole('button', { name: 'Confirmar carga' }));
     await waitFor(() => expect(api.importParticipants).toHaveBeenCalledTimes(2));
-    expect(vi.mocked(api.importParticipants).mock.calls[1][2]).toEqual({ companyId: 'company-1' });
+    expect(vi.mocked(api.importParticipants).mock.calls[1][2]).toEqual({ companyId: 'company-1', defaultUnitId: null });
     await user.click(await within(dialog).findByRole('button', { name: 'Concluir' }));
     expect(await screen.findByText('1 colaboradores adicionados, 0 atualizados.')).toBeVisible();
   });
@@ -101,7 +107,7 @@ describe('Platform company employees', () => {
     vi.mocked(api.changePlatformCompanyEmployeesStatus).mockResolvedValue({ requested: 1, changed: 1 });
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     renderPage();
-    await openParticipants();
+    await openCollaborators();
 
     await user.click(await screen.findByRole('checkbox', { name: 'Selecionar Ana Silva' }));
     expect(screen.getByText('1 selecionado')).toBeVisible();
@@ -111,7 +117,7 @@ describe('Platform company employees', () => {
     confirm.mockReturnValue(true);
     await user.click(screen.getByRole('button', { name: 'Inativar' }));
     expect(api.changePlatformCompanyEmployeesStatus).toHaveBeenCalledWith('company-1', ['employee-1'], false);
-    expect(await screen.findByText('1 participante inativado.')).toHaveAttribute('role', 'status');
+    expect(await screen.findByText('1 colaborador inativado.')).toHaveAttribute('role', 'status');
     expect(screen.queryByText('1 selecionado')).not.toBeInTheDocument();
     confirm.mockRestore();
   });
@@ -119,7 +125,7 @@ describe('Platform company employees', () => {
   it('shows employee name, registration, completion and active status', async () => {
     vi.mocked(api.getPlatformCompanyEmployees).mockResolvedValue(employeePage());
     renderPage();
-    await openParticipants();
+    await openCollaborators();
 
     expect(await screen.findByRole('heading', { name: 'Acme' })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'Ana Silva' })).toBeInTheDocument();
@@ -155,30 +161,31 @@ describe('Platform company employees', () => {
       }));
     const user = userEvent.setup();
     renderPage();
-    await openParticipants();
+    await openCollaborators();
     await screen.findByText('Ana Silva');
 
     // it filters as the operator types, without a search button
     expect(screen.queryByRole('button', { name: 'Buscar' })).not.toBeInTheDocument();
     await user.type(screen.getByLabelText('Buscar por nome ou login'), 'MAT-002');
-    expect(await screen.findByText('Nenhum participante encontrado. Tente outro nome ou login.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhum colaborador encontrado. Tente outro nome ou login.')).toBeInTheDocument();
     expect(api.getPlatformCompanyEmployees).toHaveBeenLastCalledWith(
       'company-1',
-      { offset: 0, limit: 50, search: 'MAT-002', includeInactive: false },
+      { offset: 0, limit: 50, search: 'MAT-002', includeInactive: false, place: null },
     );
 
-    await user.click(screen.getByLabelText('Incluir participantes inativos'));
+    await user.click(screen.getByLabelText('Incluir inativos'));
     expect(await screen.findByText('Bruno Lima')).toBeInTheDocument();
     await waitFor(() => expect(api.getPlatformCompanyEmployees).toHaveBeenLastCalledWith(
       'company-1',
-      { offset: 0, limit: 50, search: 'MAT-002', includeInactive: true },
+      { offset: 0, limit: 50, search: 'MAT-002', includeInactive: true, place: null },
     ));
   });
 
   it('warns, with a way out, when the company has no administrator', async () => {
     vi.mocked(api.getPlatformCompanyEmployees).mockResolvedValue(employeePage());
+    vi.mocked(api.getPlatformDashboard).mockResolvedValue((await api.getPlatformDashboard()).map(company => ({ ...company, administratorCount: 0 })));
     renderPage();
-    await openParticipants();
+    await openCollaborators();
 
     const warning = await screen.findByText(/Esta empresa ainda não tem administrador/);
     expect(warning).toBeVisible();
@@ -204,7 +211,7 @@ describe('Platform company employees', () => {
       }));
     const user = userEvent.setup();
     renderPage();
-    await openParticipants();
+    await openCollaborators();
     await screen.findByText('Ana Silva');
     expect(screen.getByText('Página 1 de 2 · 51 resultados')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Próxima' }));
@@ -212,19 +219,38 @@ describe('Platform company employees', () => {
     expect(await screen.findByText('Zoe Costa')).toBeInTheDocument();
     expect(api.getPlatformCompanyEmployees).toHaveBeenLastCalledWith(
       'company-1',
-      { offset: 50, limit: 50, search: '', includeInactive: false },
+      { offset: 50, limit: 50, search: '', includeInactive: false, place: null },
     );
+  });
+
+  it('says the role of each one, delegates a unit and makes an administrator from the row, and not of who already is one', async () => {
+    const user = userEvent.setup();
+    const person = employeePage().items[0];
+    vi.mocked(api.getPlatformCompanyEmployees).mockResolvedValue(employeePage({
+      totalCount: 2, items: [{ ...person, level: 'Coordinator' }, { ...person, id: 'employee-2', displayName: 'Rita Admin', loginIdentifier: 'rita', level: 'Administrator' }],
+    }));
+    renderPage();
+    await openCollaborators();
+    expect(await screen.findByRole('cell', { name: 'Coordenador' })).toBeVisible();
+    expect(screen.getByRole('cell', { name: 'Administrador' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Ações de Rita Admin' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ações de Ana Silva' }));
+    expect(await screen.findByRole('menuitem', { name: 'Tornar administrador' })).toBeVisible();
+    await user.click(screen.getByRole('menuitem', { name: 'Mudar coordenação' }));
+    expect(await screen.findByRole('dialog')).toBeVisible();
+  });
+
+  it('has who takes care of the company on its own section, and the addresses from before still open', async () => {
+    vi.mocked(api.getPlatformCompanyEmployees).mockResolvedValue(employeePage());
+    renderPage('/platform/companies/company-1/administradores');
+    expect(await screen.findByRole('heading', { name: 'Administração' })).toBeVisible();
+    expect(screen.getByLabelText('Endereço')).toHaveTextContent('/platform/companies/company-1/administracao');
   });
 
   it('opens with the search sent by the quality page', async () => {
     vi.mocked(api.getPlatformCompanyEmployees).mockResolvedValue(employeePage());
-    render(
-      <MemoryRouter initialEntries={['/platform/companies/company-1/participantes?busca=joao.silva']}>
-        <Routes>
-          <Route path="/platform/companies/:companyId/:section?" element={<PlatformCompanyEmployeesPage />} />
-        </Routes>
-      </MemoryRouter>,
-    );
+    renderPage('/platform/companies/company-1/participantes?busca=joao.silva');
+    expect(screen.getByLabelText('Endereço')).toHaveTextContent('/platform/companies/company-1/colaboradores?busca=joao.silva');
 
     expect(await screen.findByRole('searchbox', { name: 'Buscar por nome ou login' })).toHaveValue('joao.silva');
     await waitFor(() => expect(api.getPlatformCompanyEmployees).toHaveBeenCalledWith(

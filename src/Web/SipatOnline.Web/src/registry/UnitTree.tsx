@@ -1,4 +1,4 @@
-import { MoreHorizontal, X } from 'lucide-react';
+import { MapPinned, MoreHorizontal, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { CompanyRegistry, RegistryItem } from '@/api';
 import { Badge } from '@/components/ui/badge';
@@ -38,14 +38,17 @@ function AddLine({ label, placeholder, busy, suggestions, onAdd }: {
 /**
  * The company as it is organized: each unit, with its sectors inside. A unit is made first; its sectors are made in it.
  * The same sector name in two units is one sector of the company (so "the HR of the whole company" can be read), seen
- * in each unit it exists in.
+ * in each unit it exists in. Who only looks after some of the units has the sectors of them to make and take out; making,
+ * renaming and putting away a unit is of who administrates the company.
  */
-export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveSector, onChangeUnit }: {
+export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveSector, onChangeUnit, onDelegate }: {
   registry: CompanyRegistry;
-  onAddUnits: (names: string[]) => Promise<void>;
+  onAddUnits?: (names: string[]) => Promise<void>;
   onAddSectors: (unit: RegistryItem, names: string[]) => Promise<void>;
   onRemoveSector: (unit: RegistryItem, sector: RegistryItem) => Promise<void>;
-  onChangeUnit: (unit: RegistryItem, change: { name?: string; isActive?: boolean }) => Promise<void>;
+  onChangeUnit?: (unit: RegistryItem, change: { name?: string; isActive?: boolean }) => Promise<void>;
+  /** Chooses who coordinates the unit. */
+  onDelegate?: (unit: RegistryItem) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -63,22 +66,25 @@ export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveS
     .flatMap(link => { const sector = registry.sectors.find(item => item.id === link.sectorId); return sector ? [{ sector, count: link.peopleCount }] : []; })
     .sort((a, b) => a.sector.name.localeCompare(b.sector.name, 'pt-BR'));
 
-  return <section aria-label="Unidades e setores" className="grid content-start gap-4 rounded-lg bg-card p-5 shadow-card">
+  const title = onAddUnits ? 'Unidades e setores' : 'Setores';
+  return <section aria-label={title} className="grid content-start gap-4 rounded-lg bg-card p-5 shadow-card">
     <div className="grid gap-1">
-      <h2 className="m-0 text-lg font-semibold">Unidades e setores</h2>
-      <p className="m-0 text-sm text-muted-foreground">Crie a unidade e, dentro dela, os setores que ela tem. Cada colaborador fica em uma unidade e em um setor dela.</p>
+      <h2 className="m-0 text-lg font-semibold">{title}</h2>
+      <p className="m-0 text-sm text-muted-foreground">{onAddUnits ? 'Crie a unidade e, dentro dela, os setores que ela tem. Cada colaborador fica em uma unidade e em um setor dela.'
+        : 'Crie os setores da unidade. Cada colaborador fica em um deles.'}</p>
     </div>
-    <AddLine busy={busy} label="Nova unidade" onAdd={names => run(() => onAddUnits(names))} placeholder="Nova unidade (ex.: Minas Gerais) e Enter" />
+    {onAddUnits && <AddLine busy={busy} label="Nova unidade" onAdd={names => run(() => onAddUnits(names))} placeholder="Nova unidade (ex.: Minas Gerais) e Enter" />}
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
 
     {units.length === 0
-      ? <p className="m-0 text-sm text-muted-foreground">Nenhuma unidade ainda. Comece criando a primeira.</p>
+      ? <p className="m-0 text-sm text-muted-foreground">{onAddUnits ? 'Nenhuma unidade ainda. Comece criando a primeira.' : 'Nenhuma unidade.'}</p>
       : <ul className="m-0 grid list-none gap-3 p-0">
         {units.map(unit => {
           const own = sectorsOf(unit.id);
+          const coordinators = (registry.coordinators ?? []).filter(person => person.unitId === unit.id);
           const suggestions = registry.sectors.filter(sector => sector.isActive && !own.some(item => item.sector.id === sector.id)).map(sector => sector.name);
           return <li aria-label={unit.name} className="grid gap-3 rounded-lg border border-border p-4" key={unit.id}>
-            {editingId === unit.id
+            {editingId === unit.id && onChangeUnit
               ? <form className="flex min-w-0 flex-wrap items-center gap-2" onSubmit={async event => {
                 event.preventDefault();
                 const name = draft.trim();
@@ -94,7 +100,7 @@ export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveS
                   {!unit.isActive && <Badge variant="neutral">Desativada</Badge>}
                   <span className="text-sm tabular-nums text-muted-foreground">{people(unit.peopleCount)}</span>
                 </div>
-                <DropdownMenu>
+                {onChangeUnit && <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button aria-label={`Ações de ${unit.name}`} disabled={busy} size="icon-sm" variant="ghost"><MoreHorizontal /></Button>
                   </DropdownMenuTrigger>
@@ -102,8 +108,15 @@ export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveS
                     <DropdownMenuItem onSelect={() => { setEditingId(unit.id); setDraft(unit.name); setError(''); }}>Renomear</DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => void run(() => onChangeUnit(unit, { isActive: !unit.isActive }))}>{unit.isActive ? 'Desativar' : 'Reativar'}</DropdownMenuItem>
                   </DropdownMenuContent>
-                </DropdownMenu>
+                </DropdownMenu>}
               </div>}
+
+            {onDelegate && unit.isActive && <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+              <MapPinned aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+              <span className="text-muted-foreground">{coordinators.length > 1 ? 'Coordenadores:' : 'Coordenador:'}</span>
+              <span className={coordinators.length === 0 ? 'text-warning' : 'font-medium'}>{coordinators.map(person => person.name).join(' · ') || 'ninguém ainda'}</span>
+              <Button aria-label={`${coordinators.length === 0 ? 'Escolher' : 'Mudar'} quem coordena ${unit.name}`} disabled={busy} onClick={() => onDelegate(unit)} size="sm" variant="ghost">{coordinators.length === 0 ? '+ escolher' : 'Mudar'}</Button>
+            </p>}
 
             <ul aria-label={`Setores de ${unit.name}`} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
               {own.length === 0 && <li className="text-sm text-muted-foreground">Sem setores ainda.</li>}
