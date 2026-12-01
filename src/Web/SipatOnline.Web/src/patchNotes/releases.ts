@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.16.4', date: '01/12/2026', title: 'YouTube e Vimeo na Biblioteca',
+    changes: [
+      { kind: 'melhoria', text: 'Na Biblioteca de vídeos da operação, o botão YouTube ou Vimeo adiciona um vídeo pelo link, sem precisar abrir o editor de um treinamento.' },
+    ],
+  },
+  {
     version: '1.16.3', date: '01/12/2026', title: 'Autocadastro em três colunas',
     changes: [
       { kind: 'melhoria', text: 'No Autocadastro, quem está esperando, os links e a lista do RH ficam lado a lado, sem abas. Cada coluna rola sozinha.' },
