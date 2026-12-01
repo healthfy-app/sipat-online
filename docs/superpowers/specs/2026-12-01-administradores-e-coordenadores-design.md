@@ -1,6 +1,6 @@
 # Administradores, coordenadores e colaboradores
 
-Data: 2026-12-01 · Situação: aguardando a aprovação do usuário · É o projeto que `2026-11-25-treinamentos-por-unidade-design.md` deixou de fora ("gestor que só enxerga a sua unidade")
+Data: 2026-12-01 · Situação: aprovado pelo usuário em 01/12/2026 ("Pode construir") · É o projeto que `2026-11-25-treinamentos-por-unidade-design.md` deixou de fora ("gestor que só enxerga a sua unidade")
 
 ## O que o usuário decidiu
 
