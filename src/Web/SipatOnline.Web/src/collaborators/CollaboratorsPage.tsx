@@ -1,4 +1,4 @@
-import { Pencil, Search, UserPlus } from 'lucide-react';
+import { Pencil, Search, Trash2, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { cn } from '@/lib/utils';
@@ -28,8 +28,11 @@ import PlacementDialog from './PlacementDialog';
 import { filterByPlacement, type PlacementFilter } from './profileFilter';
 import ProgressDialog from './ProgressDialog';
 
-const filters: { value: ParticipantProgressFilter; label: string }[] = [
-  { value: 'all', label: 'Todos' },
+/** Who was taken out (inactive) is not in the list unless it is asked for. */
+type ListFilter = ParticipantProgressFilter | 'active';
+const filters: { value: ListFilter; label: string }[] = [
+  { value: 'active', label: 'Com acesso' },
+  { value: 'all', label: 'Todos, com inativos' },
   { value: 'in-progress', label: 'Em andamento' },
   { value: 'completed', label: 'Concluíram' },
   { value: 'not-started', label: 'Não iniciaram' },
@@ -62,7 +65,7 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<ParticipantProgressFilter>(() => filters.find(item => item.value === params.get('status'))?.value ?? 'all');
+  const [filter, setFilter] = useState<ListFilter>(() => filters.find(item => item.value === params.get('status'))?.value ?? 'active');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<ParticipantAccount | null>(null);
@@ -125,7 +128,8 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
     [people, profiles, unitFilter, sectorFilter],
   );
   const visible = useMemo(
-    () => filterParticipantProgress(summaries, search, filter)
+    () => filterParticipantProgress(summaries, search, filter === 'active' ? 'all' : filter)
+      .filter(item => filter !== 'active' || item.participant.isActive)
       .filter(item => !placed || placed.has(item.participant.id))
       .sort((a, b) => a.participant.displayName.localeCompare(b.participant.displayName, 'pt-BR')),
     [summaries, search, filter, placed],
@@ -150,8 +154,8 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
       running: scope.filter(item => item.status === 'in-progress').length,
     };
   }, [summaries, placed]);
-  const narrowed = search.trim() !== '' || filter !== 'all' || ownUnitFilter !== 'all' || sectorFilter !== 'all';
-  const clearFilters = () => { setSearch(''); setFilter('all'); setUnitFilter('all'); setSectorFilter('all'); };
+  const narrowed = search.trim() !== '' || filter !== 'active' || ownUnitFilter !== 'all' || sectorFilter !== 'all';
+  const clearFilters = () => { setSearch(''); setFilter('active'); setUnitFilter('all'); setSectorFilter('all'); };
 
   const ids = visible.map(item => item.participant.id);
   const chosen = (people ?? []).filter(person => selected.has(person.id));
@@ -207,7 +211,7 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
         <Search aria-hidden="true" className="pointer-events-none absolute left-3 size-4" />
         <Input aria-label="Buscar por nome ou login" className="pl-9" onChange={event => setSearch(event.target.value)} placeholder="Buscar por nome ou login" type="search" value={search} />
       </label>
-      <NativeSelect aria-label="Situação" className="w-auto min-w-44" onChange={event => setFilter(event.target.value as ParticipantProgressFilter)} value={filter}>
+      <NativeSelect aria-label="Situação" className="w-auto min-w-44" onChange={event => setFilter(event.target.value as ListFilter)} value={filter}>
         {filters.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
       </NativeSelect>
       {/* unit and sector are always there: a company that has none yet sees where they would be, and how to add them */}
@@ -231,7 +235,7 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
       </NativeSelect>}
       {narrowed && <Button onClick={clearFilters} size="sm" variant="ghost">Limpar</Button>}
       {people && <span aria-live="polite" className="ml-auto text-sm tabular-nums text-muted-foreground max-sm:ml-0">
-        {narrowed ? `${visible.length} de ${summaries.length}` : `${summaries.length} ${summaries.length === 1 ? 'colaborador' : 'colaboradores'}`}
+        {narrowed ? `${visible.length} de ${summaries.length}` : `${visible.length} ${visible.length === 1 ? 'colaborador' : 'colaboradores'}`}
       </span>}
     </section>
     {showPlacement && !readOnly && registry.units.length === 0 && registry.sectors.length === 0 && <p className="-mt-1 m-0 text-[0.8125rem] text-muted-foreground">
@@ -252,7 +256,7 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
       {/* always there: a company with no unit yet makes the first one right in the dialog */}
       {showPlacement && <Button disabled={busy} onClick={() => setPlacing(true)} size="sm" variant="outline">Unidade e setor</Button>}
       {canAppoint && chosen.some(person => person.isActive) && chosen.every(person => person.isActive) && <Button disabled={busy} onClick={() => setAccountAction('promote')} size="sm" variant="outline">Tornar administrador</Button>}
-      <Button disabled={busy} onClick={() => setAccountAction('delete')} size="sm" variant="destructive">Excluir</Button>
+      {chosen.some(person => person.isActive) && <Button disabled={busy} onClick={() => setAccountAction('delete')} size="sm" variant="danger"><Trash2 /> Excluir {chosen.length.toLocaleString('pt-BR')}</Button>}
       <Button disabled={busy} onClick={() => setSelected(new Set())} size="sm" variant="ghost">Limpar seleção</Button>
     </div>}
 
@@ -272,6 +276,7 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
             <TableHead className="max-sm:hidden" scope="col">Situação</TableHead>
             <TableHead scope="col">Andamento</TableHead>
             <TableHead className="text-right" scope="col"><span className="sr-only">Ações</span></TableHead>
+            {!readOnly && <TableHead className="sticky right-0 bg-card" scope="col"><span className="sr-only">Excluir</span></TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -302,6 +307,8 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
                   {!readOnly && <Button aria-label={`Editar ${person.displayName}`} onClick={() => setEditing(person)} size="sm" variant="outline"><Pencil /> Editar</Button>}
                 </div>
               </TableCell>
+              {/* held at the right edge: never hidden by the table scroll */}
+              {!readOnly && <TableCell className="sticky right-0 bg-card">{person.isActive && <Button aria-label={`Excluir ${person.displayName}`} onClick={() => { setSelected(new Set([person.id])); setAccountAction('delete'); }} size="sm" variant="danger"><Trash2 /> <span className="max-sm:sr-only">Excluir</span></Button>}</TableCell>}
             </TableRow>;
           })}
         </TableBody>

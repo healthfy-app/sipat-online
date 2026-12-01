@@ -12,8 +12,8 @@ public sealed record KeptAccount(Guid Id, string Name, string Reason);
 public sealed record DeletedAccounts(int Deleted, IReadOnlyList<KeptAccount> Kept);
 
 /// <summary>
-/// What changes the account itself: a collaborator who starts administrating the company (or stops), and deleting
-/// accounts for good. The company's main administrator (SuperAdmin) is never touched here.
+/// What changes the account itself: a collaborator who starts administrating the company (or stops), and taking
+/// accounts out of it. The company's main administrator (SuperAdmin) is never touched here.
 /// </summary>
 public sealed class CompanyAccountService(
     PlatformDbContext db,
@@ -75,9 +75,9 @@ public sealed class CompanyAccountService(
     }
 
     /// <summary>
-    /// Deletes the accounts and what is only theirs (progress, answers, likes, picture, signup). What they wrote in the
-    /// chat and in the comments stays without their name. Someone with a certificate stays: it is the proof that the
-    /// training was taken; so does someone with an open report against them. Those are returned, with the reason.
+    /// Takes the people out of the company: they lose the access, leave the lists and give their place back. Nothing is
+    /// erased (progress, certificates and what they wrote stay) and the access can be given back. Who cannot be taken
+    /// out comes back with the reason.
     /// </summary>
     public async Task<Result<DeletedAccounts>> DeleteAsync(IReadOnlyCollection<Guid>? userIds, CancellationToken token)
     {
@@ -99,18 +99,6 @@ public sealed class CompanyAccountService(
                 Main = db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == SuperAdmin)),
                 Takes = db.UserRoles.Any(link => link.UserId == user.Id && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == Participant))
             }).ToListAsync(token);
-        var certified = (await db.ParticipationCertificates.AsNoTracking()
-            .Where(item => item.TenantId == tenant && !item.IsDemonstration && asked.Contains(item.ParticipantId))
-            .Select(item => item.ParticipantId).Distinct().ToListAsync(token)).ToHashSet();
-        var reported = (await db.ChatReports.AsNoTracking()
-                .Where(report => report.TenantId == tenant && report.ResolvedAt == null)
-                .Join(db.ChatMessages, report => report.MessageId, message => message.Id, (report, message) => message.AuthorId)
-                .Where(author => asked.Contains(author)).ToListAsync(token))
-            .Concat(await db.VideoCommentReports.AsNoTracking()
-                .Where(report => report.TenantId == tenant && report.ResolvedAt == null)
-                .Join(db.VideoComments, report => report.CommentId, comment => comment.Id, (report, comment) => comment.AuthorId)
-                .Where(author => asked.Contains(author)).ToListAsync(token)).ToHashSet();
-
         var appoints = CheckAppoints().IsSuccess;
         var kept = new List<KeptAccount>();
         var going = new List<Guid>();
@@ -120,8 +108,6 @@ public sealed class CompanyAccountService(
                 : person.Main ? "É o administrador principal da empresa."
                 : person.Admin && !appoints ? "É um administrador da empresa."
                 : !person.Admin && !person.Takes ? "Não é um colaborador."
-                : certified.Contains(person.Id) ? "Tem certificado emitido, que é a prova do treinamento. Inative o acesso."
-                : reported.Contains(person.Id) ? "Tem denúncia em aberto na moderação."
                 : null;
             if (reason is null) going.Add(person.Id);
             else kept.Add(new KeptAccount(person.Id, person.DisplayName, reason));
@@ -131,28 +117,18 @@ public sealed class CompanyAccountService(
         var admins = people.Where(person => person.Admin && going.Contains(person.Id)).Select(person => person.Id).ToArray();
         if (admins.Length > 0 && await IsLastAdminAsync(tenant, admins, token)) return LastAdmin<DeletedAccounts>();
 
-        await db.PlaybackGrants.Where(item => going.Contains(item.ParticipantId)).ExecuteDeleteAsync(token);
-        await db.PlaybackQualitySessions.Where(item => item.TenantId == tenant && going.Contains(item.ParticipantId)).ExecuteDeleteAsync(token);
-        await db.LearningActivityOutcomes.Where(item => item.TenantId == tenant && going.Contains(item.ParticipantId)).ExecuteDeleteAsync(token);
-        await db.GameQuestionAnswers.Where(item => item.TenantId == tenant && going.Contains(item.ParticipantId)).ExecuteDeleteAsync(token);
-        await db.ParticipationCertificates.Where(item => item.TenantId == tenant && item.IsDemonstration && going.Contains(item.ParticipantId)).ExecuteDeleteAsync(token);
-        await db.LearningProgress.Where(item => item.TenantId == tenant && going.Contains(item.ParticipantId)).ExecuteDeleteAsync(token);
-        await db.LearningAssignments.Where(item => item.TenantId == tenant && going.Contains(item.ParticipantId)).ExecuteDeleteAsync(token);
-        await db.VideoLikes.Where(item => item.TenantId == tenant && going.Contains(item.UserId)).ExecuteDeleteAsync(token);
-        await db.CommentLikes.Where(item => item.TenantId == tenant && going.Contains(item.UserId)).ExecuteDeleteAsync(token);
-        await db.ChatReads.Where(item => item.TenantId == tenant && going.Contains(item.UserId)).ExecuteDeleteAsync(token);
-        await db.ChatAcceptances.Where(item => item.TenantId == tenant && going.Contains(item.UserId)).ExecuteDeleteAsync(token);
-        await db.ChatMutes.Where(item => item.TenantId == tenant && going.Contains(item.UserId)).ExecuteDeleteAsync(token);
-        await db.UserPictures.Where(item => going.Contains(item.UserId)).ExecuteDeleteAsync(token);
-        // the line of the HR list goes too: left open, the person deleted could let themselves in again
-        await db.SignupRequests.Where(item => item.TenantId == tenant && item.UserId != null && going.Contains(item.UserId.Value)).ExecuteDeleteAsync(token);
-        await db.SignupRoster.Where(item => item.TenantId == tenant && item.UserId != null && going.Contains(item.UserId.Value)).ExecuteDeleteAsync(token);
-        // the profiles, claims and tokens go with the account (cascade)
-        var deleted = await db.Users.Where(user => user.TenantId == tenant && going.Contains(user.Id)).ExecuteDeleteAsync(token);
-        foreach (var id in going) await WriteAuditAsync("identity.user.deleted", id, token);
+        var accounts = await db.Users.Where(user => user.TenantId == tenant && user.IsActive && going.Contains(user.Id)).ToListAsync(token);
+        foreach (var account in accounts)
+        {
+            account.IsActive = false;
+            // their open sessions end with the access
+            account.SecurityStamp = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(20));
+        }
+
+        foreach (var account in accounts) await WriteAuditAsync("identity.user.deleted", account.Id, token);
         await db.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
-        return Result<DeletedAccounts>.Success(new DeletedAccounts(deleted, kept));
+        return Result<DeletedAccounts>.Success(new DeletedAccounts(accounts.Count, kept));
     }
 
     /// <summary>Who may choose the administrators: the company's main one and the operation, as when creating them.</summary>
