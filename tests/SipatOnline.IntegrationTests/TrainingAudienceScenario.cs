@@ -179,6 +179,21 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
         return json.RootElement.Clone();
     }
 
+    /// <summary>The operation, signed in to its own portal.</summary>
+    public async Task<HttpClient> OperationAsync()
+    {
+        var operation = Factory.CreateClient(new() { BaseAddress = new Uri("https://ops.localhost"), AllowAutoRedirect = false });
+        var token = (await operation.GetFromJsonAsync<AntiforgeryTokenResponse>("/api/identity/antiforgery"))!.RequestToken;
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/platform/identity/login")
+        {
+            Content = JsonContent.Create(new LoginRequest("platform-operator", "PlatformPassword123"))
+        };
+        request.Headers.Add("X-CSRF-TOKEN", token);
+        using var response = await operation.SendAsync(request);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        return operation;
+    }
+
     public async ValueTask DisposeAsync()
     {
         Admin.Dispose();

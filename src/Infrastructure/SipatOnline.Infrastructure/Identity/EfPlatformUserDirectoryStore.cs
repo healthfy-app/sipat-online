@@ -122,6 +122,7 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
 
     public async Task<PlatformCompanyEmployeePage?> ListCompanyEmployeesAsync(
         Guid tenantId,
+        PeopleScope scope,
         string? search,
         bool includeInactive,
         int offset,
@@ -149,7 +150,8 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
                            dbContext.UserRoles.Any(userRole =>
                                userRole.UserId == user.Id &&
                                userRole.RoleId == participantRoleId))
-            .WithoutAdmins(dbContext);
+            .WithoutAdmins(dbContext)
+            .Within(scope);
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim().ToLower();
@@ -169,7 +171,9 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
                 user.Id,
                 user.EmployeeIdentifier,
                 user.DisplayName,
-                user.IsActive))
+                user.IsActive,
+                dbContext.CompanyUnits.Where(unit => unit.Id == user.UnitId && unit.TenantId == tenantId).Select(unit => unit.Name).FirstOrDefault(),
+                dbContext.CompanySectors.Where(sector => sector.Id == user.SectorId && sector.TenantId == tenantId).Select(sector => sector.Name).FirstOrDefault()))
             .ToListAsync(cancellationToken);
 
         var participantIds = users.Select(user => user.Id).ToArray();
@@ -284,7 +288,9 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
                 user.IsActive,
                 lessonCount == 0 ? 0 : completedLessonCount * 100 / lessonCount,
                 completedLessonCount,
-                lessonCount);
+                lessonCount,
+                user.UnitName,
+                user.SectorName);
         }).ToArray();
 
         return new PlatformCompanyEmployeePage(
@@ -393,7 +399,9 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
         Guid Id,
         string LoginIdentifier,
         string DisplayName,
-        bool IsActive);
+        bool IsActive,
+        string? UnitName,
+        string? SectorName);
 
     private sealed record AssignmentRow(Guid ParticipantId, Guid TrackId);
 

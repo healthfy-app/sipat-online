@@ -1,3 +1,6 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+
 namespace SipatOnline.IntegrationTests;
 
 /// <summary>With a unit chosen at the top, the pages of the company ask the server for the people of that unit only.</summary>
@@ -65,6 +68,25 @@ public sealed class UnitFilterApiTests
         registry = await company.Get("/api/admin/registry");
         Assert.Equal(0, registry.GetProperty("unplaced").GetInt32());
         Assert.Equal(0, registry.GetProperty("units").EnumerateArray().Single().GetProperty("peopleCount").GetInt32());
+    }
+
+    [DockerFact]
+    public async Task The_operation_reads_the_people_of_a_company_by_unit_too()
+    {
+        await using var company = await TrainingAudienceScenario.StartAsync();
+        var saoPaulo = await company.UnitAsync("São Paulo");
+        await company.PersonAsync("ana", saoPaulo, await company.SectorAsync("RH"));
+        await company.PersonAsync("caio");
+        using var operation = await company.OperationAsync();
+        var list = $"/api/platform/companies/{SipatOnlineApiFactory.DefaultTenantId:D}/employees";
+
+        async Task<(string? Login, string? Unit, string? Sector)[]> People(string query) =>
+            (await operation.GetFromJsonAsync<JsonElement>(list + query)).GetProperty("items").EnumerateArray()
+                .Select(item => (item.GetProperty("loginIdentifier").GetString(), item.GetProperty("unitName").GetString(), item.GetProperty("sectorName").GetString())).ToArray();
+
+        Assert.Equal([("ana", "São Paulo", "RH"), ("caio", null, null)], await People(string.Empty));
+        Assert.Equal([("ana", "São Paulo", "RH")], await People($"?unitId={saoPaulo}"));
+        Assert.Equal([("caio", null, null)], await People("?unplaced=true"));
     }
 
     [DockerFact]

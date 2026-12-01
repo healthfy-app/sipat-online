@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure.Identity;
@@ -94,6 +95,8 @@ public static class PlatformEndpoints
 
         companies.MapGet("/{tenantId:guid}/employees", async (
             Guid tenantId,
+            Guid? unitId,
+            bool? unplaced,
             string? search,
             bool? includeInactive,
             int? offset,
@@ -103,6 +106,7 @@ public static class PlatformEndpoints
         {
             var result = await userDirectoryService.ListCompanyEmployeesAsync(
                 tenantId,
+                PeopleScope.Asked(unitId, unplaced),
                 search,
                 includeInactive ?? false,
                 offset ?? 0,

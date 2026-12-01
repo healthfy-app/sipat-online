@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Identity.Application.Users;
@@ -9,6 +10,7 @@ public interface IPlatformUserDirectoryStore
 
     Task<PlatformCompanyEmployeePage?> ListCompanyEmployeesAsync(
         Guid tenantId,
+        PeopleScope scope,
         string? search,
         bool includeInactive,
         int offset,
@@ -66,6 +68,9 @@ public sealed record PlatformCompanyEmployeeSummary(
     bool IsActive,
     int ProgressPercentage,
     int CompletedLessonCount,
-    int LessonCount);
+    int LessonCount,
+    // where the person is; null when they are of no unit (or sector)
+    string? UnitName = null,
+    string? SectorName = null);
 
 public sealed record PlatformEmployeeStatusChange(int Requested, int Changed);
