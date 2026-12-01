@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Learning.Application;
@@ -224,25 +225,20 @@ public sealed class EfLearningStore(
 
     public Task<IReadOnlyList<LearningParticipantProgress>> ListParticipantProgressAsync(
         TenantId tenantId,
+        PeopleScope scope,
         CancellationToken cancellationToken) =>
-        ListParticipantProgressAsync(tenantId, null, null, cancellationToken);
-
-    public Task<IReadOnlyList<LearningParticipantProgress>> ListUnitProgressAsync(
-        TenantId tenantId,
-        Guid unitId,
-        CancellationToken cancellationToken) =>
-        ListParticipantProgressAsync(tenantId, null, unitId, cancellationToken);
+        ListParticipantProgressAsync(tenantId, null, scope, cancellationToken);
 
     public Task<IReadOnlyList<LearningParticipantProgress>> ListParticipantProgressAsync(
         TenantId tenantId,
         Guid participantId,
         CancellationToken cancellationToken) =>
-        ListParticipantProgressAsync(tenantId, participantId, null, cancellationToken);
+        ListParticipantProgressAsync(tenantId, participantId, PeopleScope.Everyone, cancellationToken);
 
     private async Task<IReadOnlyList<LearningParticipantProgress>> ListParticipantProgressAsync(
         TenantId tenantId,
         Guid? onlyParticipantId,
-        Guid? onlyUnitId,
+        PeopleScope scope,
         CancellationToken cancellationToken)
     {
         var assignmentQuery = dbContext.LearningAssignments.AsNoTracking()
@@ -254,11 +250,11 @@ public sealed class EfLearningStore(
             assignmentQuery = assignmentQuery.Where(assignment => assignment.ParticipantId == only);
         }
 
-        if (onlyUnitId is Guid unit)
+        if (!scope.IsEveryone)
         {
-            // the people of one unit: the filter runs in the database, so the others never leave it
-            assignmentQuery = assignmentQuery.Where(assignment => dbContext.Users.Any(user =>
-                user.Id == assignment.ParticipantId && user.TenantId == tenantId.Value && user.UnitId == unit));
+            // the filter runs in the database, so the others never leave it
+            var within = dbContext.Users.Where(user => user.TenantId == tenantId.Value).Within(scope).Select(user => user.Id);
+            assignmentQuery = assignmentQuery.Where(assignment => within.Contains(assignment.ParticipantId));
         }
 
         var assignments = await assignmentQuery.ToListAsync(cancellationToken);

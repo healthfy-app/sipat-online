@@ -5,7 +5,8 @@ namespace SipatOnline.Sipats.Application.Sipats;
 
 public interface ISipatEventStore
 {
-    Task AddAsync(SipatEvent sipatEvent, CancellationToken cancellationToken);
+    /// <summary>Adds the training with who it is for, to be saved together. A failure adds nothing.</summary>
+    Task<Result<bool>> AddAsync(SipatEvent sipatEvent, SipatEventAudience audience, CancellationToken cancellationToken);
 
     Task<SipatEvent?> FindAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken);
 

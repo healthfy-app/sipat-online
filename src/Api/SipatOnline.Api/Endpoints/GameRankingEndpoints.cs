@@ -123,14 +123,15 @@ public static class GameRankingEndpoints
 
         var admin = endpoints.MapGroup("/api/admin/learning/ranking").RequirePlan(PlanFeature.Games).WithTags("Game ranking");
         // the people come a page at a time (skip, take) and can be searched by name (q): a company can have thousands
-        admin.MapGet("", async (Guid? unitId, Guid? sectorId, string? period, string? q, int? skip, int? take, ITenantContext tenant,
+        admin.MapGet("", async (Guid? unitId, bool? unplaced, Guid? sectorId, string? period, string? q, int? skip, int? take, ITenantContext tenant,
             GameRankingService ranking, CancellationToken token) =>
         {
             if (tenant.CurrentTenantId is not { } tenantId) return Results.Forbid();
             var board = await ranking.BoardAsync(tenantId.Value, GameRankingService.Period(period), token);
-            var within = board.Players.Where(player => (unitId == null || player.UnitId == unitId) &&
+            var scope = PeopleScope.Asked(unitId, unplaced);
+            var within = board.Players.Where(player => scope.Includes(player.UnitId) &&
                 (sectorId == null || player.SectorId == sectorId)).ToArray();
-            var ranked = unitId == null && sectorId == null ? board.Ranked : GameRankingService.Rank(within);
+            var ranked = scope.IsEveryone && sectorId == null ? board.Ranked : GameRankingService.Rank(within);
             var search = q?.Trim();
             var found = string.IsNullOrEmpty(search) ? ranked
                 : ranked.Where(item => item.Player.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)).ToArray();
@@ -166,14 +167,14 @@ public static class GameRankingEndpoints
                     item.Player.Points
                 }),
                 // the sectors of the chosen unit (or every sector, each inside its unit); a unit's place is among all of them
-                sectors = Groups(GameRankingService.RankSectors(board.Players.Where(player => unitId == null || player.UnitId == unitId), board)),
+                sectors = Groups(GameRankingService.RankSectors(board.Players.Where(player => scope.Includes(player.UnitId)), board)),
                 units = Groups(GameRankingService.RankUnits(board.Players, board))
             });
         }).RequireAuthorization("ViewTenantLearning");
 
         // how each game went: who played, the stars, whether they liked it, and every question with its right answers
-        admin.MapGet("/games", async (Guid? unitId, Guid? sectorId, ITenantContext tenant, GameRankingService ranking, CancellationToken token) =>
-            tenant.CurrentTenantId is { } tenantId ? Results.Ok(await ranking.GamesAsync(tenantId.Value, unitId, sectorId, token)) : Results.Forbid())
+        admin.MapGet("/games", async (Guid? unitId, bool? unplaced, Guid? sectorId, ITenantContext tenant, GameRankingService ranking, CancellationToken token) =>
+            tenant.CurrentTenantId is { } tenantId ? Results.Ok(await ranking.GamesAsync(tenantId.Value, PeopleScope.Asked(unitId, unplaced), sectorId, token)) : Results.Forbid())
             .RequireAuthorization("ViewTenantLearning");
 
         admin.MapGet("/settings", async (ITenantContext tenant, GameRankingService ranking, CancellationToken token) =>

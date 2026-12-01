@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Comments;
 using SipatOnline.Infrastructure.Tenancy;
@@ -63,9 +64,9 @@ public static class CommentEndpoints
 
         var admin = endpoints.MapGroup("/api/admin/comments").RequireAuthorization("ManageTenantSipats").RequirePlan(PlanFeature.Comments).WithTags("Comments moderation");
         // view: all | questions | reported | removed
-        admin.MapGet("", async (string? view, Guid? trainingId, Guid? unitId, string? q, long? before, HttpContext context,
+        admin.MapGet("", async (string? view, Guid? trainingId, Guid? unitId, bool? unplaced, string? q, long? before, HttpContext context,
             CommentModerationService service, CancellationToken token) =>
-            Fresh(context, await service.ListAsync(view, trainingId, unitId, q, before, token)));
+            Fresh(context, await service.ListAsync(view, trainingId, PeopleScope.Asked(unitId, unplaced), q, before, token)));
         admin.MapGet("/attention", async (HttpContext context, CommentModerationService service, CancellationToken token) =>
             Fresh(context, await service.AttentionAsync(token)));
         admin.MapPut("/settings", async (CommentSettings request, CommentModerationService service, CancellationToken token) =>

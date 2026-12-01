@@ -81,7 +81,9 @@ public static class SipatPlanEndpoints
             var last = ready.Value.Days[^1].Date!.Value;
             var created = await events.CreateAsync(new SipatOnline.Sipats.Application.Sipats.SipatEventDataRequest(ready.Value.Title, null,
                 new DateTimeOffset(ready.Value.Days[0].Date!.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
-                new DateTimeOffset(last.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)), token);
+                new DateTimeOffset(last.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
+                // one taken ready is the whole company's
+                SipatOnline.Sipats.Application.Sipats.SipatEventAudience.WholeCompany), token);
             if (!created.IsSuccess) return ToProblem(created.Error);
             var taken = await service.TakeReadyAsync(created.Value.Id, ready.Value, request.EndsOn, request.OpensByDay, token);
             if (taken.IsSuccess) return Results.Created($"/api/admin/sipats/{created.Value.Id:D}", new { id = created.Value.Id });

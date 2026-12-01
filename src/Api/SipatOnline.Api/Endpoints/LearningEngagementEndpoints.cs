@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.BuildingBlocks.Application;
@@ -206,8 +207,8 @@ public static class LearningEngagementEndpoints
             tenant.CurrentTenantId is { } tenantId ? await OutcomesAsync(tenantId.Value, participantId, db, token) : Results.Forbid())
             .RequireAuthorization("ViewTenantLearning");
         endpoints.MapGet("/api/admin/learning/certificates", async (
-            Guid? unitId, ITenantContext tenant, PlatformDbContext db, CancellationToken token) =>
-            tenant.CurrentTenantId is { } tenantId ? Results.Ok(await CompanyCertificatesAsync(tenantId.Value, unitId, db, token)) : Results.Forbid())
+            Guid? unitId, bool? unplaced, ITenantContext tenant, PlatformDbContext db, CancellationToken token) =>
+            tenant.CurrentTenantId is { } tenantId ? Results.Ok(await CompanyCertificatesAsync(tenantId.Value, PeopleScope.Asked(unitId, unplaced), db, token)) : Results.Forbid())
             .RequireAuthorization("ViewTenantLearning");
         return endpoints;
     }
@@ -228,14 +229,13 @@ public static class LearningEngagementEndpoints
 
     /// <summary>
     /// Every certificate the company's people were given, with where each person is now (unit and sector): the page puts
-    /// them in the tree unit / sector / person, the same tree they are kept in. With a unit, only its people.
+    /// them in the tree unit / sector / person, the same tree they are kept in. Only of the people of the scope.
     /// </summary>
-    private static async Task<CompanyCertificate[]> CompanyCertificatesAsync(Guid tenantId, Guid? unitId, PlatformDbContext db, CancellationToken token) =>
+    private static async Task<CompanyCertificate[]> CompanyCertificatesAsync(Guid tenantId, PeopleScope scope, PlatformDbContext db, CancellationToken token) =>
         await (
             from certificate in db.ParticipationCertificates.AsNoTracking()
             where certificate.TenantId == tenantId
-            join user in db.Users.AsNoTracking() on certificate.ParticipantId equals user.Id
-            where user.TenantId == tenantId && (unitId == null || user.UnitId == unitId)
+            join user in db.Users.AsNoTracking().Where(person => person.TenantId == tenantId).Within(scope) on certificate.ParticipantId equals user.Id
             join unit in db.CompanyUnits.AsNoTracking() on user.UnitId equals (Guid?)unit.Id into units
             from unit in units.DefaultIfEmpty()
             join sector in db.CompanySectors.AsNoTracking() on user.SectorId equals (Guid?)sector.Id into sectors

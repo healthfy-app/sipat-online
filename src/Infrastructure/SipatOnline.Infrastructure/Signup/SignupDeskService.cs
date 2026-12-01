@@ -58,13 +58,12 @@ public sealed class SignupDeskService(
         return Result<SignupPulse>.Success(new SignupPulse(waiting?.Count ?? 0, waiting?.Latest));
     }
 
-    public async Task<Result<SignupQueue>> ListAsync(Guid? unitId, Guid? linkId, string? search, int offset, CancellationToken token)
+    public async Task<Result<SignupQueue>> ListAsync(PeopleScope scope, Guid? linkId, string? search, int offset, CancellationToken token)
     {
         var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
         if (!guard.IsSuccess) return Result<SignupQueue>.Failure(guard.Error);
         var tenant = guard.Value;
-        var query = db.SignupRequests.AsNoTracking().Where(item => item.TenantId == tenant && item.Status == SignupStatus.Pending);
-        if (unitId is not null) query = query.Where(item => item.UnitId == unitId);
+        var query = Within(db.SignupRequests.AsNoTracking().Where(item => item.TenantId == tenant && item.Status == SignupStatus.Pending), scope);
         if (linkId is not null) query = query.Where(item => item.LinkId == linkId);
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -107,18 +106,26 @@ public sealed class SignupDeskService(
     }
 
     /// <summary>Everyone waiting who is on the HR list as they said, for "approve all": the ids, in the order they came. Nobody without a list.</summary>
-    public async Task<Result<IReadOnlyList<Guid>>> CleanIdsAsync(Guid? unitId, Guid? linkId, CancellationToken token)
+    public async Task<Result<IReadOnlyList<Guid>>> CleanIdsAsync(PeopleScope scope, Guid? linkId, CancellationToken token)
     {
         var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
         if (!guard.IsSuccess) return Result<IReadOnlyList<Guid>>.Failure(guard.Error);
         if (!await db.SignupRoster.AnyAsync(line => line.TenantId == guard.Value, token)) return Result<IReadOnlyList<Guid>>.Success([]);
-        var query = db.SignupRequests.AsNoTracking().Where(item => item.TenantId == guard.Value && item.Status == SignupStatus.Pending);
-        if (unitId is not null) query = query.Where(item => item.UnitId == unitId);
+        var query = Within(db.SignupRequests.AsNoTracking().Where(item => item.TenantId == guard.Value && item.Status == SignupStatus.Pending), scope);
         if (linkId is not null) query = query.Where(item => item.LinkId == linkId);
         var all = await query.OrderBy(item => item.CreatedAt).ThenBy(item => item.Id)
             .Select(item => new Asking(item.Id, item.Name, item.NameKey, item.RegistrationNumber, item.LoginGenerated ? null : item.NormalizedLogin)).ToListAsync(token);
         var alerts = await AlertsAsync(guard.Value, true, all, token);
         return Result<IReadOnlyList<Guid>>.Success(all.Where(item => alerts[item.Id].Alerts.Count == 0).Select(item => item.Id).ToArray());
+    }
+
+    /// <summary>The requests of who said they are of the units of the scope (or of none).</summary>
+    private static IQueryable<SignupRequestEntity> Within(IQueryable<SignupRequestEntity> requests, PeopleScope scope)
+    {
+        if (scope.OnlyUnplaced) return requests.Where(item => item.UnitId == null);
+        if (scope.Units is null) return requests;
+        var units = scope.Units.ToArray();
+        return requests.Where(item => item.UnitId != null && units.Contains(item.UnitId.Value));
     }
 
     /// <summary>

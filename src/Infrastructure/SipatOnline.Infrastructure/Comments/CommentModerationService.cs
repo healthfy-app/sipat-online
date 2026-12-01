@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Chat;
+using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Infrastructure.Comments;
@@ -42,14 +44,19 @@ public sealed class CommentModerationService(PlatformDbContext db, CommentRules 
     private const int PageSize = 20;
     private const int MaximumReplies = 500;
 
-    public async Task<Result<CommentDesk>> ListAsync(string? view, Guid? trainingId, Guid? unitId, string? search, long? before, CancellationToken token)
+    public async Task<Result<CommentDesk>> ListAsync(string? view, Guid? trainingId, PeopleScope scope, string? search, long? before, CancellationToken token)
     {
         var found = await ModeratorAsync(token);
         if (!found.IsSuccess) return Result<CommentDesk>.Failure(found.Error);
         var viewer = found.Value;
         var everything = db.VideoComments.AsNoTracking().Where(item => item.TenantId == viewer.Tenant &&
-            (trainingId == null || item.SipatEventId == trainingId) &&
-            (unitId == null || db.Users.Any(user => user.Id == item.AuthorId && user.UnitId == unitId)));
+            (trainingId == null || item.SipatEventId == trainingId));
+        if (!scope.IsEveryone)
+        {
+            var within = db.Users.Where(user => user.TenantId == viewer.Tenant).Within(scope).Select(user => user.Id);
+            everything = everything.Where(item => within.Contains(item.AuthorId));
+        }
+
         var roots = everything.Where(item => item.ParentId == null && item.RemovedAt == null && item.HiddenAt == null);
         var questions = Unanswered(roots);
         var reported = everything.Where(item => db.VideoCommentReports.Any(report => report.CommentId == item.Id && report.ResolvedAt == null));

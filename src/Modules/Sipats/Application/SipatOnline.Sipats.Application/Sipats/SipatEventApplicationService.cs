@@ -107,7 +107,15 @@ public sealed class SipatEventApplicationService(
         }
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        await sipatEventStore.AddAsync(createResult.Value, cancellationToken);
+        var added = await sipatEventStore.AddAsync(
+            createResult.Value,
+            new SipatEventAudience(request.Targets, request.AudienceFrom),
+            cancellationToken);
+        if (!added.IsSuccess)
+        {
+            return Result<SipatEvent>.Failure(added.Error);
+        }
+
         await WriteAuditAsync(
             actorId.Value,
             tenantId.Value,

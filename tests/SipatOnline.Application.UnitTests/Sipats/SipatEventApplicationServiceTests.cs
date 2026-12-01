@@ -28,6 +28,34 @@ public sealed class SipatEventApplicationServiceTests
     }
 
     [Fact]
+    public async Task CreateAsync_HandsWhoItIsForToBeSavedWithIt()
+    {
+        var unit = Guid.NewGuid();
+        var store = new FakeSipatEventStore();
+        var service = CreateService(new TenantId(Guid.NewGuid()), PlatformRoles.ClientAdmin, store);
+
+        var result = await service.CreateAsync(CreateRequest() with { Targets = [new SipatEventTarget(unit, null)] }, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(new SipatEventTarget(unit, null), Assert.Single(store.LastAudience!.Targets!));
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithARefusedAudience_CreatesAndAuditsNothing()
+    {
+        var store = new FakeSipatEventStore { Refusal = new DomainError("sipat.audience.required", "Diga para quem é o treinamento.") };
+        var auditTrail = new FakeAuditTrail();
+        var service = CreateService(new TenantId(Guid.NewGuid()), PlatformRoles.ClientAdmin, store, auditTrail);
+
+        var result = await service.CreateAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("sipat.audience.required", result.Error.Code);
+        Assert.Empty(store.Events);
+        Assert.Empty(auditTrail.Records);
+    }
+
+    [Fact]
     public async Task CreateAsync_WithParticipant_IsForbidden()
     {
         var store = new FakeSipatEventStore();
@@ -122,10 +150,16 @@ public sealed class SipatEventApplicationServiceTests
     {
         public List<SipatEvent> Events { get; } = [];
 
-        public Task AddAsync(SipatEvent sipatEvent, CancellationToken cancellationToken)
+        public SipatEventAudience? LastAudience { get; private set; }
+
+        public DomainError? Refusal { get; init; }
+
+        public Task<Result<bool>> AddAsync(SipatEvent sipatEvent, SipatEventAudience audience, CancellationToken cancellationToken)
         {
+            if (Refusal is not null) return Task.FromResult(Result<bool>.Failure(Refusal));
+            LastAudience = audience;
             Events.Add(sipatEvent);
-            return Task.CompletedTask;
+            return Task.FromResult(Result<bool>.Success(true));
         }
 
         public Task<SipatEvent?> FindAsync(

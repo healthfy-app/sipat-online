@@ -31,10 +31,12 @@ public static class LearningEndpoints
 
         reports.MapGet("/learning/participation", async (
             Guid? unitId,
+            bool? unplaced,
             LearningService learningService,
             CancellationToken cancellationToken) =>
         {
-            var result = await learningService.ListParticipantProgressAsync(unitId, cancellationToken);
+            var result = await learningService.ListParticipantProgressAsync(
+                SipatOnline.BuildingBlocks.Application.PeopleScope.Asked(unitId, unplaced), cancellationToken);
             return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
         })
         .WithName("ListLearningParticipation");

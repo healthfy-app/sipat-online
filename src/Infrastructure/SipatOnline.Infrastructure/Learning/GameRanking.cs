@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Profile;
 using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application.Catalog;
@@ -97,8 +98,8 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
                 .ToDictionary(item => item.UserId, item => UserPictureEntity.Link(item.UserId, item.Version));
 
     /// <summary>How each game went, for the people of a unit or a sector when one is given.</summary>
-    public Task<IReadOnlyList<GameMetric>> GamesAsync(Guid tenantId, Guid? unitId, Guid? sectorId, CancellationToken token) =>
-        KeptAsync($"game-metrics:{tenantId:N}:{unitId:N}:{sectorId:N}", () => LoadGamesAsync(tenantId, unitId, sectorId, token), token);
+    public Task<IReadOnlyList<GameMetric>> GamesAsync(Guid tenantId, PeopleScope scope, Guid? sectorId, CancellationToken token) =>
+        KeptAsync($"game-metrics:{tenantId:N}:{scope.Key}:{sectorId:N}", () => LoadGamesAsync(tenantId, scope, sectorId, token), token);
 
     /// <summary>Every game that was played, in all companies: who finished it, the stars and whether it was liked.</summary>
     public Task<IReadOnlyList<LibraryGameMetric>> LibraryAsync(CancellationToken token) =>
@@ -208,13 +209,13 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
             .ThenBy(group => group.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(group => group.Within, StringComparer.CurrentCultureIgnoreCase)
             .Select((group, index) => group with { Position = index + 1 }).ToArray();
 
-    private async Task<IReadOnlyList<GameMetric>> LoadGamesAsync(Guid tenantId, Guid? unitId, Guid? sectorId, CancellationToken token)
+    private async Task<IReadOnlyList<GameMetric>> LoadGamesAsync(Guid tenantId, PeopleScope scope, Guid? sectorId, CancellationToken token)
     {
-        var everyone = unitId == null && sectorId == null;
+        var everyone = scope.IsEveryone && sectorId == null;
+        var within = db.Users.Where(user => user.TenantId == tenantId && (sectorId == null || user.SectorId == sectorId)).Within(scope).Select(user => user.Id);
         var played = await db.LearningActivityOutcomes.AsNoTracking()
             .Where(item => item.TenantId == tenantId && item.Outcome == "completed" && item.GameModuleId != null &&
-                (everyone || db.Users.Any(user => user.Id == item.ParticipantId && user.TenantId == tenantId &&
-                    (unitId == null || user.UnitId == unitId) && (sectorId == null || user.SectorId == sectorId))))
+                (everyone || within.Contains(item.ParticipantId)))
             .GroupBy(item => item.GameModuleId!.Value)
             .Select(group => new
             {
@@ -230,8 +231,7 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
         var ids = played.Select(item => item.Id).ToArray();
         var answers = await db.GameQuestionAnswers.AsNoTracking()
             .Where(item => item.TenantId == tenantId && ids.Contains(item.GameModuleId) &&
-                (everyone || db.Users.Any(user => user.Id == item.ParticipantId && user.TenantId == tenantId &&
-                    (unitId == null || user.UnitId == unitId) && (sectorId == null || user.SectorId == sectorId))))
+                (everyone || within.Contains(item.ParticipantId)))
             .GroupBy(item => new { item.GameModuleId, item.QuestionIndex, item.Chosen, item.Correct })
             .Select(group => new { group.Key.GameModuleId, group.Key.QuestionIndex, group.Key.Chosen, group.Key.Correct, Count = group.Count() })
             .ToListAsync(token);

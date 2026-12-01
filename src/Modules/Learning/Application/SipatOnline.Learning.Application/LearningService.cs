@@ -375,7 +375,7 @@ public sealed class LearningService(
     }
 
     public async Task<Result<IReadOnlyList<LearningParticipantProgress>>> ListParticipantProgressAsync(
-        Guid? unitId,
+        PeopleScope scope,
         CancellationToken cancellationToken)
     {
         var permission = EnsureReportViewer();
@@ -391,9 +391,7 @@ public sealed class LearningService(
         }
 
         return Result<IReadOnlyList<LearningParticipantProgress>>.Success(
-            unitId is Guid unit
-                ? await learningStore.ListUnitProgressAsync(tenantId.Value, unit, cancellationToken)
-                : await learningStore.ListParticipantProgressAsync(tenantId.Value, cancellationToken));
+            await learningStore.ListParticipantProgressAsync(tenantId.Value, scope, cancellationToken));
     }
 
     public async Task<Result<LearningParticipantReport>> GetParticipantReportAsync(

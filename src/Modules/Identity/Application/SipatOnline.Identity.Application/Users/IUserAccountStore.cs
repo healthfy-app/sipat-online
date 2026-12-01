@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Domain.Users;
 
@@ -26,7 +27,7 @@ public interface IUserAccountStore
         TenantId tenantId,
         int offset,
         int limit,
-        Guid? unitId,
+        PeopleScope scope,
         CancellationToken cancellationToken);
 
     Task<Result<User>> UpdateAsync(User user, CancellationToken cancellationToken);

@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Signup;
 using SipatOnline.Infrastructure.Tenancy;
@@ -88,11 +89,11 @@ public static class SignupEndpoints
         // the door of the login page: there is one, and it is only opened, closed, and told what to ask
         admin.MapPut("/door", async (SignupDoorChange change, SignupLinkService links, CancellationToken token) => Answer(await links.ChangeDoorAsync(change, token)));
 
-        admin.MapGet("/requests", async (Guid? unitId, Guid? linkId, string? q, int? offset, SignupDeskService desk, CancellationToken token) =>
-            Answer(await desk.ListAsync(unitId, linkId, q, offset ?? 0, token)));
-        admin.MapGet("/requests/clean", async (Guid? unitId, Guid? linkId, SignupDeskService desk, CancellationToken token) =>
+        admin.MapGet("/requests", async (Guid? unitId, bool? unplaced, Guid? linkId, string? q, int? offset, SignupDeskService desk, CancellationToken token) =>
+            Answer(await desk.ListAsync(PeopleScope.Asked(unitId, unplaced), linkId, q, offset ?? 0, token)));
+        admin.MapGet("/requests/clean", async (Guid? unitId, bool? unplaced, Guid? linkId, SignupDeskService desk, CancellationToken token) =>
         {
-            var result = await desk.CleanIdsAsync(unitId, linkId, token);
+            var result = await desk.CleanIdsAsync(PeopleScope.Asked(unitId, unplaced), linkId, token);
             return result.IsSuccess ? Results.Ok(new { ids = result.Value }) : ToProblem(result.Error);
         });
         admin.MapPost("/requests/approve", async (SignupDecision decision, SignupDeskService desk, CancellationToken token) => Answer(await desk.ApproveAsync(decision, token)));

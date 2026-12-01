@@ -79,7 +79,7 @@ public sealed class UserApplicationService(
             tenantId.Value,
             request.Offset,
             request.Limit,
-            request.UnitId,
+            PeopleScope.Asked(request.UnitId, request.Unplaced),
             cancellationToken);
         return Result<UserAccountPage>.Success(page);
     }

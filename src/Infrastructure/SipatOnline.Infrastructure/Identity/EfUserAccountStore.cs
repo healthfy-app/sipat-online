@@ -114,7 +114,7 @@ public sealed class EfUserAccountStore(
         TenantId tenantId,
         int offset,
         int limit,
-        Guid? unitId,
+        PeopleScope scope,
         CancellationToken cancellationToken)
     {
         var participantRoleId = await dbContext.Roles.AsNoTracking()
@@ -131,8 +131,8 @@ public sealed class EfUserAccountStore(
             .Where(user => user.TenantId == tenantId.Value &&
                            dbContext.UserRoles.Any(role =>
                                role.UserId == user.Id && role.RoleId == participantRoleId.Value))
-            .WithoutAdmins(dbContext);
-        if (unitId is Guid unit) participants = participants.Where(user => user.UnitId == unit);
+            .WithoutAdmins(dbContext)
+            .Within(scope);
         var totalCount = await participants.CountAsync(cancellationToken);
         var users = await participants
             .OrderBy(user => user.DisplayName)

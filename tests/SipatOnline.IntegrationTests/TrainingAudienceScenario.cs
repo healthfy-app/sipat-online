@@ -60,15 +60,21 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
     public Task<JsonElement> PlaceAsync(string field, Guid? valueId, params string[] logins) =>
         Send(HttpMethod.Put, "/api/admin/users/placement", new { userIds = logins.Select(login => people[login]).ToArray(), field, valueId });
 
-    /// <summary>A draft training that is live today, with one video in each of its days.</summary>
-    public async Task<Guid> TrainingAsync(string title, int days = 2)
+    /// <summary>A draft training that is live today, with one video in each of its days, for the groups given (none: the whole company).</summary>
+    public async Task<Guid> TrainingAsync(string title, int days = 2, params (Guid? Unit, Guid? Sector)[] targets)
     {
-        var start = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero);
-        var created = await Send(HttpMethod.Post, "/api/admin/sipats",
-            new { title, description = (string?)null, startsAt = start, endsAt = start.AddDays(5) }, HttpStatusCode.Created);
-        var id = created.GetProperty("id").GetGuid();
+        var id = (await CreateAsync(title, new { targets = Targets(targets) })).GetProperty("id").GetGuid();
         await PlanAsync(id, days);
         return id;
+    }
+
+    /// <summary>Creates a training saying (or not) who it is for, exactly as given.</summary>
+    public Task<JsonElement> CreateAsync(string title, object audience, HttpStatusCode expected = HttpStatusCode.Created)
+    {
+        var start = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero);
+        var body = JsonSerializer.SerializeToNode(new { title, description = (string?)null, startsAt = start, endsAt = start.AddDays(5) })!.AsObject();
+        foreach (var (name, value) in JsonSerializer.SerializeToNode(audience)!.AsObject()) body[name] = value?.DeepClone();
+        return Send(HttpMethod.Post, "/api/admin/sipats", body, expected);
     }
 
     public async Task PlanAsync(Guid sipatId, int days)
@@ -94,8 +100,10 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
     public static (Guid? Unit, Guid? Sector)[] Targets(JsonElement audience) =>
         audience.GetProperty("targets").EnumerateArray().Select(item => (Optional(item, "unitId"), Optional(item, "sectorId"))).ToArray();
 
-    private static object Body((Guid? Unit, Guid? Sector)[] targets) =>
-        new { targets = targets.Select(target => new { unitId = target.Unit, sectorId = target.Sector }).ToArray() };
+    private static object Body((Guid? Unit, Guid? Sector)[] targets) => new { targets = Targets(targets) };
+
+    public static object[] Targets((Guid? Unit, Guid? Sector)[] targets) =>
+        targets.Select(object (target) => new { unitId = target.Unit, sectorId = target.Sector }).ToArray();
 
     private static Guid? Optional(JsonElement item, string property) =>
         item.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetGuid() : null;

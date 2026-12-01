@@ -6,6 +6,7 @@ using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Infrastructure.Identity;
 
+/// <summary><c>PeopleCount</c>: the collaborators with access that are in it.</summary>
 public sealed record RegistryItem(Guid Id, string Name, bool IsActive, int PeopleCount);
 
 public sealed record ProfileRules(bool RequireRegistration, bool RequireEmail, bool RequirePhone, bool RequireUnit, bool RequireSector);
@@ -15,7 +16,9 @@ public sealed record UnitSector(Guid UnitId, Guid SectorId, int PeopleCount);
 
 public sealed record CompanyRegistry(IReadOnlyList<RegistryItem> Units, IReadOnlyList<RegistryItem> Sectors, ProfileRules Rules, IReadOnlyList<UnitSector> UnitSectors,
     // how many participants the company may have, as it was sold; null is no limit
-    int? MaxPeople = null);
+    int? MaxPeople = null,
+    // the collaborators with access, and how many of them are of no unit (none while the company has no unit in use)
+    int People = 0, int Unplaced = 0);
 
 public enum RegistryKind { Unit, Sector }
 
@@ -310,15 +313,18 @@ public sealed class CompanyRegistryService(
             .Select(link => new UnitSector(link.UnitId, link.SectorId,
                 pairs.FirstOrDefault(pair => pair.UnitId == link.UnitId && pair.SectorId == link.SectorId)?.Count ?? 0))
             .ToArray();
+        var unplaced = units.Any(unit => unit.IsActive) ? await people.CountAsync(user => user.UnitId == null, token) : 0;
         return new CompanyRegistry(units, sectors, await GetRulesAsync(tenant, token), unitSectors,
-            await db.Tenants.AsNoTracking().Where(item => item.Id == tenant).Select(item => item.MaxPeople).SingleOrDefaultAsync(token));
+            await db.Tenants.AsNoTracking().Where(item => item.Id == tenant).Select(item => item.MaxPeople).SingleOrDefaultAsync(token),
+            await people.CountAsync(token), unplaced);
     }
 
-    /// <summary>The people of the company with the Participant role, active or not.</summary>
+    /// <summary>The collaborators of the company with access: the same people its lists show. Who was taken out is not counted.</summary>
     private IQueryable<PlatformIdentityUser> Participants(Guid tenant) =>
-        db.Users.AsNoTracking().Where(user => user.TenantId == tenant && db.UserRoles.Any(link =>
+        db.Users.AsNoTracking().Where(user => user.TenantId == tenant && user.IsActive && db.UserRoles.Any(link =>
             link.UserId == user.Id &&
-            db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == PlatformRoles.Participant.ToUpperInvariant())));
+            db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == PlatformRoles.Participant.ToUpperInvariant())))
+            .WithoutAdmins(db);
 
     private async Task<List<string>> KeysAsync(RegistryKind kind, Guid tenant, CancellationToken token) =>
         kind == RegistryKind.Unit

@@ -405,7 +405,7 @@ public sealed class UserApplicationServiceTests
             TenantId tenantId,
             int offset,
             int limit,
-            Guid? unitId,
+            PeopleScope scope,
             CancellationToken cancellationToken) =>
             ListAsync(tenantId, offset, limit, cancellationToken);
 

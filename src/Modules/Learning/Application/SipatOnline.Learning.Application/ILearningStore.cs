@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Domain.Assignments;
 using SipatOnline.Learning.Domain.Progress;
@@ -67,15 +68,10 @@ public interface ILearningStore
 
     Task<IReadOnlyList<LearningParticipantProgress>> ListParticipantProgressAsync(
         TenantId tenantId,
+        PeopleScope scope,
         CancellationToken cancellationToken);
 
-    /// <summary>The same rows, for the people of one unit only (a company with a unit chosen at the top).</summary>
-    Task<IReadOnlyList<LearningParticipantProgress>> ListUnitProgressAsync(
-        TenantId tenantId,
-        Guid unitId,
-        CancellationToken cancellationToken);
-
-    /// <summary>The same rows as <see cref="ListParticipantProgressAsync(TenantId, CancellationToken)"/>, for one participant only.</summary>
+    /// <summary>The same rows as <see cref="ListParticipantProgressAsync(TenantId, PeopleScope, CancellationToken)"/>, for one participant only.</summary>
     Task<IReadOnlyList<LearningParticipantProgress>> ListParticipantProgressAsync(
         TenantId tenantId,
         Guid participantId,
