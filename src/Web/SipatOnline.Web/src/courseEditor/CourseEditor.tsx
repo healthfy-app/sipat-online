@@ -142,7 +142,17 @@ export default function CourseEditor({
     try { await onBack(saved); } finally { setIsSaving(false); }
   }
 
+  /** On a plan that holds it, what was tried is not kept: it offers the upgrade instead. Says whether it did. */
+  function held(what: 'details' | 'grid' | 'activities'): boolean {
+    if (!locks?.[what] || !locks.onLocked) return false;
+    setActiveDialog(null);
+    setGameTarget(null);
+    locks.onLocked(what === 'activities' ? 'games' : what === 'details' ? 'cover' : 'grid');
+    return true;
+  }
+
   async function changeStructure(drafts: CourseLessonDraft[], message: string) {
+    if (held('grid')) return;
     onError('');
     setIsMediaBusy(true);
     try {
@@ -173,6 +183,7 @@ export default function CourseEditor({
     onRemoveLesson: (lessonId) => {
       const lesson = groups.find((group) => group.id === lessonId);
       const videos = lesson?.items.filter((item) => item.kind === 'video').length ?? 0;
+      if (held('grid')) return;
       if (videos > 0 && !window.confirm(`Remover o título "${lesson?.title}" e tirar ${videos} vídeo(s) do treinamento? Eles continuam na biblioteca.`)) return;
       void changeStructure(removeLesson(drafts(), lessonId), 'O título foi removido; os vídeos continuam na biblioteca.');
     },
@@ -183,6 +194,7 @@ export default function CourseEditor({
       void changeStructure(moveVideoInStructure(drafts(), videoId, offset), 'A ordem dos vídeos foi atualizada.');
     },
     onRemoveVideo: (videoId) => {
+      if (held('grid')) return;
       const video = course.videos.find((item) => item.id === videoId);
       const games = video?.checkpoints.length ?? 0;
       // the last video of a título takes the games that come after it too: without videos there is no place for them
@@ -263,6 +275,7 @@ export default function CourseEditor({
    * the training's games, which such a change moves: `reselect` puts the selection back on the right one.
    */
   async function saveActivities(placements: CourseModulePlacement[], message: string, reselect: () => void) {
+    if (held('activities')) return;
     onError('');
     setIsMediaBusy(true);
     try {
@@ -278,6 +291,7 @@ export default function CourseEditor({
 
   /** The games that stop a video, saved as given. */
   async function saveCheckpoints(videoId: string, items: { timeMilliseconds: number; moduleId: string }[], message: string) {
+    if (held('activities')) return;
     onError('');
     setIsMediaBusy(true);
     try {
@@ -347,7 +361,7 @@ export default function CourseEditor({
             title={week ? week.sipatTitle : values.title}
             week={!!week}
             locks={locks}
-            onCover={week ? () => setCoverOpen(true) : undefined}
+            onCover={week ? () => { if (!held('details')) setCoverOpen(true); } : undefined}
           />
           <CoursePreviewCanvas
             containerRef={preview}

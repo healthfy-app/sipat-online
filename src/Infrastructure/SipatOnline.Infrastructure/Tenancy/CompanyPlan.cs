@@ -9,21 +9,65 @@ public enum CompanyPlan
     Diamante = 3
 }
 
+/// <summary>What the plans of the site tell apart: each is a thing a company may or may not do by itself.</summary>
+public enum PlanFeature
+{
+    /// <summary>Build its own training: the grid of videos, the days, the names, the cover and who it is for.</summary>
+    Grid,
+
+    /// <summary>Its logo, colors and banner on the portal.</summary>
+    Branding,
+
+    /// <summary>Its own certificate.</summary>
+    Certificate,
+
+    /// <summary>Quizzes and games, and the ranking they make.</summary>
+    Games,
+
+    /// <summary>Videos of the company itself.</summary>
+    Videos,
+
+    /// <summary>The comments under the videos.</summary>
+    Comments,
+
+    /// <summary>The chat between its people.</summary>
+    Chat
+}
+
+/// <summary>The first plan that has each feature; every plan above has it too. The one place where the plans are told apart.</summary>
+public static class PlanFeatures
+{
+    public static CompanyPlan From(PlanFeature feature) => feature switch
+    {
+        PlanFeature.Grid => CompanyPlan.Prata,
+        PlanFeature.Branding or PlanFeature.Certificate => CompanyPlan.Ouro,
+        _ => CompanyPlan.Diamante
+    };
+
+    public static bool Includes(CompanyPlan plan, PlanFeature feature) => plan >= From(feature);
+}
+
 /// <summary>
-/// What a plan allows. Every plan picks among the ready grades (options 1, 2 and 3), gets daily reports and the standard
-/// certificate. Silver personalizes the grid of videos; gold adds its own logo and colors and a personalized certificate;
-/// diamond adds a quiz at the end of each module and videos of the company itself.
+/// What a plan allows. On Bronze every training is the operation's, built for the company or taken ready: the company
+/// sees it and changes nothing of it, and gets daily reports and the standard certificate. Silver builds its own training;
+/// gold adds its own logo and colors and a personalized certificate; diamond adds the games and quizzes, the videos of the
+/// company itself, the comments and the chat.
 /// </summary>
-public sealed record CompanyCapabilities(bool CustomizeGrid, bool CustomBranding, bool CustomCertificate, bool Quizzes, bool InternalVideos, bool Chat)
+public sealed record CompanyCapabilities(bool CustomizeGrid, bool CustomBranding, bool CustomCertificate, bool Quizzes, bool InternalVideos, bool Chat, bool Comments)
 {
     public static CompanyCapabilities For(CompanyPlan plan) => new(
-        plan >= CompanyPlan.Prata,
-        plan >= CompanyPlan.Ouro,
-        plan >= CompanyPlan.Ouro,
-        plan >= CompanyPlan.Diamante,
-        plan >= CompanyPlan.Diamante,
+        PlanFeatures.Includes(plan, PlanFeature.Grid),
+        PlanFeatures.Includes(plan, PlanFeature.Branding),
+        PlanFeatures.Includes(plan, PlanFeature.Certificate),
+        PlanFeatures.Includes(plan, PlanFeature.Games),
+        PlanFeatures.Includes(plan, PlanFeature.Videos),
         // the chat between the people of the company: the plan has it, and the operation turns it on
-        plan >= CompanyPlan.Diamante);
+        PlanFeatures.Includes(plan, PlanFeature.Chat),
+        PlanFeatures.Includes(plan, PlanFeature.Comments));
+
+    /// <summary>The same, from the plan as it is kept with the company.</summary>
+    public static CompanyCapabilities Of(int plan) =>
+        For(Enum.IsDefined(typeof(CompanyPlan), plan) ? (CompanyPlan)plan : CompanyPlan.Bronze);
 }
 
 public static class CompanyPlans

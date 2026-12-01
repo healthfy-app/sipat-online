@@ -1,17 +1,17 @@
 import { saveFile } from '@/lib/saveFile';
-import { ArrowLeft, Ban, Clock, Copy, Eye, FileDown, Film, Gamepad2, MoreHorizontal, ImagePlus, Link2, Pencil, Rocket, Save, Undo2, X } from 'lucide-react';
+import { ArrowLeft, Ban, CalendarDays, Clock, Copy, Eye, FileDown, Film, Gamepad2, MoreHorizontal, ImagePlus, Link2, Pencil, Rocket, Save, Undo2, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  acceptCompanyVideoTerms, cancelSipatEvent, companyEditorLinks, copySipatPlan, saveTrainingAudience, setTrainingCover, createSipatEvent, getCompanyCapabilities, getSipatCatalog, getSipatPlan, getTemplateDays, getTrainingLimit, listCompanyVideos, listCourseCategories, listGameModules, listPlatformCourses, listPlatformLibraryVideos, listSubjects, listVideoSubjects, saveTemplateDays, launchSipat, listSipatEvents, listSipatPlans, openSipatWeek, saveSipatPlan, updateSipatEvent,
-  type CompanyCapabilities, type PlatformCourse, type SipatEvent, type SipatPlanSummary,
+  acceptCompanyVideoTerms, cancelSipatEvent, companyEditorLinks, copySipatPlan, saveTrainingAudience, setTrainingCover, createSipatEvent, getCompanyCapabilities, getSipatCatalog, getSipatPlan, getTemplateDays, getTrainingLimit, listCompanyVideos, listCourseCategories, listGameModules, listPlatformCourses, listPlatformLibraryVideos, listReadyTrainings, listSubjects, listVideoSubjects, saveTemplateDays, launchSipat, listSipatEvents, listSipatPlans, openSipatWeek, saveSipatPlan, updateSipatEvent,
+  type CompanyCapabilities, type PlatformCourse, type ReadyTraining, type SipatEvent, type SipatPlanSummary,
 } from '@/api';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { Page } from '@/components/ui/page';
+import { EmptyState, Page } from '@/components/ui/page';
 import { extrasSuffix, getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
@@ -24,15 +24,23 @@ import BuilderSetup from './BuilderSetup';
 // the participant's look (its player and styles) comes only when someone opens the preview
 const TrainingPreview = lazy(() => import('./preview/TrainingPreview'));
 import { planToCsv } from './csv';
+import { daysOf, nextMonday } from './readyModel';
+import UseReadyDialog from './UseReadyDialog';
+import { isLocked } from '@/plans/offers';
+import { usePlan } from '@/plans/PlanContext';
+import { LockDot, PlanTag } from '@/plans/PlanPieces';
+import PlanStrip from '@/plans/PlanStrip';
+import TasteBanner from '@/plans/TasteBanner';
 import AudienceRow from '@/trainings/AudienceRow';
 import { overNote } from '@/trainings/deliverOnLeaving';
+import { periodLabel } from '@/trainings/trainingFormat';
 import { useUnitScope } from '@/trainings/unitScope';
 import { copyTrainingLink } from '@/trainings/trainingLink';
 import { checkVideoFile, enqueueUploads, isActive, onVideoUploaded, titleFromFileName, useUploadQueue } from '@/videoUploads/uploadQueue';
 
 /** The tag of an upload sent from a day: the day's key follows it. */
 const dayTag = 'day:';
-import { phaseLabel, sipatPhase } from './sipatPhase';
+import { phaseGroup, phaseLabel, preparing as inPreparation, sipatPhase } from './sipatPhase';
 import {
   addDays, buildCatalog, dayDuration, dayFromTitle, maxDays, dayVideoCounts, formatSpan, fromProgramDay, isValidDate, newDay, toProgramDay, withDayWord,
   type Catalog, type DaySlots,
@@ -67,7 +75,8 @@ export function findIssues(name: string, days: DaySlots[]): { name: string | nul
 
 /**
  * One SIPAT of a company: a week of training. It is built as a draft (start date, days, a theme for each day),
- * can start from another SIPAT, and goes live when published. The company's administrator and the operator use it alike.
+ * can start from another SIPAT, and goes live when published. The company's administrator and the operator use it alike,
+ * except on Bronze: there only the operator builds, and the company sees the grid, of its trainings and of the ready ones.
  */
 export default function SipatBuilderPage({ basePath, canEditThemes = false, template = false }: {
   basePath: string; canEditThemes?: boolean;
@@ -76,8 +85,9 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
 }) {
   const navigate = useNavigate();
   const params = useParams();
-  const [search] = useSearchParams();
+  const [search, setSearch] = useSearchParams();
   const unitScope = useUnitScope();
+  const { ask, capabilities: portalCapabilities } = usePlan();
   // a training made while a unit is chosen at the top is born for that unit (it can be changed in "Para quem")
   const createTraining = async (data: Parameters<typeof createSipatEvent>[0]) => {
     const created = await createSipatEvent(data);
@@ -98,7 +108,20 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   const [others, setOthers] = useState<SipatEvent[]>([]);
   const [plans, setPlans] = useState<SipatPlanSummary[]>([]);
   // what the company's plan allows; unknown (null) leaves everything open and the server decides
-  const [capabilities, setCapabilities] = useState<CompanyCapabilities | null>(null);
+  const [ownCapabilities, setCapabilities] = useState<CompanyCapabilities | null>(null);
+  const capabilities = portalCapabilities ?? ownCapabilities;
+  // the company's own side of the board, where what the plan does not have shows with a lock (the operation's has none)
+  const company = !template && !canEditThemes;
+  // a plan whose trainings are the operation's: the company sees the grid, and changes nothing of it
+  const held = company && isLocked(capabilities, 'grid');
+  // building it on that plan is a demonstration: the whole board moves, and nothing of it is kept
+  const tasting = held && search.get('montar') === '1';
+  const fixed = held && !tasting;
+  const taste = (on: boolean) => setSearch(current => {
+    const next = new URLSearchParams(current);
+    if (on) next.set('montar', '1'); else next.delete('montar');
+    return next;
+  }, { replace: true });
   const [sipat, setSipat] = useState<SipatEvent | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -127,6 +150,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   const [undelivered, setUndelivered] = useState(false);
   const [copying, setCopying] = useState(false);
   const [confirmingLaunch, setConfirmingLaunch] = useState(false);
+  // saying when the ready training on screen starts
+  const [using, setUsing] = useState(false);
   // where the user tried to go while the SIPAT had unsaved changes
   const [leavingTo, setLeavingTo] = useState<string | null>(null);
   // the last day removed, kept for a few seconds so it can be put back
@@ -176,8 +201,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
         setLimit(await getTrainingLimit(templateId).catch(() => null) ?? '');
         return;
       }
-      const [content, events, summaries] = await Promise.all([getSipatCatalog(), listSipatEvents(0, 100), listSipatPlans()]);
-      getCompanyCapabilities().then(setCapabilities).catch(() => setCapabilities(null));
+      const [content, events, summaries, allowed] = await Promise.all([getSipatCatalog(), listSipatEvents(0, 100), listSipatPlans(), getCompanyCapabilities().catch(() => null)]);
+      setCapabilities(allowed);
       applyContent(content);
       setPlans(summaries);
       setOthers(events.items);
@@ -273,7 +298,47 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   const published = sipat?.status === 'Published';
   latest.current = { name, days, limit };
   sipatRef.current = sipat;
-  const edit = (next: DaySlots[]) => { setDays(next); setDirty(true); setNotice(''); };
+  /** Something changed here and waits to be saved; in a demonstration nothing is. */
+  const touch = () => { if (!tasting) setDirty(true); };
+  const edit = (next: DaySlots[]) => { setDays(next); touch(); setNotice(''); };
+
+  // a training of the operation, open to be seen before the company uses it
+  const readyId = held && isNew ? search.get('pronto') : null;
+  const [ready, setReady] = useState<ReadyTraining | null>(null);
+  const [lookedFor, setLookedFor] = useState<string | null>(null);
+  const showReady = (shown: ReadyTraining) => { setName(shown.title); setDays(daysOf(shown)); setStage('grid'); };
+  useEffect(() => {
+    if (!readyId) { setReady(null); setLookedFor(null); return; }
+    let current = true;
+    listReadyTrainings().catch(() => []).then(list => {
+      if (!current) return;
+      const found = list.find(item => item.courseId === readyId) ?? null;
+      setReady(found); setLookedFor(readyId);
+      if (found) showReady(found);
+    });
+    return () => { current = false; };
+  }, [readyId]);
+  // a new one, on a plan that does not build: the board opens to be tried
+  const adrift = fixed && isNew && !readyId && !loading;
+  // the updater of the address is new on every render
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (adrift) taste(true); }, [adrift]);
+
+  // a demonstration starts on the board, with the days of a week (a ready training: its own days, dated)
+  const startTaste = tasting && isNew && !loading && (readyId ? ready !== null : days.length === 0);
+  useEffect(() => {
+    if (!startTaste) return;
+    const monday = nextMonday();
+    setDays(current => (current.length > 0 ? current.map((day, index) => ({ ...day, date: addDays(monday, index) })) : Array.from({ length: 5 }, (_, index) => newDay(index, addDays(monday, index)))));
+    setStage('grid');
+  }, [startTaste]);
+  /** Out of the demonstration: the training as it is, with nothing of what was tried; a new one goes back to the list. */
+  function leaveTaste() {
+    setRemoved(null); setNotice(''); setShowIssues(false); setEditingName(false);
+    if (isNew && !ready) { navigate(basePath); return; }
+    taste(false);
+    if (ready) showReady(ready); else void load();
+  }
 
   function start() {
     if (!isValidDate(startDate)) { setError('Escolha a data de início do treinamento.'); return; }
@@ -329,6 +394,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   /** Saves the SIPAT (creating it the first time) and its days; returns its id. A save already on its way goes first. */
   // the video editor fills the days itself, so opening it skips the grid's content checks
   async function save(skipChecks = false): Promise<string | null> {
+    if (held) { ask('grid'); return null; }
     if (!skipChecks && !checkIssues()) return null;
     setBusy(true); setDoing('saving'); setError(''); setNotice('');
     if (saving.current) await saving.current.catch(() => null);
@@ -443,7 +509,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   }
 
   // a draft saves itself 3 seconds after the last change: one save per pause, never on a timer while nothing changes
-  const canAutoSave = !template && stage === 'grid' && !loading && !busy && (sipat === null || sipat.status === 'Draft');
+  const canAutoSave = !template && !held && stage === 'grid' && !loading && !busy && (sipat === null || sipat.status === 'Draft');
   useEffect(() => {
     if (!dirty || !canAutoSave) return;
     const timer = window.setTimeout(() => {
@@ -457,6 +523,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
 
   /** The pencil: saves what is pending and opens this same training in the video editor. */
   async function editWeek() {
+    // the plan holds the training as it is: the editor (or, for a ready one, the board) opens to be tried
+    if (held) { if (sipat) navigate(`${basePath}/${sipat.id}/editar`); else if (fixed) taste(true); else ask('grid'); return; }
     if (template) {
       if (dirty && !(await save(true))) return;
       navigate(`/platform/courses/${templateId}/edit`);
@@ -552,15 +620,17 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   function copyFromTemplate(source: PlatformCourse) {
     if (!catalog) return;
     setCopying(false);
+    if (fixed) { ask('duplicate'); return; }
     const base = isValidDate(startDate) ? startDate : firstDate;
     const known = (ids: string[]) => ids.filter(id => catalog.videos.has(id));
     setDays(titlesOf(source).slice(0, maxDays).map((title, index) => dayFromTitle(index, base ? addDays(base, index) : '', title.title, known(title.videoIds))));
-    setStage('grid'); setDirty(true);
+    setStage('grid'); touch();
     setNotice(`Dias copiados de "${source.title}". Confira as datas e os vídeos antes de salvar.`);
   }
 
   async function copyFrom(sourceId: string) {
     setCopying(false);
+    if (held) { ask('duplicate'); return; }
     setBusy(true); setError('');
     try {
       let target = sipat?.id;
@@ -580,7 +650,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     } finally { setBusy(false); }
   }
 
-  if (loading) return <LoadingState>Carregando o treinamento...</LoadingState>;
+  if (loading || adrift || readyId !== lookedFor) return <LoadingState>Carregando o treinamento...</LoadingState>;
   if (!catalog) {
     return <Page><div className="grid justify-items-start gap-3">
       <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error || 'Não foi possível carregar o catálogo.'}</p>
@@ -588,17 +658,22 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     </div></Page>;
   }
 
-  // every plan builds its own training (sipatonline.com.br/plans.html); Bronze takes the ready modules as they are, each
-  // day one module whole (or a ready SIPAT whole): a grid of its own, video by video, is Prata and above
-  const canCustomizeGrid = capabilities?.customizeGrid !== false;
-  const readySipats = trainings.filter(item => item.isReadySipat);
+  if (readyId && !ready) {
+    return <Page><EmptyState action={<Link className={buttonVariants()} to={basePath}>Ver os treinamentos</Link>}
+      description="Ele saiu da lista de treinamentos prontos da sua empresa. Escolha outro." title="Este treinamento pronto não está mais disponível" /></Page>;
+  }
+
+  // the operation builds for any company; on Bronze (sipatonline.com.br/plans.html) the company only sees what it built
+  const canCustomizeGrid = canEditThemes || tasting || capabilities?.customizeGrid !== false;
+  const emptyDraft = fixed && !days.some(day => day.videos.some(Boolean));
   const sources = others.filter(item => item.id !== sipat?.id && (plans.find(plan => plan.sipatEventId === item.id)?.days ?? 0) > 0);
-  // the operation's templates to start from, beside the company's own trainings (Bronze: only the ready SIPATs, which come whole)
-  const templateSources = (canCustomizeGrid ? trainings : readySipats).filter(item => titlesOf(item).length > 0);
+  // the operation's templates to start from, beside the company's own trainings
+  const templateSources = trainings.filter(item => titlesOf(item).length > 0);
   const canCopy = sources.length > 0 || templateSources.length > 0;
-  const label = sipat ? phaseLabel[sipatPhase(sipat, days.filter(day => day.videos.some(Boolean)).length)] : null;
+  const phase = sipat ? sipatPhase(sipat, days.filter(day => day.videos.some(Boolean)).length) : null;
+  const label = phase && (held && phaseGroup(phase) === 'draft' ? inPreparation : phaseLabel[phase]);
   // the name is edited in the title itself, while the SIPAT is a draft; after publishing it stays as it is
-  const canRename = !template && stage === 'grid' && !cancelled && (sipat === null || sipat.status === 'Draft');
+  const canRename = tasting || (!template && !held && stage === 'grid' && !cancelled && (sipat === null || sipat.status === 'Draft'));
   const nameMissing = showIssues && !!issues.name;
   const showNameInput = canRename && (editingName || nameMissing);
   const exportCsv = () => download(`${(name || 'sipat').trim().toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.csv`, planToCsv(days, catalog));
@@ -607,17 +682,19 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     <header className="ops-hero max-[760px]:gap-4! max-[760px]:px-4! max-[760px]:pt-3! max-[760px]:pb-4!" data-slot="page-header">
       <div className="ops-hero-copy max-[760px]:gap-2!">
         <Link className="ops-hero-back max-[760px]:-mb-1! max-[760px]:min-h-11" to={basePath}><ArrowLeft aria-hidden="true" /> Todos os treinamentos</Link>
-        <p className="ops-hero-eyebrow">{template ? 'Template' : 'Treinamento'}</p>
+        <p className="ops-hero-eyebrow">{template ? 'Template' : fixed && ready ? 'Treinamento pronto' : 'Treinamento'}</p>
         <div className="flex flex-wrap items-center gap-3 max-[760px]:min-w-0 max-[760px]:basis-full max-[760px]:gap-x-2 max-[760px]:gap-y-1.5">
           {showNameInput
             ? <Input aria-invalid={nameMissing} aria-label="Nome do treinamento" autoFocus className="ops-hero-title h-auto w-[min(100%,28rem)] border-dashed bg-transparent px-2 py-1 max-[760px]:text-[1.5rem]!"
               data-name-issue={nameMissing ? true : undefined} maxLength={200} onBlur={() => setEditingName(false)}
-              onChange={event => { setName(event.target.value); setDirty(true); }}
+              onChange={event => { setName(event.target.value); touch(); }}
               onKeyDown={event => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur(); }}
               placeholder="Ex.: SIPAT 2026" value={name} />
             : <h1 className="ops-hero-title max-[760px]:text-[1.5rem]!">{isNew && stage === 'setup' ? 'Novo treinamento' : name || 'Treinamento'}</h1>}
           {canRename && !showNameInput && <Button aria-label="Renomear o treinamento" className="max-[760px]:-my-1.5 max-[760px]:size-11 max-[760px]:min-h-11" onClick={() => setEditingName(true)} size="icon-sm" variant="ghost"><Pencil /></Button>}
+          {fixed && !cancelled && <Button aria-label="Renomear o treinamento, disponível a partir do plano Prata" className="relative max-[760px]:-my-1.5 max-[760px]:size-11 max-[760px]:min-h-11" onClick={() => ask('grid')} size="icon-sm" title="Renomear (a partir do plano Prata)" variant="ghost"><Pencil /><LockDot className="max-[760px]:right-2 max-[760px]:bottom-2" /></Button>}
           {label && <Badge variant={label.variant}>{label.text}</Badge>}
+          {fixed && ready && <Badge variant="success">Pronto</Badge>}
           {template && <Badge variant="outline">Sem empresa</Badge>}
           {canAutoSave && autoSave === 'saving'
             ? <Badge variant="outline">Salvando...</Badge>
@@ -625,84 +702,102 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
               ? <Badge variant="outline">{canAutoSave ? (autoSave === 'failed' ? 'Não foi possível salvar sozinho: use Salvar rascunho' : 'Salvando em instantes...') : 'Alterações não salvas'}</Badge>
               : undelivered ? <Badge variant="warning">Participantes ainda não atualizados</Badge>
                 : canAutoSave && autoSave === 'saved' && <Badge variant="outline">Rascunho salvo automaticamente</Badge>}
-          {stage === 'grid' && sipat && sipat.status === 'Published' && <span className="text-xs text-muted-foreground">O nome fica fixo depois de publicado.</span>}
+          {stage === 'grid' && sipat && !held && sipat.status === 'Published' && <span className="text-xs text-muted-foreground">O nome fica fixo depois de publicado.</span>}
         </div>
-        <p className="ops-hero-lead is-keep max-[760px]:text-[0.875rem]! max-[760px]:leading-[1.45]">{stage === 'setup' ? 'Defina quando começa, quantos dias tem e o assunto de cada dia.' : <>
-          <span className="max-[760px]:hidden">{canCustomizeGrid
-            ? 'Cada coluna é um dia. Arraste um título ou vídeos da lista para cada dia e confira o tempo.'
-            : 'Cada coluna é um dia. Arraste um módulo pronto da lista para cada dia e confira o tempo.'}</span>
-          <span className="hidden max-[760px]:inline">{canCustomizeGrid ? 'Escolha um assunto para cada dia e confira os vídeos e os jogos.' : 'Escolha um módulo pronto para cada dia e confira o tempo.'}</span>
+        <p className="ops-hero-lead is-keep max-[760px]:text-[0.875rem]! max-[760px]:leading-[1.45]">{fixed ? ready ? 'Montado pela SIPAT Online. Veja a grade de cada dia e, se for o que você procura, use na sua empresa.' : 'Preparado pela SIPAT Online para a sua empresa. Aqui você vê a grade de cada dia.' : stage === 'setup' ? 'Defina quando começa, quantos dias tem e o assunto de cada dia.' : <>
+          <span className="max-[760px]:hidden">Cada coluna é um dia. Arraste um título ou vídeos da lista para cada dia e confira o tempo.</span>
+          <span className="hidden max-[760px]:inline">Escolha um assunto para cada dia e confira os vídeos e os jogos.</span>
         </>}</p>
         {stage === 'grid' && <ul aria-label="Resumo do treinamento" className="ops-hero-stats max-[760px]:mt-1! max-[760px]:grid! max-[760px]:basis-full max-[760px]:grid-cols-2 max-[760px]:gap-2! max-[760px]:*:min-w-0 max-[760px]:*:flex-wrap max-[760px]:*:rounded-xl max-[760px]:*:bg-muted max-[760px]:*:px-3 max-[760px]:*:py-2 max-[760px]:*:text-sm">
           <li><strong><CountUp duration={0.6} value={days.length} /></strong> {days.length === 1 ? 'dia' : 'dias'}</li>
           <li><Film aria-hidden="true" /><strong><CountUp duration={0.6} value={totals.videos} /></strong> {totals.videos === 1 ? 'vídeo' : 'vídeos'}{extrasSuffix(totals.extras)}</li>
-          <li><Gamepad2 aria-hidden="true" /><strong><CountUp duration={0.6} value={totals.games} /></strong> {totals.games === 1 ? 'jogo' : 'jogos'}</li>
+          {company && isLocked(capabilities, 'games')
+            ? <li><button className="m-0 inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-inherit underline-offset-4 hover:underline" onClick={() => ask('games')} type="button"><Gamepad2 aria-hidden="true" />Jogos <PlanTag compact plan="Diamante" /></button></li>
+            : <li><Gamepad2 aria-hidden="true" /><strong><CountUp duration={0.6} value={totals.games} /></strong> {totals.games === 1 ? 'jogo' : 'jogos'}</li>}
           <li><Clock aria-hidden="true" />{totals.time > 0 ? formatSpan(totals.time) : 'sem vídeos'}</li>
         </ul>}
         {/* when it runs: from its first day to its limit date, which can go past the last day */}
-        {stage === 'grid' && <div className="flex flex-wrap items-end gap-3">
+        {stage === 'grid' && fixed && sipat && firstDate && <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <CalendarDays aria-hidden="true" className="size-4 text-muted-foreground" />
+          <span className="text-muted-foreground">Quando:</span>
+          <strong className="font-semibold">{periodLabel(sipat.startsAt, sipat.endsAt)}</strong>
+          <Button aria-label="Mudar as datas do treinamento" onClick={() => ask('stage')} size="sm" variant="outline">Mudar <PlanTag compact plan="Prata" /></Button>
+        </p>}
+        {stage === 'grid' && !fixed && <div className="flex flex-wrap items-end gap-3">
           <label className="grid gap-1 text-xs font-semibold text-muted-foreground">Início
             <Input aria-label="Início do treinamento" className="h-9 w-auto text-sm" disabled={busy} onChange={event => moveStart(event.target.value)} type="date" value={firstDate} />
           </label>
           <label className="grid gap-1 text-xs font-semibold text-muted-foreground">Data limite
             <Input aria-label="Data limite do treinamento" className="h-9 w-auto text-sm" disabled={busy || !lastDate} min={lastDate || undefined}
-              onChange={event => { setLimit(event.target.value); setDirty(true); }} type="date" value={shownLimit} />
+              onChange={event => { setLimit(event.target.value); touch(); }} type="date" value={shownLimit} />
           </label>
           <p className="m-0 max-w-sm pb-1.5 text-xs text-muted-foreground">O treinamento pode ser feito até a data limite, mesmo depois do último dia.</p>
         </div>}
         {/* who it is for: the whole company, or the units and sectors marked */}
-        {stage === 'grid' && sipat && !cancelled && <AudienceRow canEdit openAtStart={search.get('para-quem') === '1'} sipatId={sipat.id} />}
+        {stage === 'grid' && sipat && !cancelled && <AudienceRow canEdit onLocked={held ? () => ask('audience') : undefined} openAtStart={search.get('para-quem') === '1'} sipatId={sipat.id} />}
       </div>
       {stage === 'grid' && <div className="ops-hero-actions max-[760px]:grid! max-[760px]:w-full max-[760px]:grid-cols-[auto_minmax(0,1fr)] max-[760px]:gap-2">
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild><Button className={phoneAction} disabled={busy} variant="ghost"><MoreHorizontal /> Mais</Button></DropdownMenuTrigger>
           <DropdownMenuContent>
-            {canCopy && <DropdownMenuItem onSelect={() => setCopying(true)}><Copy /> Duplicar de outro treinamento</DropdownMenuItem>}
+            {held
+              ? <DropdownMenuItem onSelect={() => (tasting && canCopy ? setCopying(true) : ask('duplicate'))}><Copy /> Duplicar de outro treinamento <PlanTag className="ml-auto" compact plan="Prata" /></DropdownMenuItem>
+              : canCopy && <DropdownMenuItem onSelect={() => setCopying(true)}><Copy /> Duplicar de outro treinamento</DropdownMenuItem>}
             <DropdownMenuItem disabled={days.length === 0} onSelect={exportCsv}><FileDown /> Exportar CSV</DropdownMenuItem>
-            {sipat && <DropdownMenuItem onSelect={() => coverPicker.current?.click()}><ImagePlus /> Capa do treinamento</DropdownMenuItem>}
+            {sipat && (held
+              ? <DropdownMenuItem onSelect={() => ask('cover')}><ImagePlus /> Capa do treinamento <PlanTag className="ml-auto" compact plan="Prata" /></DropdownMenuItem>
+              : <DropdownMenuItem onSelect={() => coverPicker.current?.click()}><ImagePlus /> Capa do treinamento</DropdownMenuItem>)}
             {sipat && !cancelled && <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setConfirmingEnd(true)} variant="destructive"><Ban /> Encerrar este treinamento</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => (held ? ask('stage') : setConfirmingEnd(true))} variant="destructive"><Ban /> Encerrar este treinamento {held && <PlanTag className="ml-auto" compact plan="Prata" />}</DropdownMenuItem>
             </>}
           </DropdownMenuContent>
         </DropdownMenu>
         {/* a published training has one button, with one name: it saves the screen and then updates the participants (with nothing to save, it updates them again) */}
-        <Button aria-busy={doing !== null} className={cn(phoneAction, published && 'max-[760px]:order-first max-[760px]:col-span-full')} disabled={busy || (!dirty && !published)} onClick={() => void store()} variant="outline">
+        {!fixed && <Button aria-busy={doing !== null} className={cn(phoneAction, published && 'max-[760px]:order-first max-[760px]:col-span-full')} disabled={busy || (!dirty && !published && !tasting)} onClick={() => void (tasting ? ask('grid') : store())} variant="outline">
           <Save /> {doing === 'saving' ? 'Salvando...' : doing === 'updating' ? (published ? 'Atualizando participantes...' : 'Publicando...')
-            : template ? 'Salvar' : published ? 'Salvar e atualizar participantes' : 'Salvar rascunho'}
-        </Button>
+            : template ? 'Salvar' : published ? 'Salvar e atualizar participantes' : 'Salvar rascunho'} {tasting && <PlanTag compact plan="Prata" />}
+        </Button>}
         {/* the pencil: this same training in the video editor (títulos, player, questions, cover) */}
         {published && <Button className={phoneAction} disabled={busy} onClick={() => void share()} variant="outline"><Link2 /> Copiar link</Button>}
-        <Button className={cn(phoneAction, heroTonal, 'max-[760px]:hidden')} disabled={busy || days.length === 0} onClick={() => void editWeek()} variant="outline"><Pencil /> Editar treinamento</Button>
-        {/* published: the main action is to see it as the participant does; a draft still has to be published */}
-        {(!template && !cancelled && !published)
+        <Button className={cn(phoneAction, heroTonal, 'max-[760px]:hidden')} disabled={busy || days.length === 0} onClick={() => void editWeek()} variant="outline"><Pencil /> Editar treinamento {held && <PlanTag compact plan="Prata" />}</Button>
+        {/* published: the main action is to see it as the participant does; a draft still has to be published, and a ready one taken */}
+        {(!template && !cancelled && !published && (!fixed || ready))
           ? <>
-            <Button className={cn(phoneAction, heroTonal)} disabled={days.length === 0} onClick={() => setPreviewing(true)} variant="outline"><Eye /> Visão do participante</Button>
-            <Button className={cn('ops-primary', phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} disabled={busy || days.length === 0} onClick={() => { if (checkIssues()) setConfirmingLaunch(true); }}><Rocket /> Publicar</Button>
+            <Button className={cn(phoneAction, heroTonal, !fixed && 'max-[760px]:col-span-full')} disabled={days.length === 0} onClick={() => setPreviewing(true)} variant="outline"><Eye /> Visão do participante</Button>
+            {fixed
+              ? <Button className={cn('ops-primary', phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} onClick={() => setUsing(true)}><Rocket /> Usar este treinamento</Button>
+              : <Button className={cn('ops-primary', phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} disabled={busy || days.length === 0} onClick={() => { if (tasting) ask('grid'); else if (checkIssues()) setConfirmingLaunch(true); }}><Rocket /> Publicar {tasting && <PlanTag compact plan="Prata" />}</Button>}
           </>
-          : <Button className={cn('ops-primary', phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} disabled={days.length === 0} onClick={() => setPreviewing(true)}><Eye className={previewEye} /> Visão do participante</Button>}
+          : <Button className={cn('ops-primary', phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} disabled={days.length === 0 || emptyDraft} onClick={() => setPreviewing(true)}><Eye className={previewEye} /> Visão do participante</Button>}
       </div>}
     </header>
 
     <input accept="image/png,image/jpeg,image/webp" aria-label="Capa do treinamento" className="sr-only" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void changeCover(file); }} ref={coverPicker} tabIndex={-1} type="file" />
-    {cancelled && <p className="m-0 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground" role="status">Este treinamento está encerrado: os participantes não o veem. Você pode editá-lo; para publicar de novo, reative-o na lista de treinamentos.</p>}
+    {cancelled && <p className="m-0 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground" role="status">Este treinamento está encerrado: os participantes não o veem.{!held && ' Você pode editá-lo; para publicar de novo, reative-o na lista de treinamentos.'}</p>}
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
     {showIssues && issueCount > 0 && stage === 'grid' && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">
       {issues.name ? 'Dê um nome ao treinamento. ' : ''}
       {Object.keys(issues.days).length > 0 && `${pluralize(Object.keys(issues.days).length, 'dia precisa', 'dias precisam')} de ajuste antes de salvar. Eles estão marcados em vermelho na grade.`}
     </p>}
-    {!canCustomizeGrid && <p className="m-0 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground" role="status">
-      Plano {capabilities?.plan ?? 'Bronze'}: cada dia é um módulo pronto, com todos os seus vídeos. Escolha o assunto de cada dia; montar a grade vídeo a vídeo começa no plano Prata.
-    </p>}
-    {catalog.subjects.length === 0 && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning" role="status">O acervo ainda não tem assuntos publicados. Peça à operação para publicar os assuntos.</p>}
+    {tasting
+      ? <div className="grid gap-3">
+        <TasteBanner lock="grid" text="Monte à vontade: arraste os vídeos, mude o nome, as datas e os dias. É uma demonstração e nada fica salvo; para publicar do seu jeito, é só fazer o upgrade." />
+        <Button className="justify-self-start" onClick={leaveTaste} variant="outline"><Undo2 /> Sair da demonstração</Button>
+      </div>
+      : company && <PlanStrip />}
+    {emptyDraft && <EmptyState action={<Link className={buttonVariants({ variant: 'outline' })} to={basePath}>Ver os outros treinamentos</Link>}
+      description="Os dias e os vídeos deste treinamento ainda estão sendo montados. Assim que ficarem prontos, eles aparecem aqui." title="Em preparação pela SIPAT Online" />}
+    {catalog.subjects.length === 0 && !held && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning" role="status">O acervo ainda não tem assuntos publicados. Peça à operação para publicar os assuntos.</p>}
 
     {stage === 'setup'
       ? <BuilderSetup dayCount={dayCount} name={name} onDayCount={setDayCount} limit={limit} onLimit={setLimit} onName={setName} onStart={start}
         onStartDate={setStartDate} startDate={startDate}
         onCopy={canCopy ? () => setCopying(true) : undefined}
-        onTraining={setTraining} training={training} wholeModules={!canCustomizeGrid}
-        trainings={(canCustomizeGrid ? trainings : readySipats).map(item => ({ id: item.id, title: item.title, titles: titlesOf(item).length }))} />
-      : <BuilderGrid canCustomizeGrid={canCustomizeGrid} canEditThemes={canEditThemes} catalog={catalog} days={days} issues={showIssues ? issues.days : undefined}
+        onTraining={setTraining} training={training}
+        trainings={trainings.map(item => ({ id: item.id, title: item.title, titles: titlesOf(item).length }))} />
+      : !emptyDraft && <BuilderGrid held={fixed} undated={fixed && !!ready} onBuild={() => taste(true)} lacks={company ? { videos: isLocked(capabilities, 'videos'), games: isLocked(capabilities, 'games') } : undefined} locked={fixed}
+        onLocked={company ? ask : undefined} canCustomizeGrid={canCustomizeGrid} canEditThemes={canEditThemes} catalog={catalog} days={days} issues={showIssues ? issues.days : undefined}
         onChange={edit} onRemoveDay={removeDay}
         onEdit={() => { if (!busy) void editWeek(); }}
         // every day has its own "Enviar vídeo", for a company that has its own videos (Diamante)
@@ -759,6 +854,9 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     {previewing && <Suspense fallback={<div className="fixed inset-0 z-50 grid place-items-center bg-[rgb(11_36_31/0.55)] animate-overlay-in"><LoadingState>Abrindo a prévia...</LoadingState></div>}>
       <TrainingPreview catalog={catalog} days={days} games={capabilities?.quizzes !== false} name={name} onClose={() => setPreviewing(false)} word={partWord(days.map(day => day.date))} />
     </Suspense>}
+
+    {using && ready && <UseReadyDialog onClose={() => setUsing(false)} ready={ready}
+      onTaken={id => { setUsing(false); setNotice('Treinamento publicado: ele já está com os participantes da sua empresa.'); navigate(`${basePath}/${id}`, { replace: true }); }} />}
 
     {confirmingEnd && sipat && <Dialog description="Ele deixa de aparecer para os participantes e fica bloqueado para edição. Dá para reativá-lo depois na lista de treinamentos."
       onClose={() => setConfirmingEnd(false)} title={`Encerrar "${sipat.title}"?`}>

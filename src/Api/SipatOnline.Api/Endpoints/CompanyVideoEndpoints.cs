@@ -213,7 +213,7 @@ public static partial class PlatformCourseCatalogEndpoints
         var services = context.RequestServices;
         if (services.GetRequiredService<ITenantContext>().CurrentTenantId is not { IsEmpty: false } tenant) return (default, NoCompany());
         if (!(await services.GetRequiredService<TenantPlanService>().CapabilitiesAsync(token)).InternalVideos)
-            return (tenant, Denied(StatusCodes.Status403Forbidden, "sipat.plan_required", "Enviar vídeos da própria empresa está disponível no plano Diamante."));
+            return (tenant, PlanGate.Refused(PlanFeature.Videos, "Enviar vídeos da própria empresa está disponível no plano Diamante."));
         var db = services.GetRequiredService<PlatformDbContext>();
         var company = await db.Tenants.AsNoTracking().SingleAsync(item => item.Id == tenant.Value, token);
         if (company.VideoTermsAcceptedAt is null)

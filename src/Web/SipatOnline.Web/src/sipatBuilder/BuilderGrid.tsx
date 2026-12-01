@@ -6,6 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { extrasSuffix } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
+import LockedTray from '@/plans/LockedTray';
+import type { PlanLock } from '@/plans/offers';
+import { LockDot, PlanTag } from '@/plans/PlanPieces';
 import { partWord } from '@/trainings/partWord';
 import {
   addDays, addGame, dayDuration, dayVideoCounts, formatClock, isGenericDayTitle, maxDays, maxVideoRows, moveGame, newDay, placedGames, removeGame, replaceGame,
@@ -52,7 +55,15 @@ const filled = (items: (string | null)[]) => items.filter((id): id is string => 
  * videos and games; the box only shows them. Changing the content of a day is done in the theme editor. A last
  * column adds a day.
  */
-export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issues, onUpload, onSendToDay, onEdit, arriving, onGamesChanged, canEditThemes = true, canCustomizeGrid = false, locked = false, readOnly = false, undated = false, template = false }: {
+export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issues, onUpload, onSendToDay, onEdit, arriving, onGamesChanged, canEditThemes = true, canCustomizeGrid = false, locked = false, readOnly = false, undated = false, template = false, held = false, lacks, onLocked, onBuild }: {
+  /** Opens the board to be built as a demonstration, on a plan that holds it. */
+  onBuild?: () => void;
+  /** The plan takes the days as they come: everything that changes them is there, with a lock. */
+  held?: boolean;
+  /** What the plan does not have for a day; each shows with a lock where it would be. */
+  lacks?: { videos: boolean; games: boolean };
+  /** Offers the upgrade that has what was clicked. */
+  onLocked?: (lock: PlanLock) => void;
   /** A game was edited or duplicated from the board: the page reads the catalog again (and says what happened). */
   onGamesChanged?: (message: string) => Promise<void> | void;
   /** A template of the operation: its games are the operation's own, edited as they are. */
@@ -84,7 +95,7 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
   const addedAtEnd = useRef(false);
   // personalized grid: the assuntos of the videos are only filters; Bronze picks a ready training per day
   const themes = canCustomizeGrid ? (catalog.filters ?? []) : catalog.subjects.filter(subject => subject.id !== 'none');
-  const canAddDay = days.length < maxDays && !locked;
+  const canAddDay = days.length < maxDays && (held || !locked);
   // "Dia" when the training has dates, "Módulo" when none of its parts has one
   const word = undated ? 'Dia' : partWord(days.map(day => day.date));
   const lower = word.toLowerCase();
@@ -186,7 +197,8 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
   return <DndContext accessibility={{ announcements, screenReaderInstructions }} onDragCancel={() => setCarried(null)} onDragEnd={onDragEnd} onDragStart={onDragStart} sensors={sensors}>
     <DragOverlay modifiers={[followPointer]} dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' }}>{carried && <DragPreview data={carried} />}</DragOverlay>
     <div className="grid gap-4">
-      {!locked && <ThemeTray canCustomizeGrid={canCustomizeGrid} canEditThemes={canEditThemes} onUpload={onUpload} subjects={themes}
+      {held && onBuild && <LockedTray onBuild={onBuild} />}
+      {!locked && <ThemeTray onLockedGames={lacks?.games && onLocked ? () => onLocked('games') : undefined} canCustomizeGrid={canCustomizeGrid} canEditThemes={canEditThemes} onUpload={onUpload} subjects={themes}
         games={gamesEditable ? games : []} gamesUsedIn={gamesUsedIn} onOpenGame={game => setOpenGame({ game, dayIndex: null })}
         usedIn={canCustomizeGrid ? usedIn : undefined} videos={looseVideos} />}
       <div className="builder-board-card ops-card overflow-hidden max-[760px]:overflow-visible max-[760px]:border-0! max-[760px]:bg-transparent! max-[760px]:shadow-none">
@@ -203,14 +215,18 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
                   {/* the date field shows day/month; only the weekday is added here. The time of the day lives in the column footer. */}
                   <span className="mr-auto text-xs font-semibold text-muted-foreground capitalize max-[760px]:text-[0.9375rem] max-[760px]:text-foreground">{shortDate(day.date).split(' ')[0]}</span>
                   {/* the same "Editar treinamento" of the top bar, at hand on each day */}
-                  {onEdit && <Button aria-label={`Editar treinamento a partir do ${lower} ${index + 1}`} className="max-[760px]:hidden" onClick={onEdit} size="icon-sm" title="Editar treinamento" variant="ghost"><Pencil /></Button>}
-                  <Button aria-label={`Remover o ${lower} ${index + 1}`} className="max-[760px]:-my-1.5 max-[760px]:-mr-2.5 max-[760px]:size-11 max-[760px]:min-h-11" disabled={days.length === 1} hidden={locked} onClick={() => removeDay(index)} size="icon-sm" variant="ghost"><Trash2 /></Button>
+                  {onEdit && <Button aria-label={`Editar treinamento a partir do ${lower} ${index + 1}`} className={held ? 'relative' : 'max-[760px]:hidden'} onClick={held ? () => onLocked?.('grid') : onEdit} size="icon-sm" title={held ? 'Editar treinamento (a partir do plano Prata)' : 'Editar treinamento'} variant="ghost"><Pencil />{held && <LockDot />}</Button>}
+                  <Button aria-label={`Remover o ${lower} ${index + 1}`} className="relative max-[760px]:-my-1.5 max-[760px]:-mr-2.5 max-[760px]:size-11 max-[760px]:min-h-11" disabled={days.length === 1 && !held} hidden={locked && !held} onClick={() => (held ? onLocked?.('grid') : removeDay(index))} size="icon-sm" title={held ? 'Remover o dia (a partir do plano Prata)' : undefined} variant="ghost"><Trash2 />{held && <LockDot className="max-[760px]:right-2 max-[760px]:bottom-2" />}</Button>
                 </div>
-                {!undated && <Input aria-label={`Data do ${lower} ${index + 1}`} disabled={readOnly} className={cn('h-9 min-w-0 px-2 text-sm', phoneField)} onChange={event => patchDay(index, { date: event.target.value })} type="date" value={day.date} />}
-                <Input aria-describedby={dayIssues ? `day-issues-${day.key}` : undefined} aria-invalid={!!dayIssues && !day.title.trim()}
+                {held && !undated && <button className={cn('m-0 flex h-9 min-h-9 w-full cursor-pointer items-center gap-2 rounded-md border border-input bg-muted/60 px-3 text-left text-sm tabular-nums text-foreground transition-colors hover:border-primary', phoneField)}
+                  onClick={() => onLocked?.('stage')} title="Mudar a data do dia (a partir do plano Prata)" type="button"><span className="min-w-0 flex-1 truncate">{shortDate(day.date) || 'Sem data'}</span><PlanTag compact plan="Prata" /></button>}
+                {!held && !undated && <Input aria-label={`Data do ${lower} ${index + 1}`} disabled={readOnly} className={cn('h-9 min-w-0 px-2 text-sm', phoneField)} onChange={event => patchDay(index, { date: event.target.value })} type="date" value={day.date} />}
+                {held && <button className={cn('m-0 flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md border border-input bg-muted/60 px-3 py-1.5 text-left text-sm leading-snug font-medium text-foreground transition-colors hover:border-primary', phoneField)}
+                  onClick={() => onLocked?.('grid')} title="Mudar o nome do dia (a partir do plano Prata)" type="button"><span className="min-w-0 flex-1 break-words">{day.title}</span><PlanTag compact plan="Prata" /></button>}
+                {!held && <Input aria-describedby={dayIssues ? `day-issues-${day.key}` : undefined} aria-invalid={!!dayIssues && !day.title.trim()}
                   disabled={readOnly} aria-label={`Título do ${lower} ${index + 1}`} className={cn('font-medium', phoneField)} maxLength={160}
                   onChange={event => patchDay(index, { title: event.target.value })} placeholder={`Slogan do ${lower}`}
-                  value={isGenericDayTitle(day.title) && day.title.trim() ? `${word} ${index + 1}` : day.title} />
+                  value={isGenericDayTitle(day.title) && day.title.trim() ? `${word} ${index + 1}` : day.title} />}
                 {dayIssues && <ul className="m-0 grid list-none gap-0.5 p-0 text-xs font-semibold text-destructive" id={`day-issues-${day.key}`}>
                   {dayIssues.map(text => <li key={text}>{text}</li>)}
                 </ul>}
@@ -220,7 +236,7 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
             {days.map((day, index) => {
               const subject = themeOfDay(themes, day);
               return <Cell index={index} key={`box-${day.key}`} order={index * 3 + 1} row={2}>
-                <DayBox canCustomizeGrid={canCustomizeGrid} canEditThemes={canEditThemes} catalog={catalog} dayIndex={index} locked={locked}
+                <DayBox held={held} lacks={lacks} onLocked={onLocked} canCustomizeGrid={canCustomizeGrid} canEditThemes={canEditThemes} catalog={catalog} dayIndex={index} locked={locked}
                   onVideos={videoIds => patchDay(index, { videos: videoIds })} games={placedGames(day)} onChoose={themeId => applyTheme(index, themeId)}
                   onMoveGame={gamesEditable ? (gameId, delta) => patchGames(index, moveGame(day, gameId, delta)) : undefined}
                   onRemoveGame={gamesEditable ? gameId => patchGames(index, removeGame(day, gameId)) : undefined}
@@ -240,9 +256,10 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
             })}
 
             {canAddDay && <button aria-label="Adicionar dia" className="builder-add-day group flex flex-col items-center justify-center gap-2 border-l border-dashed border-border bg-muted/30 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-[760px]:order-[99999] max-[760px]:mt-4 max-[760px]:min-h-14 max-[760px]:flex-row max-[760px]:gap-2.5 max-[760px]:rounded-2xl max-[760px]:border-[1.5px] max-[760px]:border-dashed max-[760px]:border-primary/55 max-[760px]:bg-transparent max-[760px]:font-bold max-[760px]:text-primary max-[760px]:transition-[background-color,color,transform] max-[760px]:duration-150 max-[760px]:ease-out max-[760px]:motion-safe:active:scale-[0.98]"
-              onClick={addDay} style={{ gridColumn: days.length + 1, gridRow: '1 / span 3' }} type="button">
+              onClick={held ? () => onLocked?.('grid') : addDay} style={{ gridColumn: days.length + 1, gridRow: '1 / span 3' }} title={held ? 'Mais um dia (a partir do plano Prata)' : undefined} type="button">
               <span aria-hidden="true" className="grid size-9 place-items-center rounded-full border-2 border-dashed border-current transition-transform group-hover:scale-110 max-[760px]:size-7 max-[760px]:border-solid"><Plus className="size-4" /></span>
               <span className="text-xs max-[760px]:text-base"><span className="max-[760px]:hidden">{word}</span><span className="hidden max-[760px]:inline">Adicionar {lower}</span></span>
+              {held && <PlanTag compact plan="Prata" />}
             </button>}
           </div>
         </div>

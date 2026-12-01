@@ -7,15 +7,18 @@ import {
 import CourseEditor from '@/courseEditor/CourseEditor';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
+import { usePlan } from '@/plans/PlanContext';
 import { cameUndelivered, deliverOnLeaving } from './deliverOnLeaving';
 
 /**
  * The video editor for a company's own training, opened by its administrator from the pencil on the training.
- * It is the editor the operation has in Conteúdo; what the company's plan does not allow shows locked.
+ * It is the editor the operation has in Conteúdo. What the company's plan does not allow is there to be tried, with a
+ * lock: what would be kept offers the upgrade.
  */
 export default function TrainingEditorPage({ basePath }: { basePath: string }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { ask } = usePlan();
   const { sipatId = '' } = useParams();
   const [data, setData] = useState<TrainingEditorData | null>(null);
   const [library, setLibrary] = useState<PlatformLibraryVideo[]>([]);
@@ -62,7 +65,9 @@ export default function TrainingEditorPage({ basePath }: { basePath: string }) {
     grid: !data.access.editGrid,
     activities: !data.access.editActivities,
     plan: data.access.plan,
-  }, [data]);
+    onLockedGames: () => ask('games'),
+    onLocked: ask,
+  }, [data, ask]);
 
   // what changed in a published training goes to its participants when the editor closes
   const back = async (saved: boolean) => {

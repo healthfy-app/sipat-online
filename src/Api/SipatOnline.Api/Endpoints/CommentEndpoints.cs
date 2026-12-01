@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Comments;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Api.Endpoints;
 
@@ -60,7 +61,7 @@ public static class CommentEndpoints
             return Results.Ok(await service.ConversationAsync(reference ?? string.Empty, CompanyOf(companyId), token));
         }).RequireAuthorization("ManagePlatform").WithTags("Video likes");
 
-        var admin = endpoints.MapGroup("/api/admin/comments").RequireAuthorization("ManageTenantSipats").WithTags("Comments moderation");
+        var admin = endpoints.MapGroup("/api/admin/comments").RequireAuthorization("ManageTenantSipats").RequirePlan(PlanFeature.Comments).WithTags("Comments moderation");
         // view: all | questions | reported | removed
         admin.MapGet("", async (string? view, Guid? trainingId, Guid? unitId, string? q, long? before, HttpContext context,
             CommentModerationService service, CancellationToken token) =>

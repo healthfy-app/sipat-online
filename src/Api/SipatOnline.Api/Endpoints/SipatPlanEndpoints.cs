@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Api.Endpoints;
@@ -27,6 +28,7 @@ public static class SipatPlanEndpoints
                 capabilities.Quizzes,
                 capabilities.InternalVideos,
                 capabilities.Chat,
+                capabilities.Comments,
                 plan = plan.ToString()
             });
         })
@@ -54,7 +56,40 @@ public static class SipatPlanEndpoints
             var result = await service.SaveAsync(sipatId, days, token, request.EndsOn, keepLimit: request.SetLimit != true);
             return result.IsSuccess ? Results.Ok(ToDays(result.Value)) : ToProblem(result.Error);
         })
+        .RequirePlan(PlanFeature.Grid)
         .WithName("SaveSipatPlan");
+
+        // on every plan: the trainings of the operation to see and to take
+        group.MapGet("/sipats/ready", async (SipatPlanService service, CancellationToken token) =>
+        {
+            var result = await service.ReadyAsync(token);
+            return result.IsSuccess
+                ? Results.Ok(result.Value.Select(ready => new ReadyTrainingDto(ready.CourseId, ready.Title,
+                    ready.CoverVersion is { } version ? $"/api/admin/sipat-catalog/courses/{ready.CourseId:D}/cover?v={version}" : null,
+                    ready.Days.Select(day => new ReadyDayDto(day.Title, day.VideoIds)).ToArray(), ready.Videos, ready.DurationMilliseconds)))
+                : ToProblem(result.Error);
+        })
+        .WithName("ListReadyTrainings");
+
+        // and one of them taken, whole, with its first day; it is published at once
+        group.MapPost("/sipats/from-ready", async (
+            TakeReadyTrainingRequest request, SipatOnline.Sipats.Application.Sipats.SipatEventApplicationService events,
+            SipatPlanService service, CancellationToken token) =>
+        {
+            var ready = await service.ReadyFromAsync(request.CourseId, request.StartsOn, request.WeekdaysOnly ?? true, token);
+            if (!ready.IsSuccess) return ToProblem(ready.Error);
+            var last = ready.Value.Days[^1].Date!.Value;
+            var created = await events.CreateAsync(new SipatOnline.Sipats.Application.Sipats.SipatEventDataRequest(ready.Value.Title, null,
+                new DateTimeOffset(ready.Value.Days[0].Date!.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
+                new DateTimeOffset(last.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)), token);
+            if (!created.IsSuccess) return ToProblem(created.Error);
+            var taken = await service.TakeReadyAsync(created.Value.Id, ready.Value, request.EndsOn, token);
+            if (taken.IsSuccess) return Results.Created($"/api/admin/sipats/{created.Value.Id:D}", new { id = created.Value.Id });
+            // nothing half made stays behind
+            await service.DeleteAsync(created.Value.Id, token);
+            return ToProblem(taken.Error);
+        })
+        .WithName("CreateSipatFromReady");
 
         // a training never delivered can go; one that was published stays in the history
         group.MapDelete("/sipats/{sipatId:guid}", async (Guid sipatId, SipatPlanService service, CancellationToken token) =>
@@ -62,6 +97,7 @@ public static class SipatPlanEndpoints
             var result = await service.DeleteAsync(sipatId, token);
             return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
         })
+        .RequirePlan(PlanFeature.Grid)
         .WithName("DeleteSipat");
 
         // the week in the video editor: a copy training of this SIPAT whose Títulos are its days (made once, then kept in step)
@@ -79,6 +115,7 @@ public static class SipatPlanEndpoints
             var result = await service.CopyAsync(sipatId, sourceId, token);
             return result.IsSuccess ? Results.Ok(ToDays(result.Value)) : ToProblem(result.Error);
         })
+        .RequirePlan(PlanFeature.Grid)
         .WithName("CopySipatPlan");
 
         group.MapPost("/sipats/{sipatId:guid}/plan/launch", async (
@@ -89,6 +126,7 @@ public static class SipatPlanEndpoints
                 ? Results.Ok(new { days = result.Value.Days, created = result.Value.Created, updated = result.Value.Updated, kept = result.Value.Kept, over = result.Value.Over })
                 : ToProblem(result.Error);
         })
+        .RequirePlan(PlanFeature.Grid)
         .WithName("LaunchSipat");
 
         // a template (the operation's own training, of no company) is built on the same board of days
@@ -142,3 +180,11 @@ public static class SipatPlanEndpoints
 
 /// <param name="EndsOn">The limit date (the last day the training can be taken); read only when <paramref name="SetLimit"/> is true, so a caller that does not send it leaves the limit as it is.</param>
 public sealed record SaveSipatPlanRequest(IReadOnlyList<ProgramDayDto>? Days, DateOnly? EndsOn = null, bool? SetLimit = null);
+
+/// <summary>A training of the operation, as the company would have it.</summary>
+public sealed record ReadyTrainingDto(Guid CourseId, string Title, string? CoverUrl, IReadOnlyList<ReadyDayDto> Days, int Videos, long DurationMilliseconds);
+
+public sealed record ReadyDayDto(string Title, IReadOnlyList<Guid> VideoIds);
+
+/// <param name="WeekdaysOnly">The days skip Saturday and Sunday; true when it is not said.</param>
+public sealed record TakeReadyTrainingRequest(Guid CourseId, DateOnly StartsOn, DateOnly? EndsOn = null, bool? WeekdaysOnly = null);

@@ -384,6 +384,18 @@ export async function getTrainingLimit(courseId: string): Promise<string | null>
 export async function copySipatPlan(sipatId: string, sourceId: string): Promise<ProgramDay[]> {
   return tidyDays(await requestJson<ProgramDay[]>(`/api/admin/sipats/${sipatId}/plan/copy-from/${sourceId}`, { method: 'POST', body: '{}' }));
 }
+/** A training of the operation, as the company would have it: whole, each part a day, still without dates. */
+export interface ReadyTraining { courseId: string; title: string; coverUrl: string | null; days: { title: string; videoIds: string[] }[]; videos: number; durationMilliseconds: number }
+export async function listReadyTrainings(): Promise<ReadyTraining[]> {
+  const ready = await requestJson<ReadyTraining[]>('/api/admin/sipats/ready');
+  // an <img> cannot say which company the operation is in: it loads the cover from its own route
+  return getCompanyAdministrationId() === null ? ready
+    : ready.map(item => ({ ...item, coverUrl: item.coverUrl?.replace('/api/admin/sipat-catalog/courses/', '/api/platform/catalog/courses/') ?? null }));
+}
+/** One of them taken: its days dated from the first, published at once. Every plan can. */
+export async function takeReadyTraining(choice: { courseId: string; startsOn: string; endsOn?: string | null; weekdaysOnly: boolean }): Promise<string> {
+  return (await requestJson<{ id: string }>('/api/admin/sipats/from-ready', { method: 'POST', body: JSON.stringify(choice) })).id;
+}
 /** Publishes the SIPAT (one at a time per company) and delivers each day to the participants. */
 export function launchSipat(sipatId: string): Promise<ProgramApplication> {
   return requestJson<ProgramApplication>(`/api/admin/sipats/${sipatId}/plan/launch`, { method: 'POST', body: '{}' });
@@ -756,6 +768,9 @@ export class ApiError extends Error {
     message: string,
     public readonly status: number,
     public readonly code?: string,
+    /** Refused by the company's plan: the first plan that has it, and what it is. */
+    public readonly plan?: CompanyPlan,
+    public readonly feature?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -813,18 +828,25 @@ async function readError(response: Response): Promise<ApiError> {
   let message = `Não foi possível concluir a solicitação (HTTP ${response.status}).`;
 
   let code: string | undefined;
+  let plan: CompanyPlan | undefined;
+  let feature: string | undefined;
   try {
-    const problem = (await response.json()) as { detail?: string; title?: string; code?: string };
+    const problem = (await response.json()) as { detail?: string; title?: string; code?: string; plan?: CompanyPlan; feature?: string };
     message = problem.detail ?? problem.title ?? message;
     code = problem.code;
+    if (response.status === 403) ({ plan, feature } = problem);
   } catch (error) {
     if (!(error instanceof SyntaxError)) {
       throw error;
     }
   }
 
-  return new ApiError(message, response.status, code);
+  return new ApiError(message, response.status, code, plan, feature);
 }
+
+/** Said on the window when the server refuses a change because of the company's plan (see plans/PlanContext). */
+export const planRequired = 'sipat:plan-required';
+export interface PlanRefusal { plan: CompanyPlan; feature?: string }
 
 async function getAntiforgeryToken(): Promise<string> {
   const response = await fetch('/api/identity/antiforgery', {
@@ -917,7 +939,10 @@ async function request(
 
   if (response.status >= 500) reportFailedRequest(method, path, response.status);
   if (!response.ok) {
-    throw await readError(response);
+    const error = await readError(response);
+    // only for what someone tried to do: a page that merely reads what it has not shows its own locked face
+    if (writes && error.plan) window.dispatchEvent(new CustomEvent<PlanRefusal>(planRequired, { detail: { plan: error.plan, feature: error.feature } }));
+    throw error;
   }
 
   return response;
@@ -1601,7 +1626,8 @@ export function changeCompanyStatus(companyId: string, isActive: boolean): Promi
 
 /** What the company can do, and the plan that grants it. */
 export interface CompanyCapabilities {
-  customizeGrid: boolean; customBranding: boolean; customCertificate: boolean; quizzes: boolean; internalVideos: boolean; plan?: CompanyPlan | null;
+  customizeGrid: boolean; customBranding: boolean; customCertificate: boolean; quizzes: boolean; internalVideos: boolean;
+  chat?: boolean; comments?: boolean; plan?: CompanyPlan | null;
 }
 /** Which assuntos each plan cannot use (everything not listed is available). */
 export interface PlanSubjects {
@@ -2405,7 +2431,7 @@ export interface ModeratedComment {
   preserved: boolean; reports: string[]; parent: { author: string; body: string } | null; replies: ModeratedComment[];
 }
 export interface CommentDesk {
-  enabled: boolean; operation: boolean; counts: Record<CommentView, number>; trainings: { id: string; title: string }[]; items: ModeratedComment[]; more: boolean;
+  enabled: boolean; operation: boolean; /** False: the company's plan has no comments. */ inPlan?: boolean; counts: Record<CommentView, number>; trainings: { id: string; title: string }[]; items: ModeratedComment[]; more: boolean;
 }
 export interface CommentMuted { userId: string; name: string; mutedAt: string }
 export interface CommentQuery { view: CommentView; trainingId?: string | null; unitId?: string | null; q?: string; before?: number }

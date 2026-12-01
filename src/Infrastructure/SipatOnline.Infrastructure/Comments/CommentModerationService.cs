@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Chat;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Infrastructure.Comments;
 
@@ -19,8 +20,9 @@ public sealed record CommentCounts(int All, int Questions, int Reported, int Rem
 public sealed record CommentTraining(Guid Id, string Title);
 
 /// <summary>The moderation's list: one page of it, and how many comments there are of each kind.</summary>
+/// <param name="InPlan">The company's plan has the comments; without it the participants see none, and the operation still moderates what was written.</param>
 public sealed record CommentDesk(bool Enabled, bool Operation, CommentCounts Counts, IReadOnlyList<CommentTraining> Trainings,
-    IReadOnlyList<ModeratedComment> Items, bool More);
+    IReadOnlyList<ModeratedComment> Items, bool More, bool InPlan);
 
 /// <summary>What waits for someone of the company: the comments reported and the questions nobody of it answered.</summary>
 public sealed record CommentAttention(int Reported, int Questions);
@@ -107,7 +109,9 @@ public sealed class CommentModerationService(PlatformDbContext db, CommentRules 
 
         var counts = new CommentCounts(await roots.CountAsync(token), await questions.CountAsync(token), await reported.CountAsync(token),
             await removed.CountAsync(token));
-        return Result<CommentDesk>.Success(new CommentDesk(viewer.Enabled, viewer.Operation, counts, trainings, page.Select(Shown).ToArray(), rows.Count > PageSize));
+        var company = await db.Tenants.AsNoTracking().Where(item => item.Id == viewer.Tenant).Select(item => new { item.Plan, item.CommentsDisabled }).SingleAsync(token);
+        return Result<CommentDesk>.Success(new CommentDesk(!company.CommentsDisabled, viewer.Operation, counts, trainings, page.Select(Shown).ToArray(),
+            rows.Count > PageSize, CompanyCapabilities.Of(company.Plan).Comments));
     }
 
     public async Task<Result<CommentAttention>> AttentionAsync(CancellationToken token)

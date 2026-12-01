@@ -19,7 +19,9 @@ const lower = (text: string) => text.toLocaleLowerCase('pt-BR');
  * sectors (the HR of Minas, the IT of São Paulo); a sector can also be marked for every unit. A unit that is missing
  * is made right here.
  */
-export default function AudienceDialog({ sipatId, audience, registry: givenRegistry, profiles, onClose, onSaved, onRegistryChanged }: {
+export default function AudienceDialog({ sipatId, audience, registry: givenRegistry, profiles, onClose, onSaved, onRegistryChanged, onLocked }: {
+  /** The plan holds it back: the choice is tried here, and keeping it offers the upgrade. */
+  onLocked?: () => void;
   sipatId: string; audience: TrainingAudience; registry: CompanyRegistry;
   /** Where each person is, to say how many of a unit are in each sector. */
   profiles: readonly ParticipantProfile[];
@@ -94,6 +96,7 @@ export default function AudienceDialog({ sipatId, audience, registry: givenRegis
   }
 
   async function save() {
+    if (onLocked) { onLocked(); return; }
     setBusy(true); setError('');
     try { await onSaved(await saveTrainingAudience(sipatId, { targets })); }
     catch (failure) { setError(getErrorMessage(failure)); setBusy(false); }

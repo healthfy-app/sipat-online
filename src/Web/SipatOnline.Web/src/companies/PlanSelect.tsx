@@ -17,10 +17,10 @@ export interface PlanInfo {
 
 /** The plans of sipatonline.com.br. The operator picks it; the company sees it as the medal beside its logo. */
 export const planOptions: PlanInfo[] = [
-  { id: 'Bronze', label: 'Bronze', summary: 'Grades prontas, relatórios diários e certificado padrão', icon: Medal, tint: '#f3e3d3', ink: '#a15d2b' },
+  { id: 'Bronze', label: 'Bronze', summary: 'Treinamentos prontos, relatórios diários e certificado padrão', icon: Medal, tint: '#f3e3d3', ink: '#a15d2b' },
   { id: 'Prata', label: 'Prata', summary: 'Tudo do Bronze + personalização da grade de vídeos', icon: Award, tint: '#e6eaf0', ink: '#667085' },
   { id: 'Ouro', label: 'Ouro', summary: 'Tudo da Prata + logo, cores e certificado personalizados', icon: Crown, tint: '#fbf0c8', ink: '#b07d00' },
-  { id: 'Diamante', label: 'Diamante', summary: 'Tudo do Ouro + quiz ao final de cada assunto e vídeos da empresa', icon: Gem, tint: '#d9f0fb', ink: '#0b86b8' },
+  { id: 'Diamante', label: 'Diamante', summary: 'Tudo do Ouro + jogos e quiz, vídeos da empresa, comentários e chat', icon: Gem, tint: '#d9f0fb', ink: '#0b86b8' },
 ];
 
 export const planInfo = (plan: string | null | undefined): PlanInfo => planOptions.find(item => item.id === plan) ?? planOptions[0];
@@ -31,7 +31,7 @@ export interface PlanFeature {
   from: CompanyPlan;
 }
 
-/** Everything the plans offer, in the order of the site, each from the plan that first includes it. */
+/** Everything the plans offer, in the order of the site and then what the platform adds, each from the plan that first includes it. */
 export const planFeatures: PlanFeature[] = [
   { label: 'Escolher dentre os módulos prontos', from: 'Bronze' },
   { label: 'Relatórios diários de acompanhamento dos treinamentos', from: 'Bronze' },
@@ -41,9 +41,12 @@ export const planFeatures: PlanFeature[] = [
   { label: 'Certificado personalizado', from: 'Ouro' },
   { label: 'Inclusão de vídeo interno da empresa na plataforma', from: 'Diamante' },
   { label: 'Quiz ao final de cada módulo', from: 'Diamante' },
+  { label: 'Ranking dos jogos', from: 'Diamante' },
+  { label: 'Comentários nos vídeos', from: 'Diamante' },
+  { label: 'Chat entre os colaboradores', from: 'Diamante' },
 ];
 
-const planRank = (plan: CompanyPlan) => planOptions.findIndex(item => item.id === plan);
+export const planRank = (plan: CompanyPlan) => planOptions.findIndex(item => item.id === plan);
 
 /** Whether the plan includes the feature (the plans are cumulative). */
 export const planIncludes = (plan: CompanyPlan, feature: PlanFeature) => planRank(plan) >= planRank(feature.from);

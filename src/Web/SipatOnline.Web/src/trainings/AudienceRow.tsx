@@ -5,6 +5,7 @@ import {
   type CompanyRegistry, type ParticipantProfile, type TrainingAudience,
 } from '@/api';
 import { Button } from '@/components/ui/button';
+import { PlanTag } from '@/plans/PlanPieces';
 import AudienceDialog from './AudienceDialog';
 import { audienceLabel } from './audienceLabel';
 
@@ -12,8 +13,10 @@ import { audienceLabel } from './audienceLabel';
  * Who the training is for, in one line on its page, with the way to change it. It reads what it needs by itself and
  * shows nothing if that cannot be read, so the page it sits on never depends on it.
  */
-export default function AudienceRow({ sipatId, canEdit, openAtStart = false, onChanged }: {
+export default function AudienceRow({ sipatId, canEdit, openAtStart = false, onLocked, onChanged }: {
   sipatId: string; canEdit: boolean;
+  /** The plan holds it back: the way to change it shows with a lock, and offers the upgrade. */
+  onLocked?: () => void;
   /** Opens the dialog as soon as it can (a training just duplicated for another unit). */
   openAtStart?: boolean;
   onChanged?: (audience: TrainingAudience) => void;
@@ -23,17 +26,18 @@ export default function AudienceRow({ sipatId, canEdit, openAtStart = false, onC
   const [profiles, setProfiles] = useState<ParticipantProfile[]>([]);
   const [editing, setEditing] = useState(false);
 
+  const held = !!onLocked;
   useEffect(() => {
     let current = true;
     Promise.all([getTrainingAudience(sipatId), getCompanyRegistry()]).then(([loaded, company]) => {
       if (!current) return;
       setAudience(loaded); setRegistry(company);
-      if (openAtStart && canEdit) setEditing(true);
+      if (openAtStart && canEdit && !held) setEditing(true);
     }, () => undefined);
     // only for the counts beside each sector: without them the dialog still works
     listParticipantProfiles().then(list => { if (current) setProfiles(list); }, () => undefined);
     return () => { current = false; };
-  }, [sipatId, openAtStart, canEdit]);
+  }, [sipatId, openAtStart, canEdit, held]);
 
   if (!audience || !registry) return null;
   return <>
@@ -41,9 +45,11 @@ export default function AudienceRow({ sipatId, canEdit, openAtStart = false, onC
       <Users aria-hidden="true" className="size-4 text-muted-foreground" />
       <span className="text-muted-foreground">Para quem:</span>
       <strong className="font-semibold">{audienceLabel(audience.targets, registry)}</strong>
-      {canEdit && <Button aria-label="Mudar para quem é o treinamento" onClick={() => setEditing(true)} size="sm" variant="outline">Mudar</Button>}
+      {onLocked
+        ? <Button aria-label="Mudar para quem é o treinamento" onClick={() => setEditing(true)} size="sm" variant="outline">Mudar <PlanTag compact plan="Prata" /></Button>
+        : canEdit && <Button aria-label="Mudar para quem é o treinamento" onClick={() => setEditing(true)} size="sm" variant="outline">Mudar</Button>}
     </p>
-    {editing && <AudienceDialog audience={audience} onClose={() => setEditing(false)} onRegistryChanged={setRegistry} profiles={profiles} registry={registry} sipatId={sipatId}
+    {editing && <AudienceDialog onLocked={onLocked} audience={audience} onClose={() => setEditing(false)} onRegistryChanged={setRegistry} profiles={profiles} registry={registry} sipatId={sipatId}
       onSaved={saved => { setAudience(saved); setEditing(false); onChanged?.(saved); }} />}
   </>;
 }

@@ -72,7 +72,7 @@ export default function PlanMedal({ plan, className }: { plan: CompanyPlan; clas
             </li>;
           })}
         </ul>
-        {!isTop && <p className="m-0 border-t border-border px-3.5 py-2.5 text-xs text-muted-foreground">Quer mais recursos? Fale com a SIPAT Online.</p>}
+        {!isTop && <p className="m-0 border-t border-border px-3.5 py-2.5 text-xs text-muted-foreground">Quer mais recursos? <a className="font-semibold text-primary underline-offset-2 hover:underline" href="/admin/plano">Fazer upgrade</a></p>}
       </TooltipContent>
     </Tooltip>
   </TooltipProvider>;

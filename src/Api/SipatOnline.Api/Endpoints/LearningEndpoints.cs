@@ -79,6 +79,7 @@ public static class LearningEndpoints
                     ToResponse(result.Value))
                 : ToProblem(result.Error);
         })
+        .RequirePlan(SipatOnline.Infrastructure.Tenancy.PlanFeature.Grid)
         .WithName("CreateLearningTrack");
 
         admin.MapPost("/learning/tracks/{trackId:guid}/lessons", async (
@@ -101,6 +102,7 @@ public static class LearningEndpoints
                     ToResponse(result.Value))
                 : ToProblem(result.Error);
         })
+        .RequirePlan(SipatOnline.Infrastructure.Tenancy.PlanFeature.Grid)
         .WithName("AddLearningLesson");
 
         admin.MapPost("/learning/tracks/{trackId:guid}/revisions", async (
@@ -116,6 +118,7 @@ public static class LearningEndpoints
                     ToResponse(result.Value))
                 : ToProblem(result.Error);
         })
+        .RequirePlan(SipatOnline.Infrastructure.Tenancy.PlanFeature.Grid)
         .WithName("CreateLearningRevision");
 
         admin.MapPost("/learning/tracks/{trackId:guid}/publish", async (
@@ -129,6 +132,7 @@ public static class LearningEndpoints
                 ? Results.Ok(ToResponse(result.Value))
                 : ToProblem(result.Error);
         })
+        .RequirePlan(SipatOnline.Infrastructure.Tenancy.PlanFeature.Grid)
         .WithName("PublishLearningTrack");
 
         admin.MapPost("/learning/tracks/{trackId:guid}/assignments", async (
@@ -145,6 +149,7 @@ public static class LearningEndpoints
                     ToResponse(result.Value))
                 : ToProblem(result.Error);
         })
+        .RequirePlan(SipatOnline.Infrastructure.Tenancy.PlanFeature.Grid)
         .WithName("AssignLearningTrack");
 
         var participant = endpoints.MapGroup("/api/learning")

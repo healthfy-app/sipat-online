@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Profile;
+using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Infrastructure.Learning;
@@ -58,12 +59,16 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
 
     public static string Period(string? value) => value is Week or Today ? value : All;
 
-    public async Task<RankingSettings> SettingsAsync(Guid tenantId, CancellationToken token)
+    public async Task<RankingSettings> SettingsAsync(Guid tenantId, CancellationToken token) => (await StandingAsync(tenantId, token)).Settings;
+
+    /// <summary>What the company lets its participants see, and whether its plan has games (without them there is no ranking).</summary>
+    public async Task<(RankingSettings Settings, bool InPlan)> StandingAsync(Guid tenantId, CancellationToken token)
     {
         var row = await db.Tenants.AsNoTracking().Where(item => item.Id == tenantId)
-            .Select(item => new { item.RankingHidden, item.RankingGroupsHidden, item.RankingFirstNameOnly, item.RankingPrize })
+            .Select(item => new { item.RankingHidden, item.RankingGroupsHidden, item.RankingFirstNameOnly, item.RankingPrize, item.Plan })
             .SingleAsync(token);
-        return new RankingSettings(!row.RankingHidden, !row.RankingGroupsHidden, row.RankingFirstNameOnly, row.RankingPrize);
+        return (new RankingSettings(!row.RankingHidden, !row.RankingGroupsHidden, row.RankingFirstNameOnly, row.RankingPrize),
+            CompanyCapabilities.Of(row.Plan).Quizzes);
     }
 
     public async Task<RankingSettings> SaveSettingsAsync(Guid tenantId, RankingSettings settings, CancellationToken token)

@@ -1,5 +1,5 @@
-import { Menu } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
+import { ArrowUpCircle, Menu } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   BrowserRouter,
   Link,
@@ -43,24 +43,19 @@ import { SignupBadge } from './signup/SignupBadge';
 import { SignupWay } from './signup/SignupWay';
 import CompanyNav from './companies/CompanyNav';
 import PlanMedal from './companies/PlanMedal';
+import { planOptions, planRank } from './companies/PlanSelect';
 import { BrandThemeContext, tenantTheme } from './branding';
 import { imageEdgeColor } from './imageEdgeColor';
+import { reloadForNewVersion } from './lib/newVersion';
 import LoadingState from './LoadingState';
+import { metalButton } from './plans/metal';
+import { isLocked, offers, type PlanLock } from './plans/offers';
+import { PlanProvider } from './plans/PlanContext';
+import PlanDoor from './plans/PlanDoor';
+import { PlanTag } from './plans/PlanPieces';
 import { useNewVersionReload } from './versionWatch';
 import VideoUploadTray from './videoUploads/VideoUploadTray';
 
-/**
- * A page that loads on demand is a file of the version the browser opened. After a new version goes up that file is
- * gone: the page is loaded again, once, to pick the new version up, instead of failing where it stands.
- */
-function reloadForNewVersion(error: unknown): never | Promise<never> {
-  const key = 'sipat:reloaded-for-version';
-  let already = true;
-  try { already = sessionStorage.getItem(key) === '1'; if (!already) sessionStorage.setItem(key, '1'); } catch { /* no storage: do not risk a loop */ }
-  if (already) throw error;
-  window.location.reload();
-  return new Promise<never>(() => undefined);
-}
 // The pages of the company's administration and of the operation load when they are opened: a participant, who only
 // ever sees the learning pages, does not download them.
 const SipatsPage = lazy(() => import('./sipatBuilder/SipatsPage').catch(reloadForNewVersion));
@@ -91,6 +86,9 @@ const ChatWidget = lazy(() => import('./chat/ChatWidget').then(module => ({ defa
 const VideoLibraryPage = lazy(() => import('./videoLibrary/VideoLibraryPage').catch(reloadForNewVersion));
 const VideoLikesPage = lazy(() => import('./comments/VideoLikesPage').catch(reloadForNewVersion));
 const SignupPage = lazy(() => import('./signup/SignupPage').catch(reloadForNewVersion));
+const RankingTaste = lazy(() => import('./ranking/RankingTaste').catch(reloadForNewVersion));
+const ChatTaste = lazy(() => import('./chat/ChatTaste').catch(reloadForNewVersion));
+const PlanPage = lazy(() => import('./plans/PlanPage').catch(reloadForNewVersion));
 const SignupDeskPage = lazy(() => import('./signup/SignupDeskPage').catch(reloadForNewVersion));
 
 type AppState =
@@ -355,7 +353,7 @@ export default function App() {
               path="/admin/ranking"
               element={!state.session || !canViewCompany(state.session) ? <AccessDenied />
                 // the operation, inside the company, reads every number; the company's own people see the ranking as a participant does
-                : state.session.roles.includes('PlatformOperator') ? <CompanyRankingPage /> : <Navigate replace to="/learning/ranking" />}
+                : <PlanDoor lock="ranking" taste={<RankingTaste />}>{state.session.roles.includes('PlatformOperator') ? <CompanyRankingPage /> : <Navigate replace to="/learning/ranking" />}</PlanDoor>}
             />
             <Route
               path="/platform/companies/:companyId/ranking"
@@ -365,7 +363,16 @@ export default function App() {
             />
             <Route
               path="/admin/comentarios"
-              element={state.session && hasAdminRole(state.session) ? <CommentsPage /> : <AccessDenied />}
+              element={state.session && hasAdminRole(state.session) ? <PlanDoor lock="comments"><CommentsPage /></PlanDoor> : <AccessDenied />}
+            />
+            {/* the chat itself is a button over every page; this is where it is shown to who does not have it */}
+            <Route
+              path="/admin/chat"
+              element={state.session && hasAdminRole(state.session) ? <PlanDoor lock="chat" taste={<ChatTaste />}><Navigate replace to="/admin/dashboard" /></PlanDoor> : <AccessDenied />}
+            />
+            <Route
+              path="/admin/plano"
+              element={state.session && hasAdminRole(state.session) ? <PlanPage /> : <AccessDenied />}
             />
             <Route
               path="/platform/companies/:companyId/comentarios"
@@ -391,8 +398,10 @@ export default function App() {
             <Route
               path="/admin/appearance"
               element={state.session && hasAdminRole(state.session) ? (
-                <BrandingPage tenant={state.tenant} onSaved={tenant => setState(current =>
-                  current.status === 'ready' ? { ...current, tenant } : current)} />
+                <PlanDoor lock="branding">
+                  <BrandingPage tenant={state.tenant} onSaved={tenant => setState(current =>
+                    current.status === 'ready' ? { ...current, tenant } : current)} />
+                </PlanDoor>
               ) : <AccessDenied />}
             />
             {/* the old address of the template opens its tab */}
@@ -757,14 +766,22 @@ function ProtectedPortal({
   const [error, setError] = useState('');
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [learningSummary, setLearningSummary] = useState<LearningSummary | null>(null);
-  // what the company can do and its plan: the menu offers only what is available, the medal by the logo shows the plan
+  // what the company can do and its plan: the menu shows everything, with a lock on what a plan above has, and the
+  // medal by the logo shows the plan
+  const administers = !!session && hasAdminRole(session);
   const [capabilities, setCapabilities] = useState<CompanyCapabilities | null>(null);
+  const [planSettled, setPlanSettled] = useState(false);
+  const readPlan = useCallback(() => {
+    if (!administers) return;
+    getCompanyCapabilities().then(setCapabilities, () => undefined).finally(() => setPlanSettled(true));
+  }, [administers]);
+  useEffect(() => { readPlan(); }, [readPlan]);
+  // the operation changed the plan meanwhile: coming back to the tab is enough to have it
   useEffect(() => {
-    if (!session || !(hasAdminRole(session) || (session.roles.includes('PlatformOperator') && getCompanyAdministrationId() !== null))) return;
-    let current = true;
-    getCompanyCapabilities().then(result => { if (current) setCapabilities(result); }).catch(() => undefined);
-    return () => { current = false; };
-  }, [session]);
+    const back = () => { if (document.visibilityState === 'visible') readPlan(); };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [readPlan]);
   // videos go to the operation's library or to the company's own, by who is signed in; the upload queue follows it
   // (the operation, while inside a company, sends for that company)
   setUploadScope(session && (!session.roles.includes('PlatformOperator') || getCompanyAdministrationId() !== null) ? 'company' : 'platform');
@@ -812,6 +829,9 @@ function ProtectedPortal({
     window.sessionStorage.removeItem(companyContextKey);
   }
 
+  /** The lock beside a page of a plan above. */
+  const planTag = (lock: PlanLock) => isLocked(capabilities, lock) && <PlanTag className="ml-auto" compact plan={offers[lock].from} />;
+
   // the same links serve the desktop sidebar and the phone menu
   const sidebarNav = (
     <>
@@ -832,16 +852,22 @@ function ProtectedPortal({
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/dashboard">Visão geral</NavLink>
           {hasAdminRole(session) && <>
             <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/treinamentos">Conteúdos</NavLink>
-            {capabilities?.internalVideos && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/videos">Vídeos da empresa</NavLink>}
+            <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/videos">Vídeos da empresa{planTag('videos')}</NavLink>
             {/* the portal and the certificate template are two tabs of this page */}
-            {(capabilities?.customBranding !== false || capabilities?.customCertificate !== false) && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/appearance">Identidade visual</NavLink>}
+            <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/appearance">Identidade visual{planTag('branding')}</NavLink>
           </>}
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/learning">
             {hasAdminRole(session) ? 'Colaboradores' : 'Acompanhamento'}
           </NavLink>
           {hasAdminRole(session) && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/autocadastro">Autocadastro<SignupBadge /></NavLink>}
-          {hasAdminRole(session) && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/comentarios">Comentários<CommentsBadge /></NavLink>}
-          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to={isPlatformOperator ? '/admin/ranking' : '/learning/ranking'}>Ranking dos jogos</NavLink>
+          {hasAdminRole(session) && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/comentarios">Comentários{planTag('comments') || (planSettled && <CommentsBadge />)}</NavLink>}
+          {/* who has the chat has its button over every page; who does not sees here what it is */}
+          {isLocked(capabilities, 'chat') && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/chat">Chat{planTag('chat')}</NavLink>}
+          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to={isPlatformOperator || isLocked(capabilities, 'ranking') ? '/admin/ranking' : '/learning/ranking'}>Ranking dos jogos{planTag('ranking')}</NavLink>
+          {capabilities?.plan && capabilities.plan !== 'Diamante' && <NavLink
+            // made of the metal of the next plan, like everything that leads to it
+            className={`mt-3 flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${metalButton[planOptions[planRank(capabilities.plan) + 1].id]}`}
+            to="/admin/plano"><ArrowUpCircle aria-hidden="true" className="size-4.5 shrink-0" />Fazer upgrade</NavLink>}
         </>
       )}
       {isPlatformOperator && !isPlatformCompanyContext && companyWorkspaceId && <CompanyNav companyId={companyWorkspaceId} />}
@@ -861,6 +887,8 @@ function ProtectedPortal({
   );
 
   return (
+    // the operation's own pages are held by no plan, not even while they look at one company
+    <PlanProvider capabilities={isPlatformOperator && !isPlatformCompanyContext ? null : capabilities} companyName={tenant.tenantName} settled={planSettled || !administers}>
     <UnitScopeProvider companyId={isPlatformOperator && !isPlatformCompanyContext ? companyWorkspaceId ?? undefined : undefined} enabled={companyPages}
       scopeKey={unitScopeCompany ? `company:${unitScopeCompany}` : tenant.tenantKey}>
     {/* the chat: for the people of a company, and for the operation while it is inside one */}
@@ -1026,6 +1054,7 @@ function ProtectedPortal({
       </div>
     </div>
     </UnitScopeProvider>
+    </PlanProvider>
   );
 }
 
