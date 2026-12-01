@@ -168,12 +168,6 @@ public sealed class SipatEvent
         DateTimeOffset startsAt,
         DateTimeOffset endsAt)
     {
-        if (Status == SipatEventStatus.Cancelled)
-        {
-            return Result<SipatEvent>.Failure(
-                new DomainError("sipat.cancelled", "Um treinamento cancelado não pode ser alterado."));
-        }
-
         var titleResult = SipatEventTitle.Create(title);
         if (!titleResult.IsSuccess)
         {
