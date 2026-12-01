@@ -66,7 +66,8 @@ export default function SignupDeskPage({ company, logo, companyId }: { company: 
   return <div className="page-content xl:-mb-8 xl:h-[calc(100dvh-3rem)] xl:min-h-[34rem] xl:grid-rows-[minmax(0,1fr)]">
     <Page className="xl:flex xl:flex-col">
       <PageHeader actions={<Button onClick={() => setCreating(true)}><Link2 aria-hidden="true" />Novo link</Button>}
-        description={`As pessoas se cadastram sozinhas, pela tela de login ou por um link da empresa. Isso só deixa pedir: quem põe para dentro é você${mine ? ', quando são da sua unidade' : ''}.`}
+        description={mine ? 'As pessoas da unidade se cadastram sozinhas. Isso só deixa pedir: quem põe para dentro é você.'
+          : 'As pessoas se cadastram sozinhas, pela tela de login ou por um link da empresa. Isso só deixa pedir: quem põe para dentro é você.'}
         eyebrow={mine ? 'Gestão da unidade' : 'Gestão da empresa'} title="Autocadastro" />
       {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
         <p className="m-0 text-sm font-medium text-destructive">{error}</p><Button onClick={() => void load()} size="sm" variant="outline">Tentar novamente</Button>

@@ -1,4 +1,4 @@
-import { MapPinned, MoreHorizontal, Pencil, Search, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
+import { ChartNoAxesColumn, MapPinned, MoreHorizontal, Pencil, Search, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { cn } from '@/lib/utils';
@@ -337,7 +337,8 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
               <TableCell>
                 <input aria-label={`Selecionar ${person.displayName}`} checked={selected.has(person.id)} className="size-4 accent-[var(--brand-primary)]" onChange={() => toggle(person.id)} type="checkbox" />
               </TableCell>
-              <TableCell>
+              {/* the name is what the row is found by: it keeps its room, and the table scrolls before it is cut */}
+              <TableCell className="min-w-52">
                 <div className="flex min-w-0 items-center gap-3">
                   <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-accent-foreground">{initials(person.displayName)}</span>
                   <div className="grid min-w-0"><span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5"><strong className="truncate text-sm">{person.displayName}</strong><LevelBadge level={person.level} /></span><span className="truncate text-xs text-muted-foreground">{person.loginIdentifier}</span></div>
@@ -356,7 +357,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
               </TableCell>
               <TableCell className="text-right">
                 <div className="inline-flex gap-1.5">
-                  <Button aria-label={`Ver andamento de ${person.displayName}`} onClick={() => setViewing(person)} size="sm" variant="ghost">Ver andamento</Button>
+                  <Button aria-label={`Ver andamento de ${person.displayName}`} onClick={() => setViewing(person)} size="sm" title="Ver andamento" variant="ghost"><ChartNoAxesColumn className="min-[1600px]:hidden" /><span className="max-[1599px]:sr-only">Ver andamento</span></Button>
                   {may(person, 'Record') && <Button aria-label={`Editar ${person.displayName}`} onClick={() => setEditing(person)} size="sm" variant="outline"><Pencil /> Editar</Button>}
                   {(delegable(person) || (canAppoint && person.isActive && person.level !== 'Administrator')) && <DropdownMenu modal={false}>
                     <DropdownMenuTrigger asChild><Button aria-label={`Ações de ${person.displayName}`} size="icon-sm" variant="ghost"><MoreHorizontal /></Button></DropdownMenuTrigger>
