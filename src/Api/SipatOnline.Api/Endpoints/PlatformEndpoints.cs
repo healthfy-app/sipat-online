@@ -63,7 +63,7 @@ public static class PlatformEndpoints
                 ? Results.Unauthorized()
                 : Results.Ok(new IdentitySessionResponse(
                     session.Id, session.LoginIdentifier, session.DisplayName, CompanyLevel.Operation, [],
-                    SessionCan.Of(CompanyReach.Operation, learns: false), VideoRelay.StorageOrigin(videoStorage)));
+                    SessionCan.Of(CompanyReach.Operation, learns: false), VideoRelay.StorageOrigin(videoStorage), session.Roles));
         })
         .RequireAuthorization("ManagePlatform")
         .WithName("GetPlatformOperatorSession");

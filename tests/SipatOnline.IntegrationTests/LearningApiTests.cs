@@ -113,7 +113,8 @@ public sealed class LearningApiTests
         Assert.Equal(HttpStatusCode.OK, participantsResponse.StatusCode);
         var participants = await participantsResponse.Content.ReadFromJsonAsync<UserListResponse>();
         Assert.NotNull(participants);
-        Assert.Equal("participant-demo", Assert.Single(participants.Items).LoginIdentifier);
+        // the administrator is a collaborator of the company like any other
+        Assert.Equal(["admin-root", "participant-demo"], participants.Items.Select(item => item.LoginIdentifier).Order());
 
         using var participantClient = factory.CreateClient(
             new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
