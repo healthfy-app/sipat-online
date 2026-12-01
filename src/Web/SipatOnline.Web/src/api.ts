@@ -85,6 +85,8 @@ export interface PlatformCourse {
   tenantId?: string | null;
   /** A model offered whole as a ready SIPAT: what a Bronze company picks. */
   isReadySipat?: boolean;
+  /** Its days open to the participants each on its own date. */
+  opensByDay?: boolean;
 }
 
 export interface PlatformCourseLesson {
@@ -354,7 +356,11 @@ export function getSipatCatalog(): Promise<SipatCatalog> {
   return requestJson<SipatCatalog>('/api/admin/sipat-catalog');
 }
 /** A training as its card shows it: how much it has, how long it runs and its cover (null when it has none). */
-export interface SipatPlanSummary { sipatEventId: string; days: number; videos: number; courseId?: string; durationMilliseconds?: number; coverVersion?: number | null; targets?: AudienceTarget[] }
+export interface SipatPlanSummary {
+  sipatEventId: string; days: number; videos: number; courseId?: string; durationMilliseconds?: number; coverVersion?: number | null; targets?: AudienceTarget[];
+  /** Its days open to the participants each on its own date. */
+  opensByDay?: boolean;
+}
 /** Deletes a training that was never delivered; one that was published stays in the history. */
 export async function deleteSipat(sipatId: string): Promise<void> {
   await request(`/api/admin/sipats/${sipatId}`, { method: 'DELETE' });
@@ -365,27 +371,35 @@ export function listSipatPlans(): Promise<SipatPlanSummary[]> {
 export async function getSipatPlan(sipatId: string): Promise<ProgramDay[]> {
   return tidyDays(await requestJson<ProgramDay[]>(`/api/admin/sipats/${sipatId}/plan`));
 }
-/** `endsOn`: the limit date (the last day the training can be taken); left out, the limit stays as it is; null, it ends with its last day. */
-export async function saveSipatPlan(sipatId: string, days: ProgramDay[], endsOn?: string | null): Promise<ProgramDay[]> {
-  const body = endsOn === undefined ? { days } : { days, endsOn, setLimit: true };
+/**
+ * `endsOn`: the limit date (the last day the training can be taken); left out, the limit stays as it is; null, it ends with its last day.
+ * `opensByDay`: the days open to the participants each on its own date; left out, it stays as it is.
+ */
+export async function saveSipatPlan(sipatId: string, days: ProgramDay[], endsOn?: string | null, opensByDay?: boolean): Promise<ProgramDay[]> {
+  const body = endsOn === undefined ? { days, opensByDay } : { days, endsOn, setLimit: true, opensByDay };
   return tidyDays(await requestJson<ProgramDay[]>(`/api/admin/sipats/${sipatId}/plan`, { method: 'PUT', body: JSON.stringify(body) }));
 }
 /** The days of a template (a training of the operation, of no company): the same board of days. */
 export async function getTemplateDays(courseId: string): Promise<ProgramDay[]> {
   return tidyDays(await requestJson<ProgramDay[]>(`/api/platform/catalog/courses/${courseId}/days`));
 }
-export async function saveTemplateDays(courseId: string, days: ProgramDay[], endsOn: string | null): Promise<ProgramDay[]> {
-  return tidyDays(await requestJson<ProgramDay[]>(`/api/platform/catalog/courses/${courseId}/days`, { method: 'PUT', body: JSON.stringify({ days, endsOn }) }));
+export async function saveTemplateDays(courseId: string, days: ProgramDay[], endsOn: string | null, opensByDay: boolean): Promise<ProgramDay[]> {
+  return tidyDays(await requestJson<ProgramDay[]>(`/api/platform/catalog/courses/${courseId}/days`, { method: 'PUT', body: JSON.stringify({ days, endsOn, opensByDay }) }));
 }
-/** The limit date of a training, when it has one of its own ("2026-12-10"). */
-export async function getTrainingLimit(courseId: string): Promise<string | null> {
-  return (await requestJson<{ endsOn: string | null }>(`/api/platform/catalog/courses/${courseId}/days/limit`)).endsOn ?? null;
+/** When a training can be taken: its limit date, when it has one of its own ("2026-12-10"), and whether its days open each on its date. */
+export async function getTrainingSchedule(courseId: string): Promise<{ endsOn: string | null; opensByDay: boolean }> {
+  const schedule = await requestJson<{ endsOn: string | null; opensByDay?: boolean }>(`/api/platform/catalog/courses/${courseId}/days/limit`);
+  return { endsOn: schedule.endsOn ?? null, opensByDay: schedule.opensByDay === true };
 }
 export async function copySipatPlan(sipatId: string, sourceId: string): Promise<ProgramDay[]> {
   return tidyDays(await requestJson<ProgramDay[]>(`/api/admin/sipats/${sipatId}/plan/copy-from/${sourceId}`, { method: 'POST', body: '{}' }));
 }
 /** A training of the operation, as the company would have it: whole, each part a day, still without dates. */
-export interface ReadyTraining { courseId: string; title: string; coverUrl: string | null; days: { title: string; videoIds: string[] }[]; videos: number; durationMilliseconds: number }
+export interface ReadyTraining {
+  courseId: string; title: string; coverUrl: string | null; days: { title: string; videoIds: string[] }[]; videos: number; durationMilliseconds: number;
+  /** The operation made it to open each day on its own date; who takes it may say otherwise. */
+  opensByDay?: boolean;
+}
 export async function listReadyTrainings(): Promise<ReadyTraining[]> {
   const ready = await requestJson<ReadyTraining[]>('/api/admin/sipats/ready');
   // an <img> cannot say which company the operation is in: it loads the cover from its own route
@@ -393,7 +407,7 @@ export async function listReadyTrainings(): Promise<ReadyTraining[]> {
     : ready.map(item => ({ ...item, coverUrl: item.coverUrl?.replace('/api/admin/sipat-catalog/courses/', '/api/platform/catalog/courses/') ?? null }));
 }
 /** One of them taken: its days dated from the first, published at once. Every plan can. */
-export async function takeReadyTraining(choice: { courseId: string; startsOn: string; endsOn?: string | null; weekdaysOnly: boolean }): Promise<string> {
+export async function takeReadyTraining(choice: { courseId: string; startsOn: string; endsOn?: string | null; weekdaysOnly: boolean; opensByDay: boolean }): Promise<string> {
   return (await requestJson<{ id: string }>('/api/admin/sipats/from-ready', { method: 'POST', body: JSON.stringify(choice) })).id;
 }
 /** Publishes the SIPAT (one at a time per company) and delivers each day to the participants. */
@@ -644,6 +658,10 @@ export interface LearningTrackCard {
   sipatEndsAt?: string | null;
   /** The cover of the training, as its card in "Conteúdos" shows it; null when it has none. */
   sipatCoverUrl?: string | null;
+  /** yyyy-MM-dd: when the day opens, in a training whose days open each on its own date; null when it is open since it was delivered. */
+  opensOn?: string | null;
+  /** It has not opened yet: it comes without its videos. */
+  isLocked?: boolean;
 }
 
 export interface ParticipantOutcomes {

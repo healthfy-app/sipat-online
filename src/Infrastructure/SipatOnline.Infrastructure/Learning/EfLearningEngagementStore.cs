@@ -26,13 +26,13 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
         // the games are of a plan: a company that came down from it keeps the days it delivered, without them, and has
         // them back with the plan
         var plan = await db.Tenants.AsNoTracking().Where(item => item.Id == tenantId).Select(item => item.Plan).SingleAsync(token);
-        if (!SipatOnline.Infrastructure.Tenancy.CompanyCapabilities.Of(plan).Quizzes) return new LearningActivities(revisionId, []);
+        if (!SipatOnline.Infrastructure.Tenancy.CompanyCapabilities.Of(plan).Quizzes) return new LearningActivities(revisionId, [], track.OpensOn);
         var snapshot = await db.LearningContentSnapshots.AsNoTracking()
             .SingleOrDefaultAsync(item => item.TenantId == tenantId && item.RevisionId == revisionId, token);
-        if (snapshot is null) return new LearningActivities(revisionId, []);
+        if (snapshot is null) return new LearningActivities(revisionId, [], track.OpensOn);
         var content = JsonSerializer.Deserialize<LearningContentSnapshot>(snapshot.ContentJson, JsonOptions)
             ?? throw new InvalidOperationException("The published learning snapshot is invalid.");
-        if (!content.GamificationEnabled) return new LearningActivities(revisionId, []);
+        if (!content.GamificationEnabled) return new LearningActivities(revisionId, [], track.OpensOn);
         var outcomes = await db.LearningActivityOutcomes.AsNoTracking()
             .Where(item => item.TenantId == tenantId && item.ParticipantId == participantId && item.RevisionId == revisionId)
             .ToDictionaryAsync(item => item.ActivityId, item => item.Outcome, token);
@@ -65,7 +65,7 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
                     lesson.Id, checkpoint.TimeMilliseconds, outcomes.GetValueOrDefault(id)));
             }
         }
-        return new LearningActivities(revisionId, activities);
+        return new LearningActivities(revisionId, activities, track.OpensOn);
     }
 
     public async Task SaveOutcomeAsync(Guid tenantId, Guid participantId, Guid revisionId, string activityId, string outcome,

@@ -12,7 +12,7 @@ public sealed record LessonThumbnail(byte[] Data, string ContentType);
 public interface ILessonMediaStore
 {
     /// <summary>
-    /// The ready catalog video of a lesson of the company, in the track's current revision,
+    /// The ready catalog video of a lesson of the company, in the track's current revision, of a day that has opened,
     /// assigned to the participant and not revoked; null when any of that does not hold.
     /// </summary>
     Task<LessonMedia?> FindAssignedCatalogMediaAsync(

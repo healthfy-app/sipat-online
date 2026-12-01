@@ -16,6 +16,18 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.15.0', date: '01/12/2026', title: 'Cada dia abre na sua data',
+    changes: [
+      { kind: 'novo', text: 'Liberação dos dias: cada treinamento escolhe entre tudo de uma vez, como sempre foi, e cada dia na sua data. O dia abre à meia-noite, no horário de Brasília, e os anteriores continuam abertos até a data limite.' },
+      { kind: 'novo', text: 'A escolha aparece ao montar um treinamento novo, com uma miniatura de como fica, e na grade, ao lado das datas. Em cada coluna, a grade diz se o dia está aberto ou quando abre.' },
+      { kind: 'novo', text: 'Para o participante, o dia que ainda não abriu aparece com cadeado e a data. Os vídeos, os jogos e os comentários dele não abrem nem pelo link direto.' },
+      { kind: 'novo', text: 'Quem já viu tudo o que abriu sabe quando volta: a caixa do treinamento, a página dele e o botão Próximo dizem quando abre o próximo dia. A página aberta se atualiza sozinha na virada.' },
+      { kind: 'novo', text: 'No Bronze, a escolha está em Usar este treinamento. Um treinamento duplicado leva a escolha do original.' },
+      { kind: 'melhoria', text: 'Na Visão do participante, os dias que ainda não abriram têm um cadeado. Quem monta continua vendo todos.' },
+      { kind: 'correcao', text: 'Um dia com slogan de mais de 120 letras não deixava publicar o treinamento. Agora vale o limite da tela, 160.' },
+    ],
+  },
+  {
     version: '1.14.0', date: '01/12/2026', title: 'Cada plano com o que é dele',
     changes: [
       { kind: 'novo', text: 'O que é de outro plano agora aparece no portal do administrador com um cadeado na cor do plano: prata, ouro ou diamante. Um clique mostra o que é, em que plano está e o botão de upgrade.' },

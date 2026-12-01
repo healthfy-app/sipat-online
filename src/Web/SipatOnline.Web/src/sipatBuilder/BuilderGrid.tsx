@@ -17,6 +17,7 @@ import {
 } from './model';
 import type { GameModule } from '@/api';
 import GameDialog from './GameDialog';
+import { OpeningMark } from './Opening';
 import { DayBox, DragPreview, dropId, ThemeTray } from './ThemeCards';
 import './builder.css';
 
@@ -55,7 +56,9 @@ const filled = (items: (string | null)[]) => items.filter((id): id is string => 
  * videos and games; the box only shows them. Changing the content of a day is done in the theme editor. A last
  * column adds a day.
  */
-export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issues, onUpload, onSendToDay, onEdit, arriving, onGamesChanged, canEditThemes = true, canCustomizeGrid = false, locked = false, readOnly = false, undated = false, template = false, held = false, lacks, onLocked, onBuild }: {
+export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issues, onUpload, onSendToDay, onEdit, arriving, onGamesChanged, canEditThemes = true, canCustomizeGrid = false, locked = false, readOnly = false, undated = false, template = false, held = false, opensByDay = false, lacks, onLocked, onBuild }: {
+  /** Each day opens to the participants on its own date: its column says whether it has. */
+  opensByDay?: boolean;
   /** Opens the board to be built as a demonstration, on a plan that holds it. */
   onBuild?: () => void;
   /** The plan takes the days as they come: everything that changes them is there, with a lock. */
@@ -221,6 +224,7 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
                 {held && !undated && <button className={cn('m-0 flex h-9 min-h-9 w-full cursor-pointer items-center gap-2 rounded-md border border-input bg-muted/60 px-3 text-left text-sm tabular-nums text-foreground transition-colors hover:border-primary', phoneField)}
                   onClick={() => onLocked?.('stage')} title="Mudar a data do dia (a partir do plano Prata)" type="button"><span className="min-w-0 flex-1 truncate">{shortDate(day.date) || 'Sem data'}</span><PlanTag compact plan="Prata" /></button>}
                 {!held && !undated && <Input aria-label={`Data do ${lower} ${index + 1}`} disabled={readOnly} className={cn('h-9 min-w-0 px-2 text-sm', phoneField)} onChange={event => patchDay(index, { date: event.target.value })} type="date" value={day.date} />}
+                {opensByDay && !undated && <OpeningMark date={day.date} />}
                 {held && <button className={cn('m-0 flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md border border-input bg-muted/60 px-3 py-1.5 text-left text-sm leading-snug font-medium text-foreground transition-colors hover:border-primary', phoneField)}
                   onClick={() => onLocked?.('grid')} title="Mudar o nome do dia (a partir do plano Prata)" type="button"><span className="min-w-0 flex-1 break-words">{day.title}</span><PlanTag compact plan="Prata" /></button>}
                 {!held && <Input aria-describedby={dayIssues ? `day-issues-${day.key}` : undefined} aria-invalid={!!dayIssues && !day.title.trim()}

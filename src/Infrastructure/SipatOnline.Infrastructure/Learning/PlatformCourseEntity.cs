@@ -31,6 +31,9 @@ public sealed class PlatformCourseEntity
     /// <summary>The last day the training can be taken, when it runs past its last day; null ends with the last day.</summary>
     public DateOnly? EndsOn { get; set; }
 
+    /// <summary>The days open to the participants each on its own date; otherwise all of them are open since the training is published.</summary>
+    public bool OpensByDay { get; set; }
+
     public ICollection<PlatformCourseVideoLinkEntity> VideoLinks { get; set; } = [];
 
     public ICollection<PlatformCourseModuleLinkEntity> ModuleLinks { get; set; } = [];

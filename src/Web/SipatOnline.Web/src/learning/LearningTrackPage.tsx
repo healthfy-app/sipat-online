@@ -22,6 +22,8 @@ import {
   getTrackPath,
   getNextLesson,
   houseLessons,
+  isClosed,
+  opensLine,
   resolveAssignedTrackId,
   getLearningErrorMessage,
   type LearningSummary,
@@ -40,10 +42,12 @@ import {
 } from '@sipat/video-player';
 import VideoComments from '@/comments/VideoComments';
 import VideoLikeButton from '@/comments/VideoLikeButton';
+import { opensWhen } from '@/trainings/dayOpening';
 import { partWord } from '@/trainings/partWord';
 import { formatDayDate } from './WeekVideos';
 import UpNextCard from './UpNextCard';
-import { DayAbout, DayControls, DayDone, DayPlaylist, DayStageHead, DayTop } from './day/DayParts';
+import { useDayOpening } from './useDayOpening';
+import { DayAbout, DayClosed, DayControls, DayDone, DayPlaylist, DayStageHead, DayTop } from './day/DayParts';
 import { dayPlace, dayStanding, daySteps, isExternalLesson, nextUnfinished } from './day/dayLessons';
 import './LearningMotion.css';
 
@@ -170,6 +174,12 @@ export default function LearningTrackPage({
       active = false;
     };
   }, [trackId, retry, resumeLessonId]);
+
+  // a day that opens while the page is there: the one on it comes with its videos, and the next one can be gone to
+  useDayOpening(assignedTracks, () => {
+    if (experience && isClosed(experience.track)) setRetry(value => value + 1);
+    else listAssignedLearningTracks().then(setAssignedTracks, () => undefined);
+  });
 
   const selectedLesson = useMemo(
     () => experience?.lessons.find((lesson) => lesson.id === selectedLessonId) ?? null,
@@ -570,9 +580,26 @@ export default function LearningTrackPage({
   // where the person is in the list of the day, and what "Próximo" leads to: the next in it, a video or a game
   const steps = daySteps(experience.lessons, playlistGames);
   const place = dayPlace(steps, selectedLesson?.id, openedGames);
-  // where to go when the day is over: the next day of the same SIPAT, or back to the week
-  const nextDay = dayPosition === null ? undefined : assignedTracks.find(track =>
+  // where to go when the day is over: the next day of the same SIPAT, or back to the week; a day still to come only says when
+  const following = dayPosition === null ? undefined : assignedTracks.find(track =>
     track.sipatEventId === experience.track.sipatEventId && track.dayPosition === dayPosition + 1);
+  const nextDay = following && !isClosed(following) ? following : undefined;
+  const opening = following && isClosed(following) ? opensLine(following, word) : null;
+  const back = <Link className="day-back" to={trainingPath}><ArrowLeft aria-hidden="true" /> Seu treinamento</Link>;
+
+  if (isClosed(experience.track)) {
+    return <main className="learning-page day-page">
+      <DayClosed
+        action={<Link className="day-done-action bg-[var(--learner-progress-accent)]! text-[var(--learner-forest)]!" to={trainingPath}>Voltar ao seu treinamento <ArrowRight aria-hidden="true" /></Link>}
+        back={back}
+        date={dayDate}
+        opens={opensWhen(experience.track.opensOn!)}
+        position={dayPosition}
+        title={dayTitle ?? trackTitle}
+        word={word}
+      />
+    </main>;
+  }
 
   /** "Próximo": a video comes to the stage; a game opens over it and, once played or skipped, leads to what comes after. */
   function goForward(opened: readonly string[] = openedGames) {
@@ -589,7 +616,7 @@ export default function LearningTrackPage({
   return (
     <main className="learning-page day-page">
       <DayTop
-        back={<Link className="day-back" to={trainingPath}><ArrowLeft aria-hidden="true" /> Seu treinamento</Link>}
+        back={back}
         currentId={selectedLesson?.id ?? null}
         date={dayDate}
         position={dayPosition}
@@ -606,6 +633,7 @@ export default function LearningTrackPage({
             : <Link className="day-done-action" to={trainingPath}>Voltar ao seu treinamento <ArrowRight aria-hidden="true" /></Link>}
           closeKey={trackId}
           key={trackId}
+          note={opening}
           position={dayPosition}
           word={word}
         />
@@ -704,6 +732,7 @@ export default function LearningTrackPage({
               busy={switchingLesson}
               canGoBack={!!previousLesson}
               canGoForward={!!place.next || !!nextDay}
+              closed={opening}
               lesson={selectedLesson}
               onBack={() => { if (previousLesson) void selectLesson(previousLesson); }}
               onForward={() => { if (place.next) goForward(); else if (nextDay) leaveTo(getTrackPath(nextDay, assignedTracks), nextDay.id); }}

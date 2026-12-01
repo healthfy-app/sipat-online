@@ -1,9 +1,9 @@
 import { saveFile } from '@/lib/saveFile';
-import { ArrowLeft, Ban, CalendarDays, Clock, Copy, Eye, FileDown, Film, Gamepad2, MoreHorizontal, ImagePlus, Link2, Pencil, Rocket, Save, Undo2, X } from 'lucide-react';
+import { ArrowLeft, Ban, CalendarDays, Clock, Copy, Eye, FileDown, Film, Gamepad2, LockOpen, MoreHorizontal, ImagePlus, Link2, Pencil, Rocket, Save, Undo2, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  acceptCompanyVideoTerms, cancelSipatEvent, companyEditorLinks, copySipatPlan, saveTrainingAudience, setTrainingCover, createSipatEvent, getCompanyCapabilities, getSipatCatalog, getSipatPlan, getTemplateDays, getTrainingLimit, listCompanyVideos, listCourseCategories, listGameModules, listPlatformCourses, listPlatformLibraryVideos, listReadyTrainings, listSubjects, listVideoSubjects, saveTemplateDays, launchSipat, listSipatEvents, listSipatPlans, openSipatWeek, saveSipatPlan, updateSipatEvent,
+  acceptCompanyVideoTerms, cancelSipatEvent, companyEditorLinks, copySipatPlan, saveTrainingAudience, setTrainingCover, createSipatEvent, getCompanyCapabilities, getSipatCatalog, getSipatPlan, getTemplateDays, getTrainingSchedule, listCompanyVideos, listCourseCategories, listGameModules, listPlatformCourses, listPlatformLibraryVideos, listReadyTrainings, listSubjects, listVideoSubjects, saveTemplateDays, launchSipat, listSipatEvents, listSipatPlans, openSipatWeek, saveSipatPlan, updateSipatEvent,
   type CompanyCapabilities, type PlatformCourse, type ReadyTraining, type SipatEvent, type SipatPlanSummary,
 } from '@/api';
 import { Badge } from '@/components/ui/badge';
@@ -21,6 +21,7 @@ import { partWord } from '@/trainings/partWord';
 import { courseLessons as titlesOf } from '@/courseEditor/courseTrack';
 import BuilderGrid from './BuilderGrid';
 import BuilderSetup from './BuilderSetup';
+import { openingLabel, OpeningSwitch } from './Opening';
 // the participant's look (its player and styles) comes only when someone opens the preview
 const TrainingPreview = lazy(() => import('./preview/TrainingPreview'));
 import { planToCsv } from './csv';
@@ -60,14 +61,18 @@ function download(name: string, text: string) {
   saveFile(new Blob([text], { type: 'text/csv;charset=utf-8' }), name);
 }
 
-/** What still blocks saving, per day (by position) and for the name, in short phrases shown on the day itself. */
-export function findIssues(name: string, days: DaySlots[]): { name: string | null; days: Record<number, string[]> } {
+/**
+ * What still blocks saving, per day (by position) and for the name, in short phrases shown on the day itself.
+ * `opensByDay`: each day opens to the participants on its own date, so none can be without one.
+ */
+export function findIssues(name: string, days: DaySlots[], opensByDay = false): { name: string | null; days: Record<number, string[]> } {
   const byDay: Record<number, string[]> = {};
   days.forEach((day, index) => {
     const list: string[] = [];
     if (!day.title.trim()) list.push('Falta o slogan do dia.');
     if (!day.videos.some(Boolean)) list.push('Falta um assunto com vídeos.');
     if (day.date && !isValidDate(day.date)) list.push('A data é inválida.');
+    if (opensByDay && !day.date) list.push('Falta a data em que o dia abre.');
     if (list.length > 0) byDay[index] = list;
   });
   return { name: name.trim() ? null : 'Dê um nome ao treinamento.', days: byDay };
@@ -138,11 +143,13 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   // the save on its way, so a second one waits for it (and never creates the training twice)
   const saving = useRef<Promise<string | null> | null>(null);
   // what the screen holds right now, read after a save to know whether something changed meanwhile
-  const latest = useRef({ name: '', days: [] as DaySlots[], limit: '' });
+  const latest = useRef({ name: '', days: [] as DaySlots[], limit: '', opensByDay: false });
   // the training once created, read by a save that waited for another
   const sipatRef = useRef<SipatEvent | null>(null);
   // the last day the training can be taken, when it runs past its last day ('': it ends with its last day)
   const [limit, setLimit] = useState('');
+  // the days open to the participants each on its own date, instead of all at once
+  const [opensByDay, setOpensByDay] = useState(false);
   const [busy, setBusy] = useState(false);
   // where the save is: a published training is saved and then goes to its participants, one after the other
   const [doing, setDoing] = useState<'saving' | 'updating' | null>(null);
@@ -198,7 +205,9 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
         if (!found) { setError('Não encontrei este treinamento.'); return; }
         setName(found.title);
         setDays((await getTemplateDays(templateId)).map(fromProgramDay));
-        setLimit(await getTrainingLimit(templateId).catch(() => null) ?? '');
+        const schedule = await getTrainingSchedule(templateId).catch(() => null);
+        setLimit(schedule?.endsOn ?? '');
+        setOpensByDay(schedule?.opensByDay ?? false);
         return;
       }
       const [content, events, summaries, allowed] = await Promise.all([getSipatCatalog(), listSipatEvents(0, 100), listSipatPlans(), getCompanyCapabilities().catch(() => null)]);
@@ -212,6 +221,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
         setSipat(found); setName(found.title);
         // the training ends the day before `endsAt`: its last day, or its limit date when that is further ahead
         setLimit(addDays(found.endsAt.slice(0, 10), -1));
+        setOpensByDay(summaries.some(plan => plan.sipatEventId === found.id && plan.opensByDay));
         setDays((await getSipatPlan(found.id)).map(fromProgramDay));
       } else {
         const year = new Date().getFullYear();
@@ -296,7 +306,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
 
   const cancelled = sipat?.status === 'Cancelled';
   const published = sipat?.status === 'Published';
-  latest.current = { name, days, limit };
+  latest.current = { name, days, limit, opensByDay };
   sipatRef.current = sipat;
   /** Something changed here and waits to be saved; in a demonstration nothing is. */
   const touch = () => { if (!tasting) setDirty(true); };
@@ -306,7 +316,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   const readyId = held && isNew ? search.get('pronto') : null;
   const [ready, setReady] = useState<ReadyTraining | null>(null);
   const [lookedFor, setLookedFor] = useState<string | null>(null);
-  const showReady = (shown: ReadyTraining) => { setName(shown.title); setDays(daysOf(shown)); setStage('grid'); };
+  const showReady = (shown: ReadyTraining) => { setName(shown.title); setDays(daysOf(shown)); setOpensByDay(shown.opensByDay === true); setStage('grid'); };
   useEffect(() => {
     if (!readyId) { setReady(null); setLookedFor(null); return; }
     let current = true;
@@ -366,7 +376,9 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     edit(days.map((day, index) => ({ ...day, date: firstDate ? (isValidDate(day.date) ? addDays(day.date, shift) : day.date) : addDays(next, index) })));
     if (firstDate && isValidDate(limit)) setLimit(addDays(limit, shift));
   }
-  const issues = useMemo(() => findIssues(name, days), [name, days]);
+  const issues = useMemo(() => findIssues(name, days, opensByDay), [name, days, opensByDay]);
+  // the days still without the date they open on
+  const unopened = opensByDay ? days.filter(day => !isValidDate(day.date)).length : 0;
   const issueCount = Object.keys(issues.days).length + (issues.name ? 1 : 0);
 
   /** Marks what is missing on the day itself and brings the first one into view. Returns true when nothing is missing. */
@@ -402,7 +414,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     const endsOn = lastDate ? (isValidDate(limit) && limit > lastDate ? limit : lastDate) : null;
     try {
       if (template) {
-        const saved = await saveTemplateDays(templateId, withDayWord(days, partWord(days.map(day => day.date))).map(toProgramDay), endsOn);
+        const saved = await saveTemplateDays(templateId, withDayWord(days, partWord(days.map(day => day.date))).map(toProgramDay), endsOn, opensByDay);
         setDays(saved.map(fromProgramDay)); setDirty(false);
         setNotice('Template salvo.');
         return templateId;
@@ -419,7 +431,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
         current = await updateSipatEvent(current.id, { title: name.trim(), description: current.description, startsAt: current.startsAt, endsAt: current.endsAt });
       }
       // untyped names go out as the board shows them ("Módulo 2" without dates, "Dia 2" with)
-      const saved = await saveSipatPlan(current.id, withDayWord(days, partWord(days.map(day => day.date))).map(toProgramDay), endsOn);
+      const saved = await saveSipatPlan(current.id, withDayWord(days, partWord(days.map(day => day.date))).map(toProgramDay), endsOn, opensByDay);
       // the training's period follows what was just saved
       if (firstDate && lastDate) current = { ...current, startsAt: `${firstDate}T00:00:00.000Z`, endsAt: `${addDays(endsOn ?? lastDate, 1)}T00:00:00.000Z` };
       setDays(saved.map(fromProgramDay)); setDirty(false); setSipat(current); setAutoSave('idle');
@@ -490,7 +502,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
         current = await updateSipatEvent(current.id, { title: sent.name.trim(), description: current.description, startsAt: current.startsAt, endsAt: current.endsAt });
         sipatRef.current = current;
       }
-      const saved = await saveSipatPlan(current.id, withDayWord(sent.days, partWord(sent.days.map(day => day.date))).map(toProgramDay), endsOn);
+      const saved = await saveSipatPlan(current.id, withDayWord(sent.days, partWord(sent.days.map(day => day.date))).map(toProgramDay), endsOn, sent.opensByDay);
       // the new days get the ids the server gave them, so the next save updates them instead of adding them again
       const idByKey = new Map(sent.days.map((day, index) => [day.key, saved[index]?.id]));
       setDays(known => known.map(day => (day.id ? day : { ...day, id: idByKey.get(day.key) })));
@@ -499,7 +511,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
       setSipat(current);
       // edited while it went: still unsaved, and the next round saves it
       const now = latest.current;
-      if (now.days === sent.days && now.name === sent.name && now.limit === sent.limit) setDirty(false);
+      if (now.days === sent.days && now.name === sent.name && now.limit === sent.limit && now.opensByDay === sent.opensByDay) setDirty(false);
       setAutoSave('saved');
       return current.id;
     } catch {
@@ -519,7 +531,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     return () => window.clearTimeout(timer);
     // saveQuietly reads the latest state through refs
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dirty, canAutoSave, name, days, limit]);
+  }, [dirty, canAutoSave, name, days, limit, opensByDay]);
 
   /** The pencil: saves what is pending and opens this same training in the video editor. */
   async function editWeek() {
@@ -624,6 +636,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     const base = isValidDate(startDate) ? startDate : firstDate;
     const known = (ids: string[]) => ids.filter(id => catalog.videos.has(id));
     setDays(titlesOf(source).slice(0, maxDays).map((title, index) => dayFromTitle(index, base ? addDays(base, index) : '', title.title, known(title.videoIds))));
+    setOpensByDay(source.opensByDay === true);
     setStage('grid'); touch();
     setNotice(`Dias copiados de "${source.title}". Confira as datas e os vídeos antes de salvar.`);
   }
@@ -642,6 +655,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
       const copied = (await copySipatPlan(target, sourceId)).map(fromProgramDay);
       const base = isValidDate(startDate) ? startDate : null;
       setDays(copied.map((day, index) => ({ ...day, date: base ? addDays(base, index) : '' })));
+      // the copy opens as the training it came from
+      setOpensByDay(plans.some(plan => plan.sipatEventId === sourceId && plan.opensByDay));
       setStage('grid'); setDirty(true);
       setNotice('Dias copiados. Defina as datas e confira os assuntos antes de publicar.');
       if (isNew) navigate(`${basePath}/${target}`, { replace: true });
@@ -723,6 +738,12 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
           <strong className="font-semibold">{periodLabel(sipat.startsAt, sipat.endsAt)}</strong>
           <Button aria-label="Mudar as datas do treinamento" onClick={() => ask('stage')} size="sm" variant="outline">Mudar <PlanTag compact plan="Prata" /></Button>
         </p>}
+        {stage === 'grid' && fixed && sipat && firstDate && <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <LockOpen aria-hidden="true" className="size-4 text-muted-foreground" />
+          <span className="text-muted-foreground">Liberação dos dias:</span>
+          <strong className="font-semibold">{openingLabel(opensByDay)}</strong>
+          <Button aria-label="Mudar a liberação dos dias" onClick={() => ask('stage')} size="sm" variant="outline">Mudar <PlanTag compact plan="Prata" /></Button>
+        </p>}
         {stage === 'grid' && !fixed && <div className="flex flex-wrap items-end gap-3">
           <label className="grid gap-1 text-xs font-semibold text-muted-foreground">Início
             <Input aria-label="Início do treinamento" className="h-9 w-auto text-sm" disabled={busy} onChange={event => moveStart(event.target.value)} type="date" value={firstDate} />
@@ -731,7 +752,11 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
             <Input aria-label="Data limite do treinamento" className="h-9 w-auto text-sm" disabled={busy || !lastDate} min={lastDate || undefined}
               onChange={event => { setLimit(event.target.value); touch(); }} type="date" value={shownLimit} />
           </label>
-          <p className="m-0 max-w-sm pb-1.5 text-xs text-muted-foreground">O treinamento pode ser feito até a data limite, mesmo depois do último dia.</p>
+          <OpeningSwitch byDay={opensByDay} disabled={busy} onChange={value => { setOpensByDay(value); touch(); setNotice(''); }} />
+          <p aria-live="polite" className={cn('m-0 max-w-sm pb-1.5 text-xs', unopened > 0 ? 'font-medium text-warning' : 'text-muted-foreground')}>{unopened > 0
+            ? `Falta a data de ${unopened === days.length ? 'todos os dias' : pluralize(unopened, 'dia', 'dias')}: cada um abre na sua.`
+            : opensByDay ? 'Cada dia abre à meia-noite da sua data, no horário de Brasília, e fica aberto até a data limite.'
+              : 'O treinamento pode ser feito até a data limite, mesmo depois do último dia.'}</p>
         </div>}
         {/* who it is for: the whole company, or the units and sectors marked */}
         {stage === 'grid' && sipat && !cancelled && <AudienceRow canEdit onLocked={held ? () => ask('audience') : undefined} openAtStart={search.get('para-quem') === '1'} sipatId={sipat.id} />}
@@ -793,12 +818,14 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     {stage === 'setup'
       ? <BuilderSetup dayCount={dayCount} name={name} onDayCount={setDayCount} limit={limit} onLimit={setLimit} onName={setName} onStart={start}
         onStartDate={setStartDate} startDate={startDate}
+        onOpensByDay={setOpensByDay} opensByDay={opensByDay}
         onCopy={canCopy ? () => setCopying(true) : undefined}
-        onTraining={setTraining} training={training}
+        // what it starts from says how its days open; it can be changed right below
+        onTraining={id => { setTraining(id); const source = trainings.find(item => item.id === id); if (source) setOpensByDay(source.opensByDay === true); }} training={training}
         trainings={trainings.map(item => ({ id: item.id, title: item.title, titles: titlesOf(item).length }))} />
       : !emptyDraft && <BuilderGrid held={fixed} undated={fixed && !!ready} onBuild={() => taste(true)} lacks={company ? { videos: isLocked(capabilities, 'videos'), games: isLocked(capabilities, 'games') } : undefined} locked={fixed}
         onLocked={company ? ask : undefined} canCustomizeGrid={canCustomizeGrid} canEditThemes={canEditThemes} catalog={catalog} days={days} issues={showIssues ? issues.days : undefined}
-        onChange={edit} onRemoveDay={removeDay}
+        onChange={edit} onRemoveDay={removeDay} opensByDay={opensByDay}
         onEdit={() => { if (!busy) void editWeek(); }}
         // every day has its own "Enviar vídeo", for a company that has its own videos (Diamante)
         arriving={arriving} onSendToDay={capabilities?.internalVideos ? (dayKey, files) => void sendToDay(dayKey, files) : undefined}
@@ -852,7 +879,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     </div>}
 
     {previewing && <Suspense fallback={<div className="fixed inset-0 z-50 grid place-items-center bg-[rgb(11_36_31/0.55)] animate-overlay-in"><LoadingState>Abrindo a prévia...</LoadingState></div>}>
-      <TrainingPreview catalog={catalog} days={days} games={capabilities?.quizzes !== false} name={name} onClose={() => setPreviewing(false)} word={partWord(days.map(day => day.date))} />
+      <TrainingPreview catalog={catalog} days={days} games={capabilities?.quizzes !== false} name={name} onClose={() => setPreviewing(false)} opensByDay={opensByDay} word={partWord(days.map(day => day.date))} />
     </Suspense>}
 
     {using && ready && <UseReadyDialog onClose={() => setUsing(false)} ready={ready}
@@ -877,7 +904,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
 
     {confirmingLaunch && <Dialog description={published
       ? 'Os participantes passam a ver os dias como estão agora. O que cada um já fez continua valendo.'
-      : 'Ao publicar, cada dia é entregue aos participantes ativos da empresa.'}
+      : `Ao publicar, cada dia é entregue aos participantes ativos da empresa${opensByDay ? ' e abre na sua data' : ''}.`}
       onClose={() => setConfirmingLaunch(false)} title={published ? 'Atualizar os dias do treinamento?' : 'Publicar o treinamento?'}>
       <DialogActions>
         <Button onClick={() => setConfirmingLaunch(false)} variant="outline">Voltar</Button>

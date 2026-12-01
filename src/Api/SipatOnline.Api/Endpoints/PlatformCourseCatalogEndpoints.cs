@@ -921,7 +921,8 @@ public static partial class PlatformCourseCatalogEndpoints
                 .ToArray(),
             course.CategoryId,
             course.TenantId,
-            course.IsReadySipat);
+            course.IsReadySipat,
+            course.OpensByDay);
 
     private static PlatformCourseVideoResponse ToResponse(PlatformCourseVideo video) =>
         new(
@@ -1116,7 +1117,8 @@ public sealed record PlatformCourseResponse(
     IReadOnlyList<PlatformCourseLessonDto>? Lessons = null,
     Guid? CategoryId = null,
     Guid? TenantId = null,
-    bool IsReadySipat = false);
+    bool IsReadySipat = false,
+    bool OpensByDay = false);
 
 public sealed record PlatformCourseLessonDto(Guid Id, string Title, string? Description, IReadOnlyList<Guid> VideoIds);
 

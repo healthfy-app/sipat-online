@@ -272,7 +272,7 @@ public static class LearningEngagementEndpoints
         statusCode: error.Code.EndsWith("_not_found", StringComparison.Ordinal) ? 404 :
             error.Code.EndsWith("forbidden", StringComparison.Ordinal) ? 403 :
             error.Code is "learning.certificate_pending" or "learning.certificate_logo_pending" or "learning.certificate_busy"
-                or "learning.activity.stale" ? 409 : 400,
+                or "learning.activity.stale" or DayOpening.ClosedCode ? 409 : 400,
         title: error.Code, detail: error.Message, extensions: new Dictionary<string, object?> { ["code"] = error.Code });
 
 

@@ -27,7 +27,7 @@ export const offers: Record<PlanLock, PlanOffer> = {
     from: 'Prata', icon: CalendarClock, name: 'Datas e publicação',
     title: 'Decida quando cada treinamento acontece',
     text: 'Mude as datas, publique, encerre e reative os treinamentos da sua empresa na hora que quiser.',
-    points: ['Data de cada dia e data limite', 'Publique e atualize quando quiser', 'Encerre, reative e exclua treinamentos'],
+    points: ['Data de cada dia e data limite', 'Todos os dias abertos, ou cada um só na sua data', 'Publique e atualize quando quiser', 'Encerre, reative e exclua treinamentos'],
   },
   cover: {
     from: 'Prata', icon: ImagePlus, name: 'Capa do treinamento',

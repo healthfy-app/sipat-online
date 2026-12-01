@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, CalendarDays, Film, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, Film, Lock, Play } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { getAssignedLearningTrack, type LearningExperience, type LearningTrackCard } from '@/api';
@@ -17,6 +17,8 @@ import {
   getTrackPath,
   getTrackProgress,
   groupTracksByDay,
+  isClosed,
+  opensLine,
   type LearningSummary,
 } from './learningHelpers';
 import LessonPicture from './LessonPicture';
@@ -137,11 +139,12 @@ function Hero({ training, allTracks, experiences, standing, back }: {
   standing: ReturnType<typeof useRankingStanding>;
   back: ReactNode;
 }) {
-  const { tracks, percentage, state, word } = training;
+  const { tracks, percentage, state, word, waiting } = training;
   const isComplete = state === 'done';
   // the day in the middle of which the person is; else the next one with something to watch
-  const resumeTrack = tracks.find(track => getTrackProgress(track) > 0 && getTrackProgress(track) < 100) ?? null;
-  const nextTrack = isComplete ? null : resumeTrack ?? tracks.find(track => getTrackProgress(track) < 100) ?? null;
+  const open = tracks.filter(track => !isClosed(track));
+  const resumeTrack = open.find(track => getTrackProgress(track) > 0 && getTrackProgress(track) < 100) ?? null;
+  const nextTrack = isComplete ? null : resumeTrack ?? open.find(track => getTrackProgress(track) < 100) ?? null;
   const { experience, problem } = useDay(nextTrack?.id ?? null, experiences);
   const lesson = experience ? (resumeTrack ? getResumeLesson(experience.lessons) : getNextLesson(experience.lessons)) : null;
   const resuming = !!resumeTrack && !!lesson;
@@ -154,7 +157,7 @@ function Hero({ training, allTracks, experiences, standing, back }: {
 
   return <section aria-labelledby="training-title" className={cn(stage,
     'mb-7 grid gap-x-8 gap-y-6 rounded-[1.75rem] p-7 max-[800px]:rounded-[1.5rem] max-[800px]:p-5',
-    isComplete ? 'min-[801px]:grid-cols-[minmax(0,1fr)_auto]' : 'min-[801px]:grid-cols-[minmax(0,1fr)_minmax(14rem,19rem)]')}>
+    nextTrack ? 'min-[801px]:grid-cols-[minmax(0,1fr)_minmax(14rem,19rem)]' : 'min-[801px]:grid-cols-[minmax(0,1fr)_auto]')}>
     <StageRings />
     <div className="grid min-w-0 content-start justify-items-start gap-4">
       {back}
@@ -208,14 +211,23 @@ function Hero({ training, allTracks, experiences, standing, back }: {
           </p>}
         </div>
       </div>}
+
+      {/* all that is open was watched: when the next day opens, in the place of the way in */}
+      {!nextTrack && waiting && <div className="flex min-w-0 items-center gap-3.5 rounded-2xl bg-white/8 py-3 pr-5 pl-3 shadow-[inset_0_0_0_1px_rgb(255_255_255/14%)]" role="status">
+        <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-signal text-forest-deep"><Lock className="size-5" strokeWidth={2.5} /></span>
+        <div className="grid min-w-0 gap-0.5">
+          <p className="m-0 text-base leading-snug font-bold text-white">{opensLine(waiting, word)}</p>
+          <p className="m-0 line-clamp-2 text-[0.875rem] leading-snug font-medium text-white/80">{started ? 'Você está em dia.' : getTrackDisplayTitle(waiting.dayTitle ?? waiting.title)}</p>
+        </div>
+      </div>}
     </div>
 
     {/* the right of the stage: the place in the ranking stays in the top corner. The picture of what comes next keeps
         its place in the middle of what is left under it; the trophy sits right under the badge, centred on it.
         Without a badge, and on a narrow screen, this box steps aside and its pieces sit on the stage. */}
     <div className={!standing ? 'contents'
-      : isComplete ? 'grid w-fit min-w-0 content-start gap-3 self-start justify-self-end max-[800px]:contents'
-        : 'grid min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-4 self-stretch max-[800px]:contents'}>
+      : nextTrack ? 'grid min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-4 self-stretch max-[800px]:contents'
+        : 'grid w-fit min-w-0 content-start gap-3 self-start justify-self-end max-[800px]:contents'}>
       <RankingBadge className="justify-self-end max-[800px]:hidden" gold={isComplete} standing={standing} />
       {/* on a phone the way forward is the button, not a picture */}
       {nextTrack && <Link aria-hidden="true" className="group relative block aspect-video w-full self-center overflow-hidden rounded-[1.25rem] bg-forest-deep shadow-[0_26px_50px_-22px_rgb(0_0_0/75%),0_0_0_1px_rgb(255_255_255/14%)] transition-[translate] duration-300 ease-out-soft motion-safe:hover:-translate-y-1 max-[800px]:hidden" tabIndex={-1} to={path}>

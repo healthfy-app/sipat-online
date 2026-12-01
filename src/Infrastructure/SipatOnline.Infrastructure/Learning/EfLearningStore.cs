@@ -555,7 +555,8 @@ public sealed class EfLearningStore(
                 hasSipat ? sipat!.EndsAt : null,
                 hasSipat && sipat!.HasCover
                     ? $"/api/learning/tracks/{trackId:D}/training-cover?v={sipat.Cover?.ToUnixTimeMilliseconds() ?? 0}"
-                    : null);
+                    : null,
+                trackEntity.OpensOn);
             experiences.Add(new LearningExperience(card, lessons));
         }
 
@@ -583,7 +584,7 @@ public sealed class EfLearningStore(
                       item.TenantId == tenant &&
                       item.TrackId == trackId &&
                       item.Id == lessonId
-                select new { item.RevisionId, item.Id, item.ProviderAssetReference, item.DurationMilliseconds, item.IsBonus })
+                select new { item.RevisionId, item.Id, item.ProviderAssetReference, item.DurationMilliseconds, item.IsBonus, track.OpensOn })
             .FirstOrDefaultAsync(cancellationToken);
         return lesson is null
             ? null
@@ -593,7 +594,8 @@ public sealed class EfLearningStore(
                 lesson.Id,
                 lesson.ProviderAssetReference,
                 lesson.DurationMilliseconds,
-                lesson.IsBonus);
+                lesson.IsBonus,
+                lesson.OpensOn);
     }
 
     public async Task<LearningProgress?> FindProgressAsync(

@@ -1,4 +1,5 @@
 import { ApiError, type LearningLessonProgress, type LearningTrackCard } from '@/api';
+import { opensWhen } from '@/trainings/dayOpening';
 
 /** What the side bar says: how far the person is, and how many of what they finished. */
 export interface LearningSummary {
@@ -124,6 +125,17 @@ export function getRemainingCourseMinutes(
     );
   }, 0);
   return remainingMilliseconds > 0 ? Math.ceil(remainingMilliseconds / 60_000) : null;
+}
+
+/** A day that has not opened yet: its name and when it opens are all there is of it. The server says which ones are. */
+export function isClosed(track: LearningTrackCard): boolean {
+  return track.isLocked === true && !!track.opensOn;
+}
+
+/** "Dia 4 abre amanhã", of a day still to come. */
+export function opensLine(track: LearningTrackCard, word: string, now: Date = new Date()): string {
+  const name = track.dayPosition ? `${word} ${track.dayPosition}` : getTrackDisplayTitle(track.dayTitle ?? track.title);
+  return `${name} abre ${opensWhen(track.opensOn ?? '', now)}`;
 }
 
 export function getTrackPath(track: LearningTrackCard, tracks: LearningTrackCard[]): string {

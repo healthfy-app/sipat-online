@@ -243,7 +243,8 @@ public sealed class CompanyPlanApiTests
         Assert.False((await Get(admin, "/api/learning/ranking")).GetProperty("visible").GetBoolean());
         // a ready one is taken whole, dated on weekdays, and published; while one is marked as a ready SIPAT, only those are offered
         var taken = (await Send(admin, HttpMethod.Post, "/api/admin/sipats/from-ready",
-            new { courseId = readySipat, startsOn = "2026-11-14" }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
+            new { courseId = readySipat, startsOn = "2026-11-14", opensByDay = true }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        Assert.True(Assert.Single((await Get(admin, "/api/admin/sipat-plans")).EnumerateArray(), item => item.GetProperty("sipatEventId").GetGuid() == taken).GetProperty("opensByDay").GetBoolean());
         var takenDay = Assert.Single((await Get(admin, $"/api/admin/sipats/{taken}/plan")).EnumerateArray());
         Assert.Equal("2026-11-16", takenDay.GetProperty("date").GetString());
         Assert.Equal([first, second], takenDay.GetProperty("videoIds").EnumerateArray().Select(item => item.GetGuid()));

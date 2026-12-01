@@ -445,11 +445,11 @@ public sealed class LearningService(
             return Result<IReadOnlyList<LearningTrackCard>>.Failure(tenantId.Error);
         }
 
-        return Result<IReadOnlyList<LearningTrackCard>>.Success(
-            await learningStore.ListAssignedTracksAsync(
-                tenantId.Value,
-                participant.Value,
-                cancellationToken));
+        var tracks = await learningStore.ListAssignedTracksAsync(
+            tenantId.Value,
+            participant.Value,
+            cancellationToken);
+        return Result<IReadOnlyList<LearningTrackCard>>.Success(tracks.Select(Told).ToArray());
     }
 
     public async Task<Result<LearningExperience>> GetAssignedAsync(
@@ -477,8 +477,16 @@ public sealed class LearningService(
             ? Failure<LearningExperience>(
                 "learning.track_not_found",
                 "O conteúdo não foi encontrado ou não está atribuído a você.")
-            : Result<LearningExperience>.Success(experience);
+            : Result<LearningExperience>.Success(Told(experience));
     }
+
+    /// <summary>A day as its participant is told of it: one that has not opened yet says so.</summary>
+    private LearningTrackCard Told(LearningTrackCard track) =>
+        DayOpening.IsClosed(track.OpensOn, timeProvider) ? track with { IsLocked = true } : track;
+
+    /// <summary>The same, with its videos: a day that has not opened yet goes without them.</summary>
+    private LearningExperience Told(LearningExperience experience) =>
+        Told(experience.Track) is { IsLocked: true } closed ? new LearningExperience(closed, []) : experience;
 
     public async Task<Result<PlaybackSession>> StartPlaybackAsync(
         Guid trackId,
@@ -508,6 +516,11 @@ public sealed class LearningService(
             return Failure<PlaybackSession>(
                 "learning.lesson_not_found",
                 "O vídeo não foi encontrado ou não está disponível para você.");
+        }
+
+        if (DayOpening.Refusal(lesson.OpensOn, timeProvider) is { } closed)
+        {
+            return Result<PlaybackSession>.Failure(closed);
         }
 
         if (lesson.IsBonus)
@@ -551,6 +564,11 @@ public sealed class LearningService(
             return Failure<LearningProgress>(
                 "learning.lesson_not_found",
                 "O vídeo não foi encontrado ou não está disponível para você.");
+        }
+
+        if (DayOpening.Refusal(lesson.OpensOn, timeProvider) is { } closed)
+        {
+            return Result<LearningProgress>.Failure(closed);
         }
 
         if (lesson.IsBonus)
@@ -601,6 +619,11 @@ public sealed class LearningService(
             return Failure<LearningProgress>(
                 "learning.lesson_not_found",
                 "O vídeo não foi encontrado ou não está disponível para você.");
+        }
+
+        if (DayOpening.Refusal(lesson.OpensOn, timeProvider) is { } closed)
+        {
+            return Result<LearningProgress>.Failure(closed);
         }
 
         if (lesson.IsBonus)
