@@ -2,7 +2,7 @@ import { Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  cancelSipatEvent, copySipatPlan, createSipatEvent, deleteSipat, setTrainingCover, getCompanyAdministrationId, getCompanyRegistry, launchSipat, listReadyTrainings, listSipatEvents, listSipatPlans, openSipatWeek, reactivateSipatEvent,
+  cancelSipatEvent, deleteSipat, setTrainingCover, getCompanyAdministrationId, getCompanyRegistry, launchSipat, listReadyTrainings, listSipatEvents, listSipatPlans, openSipatWeek, reactivateSipatEvent,
   type CompanyRegistry, type ReadyTraining, type SipatEvent, type SipatPlanSummary,
 } from '@/api';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -18,11 +18,13 @@ import ReadyShelf from './ReadyShelf';
 import { phaseGroup, phaseGroups, phaseLabel, preparing, sipatPhase, type PhaseGroup } from './sipatPhase';
 import AudienceFilter from '@/trainings/AudienceFilter';
 import { audienceLabel } from '@/trainings/audienceLabel';
+import { duplicateTraining, myGroups } from '@/trainings/duplicateTraining';
 import TrainingCard from '@/trainings/TrainingCard';
 import { periodLabel, runtime } from '@/trainings/trainingFormat';
+import PublishDialog from '@/trainings/PublishDialog';
 import { copyTrainingLink } from '@/trainings/trainingLink';
 import { inChoice } from '@/trainings/UnitTree';
-import { trainingInUnit, useUnitScope } from '@/trainings/unitScope';
+import { trainingInPlace, useUnitScope } from '@/trainings/unitScope';
 import { trainingGrid } from '@/trainings/trainingGrid';
 
 /**
@@ -31,7 +33,8 @@ import { trainingGrid } from '@/trainings/trainingGrid';
  * Newest year first; several can be published at the same time. Every plan has its trainings (sipatonline.com.br/plans.html):
  * on Bronze they are the operation's, made for the company or taken from the ready ones, to be seen and followed; what
  * changes one shows with a lock and offers the upgrade. From Prata on the company builds its own.
- * `operator`: the operation, inside a company.
+ * `operator`: the operation, inside a company. A coordinator has here the trainings of their units, which are theirs, and
+ * the company's that reach them, to be seen, followed and copied into one of theirs.
  */
 export default function SipatsPage({ basePath, operator = false }: { basePath: string; operator?: boolean }) {
   const navigate = useNavigate();
@@ -48,6 +51,8 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
   const [notice, setNotice] = useState('');
   // the training an action is running on (reactivate, duplicate, delete, open in the editor)
   const [working, setWorking] = useState<string | null>(null);
+  // the draft about to be published, while who receives it is said
+  const [publishing, setPublishing] = useState<SipatEvent | null>(null);
   const [query, setQuery] = useState('');
   // every visit starts on all of them: a new draft must show up right away
   const [phase, setPhase] = useState<PhaseGroup | 'all'>('all');
@@ -64,19 +69,22 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
   }, []);
 
   useEffect(() => {
-    if (!held) return;
+    // the ready ones are taken for the whole company, by its administration
+    if (!held || unitScope.mine) return;
     let current = true;
     listReadyTrainings().then(loaded => { if (current) setReady(loaded); }, () => { if (current) setReady([]); });
     return () => { current = false; };
-  }, [held]);
+  }, [held, unitScope.mine]);
 
   const summaryOf = (event: SipatEvent) => plans.find(item => item.sipatEventId === event.id);
   const phaseOf = (event: SipatEvent) => sipatPhase(event, summaryOf(event)?.days ?? 0);
+  /** Theirs to change; the others, for a coordinator, are the company's: only to be seen. */
+  const theirs = (event: SipatEvent) => summaryOf(event)?.own !== false;
 
   // with a unit chosen at the top: its trainings and the ones of the whole company
   const inScope = useMemo(
-    () => (events ?? []).filter(event => trainingInUnit(plans.find(item => item.sipatEventId === event.id), unitScope.unitId)),
-    [events, plans, unitScope.unitId],
+    () => (events ?? []).filter(event => trainingInPlace(plans.find(item => item.sipatEventId === event.id), unitScope.place)),
+    [events, plans, unitScope.place],
   );
   const shown = useMemo(() => {
     const text = query.trim().toLocaleLowerCase('pt-BR');
@@ -115,14 +123,11 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
     navigate(`/platform/courses/${courseId}/edit`);
   });
 
-  /** A new draft with the same days, videos, games and cover; the dates are set on the copy. */
+  /** A new draft for the same people (the company's, copied by a coordinator, is for their units), with the same days; the dates are set on the copy. */
   const duplicate = (event: SipatEvent) => run(event, async () => {
-    const today = new Date().toISOString().slice(0, 10);
-    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
-    const copy = await createSipatEvent({ title: `${event.title} (cópia)`.slice(0, 200), description: event.description, startsAt: `${today}T00:00:00.000Z`, endsAt: `${tomorrow}T00:00:00.000Z` });
-    if ((summaryOf(event)?.days ?? 0) > 0) await copySipatPlan(copy.id, event.id);
-    // a company with units duplicates to give the copy to another unit: its "Para quem" opens right away
-    navigate(`${basePath}/${copy.id}${registry?.units.some(unit => unit.isActive) ? '?para-quem=1' : ''}`);
+    const copy = await duplicateTraining(event, { hasDays: (summaryOf(event)?.days ?? 0) > 0, targets: theirs(event) ? undefined : myGroups(unitScope) });
+    // in a company with units its "Para quem" opens right away, to be changed
+    navigate(`${basePath}/${copy}${registry?.units.some(unit => unit.isActive) ? '?para-quem=1' : ''}`);
   });
 
   /** The link to hand to the people who will take the training: they sign in and land on it. */
@@ -142,7 +147,7 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
 
   /** Out for the participants: each day is delivered to who the training is for. */
   const publish = (event: SipatEvent) => {
-    if (!window.confirm(`Publicar "${event.title}"? Os participantes passam a ver os dias do treinamento.`)) return;
+    setPublishing(null);
     void run(event, async () => {
       await launchSipat(event.id);
       setEvents(known => (known ?? []).map(item => (item.id === event.id ? { ...item, status: 'Published' } : item)));
@@ -173,16 +178,17 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
   const filtered = query.trim() !== '' || phase !== 'all' || audience.size > 0;
   const showAll = () => { setQuery(''); setPhase('all'); setAudience(new Map()); };
   // building one is another plan's: the button opens the board to be tried
-  const create = <Link className={buttonVariants()} to={`${basePath}/nova${held ? '?montar=1' : ''}`}><Plus /> Novo treinamento {held && <PlanTag compact plan="Prata" />}</Link>;
+  const create = !(held && unitScope.mine) && <Link className={buttonVariants()} to={`${basePath}/nova${held ? '?montar=1' : ''}`}><Plus /> Novo treinamento {held && <PlanTag compact plan="Prata" />}</Link>;
   return <Page>
-    <PageHeader actions={create} description={held ? 'Os treinamentos que a SIPAT Online preparou para a sua empresa. Entre e veja a grade de cada um.' : 'Os treinamentos da empresa, cada um com os seus dias.'} title="Conteúdos" />
+    <PageHeader actions={create} description={held ? 'Os treinamentos que a SIPAT Online preparou para a sua empresa. Entre e veja a grade de cada um.' : unitScope.mine ? 'Os treinamentos da sua unidade, e os da empresa que chegam a ela.' : 'Os treinamentos da empresa, cada um com os seus dias.'} title="Conteúdos" />
     {!operator && <PlanStrip />}
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
     {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
     {!events && !error && <LoadingState>Carregando os treinamentos...</LoadingState>}
     {events && total === 0 && !held && <EmptyState action={<Link className={buttonVariants()} to={`${basePath}/nova`}>Criar o primeiro treinamento</Link>}
       description="Defina a data de início, quantos dias e o assunto de cada dia." title="Nenhum treinamento ainda." />}
-    {events && total === 0 && held && ready && <EmptyState
+    {events && total === 0 && held && unitScope.mine && <EmptyState description="Quando a empresa publicar um treinamento para a sua unidade, ele aparece aqui." title="Nenhum treinamento ainda." />}
+    {events && total === 0 && held && !unitScope.mine && ready && <EmptyState
       action={ready.length === 0 && <a className={buttonVariants()} href={talkLink('Oi, gostaria de colocar no ar a SIPAT da minha empresa.', plan.companyName)} rel="noreferrer" target="_blank">Falar com a SIPAT Online</a>}
       description={ready.length > 0 ? 'Escolha um dos treinamentos prontos abaixo: os dias e os vídeos já vêm montados.' : 'A SIPAT Online monta os treinamentos da sua empresa. Assim que o primeiro ficar pronto, ele aparece aqui.'}
       title="Nenhum treinamento ainda." />}
@@ -217,18 +223,20 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
             : null;
           return <li key={event.id}>
             <TrainingCard
-              audience={registry && (summary?.targets?.length ?? 0) > 0 ? audienceLabel(summary?.targets ?? [], registry) : null}
+              // always said, the whole company too: one born for everyone by mistake shows right on its card
+              audience={!theirs(event) ? 'Da empresa' : summary && registry?.units.some(unit => unit.isActive) ? audienceLabel(summary.targets ?? [], registry) : null}
               busy={working === event.id}
               cover={cover}
               ended={cancelled}
               live={current === 'published' || current === 'running'}
-              onCover={summary?.courseId ? image => void changeCover(event, image) : undefined}
-              onDelete={() => remove(event)}
+              duplicateLabel={theirs(event) ? undefined : unitScope.units.length === 1 ? 'Fazer um igual para a minha unidade' : 'Fazer um igual para as minhas unidades'}
+              onCover={theirs(event) && summary?.courseId ? image => void changeCover(event, image) : undefined}
+              onDelete={theirs(event) ? () => remove(event) : undefined}
               onDuplicate={() => void duplicate(event)}
-              onEdit={() => void edit(event)}
-              onEnd={cancelled ? undefined : () => end(event)}
-              onPublish={current === 'created' ? () => publish(event) : undefined}
-              onReactivate={cancelled ? () => void reactivate(event) : undefined}
+              onEdit={theirs(event) ? () => void edit(event) : undefined}
+              onEnd={cancelled || !theirs(event) ? undefined : () => end(event)}
+              onPublish={current === 'created' && theirs(event) ? () => setPublishing(event) : undefined}
+              onReactivate={cancelled && theirs(event) ? () => void reactivate(event) : undefined}
               onShare={event.status === 'Published' ? () => void share(event) : undefined}
               openTo={`${basePath}/${event.id}`}
               period={periodLabel(event.startsAt, event.endsAt)}
@@ -246,5 +254,7 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
     </section>)}
 
     {held && ready && ready.length > 0 && <ReadyShelf basePath={basePath} items={ready} />}
+    {publishing && <PublishDialog onClose={() => setPublishing(null)} onPublish={() => publish(publishing)} opensByDay={summaryOf(publishing)?.opensByDay}
+      sipatId={publishing.id} targets={summaryOf(publishing)?.targets} title={publishing.title} />}
   </Page>;
 }

@@ -246,7 +246,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
     }
 
     [DockerFact]
-    public async Task Import_DoesNotTouchAdministrators()
+    public async Task Import_AnAdministratorIsAPersonOfTheCompanyToo()
     {
         await using var postgres = await StartPostgresAsync();
         await using var factory = await CreateFactoryAsync(postgres);
@@ -255,11 +255,13 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
         var result = await ImportOkAsync(admin, token, false,
             new ImportRow(2, "Nome Trocado", "admin-root", null, "outro@empresa.com", null, null, null, Password));
 
-        Assert.Equal(0, result.Created + result.Updated + result.Unchanged);
-        Assert.Equal(new ImportRejection(2, "admin-root", "Esse login é de um administrador."), Assert.Single(result.Rejected));
+        // the sheet corrects the record of whoever administers, and nothing of the account
+        Assert.Equal(1, result.Updated);
+        Assert.Empty(result.Rejected);
         var user = await FindUserAsync(factory, "admin-root");
-        Assert.Equal("Integration Administrator", user.DisplayName);
-        Assert.Null(user.Email);
+        Assert.Equal("Nome Trocado", user.DisplayName);
+        Assert.Equal("outro@empresa.com", user.Email);
+        using var again = (await SignInAdminAsync(factory)).Client;
     }
 
     [DockerFact]

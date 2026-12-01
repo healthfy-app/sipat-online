@@ -58,7 +58,7 @@ export default function LegalPage({ tenantName, back }: { tenantName: string; ba
           </Part>
           <Part title="Quem vê">
             <ul>
-              <li>A administração da sua empresa vê o seu cadastro, o seu andamento e os seus certificados.</li>
+              <li>A administração da sua empresa vê o seu cadastro, o seu andamento e os seus certificados. “Administração”, neste aviso, é quem administra a empresa inteira e, onde houver, quem coordena a sua unidade: o coordenador só vê as pessoas da unidade dele.</li>
               <li>No autocadastro, até a empresa liberar, só a administração dela e a equipe da SIPAT Online veem o seu pedido e a sua foto. Quem ainda não foi liberado não vê dado nem foto de ninguém.</li>
               <li>No ranking dos jogos, os colegas veem o seu nome, a sua foto e os seus pontos, se a sua empresa deixar o ranking visível.</li>
               <li>Nos comentários de um vídeo, os colegas da sua empresa que têm o mesmo treinamento leem o seu nome, a sua foto e o que você escreveu. A administração da sua empresa e a equipe da SIPAT Online moderam e podem ler todos.</li>

@@ -14,15 +14,15 @@ const next: Partial<Record<CompanyPlan, { title: string; text: string }>> = {
   Ouro: { title: 'Faça o time participar de verdade', text: 'No Diamante entram os jogos e o ranking, os vídeos da sua empresa, os comentários e o chat.' },
 };
 
-/** The invitation to the next plan, across the top of a page. The top plan has nothing above it and sees none. */
+/** The invitation to the next plan, across the top of a page. The top plan has nothing above it and sees none, as does who does not choose the plan. */
 export default function PlanStrip({ comparing = false, className }: {
   /** It stands over the plans already compared: no link to them. */
   comparing?: boolean; className?: string;
 }) {
-  const { capabilities, companyName } = usePlan();
+  const { capabilities, companyName, buys } = usePlan();
   const plan = capabilities?.plan;
   const pitch = plan ? next[plan] : undefined;
-  if (!plan || !pitch) return null;
+  if (!plan || !pitch || !buys) return null;
   const above = planOptions[planRank(plan) + 1].id;
   return <aside aria-label={`Upgrade para o plano ${above}`} className={cn(stage, 'flex flex-wrap items-center gap-x-5 gap-y-4 rounded-2xl px-5 py-4', className)}>
     <StageRings className="-top-72 -right-24" />

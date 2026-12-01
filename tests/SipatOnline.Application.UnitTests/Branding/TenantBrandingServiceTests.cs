@@ -37,7 +37,7 @@ public sealed class TenantBrandingServiceTests
     {
         var tenant = CreateTenant();
         var store = new FakeTenantStore(tenant);
-        var service = CreateService(null, PlatformRoles.SuperAdmin, store, new FakeAuditTrail());
+        var service = CreateService(null, PlatformRoles.ClientAdmin, store, new FakeAuditTrail());
 
         var result = await service.UpdateAsync(
             new UpdateTenantBrandingRequest(null, "#123456", "#ffffff", null),

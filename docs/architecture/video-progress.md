@@ -30,7 +30,7 @@ O escopo implementado inclui trilhas versionadas, vídeos em qualquer ordem, pro
 ## Onboarding multiempresa
 
 - Empresa/tenant é dado operacional cadastrado após a contratação do SIPAT Online; nenhum cliente (COMIG ou outro) é privilegiado em código ou seed de produção.
-- O host central (`Tenant:PlatformHost`) usa uma identidade `PlatformOperator` sem `TenantId`; ela provisiona empresas, consulta um diretório global paginado de usuários e cadastra usuários em empresas ativas com os perfis `Participant` e `ClientAdmin`. A criação de contas é auditada; edição global de contas e relatórios ainda não estão implementados. O papel legado `SuperAdmin` continua tenant-bound. Funcionalidades globais são habilitadas somente à identidade global, sem transformar papéis de cliente em bypass entre tenants.
+- O host central (`Tenant:PlatformHost`) usa uma identidade `PlatformOperator` sem `TenantId`; ela provisiona empresas, escolhe quem as administra e cadastra usuários em empresas ativas com os perfis `Participant` e `ClientAdmin`. A criação de contas é auditada. Os papéis `SuperAdmin` (de empresa) e `Supervisor` deixaram de existir na 1.17.0; quem coordena unidades está em `identity."UnitCoordinators"`. Funcionalidades globais são habilitadas somente à identidade global, sem transformar papéis de cliente em bypass entre tenants.
 - O provisionamento cria o tenant, o primeiro `ClientAdmin` e a trilha de auditoria em uma transação. As chaves únicas determinam os subdomínios dos clientes.
 - O Admin do cliente pode criar contas de participantes e atribuir trilhas publicadas pertencentes ao tenant; a API continua verificando o tenant, o papel de participante e a publicação antes de aceitar a atribuição.
 - A configuração estática `TenantRuntimeOptions` continua como bootstrap de desenvolvimento, não como lista de clientes em produção.
@@ -57,7 +57,7 @@ O escopo implementado inclui trilhas versionadas, vídeos em qualquer ordem, pro
 
 | Perfil/capacidade | Escopo confirmado | Estado |
 | --- | --- | --- |
-| Super Admin SIPAT Online | Gestão global de usuários e relatórios individuais/agregados por SIPAT, grupo e subgrupo, sem restrições funcionais entre clientes | Parcial: `PlatformOperator` provisiona empresas, consulta diretório global e cadastra usuários em empresas ativas; edição de contas e relatórios pendentes; `SuperAdmin` legado permanece tenant-bound |
+| Super Admin SIPAT Online | Gestão global de usuários e relatórios individuais/agregados por SIPAT, grupo e subgrupo, sem restrições funcionais entre clientes | `PlatformOperator` provisiona empresas, escolhe e cuida dos administradores e age dentro de cada empresa |
 | Admin do cliente | Relatórios das SIPATs sob sua responsabilidade, avanço/retrocesso para acompanhamento e moderação de comentários | Pendente; acesso atual limita-se ao tenant e à gestão básica de participantes/conteúdo |
 | Participante | Relatório próprio, retrocesso sem avanço não assistido, comentários e certificado | Parcial: player/progresso existem; relatório formal, comentários e certificados pendentes |
 | Ranking | Pontuação e classificação por SIPAT | Requisito confirmado; regras de pontos/desempate precisam de decisão do PO |

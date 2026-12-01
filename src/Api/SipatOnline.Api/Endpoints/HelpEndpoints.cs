@@ -27,7 +27,7 @@ public static class HelpEndpoints
             Answer(await service.ReadAsync(id, read.LastId, token)));
         person.MapPost("/requests/{id:long}/close", async (long id, HelpService service, CancellationToken token) => Answer(await service.CloseAsync(id, token)));
 
-        var desk = endpoints.MapGroup("/api/admin/help").RequireAuthorization("ManageTenantSipats").WithTags("Help desk").WithMetadata(new RequestSizeLimitAttribute(BodyLimit));
+        var desk = endpoints.MapGroup("/api/admin/help").RequireAuthorization("ManageUnits").WithTags("Help desk").WithMetadata(new RequestSizeLimitAttribute(BodyLimit));
         // view: waiting | answered | closed | all
         desk.MapGet("/requests", async (string? view, string? subject, string? q, int? offset, HttpContext context, HelpDeskService service, CancellationToken token) =>
             Fresh(context, await service.ListAsync(view, subject, q, offset ?? 0, token)));
@@ -36,15 +36,16 @@ public static class HelpEndpoints
             Answer(await service.AnswerAsync(id, message.Text, token)));
         desk.MapPost("/requests/{id:long}/close", async (long id, HelpDeskService service, CancellationToken token) => Answer(await service.CloseAsync(id, token)));
         // what the administration asks the operation. view: open | closed | all
-        desk.MapGet("/support", async (string? view, int? offset, HttpContext context, HelpDeskService service, CancellationToken token) =>
+        var support = desk.MapGroup("/support").RequireAuthorization("ManageCompany");
+        support.MapGet("", async (string? view, int? offset, HttpContext context, HelpDeskService service, CancellationToken token) =>
             Fresh(context, await service.SupportAsync(view, offset ?? 0, token)));
-        desk.MapPost("/support", async (HelpAsk ask, HelpDeskService service, CancellationToken token) => Answer(await service.AskAsync(ask, token)));
-        desk.MapGet("/support/{id:long}", async (long id, HttpContext context, HelpDeskService service, CancellationToken token) => Fresh(context, await service.SupportGetAsync(id, token)));
-        desk.MapPost("/support/{id:long}/messages", async (long id, HelpText message, HelpDeskService service, CancellationToken token) =>
+        support.MapPost("", async (HelpAsk ask, HelpDeskService service, CancellationToken token) => Answer(await service.AskAsync(ask, token)));
+        support.MapGet("/{id:long}", async (long id, HttpContext context, HelpDeskService service, CancellationToken token) => Fresh(context, await service.SupportGetAsync(id, token)));
+        support.MapPost("/{id:long}/messages", async (long id, HelpText message, HelpDeskService service, CancellationToken token) =>
             Answer(await service.SupportWriteAsync(id, message.Text, token)));
-        desk.MapPost("/support/{id:long}/read", async (long id, HelpRead read, HelpDeskService service, CancellationToken token) =>
+        support.MapPost("/{id:long}/read", async (long id, HelpRead read, HelpDeskService service, CancellationToken token) =>
             Answer(await service.SupportReadAsync(id, read.LastId, token)));
-        desk.MapPost("/support/{id:long}/close", async (long id, HelpDeskService service, CancellationToken token) => Answer(await service.SupportCloseAsync(id, token)));
+        support.MapPost("/{id:long}/close", async (long id, HelpDeskService service, CancellationToken token) => Answer(await service.SupportCloseAsync(id, token)));
 
         var platform = endpoints.MapGroup("/api/platform/help").RequireAuthorization("ManagePlatform").WithTags("Help of the platform").WithMetadata(new RequestSizeLimitAttribute(BodyLimit));
         // view: waiting | answered | closed (what the companies asked) | participants (what their people asked them; status: one of those)

@@ -4,14 +4,14 @@ using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Api.Endpoints;
 
-/// <summary>Who a training is for: the units and sectors marked on it. The administrator and the operator (inside a company) share them.</summary>
+/// <summary>Who a training is for: the units and sectors marked on it. The administrator and the operator (inside a company) share them; a coordinator marks only their units.</summary>
 public static class TrainingAudienceEndpoints
 {
     public static IEndpointRouteBuilder MapTrainingAudienceEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/admin")
             .WithTags("Training audience")
-            .RequireAuthorization("ManageTenantSipats");
+            .RequireAuthorization("ManageUnits");
 
         group.MapGet("/sipats/{sipatId:guid}/audience", async (Guid sipatId, TrainingAudienceService service, CancellationToken token) =>
         {
@@ -46,7 +46,12 @@ public static class TrainingAudienceEndpoints
     }
 
     private static IResult ToProblem(DomainError error) => Results.Problem(
-        statusCode: error.Code == "sipat.not_found" ? StatusCodes.Status404NotFound : StatusCodes.Status400BadRequest,
+        statusCode: error.Code switch
+        {
+            "sipat.not_found" => StatusCodes.Status404NotFound,
+            "sipat.forbidden" or "sipat.audience.reach" => StatusCodes.Status403Forbidden,
+            _ => StatusCodes.Status400BadRequest
+        },
         title: error.Code, detail: error.Message, extensions: new Dictionary<string, object?> { ["code"] = error.Code });
 }
 

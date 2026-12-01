@@ -6,6 +6,7 @@ using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Infrastructure.Identity;
 
+/// <summary><c>PeopleCount</c>: the collaborators with access that are in it.</summary>
 public sealed record RegistryItem(Guid Id, string Name, bool IsActive, int PeopleCount);
 
 public sealed record ProfileRules(bool RequireRegistration, bool RequireEmail, bool RequirePhone, bool RequireUnit, bool RequireSector);
@@ -13,9 +14,16 @@ public sealed record ProfileRules(bool RequireRegistration, bool RequireEmail, b
 /// <summary>A sector that exists inside a unit, and how many people of that unit are in it.</summary>
 public sealed record UnitSector(Guid UnitId, Guid SectorId, int PeopleCount);
 
+/// <summary>Someone who coordinates a unit.</summary>
+public sealed record UnitCoordinatorName(Guid UnitId, Guid UserId, string Name);
+
 public sealed record CompanyRegistry(IReadOnlyList<RegistryItem> Units, IReadOnlyList<RegistryItem> Sectors, ProfileRules Rules, IReadOnlyList<UnitSector> UnitSectors,
     // how many participants the company may have, as it was sold; null is no limit
-    int? MaxPeople = null);
+    int? MaxPeople = null,
+    // the collaborators with access, and how many of them are of no unit (none while the company has no unit in use)
+    int People = 0, int Unplaced = 0,
+    // who coordinates each unit; only for who reaches the whole company
+    IReadOnlyList<UnitCoordinatorName>? Coordinators = null);
 
 public enum RegistryKind { Unit, Sector }
 
@@ -30,6 +38,7 @@ public sealed class CompanyRegistryService(
     PlatformDbContext db,
     ITenantContext tenantContext,
     ICurrentActor actor,
+    ICompanyReach companyReach,
     IAuditTrail audit,
     TimeProvider clock)
 {
@@ -40,13 +49,16 @@ public sealed class CompanyRegistryService(
     public async Task<Result<CompanyRegistry>> GetAsync(CancellationToken token)
     {
         if (!TryGetTenant(out var tenant)) return Failure<CompanyRegistry>("tenant.context.required", "Não foi possível identificar a empresa.");
-        return Result<CompanyRegistry>.Success(await LoadAsync(tenant, token));
+        return (await companyReach.CurrentAsync(token)).Manages
+            ? Result<CompanyRegistry>.Success(await LoadAsync(tenant, token))
+            : Failure<CompanyRegistry>("identity.forbidden", "Você não tem permissão para consultar as listas da empresa.");
     }
 
     public async Task<Result<CompanyRegistry>> AddAsync(RegistryKind kind, IReadOnlyList<string> names, CancellationToken token)
     {
-        var guard = Guard<CompanyRegistry>(out var tenant);
-        if (guard is not null) return guard;
+        var guard = await CompanyAsync(token);
+        if (!guard.IsSuccess) return Result<CompanyRegistry>.Failure(guard.Error);
+        var tenant = guard.Value;
 
         var wanted = new List<(string Name, string Key)>();
         foreach (var raw in names ?? [])
@@ -91,8 +103,9 @@ public sealed class CompanyRegistryService(
 
     public async Task<Result<RegistryItem>> UpdateAsync(RegistryKind kind, Guid id, string? name, bool? isActive, CancellationToken token)
     {
-        var guard = Guard<RegistryItem>(out var tenant);
-        if (guard is not null) return guard;
+        var guard = await CompanyAsync(token);
+        if (!guard.IsSuccess) return Result<RegistryItem>.Failure(guard.Error);
+        var tenant = guard.Value;
 
         var newName = name is null ? null : Normalize(name);
         if (newName is not null && (newName.Length == 0 || newName.Length > MaximumNameLength))
@@ -131,8 +144,9 @@ public sealed class CompanyRegistryService(
     /// </summary>
     public async Task<Result<RegistryRemoval>> RemoveAsync(RegistryKind kind, Guid id, CancellationToken token)
     {
-        var guard = Guard<RegistryRemoval>(out var tenant);
-        if (guard is not null) return guard;
+        var guard = await CompanyAsync(token);
+        if (!guard.IsSuccess) return Result<RegistryRemoval>.Failure(guard.Error);
+        var tenant = guard.Value;
 
         var isUnit = kind == RegistryKind.Unit;
         object? item = isUnit
@@ -150,7 +164,13 @@ public sealed class CompanyRegistryService(
             if (item is CompanyUnitEntity unit) unit.IsActive = false;
             else ((CompanySectorEntity)item).IsActive = false;
         }
-        else db.Remove(item);
+        else
+        {
+            db.Remove(item);
+            // whoever coordinated a unit that is gone does not any more, and the history says it
+            foreach (var coordinator in isUnit ? await db.UnitCoordinators.AsNoTracking().Where(row => row.UnitId == id && row.TenantId == tenant).Select(row => row.UserId).ToListAsync(token) : [])
+                await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenantContext.CurrentTenantId, UnitCoordination.Removed, "user", $"{coordinator:D}:{id:D}", clock.GetUtcNow()), token);
+        }
 
         // the audit goes in the same save as the change
         await WriteAuditAsync(isUnit ? "identity.registry.unit_removed" : "identity.registry.sector_removed", kind, id.ToString("D"), token);
@@ -164,8 +184,9 @@ public sealed class CompanyRegistryService(
     /// </summary>
     public async Task<Result<CompanyRegistry>> AddUnitSectorsAsync(Guid unitId, IReadOnlyList<string>? names, CancellationToken token)
     {
-        var guard = Guard<CompanyRegistry>(out var tenant);
-        if (guard is not null) return guard;
+        var guard = await UnitAsync(unitId, token);
+        if (!guard.IsSuccess) return Result<CompanyRegistry>.Failure(guard.Error);
+        var tenant = guard.Value;
         if (!await db.CompanyUnits.AnyAsync(unit => unit.Id == unitId && unit.TenantId == tenant, token))
             return Failure<CompanyRegistry>("registry.not_found", "O item não foi encontrado.");
 
@@ -189,6 +210,9 @@ public sealed class CompanyRegistryService(
             }
             else if (!sector.IsActive)
             {
+                // a name put away is put away for every unit: it is not a unit's to bring back
+                if (!(await companyReach.CurrentAsync(token)).WholeCompany)
+                    return Failure<CompanyRegistry>("registry.sector.inactive", $"O setor {sector.Name} está desativado na empresa. Peça ao administrador para reativar.");
                 sector.IsActive = true;
                 changed = true;
             }
@@ -222,8 +246,9 @@ public sealed class CompanyRegistryService(
     /// </summary>
     public async Task<Result<CompanyRegistry>> RemoveUnitSectorAsync(Guid unitId, Guid sectorId, CancellationToken token)
     {
-        var guard = Guard<CompanyRegistry>(out var tenant);
-        if (guard is not null) return guard;
+        var guard = await UnitAsync(unitId, token);
+        if (!guard.IsSuccess) return Result<CompanyRegistry>.Failure(guard.Error);
+        var tenant = guard.Value;
         var link = await db.CompanyUnitSectors.SingleOrDefaultAsync(item => item.UnitId == unitId && item.SectorId == sectorId && item.TenantId == tenant, token);
         if (link is null) return Failure<CompanyRegistry>("registry.not_found", "O item não foi encontrado.");
         var inIt = await db.Users.CountAsync(user => user.TenantId == tenant && user.UnitId == unitId && user.SectorId == sectorId, token);
@@ -260,8 +285,9 @@ public sealed class CompanyRegistryService(
 
     public async Task<Result<ProfileRules>> SaveRulesAsync(ProfileRules rules, CancellationToken token)
     {
-        var guard = Guard<ProfileRules>(out var tenant);
-        if (guard is not null) return guard;
+        var guard = await CompanyAsync(token);
+        if (!guard.IsSuccess) return Result<ProfileRules>.Failure(guard.Error);
+        var tenant = guard.Value;
 
         var row = await db.CompanyProfileRules.SingleOrDefaultAsync(item => item.TenantId == tenant, token);
         if (row is null)
@@ -290,14 +316,19 @@ public sealed class CompanyRegistryService(
     /// </summary>
     public Task<ProfileRules> GetRulesAsync(Guid tenantId, CancellationToken token) => Task.FromResult(NoRules);
 
+    /// <summary>The lists of the company; a coordinator's are only of their units, with the sectors those have and the people of them.</summary>
     private async Task<CompanyRegistry> LoadAsync(Guid tenant, CancellationToken token)
     {
-        var people = Participants(tenant);
-        var units = await db.CompanyUnits.AsNoTracking().Where(item => item.TenantId == tenant)
+        var reach = await companyReach.CurrentAsync(token);
+        var reached = reach.Units?.ToArray();
+        var people = Participants(tenant).Within(reach.Narrow(PeopleScope.Everyone));
+        var links = await db.CompanyUnitSectors.AsNoTracking().Where(link => link.TenantId == tenant && (reached == null || reached.Contains(link.UnitId))).ToListAsync(token);
+        var linked = links.Select(link => link.SectorId).Distinct().ToArray();
+        var units = await db.CompanyUnits.AsNoTracking().Where(item => item.TenantId == tenant && (reached == null || reached.Contains(item.Id)))
             .OrderBy(item => item.Name)
             .Select(item => new RegistryItem(item.Id, item.Name, item.IsActive, people.Count(user => user.UnitId == item.Id)))
             .ToListAsync(token);
-        var sectors = await db.CompanySectors.AsNoTracking().Where(item => item.TenantId == tenant)
+        var sectors = await db.CompanySectors.AsNoTracking().Where(item => item.TenantId == tenant && (reached == null || linked.Contains(item.Id)))
             .OrderBy(item => item.Name)
             .Select(item => new RegistryItem(item.Id, item.Name, item.IsActive, people.Count(user => user.SectorId == item.Id)))
             .ToListAsync(token);
@@ -305,20 +336,26 @@ public sealed class CompanyRegistryService(
             .GroupBy(user => new { user.UnitId, user.SectorId })
             .Select(group => new { group.Key.UnitId, group.Key.SectorId, Count = group.Count() })
             .ToListAsync(token);
-        var links = await db.CompanyUnitSectors.AsNoTracking().Where(link => link.TenantId == tenant).ToListAsync(token);
         var unitSectors = links
             .Select(link => new UnitSector(link.UnitId, link.SectorId,
                 pairs.FirstOrDefault(pair => pair.UnitId == link.UnitId && pair.SectorId == link.SectorId)?.Count ?? 0))
             .ToArray();
+        var unplaced = reach.WholeCompany && units.Any(unit => unit.IsActive) ? await people.CountAsync(user => user.UnitId == null, token) : 0;
         return new CompanyRegistry(units, sectors, await GetRulesAsync(tenant, token), unitSectors,
-            await db.Tenants.AsNoTracking().Where(item => item.Id == tenant).Select(item => item.MaxPeople).SingleOrDefaultAsync(token));
+            // how many the company hired is the company's to know
+            reach.WholeCompany ? await db.Tenants.AsNoTracking().Where(item => item.Id == tenant).Select(item => item.MaxPeople).SingleOrDefaultAsync(token) : null,
+            await people.CountAsync(token), unplaced, reach.WholeCompany ? await CoordinatorsAsync(tenant, token) : null);
     }
 
-    /// <summary>The people of the company with the Participant role, active or not.</summary>
-    private IQueryable<PlatformIdentityUser> Participants(Guid tenant) =>
-        db.Users.AsNoTracking().Where(user => user.TenantId == tenant && db.UserRoles.Any(link =>
-            link.UserId == user.Id &&
-            db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == PlatformRoles.Participant.ToUpperInvariant())));
+    /// <summary>The collaborators of the company with access: the same people its lists show. Who was taken out is not counted.</summary>
+    private IQueryable<PlatformIdentityUser> Participants(Guid tenant) => db.People(tenant).AsNoTracking().Where(user => user.IsActive);
+
+    private async Task<IReadOnlyList<UnitCoordinatorName>> CoordinatorsAsync(Guid tenant, CancellationToken token) =>
+        await (from item in db.UnitCoordinators.AsNoTracking()
+               join user in db.Users.AsNoTracking() on item.UserId equals user.Id
+               where item.TenantId == tenant
+               orderby user.DisplayName
+               select new UnitCoordinatorName(item.UnitId, user.Id, user.DisplayName)).ToListAsync(token);
 
     private async Task<List<string>> KeysAsync(RegistryKind kind, Guid tenant, CancellationToken token) =>
         kind == RegistryKind.Unit
@@ -361,12 +398,20 @@ public sealed class CompanyRegistryService(
         return false;
     }
 
-    private Result<T>? Guard<T>(out Guid tenant) where T : notnull
+    /// <summary>The lists are the whole company's: only who reaches all of it changes them.</summary>
+    private async Task<Result<Guid>> CompanyAsync(CancellationToken token) =>
+        !(await companyReach.CurrentAsync(token)).WholeCompany ? Failure<Guid>("identity.forbidden", "Só o administrador altera as listas da empresa.")
+            : TryGetTenant(out var tenant) ? Result<Guid>.Success(tenant)
+            : Failure<Guid>("tenant.context.required", "Não foi possível identificar a empresa.");
+
+    /// <summary>What is inside a unit is also its coordinators'; another unit is as if it did not exist.</summary>
+    private async Task<Result<Guid>> UnitAsync(Guid unitId, CancellationToken token)
     {
-        tenant = Guid.Empty;
-        if (!(actor.IsInRole(PlatformRoles.SuperAdmin) || actor.IsInRole(PlatformRoles.ClientAdmin) || actor.IsInRole(PlatformRoles.PlatformOperator)))
-            return Failure<T>("identity.forbidden", "Você não tem permissão para alterar as listas da empresa.");
-        return TryGetTenant(out tenant) ? null : Failure<T>("tenant.context.required", "Não foi possível identificar a empresa.");
+        var reach = await companyReach.CurrentAsync(token);
+        return !reach.Manages ? Failure<Guid>("identity.forbidden", "Você não tem permissão para alterar as listas da empresa.")
+            : !reach.Covers(unitId) ? Failure<Guid>("registry.not_found", "O item não foi encontrado.")
+            : TryGetTenant(out var tenant) ? Result<Guid>.Success(tenant)
+            : Failure<Guid>("tenant.context.required", "Não foi possível identificar a empresa.");
     }
 
     private Task WriteAuditAsync(string action, RegistryKind? kind, string subjectId, CancellationToken token) =>

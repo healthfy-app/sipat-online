@@ -11,7 +11,9 @@ using SipatOnline.Learning.Application;
 namespace SipatOnline.Infrastructure.Comments;
 
 /// <summary>Who is at the comments: in which company, and what they are there.</summary>
-public sealed record CommentViewer(Guid Tenant, Guid User, string Name, string? Picture, bool Operation, bool Moderates, bool Muted, bool Enabled);
+/// <param name="Moderates">Moderates under every video: the administration and the operation. A coordinator moderates in their own place, what is of their units' people.</param>
+/// <param name="Reach">How far they reach in the moderation.</param>
+public sealed record CommentViewer(Guid Tenant, Guid User, string Name, string? Picture, bool Operation, bool Moderates, bool Muted, bool Enabled, CompanyReach Reach);
 
 /// <summary>How the author of a comment shows.</summary>
 public sealed record CommentAuthor(string Name, string? Picture, Guid? UnitId);
@@ -23,7 +25,7 @@ public sealed record CommentPlace(Guid Training, string Video, string Title);
 /// What the participants' side and the moderation of the comments share: who is asking, what may be written (the chat's
 /// own text guard, blocked words, pace and list of silenced people) and whose words each comment is.
 /// </summary>
-public sealed class CommentRules(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, IAuditTrail audit,
+public sealed class CommentRules(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, ICompanyReach companyReach, IAuditTrail audit,
     ChatPulse pulse, IMemoryCache cache, TimeProvider clock)
 {
     public const int MaximumLength = 1000;
@@ -52,10 +54,10 @@ public sealed class CommentRules(PlatformDbContext db, ITenantContext tenantCont
         }).SingleOrDefaultAsync(token);
         if (found is null || !found.IsActive || (!operation && found.TenantId != tenantId))
             return Failure<CommentViewer>("comments.forbidden", "Você não participa dos comentários desta empresa.");
-        var moderates = operation || actor.IsInRole(PlatformRoles.ClientAdmin) || actor.IsInRole(PlatformRoles.SuperAdmin);
+        var reach = await companyReach.CurrentAsync(token);
         return Result<CommentViewer>.Success(new CommentViewer(tenantId, userId, operation ? ChatService.OperationName : found.DisplayName,
-            operation || found.Picture is null ? null : UserPictureEntity.Link(userId, found.Picture), operation, moderates,
-            !operation && found.Muted, found.Enabled));
+            operation || found.Picture is null ? null : UserPictureEntity.Link(userId, found.Picture), operation, reach.WholeCompany,
+            !operation && found.Muted, found.Enabled, reach));
     }
 
     /// <summary>The video the person is watching, when the day is theirs and has opened; null when it is not, or has not.</summary>
@@ -101,7 +103,8 @@ public sealed class CommentRules(PlatformDbContext db, ITenantContext tenantCont
     }
 
     /// <summary>Keeps the comment. The same words sent again a moment later give the comment that is already there.</summary>
-    public async Task<VideoCommentEntity> AddAsync(CommentViewer viewer, CommentPlace place, long? parentId, string body, CancellationToken token)
+    /// <param name="answers">It is the moderation answering, which speaks as the company.</param>
+    public async Task<VideoCommentEntity> AddAsync(CommentViewer viewer, CommentPlace place, long? parentId, string body, CancellationToken token, bool answers = false)
     {
         var now = clock.GetUtcNow();
         var since = now - SameComment;
@@ -120,7 +123,7 @@ public sealed class CommentRules(PlatformDbContext db, ITenantContext tenantCont
             ParentId = parentId,
             AuthorId = viewer.User,
             FromOperation = viewer.Operation,
-            FromCompany = viewer.Moderates && !viewer.Operation,
+            FromCompany = (viewer.Moderates || answers) && !viewer.Operation,
             Body = body,
             SentAt = now
         };
@@ -155,9 +158,10 @@ public sealed class CommentRules(PlatformDbContext db, ITenantContext tenantCont
     /// Takes a comment out of sight: the author's own, or anyone's for who moderates. Its answers go with it. What was
     /// reported is over when the moderation removes it, never when the author takes their own words back.
     /// </summary>
-    public async Task<Result<bool>> RemoveAsync(CommentViewer viewer, VideoCommentEntity comment, CancellationToken token)
+    /// <param name="moderated">The moderation found it within its reach: it is theirs to take out of sight.</param>
+    public async Task<Result<bool>> RemoveAsync(CommentViewer viewer, VideoCommentEntity comment, CancellationToken token, bool moderated = false)
     {
-        if (!viewer.Moderates && comment.AuthorId != viewer.User)
+        if (!moderated && !viewer.Moderates && comment.AuthorId != viewer.User)
             return Failure<bool>("comments.forbidden", "Só quem escreveu ou a moderação remove o comentário.");
         if (comment.RemovedAt is not null) return Result<bool>.Success(true);
         var own = comment.AuthorId == viewer.User;

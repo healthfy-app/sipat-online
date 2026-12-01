@@ -11,7 +11,7 @@ public static class SipatEventEndpoints
     {
         var group = endpoints.MapGroup("/api/admin/sipats")
             .WithTags("SIPAT events")
-            .RequireAuthorization("ManageTenantSipats");
+            .RequireAuthorization("ManageUnits");
 
         group.MapGet("/", async (
             int? offset,
@@ -90,6 +90,7 @@ public static class SipatEventEndpoints
                 : ToProblem(result.Error);
         })
         .RequirePlan(PlanFeature.Grid)
+        .RequireAuthorization("ManageCompany")
         .WithName("PublishSipatEvent");
 
         group.MapPost("/{sipatEventId:guid}/cancel", async (
@@ -138,7 +139,7 @@ public static class SipatEventEndpoints
     {
         var statusCode = error.Code switch
         {
-            "sipat.forbidden" => StatusCodes.Status403Forbidden,
+            "sipat.forbidden" or "sipat.audience.reach" => StatusCodes.Status403Forbidden,
             "sipat.not_found" => StatusCodes.Status404NotFound,
             "sipat.publish.invalid_state" or "sipat.reactivate.invalid_state" or "sipat.cancelled" => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status400BadRequest

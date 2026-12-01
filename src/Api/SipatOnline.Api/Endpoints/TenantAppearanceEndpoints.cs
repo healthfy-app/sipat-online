@@ -113,7 +113,7 @@ public static class TenantAppearanceEndpoints
                 company.PrimaryColor, company.SecondaryColor, company.CustomDomain,
                 company.PortalBannerData is null ? null : TenantBannerReference.For(company.Key, company.PortalBannerData.Length)));
         })
-        .RequireAuthorization("ManageTenantBranding")
+        .RequireAuthorization("ManageCompany")
         .WithMetadata(new RequestSizeLimitAttribute(2_400_000));
         return endpoints;
     }

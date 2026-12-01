@@ -3,12 +3,14 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Chat;
+using SipatOnline.Infrastructure.Identity;
 
 namespace SipatOnline.Infrastructure.Profile;
 
 /// <summary>Who is signed in, as their own profile page shows it. What the company did not fill in is null.</summary>
+/// <param name="Coordinates">The units they coordinate, if any.</param>
 public sealed record MyProfile(string Name, string Login, string? Registration, string? Email, string? Phone, string? Unit, string? Sector,
-    string? Company, string? Picture);
+    string? Company, string? Picture, IReadOnlyList<string> Coordinates);
 
 /// <summary>The profile of whoever is signed in. It depends on no other part of the platform being on.</summary>
 public sealed class ProfileService(PlatformDbContext db, ICurrentActor actor)
@@ -26,15 +28,17 @@ public sealed class ProfileService(PlatformDbContext db, ICurrentActor actor)
             Unit = db.CompanyUnits.Where(unit => unit.Id == user.UnitId).Select(unit => unit.Name).FirstOrDefault(),
             Sector = db.CompanySectors.Where(sector => sector.Id == user.SectorId).Select(sector => sector.Name).FirstOrDefault(),
             Company = db.Tenants.Where(company => company.Id == user.TenantId).Select(company => company.Name).FirstOrDefault(),
-            Picture = db.UserPictures.Where(picture => picture.UserId == user.Id).Select(picture => picture.Version).FirstOrDefault()
+            Picture = db.UserPictures.Where(picture => picture.UserId == user.Id).Select(picture => picture.Version).FirstOrDefault(),
+            Coordinates = db.UnitCoordinators.Where(item => item.UserId == user.Id)
+                .Join(db.CompanyUnits, item => item.UnitId, unit => unit.Id, (_, unit) => unit.Name).OrderBy(name => name).ToList()
         }).SingleOrDefaultAsync(token);
         return found is null ? null : new MyProfile(found.DisplayName, found.EmployeeIdentifier, found.RegistrationNumber, found.Email, found.Phone,
-            found.Unit, found.Sector, found.Company, found.Picture is null ? null : UserPictureEntity.Link(userId, found.Picture));
+            found.Unit, found.Sector, found.Company, found.Picture is null ? null : UserPictureEntity.Link(userId, found.Picture), found.Coordinates);
     }
 }
 
 /// <summary>The profile picture of whoever is signed in, and of the people of the same company.</summary>
-public sealed class ProfilePictureService(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, IAuditTrail audit,
+public sealed class ProfilePictureService(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, ICompanyReach companyReach, IAuditTrail audit,
     ChatPulse pulse, TimeProvider clock)
 {
     /// <summary>Keeps the picture (a JPEG up to 400 KB and 1024 px, cleaned of its metadata) and gives its address.</summary>
@@ -60,7 +64,7 @@ public sealed class ProfilePictureService(PlatformDbContext db, ITenantContext t
         return Result<string>.Success(UserPictureEntity.Link(userId, row.Version));
     }
 
-    /// <summary>A person removes their own picture; the company's administrator or the operation removes anyone's of the company.</summary>
+    /// <summary>A person removes their own picture; who administers the company (or their unit) removes the one of who they moderate.</summary>
     public async Task<Result<bool>> RemoveAsync(Guid? ofUser, CancellationToken token)
     {
         if (!Guid.TryParse(actor.UserId, out var me)) return Result<bool>.Failure(new DomainError("picture.forbidden", "Entre de novo para remover a foto."));
@@ -69,8 +73,9 @@ public sealed class ProfilePictureService(PlatformDbContext db, ITenantContext t
         if (row is null) return Result<bool>.Success(true);
         if (target != me)
         {
-            var manages = actor.IsInRole(PlatformRoles.PlatformOperator) || actor.IsInRole(PlatformRoles.ClientAdmin) || actor.IsInRole(PlatformRoles.SuperAdmin);
-            if (!manages || tenantContext.CurrentTenantId is not { IsEmpty: false } tenant || row.TenantId != tenant.Value)
+            var reach = await companyReach.CurrentAsync(token);
+            if (!reach.Manages || tenantContext.CurrentTenantId is not { IsEmpty: false } tenant || row.TenantId != tenant.Value ||
+                !await CompanyLevels.MayModerateAsync(db, tenant.Value, reach, target, token))
                 return Result<bool>.Failure(new DomainError("picture.forbidden", "Só a administração da empresa remove a foto de outra pessoa."));
         }
 
@@ -119,6 +124,11 @@ public sealed class PersonalDataService(PlatformDbContext db, ICurrentActor acto
         var company = await db.Tenants.AsNoTracking().Where(item => item.Id == user.TenantId).Select(item => item.Name).SingleOrDefaultAsync(token);
         var unit = await db.CompanyUnits.AsNoTracking().Where(item => item.Id == user.UnitId).Select(item => item.Name).SingleOrDefaultAsync(token);
         var sector = await db.CompanySectors.AsNoTracking().Where(item => item.Id == user.SectorId).Select(item => item.Name).SingleOrDefaultAsync(token);
+        var coordinates = await (from item in db.UnitCoordinators.AsNoTracking()
+                                 join place in db.CompanyUnits.AsNoTracking() on item.UnitId equals place.Id
+                                 where item.UserId == userId
+                                 orderby place.Name
+                                 select place.Name).ToListAsync(token);
         var messages = await db.ChatMessages.AsNoTracking().Where(item => item.AuthorId == userId).OrderBy(item => item.Id)
             .Select(item => new PersonalMessage(item.SentAt, item.Body, item.RemovedAt != null)).ToListAsync(token);
         var comments = await db.VideoComments.AsNoTracking().Where(item => item.AuthorId == userId).OrderBy(item => item.Id)
@@ -137,7 +147,8 @@ public sealed class PersonalDataService(PlatformDbContext db, ICurrentActor acto
         return new PersonalData(
             clock.GetUtcNow(),
             company,
-            new PersonalRegistration(user.DisplayName, user.EmployeeIdentifier, user.RegistrationNumber, user.Email, user.Phone, unit, sector, user.CreatedAt),
+            new PersonalRegistration(user.DisplayName, user.EmployeeIdentifier, user.RegistrationNumber, user.Email, user.Phone, unit, sector, user.CreatedAt,
+                coordinates.Count == 0 ? null : coordinates),
             await db.UserPictures.AsNoTracking().AnyAsync(item => item.UserId == userId, token),
             await db.ChatAcceptances.AsNoTracking().Where(item => item.UserId == userId).Select(item => (DateTimeOffset?)item.AcceptedAt).SingleOrDefaultAsync(token),
             new PersonalTrainings(videos, games, certificates),
@@ -152,7 +163,8 @@ public sealed class PersonalDataService(PlatformDbContext db, ICurrentActor acto
 public sealed record PersonalData(DateTimeOffset GeradoEm, string? Empresa, PersonalRegistration Cadastro, bool FotoDePerfil,
     DateTimeOffset? AvisoDoChatConfirmadoEm, PersonalTrainings Treinamentos, IReadOnlyList<PersonalMessage> MensagensDoChat,
     IReadOnlyList<PersonalComment> ComentariosNosVideos, PersonalLikes CurtidasNosVideos, IReadOnlyList<PersonalHelp> PedidosDeAjuda);
-public sealed record PersonalRegistration(string Nome, string Login, string? Matricula, string? Email, string? Telefone, string? Unidade, string? Setor, DateTimeOffset CriadoEm);
+public sealed record PersonalRegistration(string Nome, string Login, string? Matricula, string? Email, string? Telefone, string? Unidade, string? Setor, DateTimeOffset CriadoEm,
+    IReadOnlyList<string>? Coordena = null);
 public sealed record PersonalTrainings(int VideosComAndamento, int JogosEAtividades, int Certificados);
 public sealed record PersonalMessage(DateTimeOffset EnviadaEm, string Texto, bool Removida);
 public sealed record PersonalComment(DateTimeOffset EnviadoEm, string Video, string Texto, bool Removido);

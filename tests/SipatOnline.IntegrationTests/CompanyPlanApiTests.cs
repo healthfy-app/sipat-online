@@ -140,9 +140,9 @@ public sealed class CompanyPlanApiTests
             await Send(signIn, HttpMethod.Post, "/api/identity/login", new LoginRequest("ana.lima", "NovaSenha456"), HttpStatusCode.Unauthorized);
             await Send(signIn, HttpMethod.Post, "/api/identity/login", new LoginRequest("ana.lima.2", "NovaSenha456"), HttpStatusCode.NoContent);
         }
-        // administrators do not change one another here
+        // administrators do not change one another here, nor themselves
         var adminId = (await Get(admin, "/api/identity/session")).GetProperty("id").GetGuid();
-        await Send(admin, HttpMethod.Put, $"/api/admin/users/{adminId}/password", new { newPassword = "OutraSenha789" }, HttpStatusCode.NotFound);
+        await Send(admin, HttpMethod.Put, $"/api/admin/users/{adminId}/password", new { newPassword = "OutraSenha789" }, HttpStatusCode.Conflict);
         // the operation does, from its own pages
         operatorClient.DefaultRequestHeaders.Add("X-Sipat-Company", companyId.ToString());
         await Send(operatorClient, HttpMethod.Put, $"/api/admin/users/{adminId}/password", new { newPassword = "OutraSenha789" }, HttpStatusCode.NoContent);

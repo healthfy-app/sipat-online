@@ -45,7 +45,7 @@ export default function PeopleLimitDialog({ company, named = false, onClose, onC
     }
   }
 
-  return <Dialog busy={busy} description="Quantos colaboradores podem ter acesso, como foi vendido. Administradores e inativos não contam." onClose={onClose} title={named ? `Limite de pessoas da ${company.name}` : 'Limite de pessoas'}>
+  return <Dialog busy={busy} description="Quantas pessoas podem ter acesso, como foi vendido, com administradores e coordenadores. Quem está inativo não conta." onClose={onClose} title={named ? `Limite de pessoas da ${company.name}` : 'Limite de pessoas'}>
     <form className="grid gap-4" onSubmit={event => void save(event)}>
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
       <Field hint={`Em uso agora: ${whole(used)}. Em branco, sem limite.`} htmlFor="people-limit" label="Pessoas contratadas">

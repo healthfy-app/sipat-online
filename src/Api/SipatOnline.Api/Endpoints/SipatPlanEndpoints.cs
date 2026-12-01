@@ -5,14 +5,14 @@ using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Api.Endpoints;
 
-/// <summary>The days of a SIPAT and the way it goes live. The administrator and the operator (inside a company) share them.</summary>
+/// <summary>The days of a SIPAT and the way it goes live. The administrator, the operator (inside a company) and, in what is only of their units, the coordinator share them.</summary>
 public static class SipatPlanEndpoints
 {
     public static IEndpointRouteBuilder MapSipatPlanEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/admin")
             .WithTags("SIPAT plan")
-            .RequireAuthorization("ManageTenantSipats");
+            .RequireAuthorization("ManageUnits");
 
         group.MapGet("/capabilities", async (
             SipatOnline.Infrastructure.Tenancy.TenantPlanService plans, CancellationToken token) =>
@@ -69,9 +69,10 @@ public static class SipatPlanEndpoints
                     ready.Days.Select(day => new ReadyDayDto(day.Title, day.VideoIds)).ToArray(), ready.Videos, ready.DurationMilliseconds, ready.OpensByDay)))
                 : ToProblem(result.Error);
         })
+        .RequireAuthorization("ManageCompany")
         .WithName("ListReadyTrainings");
 
-        // and one of them taken, whole, with its first day; it is published at once
+        // and one of them taken, whole, with its first day; it is published at once, for the whole company
         group.MapPost("/sipats/from-ready", async (
             TakeReadyTrainingRequest request, SipatOnline.Sipats.Application.Sipats.SipatEventApplicationService events,
             SipatPlanService service, CancellationToken token) =>
@@ -81,7 +82,9 @@ public static class SipatPlanEndpoints
             var last = ready.Value.Days[^1].Date!.Value;
             var created = await events.CreateAsync(new SipatOnline.Sipats.Application.Sipats.SipatEventDataRequest(ready.Value.Title, null,
                 new DateTimeOffset(ready.Value.Days[0].Date!.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
-                new DateTimeOffset(last.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)), token);
+                new DateTimeOffset(last.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
+                // one taken ready is the whole company's
+                SipatOnline.Sipats.Application.Sipats.SipatEventAudience.WholeCompany), token);
             if (!created.IsSuccess) return ToProblem(created.Error);
             var taken = await service.TakeReadyAsync(created.Value.Id, ready.Value, request.EndsOn, request.OpensByDay, token);
             if (taken.IsSuccess) return Results.Created($"/api/admin/sipats/{created.Value.Id:D}", new { id = created.Value.Id });
@@ -89,6 +92,7 @@ public static class SipatPlanEndpoints
             await service.DeleteAsync(created.Value.Id, token);
             return ToProblem(taken.Error);
         })
+        .RequireAuthorization("ManageCompany")
         .WithName("CreateSipatFromReady");
 
         // a training never delivered can go; one that was published stays in the history
@@ -171,7 +175,7 @@ public static class SipatPlanEndpoints
         {
             "sipat.not_found" => StatusCodes.Status404NotFound,
             "sipat.already_published" or "sipat.cancelled" or "sipat.delivered" => StatusCodes.Status409Conflict,
-            "sipat.week.forbidden" => StatusCodes.Status403Forbidden,
+            "sipat.week.forbidden" or "sipat.forbidden" => StatusCodes.Status403Forbidden,
             _ => StatusCodes.Status400BadRequest
         },
         title: error.Code, detail: error.Message, extensions: new Dictionary<string, object?> { ["code"] = error.Code });

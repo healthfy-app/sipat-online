@@ -50,7 +50,7 @@ describe('unit and sector of the selected people', () => {
     expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
     await user.click(screen.getByRole('radio', { name: /Rio de Janeiro/ }));
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
-    await waitFor(() => expect(onSaved).toHaveBeenCalledWith('2 colaboradores passaram para Rio de Janeiro e receberam SIPAT Rio.'));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith('2 colaboradores passaram para Rio de Janeiro e receberam SIPAT Rio.', []));
     expect(api.changePlacement).toHaveBeenCalledTimes(1);
     expect(api.changePlacement).toHaveBeenCalledWith(['a', 'b'], 'unit', 'rio');
   });
@@ -62,7 +62,7 @@ describe('unit and sector of the selected people', () => {
     await user.click(screen.getByRole('radio', { name: 'Sem unidade' }));
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
     expect(api.changePlacement).toHaveBeenCalledWith(['a'], 'unit', null);
-    await waitFor(() => expect(onSaved).toHaveBeenCalledWith('1 colaborador ficou sem unidade · 5 dias de treinamentos não iniciados saíram.'));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith('1 colaborador ficou sem unidade · 5 dias de treinamentos não iniciados saíram.', []));
   });
 
   it('changes unit and sector in one go, each in its tab', async () => {
@@ -73,7 +73,7 @@ describe('unit and sector of the selected people', () => {
     await user.click(screen.getByRole('tab', { name: 'Setores' }));
     await user.click(screen.getByRole('radio', { name: /RH/ }));
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
-    await waitFor(() => expect(onSaved).toHaveBeenCalledWith('1 colaborador passou para Minas Gerais. 1 colaborador passou para RH.'));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith('1 colaborador passou para Minas Gerais. 1 colaborador passou para RH.', []));
     expect(api.changePlacement).toHaveBeenNthCalledWith(1, ['lucia'], 'unit', 'minas');
     expect(api.changePlacement).toHaveBeenNthCalledWith(2, ['lucia'], 'sector', 'hr');
   });

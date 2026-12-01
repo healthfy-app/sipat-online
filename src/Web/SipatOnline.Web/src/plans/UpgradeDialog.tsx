@@ -11,6 +11,7 @@ import GameStage from '@/games/GameStage';
 import GamePlayer from '@/games/LazyGamePlayer';
 import { stage, StageRings } from '@/learning/Stage';
 import { offers, type PlanLock } from './offers';
+import { usePlan } from './PlanContext';
 import { AvailableIn, PlanMedallion, UpgradeButton } from './PlanPieces';
 import { sampleGames } from './sampleGames';
 
@@ -28,6 +29,7 @@ export default function UpgradeDialog({ lock, plan, companyName, onClose }: {
   lock: PlanLock; plan: CompanyPlan | null; companyName: string; onClose: () => void;
 }) {
   const theme = useContext(BrandThemeContext);
+  const { buys } = usePlan();
   const offer = offers[lock];
   const Icon = offer.icon;
   const navigate = useNavigate();
@@ -96,7 +98,7 @@ export default function UpgradeDialog({ lock, plan, companyName, onClose }: {
               {!inside && place && <Button className="h-11 min-h-11 w-full rounded-xl" onClick={() => { onClose(); navigate(place); }} variant="outline"><LogIn /> Entrar e experimentar</Button>}
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 {plan && <p className="m-0 flex items-center gap-2 text-[0.8125rem] text-muted-foreground">Seu plano hoje <PlanBadge plan={plan} /></p>}
-                <Link className="rounded-sm text-[0.8125rem] font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" onClick={onClose} to="/admin/plano">Comparar os planos</Link>
+                {buys && <Link className="rounded-sm text-[0.8125rem] font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" onClick={onClose} to="/admin/plano">Comparar os planos</Link>}
               </div>
             </div>
           </div>

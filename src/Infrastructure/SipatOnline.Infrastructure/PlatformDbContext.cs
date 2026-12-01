@@ -24,6 +24,8 @@ public sealed class PlatformDbContext(
 
     public DbSet<CompanyUnitSectorEntity> CompanyUnitSectors => Set<CompanyUnitSectorEntity>();
 
+    public DbSet<UnitCoordinatorEntity> UnitCoordinators => Set<UnitCoordinatorEntity>();
+
     public DbSet<CompanyProfileRulesEntity> CompanyProfileRules => Set<CompanyProfileRulesEntity>();
 
     public DbSet<TenantEntity> Tenants => Set<TenantEntity>();

@@ -10,7 +10,9 @@ namespace SipatOnline.Infrastructure.Identity;
 
 public sealed class EfUserAccountStore(
     PlatformDbContext dbContext,
-    UserManager<PlatformIdentityUser> userManager) : IUserAccountStore
+    UserManager<PlatformIdentityUser> userManager,
+    UnitCoordination coordination,
+    ICompanyReach companyReach) : IUserAccountStore
 {
     public async Task<Result<User>> CreateAsync(
         User user,
@@ -20,7 +22,8 @@ public sealed class EfUserAccountStore(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (role == PlatformRoles.Participant && user.IsActive &&
+        // one person, one access: whoever administers takes a place too
+        if (user.IsActive &&
             await Tenancy.PeopleLimit.CheckAsync(dbContext, user.TenantId.Value, 1, cancellationToken) is { } full)
         {
             return Result<User>.Failure(full);
@@ -47,7 +50,7 @@ public sealed class EfUserAccountStore(
             }
 
             // a company admin also takes the trainings, so it gets the Participant role too
-            var roleResult = role is PlatformRoles.ClientAdmin or PlatformRoles.SuperAdmin
+            var roleResult = role is PlatformRoles.ClientAdmin
                 ? await userManager.AddToRolesAsync(identityUser, [role, PlatformRoles.Participant])
                 : await userManager.AddToRoleAsync(identityUser, role);
             if (!roleResult.Succeeded)
@@ -114,25 +117,10 @@ public sealed class EfUserAccountStore(
         TenantId tenantId,
         int offset,
         int limit,
-        Guid? unitId,
+        PeopleScope scope,
         CancellationToken cancellationToken)
     {
-        var participantRoleId = await dbContext.Roles.AsNoTracking()
-            .Where(role => role.NormalizedName == PlatformRoles.Participant.ToUpperInvariant())
-            .Select(role => (Guid?)role.Id)
-            .SingleOrDefaultAsync(cancellationToken);
-        if (participantRoleId is null)
-        {
-            return new UserAccountPage([], offset, limit, 0);
-        }
-
-        var participants = dbContext.Users
-            .AsNoTracking()
-            .Where(user => user.TenantId == tenantId.Value &&
-                           dbContext.UserRoles.Any(role =>
-                               role.UserId == user.Id && role.RoleId == participantRoleId.Value))
-            .WithoutAdmins(dbContext);
-        if (unitId is Guid unit) participants = participants.Where(user => user.UnitId == unit);
+        var participants = dbContext.People(tenantId.Value).AsNoTracking().Within(scope);
         var totalCount = await participants.CountAsync(cancellationToken);
         var users = await participants
             .OrderBy(user => user.DisplayName)
@@ -141,11 +129,14 @@ public sealed class EfUserAccountStore(
             .Take(limit)
             .ToListAsync(cancellationToken);
 
+        var ids = users.Select(user => user.Id).ToArray();
+        var levels = await CompanyLevels.OfAsync(dbContext, tenantId.Value, ids, cancellationToken);
         return new UserAccountPage(
             users.Select(ToDomain).ToArray(),
             offset,
             limit,
-            totalCount);
+            totalCount,
+            users.ToDictionary(user => user.Id, user => new AccountStanding(levels.GetValueOrDefault(user.Id), user.UnitId)));
     }
 
     public async Task<Result<User>> UpdateAsync(User user, CancellationToken cancellationToken)
@@ -165,18 +156,22 @@ public sealed class EfUserAccountStore(
             identityUser.DisplayNameLocked = true;
         }
 
-        // coming back takes a place again, when the person is one of those that count
+        // coming back takes a place again
         if (!identityUser.IsActive && user.IsActive &&
-            await dbContext.Users.Where(account => account.Id == identityUser.Id && dbContext.UserRoles.Any(link => link.UserId == account.Id &&
-                dbContext.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == PlatformRoles.Participant.ToUpper())))
-                .WithoutAdmins(dbContext).AnyAsync(cancellationToken) &&
-            await Tenancy.PeopleLimit.CheckAsync(dbContext, user.TenantId.Value, 1, cancellationToken) is { } full)
+            await Tenancy.PeopleLimit.CheckAsync(dbContext, user.TenantId.Value, 1, cancellationToken,
+                (await companyReach.CurrentAsync(cancellationToken)).WholeCompany) is { } full)
         {
             return Result<User>.Failure(full);
         }
 
         var deactivated = identityUser.IsActive && !user.IsActive;
         identityUser.IsActive = user.IsActive;
+        // who loses the access stops coordinating; coming back, they come back as a collaborator
+        if (deactivated)
+        {
+            await coordination.RevokeAsync(user.TenantId.Value, [identityUser.Id], cancellationToken);
+        }
+
         // a deactivated account's open sessions end with it: the new stamp makes their cookies stop being accepted
         var updateResult = deactivated
             ? await userManager.UpdateSecurityStampAsync(identityUser)
@@ -185,6 +180,20 @@ public sealed class EfUserAccountStore(
             ? Result<User>.Success(user)
             : Result<User>.Failure(
                 new DomainError("identity.user.update_failed", "Não foi possível atualizar o usuário."));
+    }
+
+    public async Task<AccountStanding?> StandingAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken)
+    {
+        var account = await dbContext.People(tenantId.Value).AsNoTracking().Where(user => user.Id == userId.Value)
+            .Select(user => new { user.UnitId }).SingleOrDefaultAsync(cancellationToken);
+        return account is null ? null : new AccountStanding(
+            (await CompanyLevels.OfAsync(dbContext, tenantId.Value, [userId.Value], cancellationToken)).GetValueOrDefault(userId.Value), account.UnitId);
+    }
+
+    public async Task<bool> OthersAdministerAsync(TenantId tenantId, UserId leaving, CancellationToken cancellationToken)
+    {
+        await CompanyLevels.LockCompanyAsync(dbContext, tenantId.Value, cancellationToken);
+        return await CompanyLevels.OthersAdministerAsync(dbContext, tenantId.Value, [leaving.Value], cancellationToken);
     }
 
     private static DomainError MapIdentityErrors(IdentityResult result)

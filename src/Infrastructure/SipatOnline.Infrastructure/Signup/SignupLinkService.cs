@@ -25,18 +25,27 @@ public sealed record SignupDoorView(Guid? Id, bool IsOpen, bool RosterOnly, bool
 
 public sealed record SignupDoorChange(bool IsOpen, bool RosterOnly, bool AskPlace, string? Registration, string? Email, string? Phone, string? Picture);
 
-/// <summary><c>PrimaryColor</c> is the company's own: the badge and the poster are of it also when who looks is the operation.</summary>
+/// <summary>
+/// <c>PrimaryColor</c> is the company's own: the badge and the poster are of it also when who looks is the operation. A
+/// coordinator has the links and the waiting of their units; the HR list, how many the company has and the door of the
+/// login page are the company's, and come empty to them (<c>Door</c>, <c>MaxPeople</c> null).
+/// </summary>
 public sealed record SignupDesk(string CompanyKey, string PrimaryColor, IReadOnlyList<SignupLinkView> Links, int Waiting, int RosterTotal, int RosterClaimed, int People, int? MaxPeople,
-    SignupDoorView Door);
+    SignupDoorView? Door);
 
 public sealed record SignupLinkChange(string? Name, Guid? UnitId, Guid? SectorId, bool RosterOnly, int MaxPeople, DateTimeOffset ExpiresAt, bool IsOpen,
     string? Registration, string? Email, string? Phone, string? Picture, bool Instant = false);
 
-/// <summary>The ways in a company hands out, its links and the door of its login page: made, changed, closed and given a new key by its administration, or by the operation inside it.</summary>
+/// <summary>
+/// The ways in a company hands out, its links and the door of its login page: made, changed, closed and given a new key
+/// by its administration, or by the operation inside it. A coordinator has the links of their units: of one unit each,
+/// and that let nobody in without someone deciding.
+/// </summary>
 public sealed class SignupLinkService(
     PlatformDbContext db,
     ITenantContext tenantContext,
     ICurrentActor actor,
+    CompanyPeople managers,
     IAuditTrail audit,
     IDataProtectionProvider protection,
     IMemoryCache cache,
@@ -49,11 +58,21 @@ public sealed class SignupLinkService(
 
     public async Task<Result<SignupDesk>> DeskAsync(CancellationToken token)
     {
-        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        var guard = await managers.ManagerAsync(token);
         if (!guard.IsSuccess) return Result<SignupDesk>.Failure(guard.Error);
-        var tenant = guard.Value;
+        var (tenant, reach, _) = guard.Value;
         var company = await db.Tenants.AsNoTracking().Where(item => item.Id == tenant).Select(item => new { item.Key, item.PrimaryColor, item.MaxPeople }).SingleAsync(token);
         var links = await db.SignupLinks.AsNoTracking().Where(item => item.TenantId == tenant && !item.AtLogin).OrderByDescending(item => item.CreatedAt).ToListAsync(token);
+        if (!reach.WholeCompany)
+        {
+            var own = links.Where(link => IsTheirs(reach, link)).ToArray();
+            var asking = await SignupDeskService.Within(db.SignupRequests.AsNoTracking().Where(item => item.TenantId == tenant && item.Status == SignupStatus.Pending),
+                reach.Narrow(PeopleScope.Everyone)).GroupBy(item => item.LinkId).Select(group => new { LinkId = group.Key, Count = group.Count() }).ToListAsync(token);
+            return Result<SignupDesk>.Success(new SignupDesk(company.Key, company.PrimaryColor,
+                own.Select(link => View(link, asking.Where(item => item.LinkId == link.Id).Sum(item => item.Count))).ToArray(),
+                asking.Sum(item => item.Count), 0, 0, 0, null, null));
+        }
+
         var door = await SignupDoor.ReadAsync(db, tenant, clock.GetUtcNow(), token);
         var waiting = await db.SignupRequests.AsNoTracking().Where(item => item.TenantId == tenant && item.Status == SignupStatus.Pending)
             .GroupBy(item => item.LinkId).Select(group => new { LinkId = group.Key, Count = group.Count() }).ToListAsync(token);
@@ -69,9 +88,9 @@ public sealed class SignupLinkService(
     /// <summary>The company opens or closes its door at the login page, and says what it asks. Nobody who is waiting by it leaves.</summary>
     public async Task<Result<SignupDoorView>> ChangeDoorAsync(SignupDoorChange change, CancellationToken token)
     {
-        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        var guard = await managers.AdministratorAsync(token);
         if (!guard.IsSuccess) return Result<SignupDoorView>.Failure(guard.Error);
-        var tenant = guard.Value;
+        var tenant = guard.Value.Tenant;
         if (!TryField(change.Registration, out var registration) || !TryField(change.Email, out var email) || !TryField(change.Phone, out var phone) || !TryField(change.Picture, out var picture))
             return Result<SignupDoorView>.Failure(new DomainError("signup.link.fields", "Escolha o que pedir no cadastro."));
         if (change.RosterOnly && registration != SignupField.Required)
@@ -95,14 +114,14 @@ public sealed class SignupLinkService(
 
     public async Task<Result<SignupLinkView>> CreateAsync(SignupLinkChange change, CancellationToken token)
     {
-        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        var guard = await managers.ManagerAsync(token);
         if (!guard.IsSuccess) return Failure(guard.Error.Code, guard.Error.Message);
-        var tenant = guard.Value;
+        var (tenant, reach, _) = guard.Value;
         if (await db.SignupLinks.CountAsync(item => item.TenantId == tenant && !item.AtLogin, token) >= MaximumLinks)
             return Failure("signup.link.too_many", $"A empresa pode ter até {MaximumLinks} links. Exclua um antigo para criar outro.");
 
         var link = new SignupLinkEntity { Id = Guid.NewGuid(), TenantId = tenant, CreatedAt = clock.GetUtcNow(), CreatedBy = Guid.TryParse(actor.UserId, out var by) ? by : Guid.Empty };
-        if (await ApplyAsync(link, change, tenant, token) is { } wrong) return Failure(wrong.Code, wrong.Message);
+        if (await ApplyAsync(link, change, reach, token) is { } wrong) return Failure(wrong.Code, wrong.Message);
         SetKey(link);
         db.SignupLinks.Add(link);
         return await SaveAsync(link, "signup.link.created", token);
@@ -112,7 +131,9 @@ public sealed class SignupLinkService(
     {
         var found = await FindAsync(id, token);
         if (!found.IsSuccess) return Failure(found.Error.Code, found.Error.Message);
-        if (await ApplyAsync(found.Value, change, found.Value.TenantId, token) is { } wrong) return Failure(wrong.Code, wrong.Message);
+        var manager = await managers.ManagerAsync(token);
+        if (!manager.IsSuccess) return Failure(manager.Error.Code, manager.Error.Message);
+        if (await ApplyAsync(found.Value, change, manager.Value.Reach, token) is { } wrong) return Failure(wrong.Code, wrong.Message);
         return await SaveAsync(found.Value, "signup.link.changed", token);
     }
 
@@ -146,8 +167,19 @@ public sealed class SignupLinkService(
         return Result<bool>.Success(true);
     }
 
-    private async Task<DomainError?> ApplyAsync(SignupLinkEntity link, SignupLinkChange change, Guid tenant, CancellationToken token)
+    /// <summary>A coordinator's: of a unit they reach, and that lets nobody in by itself.</summary>
+    private static bool IsTheirs(CompanyReach reach, SignupLinkEntity link) =>
+        reach.WholeCompany || (reach.Covers(link.UnitId) && !link.Instant && link.Gate != SignupGate.RosterOnly);
+
+    private async Task<DomainError?> ApplyAsync(SignupLinkEntity link, SignupLinkChange change, CompanyReach reach, CancellationToken token)
     {
+        var tenant = link.TenantId;
+        if (!reach.WholeCompany)
+        {
+            if (change.UnitId is null || !reach.Covers(change.UnitId)) return new DomainError("signup.link.unit", "Escolha uma unidade que você coordena.");
+            if (change.Instant || change.RosterOnly) return new DomainError("signup.forbidden", "Entrar na hora e a lista do RH são do administrador da empresa.");
+        }
+
         var name = string.Join(' ', (change.Name ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         if (name.Length is 0 or > MaximumNameLength) return new DomainError("signup.link.name", $"Dê um nome ao link, de até {MaximumNameLength} caracteres.");
         if (change.MaxPeople is < 1 or > MaximumPlaces) return new DomainError("signup.link.places", $"O link pode ter de 1 a {MaximumPlaces:N0} vagas.");
@@ -197,11 +229,11 @@ public sealed class SignupLinkService(
 
     private async Task<Result<SignupLinkEntity>> FindAsync(Guid id, CancellationToken token)
     {
-        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        var guard = await managers.ManagerAsync(token);
         if (!guard.IsSuccess) return Result<SignupLinkEntity>.Failure(guard.Error);
         // the door of the login page is not one of the links: it has no key, no end, and is never taken away
-        var link = await db.SignupLinks.SingleOrDefaultAsync(item => item.Id == id && item.TenantId == guard.Value && !item.AtLogin, token);
-        return link is null
+        var link = await db.SignupLinks.SingleOrDefaultAsync(item => item.Id == id && item.TenantId == guard.Value.Tenant && !item.AtLogin, token);
+        return link is null || !IsTheirs(guard.Value.Reach, link)
             ? Result<SignupLinkEntity>.Failure(new DomainError("signup.link.not_found", "O link não foi encontrado."))
             : Result<SignupLinkEntity>.Success(link);
     }

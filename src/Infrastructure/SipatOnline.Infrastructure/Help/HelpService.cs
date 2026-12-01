@@ -7,7 +7,7 @@ namespace SipatOnline.Infrastructure.Help;
 public sealed record HelpHome(IReadOnlyList<HelpArticle> Faq, IReadOnlyList<HelpRow> Requests);
 
 /// <summary>
-/// The side of who asks: a participant, or the supervision, asks the administration of their own company. A person
+/// The side of who asks: a participant, or a coordinator, asks the administration of their own company. A person
 /// reaches only their own requests. The administration does not ask itself; it answers (see <see cref="HelpDeskService"/>).
 /// </summary>
 public sealed class HelpService(PlatformDbContext db, HelpRules rules, HelpFaqService faq)

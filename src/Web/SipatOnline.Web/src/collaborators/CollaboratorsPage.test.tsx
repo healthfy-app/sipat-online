@@ -12,6 +12,7 @@ vi.mock('@/api', async (importOriginal) => ({
   changeEmployeeLogin: vi.fn(), resetEmployeePassword: vi.fn(), createParticipant: vi.fn(),
   listSipatEvents: vi.fn(), listSipatPlans: vi.fn(),
   listParticipantProfiles: vi.fn(), getCompanyRegistry: vi.fn(), saveParticipantProfile: vi.fn(), changePlacement: vi.fn(), importParticipants: vi.fn(),
+  getCompanyTeam: vi.fn(), setCoordination: vi.fn(), delegateCoordination: vi.fn(),
 }));
 
 const people = [
@@ -40,10 +41,10 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
-const renderPage = (readOnly = false) => render(<MemoryRouter initialEntries={['/?status=all']}><CollaboratorsPage readOnly={readOnly} /></MemoryRouter>);
+const renderPage = (props: { canAppoint?: boolean; canDelegate?: boolean } = {}) => render(<MemoryRouter initialEntries={['/?status=all']}><CollaboratorsPage {...props} /></MemoryRouter>);
 
 describe('collaborators', () => {
-  it('counts the situation of each person in the training chosen, not across trainings', async () => {
+  it('opens on every training, and one chosen shows only who receives it', async () => {
     const user = userEvent.setup();
     const training = (id: string, title: string, startsAt: string) =>
       ({ id, tenantId: 't', title, description: null, startsAt, endsAt: '2099-01-01T00:00:00Z', status: 'Published' as const, createdAt: startsAt });
@@ -57,13 +58,24 @@ describe('collaborators', () => {
     renderPage();
     const table = await screen.findByRole('table', { name: 'Colaboradores da empresa' });
 
-    // opens on the training that started first: Maria finished it
+    // it is the list of the people: it opens on every training, with everyone (Maria finished one of two)
     const picker = await screen.findByRole('combobox', { name: 'Treinamento' });
-    expect(picker).toHaveValue('sipat');
+    expect(picker).toHaveValue('');
+    expect(within(table).getByRole('progressbar', { name: '50% concluído' })).toBeVisible();
+    expect(within(table).getByText('José Maria Santos')).toBeVisible();
+
+    // each person's situation is in the training chosen, and who does not receive it stays out until asked for
+    await user.selectOptions(picker, 'sipat');
     expect(within(table).getByRole('progressbar', { name: '100% concluído' })).toBeVisible();
+    expect(within(table).queryByText('José Maria Santos')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Resumo dos colaboradores' })).toHaveTextContent(/Recebem\D*1/);
+    expect(screen.getByText('mais 1 não recebe')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Mostrar' }));
+    expect(within(table).getByText('José Maria Santos')).toBeVisible();
 
     await user.selectOptions(picker, 'fogo');
     expect(within(table).queryByRole('progressbar', { name: '100% concluído' })).not.toBeInTheDocument();
+    expect(within(table).queryByText('José Maria Santos')).not.toBeInTheDocument();
   });
 
   it('shows no training picker when the company has a single training', async () => {
@@ -143,12 +155,175 @@ describe('collaborators', () => {
     confirm.mockRestore();
   });
 
-  it('only shows progress to someone who cannot manage', async () => {
-    renderPage(true);
-    await screen.findByRole('table', { name: 'Colaboradores da empresa' });
-    expect(screen.queryByRole('button', { name: /^Editar / })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Adicionar colaboradores' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('checkbox', { name: /Selecionar / })).not.toBeInTheDocument();
+  describe('with the levels of each one', () => {
+    const levels: api.ParticipantAccount[] = [
+      { id: 'p-1', loginIdentifier: 'rita', displayName: 'Rita Administradora', isActive: true, level: 'Administrator', power: 'Record' },
+      { id: 'p-2', loginIdentifier: 'caio', displayName: 'Caio Coordenador', isActive: true, level: 'Coordinator', power: 'Account' },
+      { id: 'p-3', loginIdentifier: 'ana', displayName: 'Ana Lima', isActive: true, level: 'Collaborator', power: 'Account' },
+    ];
+    const team: api.CompanyTeam = {
+      administrators: [], units: [{ id: 'u-1', name: 'Matriz', isActive: true, people: 3, coordinators: [{ id: 'p-2', name: 'Caio Coordenador', login: 'caio', picture: null, unitId: 'u-1', unitName: 'Matriz', isActive: true }] }],
+      history: [], appoints: false,
+    };
+    beforeEach(() => {
+      vi.mocked(api.listAllParticipants).mockResolvedValue(levels);
+      vi.mocked(api.getCompanyRegistry).mockResolvedValue(registry());
+      vi.mocked(api.getCompanyTeam).mockResolvedValue(team);
+    });
+    const open = async (props?: { canAppoint?: boolean; canDelegate?: boolean }) => {
+      renderPage(props);
+      return within(await screen.findByRole('table', { name: 'Colaboradores da empresa' }));
+    };
+    const row = (table: ReturnType<typeof within>, name: string) => within(table.getByText(name).closest('tr')!);
+
+    it('tells who takes care of something by a badge, finds them, and offers only what would be accepted', async () => {
+      const user = userEvent.setup();
+      const table = await open({ canDelegate: true });
+      expect(row(table, 'Rita Administradora').getByText('Administrador')).toBeVisible();
+      expect(row(table, 'Caio Coordenador').getByText('Coordenador')).toBeVisible();
+      // an administrator's record can be corrected; the account is the operation's
+      expect(row(table, 'Rita Administradora').getByRole('button', { name: /^Editar/ })).toBeVisible();
+      expect(row(table, 'Rita Administradora').queryByRole('button', { name: /^Excluir|^Ações/ })).not.toBeInTheDocument();
+      expect(row(table, 'Caio Coordenador').getByRole('button', { name: /^Excluir/ })).toBeVisible();
+
+      await user.selectOptions(screen.getByLabelText('Papel'), 'Coordinator');
+      expect(table.queryByText('Ana Lima')).not.toBeInTheDocument();
+      expect(table.getByText('Caio Coordenador')).toBeVisible();
+      await user.selectOptions(screen.getByLabelText('Papel'), 'all');
+
+      // of the three chosen, only the two whose account is of who is looking can lose the access
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar todos os listados' }));
+      expect(screen.getByRole('button', { name: 'Excluir 2' })).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Tornar administrador' })).not.toBeInTheDocument();
+    });
+
+    it('shows no button to someone who only sees', async () => {
+      vi.mocked(api.listAllParticipants).mockResolvedValue(levels.map(person => ({ ...person, power: 'See' as const })));
+      const table = await open();
+      expect(table.queryByRole('button', { name: /^Editar|^Excluir|^Ações/ })).not.toBeInTheDocument();
+      expect(table.getAllByRole('button', { name: /^Ver andamento/ })).toHaveLength(3);
+    });
+
+    it('delegates a unit from the row of the person, which comes marked when it is theirs', async () => {
+      const user = userEvent.setup();
+      vi.mocked(api.listParticipantProfiles).mockResolvedValue([profile('p-3', 'u-1', null)]);
+      vi.mocked(api.setCoordination).mockResolvedValue({ userId: 'p-3', units: [{ id: 'u-1', name: 'Matriz' }] });
+      const table = await open({ canDelegate: true });
+      await user.click(row(table, 'Ana Lima').getByRole('button', { name: 'Ações de Ana Lima' }));
+      expect(screen.queryByRole('menuitem', { name: 'Tornar administrador' })).not.toBeInTheDocument();
+      await user.click(await screen.findByRole('menuitem', { name: 'Delegar coordenação' }));
+      const dialog = within(await screen.findByRole('dialog', { name: 'Delegar coordenação' }));
+      expect(await dialog.findByText('Ana Lima · trabalha em Matriz')).toBeVisible();
+      expect(dialog.getByRole('checkbox', { name: /Matriz/ })).toBeChecked();
+      expect(dialog.getByText('a unidade da pessoa · já coordena: Caio Coordenador')).toBeVisible();
+      await user.click(dialog.getByRole('button', { name: 'Delegar coordenação' }));
+      expect(api.setCoordination).toHaveBeenCalledWith('p-3', ['u-1']);
+      expect(await screen.findByText(/^Ana Lima agora coordena Matriz\./)).toBeVisible();
+    });
+
+    it('asks about the coordination of who changed unit, and keeping it changes nothing', async () => {
+      const user = userEvent.setup();
+      vi.mocked(api.getCompanyRegistry).mockResolvedValue({ ...registry(), units: [item('u-1', 'Matriz'), item('u-2', 'Filial')] });
+      vi.mocked(api.listParticipantProfiles).mockResolvedValue([profile('p-2', 'u-1', null)]);
+      vi.mocked(api.changePlacement).mockResolvedValue({
+        changed: 1, added: 0, removed: 0, receivedTrainings: [],
+        coordinators: [{ id: 'p-2', name: 'Caio Coordenador', unitId: 'u-2', unitName: 'Filial', coordinates: [{ id: 'u-1', name: 'Matriz' }] }],
+      });
+      await open({ canDelegate: true });
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Caio Coordenador' }));
+      await user.click(screen.getByRole('button', { name: 'Unidade e setor' }));
+      await user.click(within(await screen.findByRole('dialog', { name: 'Unidade e setor' })).getByRole('radio', { name: /Filial/ }));
+      await user.click(within(screen.getByRole('dialog', { name: 'Unidade e setor' })).getByRole('button', { name: 'Salvar' }));
+      const asked = within(await screen.findByRole('dialog', { name: 'E a coordenação?' }));
+      expect(asked.getByRole('radio', { name: 'Manter em Matriz' })).toBeChecked();
+      await user.click(asked.getByRole('radio', { name: 'Passar a coordenação para Filial' }));
+      await user.click(asked.getByRole('button', { name: 'Concluir' }));
+      expect(api.setCoordination).toHaveBeenCalledWith('p-2', ['u-2']);
+      expect(await screen.findByText(/passou a coordenar Filial\./)).toBeVisible();
+    });
+  });
+
+  describe('for who coordinates a unit', () => {
+    const open = async (units = [item('u-1', 'Matriz')]) => {
+      localStorage.clear();
+      vi.mocked(api.getCompanyRegistry).mockResolvedValue({ ...registry(), units });
+      vi.mocked(api.listParticipantProfiles).mockResolvedValue(people.map(person => profile(person.id, 'u-1', null)));
+      render(<MemoryRouter><UnitScopeProvider enabled mine scopeKey="acme"><CollaboratorsPage /></UnitScopeProvider></MemoryRouter>);
+      await screen.findByRole('table', { name: 'Colaboradores da empresa' });
+    };
+    const add = async () => {
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: 'Adicionar colaboradores' }));
+      return { user, dialog: within(await screen.findByRole('dialog', { name: 'Adicionar colaboradores' })) };
+    };
+
+    it('speaks of the unit, and has nobody to delegate to nor roles to filter by', async () => {
+      vi.mocked(api.listAllParticipants).mockResolvedValue([{ ...people[0], level: 'Coordinator', power: 'See' }, { ...people[1], level: 'Collaborator', power: 'Account' }]);
+      await open();
+      expect(screen.getByText('Gestão da unidade')).toBeVisible();
+      expect(screen.queryByLabelText('Papel')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Ações de/ })).not.toBeInTheDocument();
+    });
+
+    it('adds in the one unit they have, without choosing it', async () => {
+      vi.mocked(api.importParticipants).mockResolvedValue({ created: 1, updated: 0, unchanged: 0, rejected: [], credentials: [{ row: 1, name: 'Bia Souza', login: 'bia' }] });
+      await open();
+      const { user, dialog } = await add();
+      await waitFor(() => expect(dialog.getByLabelText('Unidade')).toHaveDisplayValue('Matriz'));
+      expect(dialog.getByLabelText('Unidade')).toBeDisabled();
+      expect(dialog.queryByRole('option', { name: 'Definir depois' })).not.toBeInTheDocument();
+      await user.type(dialog.getByLabelText('Nome'), 'Bia Souza');
+      await user.type(dialog.getByLabelText('Senha inicial'), 'Senha12345');
+      await user.click(dialog.getByRole('button', { name: 'Adicionar colaborador' }));
+      expect(api.importParticipants).toHaveBeenCalledWith(false, [{ row: 1, name: 'Bia Souza', password: 'Senha12345', unit: 'Matriz' }], { createOnly: true });
+    });
+
+    it('with two units, says in which one the sheet puts who it does not say', async () => {
+      vi.mocked(api.importParticipants).mockResolvedValue({ created: 1, updated: 0, unchanged: 0, rejected: [], credentials: [] });
+      await open([item('u-1', 'Matriz'), item('u-2', 'Filial')]);
+      const { user, dialog } = await add();
+      await user.click(dialog.getByRole('button', { name: 'Importar planilha' }));
+      expect(dialog.getByLabelText('Planilha')).toBeDisabled();
+      await user.selectOptions(await dialog.findByLabelText('Quem não tem unidade na planilha entra em'), 'Filial');
+      await user.upload(dialog.getByLabelText('Planilha'), new File(['Login;Senha;Nome completo\nbia;Bia@2026x;Bia Souza\n'], 'carga.csv', { type: 'text/csv' }));
+      await waitFor(() => expect(api.importParticipants).toHaveBeenCalledWith(true, expect.anything(), expect.objectContaining({ defaultUnitId: 'u-2' })));
+    });
+  });
+
+  it('asks the unit of who is added: leaving it for later is a choice, never the silence', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getCompanyRegistry).mockResolvedValue(registry());
+    vi.mocked(api.importParticipants).mockResolvedValue({ created: 1, updated: 0, unchanged: 0, rejected: [], credentials: [{ row: 1, name: 'Bia Souza', login: 'bia' }] });
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Adicionar colaboradores' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Adicionar colaboradores' }));
+    const unit = await dialog.findByLabelText('Unidade');
+    expect(unit).toHaveDisplayValue('Escolha a unidade');
+    expect(unit).toBeRequired();
+    await user.type(dialog.getByLabelText('Nome'), 'Bia Souza');
+    await user.type(dialog.getByLabelText('Senha inicial'), 'Senha12345');
+    await user.selectOptions(unit, 'Definir depois');
+    expect(dialog.getByText(/não aparece para nenhum coordenador/)).toBeVisible();
+    await user.click(dialog.getByRole('button', { name: 'Adicionar colaborador' }));
+    expect(api.importParticipants).toHaveBeenCalledWith(false, [{ row: 1, name: 'Bia Souza', password: 'Senha12345' }], { createOnly: true });
+  });
+
+  it('holds the sheet that leaves people without a unit until someone says where they go', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getCompanyRegistry).mockResolvedValue(registry());
+    vi.mocked(api.importParticipants).mockResolvedValue({ created: 2, updated: 0, unchanged: 0, rejected: [], credentials: [], unplaced: 2 });
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Adicionar colaboradores' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Adicionar colaboradores' }));
+    await user.click(dialog.getByRole('button', { name: 'Importar planilha' }));
+    await user.upload(dialog.getByLabelText('Planilha'), new File(['Login;Senha;Nome completo\nbia;Bia@2026x;Bia\nana;Ana@2026x;Ana\n'], 'carga.csv', { type: 'text/csv' }));
+    const where = await dialog.findByLabelText('2 pessoas sem unidade:');
+    expect(dialog.getByRole('button', { name: 'Confirmar carga' })).toBeDisabled();
+    await user.selectOptions(where, 'Colocar em Matriz');
+    // the numbers are read again with it, and what is saved is what was shown
+    await waitFor(() => expect(api.importParticipants).toHaveBeenLastCalledWith(true, expect.anything(), { defaultUnitId: 'u-1' }));
+    await user.click(await dialog.findByRole('button', { name: 'Confirmar carga' }));
+    await waitFor(() => expect(api.importParticipants).toHaveBeenLastCalledWith(false, expect.anything(), { defaultUnitId: 'u-1' }));
   });
 
   it('filters by sector and shows the unit and sector columns', async () => {
@@ -194,6 +369,31 @@ describe('collaborators', () => {
     expect(api.listLearningParticipation).toHaveBeenLastCalledWith('u-1');
     expect(api.listParticipantProfiles).toHaveBeenLastCalledWith('u-1');
     expect(screen.getByLabelText('Filtrar por setor')).toBeVisible();
+    localStorage.clear();
+  });
+
+  it('says who has no unit, shows only them when asked, and puts them in one', async () => {
+    localStorage.clear();
+    const user = userEvent.setup();
+    vi.mocked(api.getCompanyRegistry).mockResolvedValue({ ...registry(), people: 2, unplaced: 1 });
+    vi.mocked(api.listParticipantProfiles).mockResolvedValue([profile('p-1', 'u-1', null), profile('p-2', null, null)]);
+    vi.mocked(api.changePlacement).mockResolvedValue({ changed: 1, added: 0, removed: 0, receivedTrainings: ['SIPAT Matriz'] });
+    render(<MemoryRouter><UnitScopeProvider enabled scopeKey="acme"><CollaboratorsPage /></UnitScopeProvider></MemoryRouter>);
+
+    const table = await screen.findByRole('table', { name: 'Colaboradores da empresa' });
+    expect(await screen.findByText('1 pessoa sem unidade.')).toBeVisible();
+    expect(await within(table).findByText('Sem unidade')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Ver quem é' }));
+    await waitFor(() => expect(api.listAllParticipants).toHaveBeenLastCalledWith(api.NO_UNIT));
+    expect(within(table).queryByText('Maria José Oliveira')).not.toBeInTheDocument();
+
+    vi.mocked(api.listAllParticipants).mockResolvedValue([people[1]]);
+    await user.click(screen.getByRole('button', { name: 'Colocar em uma unidade' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Unidade e setor' });
+    await user.click(within(dialog).getByRole('radio', { name: /Matriz/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(api.changePlacement).toHaveBeenCalledWith(['p-2'], 'unit', 'u-1'));
+    expect(await screen.findByText('1 colaborador passou para Matriz e recebeu SIPAT Matriz.')).toBeVisible();
     localStorage.clear();
   });
 
@@ -330,15 +530,6 @@ describe('collaborators', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Falha ao carregar os cadastros.');
     expect(within(table).getAllByRole('row')).toHaveLength(4);
     expect(within(table).queryByRole('columnheader', { name: 'Setor' })).not.toBeInTheDocument();
-  });
-
-  it('shows the columns but no batch buttons to someone who cannot manage', async () => {
-    vi.mocked(api.getCompanyRegistry).mockResolvedValue(registry());
-    renderPage(true);
-    const table = await screen.findByRole('table', { name: 'Colaboradores da empresa' });
-    expect(within(table).getByRole('columnheader', { name: 'Setor' })).toBeVisible();
-    expect(screen.getByLabelText('Filtrar por setor')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Mudar setor' })).not.toBeInTheDocument();
   });
 
   it('a carga usa a planilha do RH: a senha vem da planilha e a linha sem senha é recusada com o motivo', async () => {

@@ -1,3 +1,6 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+
 namespace SipatOnline.IntegrationTests;
 
 /// <summary>With a unit chosen at the top, the pages of the company ask the server for the people of that unit only.</summary>
@@ -35,6 +38,74 @@ public sealed class UnitFilterApiTests
         var allProgress = (await company.Get("/api/admin/learning/participation")).EnumerateArray().Select(row => row.GetProperty("participantId").GetGuid()).ToHashSet();
         Assert.Contains(bia, allProgress);
         Assert.True((await company.Get("/api/admin/users/participants?limit=100")).GetProperty("totalCount").GetInt32() >= 4);
+    }
+
+    [DockerFact]
+    public async Task Who_has_no_unit_comes_apart_and_never_under_a_unit()
+    {
+        await using var company = await TrainingAudienceScenario.StartAsync();
+        var saoPaulo = await company.UnitAsync("São Paulo");
+        var ana = await company.PersonAsync("ana", saoPaulo);
+        var caio = await company.PersonAsync("caio");
+        // the administrator is a collaborator like any other, and until someone gives them a unit they have none
+        var root = await company.RootAsync();
+        var training = await company.TrainingAsync("SIPAT geral");
+        await company.LaunchAsync(training);
+
+        var people = await company.Get("/api/admin/users/participants?unplaced=true&limit=100");
+        Guid[] unplaced = [caio, root];
+        Assert.Equal(unplaced.Order(), people.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetGuid()).Order());
+        Assert.Equal(unplaced.Order(), (await company.Get("/api/admin/users/participants/profiles?unplaced=true")).EnumerateArray().Select(item => item.GetProperty("id").GetGuid()).Order());
+        var progress = (await company.Get("/api/admin/learning/participation?unplaced=true")).EnumerateArray().Select(row => row.GetProperty("participantId").GetGuid()).ToHashSet();
+        Assert.Contains(caio, progress);
+        Assert.DoesNotContain(ana, progress);
+        Assert.DoesNotContain(caio, (await company.Get($"/api/admin/learning/participation?unitId={saoPaulo}")).EnumerateArray().Select(row => row.GetProperty("participantId").GetGuid()));
+
+        var registry = await company.Get("/api/admin/registry");
+        Assert.Equal(3, registry.GetProperty("people").GetInt32());
+        Assert.Equal(2, registry.GetProperty("unplaced").GetInt32());
+        await company.Send(HttpMethod.Put, "/api/admin/users/placement", new { userIds = new[] { root }, field = "unit", valueId = saoPaulo });
+        Assert.Equal(1, (await company.Get("/api/admin/registry")).GetProperty("unplaced").GetInt32());
+
+        // who was taken out of the company is of no number any more
+        await company.Send(HttpMethod.Put, $"/api/admin/users/{ana}/status", new { isActive = false });
+        await company.Send(HttpMethod.Put, $"/api/admin/users/{caio}/status", new { isActive = false });
+        registry = await company.Get("/api/admin/registry");
+        Assert.Equal(0, registry.GetProperty("unplaced").GetInt32());
+        Assert.Equal(1, registry.GetProperty("units").EnumerateArray().Single().GetProperty("peopleCount").GetInt32());
+    }
+
+    [DockerFact]
+    public async Task The_operation_reads_the_people_of_a_company_by_unit_too()
+    {
+        await using var company = await TrainingAudienceScenario.StartAsync();
+        var saoPaulo = await company.UnitAsync("São Paulo");
+        await company.PersonAsync("ana", saoPaulo, await company.SectorAsync("RH"));
+        await company.PersonAsync("caio");
+        using var operation = await company.OperationAsync();
+        var list = $"/api/platform/companies/{SipatOnlineApiFactory.DefaultTenantId:D}/employees";
+
+        async Task<(string? Login, string? Level, string? Unit, string? Sector)[]> People(string query) =>
+            (await operation.GetFromJsonAsync<JsonElement>(list + query)).GetProperty("items").EnumerateArray()
+                .Select(item => (item.GetProperty("loginIdentifier").GetString(), item.GetProperty("level").GetString(),
+                    item.GetProperty("unitName").GetString(), item.GetProperty("sectorName").GetString())).ToArray();
+
+        (string?, string?, string?, string?) ana = ("ana", "Collaborator", "São Paulo", "RH"), caio = ("caio", "Collaborator", null, null),
+            root = ("admin-root", "Administrator", null, null);
+        Assert.Equal([ana, caio, root], (await People(string.Empty)).OrderBy(item => item.Login == "admin-root").ThenBy(item => item.Login));
+        Assert.Equal([ana], await People($"?unitId={saoPaulo}"));
+        Assert.Equal([caio, root], (await People("?unplaced=true")).OrderBy(item => item.Login == "admin-root"));
+    }
+
+    [DockerFact]
+    public async Task A_company_without_units_has_nobody_to_place()
+    {
+        await using var company = await TrainingAudienceScenario.StartAsync();
+        await company.PersonAsync("caio");
+
+        var registry = await company.Get("/api/admin/registry");
+        Assert.Equal(2, registry.GetProperty("people").GetInt32());
+        Assert.Equal(0, registry.GetProperty("unplaced").GetInt32());
     }
 
     [DockerFact]

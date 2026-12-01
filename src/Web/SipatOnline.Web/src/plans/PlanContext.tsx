@@ -12,13 +12,15 @@ interface PlanState {
   /** The plan was asked and answered (or failed): until then a page that may be locked waits instead of flashing open. */
   settled: boolean;
   companyName: string;
+  /** Changing the plan is theirs to ask for: the administration's, not a coordinator's. */
+  buys: boolean;
   /** Whether the plan holds this back. */
   locked: (lock: PlanLock) => boolean;
   /** Offers the upgrade that has it. */
   ask: (lock: PlanLock) => void;
 }
 
-const PlanContext = createContext<PlanState>({ capabilities: null, settled: true, companyName: '', locked: () => false, ask: () => undefined });
+const PlanContext = createContext<PlanState>({ capabilities: null, settled: true, companyName: '', buys: true, locked: () => false, ask: () => undefined });
 
 /** The plan of the company on screen. Without a provider (the operation's own pages) nothing is locked. */
 export const usePlan = (): PlanState => useContext(PlanContext);
@@ -27,8 +29,8 @@ export const usePlan = (): PlanState => useContext(PlanContext);
  * The plan of the company around its pages: what it holds back, and the one window that offers the upgrade, whether a
  * screen asked for it or the server refused something no screen had locked.
  */
-export function PlanProvider({ capabilities, settled, companyName, children }: {
-  capabilities: CompanyCapabilities | null; settled: boolean; companyName: string; children: ReactNode;
+export function PlanProvider({ capabilities, settled, companyName, buys = true, children }: {
+  capabilities: CompanyCapabilities | null; settled: boolean; companyName: string; buys?: boolean; children: ReactNode;
 }) {
   const [asked, setAsked] = useState<PlanLock | null>(null);
   const locked = useCallback((lock: PlanLock) => isLocked(capabilities, lock), [capabilities]);
@@ -46,7 +48,7 @@ export function PlanProvider({ capabilities, settled, companyName, children }: {
     return () => window.removeEventListener(planRequired, refused);
   }, [inCompany]);
 
-  const value = useMemo(() => ({ capabilities, settled, companyName, locked, ask }), [capabilities, settled, companyName, locked, ask]);
+  const value = useMemo(() => ({ capabilities, settled, companyName, buys, locked, ask }), [capabilities, settled, companyName, buys, locked, ask]);
   return <PlanContext.Provider value={value}>
     {children}
     {asked && <Suspense fallback={null}><UpgradeDialog companyName={companyName} lock={asked} onClose={() => setAsked(null)} plan={capabilities?.plan ?? null} /></Suspense>}

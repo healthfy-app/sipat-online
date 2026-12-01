@@ -21,6 +21,10 @@ export interface CompanyExcelReportInput {
   generatedAt?: Date;
   /** The training the report is about; absent when it covers every training. */
   trainingTitle?: string;
+  /** Who it is for, in one line ("Empresa inteira", "Vila Velha"), when it is of one training. */
+  audience?: string;
+  /** How many people with access do not receive it: they are in no number of the report. */
+  outside?: number;
   /** The unit and the sector of each person (by id), when the company has them: two more columns in "Colaboradores". */
   placement?: ReadonlyMap<string, { unit: string; sector: string }>;
 }
@@ -90,7 +94,7 @@ function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInput, bra
   sheet.getRow(2).height = 42;
   sheet.mergeCells('B3:F3');
   const subtitle = sheet.getCell('B3');
-  subtitle.value = `${input.companyName}  ·  gerado em ${generatedAt.toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' })}`;
+  subtitle.value = [input.companyName, input.audience && `Para quem: ${input.audience}`, `gerado em ${generatedAt.toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' })}`].filter(Boolean).join('  ·  ');
   subtitle.font = font({ size: 11, color: PAPER });
   subtitle.alignment = { vertical: 'middle', indent: 1 };
   sheet.getRow(3).height = 24;
@@ -102,7 +106,7 @@ function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInput, bra
 
   // Indicadores (cartões)
   const kpis: { label: string; value: number; format: string; note: string }[] = [
-    { label: 'Participantes', value: overview.participantCount, format: '#,##0', note: `${overview.activeParticipantCount} ativos` },
+    { label: 'Recebem', value: overview.participantCount, format: '#,##0', note: input.outside ? `${input.outside} não recebem` : 'todos com acesso' },
     { label: 'Dias entregues', value: overview.assignedTrackCount, format: '#,##0', note: `${overview.trackProgress.length} dias distintos` },
     { label: 'Dias concluídos', value: overview.completedTrackCount, format: '#,##0', note: `de ${overview.assignedTrackCount} entregues` },
     { label: 'Vídeos concluídos', value: overview.completedLessonCount, format: '#,##0', note: `de ${overview.lessonCount}, somando todas as pessoas` },
@@ -130,7 +134,7 @@ function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInput, bra
   sheet.getRow(5).height = 22;
   sheet.getRow(6).height = 38;
   sheet.getRow(7).height = 30;
-  // O cartão "Participantes" ocupa a coluna larga; mantém o número à esquerda.
+  // O cartão "Recebem" ocupa a coluna larga; mantém o número à esquerda.
 
   // Situação dos participantes
   let row = 10;
@@ -141,6 +145,8 @@ function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInput, bra
   for (const status of participantProgressStatuses) {
     row++;
     const count = overview.participantDistribution.find((item) => item.status === status)?.count ?? 0;
+    // only who receives it is counted: there is no line for who does not, nor for who lost the access
+    if (count === 0 && (status === 'no-tracks' || status === 'inactive')) { row--; continue; }
     const values = [statusLabels[status], count, count / total];
     writeRow(sheet, row, values, 2, row % 2 === 0);
     const name = sheet.getRow(row).getCell(2);

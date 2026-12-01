@@ -1,11 +1,11 @@
 import type { AudienceTarget, CompanyRegistry } from '@/api';
 
 /**
- * Who a training is for, in one line for its card and its page: "Toda a empresa", "Minas Gerais",
+ * Who a training is for, in one line for its card and its page: "Empresa inteira", "Minas Gerais",
  * "Minas Gerais › RH · São Paulo › TI", "RH de todas as unidades". More than three groups are cut short.
  */
 export function audienceLabel(targets: readonly AudienceTarget[], registry: Pick<CompanyRegistry, 'units' | 'sectors'>): string {
-  if (targets.length === 0) return 'Toda a empresa';
+  if (targets.length === 0) return 'Empresa inteira';
   const unit = (id: string) => registry.units.find(item => item.id === id)?.name ?? 'Unidade';
   const sector = (id: string) => registry.sectors.find(item => item.id === id)?.name ?? 'Setor';
   const parts: string[] = [];

@@ -182,7 +182,7 @@ public sealed class ParticipantProfileApiTests
     }
 
     [DockerFact]
-    public async Task Administrators_AreNeverTouchedByProfileOrPlacement()
+    public async Task TheRecordOfAnAdministrator_IsCorrectedAndPlacedLikeAnyOther()
     {
         await using var postgres = await StartPostgresAsync();
         await using var factory = await CreateFactoryAsync(postgres);
@@ -194,13 +194,16 @@ public sealed class ParticipantProfileApiTests
 
         var result = await PlaceAsync(admin, token, new ChangePlacementRequest([root.Id, ana.Id], "sector", sector.Id));
 
-        Assert.Equal(1, result.Changed);
-        Assert.Null((await FindUserAsync(factory, "admin-root")).SectorId);
+        Assert.Equal(2, result.Changed);
+        Assert.Equal(sector.Id, (await FindUserAsync(factory, "admin-root")).SectorId);
         using var response = await SendJsonAsync(admin, HttpMethod.Put, $"/api/admin/users/{root.Id:D}/profile",
             new ChangeProfileRequest("999", "a@x.com", null, null, null), token);
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Contains("user.not_found", await response.Content.ReadAsStringAsync());
-        Assert.Null((await FindUserAsync(factory, "admin-root")).RegistrationNumber);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("999", (await FindUserAsync(factory, "admin-root")).RegistrationNumber);
+        // the account is not: the login and the password of an administrator are the operation's
+        using var login = await SendJsonAsync(admin, HttpMethod.Put, $"/api/admin/users/{root.Id:D}/login", new { loginIdentifier = "outra" }, token);
+        Assert.Equal(HttpStatusCode.Conflict, login.StatusCode);
+        Assert.Contains("identity.self", await login.Content.ReadAsStringAsync());
     }
 
     [DockerFact]

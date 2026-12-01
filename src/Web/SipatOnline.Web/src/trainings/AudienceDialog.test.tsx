@@ -42,7 +42,7 @@ afterEach(() => { cleanup(); vi.resetAllMocks(); });
 describe('who a training is for', () => {
   it('opens on the whole company when nothing is marked', () => {
     open();
-    expect(screen.getByRole('radio', { name: 'Toda a empresa' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Empresa inteira' })).toBeChecked();
     expect(screen.queryByRole('checkbox', { name: /Minas Gerais/ })).not.toBeInTheDocument();
   });
 
@@ -142,7 +142,7 @@ describe('who a training is for', () => {
 
 describe('the audience in one line', () => {
   it('is the whole company when nothing is marked', () => {
-    expect(audienceLabel([], registry)).toBe('Toda a empresa');
+    expect(audienceLabel([], registry)).toBe('Empresa inteira');
   });
 
   it('names units, the sectors inside them, and sectors of every unit', () => {

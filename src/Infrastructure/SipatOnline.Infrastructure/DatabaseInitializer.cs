@@ -88,12 +88,12 @@ public sealed class DatabaseInitializer(
     /// </summary>
     private async Task GrantAdminsParticipantAsync(CancellationToken cancellationToken)
     {
-        var adminRoles = new[] { PlatformRoles.ClientAdmin.ToUpperInvariant(), PlatformRoles.SuperAdmin.ToUpperInvariant() };
+        var adminRole = PlatformRoles.ClientAdmin.ToUpperInvariant();
         var participantRole = PlatformRoles.Participant.ToUpperInvariant();
         var admins = await dbContext.Users
             .Where(user =>
                 dbContext.UserRoles.Any(link => link.UserId == user.Id &&
-                    dbContext.Roles.Any(role => role.Id == link.RoleId && adminRoles.Contains(role.NormalizedName!))) &&
+                    dbContext.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == adminRole)) &&
                 !dbContext.UserRoles.Any(link => link.UserId == user.Id &&
                     dbContext.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == participantRole)))
             .ToListAsync(cancellationToken);
@@ -112,10 +112,8 @@ public sealed class DatabaseInitializer(
     {
         foreach (var roleName in new[]
                  {
-                     PlatformRoles.SuperAdmin,
                      PlatformRoles.ClientAdmin,
                      PlatformRoles.Participant,
-                     PlatformRoles.Supervisor,
                      PlatformRoles.PlatformOperator
                  })
         {
@@ -167,9 +165,9 @@ public sealed class DatabaseInitializer(
             cancellationToken);
         if (existingUser is not null)
         {
-            if (!await userManager.IsInRoleAsync(existingUser, PlatformRoles.SuperAdmin))
+            if (!await userManager.IsInRoleAsync(existingUser, PlatformRoles.ClientAdmin))
             {
-                var roleResult = await userManager.AddToRoleAsync(existingUser, PlatformRoles.SuperAdmin);
+                var roleResult = await userManager.AddToRoleAsync(existingUser, PlatformRoles.ClientAdmin);
                 if (!roleResult.Succeeded)
                 {
                     throw new InvalidOperationException(
@@ -200,7 +198,7 @@ public sealed class DatabaseInitializer(
                 $"Could not create bootstrap administrator: {string.Join(',', createResult.Errors.Select(error => error.Code))}.");
         }
 
-        var addRoleResult = await userManager.AddToRoleAsync(identityUser, PlatformRoles.SuperAdmin);
+        var addRoleResult = await userManager.AddToRoleAsync(identityUser, PlatformRoles.ClientAdmin);
         if (!addRoleResult.Succeeded)
         {
             throw new InvalidOperationException(

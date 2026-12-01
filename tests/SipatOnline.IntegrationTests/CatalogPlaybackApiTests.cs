@@ -540,7 +540,8 @@ public sealed class CatalogPlaybackApiTests
             var ofOperator = await platform.GetFromJsonAsync<JsonElement>("/api/platform/identity/session");
             Assert.Equal("https://videos.example.test", ofOperator.GetProperty("videoStorageOrigin").GetString());
             Assert.Equal("platform-operator", ofOperator.GetProperty("loginIdentifier").GetString());
-            Assert.Equal("PlatformOperator", ofOperator.GetProperty("roles")[0].GetString());
+            Assert.Equal("Operation", ofOperator.GetProperty("level").GetString());
+            Assert.True(ofOperator.GetProperty("can").GetProperty("operate").GetBoolean());
         }
         finally { await Cleanup(factory, seed); }
     }
