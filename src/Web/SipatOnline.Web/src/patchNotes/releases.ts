@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.17.1', date: '01/12/2026', title: 'Listas mais leves na administração',
+    changes: [
+      { kind: 'melhoria', text: 'Visão geral e Colaboradores recebem as listas de pessoas e de progresso comprimidas: menos dados para baixar, o que ajuda em conexões lentas ou distantes.' },
+    ],
+  },
+  {
     version: '1.17.0', date: '01/12/2026', title: 'Coordenadores por unidade e números certos',
     changes: [
       { kind: 'novo', text: 'Coordenador: o administrador delega a uma pessoa o cuidado de uma ou mais unidades. Ela acompanha, cadastra, libera e monta treinamentos só do que é da unidade dela, com o mesmo login e os mesmos treinamentos de sempre.' },
