@@ -16,7 +16,7 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.13.0', date: '30/11/2026', title: 'Pedir ajuda pelo chat',
+    version: '1.13.0', date: '01/12/2026', title: 'Pedir ajuda pelo chat',
     changes: [
       { kind: 'novo', text: 'Pedir ajuda, dentro do chat: a pessoa escolhe o assunto, conta o que aconteceu e a administração da empresa responde ali mesmo. Um número na bolinha avisa quando chega a resposta. Os colegas não veem.' },
       { kind: 'novo', text: 'Existe em toda empresa e em todos os planos: onde os grupos do chat estão desligados, a bolinha abre direto no pedido de ajuda.' },
@@ -28,7 +28,7 @@ export const releases: Release[] = [
     ],
   },
   {
-    version: '1.12.5', date: '30/11/2026', title: 'Cadastro no celular',
+    version: '1.12.5', date: '01/12/2026', title: 'Cadastro no celular',
     changes: [
       { kind: 'correcao', text: 'No celular, o autocadastro não deixa mais um vazio entre os campos e o botão: o formulário é um cartão do tamanho do que pede, como no computador.' },
     ],
