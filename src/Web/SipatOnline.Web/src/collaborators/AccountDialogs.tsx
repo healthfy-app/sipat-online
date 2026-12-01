@@ -2,8 +2,6 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { deleteUsers, promoteToAdministrator, removeAdministrator, type DeletedUsers } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
-import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 
 /** Who the action is about. The name is missing for someone chosen on another page of the list. */
@@ -95,13 +93,10 @@ export function DemoteDialog({ person, onClose, onDone }: { person: AccountTarge
   </Dialog>;
 }
 
-const word = 'EXCLUIR';
-
-/** Deleting for good. Who cannot be deleted is listed with the reason, instead of failing everyone. */
+/** Takes people out: they lose the access and leave the list, and nothing is erased. Who cannot be is listed with the reason. */
 export function DeleteAccountsDialog({ people, onClose, onDone }: AccountDialogProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [typed, setTyped] = useState('');
   const [result, setResult] = useState<DeletedUsers | null>(null);
   const done = (outcome: DeletedUsers) => onDone(outcome.deleted === 0 ? ''
     : people.length === 1 && people[0].displayName ? `A conta de ${people[0].displayName} foi excluída.`
@@ -134,20 +129,17 @@ export function DeleteAccountsDialog({ people, onClose, onDone }: AccountDialogP
     </Dialog>;
   }
 
-  return <Dialog busy={busy} description={named(people, 'pessoa', 'pessoas')} onClose={onClose} title="Excluir de vez">
+  return <Dialog busy={busy} description={named(people, 'pessoa', 'pessoas')} onClose={onClose} title="Excluir">
     <form className="grid gap-4" onSubmit={event => void remove(event)}>
       {error && <ErrorNote>{error}</ErrorNote>}
       <ul className="m-0 grid gap-1.5 pl-5 text-sm">
-        <li>A conta, o andamento, os pontos dos jogos e a foto são apagados. <strong>Não dá para desfazer.</strong></li>
-        <li>O que foi escrito no chat e nos comentários fica, sem o nome.</li>
-        <li>Quem já tem certificado não é excluído: o certificado prova o treinamento. Nesse caso, inative o acesso.</li>
+        <li>Perde o acesso e sai da lista, e a vaga fica livre.</li>
+        <li>O andamento e os certificados ficam guardados.</li>
+        <li>Se precisar, dá para reativar: o cadastro fica entre os inativos.</li>
       </ul>
-      <Field htmlFor="delete-word" label={`Digite ${word} para confirmar`}>
-        <Input autoCapitalize="characters" autoComplete="off" data-autofocus id="delete-word" onChange={event => setTyped(event.target.value)} value={typed} />
-      </Field>
       <DialogActions>
         <Button disabled={busy} onClick={onClose} type="button" variant="outline">Cancelar</Button>
-        <Button disabled={busy || typed.trim().toUpperCase() !== word} type="submit" variant="destructive">{busy ? 'Excluindo...' : 'Excluir de vez'}</Button>
+        <Button data-autofocus disabled={busy} type="submit" variant="danger">{busy ? 'Excluindo...' : 'Excluir'}</Button>
       </DialogActions>
     </form>
   </Dialog>;

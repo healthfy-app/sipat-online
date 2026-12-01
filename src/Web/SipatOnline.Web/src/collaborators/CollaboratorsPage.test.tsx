@@ -40,7 +40,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
-const renderPage = (readOnly = false) => render(<MemoryRouter><CollaboratorsPage readOnly={readOnly} /></MemoryRouter>);
+const renderPage = (readOnly = false) => render(<MemoryRouter initialEntries={['/?status=all']}><CollaboratorsPage readOnly={readOnly} /></MemoryRouter>);
 
 describe('collaborators', () => {
   it('counts the situation of each person in the training chosen, not across trainings', async () => {

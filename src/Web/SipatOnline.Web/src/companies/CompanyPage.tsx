@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import {
   changePlatformCompanyEmployeesStatus,
+  changeUserStatus,
   getPlatformCompanyEmployees,
   getPlatformDashboard,
   listPlatformUsers,
@@ -123,6 +124,25 @@ export default function CompanyPage() {
     });
   }
 
+  /** Everyone the list has with this search, the other pages too. */
+  async function selectEveryone() {
+    setIsChangingStatus(true);
+    setError('');
+    try {
+      const all = new Set(selected);
+      for (let next = 0, total = 1; next < total; next += pageSize) {
+        const part = await getPlatformCompanyEmployees(companyId, { offset: next, limit: pageSize, search, includeInactive });
+        part.items.forEach((employee) => all.add(employee.id));
+        total = part.totalCount;
+      }
+      setSelected(all);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Não foi possível selecionar todos.');
+    } finally {
+      setIsChangingStatus(false);
+    }
+  }
+
   /** Whether the selection has someone active (true) or inactive (false); people chosen on another page count as both. */
   function selectionHas(isActive: boolean) {
     const chosen = page?.items.filter((employee) => selected.has(employee.id)) ?? [];
@@ -160,6 +180,16 @@ export default function CompanyPage() {
     setOffset(0);
     setReload((value) => value + 1);
     setRefreshKey((value) => value + 1);
+  }
+
+  async function reactivate(person: AccountTarget) {
+    try {
+      await changeUserStatus(person.id, true);
+      accountsChanged(`O acesso de ${person.displayName} foi reativado.`);
+    } catch (failure) {
+      setNotice('');
+      setSummaryError(failure instanceof Error ? failure.message : 'Não foi possível reativar o acesso.');
+    }
   }
 
   /** The people selected; someone chosen on another page comes without the name. */
@@ -237,10 +267,11 @@ export default function CompanyPage() {
 
             {selected.size > 0 && <div aria-label="Ações para os selecionados" className="flex flex-wrap items-center gap-2 rounded-lg bg-accent px-3 py-2" role="group">
               <strong className="text-sm">{selected.size} {selected.size === 1 ? 'selecionado' : 'selecionados'}</strong>
+              {allSelected && page && selected.size < page.totalCount && <Button disabled={isChangingStatus} onClick={() => void selectEveryone()} size="sm" variant="outline">Selecionar todos os {page.totalCount.toLocaleString('pt-BR')}</Button>}
               {selectionHas(true) && <Button disabled={isChangingStatus} onClick={() => void changeStatus(false)} size="sm" variant="outline">Inativar</Button>}
               {selectionHas(false) && <Button disabled={isChangingStatus} onClick={() => void changeStatus(true)} size="sm" variant="outline">Reativar</Button>}
               {!selectionHas(false) && <Button disabled={isChangingStatus} onClick={() => setAccountAction({ kind: 'promote', people: chosen() })} size="sm" variant="outline">Tornar administrador</Button>}
-              <Button disabled={isChangingStatus} onClick={() => setAccountAction({ kind: 'delete', people: chosen() })} size="sm" variant="destructive">Excluir</Button>
+              {selectionHas(true) && <Button disabled={isChangingStatus} onClick={() => setAccountAction({ kind: 'delete', people: chosen() })} size="sm" variant="danger"><Trash2 /> Excluir {selected.size.toLocaleString('pt-BR')}</Button>}
               <Button disabled={isChangingStatus} onClick={() => setSelected(new Set())} size="sm" variant="ghost">Limpar seleção</Button>
             </div>}
 
@@ -259,7 +290,7 @@ export default function CompanyPage() {
                       <TableHead className="max-sm:hidden" scope="col">Login</TableHead>
                       <TableHead scope="col">Conclusão</TableHead>
                       <TableHead className="max-md:hidden" scope="col">Status</TableHead>
-                      <TableHead className="w-40" scope="col"><span className="sr-only">Histórico</span></TableHead>
+                      <TableHead className="w-64 max-sm:w-auto" scope="col"><span className="sr-only">Histórico</span></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -300,13 +331,15 @@ export default function CompanyPage() {
                         <TableCell className="py-2 pr-2 text-right">
                           <span className="inline-flex items-center gap-1">
                           <ParticipantOutcomesPanel companyId={companyId} participantId={employee.id} participantName={employee.displayName} quiet />
-                          <DropdownMenu modal={false}>
-                            <DropdownMenuTrigger asChild><Button aria-label={`Ações de ${employee.displayName}`} size="sm" variant="ghost"><MoreHorizontal /></Button></DropdownMenuTrigger>
-                            <DropdownMenuContent>
-                              {employee.isActive && <DropdownMenuItem onSelect={() => setAccountAction({ kind: 'promote', people: [employee] })}><ShieldCheck /> Tornar administrador</DropdownMenuItem>}
-                              <DropdownMenuItem onSelect={() => setAccountAction({ kind: 'delete', people: [employee] })} variant="destructive"><Trash2 /> Excluir</DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                          {employee.isActive && <>
+                            <Button aria-label={`Excluir ${employee.displayName}`} onClick={() => setAccountAction({ kind: 'delete', people: [employee] })} size="sm" variant="danger"><Trash2 /> <span className="max-sm:sr-only">Excluir</span></Button>
+                            <DropdownMenu modal={false}>
+                              <DropdownMenuTrigger asChild><Button aria-label={`Ações de ${employee.displayName}`} size="sm" variant="ghost"><MoreHorizontal /></Button></DropdownMenuTrigger>
+                              <DropdownMenuContent>
+                                <DropdownMenuItem onSelect={() => setAccountAction({ kind: 'promote', people: [employee] })}><ShieldCheck /> Tornar administrador</DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </>}
                           </span>
                         </TableCell>
                       </TableRow>
@@ -365,13 +398,15 @@ export default function CompanyPage() {
                       </TableCell>
                       <TableCell><ActiveStatus isActive={administrator.isActive} /></TableCell>
                       <TableCell className="py-2 pr-2 text-right">
-                        {!administrator.roles.includes('SuperAdmin') && <DropdownMenu modal={false}>
+                        {!administrator.roles.includes('SuperAdmin') && (administrator.isActive ? <span className="inline-flex items-center gap-1">
+                          <Button aria-label={`Excluir ${administrator.displayName}`} onClick={() => setAccountAction({ kind: 'delete', people: [administrator] })} size="sm" variant="danger"><Trash2 /> <span className="max-sm:sr-only">Excluir</span></Button>
+                          <DropdownMenu modal={false}>
                             <DropdownMenuTrigger asChild><Button aria-label={`Ações de ${administrator.displayName}`} size="sm" variant="ghost"><MoreHorizontal /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent>
                               <DropdownMenuItem onSelect={() => setAccountAction({ kind: 'demote', people: [administrator] })}><ShieldOff /> Remover da administração</DropdownMenuItem>
-                              <DropdownMenuItem onSelect={() => setAccountAction({ kind: 'delete', people: [administrator] })} variant="destructive"><Trash2 /> Excluir</DropdownMenuItem>
                             </DropdownMenuContent>
-                          </DropdownMenu>}
+                          </DropdownMenu>
+                        </span> : <Button onClick={() => void reactivate(administrator)} size="sm" variant="outline">Reativar</Button>)}
                       </TableCell>
                     </TableRow>
                   ))}
