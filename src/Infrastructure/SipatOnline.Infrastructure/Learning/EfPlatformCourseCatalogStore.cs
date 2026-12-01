@@ -617,7 +617,8 @@ public sealed class EfPlatformCourseCatalogStore(PlatformDbContext dbContext) :
             CoverUpdatedAt = course.CoverUpdatedAt,
             CategoryId = course.CategoryId,
             TenantId = course.TenantId,
-            IsReadySipat = course.IsReadySipat
+            IsReadySipat = course.IsReadySipat,
+            OpensByDay = course.OpensByDay
         };
 
     private static PlatformCourse ToDomain(PlatformCourseEntity entity)
@@ -666,7 +667,8 @@ public sealed class EfPlatformCourseCatalogStore(PlatformDbContext dbContext) :
             lessons,
             entity.CategoryId,
             entity.TenantId,
-            entity.IsReadySipat);
+            entity.IsReadySipat,
+            entity.OpensByDay);
     }
 
     /// <summary>A video taken out of a training takes its games in the middle with it (put back, it starts without them).</summary>

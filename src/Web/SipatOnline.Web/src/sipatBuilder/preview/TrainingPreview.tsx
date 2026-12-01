@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Eye, Info, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Eye, Info, Lock, X } from 'lucide-react';
 import { useContext, useId, useMemo, useRef, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { BrandThemeContext } from '@/branding';
@@ -10,6 +10,7 @@ import UpNextCard from '@/learning/UpNextCard';
 import { formatDayDate } from '@/learning/WeekVideos';
 import { keepTabInside, useIsolatedLayer } from '@/lib/isolatedLayer';
 import { cn } from '@/lib/utils';
+import { opensWhen, todayInBrasilia } from '@/trainings/dayOpening';
 import { ExternalVideoLink } from '@sipat/video-player';
 import type { Catalog, DaySlots } from '../model';
 import { buildPreviewDays, type PreviewDay } from './previewModel';
@@ -23,7 +24,7 @@ import '@/LearningCatalog.css';
  * middle is the participant's own day page, fed by the board as it is now (saved or not); the bar on top is the
  * preview's: which day, and the way out. Nothing is recorded: what is watched lives in memory and goes with the preview.
  */
-export default function TrainingPreview({ name, days, catalog, word, games, onClose }: {
+export default function TrainingPreview({ name, days, catalog, word, games, opensByDay = false, onClose }: {
   name: string;
   days: DaySlots[];
   catalog: Catalog;
@@ -31,6 +32,8 @@ export default function TrainingPreview({ name, days, catalog, word, games, onCl
   word: string;
   /** The company's plan has games (Diamante); without them the server delivers none. */
   games: boolean;
+  /** Each day opens to the participants on its own date: here all of them are seen, and the ones still to come have a lock. */
+  opensByDay?: boolean;
   onClose: () => void;
 }) {
   const previewDays = useMemo(() => buildPreviewDays(days, catalog, word, { games }), [days, catalog, word, games]);
@@ -52,7 +55,7 @@ export default function TrainingPreview({ name, days, catalog, word, games, onCl
   return createPortal(<div aria-labelledby={titleId} aria-modal="true"
     className="portal-layout-learner fixed inset-0 z-50 flex flex-col bg-[var(--learner-canvas)] text-[var(--learner-forest)] outline-none animate-overlay-in"
     onKeyDown={onKeyDown} ref={panel} role="dialog" style={theme} tabIndex={-1}>
-    <PreviewBar days={previewDays} name={name} onClose={onClose} onDay={session.openDay} openDay={session.day?.key ?? null} titleId={titleId} word={word} />
+    <PreviewBar days={previewDays} name={name} onClose={onClose} onDay={session.openDay} openDay={session.day?.key ?? null} opensByDay={opensByDay} titleId={titleId} word={word} />
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div className="px-[clamp(0.75rem,2.5vw,2rem)] py-[clamp(1rem,2.5vw,1.75rem)]">
         {session.day
@@ -65,10 +68,12 @@ export default function TrainingPreview({ name, days, catalog, word, games, onCl
 }
 
 /** The preview's own bar: what this is, the days to go through, and the way out. */
-function PreviewBar({ days, openDay, word, name, titleId, onDay, onClose }: {
-  days: PreviewDay[]; openDay: string | null; word: string; name: string; titleId: string;
+function PreviewBar({ days, openDay, word, name, titleId, opensByDay, onDay, onClose }: {
+  days: PreviewDay[]; openDay: string | null; word: string; name: string; titleId: string; opensByDay: boolean;
   onDay: (dayKey: string) => void; onClose: () => void;
 }) {
+  const today = todayInBrasilia();
+  const isClosed = (day: PreviewDay) => opensByDay && day.date !== null && day.date > today;
   return <header className="shrink-0 bg-[var(--learner-deep)] text-white shadow-[0_1px_0_rgb(255_255_255/0.08)]">
     <div className="flex items-center gap-x-4 gap-y-2.5 px-5 py-3 max-md:flex-wrap max-md:px-3 max-md:py-2.5">
       <div className="flex min-w-0 flex-1 items-center gap-3 md:max-w-[24rem] md:flex-none">
@@ -85,13 +90,16 @@ function PreviewBar({ days, openDay, word, name, titleId, onDay, onClose }: {
         {days.map(day => {
           const open = day.key === openDay;
           const empty = day.lessons.length === 0;
+          const closed = isClosed(day);
           return <button aria-pressed={open} className={cn(
             'inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full border-0 px-3.5 text-sm font-semibold transition-colors duration-150',
             'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--learner-progress-accent)]',
             open ? 'bg-white text-[var(--learner-forest)] shadow-sm' : 'bg-transparent text-white/80 hover:bg-white/10 hover:text-white',
           )} data-autofocus={open ? true : undefined} key={day.key} onClick={() => onDay(day.key)}
-            title={empty ? `${day.title}: ainda sem vídeos` : day.title} type="button">
+            title={empty ? `${day.title}: ainda sem vídeos` : closed ? `${day.title}: abre para os participantes ${opensWhen(day.date!)}` : day.title} type="button">
+            {closed && <Lock aria-hidden="true" className={cn('size-3.5 shrink-0', open ? 'text-[var(--learner-text-secondary)]' : 'text-[var(--learner-progress-accent)]')} strokeWidth={2.4} />}
             {word} {day.position}
+            {closed && <span className="sr-only">, ainda não abriu para os participantes</span>}
             {day.date && <span className={cn('text-xs font-medium tabular-nums', open ? 'text-[var(--learner-text-secondary)]' : 'text-white/55')}>
               {day.date.slice(8, 10)}/{day.date.slice(5, 7)}
             </span>}
@@ -108,7 +116,8 @@ function PreviewBar({ days, openDay, word, name, titleId, onDay, onClose }: {
     </div>
     <p className="m-0 flex items-center justify-center gap-2 border-t border-white/10 bg-white/[0.04] px-4 py-1.5 text-center text-[0.8125rem] text-white/75 max-md:justify-start max-md:text-left max-md:text-xs">
       <Info aria-hidden="true" className="size-3.5 shrink-0 text-[var(--learner-progress-accent)]" />
-      A grade como está agora, mesmo antes de salvar. Nada aqui é registrado, e na prévia o vídeo pode ser adiantado.
+      <span>A grade como está agora, mesmo antes de salvar. Nada aqui é registrado, e na prévia o vídeo pode ser adiantado.
+        {days.some(isClosed) && ' Os dias com cadeado ainda não abriram para os participantes.'}</span>
     </p>
   </header>;
 }

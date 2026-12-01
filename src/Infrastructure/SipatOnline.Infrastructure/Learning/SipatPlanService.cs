@@ -12,11 +12,16 @@ public sealed record SipatWeekInfo(Guid CourseId, Guid SipatEventId, Guid Tenant
     DateTimeOffset StartsAt, DateTimeOffset EndsAt, int Days);
 
 /// <summary>A training as its card shows it: how much it has, how long it runs, and its cover (the version changes with the photo).</summary>
+/// <param name="OpensByDay">Its days open to the participants each on its own date.</param>
 public sealed record SipatPlanSummary(Guid SipatEventId, int Days, int Videos, Guid CourseId, long DurationMilliseconds, long? CoverVersion,
-    IReadOnlyList<SipatOnline.Learning.Application.AudienceTarget> Targets);
+    IReadOnlyList<SipatOnline.Learning.Application.AudienceTarget> Targets, bool OpensByDay = false);
 
 /// <summary>A training of the operation as a company would take it: whole, each of its Títulos a day, still without dates.</summary>
-public sealed record ReadyTraining(Guid CourseId, string Title, long? CoverVersion, IReadOnlyList<ProgramDay> Days, int Videos, long DurationMilliseconds);
+public sealed record ReadyTraining(Guid CourseId, string Title, long? CoverVersion, IReadOnlyList<ProgramDay> Days, int Videos, long DurationMilliseconds,
+    bool OpensByDay = false);
+
+/// <summary>When a training can be taken: until which date, when it has one of its own, and whether its days open each on its date.</summary>
+public sealed record TrainingSchedule(DateOnly? EndsOn, bool OpensByDay);
 
 /// <summary>
 /// A company's training: some days, each with its date, its videos and its activities. Its content is a training of
@@ -229,10 +234,11 @@ public sealed class SipatPlanService(
     }
 
     /// <summary>
-    /// Saves the days of a template, built on the same board a company uses, with its dates and its limit date.
-    /// A template belongs to no company, so no plan limits it.
+    /// Saves the days of a template, built on the same board a company uses, with its dates, its limit date and whether
+    /// the days open each on its own (not said: as it was). A template belongs to no company, so no plan limits it.
     /// </summary>
-    public async Task<Result<IReadOnlyList<ProgramDay>>> SaveTemplateAsync(Guid courseId, IReadOnlyList<ProgramDay>? days, DateOnly? endsOn, CancellationToken token)
+    public async Task<Result<IReadOnlyList<ProgramDay>>> SaveTemplateAsync(Guid courseId, IReadOnlyList<ProgramDay>? days, DateOnly? endsOn, CancellationToken token,
+        bool? opensByDay = null)
     {
         var template = await db.PlatformCourses.SingleOrDefaultAsync(course => course.Id == courseId && course.TenantId == null, token);
         if (template is null)
@@ -251,15 +257,16 @@ public sealed class SipatPlanService(
         if (!limit.IsSuccess) return Result<IReadOnlyList<ProgramDay>>.Failure(limit.Error);
         await WriteDaysAsync(courseId, cleaned.Value, token);
         template.EndsOn = endsOn;
+        template.OpensByDay = opensByDay ?? template.OpensByDay;
         await db.SaveChangesAsync(token);
         await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenantContext.CurrentTenantId ?? default, "learning.template.days_saved", "platform_course",
             courseId.ToString("D"), clock.GetUtcNow()), token);
         return Result<IReadOnlyList<ProgramDay>>.Success(await ReadDaysAsync(courseId, token));
     }
 
-    /// <summary>The limit date of a training (the last day it can be taken), when it has one of its own.</summary>
-    public async Task<DateOnly?> LimitAsync(Guid courseId, CancellationToken token) =>
-        await db.PlatformCourses.AsNoTracking().Where(course => course.Id == courseId).Select(course => course.EndsOn).SingleOrDefaultAsync(token);
+    public async Task<TrainingSchedule> ScheduleAsync(Guid courseId, CancellationToken token) =>
+        await db.PlatformCourses.AsNoTracking().Where(course => course.Id == courseId)
+            .Select(course => new TrainingSchedule(course.EndsOn, course.OpensByDay)).SingleOrDefaultAsync(token) ?? new TrainingSchedule(null, false);
 
     /// <summary>The limit date has to reach the last day: a training runs past its days, never ends before them.</summary>
     private static Result<bool> Limit(IReadOnlyList<ProgramDay> days, DateOnly? endsOn)
@@ -284,6 +291,7 @@ public sealed class SipatPlanService(
                 Duration = db.PlatformCourseVideoLinks.Where(link => link.CourseId == sipat.CourseId).Sum(link => (long?)link.Video.DurationMilliseconds) ?? 0,
                 Cover = db.PlatformCourses.Where(course => course.Id == sipat.CourseId && course.CoverContentType != null).Select(course => course.CoverUpdatedAt).FirstOrDefault(),
                 HasCover = db.PlatformCourses.Any(course => course.Id == sipat.CourseId && course.CoverContentType != null),
+                OpensByDay = db.PlatformCourses.Any(course => course.Id == sipat.CourseId && course.OpensByDay),
             })
             .ToListAsync(token);
         // who each training is for: the groups marked on it (none is the whole company)
@@ -291,7 +299,7 @@ public sealed class SipatPlanService(
             .ToLookup(target => target.SipatEventId, target => new SipatOnline.Learning.Application.AudienceTarget(target.UnitId, target.SectorId));
         return Result<IReadOnlyList<SipatPlanSummary>>.Success(rows
             .Select(row => new SipatPlanSummary(row.Id, row.Days, row.Videos, row.CourseId, row.Duration,
-                row.HasCover ? row.Cover?.ToUnixTimeMilliseconds() ?? 0 : null, targets[row.Id].ToArray()))
+                row.HasCover ? row.Cover?.ToUnixTimeMilliseconds() ?? 0 : null, targets[row.Id].ToArray(), row.OpensByDay))
             .ToArray());
     }
 
@@ -343,7 +351,9 @@ public sealed class SipatPlanService(
     /// Saves the days. The training starts on its first day and ends on its last one, or on its limit date when it has
     /// one further ahead (the training runs past its days).
     /// </summary>
-    public async Task<Result<IReadOnlyList<ProgramDay>>> SaveAsync(Guid sipatId, IReadOnlyList<ProgramDay>? days, CancellationToken token, DateOnly? endsOn = null, bool keepLimit = true)
+    /// <param name="opensByDay">Whether the days open each on its own date; not said (an older screen), it stays as it is.</param>
+    public async Task<Result<IReadOnlyList<ProgramDay>>> SaveAsync(Guid sipatId, IReadOnlyList<ProgramDay>? days, CancellationToken token, DateOnly? endsOn = null, bool keepLimit = true,
+        bool? opensByDay = null)
     {
         var found = await FindEventAsync(sipatId, token);
         if (!found.IsSuccess) return Result<IReadOnlyList<ProgramDay>>.Failure(found.Error);
@@ -373,6 +383,7 @@ public sealed class SipatPlanService(
         if (!keepLimit) content.EndsOn = endsOn;
         var limit = Limit(cleaned.Value, content.EndsOn);
         if (!limit.IsSuccess) return Result<IReadOnlyList<ProgramDay>>.Failure(limit.Error);
+        content.OpensByDay = opensByDay ?? content.OpensByDay;
         // the games of a training whose plan has none stay with it, out of everyone's reach: they are back when the plan has them
         var before = (await ReadDaysAsync(sipat.CourseId, token)).ToDictionary(day => day.Id);
         var written = (await plans.CapabilitiesAsync(token)).Quizzes ? cleaned.Value
@@ -407,7 +418,7 @@ public sealed class SipatPlanService(
             var days = AsTaken(course, TitlesOf(course), blocked);
             var videos = days.SelectMany(day => day.VideoIds).ToHashSet();
             return new ReadyTraining(course.Id, course.Title, course.CoverContentType is null ? null : course.CoverUpdatedAt?.ToUnixTimeMilliseconds() ?? 0,
-                days, videos.Count, course.Videos.Where(video => videos.Contains(video.Id)).Sum(video => Math.Max(0, video.DurationMilliseconds)));
+                days, videos.Count, course.Videos.Where(video => videos.Contains(video.Id)).Sum(video => Math.Max(0, video.DurationMilliseconds)), course.OpensByDay);
         }).ToArray());
     }
 
@@ -472,11 +483,12 @@ public sealed class SipatPlanService(
 
     /// <summary>
     /// Gives a training just created the days it was taken ready with, and their cover, and publishes it: whoever takes
-    /// one ready does not change it, so there is nothing to do to it in between.
+    /// one ready does not change it, so there is nothing to do to it in between. Whether its days open each on its own
+    /// date is theirs to say; not said, it is as the operation made it.
     /// </summary>
-    public async Task<Result<ProgramApplication>> TakeReadyAsync(Guid sipatId, ReadyTraining ready, DateOnly? endsOn, CancellationToken token)
+    public async Task<Result<ProgramApplication>> TakeReadyAsync(Guid sipatId, ReadyTraining ready, DateOnly? endsOn, bool? opensByDay, CancellationToken token)
     {
-        var saved = await SaveAsync(sipatId, ready.Days, token, endsOn, keepLimit: false);
+        var saved = await SaveAsync(sipatId, ready.Days, token, endsOn, keepLimit: false, opensByDay ?? ready.OpensByDay);
         if (!saved.IsSuccess) return Result<ProgramApplication>.Failure(saved.Error);
         var courseId = (await db.SipatEvents.AsNoTracking().SingleAsync(item => item.Id == sipatId, token)).CourseId;
         await CopyCoverAsync(ready.CourseId, courseId, token);
@@ -506,11 +518,11 @@ public sealed class SipatPlanService(
         var copy = source.Value
             .Select(day => day with { Id = Guid.NewGuid(), Date = null })
             .ToArray();
-        var saved = await SaveAsync(sipatId, copy, token);
+        // the copy is the same training with new dates: how its days open, its cover and the games in the middle of its videos come along
+        var from = (await db.SipatEvents.AsNoTracking().SingleAsync(item => item.Id == sourceId, token)).CourseId;
+        var saved = await SaveAsync(sipatId, copy, token, opensByDay: (await ScheduleAsync(from, token)).OpensByDay);
         if (!saved.IsSuccess) return saved;
 
-        // the copy is the same training with new dates: its cover and the games in the middle of its videos come along
-        var from = (await db.SipatEvents.AsNoTracking().SingleAsync(item => item.Id == sourceId, token)).CourseId;
         var to = (await db.SipatEvents.AsNoTracking().SingleAsync(item => item.Id == sipatId, token)).CourseId;
         var kept = saved.Value.SelectMany(day => day.VideoIds).ToHashSet();
         db.PlatformVideoCheckpoints.RemoveRange(await db.PlatformVideoCheckpoints.Where(stop => stop.CourseId == to).ToListAsync(token));
@@ -539,6 +551,10 @@ public sealed class SipatPlanService(
         var allowed = await ApplyPlanAsync(saved, token);
         if (!allowed.IsSuccess) return Result<ProgramApplication>.Failure(allowed.Error);
         var days = allowed.Value;
+        // a day that opens on its date needs one: without it, it would be open to everyone before its time
+        if (days.FirstOrDefault(day => day.Date is null) is { } undated && (await ScheduleAsync(sipat.CourseId, token)).OpensByDay)
+            return Failure<ProgramApplication>("sipat.day_undated",
+                $"O dia \"{undated.Title}\" está sem data, e neste treinamento cada dia abre na sua data. Abra a grade do treinamento e escolha a data dele.");
 
         if (sipat.Status != SipatEventStatus.Published)
         {

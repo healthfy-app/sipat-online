@@ -18,6 +18,7 @@ export default function UseReadyDialog({ ready, onClose, onTaken }: {
   const [first, setFirst] = useState(() => nextMonday());
   const [weekdaysOnly, setWeekdaysOnly] = useState(true);
   const [limit, setLimit] = useState('');
+  const [opensByDay, setOpensByDay] = useState(ready.opensByDay === true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const dates = isValidDate(first) ? datesFrom(first, ready.days.length, weekdaysOnly) : [];
@@ -27,7 +28,7 @@ export default function UseReadyDialog({ ready, onClose, onTaken }: {
   async function take() {
     setBusy(true); setError('');
     try {
-      onTaken(await takeReadyTraining({ courseId: ready.courseId, startsOn: first, endsOn: isValidDate(limit) ? limit : null, weekdaysOnly }));
+      onTaken(await takeReadyTraining({ courseId: ready.courseId, startsOn: first, endsOn: isValidDate(limit) ? limit : null, weekdaysOnly, opensByDay }));
     } catch (failure) {
       setError(getErrorMessage(failure));
       setBusy(false);
@@ -42,14 +43,18 @@ export default function UseReadyDialog({ ready, onClose, onTaken }: {
           <Input aria-invalid={early} disabled={busy} id="ready-limit" min={last || undefined} onChange={event => setLimit(event.target.value)} type="date" value={limit} />
         </Field>
       </div>
-      <Switch checked={weekdaysOnly} disabled={busy} id="ready-weekdays" label="Só dias úteis" onChange={event => setWeekdaysOnly(event.target.checked)} />
+      <div className="grid gap-2">
+        <Switch checked={weekdaysOnly} disabled={busy} id="ready-weekdays" label="Só dias úteis" onChange={event => setWeekdaysOnly(event.target.checked)} />
+        <Switch checked={opensByDay} description="Os próximos dias ficam com cadeado até a data deles. Os anteriores continuam abertos." disabled={busy} id="ready-by-day"
+          label="Cada dia abre na sua data" onChange={event => setOpensByDay(event.target.checked)} />
+      </div>
       <ol aria-label="Como fica" className="m-0 grid max-h-64 list-none gap-px overflow-y-auto rounded-lg border border-border bg-border p-0">
         {ready.days.map((day, index) => <li className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-baseline gap-3 bg-card px-3 py-2 text-sm leading-snug" key={index}>
           <span className="font-semibold text-primary tabular-nums">{dates[index] ? shortDate(dates[index]) : `Dia ${index + 1}`}</span>
           <span className="min-w-0 break-words">{day.title}</span>
         </li>)}
       </ol>
-      <p className="m-0 text-sm leading-snug text-muted-foreground">Confira as datas: depois de publicado, elas não mudam no seu plano.</p>
+      <p className="m-0 text-sm leading-snug text-muted-foreground">Confira: depois de publicado, as datas e a liberação dos dias não mudam no seu plano.</p>
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
       <DialogActions>
         <Button disabled={busy} onClick={onClose} variant="outline">Voltar</Button>

@@ -6,6 +6,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Profile;
 using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Infrastructure.Comments;
 
@@ -57,15 +58,18 @@ public sealed class CommentRules(PlatformDbContext db, ITenantContext tenantCont
             !operation && found.Muted, found.Enabled));
     }
 
-    /// <summary>The video the person is watching, when the day is theirs; null when it is not.</summary>
-    public async Task<CommentPlace?> PlaceAsync(CommentViewer viewer, Guid trackId, Guid lessonId, CancellationToken token) =>
-        await (from assignment in db.LearningAssignments.AsNoTracking()
-               join track in db.LearningTracks.AsNoTracking() on assignment.TrackId equals track.Id
-               join lesson in db.LearningLessons.AsNoTracking() on track.CurrentRevisionId equals (Guid?)lesson.RevisionId
-               where assignment.TenantId == viewer.Tenant && assignment.ParticipantId == viewer.User && assignment.TrackId == trackId &&
-                   assignment.RevokedAt == null && track.TenantId == viewer.Tenant && lesson.TenantId == viewer.Tenant &&
-                   lesson.TrackId == trackId && lesson.Id == lessonId
-               select new CommentPlace(track.SipatEventId, lesson.ProviderAssetReference, lesson.Title)).FirstOrDefaultAsync(token);
+    /// <summary>The video the person is watching, when the day is theirs and has opened; null when it is not, or has not.</summary>
+    public async Task<CommentPlace?> PlaceAsync(CommentViewer viewer, Guid trackId, Guid lessonId, CancellationToken token)
+    {
+        var today = DayOpening.Today(clock);
+        return await (from assignment in db.LearningAssignments.AsNoTracking()
+                      join track in db.LearningTracks.AsNoTracking() on assignment.TrackId equals track.Id
+                      join lesson in db.LearningLessons.AsNoTracking() on track.CurrentRevisionId equals (Guid?)lesson.RevisionId
+                      where assignment.TenantId == viewer.Tenant && assignment.ParticipantId == viewer.User && assignment.TrackId == trackId &&
+                          assignment.RevokedAt == null && track.TenantId == viewer.Tenant && lesson.TenantId == viewer.Tenant &&
+                          lesson.TrackId == trackId && lesson.Id == lessonId && (track.OpensOn == null || track.OpensOn <= today)
+                      select new CommentPlace(track.SipatEventId, lesson.ProviderAssetReference, lesson.Title)).FirstOrDefaultAsync(token);
+    }
 
     /// <summary>The text as it will be kept, or why it cannot be: the same guard as the chat's.</summary>
     public async Task<Result<string>> CheckAsync(CommentViewer viewer, string? text, CancellationToken token)

@@ -790,12 +790,15 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.Property<string>("DayTitle")
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)");
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
 
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
+
+                    b.Property<DateOnly?>("OpensOn")
+                        .HasColumnType("date");
 
                     b.Property<Guid>("SipatEventId")
                         .HasColumnType("uuid");
@@ -953,6 +956,11 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasColumnType("date");
 
                     b.Property<bool>("IsReadySipat")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("OpensByDay")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);

@@ -20,7 +20,11 @@ public sealed record LearningTrackCard(
     string? SipatStatus = null,
     DateTimeOffset? SipatEndsAt = null,
     // the cover of the training (as its "Conteúdos" card shows it), with its version; null when it has none
-    string? SipatCoverUrl = null);
+    string? SipatCoverUrl = null,
+    // the date the day opens on, in a training whose days open each on its own (null: open since it was delivered)
+    DateOnly? OpensOn = null,
+    // it has not opened yet, as the participant it is closed for is told
+    bool IsLocked = false);
 
 public sealed record LearningLessonProgress(
     Guid Id,
@@ -64,7 +68,8 @@ public sealed record LearningLessonContext(
     Guid LessonId,
     string ProviderAssetReference,
     long DurationMilliseconds,
-    bool IsBonus = false);
+    bool IsBonus = false,
+    DateOnly? OpensOn = null);
 
 public sealed record LearningParticipantReport(
     Guid ParticipantId,

@@ -4,7 +4,7 @@ import { partWord } from '@/trainings/partWord';
 import { dayLabel, periodLabel, runtime } from '@/trainings/trainingFormat';
 import {
   createTrackSlug, getOverallProgress, getRemainingCourseMinutes, getResumeLesson, getTrackPath, getTrackProgress,
-  groupTracksByDay, houseLessons, sortTracksByProgram,
+  groupTracksByDay, houseLessons, isClosed, opensLine, sortTracksByProgram,
 } from './learningHelpers';
 
 /**
@@ -20,6 +20,8 @@ export interface Training extends TrainingTiming {
   cover: string | null;
   /** Its days, in program order. */
   tracks: LearningTrackCard[];
+  /** The next day to open, when nothing open is left to watch: there is nothing to do until then. */
+  waiting: LearningTrackCard | null;
   state: TrainingState;
   /** The videos finished, and all of them. */
   watched: number;
@@ -35,7 +37,7 @@ export interface Training extends TrainingTiming {
   period: string | null;
   /** "5 dias · 24 vídeos · 1 h 56 min". */
   stats: string;
-  /** How far the person is, in a few words: "10 de 24 vídeos", "Tudo assistido", "Começa em 12/12". */
+  /** How far the person is, in a few words: "10 de 24 vídeos", "Tudo assistido", "Começa em 12/12", "Dia 4 abre amanhã". */
   standing: string;
 }
 
@@ -74,12 +76,15 @@ function describe(id: string, tracks: LearningTrackCard[], now: Date): Training 
   const endsAt = sipatEndsAt ?? startsAt;
   const watched = tracks.reduce((total, track) => total + Math.min(track.lessonCount, track.completedLessonCount), 0);
   const started = tracks.some(track => getTrackProgress(track) > 0);
+  const unfinished = tracks.filter(track => getTrackProgress(track) < 100);
+  const waiting = unfinished.some(track => !isClosed(track)) ? null
+    : [...unfinished].sort((a, b) => (a.opensOn ?? '').localeCompare(b.opensOn ?? ''))[0] ?? null;
   const state: TrainingState = percentage >= 100 ? 'done'
     : at(sipatEndsAt) <= now.getTime() ? 'ended'
       : started ? 'progress'
-        : at(sipatStartsAt) > now.getTime() ? 'soon' : 'todo';
+        : at(sipatStartsAt) > now.getTime() || tracks.every(isClosed) ? 'soon' : 'todo';
   return {
-    id, title: sipatTitle ?? 'Treinamento', tracks, percentage, videos, watched, word, startsAt, endsAt, state,
+    id, title: sipatTitle ?? 'Treinamento', tracks, waiting, percentage, videos, watched, word, startsAt, endsAt, state,
     status: sipatStatus ?? 'Published',
     hasDays: tracks.some(track => !!track.dayTitle),
     cover: tracks.find(track => track.sipatCoverUrl)?.sipatCoverUrl ?? null,
@@ -90,6 +95,7 @@ function describe(id: string, tracks: LearningTrackCard[], now: Date): Training 
     stats: [countOf(days.length, word), countOf(videos, 'vídeo'), milliseconds > 0 && runtime(milliseconds)].filter(Boolean).join(' · '),
     standing: state === 'done' ? 'Tudo assistido'
       : state === 'soon' ? `Começa em ${dayLabel(startsAt)}`
+        : waiting ? opensLine(waiting, word, now)
         : watched > 0 ? `${watched} de ${countOf(videos, 'vídeo')}`
           : started ? 'Começou agora' : 'Não iniciado',
   };
@@ -129,19 +135,25 @@ export function findTraining<T extends Named>(value: string, trainings: readonly
 /** Goes with a link to a video: the day opens with it already playing (where the browser allows it). */
 export const playOnArrival = { play: true };
 
-/** The way to the video the training's ball plays: the one to watch now, or the first one once all is watched. */
-export function getPlayPath(training: Training, tracks: LearningTrackCard[], experiences: Readonly<Record<string, LearningExperience>>): string {
+/**
+ * The way to the video the training's ball plays: the one to watch now, or the first one once all is watched. Null when
+ * the person waits for a day to open.
+ */
+export function getPlayPath(training: Training, tracks: LearningTrackCard[], experiences: Readonly<Record<string, LearningExperience>>): string | null {
   const resume = getResumePoint(training, tracks, experiences);
   if (resume) return resume.path;
-  const track = training.tracks.find(item => getTrackProgress(item) < 100) ?? training.tracks[0];
+  const open = training.tracks.filter(item => !isClosed(item));
+  const track = training.waiting ? undefined : open.find(item => getTrackProgress(item) < 100) ?? open[0];
+  if (!track) return null;
   const first = experiences[track.id] && houseLessons(experiences[track.id].lessons)[0];
   return `${getTrackPath(track, tracks)}${first ? `?lesson=${encodeURIComponent(first.id)}` : ''}`;
 }
 
 /** Where the person stopped in a training: the video, how much is left of its day, and the way straight to it. */
 export function getResumePoint(training: Training, tracks: LearningTrackCard[], experiences: Readonly<Record<string, LearningExperience>>) {
-  const track = training.tracks.find(item => getTrackProgress(item) > 0 && getTrackProgress(item) < 100)
-    ?? training.tracks.find(item => getTrackProgress(item) < 100);
+  const open = training.tracks.filter(item => !isClosed(item));
+  const track = open.find(item => getTrackProgress(item) > 0 && getTrackProgress(item) < 100)
+    ?? open.find(item => getTrackProgress(item) < 100);
   const lessons = track && experiences[track.id]?.lessons;
   const lesson = lessons ? getResumeLesson(lessons) : null;
   if (!track || !lessons || !lesson) return null;

@@ -4,16 +4,19 @@ import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { maxDays } from './model';
+import { OpeningCards } from './Opening';
 
 /** First step of "Novo treinamento": name it and say how many days it has. The grid comes next. */
 export interface TrainingChoice { id: string; title: string; titles: number }
 
-export default function BuilderSetup({ name, dayCount, startDate, onName, onDayCount, onStartDate, onStart, onCopy, limit = '', onLimit, trainings, training, onTraining }: {
+export default function BuilderSetup({ name, dayCount, startDate, onName, onDayCount, onStartDate, onStart, onCopy, limit = '', onLimit, opensByDay = false, onOpensByDay, trainings, training, onTraining }: {
   name: string; dayCount: number; startDate: string;
   onName: (value: string) => void; onDayCount: (value: number) => void; onStartDate: (value: string) => void;
   onStart: () => void; onCopy?: () => void;
   /** The last day the training can be taken, when it runs past its last day ('': it ends with its last day). */
   limit?: string; onLimit?: (value: string) => void;
+  /** The days open to the participants each on its own date, instead of all at once. */
+  opensByDay?: boolean; onOpensByDay?: (value: boolean) => void;
   /** The trainings of Conteúdo the company can start from; each Título becomes a day. */
   trainings?: TrainingChoice[]; training?: string; onTraining?: (id: string) => void;
 }) {
@@ -75,6 +78,8 @@ export default function BuilderSetup({ name, dayCount, startDate, onName, onDayC
         </div>
       </Field>}
     </div>
+
+    {onOpensByDay && <OpeningCards byDay={opensByDay} dayCount={picked ? Math.min(picked.titles, maxDays) : dayCount} limit={limit} onChange={onOpensByDay} startDate={startDate} />}
 
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
       <div className="flex flex-wrap gap-2">

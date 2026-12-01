@@ -18,6 +18,7 @@ public sealed class PlatformCourseEntityConfiguration : IEntityTypeConfiguration
         builder.Property(course => course.GameType).HasDefaultValue(0).IsRequired();
         builder.Property(course => course.CoverContentType).HasMaxLength(50);
         builder.Property(course => course.IsReadySipat).HasDefaultValue(false).IsRequired();
+        builder.Property(course => course.OpensByDay).HasDefaultValue(false).IsRequired();
         builder.HasIndex(course => course.CreatedAt);
         builder.HasIndex(course => course.TenantId);
     }

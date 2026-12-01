@@ -95,8 +95,9 @@ describe('SIPAT builder', () => {
     // a Friday: the second day is the Monday after it
     fireEvent.change(within(dialog).getByLabelText('Primeiro dia'), { target: { value: '2030-01-04' } });
     expect(dialog).toHaveTextContent(/07\/01/);
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /Cada dia abre na sua data/ }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Publicar treinamento' }));
-    expect(api.takeReadyTraining).toHaveBeenCalledWith({ courseId: 'c1', startsOn: '2030-01-04', endsOn: null, weekdaysOnly: true });
+    expect(api.takeReadyTraining).toHaveBeenCalledWith({ courseId: 'c1', startsOn: '2030-01-04', endsOn: null, weekdaysOnly: true, opensByDay: true });
     expect(await screen.findByText(/Preparado pela SIPAT Online para a sua empresa/)).toBeVisible();
     expect(screen.getByText(/Treinamento publicado/)).toBeVisible();
   });
@@ -116,6 +117,44 @@ describe('SIPAT builder', () => {
     ]);
     expect(issues.name).toBe('Dê um nome ao treinamento.');
     expect(issues.days).toEqual({ 1: ['Falta o slogan do dia.', 'Falta um assunto com vídeos.'] });
+  });
+
+  it('opens each day on its own date when asked to, says on each where it is, and asks for the date that is missing', async () => {
+    const day = { id: 'd1', title: 'Abertura', date: '2020-01-06', subject: null, videoIds: ['v1'], gameIds: [] };
+    vi.mocked(api.getSipatPlan).mockResolvedValue([day, { ...day, id: 'd2', title: 'Sono', date: '2099-01-07', videoIds: ['v2'] }]);
+    vi.mocked(api.saveSipatPlan).mockImplementation(async (_, days) => days);
+    renderBuilder();
+    const choice = await screen.findByRole('group', { name: 'Liberação dos dias' });
+    expect(within(choice).getByRole('button', { name: 'Tudo de uma vez' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByText('Abre 07/01')).not.toBeInTheDocument();
+
+    await userEvent.click(within(choice).getByRole('button', { name: 'Cada dia na sua data' }));
+    expect(screen.getByText('Aberto')).toBeVisible();
+    expect(screen.getByText('Abre 07/01')).toBeVisible();
+    fireEvent.change(screen.getByLabelText('Data do dia 2'), { target: { value: '' } });
+    expect(screen.getByText('Sem data para abrir')).toBeVisible();
+    expect(screen.getByText('Falta a data de 1 dia: cada um abre na sua.')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: /Salvar rascunho/ }));
+    expect(screen.getByText('Falta a data em que o dia abre.')).toBeVisible();
+    expect(api.saveSipatPlan).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Data do dia 2'), { target: { value: '2099-01-08' } });
+    await userEvent.click(screen.getByRole('button', { name: /Salvar rascunho/ }));
+    await waitFor(() => expect(api.saveSipatPlan).toHaveBeenCalledWith('s1', expect.anything(), expect.anything(), true));
+  });
+
+  it('asks how the days open where a new training is set up, with all of them at once already chosen', async () => {
+    render(<MemoryRouter initialEntries={['/admin/sipats/nova']}><Routes>
+      <Route element={<SipatBuilderPage basePath="/admin/sipats" />} path="/admin/sipats/:sipatId" />
+    </Routes></MemoryRouter>);
+    const choice = await screen.findByRole('group', { name: 'Como os dias abrem para os participantes?' });
+    expect(within(choice).getByRole('radio', { name: 'Tudo de uma vez' })).toBeChecked();
+    fireEvent.change(screen.getByLabelText('Data do primeiro dia'), { target: { value: '2099-12-07' } });
+    await userEvent.click(within(choice).getByRole('radio', { name: 'Cada dia na sua data' }));
+    expect(choice).toHaveTextContent('O dia 1 abre em 07/12 e o dia 5 em 11/12, à meia-noite de Brasília. Todos ficam abertos até 11/12.');
+    await userEvent.click(screen.getByRole('button', { name: 'Montar a grade' }));
+    expect(screen.getByRole('button', { name: 'Cada dia na sua data' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Abre 11/12')).toBeVisible();
   });
 
   it('marks the incomplete day on the grid instead of saving', async () => {
@@ -301,7 +340,7 @@ describe('SIPAT builder', () => {
 
       await userEvent.type(screen.getByRole('textbox', { name: 'Título do dia 1' }), '!');
       await userEvent.click(screen.getByRole('button', { name: /Salvar rascunho/ }));
-      await waitFor(() => expect(api.saveSipatPlan).toHaveBeenCalledWith('s1', [expect.objectContaining({ videoIds: ids })], expect.anything()));
+      await waitFor(() => expect(api.saveSipatPlan).toHaveBeenCalledWith('s1', [expect.objectContaining({ videoIds: ids })], expect.anything(), false));
     });
   });
 });

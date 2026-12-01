@@ -53,7 +53,7 @@ public static class SipatPlanEndpoints
             SipatPlanService service, CancellationToken token) =>
         {
             var days = FromDays(request.Days);
-            var result = await service.SaveAsync(sipatId, days, token, request.EndsOn, keepLimit: request.SetLimit != true);
+            var result = await service.SaveAsync(sipatId, days, token, request.EndsOn, keepLimit: request.SetLimit != true, request.OpensByDay);
             return result.IsSuccess ? Results.Ok(ToDays(result.Value)) : ToProblem(result.Error);
         })
         .RequirePlan(PlanFeature.Grid)
@@ -66,7 +66,7 @@ public static class SipatPlanEndpoints
             return result.IsSuccess
                 ? Results.Ok(result.Value.Select(ready => new ReadyTrainingDto(ready.CourseId, ready.Title,
                     ready.CoverVersion is { } version ? $"/api/admin/sipat-catalog/courses/{ready.CourseId:D}/cover?v={version}" : null,
-                    ready.Days.Select(day => new ReadyDayDto(day.Title, day.VideoIds)).ToArray(), ready.Videos, ready.DurationMilliseconds)))
+                    ready.Days.Select(day => new ReadyDayDto(day.Title, day.VideoIds)).ToArray(), ready.Videos, ready.DurationMilliseconds, ready.OpensByDay)))
                 : ToProblem(result.Error);
         })
         .WithName("ListReadyTrainings");
@@ -83,7 +83,7 @@ public static class SipatPlanEndpoints
                 new DateTimeOffset(ready.Value.Days[0].Date!.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
                 new DateTimeOffset(last.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)), token);
             if (!created.IsSuccess) return ToProblem(created.Error);
-            var taken = await service.TakeReadyAsync(created.Value.Id, ready.Value, request.EndsOn, token);
+            var taken = await service.TakeReadyAsync(created.Value.Id, ready.Value, request.EndsOn, request.OpensByDay, token);
             if (taken.IsSuccess) return Results.Created($"/api/admin/sipats/{created.Value.Id:D}", new { id = created.Value.Id });
             // nothing half made stays behind
             await service.DeleteAsync(created.Value.Id, token);
@@ -144,14 +144,14 @@ public static class SipatPlanEndpoints
         templates.MapPut("/", async (Guid courseId, SaveSipatPlanRequest request, SipatPlanService service, CancellationToken token) =>
         {
             var days = FromDays(request.Days);
-            var result = await service.SaveTemplateAsync(courseId, days, request.EndsOn, token);
+            var result = await service.SaveTemplateAsync(courseId, days, request.EndsOn, token, request.OpensByDay);
             return result.IsSuccess ? Results.Ok(ToDays(result.Value)) : ToProblem(result.Error);
         })
         .WithName("SaveTemplateDays");
 
-        // the limit date of a training (a template's, or a company's from the operation): the board shows it beside the start
+        // when a training can be taken (a template's, or a company's from the operation): the board shows it beside the start
         templates.MapGet("/limit", async (Guid courseId, SipatPlanService service, CancellationToken token) =>
-            Results.Ok(new { endsOn = await service.LimitAsync(courseId, token) }))
+            Results.Ok(await service.ScheduleAsync(courseId, token)))
         .WithName("GetTrainingLimit");
 
         return endpoints;
@@ -179,12 +179,14 @@ public static class SipatPlanEndpoints
 }
 
 /// <param name="EndsOn">The limit date (the last day the training can be taken); read only when <paramref name="SetLimit"/> is true, so a caller that does not send it leaves the limit as it is.</param>
-public sealed record SaveSipatPlanRequest(IReadOnlyList<ProgramDayDto>? Days, DateOnly? EndsOn = null, bool? SetLimit = null);
+/// <param name="OpensByDay">The days open to the participants each on its own date; not said, it stays as it is.</param>
+public sealed record SaveSipatPlanRequest(IReadOnlyList<ProgramDayDto>? Days, DateOnly? EndsOn = null, bool? SetLimit = null, bool? OpensByDay = null);
 
 /// <summary>A training of the operation, as the company would have it.</summary>
-public sealed record ReadyTrainingDto(Guid CourseId, string Title, string? CoverUrl, IReadOnlyList<ReadyDayDto> Days, int Videos, long DurationMilliseconds);
+public sealed record ReadyTrainingDto(Guid CourseId, string Title, string? CoverUrl, IReadOnlyList<ReadyDayDto> Days, int Videos, long DurationMilliseconds, bool OpensByDay);
 
 public sealed record ReadyDayDto(string Title, IReadOnlyList<Guid> VideoIds);
 
 /// <param name="WeekdaysOnly">The days skip Saturday and Sunday; true when it is not said.</param>
-public sealed record TakeReadyTrainingRequest(Guid CourseId, DateOnly StartsOn, DateOnly? EndsOn = null, bool? WeekdaysOnly = null);
+/// <param name="OpensByDay">The days open to the participants each on its own date; not said, as the operation made the training.</param>
+public sealed record TakeReadyTrainingRequest(Guid CourseId, DateOnly StartsOn, DateOnly? EndsOn = null, bool? WeekdaysOnly = null, bool? OpensByDay = null);
