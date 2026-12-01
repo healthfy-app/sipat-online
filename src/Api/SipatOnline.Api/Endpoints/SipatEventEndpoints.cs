@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Sipats.Application.Sipats;
 using SipatOnline.Sipats.Domain.Sipats;
 
@@ -58,6 +59,8 @@ public static class SipatEventEndpoints
                 ? Results.Created($"/api/admin/sipats/{result.Value.Id:D}", ToResponse(result.Value))
                 : ToProblem(result.Error);
         })
+        // a plan that does not build its own sees the operation's, and takes one ready (CreateSipatFromReady)
+        .RequirePlan(PlanFeature.Grid)
         .WithName("CreateSipatEvent");
 
         group.MapPut("/{sipatEventId:guid}", async (
@@ -72,6 +75,7 @@ public static class SipatEventEndpoints
                 ? Results.Ok(ToResponse(result.Value))
                 : ToProblem(result.Error);
         })
+        .RequirePlan(PlanFeature.Grid)
         .WithName("UpdateSipatEvent");
 
         group.MapPost("/{sipatEventId:guid}/publish", async (
@@ -85,6 +89,7 @@ public static class SipatEventEndpoints
                 ? Results.Ok(ToResponse(result.Value))
                 : ToProblem(result.Error);
         })
+        .RequirePlan(PlanFeature.Grid)
         .WithName("PublishSipatEvent");
 
         group.MapPost("/{sipatEventId:guid}/cancel", async (
@@ -98,6 +103,7 @@ public static class SipatEventEndpoints
                 ? Results.Ok(ToResponse(result.Value))
                 : ToProblem(result.Error);
         })
+        .RequirePlan(PlanFeature.Grid)
         .WithName("CancelSipatEvent");
 
         group.MapPost("/{sipatEventId:guid}/reactivate", async (
@@ -111,6 +117,7 @@ public static class SipatEventEndpoints
                 ? Results.Ok(ToResponse(result.Value))
                 : ToProblem(result.Error);
         })
+        .RequirePlan(PlanFeature.Grid)
         .WithName("ReactivateSipatEvent");
 
         return endpoints;

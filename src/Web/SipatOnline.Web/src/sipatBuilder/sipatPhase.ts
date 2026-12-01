@@ -12,6 +12,9 @@ export const phaseLabel: Record<SipatPhase, { text: string; variant: 'default' |
   cancelled: { text: 'Encerrado', variant: 'neutral' },
 };
 
+/** On a plan that does not build its own, a training not published yet is one the operation is preparing. */
+export const preparing: (typeof phaseLabel)[SipatPhase] = { text: 'Em preparação', variant: 'warning' };
+
 /**
  * - Rascunho: just started, no days yet.
  * - Criada: the days are built, waiting to be published.

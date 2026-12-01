@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Api.Endpoints;
 
@@ -15,7 +16,9 @@ public static class GameRankingEndpoints
             ICurrentActor actor, GameRankingService ranking, CancellationToken token) =>
         {
             if (tenant.CurrentTenantId is not { } tenantId || !Guid.TryParse(actor.UserId, out var userId)) return Results.Forbid();
-            var settings = await ranking.SettingsAsync(tenantId.Value, token);
+            var (settings, inPlan) = await ranking.StandingAsync(tenantId.Value, token);
+            // a plan without games has no ranking, for anyone
+            if (!inPlan) return Results.Ok(new { visible = false });
             // who manages the company sees the ranking even while it is closed to the participants
             var manages = actor.IsInRole(PlatformRoles.ClientAdmin) || actor.IsInRole(PlatformRoles.SuperAdmin) ||
                 actor.IsInRole(PlatformRoles.Supervisor) || actor.IsInRole(PlatformRoles.PlatformOperator);
@@ -118,7 +121,7 @@ public static class GameRankingEndpoints
             Results.Ok(await ranking.LibraryAsync(token)))
             .RequireAuthorization("ManagePlatform").WithTags("Game ranking");
 
-        var admin = endpoints.MapGroup("/api/admin/learning/ranking").WithTags("Game ranking");
+        var admin = endpoints.MapGroup("/api/admin/learning/ranking").RequirePlan(PlanFeature.Games).WithTags("Game ranking");
         // the people come a page at a time (skip, take) and can be searched by name (q): a company can have thousands
         admin.MapGet("", async (Guid? unitId, Guid? sectorId, string? period, string? q, int? skip, int? take, ITenantContext tenant,
             GameRankingService ranking, CancellationToken token) =>

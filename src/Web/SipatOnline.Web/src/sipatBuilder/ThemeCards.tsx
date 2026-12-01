@@ -11,6 +11,8 @@ import VideoPreview from '@/VideoPreview';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { extrasSuffix } from '@/courseEditor/courseFormat';
 import ExtraBadge from '@/courseEditor/ExtraBadge';
+import type { PlanLock } from '@/plans/offers';
+import { PlanTag } from '@/plans/PlanPieces';
 import { cn } from '@/lib/utils';
 import {
   daySteps, formatClock, formatSpan, maxGameRows, maxVideoRows, normalize, subjectColor, themeLabel,
@@ -45,7 +47,9 @@ const videoTime = (video: CatalogVideo) => (isExtra(video) && video.durationMs <
  * (a filter), and, when its plan has games, the list of games beside it; Bronze sees the ready trainings, each one a
  * whole day.
  */
-export function ThemeTray({ subjects, videos = [], games = [], canCustomizeGrid = false, canEditThemes = false, usedIn, gamesUsedIn, onUpload, onOpenGame }: {
+export function ThemeTray({ subjects, videos = [], games = [], canCustomizeGrid = false, canEditThemes = false, usedIn, gamesUsedIn, onUpload, onOpenGame, onLockedGames }: {
+  /** The plan has no games: their list shows beside the videos with a lock, and offers the upgrade. */
+  onLockedGames?: () => void;
   /** Opens the sending of videos, for who may send them; they join this list when ready. */
   onUpload?: () => void;
   subjects: Subject[]; videos?: CatalogVideo[]; canCustomizeGrid?: boolean; canEditThemes?: boolean;
@@ -90,6 +94,9 @@ export function ThemeTray({ subjects, videos = [], games = [], canCustomizeGrid 
             </div>
             : <h2 className="m-0 flex items-center gap-2 text-base font-extrabold tracking-[-0.01em] text-foreground"><Film aria-hidden="true" className="size-4" /> Lista completa
               <span className="text-xs font-normal tabular-nums text-muted-foreground">{shownVideos.length}</span></h2>}
+          {onLockedGames && !hasGames && <button className="m-0 inline-flex h-8 min-h-0 cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-border bg-transparent px-3 text-sm font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-foreground" onClick={onLockedGames} type="button">
+            <Gamepad2 aria-hidden="true" className="size-4" />Jogos <PlanTag plan="Diamante" />
+          </button>}
           {current === 'videos' && <NativeSelect aria-label="Filtrar por assunto" className="h-9 w-auto max-w-64" onChange={event => setFilter(event.target.value)} value={filter}>
             <option value="">Filtrar por assunto</option>
             {subjects.map(item => <option key={item.id} value={item.id}>{item.title} ({item.videoIds.length})</option>)}
@@ -231,7 +238,11 @@ export function DragPreview({ data }: { data: { video?: CatalogVideo; subject?: 
  * the videos where the participant gets it. With a plan that personalizes the grid the videos are the operator's:
  * videos are dropped or picked one by one, reordered and removed right here.
  */
-export function DayBox({ dayIndex, subject, themes, catalog, videoIds, games, onChoose, onClear, onVideos, onMoveGame, onRemoveGame, onOpenGame, canEditThemes = true, canCustomizeGrid = false, locked = false, onSend, arriving = [], usedIn }: {
+export function DayBox({ dayIndex, subject, themes, catalog, videoIds, games, onChoose, onClear, onVideos, onMoveGame, onRemoveGame, onOpenGame, canEditThemes = true, canCustomizeGrid = false, locked = false, onSend, arriving = [], usedIn, held = false, lacks, onLocked }: {
+  /** The plan takes the day as it comes: what would change it is there, with a lock. */
+  held?: boolean;
+  lacks?: { videos: boolean; games: boolean };
+  onLocked?: (lock: PlanLock) => void;
   /** Moves a game one step among the day's videos and games; with it the game rows get their arrows and x. */
   onMoveGame?: (gameId: string, delta: -1 | 1) => void;
   onRemoveGame?: (gameId: string) => void;
@@ -269,7 +280,7 @@ export function DayBox({ dayIndex, subject, themes, catalog, videoIds, games, on
         ? games.some(game => game.id === dragged.game?.id) ? 'Já está neste dia' : games.length >= maxGameRows ? `Dia cheio (${maxGameRows} jogos)` : '+ 1 jogo'
         : dragged.subject ? dragged.subject.title : '';
   // on the phone the day card is the frame: no box inside the box, the chooser under the subject, then the videos and games
-  const frame = cn('relative grid content-start gap-2 rounded-[0.875rem] border p-2 transition-[border-color,background-color,box-shadow] duration-150',
+  const frame = cn('@container relative grid grid-cols-[minmax(0,1fr)] content-start gap-2 rounded-[0.875rem] border p-2 transition-[border-color,background-color,box-shadow] duration-150',
     isOver ? 'border-primary bg-accent ring-2 ring-primary/40' : dragged ? 'border-dashed border-primary/60 bg-accent/30' : 'border-border bg-card',
     'max-[760px]:min-h-0 max-[760px]:content-start max-[760px]:justify-stretch max-[760px]:gap-3 max-[760px]:rounded-none max-[760px]:border-0 max-[760px]:bg-transparent max-[760px]:p-0 max-[760px]:text-left max-[760px]:ring-0');
   const dropBadge = dragged && <span aria-hidden="true" className={cn('pointer-events-none absolute -top-2.5 left-1/2 z-10 max-w-[90%] -translate-x-1/2 truncate rounded-full px-2.5 py-0.5 text-[0.6875rem] font-bold whitespace-nowrap shadow-card transition-colors max-[760px]:hidden',
@@ -301,7 +312,7 @@ export function DayBox({ dayIndex, subject, themes, catalog, videoIds, games, on
       <button aria-label={`Escolher vídeo para o dia ${dayIndex + 1}`} className="m-0 flex min-h-9 w-full cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-2.5 text-[0.8125rem] font-semibold text-foreground transition-colors hover:border-primary hover:bg-accent data-[state=open]:border-primary data-[state=open]:bg-accent max-[760px]:hidden" type="button">
         <Plus aria-hidden="true" className="size-4 text-primary" />
         <span className="min-w-0 flex-1 truncate text-left">Adicionar vídeo</span>
-        <span className="shrink-0 rounded-full bg-muted px-1.5 text-[0.6875rem] font-semibold tabular-nums text-muted-foreground">{available.length}</span>
+        <span className="shrink-0 rounded-full bg-muted px-1.5 text-[0.6875rem] font-semibold tabular-nums text-muted-foreground @max-[13rem]:hidden">{available.length}</span>
         <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       </button>
     </DropdownMenuTrigger>
@@ -334,6 +345,15 @@ export function DayBox({ dayIndex, subject, themes, catalog, videoIds, games, on
         <span className="shrink-0 text-[0.6875rem] text-muted-foreground">{item.status}</span>
       </li>)}
     </ul>}
+  </>;
+  // what the plan does not have, where it would be: it opens the upgrade
+  const lockedRow = (lock: PlanLock, plan: 'Prata' | 'Diamante', Icon: typeof Plus, label: string) => <button className="m-0 flex min-h-9 w-full cursor-pointer items-center gap-1.5 rounded-md border border-dashed border-input bg-transparent px-2.5 text-left text-[0.8125rem] font-semibold text-muted-foreground transition-colors hover:border-primary hover:bg-accent hover:text-foreground max-[760px]:order-3 max-[760px]:min-h-12" key={lock} onClick={() => onLocked?.(lock)} type="button">
+    <Icon aria-hidden="true" className="size-4 shrink-0" /><span className="min-w-0 flex-1 truncate">{label}</span><PlanTag compact plan={plan} />
+  </button>;
+  const lockedRows = onLocked && <>
+    {held && lockedRow('grid', 'Prata', Plus, 'Adicionar vídeo')}
+    {lacks?.videos && lockedRow('videos', 'Diamante', CloudUpload, 'Enviar vídeo')}
+    {lacks?.games && lockedRow('games', 'Diamante', Gamepad2, 'Adicionar jogo')}
   </>;
   const move = (from: number, to: number) => {
     const next = [...videoIds];
@@ -373,6 +393,7 @@ export function DayBox({ dayIndex, subject, themes, catalog, videoIds, games, on
       {videoPicker}
       {videoMenu}
       {sendRow}
+      {lockedRows}
     </div>;
   }
   return <div className={frame} ref={setNodeRef}>
@@ -417,5 +438,6 @@ export function DayBox({ dayIndex, subject, themes, catalog, videoIds, games, on
     {videoPicker}
     {videoMenu}
     {sendRow}
+    {lockedRows}
   </div>;
 }

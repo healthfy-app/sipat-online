@@ -7,6 +7,7 @@ using SipatOnline.Api.Endpoints;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Comments;
 using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Tenancy.Application.Provisioning;
 
 namespace SipatOnline.IntegrationTests;
@@ -87,6 +88,14 @@ public sealed class VideoCommentApiTests
         // the day published again gives the lesson another id: the comments are still under the video
         var renewed = await RenewLessonAsync(factory, lessonId);
         comments = $"/api/learning/tracks/{trackId}/lessons/{renewed}/comments";
+        Assert.Equal(1, (await GetAsync(ana, comments)).GetProperty("total").GetInt32());
+
+        // the comments are Diamante's: on another plan nobody reads or writes them, and they are back with the plan
+        await SetPlanAsync(factory, CompanyPlan.Ouro);
+        Assert.False((await GetAsync(ana, comments)).GetProperty("available").GetBoolean());
+        await SendAsync(ana, comments, new { text = "Alguém aí?" }, expected: HttpStatusCode.Forbidden);
+        await scenario.Send(HttpMethod.Put, "/api/admin/comments/settings", new { enabled = true }, HttpStatusCode.Forbidden);
+        await SetPlanAsync(factory, CompanyPlan.Diamante);
         Assert.Equal(1, (await GetAsync(ana, comments)).GetProperty("total").GetInt32());
 
         // only the author takes their own words back; the answers go with the comment
@@ -280,6 +289,14 @@ public sealed class VideoCommentApiTests
         await SendAsync(client, host == "ops.localhost" ? "/api/platform/identity/login" : "/api/identity/login",
             new LoginRequest(login, password), expected: HttpStatusCode.NoContent);
         return client;
+    }
+
+    private static async Task SetPlanAsync(SipatOnlineApiFactory factory, CompanyPlan plan)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        await db.Tenants.Where(company => company.Id == SipatOnlineApiFactory.DefaultTenantId)
+            .ExecuteUpdateAsync(update => update.SetProperty(company => company.Plan, (int)plan));
     }
 
     private static async Task<JsonElement> GetAsync(HttpClient client, string path, HttpStatusCode expected = HttpStatusCode.OK)

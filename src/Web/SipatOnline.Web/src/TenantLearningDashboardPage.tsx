@@ -33,6 +33,7 @@ import { activeParticipantsByDay, totalWatchedMilliseconds } from './dashboard/a
 import { byUnit } from './dashboard/byUnit';
 import { ColumnChart, Donut, type ColumnPoint } from './dashboard/charts';
 import LoadingState from './LoadingState';
+import PlanStrip from './plans/PlanStrip';
 import { TrainingSelect } from './trainings/TrainingSelect';
 import { inUnit, useUnitScope } from './trainings/unitScope';
 import { filterByTraining, useTrainingFilter } from './trainings/useTrainingFilter';
@@ -193,6 +194,8 @@ export default function TenantLearningDashboardPage({
             <Button onClick={() => void loadOverview()} size="sm" variant="outline">Tentar novamente</Button>
           </div>
         )}
+
+        {!readOnly && <PlanStrip />}
 
         {isLoading ? (
           <LoadingState className="list-state">Carregando o progresso da empresa...</LoadingState>

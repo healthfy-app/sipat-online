@@ -23,6 +23,10 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
         if (experience is null) return null;
         var track = await db.LearningTracks.AsNoTracking().SingleAsync(item => item.TenantId == tenantId && item.Id == trackId, token);
         var revisionId = track.CurrentRevisionId!.Value;
+        // the games are of a plan: a company that came down from it keeps the days it delivered, without them, and has
+        // them back with the plan
+        var plan = await db.Tenants.AsNoTracking().Where(item => item.Id == tenantId).Select(item => item.Plan).SingleAsync(token);
+        if (!SipatOnline.Infrastructure.Tenancy.CompanyCapabilities.Of(plan).Quizzes) return new LearningActivities(revisionId, []);
         var snapshot = await db.LearningContentSnapshots.AsNoTracking()
             .SingleOrDefaultAsync(item => item.TenantId == tenantId && item.RevisionId == revisionId, token);
         if (snapshot is null) return new LearningActivities(revisionId, []);
