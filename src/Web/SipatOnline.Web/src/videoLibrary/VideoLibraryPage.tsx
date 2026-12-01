@@ -1,4 +1,4 @@
-import { CloudUpload, ImageMinus, ImagePlus, Lock, MoreHorizontal, Pencil, Play, RotateCcw, Search, Tags, Trash2, X } from 'lucide-react';
+import { CloudUpload, ImageMinus, ImagePlus, Link2, Lock, MoreHorizontal, Pencil, Play, RotateCcw, Search, Tags, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -25,6 +25,7 @@ import {
   cancelUpload, checkVideoFile, enqueueUploads, isActive, onVideoUploaded, retryUpload, titleFromFileName, useUploadQueue,
   type UploadItem,
 } from '@/videoUploads/uploadQueue';
+import AddLinkDialog from './AddLinkDialog';
 import AssociateVideosDialog, { type Choice } from './AssociateVideosDialog';
 import SampleVideos from './SampleVideos';
 
@@ -54,6 +55,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
   const [associating, setAssociating] = useState<string[] | null>(null);
   // the video playing, in its own card (one at a time)
   const [playing, setPlaying] = useState<string | null>(null);
+  const [addingLink, setAddingLink] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -243,7 +245,10 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
         <p className="m-0 max-w-prose text-[0.9375rem] leading-relaxed">Os vídeos que você enviar são da sua empresa: ela tem o direito de usá-los e a autorização de imagem de quem aparece neles.</p>
         <Button onClick={() => void agree()}>Concordo, quero enviar</Button>
       </section>
-      : <DropZone compact={sending.length > 0 || all.length > 0} onFiles={send} />)}
+      : <div className="grid gap-2.5 sm:flex sm:items-center">
+        <div className="grid min-w-0 flex-1"><DropZone compact={sending.length > 0 || all.length > 0} onFiles={send} /></div>
+        {!company && <Button onClick={() => { setError(''); setAddingLink(true); }} variant="outline"><Link2 /> YouTube ou Vimeo</Button>}
+      </div>)}
 
     {tasting && all.length === 0 && <SampleVideos onOpen={() => plan.ask('videos')} />}
 
@@ -298,6 +303,12 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
       </div>
       <p className={cn('m-0 text-xs tabular-nums', used > 0.9 ? 'font-semibold text-destructive' : 'text-muted-foreground')}>{formatBytes(room.usedBytes)} de {formatBytes(room.quotaBytes)}</p>
     </footer>}
+
+    {addingLink && <AddLinkDialog onClose={() => setAddingLink(false)} onAdded={async title => {
+      setAddingLink(false);
+      await load();
+      setNotice(`O vídeo "${title}" está na biblioteca.`);
+    }} />}
 
     {associating && <AssociateVideosDialog companies={companies} onClose={() => setAssociating(null)} subjects={subjects}
       onSubjectCreated={subject => setSubjects(current => current.some(item => item.id === subject.id)

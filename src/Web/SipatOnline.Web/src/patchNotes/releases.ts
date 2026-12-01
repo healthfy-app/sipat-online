@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.16.3', date: '01/12/2026', title: 'YouTube e Vimeo na Biblioteca',
+    changes: [
+      { kind: 'melhoria', text: 'Na Biblioteca de vídeos da operação, o botão YouTube ou Vimeo adiciona um vídeo pelo link, sem precisar abrir o editor de um treinamento.' },
+    ],
+  },
+  {
     version: '1.16.2', date: '01/12/2026', title: 'Cartões menores em Conteúdos',
     changes: [
       { kind: 'melhoria', text: 'Em Conteúdos, na empresa e na operação, os cartões dos treinamentos ficam no tamanho dos de Meus treinamentos, e cabem mais por linha.' },
