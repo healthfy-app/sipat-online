@@ -3,8 +3,8 @@ import { ArrowLeft, Ban, CalendarDays, Clock, Copy, Eye, FileDown, Film, Gamepad
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  acceptCompanyVideoTerms, cancelSipatEvent, companyEditorLinks, copySipatPlan, saveTrainingAudience, setTrainingCover, createSipatEvent, getCompanyCapabilities, getSipatCatalog, getSipatPlan, getTemplateDays, getTrainingSchedule, listCompanyVideos, listCourseCategories, listGameModules, listPlatformCourses, listPlatformLibraryVideos, listReadyTrainings, listSubjects, listVideoSubjects, saveTemplateDays, launchSipat, listSipatEvents, listSipatPlans, openSipatWeek, saveSipatPlan, updatePlatformCourse, updateSipatEvent,
-  type CompanyCapabilities, type PlatformCourse, type ReadyTraining, type SipatEvent, type SipatPlanSummary,
+  acceptCompanyVideoTerms, cancelSipatEvent, companyEditorLinks, copySipatPlan, getCompanyRegistry, setTrainingCover, createSipatEvent, getCompanyCapabilities, getSipatCatalog, getSipatPlan, getTemplateDays, getTrainingSchedule, listCompanyVideos, listCourseCategories, listGameModules, listPlatformCourses, listPlatformLibraryVideos, listReadyTrainings, listSubjects, listVideoSubjects, saveTemplateDays, launchSipat, listSipatEvents, listSipatPlans, openSipatWeek, saveSipatPlan, updatePlatformCourse, updateSipatEvent,
+  type AudienceTarget, type CompanyCapabilities, type CompanyRegistry, type PlatformCourse, type ReadyTraining, type SipatEvent, type SipatPlanSummary,
 } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -32,8 +32,10 @@ import { usePlan } from '@/plans/PlanContext';
 import { LockDot, PlanTag } from '@/plans/PlanPieces';
 import PlanStrip from '@/plans/PlanStrip';
 import TasteBanner from '@/plans/TasteBanner';
+import AudiencePicker from '@/trainings/AudiencePicker';
 import AudienceRow from '@/trainings/AudienceRow';
 import { overNote } from '@/trainings/deliverOnLeaving';
+import PublishDialog from '@/trainings/PublishDialog';
 import TrainingTitle from '@/trainings/TrainingTitle';
 import { periodLabel } from '@/trainings/trainingFormat';
 import { useUnitScope } from '@/trainings/unitScope';
@@ -94,12 +96,11 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   const [search, setSearch] = useSearchParams();
   const unitScope = useUnitScope();
   const { ask, capabilities: portalCapabilities } = usePlan();
-  // a training made while a unit is chosen at the top is born for that unit (it can be changed in "Para quem")
-  const createTraining = async (data: Parameters<typeof createSipatEvent>[0]) => {
-    const created = await createSipatEvent(data);
-    if (unitScope.unitId) await saveTrainingAudience(created.id, { targets: [{ unitId: unitScope.unitId, sectorId: null }] }).catch(() => undefined);
-    return created;
-  };
+  // who a new training is for, asked in its first step and saved with it; null until it is said. A unit chosen at the top
+  // comes marked; with the whole company there, nothing does, and it has to be chosen
+  const [audience, setAudience] = useState<AudienceTarget[] | null>(null);
+  const [audienceRegistry, setAudienceRegistry] = useState<CompanyRegistry | null>(null);
+  const createTraining = (data: Parameters<typeof createSipatEvent>[0]) => createSipatEvent({ ...data, targets: audience ?? (unitScope.units.length > 0 ? undefined : []) });
   const isNew = !template && params.sipatId === 'nova';
   const templateId = template ? params.courseId ?? '' : '';
   // what the days can be made of: the company's catalog, or, for a template, everything the operation has
@@ -174,6 +175,16 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   const [confirmingEnd, setConfirmingEnd] = useState(false);
   // the training the way the participant sees it, from what is on the board now
   const [previewing, setPreviewing] = useState(false);
+  // a new training of a company that has units: its first step asks who it is for, starting on the unit at the top
+  const asksAudience = isNew && !held && unitScope.units.length > 0;
+  const startsFor = unitScope.unitId;
+  useEffect(() => {
+    if (!asksAudience) return;
+    let current = true;
+    setAudience(startsFor ? [{ unitId: startsFor, sectorId: null }] : null);
+    getCompanyRegistry().then(loaded => { if (current) setAudienceRegistry(loaded); }, (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
+    return () => { current = false; };
+  }, [asksAudience, startsFor]);
   // a template of the operation: what its name is saved with
   const [templateCourse, setTemplateCourse] = useState<PlatformCourse | null>(null);
   // the trainings of Conteúdo; starting from one makes a day of each of its Títulos
@@ -789,7 +800,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
               : 'O treinamento pode ser feito até a data limite, mesmo depois do último dia.'}</p>
         </div>}
         {/* who it is for: the whole company, or the units and sectors marked */}
-        {stage === 'grid' && sipat && !cancelled && <AudienceRow canEdit onLocked={held ? () => ask('audience') : undefined} openAtStart={search.get('para-quem') === '1'} sipatId={sipat.id} />}
+        {stage === 'grid' && sipat && !cancelled && <AudienceRow canEdit onLocked={held ? () => ask('audience') : undefined} openAtStart={search.get('para-quem') === '1'} sipatId={sipat.id} whole={!unitScope.mine} />}
       </div>
       {stage === 'grid' && <div className="ops-hero-actions max-[760px]:grid! max-[760px]:w-full max-[760px]:grid-cols-[auto_minmax(0,1fr)] max-[760px]:gap-2">
         <DropdownMenu modal={false}>
@@ -846,7 +857,12 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     {catalog.subjects.length === 0 && !held && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning" role="status">O acervo ainda não tem assuntos publicados. Peça à operação para publicar os assuntos.</p>}
 
     {stage === 'setup'
-      ? <BuilderSetup dayCount={dayCount} name={name} onDayCount={setDayCount} limit={limit} onLimit={setLimit} onName={setName} onStart={start}
+      ? <BuilderSetup
+        audience={asksAudience && (audienceRegistry
+          ? <AudiencePicker canCreate={!unitScope.mine} key={startsFor ?? 'none'} onChange={setAudience} onRegistryChanged={setAudienceRegistry} registry={audienceRegistry} value={startsFor ? [{ unitId: startsFor, sectorId: null }] : null} whole={!unitScope.mine} />
+          : <p className="m-0 text-sm text-muted-foreground">Carregando as unidades...</p>)}
+        audienceSaid={!asksAudience || audience !== null}
+        dayCount={dayCount} name={name} onDayCount={setDayCount} limit={limit} onLimit={setLimit} onName={setName} onStart={start}
         onStartDate={setStartDate} startDate={startDate}
         onOpensByDay={setOpensByDay} opensByDay={opensByDay}
         onCopy={canCopy ? () => setCopying(true) : undefined}
@@ -932,14 +948,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
       </DialogActions>
     </Dialog>}
 
-    {confirmingLaunch && <Dialog description={published
-      ? 'Os participantes passam a ver os dias como estão agora. O que cada um já fez continua valendo.'
-      : `Ao publicar, cada dia é entregue aos participantes ativos da empresa${opensByDay ? ' e abre na sua data' : ''}.`}
-      onClose={() => setConfirmingLaunch(false)} title={published ? 'Atualizar os dias do treinamento?' : 'Publicar o treinamento?'}>
-      <DialogActions>
-        <Button onClick={() => setConfirmingLaunch(false)} variant="outline">Voltar</Button>
-        <Button onClick={() => void publish()}><Rocket /> {published ? 'Atualizar' : 'Publicar agora'}</Button>
-      </DialogActions>
-    </Dialog>}
+    {/* only a draft is published from here: a published one is saved and updated by its own button */}
+    {confirmingLaunch && <PublishDialog onClose={() => setConfirmingLaunch(false)} onPublish={() => void publish()} opensByDay={opensByDay}
+      sipatId={sipat?.id} targets={sipat ? undefined : audience ?? []} title={name.trim()} />}
   </Page>;
 }

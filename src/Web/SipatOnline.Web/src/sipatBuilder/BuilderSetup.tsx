@@ -1,4 +1,5 @@
 import { CalendarDays, Copy, Minus, Plus } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
@@ -9,7 +10,7 @@ import { OpeningCards } from './Opening';
 /** First step of "Novo treinamento": name it and say how many days it has. The grid comes next. */
 export interface TrainingChoice { id: string; title: string; titles: number }
 
-export default function BuilderSetup({ name, dayCount, startDate, onName, onDayCount, onStartDate, onStart, onCopy, limit = '', onLimit, opensByDay = false, onOpensByDay, trainings, training, onTraining }: {
+export default function BuilderSetup({ name, dayCount, startDate, onName, onDayCount, onStartDate, onStart, onCopy, limit = '', onLimit, opensByDay = false, onOpensByDay, trainings, training, onTraining, audience, audienceSaid = true }: {
   name: string; dayCount: number; startDate: string;
   onName: (value: string) => void; onDayCount: (value: number) => void; onStartDate: (value: string) => void;
   onStart: () => void; onCopy?: () => void;
@@ -19,6 +20,10 @@ export default function BuilderSetup({ name, dayCount, startDate, onName, onDayC
   opensByDay?: boolean; onOpensByDay?: (value: boolean) => void;
   /** The trainings of Conteúdo the company can start from; each Título becomes a day. */
   trainings?: TrainingChoice[]; training?: string; onTraining?: (id: string) => void;
+  /** Who it is for, to be chosen, in a company that has units to tell apart. */
+  audience?: ReactNode;
+  /** It was chosen: until then nothing is made, so a training is never everyone's by accident. */
+  audienceSaid?: boolean;
 }) {
   const clamp = (value: number) => onDayCount(Math.min(maxDays, Math.max(1, value)));
   const picked = trainings?.find(item => item.id === training);
@@ -34,6 +39,11 @@ export default function BuilderSetup({ name, dayCount, startDate, onName, onDayC
     <Field htmlFor="builder-name" label="Nome deste treinamento">
       <Input data-autofocus id="builder-name" maxLength={200} onChange={event => onName(event.target.value)} placeholder="Ex.: SIPAT 2026" value={name} />
     </Field>
+
+    {audience && <fieldset className="m-0 grid gap-3 border-0 p-0">
+      <legend className="mb-1 p-0 text-lg font-semibold">Para quem?</legend>
+      {audience}
+    </fieldset>}
 
     {trainings && trainings.length > 0 && onTraining && <Field
       hint={picked
@@ -83,9 +93,9 @@ export default function BuilderSetup({ name, dayCount, startDate, onName, onDayC
 
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
       <div className="flex flex-wrap gap-2">
-        {onCopy && <Button onClick={onCopy} variant="outline"><Copy /> Duplicar de outro treinamento</Button>}
+        {onCopy && <Button disabled={!audienceSaid} onClick={onCopy} variant="outline"><Copy /> Duplicar de outro treinamento</Button>}
       </div>
-      <Button disabled={!name.trim() || !startDate} onClick={onStart} size="lg">Montar a grade</Button>
+      <Button disabled={!name.trim() || !startDate || !audienceSaid} onClick={onStart} size="lg">Montar a grade</Button>
     </div>
   </section>;
 }

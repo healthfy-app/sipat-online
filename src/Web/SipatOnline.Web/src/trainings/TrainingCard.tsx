@@ -19,7 +19,7 @@ export interface TrainingCardProps {
   period?: string | null;
   /** "5 dias · 10 vídeos · 51 min". */
   stats: string;
-  /** Who it is for, when it is not the whole company. */
+  /** Who it is for ("Empresa inteira" too), in a company that has units to tell apart. */
   audience?: string | null;
   /** Ended: the card goes quiet, and keeps its actions. */
   ended?: boolean;

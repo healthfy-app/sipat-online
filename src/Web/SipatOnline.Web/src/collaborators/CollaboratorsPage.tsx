@@ -3,10 +3,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { TrainingSelect } from '@/trainings/TrainingSelect';
-import { useUnitScope } from '@/trainings/unitScope';
+import { audienceLabel } from '@/trainings/audienceLabel';
+import { unplacedName, useUnitScope } from '@/trainings/unitScope';
+import { useAudiences } from '@/trainings/useAudiences';
 import { filterByTraining, useTrainingFilter } from '@/trainings/useTrainingFilter';
 import {
-  changeUserStatus, getCompanyRegistry, listAllParticipants, listLearningParticipation, listParticipantProfiles,
+  changeUserStatus, getCompanyRegistry, listAllParticipants, listLearningParticipation, listParticipantProfiles, NO_UNIT,
   type CompanyRegistry, type LearningParticipantProgress, type ParticipantAccount, type ParticipantProfile,
 } from '@/api';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import {
-  filterParticipantProgress, summarizeParticipants, type ParticipantProgressFilter, type ParticipantProgressStatus, type ParticipantProgressSummary,
+  filterParticipantProgress, receiving, summarizeParticipants, type ParticipantProgressFilter, type ParticipantProgressStatus, type ParticipantProgressSummary,
 } from '@/participantProgress';
 import { companyReportCsv, reportFileName } from '@/participantReports';
 import { DeleteAccountsDialog, PromoteDialog } from './AccountDialogs';
@@ -27,6 +29,7 @@ import EditCollaboratorDialog from './EditCollaboratorDialog';
 import PlacementDialog from './PlacementDialog';
 import { filterByPlacement, type PlacementFilter } from './profileFilter';
 import ProgressDialog from './ProgressDialog';
+import UnplacedNotice from './UnplacedNotice';
 
 /** Who was taken out (inactive) is not in the list unless it is asked for. */
 type ListFilter = ParticipantProgressFilter | 'active';
@@ -36,12 +39,12 @@ const filters: { value: ListFilter; label: string }[] = [
   { value: 'in-progress', label: 'Em andamento' },
   { value: 'completed', label: 'Concluíram' },
   { value: 'not-started', label: 'Não iniciaram' },
-  { value: 'no-tracks', label: 'Sem dias' },
+  { value: 'no-tracks', label: 'Não recebem' },
   { value: 'inactive', label: 'Inativos' },
 ];
 
 const statusText: Record<ParticipantProgressStatus, string> = {
-  completed: 'Concluiu', 'in-progress': 'Em andamento', 'not-started': 'Não iniciou', 'no-tracks': 'Sem dias', inactive: 'Inativo',
+  completed: 'Concluiu', 'in-progress': 'Em andamento', 'not-started': 'Não iniciou', 'no-tracks': 'Não recebe', inactive: 'Inativo',
 };
 
 const missingFields = [
@@ -73,17 +76,18 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
   const [adding, setAdding] = useState(false);
   const [profiles, setProfiles] = useState<Map<string, ParticipantProfile> | null>(null);
   const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
-  // the unit comes from the switch at the top when the company has one (two units or more); "sem unidade" is asked here
+  // the unit (or "sem unidade") comes from the switch at the top; its own filter is there only while that cannot be read
   const unitScope = useUnitScope();
+  const { place } = unitScope;
   const [ownUnitFilter, setOwnUnitFilter] = useState<PlacementFilter>('all');
-  const unitFilter: PlacementFilter = unitScope.active && ownUnitFilter !== 'none' ? unitScope.unitId ?? 'all' : ownUnitFilter;
+  const unitFilter: PlacementFilter = unitScope.active ? place ?? 'all' : ownUnitFilter;
   const setUnitFilter = (value: PlacementFilter) => {
-    // people with no unit are of no unit: looking for them goes back to every unit
-    if (unitScope.active && value === 'none') unitScope.setUnitId(null);
-    setOwnUnitFilter(value);
+    if (unitScope.active && value === NO_UNIT) unitScope.setPlace(NO_UNIT);
+    else setOwnUnitFilter(value);
   };
-  // choosing a unit at the top leaves "sem unidade" behind
-  useEffect(() => { if (unitScope.unitId !== null) setOwnUnitFilter('all'); }, [unitScope.unitId]);
+  // the ones that do not receive the training chosen, shown only when asked for
+  const [showOutside, setShowOutside] = useState(false);
+  const audiences = useAudiences();
   const [sectorFilter, setSectorFilter] = useState<PlacementFilter>('all');
   const [placing, setPlacing] = useState(false);
   const [accountAction, setAccountAction] = useState<'promote' | 'delete' | null>(null);
@@ -93,12 +97,11 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
     setError('');
     // unit, sector and the rules are extra: if they fail the list stays usable, just without those columns
     // with a unit chosen at the top, the server sends its people only
-    const unit = unitScope.unitId;
     // switching unit quickly: only the last answer asked for is shown
     const asked = ++lastLoad.current;
-    const extras = Promise.allSettled([unit ? listParticipantProfiles(unit) : listParticipantProfiles(), getCompanyRegistry()]);
+    const extras = Promise.allSettled([place ? listParticipantProfiles(place) : listParticipantProfiles(), getCompanyRegistry()]);
     try {
-      const [accounts, participation] = await Promise.all([unit ? listAllParticipants(unit) : listAllParticipants(), unit ? listLearningParticipation(unit) : listLearningParticipation()]);
+      const [accounts, participation] = await Promise.all([place ? listAllParticipants(place) : listAllParticipants(), place ? listLearningParticipation(place) : listLearningParticipation()]);
       if (asked !== lastLoad.current) return;
       setPeople(accounts); setRows(participation);
     } catch (failure) {
@@ -111,29 +114,36 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
     setRegistry(registryResult.status === 'fulfilled' ? registryResult.value : null);
     const failure = profileResult.status === 'rejected' ? profileResult.reason : registryResult.status === 'rejected' ? registryResult.reason : null;
     if (failure) setError(current => current || getErrorMessage(failure));
-  }, [unitScope.unitId]);
+  }, [place]);
   useEffect(() => { void load(); }, [load]);
 
-  const training = useTrainingFilter(rows);
+  // the list of people opens on all the trainings; one chosen shows who receives it
+  const training = useTrainingFilter(rows, { startOnAll: true });
   const trainingRows = useMemo(() => filterByTraining(rows, training.selectedId), [training.selectedId, rows]);
-  const summaries = useMemo(() => summarizeParticipants(people ?? [], trainingRows), [people, trainingRows]);
+  useEffect(() => { setShowOutside(false); }, [training.selectedId]);
   const showPlacement = !!profiles && !!registry;
-  // the report follows the unit chosen at the top
-  const inScope = useMemo(
-    () => unitScope.unitId && profiles ? (people ?? []).filter(person => profiles.get(person.id)?.unitId === unitScope.unitId) : people ?? [],
-    [people, profiles, unitScope.unitId],
-  );
   const placed = useMemo(
     () => (profiles ? new Set(filterByPlacement(people ?? [], profiles, unitFilter, sectorFilter).map(person => person.id)) : null),
     [people, profiles, unitFilter, sectorFilter],
   );
+  // the people of the unit and the sector on screen
+  const inScope = useMemo(() => (people ?? []).filter(person => !placed || placed.has(person.id)), [people, placed]);
+  const within = useMemo(() => receiving(inScope, trainingRows), [inScope, trainingRows]);
+  // with a training chosen, who does not receive it stays out until asked for
+  const listed = useMemo(() => {
+    if (training.selectedId === null || showOutside || filter === 'no-tracks') return inScope;
+    const outside = new Set(within.outside.map(person => person.id));
+    return inScope.filter(person => !outside.has(person.id));
+  }, [inScope, within, training.selectedId, showOutside, filter]);
+  const summaries = useMemo(() => summarizeParticipants(listed, trainingRows), [listed, trainingRows]);
   const visible = useMemo(
     () => filterParticipantProgress(summaries, search, filter === 'active' ? 'all' : filter)
       .filter(item => filter !== 'active' || item.participant.isActive)
-      .filter(item => !placed || placed.has(item.participant.id))
       .sort((a, b) => a.participant.displayName.localeCompare(b.participant.displayName, 'pt-BR')),
-    [summaries, search, filter, placed],
+    [summaries, search, filter],
   );
+  const targets = training.current ? audiences.get(training.current.id) : undefined;
+  const audience = targets && registry && unitScope.units.length > 0 ? audienceLabel(targets, registry) : null;
   // only active people count: someone who can no longer enter does not need their registration completed
   const missing = useMemo(() => {
     if (!profiles || !registry) return [];
@@ -144,18 +154,22 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
       .filter(item => item.count > 0);
   }, [people, profiles, registry]);
   const nameOf = (items: { id: string; name: string }[] | undefined, id: string | null | undefined) => items?.find(item => item.id === id)?.name ?? '—';
-  // the numbers on top follow the unit and the sector picked, so a unit or a sector is read at a glance
+  // the numbers on top follow the unit and the sector picked, so a unit or a sector is read at a glance; with a training
+  // chosen they are only of who receives it
   const counts = useMemo(() => {
-    const scope = placed ? summaries.filter(item => placed.has(item.participant.id)) : summaries;
+    const doing = summarizeParticipants(within.people, trainingRows);
     return {
-      total: scope.length,
-      active: scope.filter(item => item.participant.isActive).length,
-      completed: scope.filter(item => item.status === 'completed').length,
-      running: scope.filter(item => item.status === 'in-progress').length,
+      total: inScope.length,
+      active: inScope.filter(person => person.isActive).length,
+      receiving: within.people.length,
+      completed: doing.filter(item => item.status === 'completed').length,
+      running: doing.filter(item => item.status === 'in-progress').length,
     };
-  }, [summaries, placed]);
-  const narrowed = search.trim() !== '' || filter !== 'active' || ownUnitFilter !== 'all' || sectorFilter !== 'all';
-  const clearFilters = () => { setSearch(''); setFilter('active'); setUnitFilter('all'); setSectorFilter('all'); };
+  }, [inScope, within, trainingRows]);
+  // the spreadsheet is of the people on screen: who lost the access only goes when the list is showing them
+  const reported = listed.filter(person => person.isActive || filter === 'all' || filter === 'inactive');
+  const narrowed = search.trim() !== '' || filter !== 'active' || (!unitScope.active && ownUnitFilter !== 'all') || sectorFilter !== 'all';
+  const clearFilters = () => { setSearch(''); setFilter('active'); setOwnUnitFilter('all'); setSectorFilter('all'); };
 
   const ids = visible.map(item => item.participant.id);
   const chosen = (people ?? []).filter(person => selected.has(person.id));
@@ -185,7 +199,7 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
   return <Page>
     <PageHeader
       actions={<>
-        <Button disabled={!people?.length} onClick={() => downloadCsv(reportFileName('empresa'), companyReportCsv(inScope, trainingRows))} variant="outline">Baixar relatório (CSV)</Button>
+        <Button disabled={reported.length === 0} onClick={() => downloadCsv(reportFileName(training.selected?.title ?? 'empresa'), companyReportCsv(reported, trainingRows))} variant="outline">Baixar relatório (CSV)</Button>
         {!readOnly && <Button onClick={() => setAdding(true)}><UserPlus /> Adicionar colaboradores</Button>}
       </>}
       description="Todos os colaboradores da empresa e até onde cada um chegou em cada treinamento."
@@ -193,14 +207,16 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
       title="Colaboradores"
     />
 
-    <TrainingSelect onChange={training.setSelectedId} trainings={training.trainings} value={training.selectedId} />
+    <TrainingSelect audience={audience} onChange={training.setSelectedId} trainings={training.trainings} value={training.selectedId} />
     {readOnly && <p className="m-0 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground" role="note">Modo de consulta: você acompanha o andamento dos colaboradores, mas não altera seus dados.</p>}
     {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
 
+    <UnplacedNotice canPlace={!readOnly} onPlaced={refreshWith} />
+
     {people && <section aria-label="Resumo dos colaboradores" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3 max-[720px]:grid-cols-2">
-      <Stat label="Colaboradores" value={counts.total} />
-      <Stat hint={registry?.maxPeople ? `${(people ?? []).filter(person => person.isActive).length.toLocaleString('pt-BR')} de ${registry.maxPeople.toLocaleString('pt-BR')} acessos contratados em uso` : undefined}
+      {training.selectedId !== null ? <Stat label="Recebem" value={counts.receiving} /> : <Stat label="Colaboradores" value={counts.total} />}
+      <Stat hint={registry?.maxPeople ? `${(registry.people ?? (people ?? []).filter(person => person.isActive).length).toLocaleString('pt-BR')} de ${registry.maxPeople.toLocaleString('pt-BR')} acessos contratados em uso` : undefined}
         label="Com acesso ativo" value={counts.active} />
       <Stat label="Em andamento" value={counts.running} />
       <Stat label="Concluíram" value={counts.completed} />
@@ -220,7 +236,7 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
         {registry.units.length === 0
           ? <option disabled value="empty">Nenhuma unidade cadastrada</option>
           : <>
-            <option value="none">Sem unidade</option>
+            <option value={NO_UNIT}>{unplacedName}</option>
             {registry.units.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </>}
       </NativeSelect>}
@@ -237,6 +253,10 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
       {people && <span aria-live="polite" className="ml-auto text-sm tabular-nums text-muted-foreground max-sm:ml-0">
         {narrowed ? `${visible.length} de ${summaries.length}` : `${visible.length} ${visible.length === 1 ? 'colaborador' : 'colaboradores'}`}
       </span>}
+      {training.selectedId !== null && within.outside.length > 0 && filter !== 'no-tracks' && <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+        {showOutside ? `Com ${within.outside.length.toLocaleString('pt-BR')} que não ${within.outside.length === 1 ? 'recebe' : 'recebem'}` : `mais ${within.outside.length.toLocaleString('pt-BR')} não ${within.outside.length === 1 ? 'recebe' : 'recebem'}`}
+        <Button onClick={() => setShowOutside(!showOutside)} size="sm" variant="ghost">{showOutside ? 'Esconder' : 'Mostrar'}</Button>
+      </span>}
     </section>
     {showPlacement && !readOnly && registry.units.length === 0 && registry.sectors.length === 0 && <p className="-mt-1 m-0 text-[0.8125rem] text-muted-foreground">
       Para acompanhar por unidade e setor, <Link className="font-semibold text-primary underline-offset-2 hover:underline" to="/admin/cadastro">cadastre as unidades e os setores da empresa</Link>.
@@ -245,7 +265,7 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
       {missing.map(item => <li className="flex flex-wrap items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm" key={item.rule}>
         <span>{pluralize(item.count, 'pessoa', 'pessoas')} sem {item.label}</span>
         {'filter' in item && registry && (item.filter === 'unit' ? registry.units : registry.sectors).length > 0
-          && <Button onClick={() => (item.filter === 'unit' ? setUnitFilter : setSectorFilter)('none')} size="sm" variant="outline">Mostrar quem está sem {item.label}</Button>}
+          && <Button onClick={() => (item.filter === 'unit' ? setUnitFilter : setSectorFilter)(NO_UNIT)} size="sm" variant="outline">Mostrar quem está sem {item.label}</Button>}
       </li>)}
     </ul>}
 
@@ -292,7 +312,9 @@ export default function CollaboratorsPage({ canAppoint = false, readOnly = false
                   <div className="grid min-w-0"><strong className="truncate text-sm">{person.displayName}</strong><span className="truncate text-xs text-muted-foreground">{person.loginIdentifier}</span></div>
                 </div>
               </TableCell>
-              {showPlacement && <TableCell className="max-md:hidden text-sm">{nameOf(registry.units, profiles.get(person.id)?.unitId)}</TableCell>}
+              {showPlacement && <TableCell className="max-md:hidden text-sm">
+                {unitScope.units.length > 0 && person.isActive && !profiles.get(person.id)?.unitId ? <Badge variant="warning">{unplacedName}</Badge> : nameOf(registry.units, profiles.get(person.id)?.unitId)}
+              </TableCell>}
               {showPlacement && <TableCell className="max-md:hidden text-sm">{nameOf(registry.sectors, profiles.get(person.id)?.sectorId)}</TableCell>}
               <TableCell className="max-sm:hidden"><Badge variant={person.isActive ? (summary.status === 'completed' ? 'success' : 'default') : 'neutral'}>{statusText[summary.status]}</Badge></TableCell>
               <TableCell>

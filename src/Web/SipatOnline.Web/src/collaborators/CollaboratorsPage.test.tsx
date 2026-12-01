@@ -43,7 +43,7 @@ afterEach(() => { cleanup(); vi.resetAllMocks(); });
 const renderPage = (readOnly = false) => render(<MemoryRouter initialEntries={['/?status=all']}><CollaboratorsPage readOnly={readOnly} /></MemoryRouter>);
 
 describe('collaborators', () => {
-  it('counts the situation of each person in the training chosen, not across trainings', async () => {
+  it('opens on every training, and one chosen shows only who receives it', async () => {
     const user = userEvent.setup();
     const training = (id: string, title: string, startsAt: string) =>
       ({ id, tenantId: 't', title, description: null, startsAt, endsAt: '2099-01-01T00:00:00Z', status: 'Published' as const, createdAt: startsAt });
@@ -57,13 +57,24 @@ describe('collaborators', () => {
     renderPage();
     const table = await screen.findByRole('table', { name: 'Colaboradores da empresa' });
 
-    // opens on the training that started first: Maria finished it
+    // it is the list of the people: it opens on every training, with everyone (Maria finished one of two)
     const picker = await screen.findByRole('combobox', { name: 'Treinamento' });
-    expect(picker).toHaveValue('sipat');
+    expect(picker).toHaveValue('');
+    expect(within(table).getByRole('progressbar', { name: '50% concluído' })).toBeVisible();
+    expect(within(table).getByText('José Maria Santos')).toBeVisible();
+
+    // each person's situation is in the training chosen, and who does not receive it stays out until asked for
+    await user.selectOptions(picker, 'sipat');
     expect(within(table).getByRole('progressbar', { name: '100% concluído' })).toBeVisible();
+    expect(within(table).queryByText('José Maria Santos')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Resumo dos colaboradores' })).toHaveTextContent(/Recebem\D*1/);
+    expect(screen.getByText('mais 1 não recebe')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Mostrar' }));
+    expect(within(table).getByText('José Maria Santos')).toBeVisible();
 
     await user.selectOptions(picker, 'fogo');
     expect(within(table).queryByRole('progressbar', { name: '100% concluído' })).not.toBeInTheDocument();
+    expect(within(table).queryByText('José Maria Santos')).not.toBeInTheDocument();
   });
 
   it('shows no training picker when the company has a single training', async () => {
@@ -194,6 +205,31 @@ describe('collaborators', () => {
     expect(api.listLearningParticipation).toHaveBeenLastCalledWith('u-1');
     expect(api.listParticipantProfiles).toHaveBeenLastCalledWith('u-1');
     expect(screen.getByLabelText('Filtrar por setor')).toBeVisible();
+    localStorage.clear();
+  });
+
+  it('says who has no unit, shows only them when asked, and puts them in one', async () => {
+    localStorage.clear();
+    const user = userEvent.setup();
+    vi.mocked(api.getCompanyRegistry).mockResolvedValue({ ...registry(), people: 2, unplaced: 1 });
+    vi.mocked(api.listParticipantProfiles).mockResolvedValue([profile('p-1', 'u-1', null), profile('p-2', null, null)]);
+    vi.mocked(api.changePlacement).mockResolvedValue({ changed: 1, added: 0, removed: 0, receivedTrainings: ['SIPAT Matriz'] });
+    render(<MemoryRouter><UnitScopeProvider enabled scopeKey="acme"><CollaboratorsPage /></UnitScopeProvider></MemoryRouter>);
+
+    const table = await screen.findByRole('table', { name: 'Colaboradores da empresa' });
+    expect(await screen.findByText('1 pessoa sem unidade.')).toBeVisible();
+    expect(await within(table).findByText('Sem unidade')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Ver quem é' }));
+    await waitFor(() => expect(api.listAllParticipants).toHaveBeenLastCalledWith(api.NO_UNIT));
+    expect(within(table).queryByText('Maria José Oliveira')).not.toBeInTheDocument();
+
+    vi.mocked(api.listAllParticipants).mockResolvedValue([people[1]]);
+    await user.click(screen.getByRole('button', { name: 'Colocar em uma unidade' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Unidade e setor' });
+    await user.click(within(dialog).getByRole('radio', { name: /Matriz/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(api.changePlacement).toHaveBeenCalledWith(['p-2'], 'unit', 'u-1'));
+    expect(await screen.findByText('1 colaborador passou para Matriz e recebeu SIPAT Matriz.')).toBeVisible();
     localStorage.clear();
   });
 

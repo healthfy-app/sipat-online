@@ -35,7 +35,7 @@ const people = (count: number) => pluralize(count, 'pessoa', 'pessoas');
  * with one button; who does not shows why, and is decided one by one. New people show up by themselves.
  */
 export function SignupQueuePanel({ company, logo, color, onChanged, onList }: { company: string; logo: string | null; color: string | null; onChanged: () => void; onList: () => void }) {
-  const { unitId } = useUnitScope();
+  const { place } = useUnitScope();
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [queue, setQueue] = useState<SignupQueue | null>(null);
@@ -51,20 +51,20 @@ export function SignupQueuePanel({ company, logo, color, onChanged, onList }: { 
     const timer = window.setTimeout(() => { setSearch(query.trim()); setOffset(0); }, 300);
     return () => window.clearTimeout(timer);
   }, [query]);
-  useEffect(() => { setOffset(0); setSelected(new Set()); }, [unitId]);
+  useEffect(() => { setOffset(0); setSelected(new Set()); }, [place]);
 
   const asked = useRef(0);
   const load = useCallback(async (quiet = false) => {
     const turn = ++asked.current;
     try {
-      const found = await listSignupRequests({ unitId, q: search, offset });
+      const found = await listSignupRequests({ place, q: search, offset });
       if (turn !== asked.current) return;
       setQueue(found);
       if (!quiet) setError('');
       // who was decided elsewhere is not selected any more
       setSelected(current => new Set([...current].filter(id => found.items.some(item => item.id === id))));
     } catch (failed) { if (turn === asked.current && !quiet) setError(say(failed)); }
-  }, [unitId, search, offset]);
+  }, [place, search, offset]);
   useEffect(() => { void load(); }, [load]);
   // who signs up appears at once (see useSignupPulse); the slower round is for what changes without anyone arriving
   useEffect(() => {
@@ -120,7 +120,7 @@ export function SignupQueuePanel({ company, logo, color, onChanged, onList }: { 
   async function approveClean() {
     if (!queue || !window.confirm(`Liberar ${people(queue.clean)}? Quem for liberado passa a acessar os treinamentos da empresa. Quem tem alerta fica para você decidir um a um.`)) return;
     setWorking('Conferindo…');
-    try { await decide((await listCleanSignups(unitId)).ids, 'Liberando', ['liberada', 'liberadas'], ids => approveSignups(ids)); } catch (failed) { setError(say(failed)); setWorking(''); }
+    try { await decide((await listCleanSignups(place)).ids, 'Liberando', ['liberada', 'liberadas'], ids => approveSignups(ids)); } catch (failed) { setError(say(failed)); setWorking(''); }
   }
 
   const items = queue?.items ?? [];

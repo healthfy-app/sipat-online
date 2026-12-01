@@ -1,13 +1,14 @@
 import { Award, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, ExternalLink, FileSpreadsheet, PlayCircle, Search, Users, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   certificatePdfUrl, getCompanyRegistry, listAllParticipants, listCompanyCertificates, listLearningParticipation, listParticipantProfiles,
-  type CompanyCertificate, type CompanyRegistry, type LearningParticipantProgress, type ParticipantProfile,
+  NO_UNIT, type CompanyCertificate, type CompanyRegistry, type LearningParticipantProgress, type ParticipantProfile,
 } from './api';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import {
   participantProgressStatuses,
+  receiving,
   summarizeCompanyProgress,
   summarizeParticipants,
   type CompanyLearningOverview,
@@ -29,13 +30,16 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
+import UnplacedNotice, { PlaceUnplaced } from './collaborators/UnplacedNotice';
 import { activeParticipantsByDay, totalWatchedMilliseconds } from './dashboard/activity';
 import { byUnit } from './dashboard/byUnit';
 import { ColumnChart, Donut, type ColumnPoint } from './dashboard/charts';
 import LoadingState from './LoadingState';
 import PlanStrip from './plans/PlanStrip';
+import { audienceLabel } from './trainings/audienceLabel';
 import { TrainingSelect } from './trainings/TrainingSelect';
-import { inUnit, useUnitScope } from './trainings/unitScope';
+import { inPlace, unplacedName, useUnitScope } from './trainings/unitScope';
+import { useAudiences } from './trainings/useAudiences';
 import { filterByTraining, useTrainingFilter } from './trainings/useTrainingFilter';
 
 const PAGE_SIZE = 8;
@@ -58,6 +62,8 @@ interface DashboardData {
   overview: CompanyLearningOverview;
   rows: ParticipantRow[];
   participation: LearningParticipantProgress[];
+  /** How many people with access do not receive the training: they are in no number of the page. */
+  outside: number;
 }
 
 export default function TenantLearningDashboardPage({
@@ -67,16 +73,22 @@ export default function TenantLearningDashboardPage({
 }: { readOnly?: boolean; companyName?: string; brandColor?: string }) {
   const [loaded, setLoaded] = useState<{ participants: Awaited<ReturnType<typeof listAllParticipants>>; participation: LearningParticipantProgress[] } | null>(null);
   const training = useTrainingFilter(loaded?.participation ?? noRows);
+  const audiences = useAudiences();
+  const navigate = useNavigate();
+  const [notice, setNotice] = useState('');
   // with a unit chosen at the top, every number is about its people (where each one is comes apart: without it, the whole company)
   const unitScope = useUnitScope();
+  const { place } = unitScope;
+  // asked again when people are placed from here
+  const [placed, setPlaced] = useState(0);
   const [profiles, setProfiles] = useState<ReadonlyMap<string, ParticipantProfile> | null>(null);
   useEffect(() => {
     let current = true;
-    (unitScope.unitId ? listParticipantProfiles(unitScope.unitId) : listParticipantProfiles()).then(
+    (place ? listParticipantProfiles(place) : listParticipantProfiles()).then(
       list => { if (current) setProfiles(Array.isArray(list) ? new Map(list.map(item => [item.id, item])) : null); },
       () => { if (current) setProfiles(null); });
     return () => { current = false; };
-  }, [unitScope.unitId]);
+  }, [place, placed]);
   const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
   useEffect(() => { getCompanyRegistry().then(loaded => setRegistry(Array.isArray(loaded?.units) ? loaded : null), () => setRegistry(null)); }, []);
   // unit and sector of each person by name, for the spreadsheet
@@ -85,28 +97,32 @@ export default function TenantLearningDashboardPage({
     const name = (items: { id: string; name: string }[], id: string | null) => items.find(item => item.id === id)?.name ?? '—';
     return new Map([...profiles].map(([id, profile]) => [id, { unit: name(registry.units, profile.unitId), sector: name(registry.sectors, profile.sectorId) }]));
   }, [profiles, registry]);
-  // every number of the page is about the training chosen, so one person's finished SIPAT does not hide a fire drill not started
+  // every number of the page (cards, charts, table, spreadsheet) is about the training chosen and only who receives it, so
+  // one person's finished SIPAT does not hide a fire drill not started, and who does not receive it weighs on nothing
   const data = useMemo<DashboardData | null>(() => {
     if (!loaded) return null;
-    const ofUnit = inUnit(profiles ?? new Map(), profiles ? unitScope.unitId : null);
-    const participants = loaded.participants.filter(person => ofUnit(person.id));
-    const participation = filterByTraining(loaded.participation, training.selectedId).filter(row => ofUnit(row.participantId));
+    const here = inPlace(profiles ?? new Map(), profiles ? place : null);
+    const { people, rows: participation, outside } = receiving(loaded.participants.filter(person => here(person.id)), filterByTraining(loaded.participation, training.selectedId));
     return {
-      overview: summarizeCompanyProgress(participants, participation),
-      rows: toParticipantRows(summarizeParticipants(participants, participation)),
+      overview: summarizeCompanyProgress(people, participation),
+      rows: toParticipantRows(summarizeParticipants(people, participation)),
       participation,
+      outside: outside.length,
     };
-  }, [loaded, training.selectedId, profiles, unitScope.unitId]);
+  }, [loaded, training.selectedId, profiles, place]);
+  // who the training on screen is for, in a company that has units to tell apart
+  const targets = training.current ? audiences.get(training.current.id) : undefined;
+  const audience = targets && registry && unitScope.units.length > 0 ? audienceLabel(targets, registry) : null;
   // each person's certificates, for the column of the table: of the training chosen, or all of them; without them (the
   // call failed), the table goes on without the column
   const [certificates, setCertificates] = useState<CompanyCertificate[] | null>(null);
   useEffect(() => {
     let current = true;
-    Promise.resolve().then(() => (unitScope.unitId ? listCompanyCertificates(unitScope.unitId) : listCompanyCertificates())).then(
+    Promise.resolve().then(() => (place ? listCompanyCertificates(place) : listCompanyCertificates())).then(
       list => { if (current) setCertificates(Array.isArray(list) ? list : null); },
       () => { if (current) setCertificates(null); });
     return () => { current = false; };
-  }, [unitScope.unitId]);
+  }, [place]);
   const certificatesByPerson = useMemo(() => {
     if (!certificates) return undefined;
     const byPerson = new Map<string, CompanyCertificate[]>();
@@ -116,10 +132,10 @@ export default function TenantLearningDashboardPage({
     for (const list of byPerson.values()) list.sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
     return byPerson;
   }, [certificates, training.selectedId]);
-  // how each unit is doing, while the whole company is on screen
+  // how each unit that receives it is doing, while the whole company is on screen; a unit put away is still where its people are
   const unitRows = useMemo(
-    () => data && profiles && unitScope.active && unitScope.unitId === null ? byUnit(data.rows, profiles, unitScope.units) : [],
-    [data, profiles, unitScope.active, unitScope.unitId, unitScope.units],
+    () => data && profiles && unitScope.active && place === null ? byUnit(data.rows, profiles, registry?.units ?? unitScope.units) : [],
+    [data, profiles, unitScope.active, place, unitScope.units, registry],
   );
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -131,9 +147,8 @@ export default function TenantLearningDashboardPage({
     setError('');
     try {
       // with a unit chosen at the top, the server sends its people only
-      const unit = unitScope.unitId;
       const asked = ++lastLoad.current;
-      const [participants, participation] = await Promise.all([unit ? listAllParticipants(unit) : listAllParticipants(), unit ? listLearningParticipation(unit) : listLearningParticipation()]);
+      const [participants, participation] = await Promise.all([place ? listAllParticipants(place) : listAllParticipants(), place ? listLearningParticipation(place) : listLearningParticipation()]);
       if (asked !== lastLoad.current) return;
       setLoaded({ participants, participation });
     } catch (loadError) {
@@ -141,16 +156,19 @@ export default function TenantLearningDashboardPage({
     } finally {
       setIsLoading(false);
     }
-  }, [unitScope.unitId]);
+  }, [place]);
 
   useEffect(() => { void loadOverview(); }, [loadOverview]);
+
+  const afterPlacing = async (message: string) => { setNotice(message); setPlaced(value => value + 1); await loadOverview(); };
 
   const exportExcel = async () => {
     if (!data) return;
     setExportState({ busy: true, message: '' });
     try {
       const { downloadCompanyExcelReport } = await import('./dashboard/companyExcelReport');
-      const fileName = await downloadCompanyExcelReport({ companyName, brandColor, ...data, placement, trainingTitle: [training.selected?.title, unitScope.unit?.name].filter(Boolean).join(' · ') || undefined });
+      const fileName = await downloadCompanyExcelReport({ companyName, brandColor, ...data, placement, audience: audience ?? undefined,
+        trainingTitle: [training.selected?.title, unitScope.unplaced ? unplacedName : unitScope.unit?.name].filter(Boolean).join(' · ') || undefined });
       setExportState({ busy: false, message: `Relatório ${fileName} baixado.` });
     } catch (exportError) {
       setExportState({
@@ -182,8 +200,9 @@ export default function TenantLearningDashboardPage({
           title="Visão geral"
         />
 
-        <TrainingSelect onChange={training.setSelectedId} trainings={training.trainings} value={training.selectedId} />
+        <TrainingSelect audience={audience} onChange={training.setSelectedId} trainings={training.trainings} value={training.selectedId} />
 
+        {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
         {exportState.message && (
           <p aria-live="polite" className="m-0 text-sm text-muted-foreground" role="status">{exportState.message}</p>
         )}
@@ -195,6 +214,7 @@ export default function TenantLearningDashboardPage({
           </div>
         )}
 
+        <UnplacedNotice canPlace={!readOnly} onPlaced={afterPlacing} onSee={() => navigate('/admin/learning')} />
         {!readOnly && <PlanStrip />}
 
         {isLoading ? (
@@ -202,11 +222,13 @@ export default function TenantLearningDashboardPage({
         ) : data && overview && (
           <>
             <section aria-label="Indicadores de aprendizagem da empresa" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13.5rem),1fr))] gap-4">
-              <SummaryCard icon={Users} label="Participantes ativos" note={pluralize(overview.participantCount, 'colaborador cadastrado', 'colaboradores cadastrados')} value={overview.activeParticipantCount.toLocaleString('pt-BR')} />
+              <SummaryCard icon={Users} label={training.current ? 'Recebem o treinamento' : 'Recebem algum treinamento'}
+                note={data.outside > 0 ? `${pluralize(data.outside, 'pessoa com acesso não recebe', 'pessoas com acesso não recebem')}` : 'Todos os que têm acesso'}
+                value={overview.participantCount.toLocaleString('pt-BR')} />
               <SummaryCard
                 icon={CheckCircle2}
-                label="Concluíram tudo"
-                note={`${completedCount} de ${overview.participantCount} · ${pluralize(overview.completedTrackCount, 'dia concluído', 'dias concluídos')}`}
+                label={training.current ? 'Concluíram' : 'Concluíram tudo'}
+                note={`${completedCount.toLocaleString('pt-BR')} de ${overview.participantCount.toLocaleString('pt-BR')} · ${pluralize(overview.completedTrackCount, 'dia concluído', 'dias concluídos')}`}
                 value={`${overview.participantCount > 0 ? Math.round((completedCount / overview.participantCount) * 100) : 0}%`}
               />
               <SummaryCard
@@ -216,7 +238,7 @@ export default function TenantLearningDashboardPage({
                 progress={overview.overallProgressPercentage}
                 value={`${overview.completedLessonCount.toLocaleString('pt-BR')} / ${overview.lessonCount.toLocaleString('pt-BR')}`}
               />
-              <SummaryCard icon={Clock3} label="Tempo assistido" note="Somando todos os participantes" value={formatDuration(totalWatchedMilliseconds(data.participation))} />
+              <SummaryCard icon={Clock3} label="Tempo assistido" note="Somando todos os que recebem" value={formatDuration(totalWatchedMilliseconds(data.participation))} />
             </section>
 
             {/* only when someone is in a unit: a company with no unit in use has nothing to compare */}
@@ -234,13 +256,14 @@ export default function TenantLearningDashboardPage({
                     </tr>
                   </thead>
                   <tbody>
-                    {unitRows.map(row => <tr className="border-t border-border [&>td]:px-2 [&>td]:py-2.5" key={row.unitId ?? 'none'}>
+                    {unitRows.map(row => <tr className={cn('border-t border-border [&>td]:px-2 [&>td]:py-2.5', row.unitId === null && 'border-t-2 bg-warning-soft/50')} key={row.unitId ?? 'none'}>
                       <td>
-                        {row.unitId
-                          // the row is the way into the unit: it chooses it on the switch at the top
+                        {/* the row is the way into the unit: it chooses it on the switch at the top (one put away is not there to be chosen) */}
+                        {row.unitId === null || unitScope.units.some(unit => unit.id === row.unitId)
                           ? <button className="m-0 cursor-pointer border-0 bg-transparent p-0 text-left text-sm font-semibold text-primary underline-offset-2 hover:underline"
-                            onClick={() => unitScope.setUnitId(row.unitId)} title={`Ver só ${row.name}`} type="button">{row.name}</button>
-                          : <span className="text-muted-foreground">{row.name}</span>}
+                            onClick={() => unitScope.setPlace(row.unitId ?? NO_UNIT)} title={`Ver só ${row.name}`} type="button">{row.name}</button>
+                          : <span className="text-muted-foreground">{row.name} <span className="text-xs">desativada</span></span>}
+                        {row.unitId === null && !readOnly && <PlaceUnplaced className="ml-2" onError={setError} onPlaced={afterPlacing} size="sm" variant="ghost" />}
                       </td>
                       <td className="text-right tabular-nums">{row.people}</td>
                       <td className="text-right tabular-nums">{row.completed}</td>
@@ -259,9 +282,9 @@ export default function TenantLearningDashboardPage({
             </Panel>}
 
             <section aria-label="Progresso de todos os participantes" className="grid gap-4 lg:grid-cols-2">
-              <Panel count={pluralize(overview.participantCount, 'participante', 'participantes')} id="participant-distribution-title" title="Situação dos participantes">
+              <Panel count={pluralize(overview.participantCount, 'recebe', 'recebem')} id="participant-distribution-title" title="Situação de quem recebe">
                 {overview.participantCount === 0 ? (
-                  <p className="m-0 text-sm text-muted-foreground">Sem participantes para distribuir.</p>
+                  <p className="m-0 text-sm text-muted-foreground">Ninguém recebe este treinamento ainda.</p>
                 ) : (
                   <StatusBreakdown overview={overview} />
                 )}
@@ -287,11 +310,17 @@ export default function TenantLearningDashboardPage({
             </section>
 
             <Panel count={pluralize(overview.participantCount, 'colaborador', 'colaboradores')} id="company-participants-title" title={`Colaboradores da ${companyName}`}>
-              {overview.participantCount === 0 ? (
+              {overview.participantCount === 0 && data.outside > 0 ? (
                 <EmptyState
-                  action={<Link className={buttonVariants({ variant: 'outline' })} to="/admin/learning">{readOnly ? 'Ver acompanhamento' : 'Adicionar participantes'}</Link>}
-                  description="Cadastre ou importe participantes para acompanhar o progresso da empresa."
-                  title="Ainda não há participantes"
+                  action={<Link className={buttonVariants({ variant: 'outline' })} to="/admin/learning">Ver os colaboradores</Link>}
+                  description="Quem receber um treinamento publicado aparece aqui, com o andamento de cada um."
+                  title="Ninguém recebe um treinamento ainda"
+                />
+              ) : overview.participantCount === 0 ? (
+                <EmptyState
+                  action={<Link className={buttonVariants({ variant: 'outline' })} to="/admin/learning">{readOnly ? 'Ver acompanhamento' : 'Adicionar colaboradores'}</Link>}
+                  description="Cadastre ou importe os colaboradores para acompanhar o progresso."
+                  title="Ainda não há colaboradores"
                 />
               ) : (
                 <ParticipantsTable certificates={certificatesByPerson} overview={overview} rows={data.rows} />
@@ -474,7 +503,7 @@ function StatusBreakdown({ overview }: { overview: CompanyLearningOverview }) {
   return (
     <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
       <Donut
-        ariaLabel={`Distribuição do progresso de ${total} participantes: ${parts.map(({ status, count }) => `${statusLabels[status]} ${count} (${percent(count)}%)`).join(', ')}`}
+        ariaLabel={`Distribuição do progresso de ${total} ${total === 1 ? 'pessoa' : 'pessoas'}: ${parts.map(({ status, count }) => `${statusLabels[status]} ${count} (${percent(count)}%)`).join(', ')}`}
         caption={`concluíram · ${completed} de ${total}`}
         center={`${percent(completed)}%`}
         slices={parts.map(({ status, count }) => ({ key: status, label: statusLabels[status], count, color: statusColors[status] }))}

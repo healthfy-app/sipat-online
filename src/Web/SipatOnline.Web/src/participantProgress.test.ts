@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LearningParticipantProgress, ParticipantAccount } from './api';
 import {
   filterParticipantProgress,
+  receiving,
   summarizeCompanyProgress,
   summarizeParticipants,
 } from './participantProgress';
@@ -47,6 +48,34 @@ const participation: LearningParticipantProgress[] = [
     lessonCount: 1, completedLessonCount: 1, progressPercentage: 100, isCompleted: true,
   },
 ];
+
+describe('whose numbers a training\'s are', () => {
+  const person = (id: string, isActive = true): ParticipantAccount => ({ id, displayName: id, loginIdentifier: id, isActive });
+  const day = (participantId: string, isCompleted: boolean): LearningParticipantProgress => ({
+    participantId, loginIdentifier: participantId, displayName: participantId, trackId: 'dia-1', trackTitle: 'Dia 1', assignedAt: '2026-11-09T00:00:00Z',
+    lessonCount: 1, completedLessonCount: isCompleted ? 1 : 0, progressPercentage: isCompleted ? 100 : 0, isCompleted,
+  });
+
+  it('are only of who receives it: 1 person, all done, and not 3 people and 33%', () => {
+    const { people, rows, outside } = receiving([person('vila-velha'), person('serra'), person('sem-unidade')], [day('vila-velha', true)]);
+    const overview = summarizeCompanyProgress(people, rows);
+    expect([overview.participantCount, overview.overallProgressPercentage]).toEqual([1, 100]);
+    expect(overview.participantDistribution.filter((item) => item.count > 0)).toEqual([{ status: 'completed', count: 1 }]);
+    expect(outside.map((item) => item.id)).toEqual(['serra', 'sem-unidade']);
+  });
+
+  it('leave out who lost the access, even having started it', () => {
+    const { people, rows, outside } = receiving([person('a'), person('b'), person('saiu', false)], [day('a', true), day('b', true), day('saiu', false)]);
+    expect(people.map((item) => item.id)).toEqual(['a', 'b']);
+    expect(rows).toHaveLength(2);
+    expect(summarizeCompanyProgress(people, rows).overallProgressPercentage).toBe(100);
+    expect(outside).toEqual([]);
+  });
+
+  it('leave out the rows of who is not among the people on screen', () => {
+    expect(receiving([person('a')], [day('a', true), day('outra-unidade', true)]).rows.map((row) => row.participantId)).toEqual(['a']);
+  });
+});
 
 describe('participant progress aggregation', () => {
   it('creates one summary per participant and weights overall progress by completed lessons', () => {

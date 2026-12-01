@@ -34,7 +34,7 @@ const views: { id: CommentView; label: string; empty: string; hint: string }[] =
  * On a plan without comments it opens on made-up ones, to be tried: what would change something offers the upgrade.
  */
 export default function CommentsPage() {
-  const { unitId, unit } = useUnitScope();
+  const { place, unit, unplaced } = useUnitScope();
   const { locked, ask: askUpgrade } = usePlan();
   const tasting = locked('comments');
   const [view, setView] = useState<CommentView | 'muted'>('all');
@@ -56,7 +56,7 @@ export default function CommentsPage() {
 
   const asked = useRef(0);
   const ask = useCallback((before?: number) =>
-    listComments({ view: view === 'muted' ? 'all' : view, trainingId: trainingId || null, unitId, q: search, before }), [view, trainingId, unitId, search]);
+    listComments({ view: view === 'muted' ? 'all' : view, trainingId: trainingId || null, place, q: search, before }), [view, trainingId, place, search]);
   const load = useCallback(() => {
     if (tasting) {
       const sample = sampleDesk(view === 'muted' ? 'all' : view, search);
@@ -128,7 +128,7 @@ export default function CommentsPage() {
     <Page>
       <PageHeader
         actions={<Button disabled={loading} onClick={load} variant="outline">Atualizar</Button>}
-        description={`O que os participantes escrevem embaixo dos vídeos${unit ? `, só da unidade ${unit.name}` : ''}.`}
+        description={`O que os participantes escrevem embaixo dos vídeos${unit ? `, só da unidade ${unit.name}` : unplaced ? ', só de quem está sem unidade' : ''}.`}
         eyebrow="GESTÃO DA EMPRESA"
         title="Comentários"
       />

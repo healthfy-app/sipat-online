@@ -93,6 +93,26 @@ export function summarizeParticipants(
   );
 }
 
+/**
+ * Whose numbers a training's are: the people with access that have at least one of its days, with their rows. Who does not
+ * receive it, who lost the access and who is not in the list count in nothing. `outside` are the ones with access that do
+ * not receive it.
+ */
+export function receiving(
+  participants: readonly ParticipantAccount[],
+  participation: readonly LearningParticipantProgress[],
+): { people: ParticipantAccount[]; rows: LearningParticipantProgress[]; outside: ParticipantAccount[] } {
+  const withDays = new Set(participation.map((row) => row.participantId));
+  const active = participants.filter((person) => person.isActive);
+  const people = active.filter((person) => withDays.has(person.id));
+  const counted = new Set(people.map((person) => person.id));
+  return {
+    people,
+    rows: participation.filter((row) => counted.has(row.participantId)),
+    outside: active.filter((person) => !withDays.has(person.id)),
+  };
+}
+
 export function filterParticipantProgress(
   participants: readonly ParticipantProgressSummary[],
   query: string,

@@ -13,8 +13,10 @@ import { audienceLabel } from './audienceLabel';
  * Who the training is for, in one line on its page, with the way to change it. It reads what it needs by itself and
  * shows nothing if that cannot be read, so the page it sits on never depends on it.
  */
-export default function AudienceRow({ sipatId, canEdit, openAtStart = false, onLocked, onChanged }: {
+export default function AudienceRow({ sipatId, canEdit, openAtStart = false, whole = true, onLocked, onChanged }: {
   sipatId: string; canEdit: boolean;
+  /** False for who reaches only some units: they choose only among them. */
+  whole?: boolean;
   /** The plan holds it back: the way to change it shows with a lock, and offers the upgrade. */
   onLocked?: () => void;
   /** Opens the dialog as soon as it can (a training just duplicated for another unit). */
@@ -49,7 +51,7 @@ export default function AudienceRow({ sipatId, canEdit, openAtStart = false, onL
         ? <Button aria-label="Mudar para quem é o treinamento" onClick={() => setEditing(true)} size="sm" variant="outline">Mudar <PlanTag compact plan="Prata" /></Button>
         : canEdit && <Button aria-label="Mudar para quem é o treinamento" onClick={() => setEditing(true)} size="sm" variant="outline">Mudar</Button>}
     </p>
-    {editing && <AudienceDialog onLocked={onLocked} audience={audience} onClose={() => setEditing(false)} onRegistryChanged={setRegistry} profiles={profiles} registry={registry} sipatId={sipatId}
+    {editing && <AudienceDialog onLocked={onLocked} whole={whole} audience={audience} onClose={() => setEditing(false)} onRegistryChanged={setRegistry} profiles={profiles} registry={registry} sipatId={sipatId}
       onSaved={saved => { setAudience(saved); setEditing(false); onChanged?.(saved); }} />}
   </>;
 }

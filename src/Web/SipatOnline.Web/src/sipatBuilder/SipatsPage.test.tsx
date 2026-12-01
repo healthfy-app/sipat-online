@@ -1,13 +1,17 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import { UnitScopeProvider } from '@/trainings/unitScope';
 import SipatsPage from './SipatsPage';
 
-vi.mock('@/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/api')>()), listSipatEvents: vi.fn(), listSipatPlans: vi.fn(), reactivateSipatEvent: vi.fn(), getCompanyRegistry: vi.fn().mockRejectedValue(new Error('sem cadastro')) }));
+vi.mock('@/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/api')>()), listSipatEvents: vi.fn(), listSipatPlans: vi.fn(), reactivateSipatEvent: vi.fn(), createSipatEvent: vi.fn(), copySipatPlan: vi.fn(), launchSipat: vi.fn(), countAudience: vi.fn(), getCompanyRegistry: vi.fn().mockRejectedValue(new Error('sem cadastro')) }));
 afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+const noRules = { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false };
+const minas = { units: [{ id: 'minas', name: 'Minas Gerais', isActive: true, peopleCount: 300 }], sectors: [], rules: noRules };
+const Address = () => { const { pathname, search } = useLocation(); return <p>{pathname}{search}</p>; };
 
 const event = (id: string, title: string, startsAt: string, status: 'Draft' | 'Published' | 'Cancelled') =>
   ({ id, tenantId: 't', title, description: null, startsAt, endsAt: new Date(new Date(startsAt).getTime() + 5 * 86_400_000).toISOString(), status, createdAt: startsAt });
@@ -45,7 +49,7 @@ describe('SIPATs of a company', () => {
     expect(screen.getByRole('link', { name: 'Novo treinamento' })).toHaveAttribute('href', '/admin/sipats/nova');
   });
 
-  it('says on the card who the training is for, when it is not the whole company', async () => {
+  it('says on the card who the training is for, the whole company too', async () => {
     duringTheWeek();
     vi.mocked(api.listSipatEvents).mockResolvedValue({
       offset: 0, limit: 100, totalCount: 2,
@@ -63,7 +67,55 @@ describe('SIPATs of a company', () => {
     render(<MemoryRouter><SipatsPage basePath="/admin/treinamentos" /></MemoryRouter>);
 
     expect(await screen.findByText('Minas Gerais › RH · São Paulo › TI')).toBeVisible();
-    expect(screen.queryByText('Toda a empresa')).not.toBeInTheDocument();
+    expect(screen.getByText('Empresa inteira')).toBeVisible();
+  });
+
+  it('says nothing about who it is for in a company without units', async () => {
+    duringTheWeek();
+    vi.mocked(api.listSipatEvents).mockResolvedValue({ offset: 0, limit: 100, totalCount: 1, items: [event('b', 'SIPAT geral', '2026-11-09T00:00:00Z', 'Published')] });
+    vi.mocked(api.listSipatPlans).mockResolvedValue([{ sipatEventId: 'b', days: 1, videos: 2, targets: [] }]);
+    vi.mocked(api.getCompanyRegistry).mockResolvedValue({ units: [], sectors: [], rules: noRules });
+    render(<MemoryRouter><SipatsPage basePath="/admin/treinamentos" /></MemoryRouter>);
+    expect(await screen.findByRole('link', { name: 'Abrir SIPAT geral' })).toBeVisible();
+    expect(screen.queryByText('Empresa inteira')).not.toBeInTheDocument();
+  });
+
+  it('a copy is for the same people, asked of the server, and opens its "Para quem"', async () => {
+    const user = userEvent.setup();
+    duringTheWeek();
+    vi.mocked(api.listSipatEvents).mockResolvedValue({ offset: 0, limit: 100, totalCount: 1, items: [event('a', 'SIPAT Minas', '2026-11-09T00:00:00Z', 'Published')] });
+    vi.mocked(api.listSipatPlans).mockResolvedValue([{ sipatEventId: 'a', days: 1, videos: 2, targets: [{ unitId: 'minas', sectorId: null }] }]);
+    vi.mocked(api.getCompanyRegistry).mockResolvedValue(minas);
+    vi.mocked(api.createSipatEvent).mockResolvedValue(event('copia', 'SIPAT Minas (cópia)', '2026-11-11T00:00:00Z', 'Draft'));
+    vi.mocked(api.copySipatPlan).mockResolvedValue([]);
+    render(<MemoryRouter initialEntries={['/admin/treinamentos']}><Routes>
+      <Route element={<SipatsPage basePath="/admin/treinamentos" />} path="/admin/treinamentos" />
+      <Route element={<Address />} path="/admin/treinamentos/:sipatId" />
+    </Routes></MemoryRouter>);
+
+    await user.click(await screen.findByRole('button', { name: 'Duplicar SIPAT Minas' }));
+    expect(await screen.findByText('/admin/treinamentos/copia?para-quem=1')).toBeVisible();
+    expect(vi.mocked(api.createSipatEvent).mock.calls[0][0]).toMatchObject({ title: 'SIPAT Minas (cópia)', audienceFrom: 'a' });
+    expect(api.copySipatPlan).toHaveBeenCalledWith('copia', 'a');
+  });
+
+  it('publishing says to whom and to how many before it goes', async () => {
+    const user = userEvent.setup();
+    duringTheWeek();
+    vi.mocked(api.listSipatEvents).mockResolvedValue({ offset: 0, limit: 100, totalCount: 1, items: [event('a', 'SIPAT Minas', '2026-11-09T00:00:00Z', 'Draft')] });
+    vi.mocked(api.listSipatPlans).mockResolvedValue([{ sipatEventId: 'a', days: 1, videos: 2, targets: [{ unitId: 'minas', sectorId: null }] }]);
+    vi.mocked(api.getCompanyRegistry).mockResolvedValue(minas);
+    vi.mocked(api.countAudience).mockResolvedValue({ receiving: 300, leftOutUnplaced: 0 });
+    vi.mocked(api.launchSipat).mockResolvedValue({ days: 1, created: 300, updated: 0, kept: 0, over: false } as never);
+    render(<MemoryRouter><SipatsPage basePath="/admin/treinamentos" /></MemoryRouter>);
+
+    await user.click(await screen.findByRole('button', { name: 'Mais ações de SIPAT Minas' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Publicar' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Publicar "SIPAT Minas"?' });
+    await waitFor(() => expect(dialog).toHaveTextContent('Publicar para Minas Gerais: 300 pessoas recebem agora.'));
+    expect(api.launchSipat).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Publicar agora' }));
+    await waitFor(() => expect(api.launchSipat).toHaveBeenCalledWith('a'));
   });
 
   it('with a unit chosen at the top, shows its trainings and the ones of the whole company', async () => {
