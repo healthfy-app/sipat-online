@@ -9,6 +9,7 @@ public interface IPlatformUserDirectoryStore
 
     Task<PlatformCompanyEmployeePage?> ListCompanyEmployeesAsync(
         Guid tenantId,
+        Guid? unitId,
         string? search,
         bool includeInactive,
         int offset,

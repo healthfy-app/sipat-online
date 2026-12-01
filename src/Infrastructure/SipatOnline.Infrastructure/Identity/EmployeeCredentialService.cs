@@ -9,7 +9,7 @@ namespace SipatOnline.Infrastructure.Identity;
 
 /// <summary>
 /// What the administrator of a company (or the operator inside it) can correct about a collaborator beyond the name:
-/// the registration (login) and the password. Only collaborators (participants) are touched, never administrators.
+/// the registration (login) and the password. Administrators are only touched by the operation.
 /// </summary>
 public sealed class EmployeeCredentialService(
     PlatformDbContext db,
@@ -73,8 +73,18 @@ public sealed class EmployeeCredentialService(
         return Result<bool>.Success(true);
     }
 
-    private Task<Result<PlatformIdentityUser>> FindEmployeeAsync(Guid userId, CancellationToken token) =>
-        FindParticipantAsync(db, tenantContext, actor, userId, token);
+    private async Task<Result<PlatformIdentityUser>> FindEmployeeAsync(Guid userId, CancellationToken token)
+    {
+        // the operation also looks after the accounts of who administrates the company
+        if (actor.IsInRole(PlatformRoles.PlatformOperator) && tenantContext.CurrentTenantId is { IsEmpty: false } tenant)
+        {
+            var admins = await AdminAccounts.AdminIdsAsync(db, tenant.Value, token);
+            if (admins.Contains(userId))
+                return Result<PlatformIdentityUser>.Success(await db.Users.SingleAsync(item => item.Id == userId && item.TenantId == tenant.Value, token));
+        }
+
+        return await FindParticipantAsync(db, tenantContext, actor, userId, token);
+    }
 
     /// <summary>The company's administrator (or operator inside it) acting; gives the company id.</summary>
     internal static Result<Guid> CheckManager(ITenantContext tenantContext, ICurrentActor actor)

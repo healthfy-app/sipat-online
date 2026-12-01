@@ -122,6 +122,7 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
 
     public async Task<PlatformCompanyEmployeePage?> ListCompanyEmployeesAsync(
         Guid tenantId,
+        Guid? unitId,
         string? search,
         bool includeInactive,
         int offset,
@@ -150,6 +151,11 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
                                userRole.UserId == user.Id &&
                                userRole.RoleId == participantRoleId))
             .WithoutAdmins(dbContext);
+        if (unitId is Guid unit)
+        {
+            usersQuery = usersQuery.Where(user => user.UnitId == unit);
+        }
+
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim().ToLower();

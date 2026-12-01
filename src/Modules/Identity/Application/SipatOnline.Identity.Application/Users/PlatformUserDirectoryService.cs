@@ -141,6 +141,7 @@ public sealed class PlatformUserDirectoryService(
 
     public async Task<Result<PlatformCompanyEmployeePage>> ListCompanyEmployeesAsync(
         Guid tenantId,
+        Guid? unitId,
         string? search,
         bool includeInactive,
         int offset,
@@ -167,6 +168,7 @@ public sealed class PlatformUserDirectoryService(
 
         var page = await directoryStore.ListCompanyEmployeesAsync(
             tenantId,
+            unitId,
             search,
             includeInactive,
             offset,

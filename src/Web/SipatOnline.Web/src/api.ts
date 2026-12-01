@@ -1179,7 +1179,7 @@ export function changePlatformCompanyEmployeesStatus(companyId: string, userIds:
 
 export function getPlatformCompanyEmployees(
   companyId: string,
-  options: { offset?: number; limit?: number; search?: string; includeInactive?: boolean } = {},
+  options: { offset?: number; limit?: number; search?: string; includeInactive?: boolean; unitId?: string | null } = {},
 ): Promise<PlatformCompanyEmployeePage> {
   const query = new URLSearchParams({
     offset: String(options.offset ?? 0),
@@ -1187,6 +1187,7 @@ export function getPlatformCompanyEmployees(
   });
   if (options.search?.trim()) query.set('search', options.search.trim());
   if (options.includeInactive) query.set('includeInactive', 'true');
+  if (options.unitId) query.set('unitId', options.unitId);
   return requestJson<PlatformCompanyEmployeePage>(
     `/api/platform/companies/${encodeURIComponent(companyId)}/employees?${query.toString()}`,
   );

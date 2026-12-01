@@ -23,8 +23,10 @@ const mark = (required?: boolean) => (required ? requiredMark : '');
  * is sent. The fields the company made required are flagged but do not block saving: the rule applies on creation.
  */
 
-export default function EditCollaboratorDialog({ person, profile, registry, onClose, onSaved }: {
+export default function EditCollaboratorDialog({ person, profile, registry, administrator = false, onClose, onSaved }: {
   person: ParticipantAccount; profile?: ParticipantProfile; profiles?: ParticipantProfile[]; registry?: CompanyRegistry | null;
+  /** The account of who administrates the company: the access is given and taken elsewhere, never here. */
+  administrator?: boolean;
   onClose: () => void; onSaved: (message: string) => Promise<void>;
 }) {
   const [name, setName] = useState(person.displayName);
@@ -64,7 +66,7 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim() || !login.trim()) { setError('Informe o nome e o login do colaborador.'); return; }
+    if (!name.trim() || !login.trim()) { setError(`Informe o nome e o login do ${administrator ? 'administrador' : 'colaborador'}.`); return; }
     setBusy(true); setError('');
     const done: string[] = [];
     try {
@@ -87,13 +89,13 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
     }
   }
 
-  return <Dialog busy={busy} description="Corrija os dados do colaborador. A senha só muda se você preencher o campo." onClose={onClose} title="Editar colaborador">
+  return <Dialog busy={busy} description={`Corrija os dados do ${administrator ? 'administrador' : 'colaborador'}. A senha só muda se você preencher o campo.`} onClose={onClose} title={administrator ? 'Editar administrador' : 'Editar colaborador'}>
     <form className="grid gap-4" onSubmit={save}>
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
       <Field htmlFor="edit-name" label="Nome">
         <Input autoComplete="off" data-autofocus id="edit-name" maxLength={200} onChange={event => setName(event.target.value)} value={name} />
       </Field>
-      <Field hint="É o que o colaborador digita para entrar." htmlFor="edit-login" label="Login">
+      <Field hint={`É o que o ${administrator ? 'administrador' : 'colaborador'} digita para entrar.`} htmlFor="edit-login" label="Login">
         <Input autoCapitalize="none" autoComplete="off" id="edit-login" maxLength={128} onChange={event => setLogin(event.target.value)} value={login} />
       </Field>
       {profile && <>
@@ -127,11 +129,11 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
           <Button onClick={() => { setPassword(generateInitialPassword()); setShowPassword(true); }} type="button" variant="outline"><KeyRound /> Gerar</Button>
         </div>
       </Field>
-      <label className="m-0 flex cursor-pointer items-center gap-2.5 text-sm font-medium">
+      {!administrator && <label className="m-0 flex cursor-pointer items-center gap-2.5 text-sm font-medium">
         <input checked={active} className="size-4 accent-[var(--brand-primary)]" onChange={event => setActive(event.target.checked)} type="checkbox" />
         Acesso ativo
         <span className="font-normal text-muted-foreground">· desmarque para impedir a entrada, mantendo o histórico</span>
-      </label>
+      </label>}
       <DialogActions>
         <Button disabled={busy} onClick={onClose} type="button" variant="outline">Cancelar</Button>
         <Button disabled={busy || !changed} type="submit">{busy ? 'Salvando...' : 'Salvar alterações'}</Button>

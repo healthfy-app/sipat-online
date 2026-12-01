@@ -140,9 +140,15 @@ public sealed class CompanyPlanApiTests
             await Send(signIn, HttpMethod.Post, "/api/identity/login", new LoginRequest("ana.lima", "NovaSenha456"), HttpStatusCode.Unauthorized);
             await Send(signIn, HttpMethod.Post, "/api/identity/login", new LoginRequest("ana.lima.2", "NovaSenha456"), HttpStatusCode.NoContent);
         }
-        // administrators are not touched here
+        // administrators do not change one another here
         var adminId = (await Get(admin, "/api/identity/session")).GetProperty("id").GetGuid();
         await Send(admin, HttpMethod.Put, $"/api/admin/users/{adminId}/password", new { newPassword = "OutraSenha789" }, HttpStatusCode.NotFound);
+        // the operation does, from its own pages
+        operatorClient.DefaultRequestHeaders.Add("X-Sipat-Company", companyId.ToString());
+        await Send(operatorClient, HttpMethod.Put, $"/api/admin/users/{adminId}/password", new { newPassword = "OutraSenha789" }, HttpStatusCode.NoContent);
+        operatorClient.DefaultRequestHeaders.Remove("X-Sipat-Company");
+        // its list of people is of the unit asked
+        Assert.Equal(0, (await Get(operatorClient, $"/api/platform/companies/{companyId}/employees?unitId={Guid.NewGuid()}")).GetProperty("totalCount").GetInt32());
 
         // the administrator cannot change the plan
         await Send(admin, HttpMethod.Put, $"/api/platform/companies/{companyId}/plan", new { plan = "Diamante" }, HttpStatusCode.NotFound);
