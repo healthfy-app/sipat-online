@@ -61,6 +61,7 @@ import VideoUploadTray from './videoUploads/VideoUploadTray';
 const SipatsPage = lazy(() => import('./sipatBuilder/SipatsPage').catch(reloadForNewVersion));
 const CompanyHome = lazy(() => import('./companies/CompanyHome').catch(reloadForNewVersion));
 const CollaboratorsPage = lazy(() => import('./collaborators/CollaboratorsPage').catch(reloadForNewVersion));
+const CertificatesRepositoryPage = lazy(() => import('./collaborators/CertificatesRepositoryPage').catch(reloadForNewVersion));
 const RegistryPage = lazy(() => import('./registry/RegistryPage').catch(reloadForNewVersion));
 const TenantLearningDashboardPage = lazy(() => import('./TenantLearningDashboardPage').catch(reloadForNewVersion));
 const PlatformCompaniesPage = lazy(() => import('./PlatformCompaniesPage').catch(reloadForNewVersion));
@@ -357,6 +358,7 @@ export default function App() {
               path="/admin/learning"
               element={managed(<CollaboratorsPage canAppoint={session?.can.operate} canDelegate={session?.can.delegate} />)}
             />
+            <Route path="/admin/certificados" element={managed(<CertificatesRepositoryPage />)} />
             <Route
               path="/admin/administracao"
               element={administered(<AdministrationPage company={getCompanyAdministrationId() ? { id: getCompanyAdministrationId()!, name: state.tenant.tenantName } : null} />)}
@@ -738,6 +740,8 @@ function ProtectedPortal({
             <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/appearance">Identidade visual{planTag('branding')}</NavLink>
           </>}
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/learning">Colaboradores</NavLink>
+          {/* under Colaboradores: the certificates they were given, to find again and download */}
+          <NavLink className={({ isActive }) => `sidebar-link min-h-8! pl-7! text-[0.8125rem]!${isActive ? ' active' : ''}`} to="/admin/certificados">Certificados</NavLink>
           {administers && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/administracao">Administração</NavLink>}
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/autocadastro">Autocadastro<SignupBadge /></NavLink>
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/comentarios">Comentários{planTag('comments') || (planSettled && <CommentsBadge />)}</NavLink>
