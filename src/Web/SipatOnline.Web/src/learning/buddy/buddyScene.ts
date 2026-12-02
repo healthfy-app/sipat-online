@@ -124,9 +124,12 @@ export type BuddyOptions = {
   calm?: boolean;
   /** the character on its platform, with one marker for each day of the training */
   days?: { done: number; total: number };
+  /** a character of the library: made in Blender with its own colours and uniform, so nothing is added to it here */
+  modelUrl?: string;
 };
 
-export function createBuddyScene(container: HTMLElement, onReady: () => void, { calm = false, days }: BuddyOptions = {}): BuddyScene {
+export function createBuddyScene(container: HTMLElement, onReady: () => void, { calm = false, days, modelUrl: libraryModel }: BuddyOptions = {}): BuddyScene {
+  const fromLibrary = !!libraryModel;
   let stale = true;
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -260,11 +263,14 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
   // what is asked before the character has loaded happens as soon as it arrives
   const whenLoaded = (act: () => void) => { if (settled) act(); else pending = act; };
 
-  const texture = new TextureLoader().load(textureUrl, () => { stale = true; });
-  texture.flipY = false;
-  texture.colorSpace = SRGBColorSpace;
+  // the first character wears the palette of this folder; the ones of the library bring their own inside the file
+  const texture = fromLibrary ? null : new TextureLoader().load(textureUrl, () => { stale = true; });
+  if (texture) {
+    texture.flipY = false;
+    texture.colorSpace = SRGBColorSpace;
+  }
 
-  new GLTFLoader().load(modelUrl, gltf => {
+  new GLTFLoader().load(libraryModel ?? modelUrl, gltf => {
     if (disposed) return;
     const model = gltf.scene;
     model.traverse(part => {
@@ -272,7 +278,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
       part.frustumCulled = false;
       part.castShadow = true;
       const material = part.material as MeshStandardMaterial;
-      material.map = texture;
+      if (texture) material.map = texture;
       material.roughness = 0.72;
       material.metalness = 0;
       material.envMapIntensity = 0.7;
@@ -290,7 +296,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
     // the hard hat rides the head bone, so it follows every animation
     const head = model.getObjectByName('Rogue_Head');
     headBone = model.getObjectByName('head') ?? null;
-    if (head && headBone) {
+    if (!fromLibrary && head && headBone) {
       const headBox = new Box3().setFromObject(head);
       const size = headBox.getSize(new Vector3());
       const center = headBox.getCenter(new Vector3());
@@ -470,9 +476,11 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
         part.geometry.dispose();
         (Array.isArray(part.material) ? part.material : [part.material]).forEach(material => material.dispose());
       });
-      texture.dispose();
+      texture?.dispose();
       scene.environment?.dispose();
       renderer.dispose();
+      // changing characters builds a new scene: the browser only allows a few at once, so this one is let go now
+      renderer.forceContextLoss();
       canvas.remove();
     },
   };

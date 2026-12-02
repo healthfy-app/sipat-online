@@ -33,9 +33,11 @@ function writeSeen(key: string, done: number) {
  * The character of the participant's home. It arrives after the page is already on the screen, waves, jumps when tapped
  * and cheers when the person comes back with one more day done than the last time this device saw.
  */
-export default function LearnerBuddy({ done, total, storageKey, className, stage = false }: {
+export default function LearnerBuddy({ done, total, storageKey, className, stage = false, modelUrl: chosenModel }: {
   done: number;
   total: number;
+  /** a character of the library (see catalog.ts); without it, the first one */
+  modelUrl?: string;
   /** who and which training: the memory of what was already celebrated is kept by this */
   storageKey: string;
   className?: string;
@@ -56,13 +58,13 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
     const container = box.current;
     let cancelled = false;
     // the page comes first, and right after it the 3D; the character's file is asked for at the same time as the code
-    void fetch(modelUrl).catch(() => undefined);
+    void fetch(chosenModel ?? modelUrl).catch(() => undefined);
     const start = (attempt = 1) => {
       void import('./buddyScene').then(({ createBuddyScene }) => {
         if (cancelled) return;
         try {
           scene.current = createBuddyScene(container, () => { if (!cancelled) setReady(true); },
-            { calm: wantsCalm(), days: stage ? progress.current : undefined });
+            { calm: wantsCalm(), days: stage ? progress.current : undefined, modelUrl: chosenModel });
           setShown(true);
         } catch (reason) {
           // the device refused the 3D: the card stays without the character
@@ -81,7 +83,7 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
       scene.current?.dispose();
       scene.current = null;
     };
-  }, [supported, stage]);
+  }, [supported, stage, chosenModel]);
 
   useEffect(() => {
     if (!ready || !scene.current) return;
