@@ -728,6 +728,32 @@ export function listCompanyCertificates(place?: Place): Promise<CompanyCertifica
   return requestJson<CompanyCertificate[]>(`/api/admin/learning/certificates${placeQuery(place, true)}`);
 }
 
+export interface PersonCertificate { id: string; sipatEventId: string; eventTitle: string; issuedAt: string; isDemonstration: boolean }
+export interface CertificatePerson {
+  participantId: string; participantName: string; login: string; registrationNumber: string | null; isActive: boolean;
+  unitName: string | null; sectorName: string | null; count: number; latest: PersonCertificate;
+}
+/** A page of the "Certificados" page; `trainings` comes with the first page only. */
+export interface CertificatePeople {
+  people: CertificatePerson[]; total: number; certificates: number; more: boolean; trainings: { id: string; title: string }[] | null;
+}
+
+/** The people who have certificates, by name, 50 at a time; searched and counted by the server. */
+export function listCertificatePeople(place: Place | undefined, { training, search, skip }: { training?: string | null; search?: string; skip?: number },
+  signal?: AbortSignal): Promise<CertificatePeople> {
+  const query = new URLSearchParams(placeParams(place));
+  if (training) query.set('training', training);
+  if (search?.trim()) query.set('search', search.trim());
+  if (skip) query.set('skip', String(skip));
+  const text = query.toString();
+  return requestJson<CertificatePeople>(`/api/admin/learning/certificates/people${text ? `?${text}` : ''}`, { signal });
+}
+
+/** One person's certificates, the newest first. */
+export function listPersonCertificates(participantId: string, training?: string | null): Promise<PersonCertificate[]> {
+  return requestJson<PersonCertificate[]>(`/api/admin/learning/certificates/people/${participantId}${training ? `?training=${training}` : ''}`);
+}
+
 /**
  * Where a certificate's PDF is downloaded, or with `view` shown in the browser's own viewer (opened in a new tab). The
  * operator looking at a company (inside it, or on its pages in the operation) goes through the company's own address.
