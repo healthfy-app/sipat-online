@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.18.0', date: '01/12/2026', title: 'Onde as pessoas estão',
+    changes: [
+      { kind: 'novo', text: 'Na Visão geral, "Onde as pessoas estão" mostra quantas não começaram, em que dia cada uma está e quantas concluíram. Clicar em uma etapa mostra os nomes na lista de colaboradores.' },
+      { kind: 'melhoria', text: 'Quem já viu tudo o que abriu aparece esperando o próximo dia, com a data, e não como atrasado.' },
+      { kind: 'melhoria', text: 'Em Todos os treinamentos, a Visão geral mostra uma linha por treinamento no lugar de uma lista com os dias de todos misturados. Clicar na linha abre o treinamento.' },
+      { kind: 'melhoria', text: 'O Excel põe os dias na ordem e, com mais de um treinamento, diz de qual treinamento é cada dia.' },
+    ],
+  },
+  {
     version: '1.17.1', date: '01/12/2026', title: 'Listas mais leves na administração',
     changes: [
       { kind: 'melhoria', text: 'Visão geral e Colaboradores recebem as listas de pessoas e de progresso comprimidas: menos dados para baixar, o que ajuda em conexões lentas ou distantes.' },

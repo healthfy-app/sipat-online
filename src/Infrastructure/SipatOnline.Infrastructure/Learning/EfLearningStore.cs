@@ -371,7 +371,9 @@ public sealed class EfLearningStore(
                 rowSipats.TryGetValue(track.SipatEventId, out var rowSipat) ? rowSipat.Title : null,
                 rowSipat?.StartsAt,
                 rowSipat?.EndsAt,
-                rowSipat?.Status.ToString()));
+                rowSipat?.Status.ToString(),
+                track.DayPosition,
+                track.OpensOn));
         }
 
         return rows

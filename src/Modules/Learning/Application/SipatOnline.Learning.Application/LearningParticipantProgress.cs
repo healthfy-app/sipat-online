@@ -18,4 +18,6 @@ public sealed record LearningParticipantProgress(
     string? SipatTitle = null,
     DateTimeOffset? SipatStartsAt = null,
     DateTimeOffset? SipatEndsAt = null,
-    string? SipatStatus = null);
+    string? SipatStatus = null,
+    int? DayPosition = null,
+    DateOnly? OpensOn = null);

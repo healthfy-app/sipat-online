@@ -40,6 +40,9 @@ export interface CompanyLearningOverview {
   trackProgress: {
     trackId: string;
     trackTitle: string;
+    trainingId?: string;
+    trainingTitle?: string;
+    dayPosition?: number;
     participantCount: number;
     completedParticipantCount: number;
     averageProgressPercentage: number;
@@ -161,6 +164,9 @@ export function summarizeCompanyProgress(
       .map(([trackId, tracks]) => ({
         trackId,
         trackTitle: tracks[0].trackTitle,
+        trainingId: tracks[0].sipatEventId ?? undefined,
+        trainingTitle: tracks[0].sipatTitle ?? undefined,
+        dayPosition: tracks[0].dayPosition ?? undefined,
         participantCount: tracks.length,
         completedParticipantCount: tracks.filter((track) => track.isCompleted).length,
         averageProgressPercentage: Math.round(

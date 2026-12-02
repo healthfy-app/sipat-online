@@ -760,6 +760,10 @@ export interface LearningParticipantProgress {
   sipatStartsAt?: string | null;
   sipatEndsAt?: string | null;
   sipatStatus?: string | null;
+  /** Where the day comes in the training, from 1. */
+  dayPosition?: number | null;
+  /** The date the day opens on ("2026-12-07"), in a training whose days open each on its own. */
+  opensOn?: string | null;
 }
 
 export interface LearningLessonProgress {
