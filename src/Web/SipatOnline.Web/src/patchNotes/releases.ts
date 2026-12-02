@@ -24,6 +24,13 @@ export const releases: Release[] = [
     ],
   },
   {
+    version: '1.19.0', date: '02/12/2026', title: 'Chave de acesso do seu jeito',
+    changes: [
+      { kind: 'novo', text: 'Em Autocadastro, no QR e cartaz de um link, a chave de acesso tem o botão Editar: a empresa escreve a chave que quiser, de 6 a 20 letras e números (como SEGURANCA2026), fácil de falar e de digitar. O link, o QR Code e o cartaz mudam junto.' },
+      { kind: 'melhoria', text: 'Na tela de cadastro, a pessoa digita a chave como está no cartaz, com ou sem traço, maiúscula ou minúscula.' },
+    ],
+  },
+  {
     version: '1.18.0', date: '01/12/2026', title: 'Onde as pessoas estão',
     changes: [
       { kind: 'novo', text: 'Na Visão geral, "Onde as pessoas estão" mostra quantas não começaram, em que dia cada uma está e quantas concluíram. Clicar em uma etapa mostra os nomes na lista de colaboradores.' },
