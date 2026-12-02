@@ -22,9 +22,11 @@ public sealed record SignupLinkView(Guid Id, string Name, string? Key, string St
 /// <c>Full</c>: as many as may wait at the same time are waiting, and nobody else asks by it until someone decides.
 /// <c>Id</c> is null while nobody used or changed it.
 /// </summary>
-public sealed record SignupDoorView(Guid? Id, bool IsOpen, bool RosterOnly, bool AskPlace, string Registration, string Email, string Phone, string Picture, int Waiting, int UsedCount, bool Full);
+public sealed record SignupDoorView(Guid? Id, bool IsOpen, bool RosterOnly, bool AskPlace, string Registration, string Email, string Phone, string Picture, int Waiting, int UsedCount, bool Full,
+    bool Direct);
 
-public sealed record SignupDoorChange(bool IsOpen, bool RosterOnly, bool AskPlace, string? Registration, string? Email, string? Phone, string? Picture);
+/// <summary><c>Direct</c>: who signs up by the login page is in at once, without anyone looking.</summary>
+public sealed record SignupDoorChange(bool IsOpen, bool RosterOnly, bool AskPlace, string? Registration, string? Email, string? Phone, string? Picture, bool Direct = false);
 
 /// <summary>
 /// <c>PrimaryColor</c> is the company's own: the badge and the poster are of it also when who looks is the operation. A
@@ -103,7 +105,7 @@ public sealed class SignupLinkService(
         await SignupDoor.KeepAsync(db, tenant, clock.GetUtcNow(), token);
         var door = await db.SignupLinks.SingleAsync(item => item.TenantId == tenant && item.AtLogin, token);
         door.IsOpen = change.IsOpen;
-        door.Gate = change.RosterOnly ? SignupGate.RosterOnly : SignupGate.Approval;
+        door.Gate = change.Direct ? SignupGate.Direct : change.RosterOnly ? SignupGate.RosterOnly : SignupGate.Approval;
         door.AskPlace = change.AskPlace;
         door.Registration = registration;
         door.Email = email;
@@ -299,7 +301,8 @@ public sealed class SignupLinkService(
         Text(link.Registration), Text(link.Email), Text(link.Phone), Text(link.Picture), link.CreatedAt, link.Misses, link.Misses >= SignupLinkEntity.MissLimit(link.MaxPeople), link.Instant, link.Gate == SignupGate.Direct);
 
     private static SignupDoorView View(SignupLinkEntity door, int waiting, int? maxPeople) => new(door.Id == Guid.Empty ? null : door.Id,
-        door.IsOpen, door.Gate == SignupGate.RosterOnly, door.AskPlace, Text(door.Registration), Text(door.Email), Text(door.Phone), Text(door.Picture), waiting, door.UsedCount, waiting >= SignupDoor.WaitingLimit(maxPeople));
+        door.IsOpen, door.Gate == SignupGate.RosterOnly, door.AskPlace, Text(door.Registration), Text(door.Email), Text(door.Phone), Text(door.Picture), waiting, door.UsedCount, waiting >= SignupDoor.WaitingLimit(maxPeople),
+        door.Gate == SignupGate.Direct);
 
     private static Result<SignupLinkView> Failure(string code, string message) => Result<SignupLinkView>.Failure(new DomainError(code, message));
 }

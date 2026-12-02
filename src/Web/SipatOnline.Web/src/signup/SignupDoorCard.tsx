@@ -10,8 +10,8 @@ import { cn } from '@/lib/utils';
 import { AskedFieldset, Choice, floor } from './formPieces';
 import { say, whole } from './signupText';
 
-const changeOf = ({ isOpen, rosterOnly, askPlace, registration, email, phone, picture }: SignupDoor): SignupDoorChange =>
-  ({ isOpen, rosterOnly, askPlace, registration, email, phone, picture });
+const changeOf = ({ isOpen, rosterOnly, askPlace, registration, email, phone, picture, direct }: SignupDoor): SignupDoorChange =>
+  ({ isOpen, rosterOnly, askPlace, registration, email, phone, picture, direct });
 
 /** White on the green of the card. */
 const onGreen = 'border-white/30 bg-transparent text-white hover:border-white/50 hover:bg-white/10 hover:text-white';
@@ -56,14 +56,26 @@ export function SignupDoorCard({ door, origin, onChanged }: { door: SignupDoor; 
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <h2 className="m-0 text-base leading-snug font-semibold text-white">Cadastro pela tela de login</h2>
           <Badge variant={door.isOpen ? 'success' : 'neutral'}>{door.isOpen ? 'Ligado' : 'Desligado'}</Badge>
+          {door.direct && <Badge variant="warning">Entra direto</Badge>}
           {door.waiting > 0 && <Badge variant="warning">{whole(door.waiting)} esperando</Badge>}
         </div>
       </div>
         <p className="m-0 text-sm leading-normal text-[#dbe9e1]">
           {door.isOpen
-            ? <>Quem abre <strong className="font-semibold wrap-anywhere text-white">{host}</strong> e ainda não tem login pede o cadastro por ali, sem chave. {door.rosterOnly ? 'Só quem está na lista do RH consegue pedir, e todos' : 'Todos'} entram em Esperando, até você liberar.</>
+            ? <>Quem abre <strong className="font-semibold wrap-anywhere text-white">{host}</strong> e ainda não tem login pede o cadastro por ali, sem chave. {door.direct ? 'Escreve nome, login e senha e já entra, sem você liberar.' : <>{door.rosterOnly ? 'Só quem está na lista do RH consegue pedir, e todos' : 'Todos'} entram em Esperando, até você liberar.</>}</>
             : <>A tela de login de <strong className="font-semibold wrap-anywhere text-white">{host}</strong> não recebe cadastros. Só se cadastra quem tiver um link.</>}
         </p>
+      {door.isOpen && <div aria-label="Como entra quem se cadastra pela tela de login" className="grid grid-cols-2 gap-1 rounded-lg bg-white/10 p-1" role="group">
+        {([[true, 'Entra direto'], [false, 'Pedido de espera']] as const).map(([direct, label]) =>
+          <button aria-pressed={door.direct === direct} className={cn('m-0 min-h-9 cursor-pointer rounded-md border-0 px-2 text-[0.8125rem] font-semibold transition-colors disabled:cursor-default',
+            door.direct === direct ? 'bg-white text-[#0b241f]' : 'bg-transparent text-white/80 hover:text-white')}
+            disabled={busy} key={label} type="button"
+            onClick={() => {
+              if (direct === door.direct) return;
+              if (direct && !window.confirm(`Deixar a tela de login como cadastro direto? Qualquer pessoa que abrir ${host} pode se cadastrar e já entrar, sem chave e sem você liberar.`)) return;
+              void run('Salvando…', () => changeSignupDoor({ ...changeOf(door), direct, rosterOnly: direct ? false : door.rosterOnly }));
+            }}>{label}</button>)}
+      </div>}
       <div className="grid grid-cols-2 gap-2">
         <Button className={onGreen} disabled={busy} onClick={() => setEditing(true)} variant="outline"><Pencil aria-hidden="true" />O que pedir</Button>
         <Button className={door.isOpen ? onGreen : 'bg-signal text-[#0b241f] hover:bg-[#ffdc85]'} disabled={busy} variant={door.isOpen ? 'outline' : 'default'}

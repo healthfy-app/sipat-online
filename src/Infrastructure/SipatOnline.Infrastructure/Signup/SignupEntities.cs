@@ -21,7 +21,7 @@ public enum SignupGate
     Approval = 0,
     RosterOnly = 1,
 
-    /// <summary>Whoever has the link is in at once, with the name, login and password they give: nobody looks. Only the company's administration makes one.</summary>
+    /// <summary>Whoever has the link (or opens the login page, for its door) is in at once, with the name, login and password they give: nobody looks. Only the company's administration sets it.</summary>
     Direct = 2
 }
 

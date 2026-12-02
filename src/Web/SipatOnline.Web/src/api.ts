@@ -2317,6 +2317,8 @@ export interface SignupDoor {
   /** Null while nobody used or changed it. */
   id: string | null;
   isOpen: boolean; rosterOnly: boolean;
+  /** Who signs up by the login page is in at once. */
+  direct: boolean;
   /** The form asks the unit and the sector, so whoever opens it sees their names. */
   askPlace: boolean;
   registration: SignupFieldRule; email: SignupFieldRule; phone: SignupFieldRule; picture: SignupFieldRule;
@@ -2324,7 +2326,7 @@ export interface SignupDoor {
   /** As many as may wait by it at the same time are waiting: nobody else asks until someone decides. */
   full: boolean;
 }
-export type SignupDoorChange = Pick<SignupDoor, 'isOpen' | 'rosterOnly' | 'askPlace' | 'registration' | 'email' | 'phone' | 'picture'>;
+export type SignupDoorChange = Pick<SignupDoor, 'isOpen' | 'rosterOnly' | 'askPlace' | 'registration' | 'email' | 'phone' | 'picture' | 'direct'>;
 /** The HR list, the numbers of the company and the door of the login page are the administration's: a coordinator has none of them (`door` null). */
 export interface SignupDesk {
   companyKey: string; primaryColor: string; links: SignupLink[]; waiting: number; rosterTotal: number; rosterClaimed: number; people: number; maxPeople: number | null; door: SignupDoor | null;

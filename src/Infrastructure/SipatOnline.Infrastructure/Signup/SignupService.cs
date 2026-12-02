@@ -280,8 +280,8 @@ public sealed class SignupService(
         // only where the company turned it on: on the list, by a link nobody has been guessing with, with a place in what the
         // company bought, and the line still free: in. Otherwise it waits with the others, for a person to look. By the
         // login page it always waits
-        // a direct link lets in whoever has it, on the list or not
-        var direct = link.Gate == SignupGate.Direct && !link.AtLogin;
+        // a direct link, or the login page made direct, lets in whoever signs up, on the list or not
+        var direct = link.Gate == SignupGate.Direct;
         var enters = (direct || (known is not null && !link.AtLogin && link.Instant && !await IsGuardedAsync(link.Id, token))) && await PeopleLimit.CheckAsync(db, tenant, 1, token) is null;
         var accountId = Guid.Empty;
         if (enters)
