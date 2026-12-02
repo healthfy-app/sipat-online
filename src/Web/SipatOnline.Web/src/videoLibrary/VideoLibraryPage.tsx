@@ -247,8 +247,10 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
       </section>
       : <div className="grid gap-2.5 sm:flex sm:items-center">
         <div className="grid min-w-0 flex-1"><DropZone compact={sending.length > 0 || all.length > 0} onFiles={send} /></div>
-        {!company && <Button onClick={() => { setError(''); setAddingLink(true); }} variant="outline"><Link2 /> YouTube ou Vimeo</Button>}
+        <Button onClick={() => { setError(''); setAddingLink(true); }} variant="outline"><Link2 /> YouTube ou Vimeo</Button>
       </div>)}
+    {/* a link takes no room and needs no plan: a company that does not send files still adds YouTube and Vimeo */}
+    {company && (!canSend || needsTerms) && <Button className="justify-self-start" onClick={() => { setError(''); setAddingLink(true); }} variant="outline"><Link2 /> YouTube ou Vimeo</Button>}
 
     {tasting && all.length === 0 && <SampleVideos onOpen={() => plan.ask('videos')} />}
 
@@ -304,7 +306,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
       <p className={cn('m-0 text-xs tabular-nums', used > 0.9 ? 'font-semibold text-destructive' : 'text-muted-foreground')}>{formatBytes(room.usedBytes)} de {formatBytes(room.quotaBytes)}</p>
     </footer>}
 
-    {addingLink && <AddLinkDialog onClose={() => setAddingLink(false)} onAdded={async title => {
+    {addingLink && <AddLinkDialog company={!!company} onClose={() => setAddingLink(false)} onAdded={async title => {
       setAddingLink(false);
       await load();
       setNotice(`O vídeo "${title}" está na biblioteca.`);

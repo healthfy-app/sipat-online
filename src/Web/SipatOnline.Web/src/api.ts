@@ -1618,6 +1618,11 @@ export function createExternalPlatformVideo(data: {
   });
 }
 
+/** A YouTube or Vimeo video of the company's own, by its link: it joins the company's videos. */
+export function createCompanyExternalVideo(data: Parameters<typeof createExternalPlatformVideo>[0]): Promise<PlatformCourseVideo> {
+  return requestJson<PlatformCourseVideo>('/api/admin/company-videos/external', { method: 'POST', body: JSON.stringify(data) });
+}
+
 export async function setPlatformCourseCover(courseId: string, file: File): Promise<PlatformCourse> {
   const formData = new FormData();
   formData.append('cover', await fitPicture(file));
