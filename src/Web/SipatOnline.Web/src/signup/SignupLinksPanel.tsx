@@ -47,6 +47,8 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
   origin: string; company: string; logo: string | null; color: string | null;
   creating: boolean; onCreating: (open: boolean) => void; onChanged: () => Promise<void>;
 }) {
+  // entering at once is of the company's administration; a coordinator's links always wait
+  const { mine } = useUnitScope();
   const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
   const [editing, setEditing] = useState<SignupLink | null>(null);
   const [sharing, setSharing] = useState<SignupLink | null>(null);
@@ -64,6 +66,12 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
   };
   const changeKey = (link: SignupLink) => {
     if (window.confirm(`Trocar a chave de “${link.name}”? O link e o cartaz atuais param de funcionar na hora. Quem já se cadastrou continua.`)) void run(() => changeSignupKey(link.id), 'Chave trocada. O link anterior não abre mais.');
+  };
+  const setDirect = (link: SignupLink, direct: boolean) => {
+    if (direct === link.direct) return;
+    if (direct && !window.confirm(`Deixar “${link.name}” como cadastro direto? Quem tiver o link escreve nome, login e senha e já entra, sem você liberar.`)) return;
+    void run(() => changeSignupLink(link.id, { ...changeOf(link), direct, instant: direct ? false : link.instant, rosterOnly: direct ? false : link.rosterOnly, registration: direct ? 'required' : link.registration }),
+      direct ? 'Cadastro direto: quem tiver o link entra na hora.' : 'Pedido de espera: quem se cadastrar espera você liberar.');
   };
   const copy = async (link: SignupLink) => {
     if (!link.key) return;
@@ -101,6 +109,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
                 {link.key && <span className="font-mono text-[0.9375rem] leading-snug font-medium tracking-[0.04em] text-signal tabular-nums select-all">{link.key}</span>}
                 <div className="flex flex-wrap items-center gap-1.5">
                   <Badge variant={link.state === 'open' ? 'success' : 'neutral'}>{stateText[link.state]}</Badge>
+                  {link.direct && <Badge variant="warning"><LockOpen aria-hidden="true" />Entra direto</Badge>}
                   {link.rosterOnly && <Badge><ShieldCheck aria-hidden="true" />Só a lista do RH</Badge>}
                   {link.waiting > 0 && <Badge variant="warning">{whole(link.waiting)} esperando</Badge>}
                 </div>
@@ -140,6 +149,13 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
               </div>
               <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${share}%` }} /></span>
             </div>
+
+            {!mine && <div aria-label={`Como entra quem se cadastra por ${link.name}`} className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="group">
+              {([[true, 'Entra direto'], [false, 'Pedido de espera']] as const).map(([direct, label]) =>
+                <button aria-pressed={link.direct === direct} className={cn('m-0 min-h-9 cursor-pointer rounded-md border-0 px-2 text-[0.8125rem] font-semibold transition-colors disabled:cursor-default',
+                  link.direct === direct ? 'bg-card text-foreground shadow-card' : 'bg-transparent text-muted-foreground hover:text-foreground')}
+                  disabled={busy} key={label} onClick={() => setDirect(link, direct)} type="button">{label}</button>)}
+            </div>}
 
             <p className="m-0 grid gap-1 text-[0.8125rem] leading-snug text-muted-foreground">
               {unit && <span className="flex items-start gap-1.5"><MapPin aria-hidden="true" className="mt-px size-4 shrink-0" />Entra em {[sector, unit].filter(Boolean).join(', ')}</span>}
