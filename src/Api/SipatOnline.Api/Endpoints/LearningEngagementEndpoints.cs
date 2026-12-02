@@ -307,7 +307,7 @@ public static class LearningEngagementEndpoints
 
     /// <summary>
     /// Every certificate the page shows (the same place, training and search) in one .zip, one PDF per certificate, named
-    /// by the person and the training. Written to a temporary file first, so thousands of PDFs never sit in memory.
+    /// by the person and the training, in a folder for each unit. Written to a temporary file first, so thousands of PDFs never sit in memory.
     /// </summary>
     private static async Task<IResult> CertificatesZipAsync(Guid tenantId, PeopleScope scope, Guid? training, string? search, PlatformDbContext db,
         ILearningEngagementStore store, CertificateArchiver archiver, CancellationToken token)
@@ -316,7 +316,11 @@ public static class LearningEngagementEndpoints
         var rows = await (from certificate in certificates
                           join user in people on certificate.ParticipantId equals user.Id
                           orderby user.DisplayName, certificate.IssuedAt
-                          select new { certificate.Id, user.DisplayName, certificate.EventTitle })
+                          select new
+                          {
+                              certificate.Id, user.DisplayName, certificate.EventTitle,
+                              Unit = db.CompanyUnits.Where(unit => unit.Id == user.UnitId).Select(unit => unit.Name).FirstOrDefault()
+                          })
             .Take(MaximumCertificatesInZip + 1).ToListAsync(token);
         if (rows.Count == 0) return Results.NotFound();
         if (rows.Count > MaximumCertificatesInZip)
@@ -333,7 +337,8 @@ public static class LearningEngagementEndpoints
                 {
                     var certificate = await store.FindCertificateAsync(tenantId, Guid.Empty, row.Id, scope, token);
                     if (certificate is null) continue;
-                    var name = FileName($"{row.DisplayName} - {row.EventTitle}");
+                    // one folder per unit, as the company is organized
+                    var name = $"{FileName(row.Unit ?? "Sem unidade")}/{FileName($"{row.DisplayName} - {row.EventTitle}")}";
                     var entryName = used.Add(name) ? $"{name}.pdf" : $"{name} - {row.Id.ToString("N")[..8]}.pdf";
                     var entry = zip.CreateEntry(entryName, System.IO.Compression.CompressionLevel.Fastest);
                     await using var document = await archiver.OpenAsync(certificate, token);
