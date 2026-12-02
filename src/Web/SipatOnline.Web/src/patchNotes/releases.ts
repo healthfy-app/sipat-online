@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.20.0', date: '02/12/2026', title: 'Certificados dos colaboradores',
+    changes: [
+      { kind: 'novo', text: 'Novo item "Certificados", logo abaixo de Colaboradores: todos os certificados emitidos, para encontrar, ver e baixar quando precisar. O administrador vê os da empresa inteira; o coordenador, só os da sua unidade.' },
+      { kind: 'novo', text: 'Uma linha por pessoa, com quantos certificados ela tem e a data do último. Quem tem vários abre a lista em "Ver todos".' },
+      { kind: 'melhoria', text: 'Busca por nome, login, matrícula, unidade ou setor, e filtro por treinamento. A tela carrega 50 pessoas por vez, leve mesmo em empresas grandes.' },
+    ],
+  },
+  {
     version: '1.19.0', date: '02/12/2026', title: 'Chave de acesso do seu jeito',
     changes: [
       { kind: 'novo', text: 'Em Autocadastro, no QR e cartaz de um link, a chave de acesso tem o botão Editar: a empresa escreve a chave que quiser, de 6 a 20 letras e números (como SEGURANCA2026), fácil de falar e de digitar. O link, o QR Code e o cartaz mudam junto.' },
