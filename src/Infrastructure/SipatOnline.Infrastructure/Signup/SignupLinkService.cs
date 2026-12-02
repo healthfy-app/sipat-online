@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Npgsql;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Identity;
@@ -35,6 +36,9 @@ public sealed record SignupDesk(string CompanyKey, string PrimaryColor, IReadOnl
 
 public sealed record SignupLinkChange(string? Name, Guid? UnitId, Guid? SectorId, bool RosterOnly, int MaxPeople, DateTimeOffset ExpiresAt, bool IsOpen,
     string? Registration, string? Email, string? Phone, string? Picture, bool Instant = false);
+
+/// <summary>The key the company writes for a link; empty, one is drawn.</summary>
+public sealed record SignupKeyChange(string? Key);
 
 /// <summary>
 /// The ways in a company hands out, its links and the door of its login page: made, changed, closed and given a new key
@@ -137,15 +141,36 @@ public sealed class SignupLinkService(
         return await SaveAsync(found.Value, "signup.link.changed", token);
     }
 
-    /// <summary>A leaked link dies here: the old key opens nothing from now on. Who signed up by it stays.</summary>
-    public async Task<Result<SignupLinkView>> ChangeKeyAsync(Guid id, CancellationToken token)
+    /// <summary>
+    /// A leaked link dies here, or the company writes a key of its own: the old key opens nothing from now on. Who signed up
+    /// by it stays. Without a key written, one is drawn.
+    /// </summary>
+    public async Task<Result<SignupLinkView>> ChangeKeyAsync(Guid id, string? written, CancellationToken token)
     {
         var found = await FindAsync(id, token);
         if (!found.IsSuccess) return Failure(found.Error.Code, found.Error.Message);
-        SetKey(found.Value);
+        string? chosen = null;
+        if (!string.IsNullOrWhiteSpace(written))
+        {
+            chosen = SignupKey.Chosen(written);
+            if (chosen is null)
+                return Failure("signup.key.invalid", $"A chave precisa ter de {SignupKey.MinimumLength} a {SignupKey.MaximumLength} letras (sem acento) e números. Pode usar traço.");
+            var hash = SignupKey.Hash(SignupKey.Normalize(chosen)!);
+            if (await db.SignupLinks.AnyAsync(item => item.KeyHash == hash && item.Id != id, token)) return Taken;
+        }
+
+        SetKey(found.Value, chosen);
         found.Value.Misses = 0;
-        return await SaveAsync(found.Value, "signup.link.key_changed", token);
+        try { return await SaveAsync(found.Value, "signup.link.key_changed", token); }
+        // another link took the same key a moment before
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            db.ChangeTracker.Clear();
+            return Taken;
+        }
     }
+
+    private static Result<SignupLinkView> Taken => Failure("signup.key.taken", "Essa chave já está em uso. Escolha outra.");
 
     /// <summary>Someone of the company looked at the wrong guesses and it is their own people: the list lets in by itself again.</summary>
     public async Task<Result<SignupLinkView>> TrustAsync(Guid id, CancellationToken token)
@@ -251,10 +276,10 @@ public sealed class SignupLinkService(
 
     private IDataProtector Protector => protection.CreateProtector("SipatOnline.Signup.LinkKey");
 
-    private void SetKey(SignupLinkEntity link)
+    private void SetKey(SignupLinkEntity link, string? chosen = null)
     {
-        var key = SignupKey.Generate();
-        link.KeyHash = SignupKey.Hash(key);
+        var key = chosen ?? SignupKey.Generate();
+        link.KeyHash = SignupKey.Hash(SignupKey.Normalize(key)!);
         link.KeySealed = Protector.Protect(key);
         link.KeyChangedAt = clock.GetUtcNow();
     }
