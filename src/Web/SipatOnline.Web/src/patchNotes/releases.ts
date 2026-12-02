@@ -18,7 +18,7 @@ export const releases: Release[] = [
   {
     version: '1.21.0', date: '02/12/2026', title: 'Cadastro direto e certificados de uma vez',
     changes: [
-      { kind: 'novo', text: 'Em Autocadastro, um link pode ser de cadastro direto: a pessoa escreve nome, login e senha e já entra, sem esperar ninguém liberar. Fica em "Quem entra", ao criar ou editar o link.' },
+      { kind: 'novo', text: 'Em Autocadastro, cada link e a tela de login têm a escolha "Entra direto" ou "Pedido de espera". No direto, a pessoa escreve nome, login e senha e já entra, sem esperar ninguém liberar.' },
       { kind: 'novo', text: 'Em Certificados, o botão "Baixar todos" junta num arquivo .zip todos os certificados da tela, respeitando a busca, o treinamento e a unidade escolhidos. Cada um continua com o seu Ver e Baixar.' },
       { kind: 'novo', text: 'A empresa agora adiciona vídeos do YouTube e do Vimeo pelo link, na biblioteca de vídeos e no editor do treinamento.' },
       { kind: 'melhoria', text: 'Em Cadastro, cada unidade e cada setor têm os botões Editar e Excluir na própria linha. Um item que alguém usa é só desativado, para não perder o histórico.' },
