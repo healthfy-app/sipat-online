@@ -6,18 +6,19 @@ import {
 } from '@/learning/buddy/catalog';
 import { cn } from '@/lib/utils';
 
-const pill = 'min-h-10 rounded-full px-4 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint';
-const arrow = 'absolute top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint';
+const pill = 'm-0 inline-flex min-h-11 cursor-pointer items-center rounded-full border-0 px-5 font-display text-[0.9375rem] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint';
+const arrow = 'absolute top-1/2 z-10 m-0 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-white/10 p-0 text-white backdrop-blur-sm transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint';
+const caption = 'font-display text-[0.8125rem] font-bold tracking-[0.06em] text-white/60 uppercase';
 
 function Choices<T extends string>({ label, items, value, onPick }: {
   label: string; items: { id: T; label: string }[]; value: T; onPick: (id: T) => void;
 }) {
   return <div className="grid gap-2" role="radiogroup" aria-label={label}>
-    <span className="text-xs font-bold tracking-[0.08em] text-white/55 uppercase">{label}</span>
+    <span className={caption}>{label}</span>
     <div className="flex flex-wrap gap-2">
       {items.map(item => <button
         aria-checked={item.id === value}
-        className={cn(pill, item.id === value ? 'bg-mint text-forest-deep' : 'bg-white/10 text-white hover:bg-white/20')}
+        className={cn(pill, item.id === value ? 'bg-mint text-forest-deep' : 'bg-white/10 text-white/90 hover:bg-white/20 hover:text-white')}
         key={item.id}
         onClick={() => onPick(item.id)}
         role="radio"
@@ -59,22 +60,22 @@ export default function CharacterPreview({ login }: { login: string }) {
           >
             Seu personagem
           </h2>
-          <p className="m-0 max-w-md text-[clamp(1rem,1.6vw,1.125rem)] leading-relaxed font-medium text-white/75">
-            Escolha quem vai acompanhar você nos treinamentos.
+          <p className="m-0 max-w-md text-[clamp(1rem,1.6vw,1.125rem)] leading-snug font-medium text-white/80 text-pretty">
+            Monte do seu jeito quem vai com você em cada treinamento.
           </p>
         </div>
 
-        <Choices label="Personagem" items={bodies} value={look.body} onPick={body => pick(changeLook(look, { body }))} />
-        <Choices label="Uniforme" items={outfits} value={look.outfit} onPick={outfit => pick(changeLook(look, { outfit }))} />
+        <Choices label="Quem é" items={bodies} value={look.body} onPick={body => pick(changeLook(look, { body }))} />
+        <Choices label="Roupa" items={outfits} value={look.outfit} onPick={outfit => pick(changeLook(look, { outfit }))} />
 
-        <div className="grid gap-2" role="radiogroup" aria-label="Tom de pele">
-          <span className="text-xs font-bold tracking-[0.08em] text-white/55 uppercase">Tom de pele · {names.tone}</span>
+        <div className="grid gap-2" role="radiogroup" aria-label="Cor da pele">
+          <span className={caption}>Cor da pele <span className="text-white normal-case tracking-normal">· {names.tone}</span></span>
           <div className="flex flex-wrap gap-2.5">
             {tones.map(tone => <button
               aria-checked={tone.id === look.tone}
               aria-label={tone.label}
               className={cn(
-                'size-10 rounded-full ring-2 ring-offset-2 ring-offset-forest-deep transition-[box-shadow,transform] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mint',
+                'm-0 size-10 cursor-pointer rounded-full border-0 p-0 ring-2 ring-offset-2 ring-offset-forest-deep transition-[box-shadow,transform] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mint',
                 tone.id === look.tone ? 'scale-110 ring-mint' : 'ring-white/15 hover:ring-white/40',
               )}
               key={tone.id}
@@ -106,9 +107,9 @@ export default function CharacterPreview({ login }: { login: string }) {
             <ChevronRight aria-hidden="true" className="size-6" />
           </button>
         </div>
-        <p className="m-0 flex items-center justify-center gap-2 text-sm leading-snug font-bold text-mint">
+        <p className="m-0 flex items-center justify-center gap-2 font-display text-[0.9375rem] leading-snug font-bold text-mint">
           <MousePointer2 aria-hidden="true" className="size-4.5 shrink-0" />
-          Toque nele para ver a animação.
+          Toque nele para ele se mexer
         </p>
       </div>
     </div>
