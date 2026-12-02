@@ -123,7 +123,7 @@ describe('for who coordinates a unit', () => {
     vi.mocked(api.listSignupRequests).mockResolvedValue({ ...queue, listed: false });
     await openMine();
     expect(screen.getByText('Gestão da unidade')).toBeVisible();
-    expect(screen.getAllByRole('heading', { level: 2 }).map(column => column.textContent)).toEqual(['Esperando 2', 'Links 0']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map(column => column.textContent)).toEqual(['Links 0', 'Esperando 2']);
     expect(screen.queryByText('Com acesso ativo')).not.toBeInTheDocument();
     expect(screen.queryByText('Na lista do RH')).not.toBeInTheDocument();
     expect(await screen.findByText('Ana Ferreira')).toBeVisible();
