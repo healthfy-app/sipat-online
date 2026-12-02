@@ -100,7 +100,7 @@ describe('tenant portal', () => {
       const menu = screen.getByRole('complementary', { name: 'Navegação principal' });
       expect(within(menu).getByText('GESTÃO DA UNIDADE')).toBeVisible();
       const links = within(menu).getAllByRole('link').filter(link => link.classList.contains('sidebar-link')).map(link => link.textContent);
-      expect(links).toEqual(['Meus treinamentos', 'Visão geral', 'Conteúdos', 'Colaboradores', 'Autocadastro', 'Comentários', 'Ranking dos jogos']);
+      expect(links).toEqual(['Meus treinamentos', 'Visão geral', 'Conteúdos', 'Colaboradores', 'Certificados', 'Autocadastro', 'Comentários', 'Ranking dos jogos']);
       expect(await within(menu).findByRole('group', { name: 'Sua unidade: Vila Velha' })).toBeVisible();
       expect(within(menu).queryByRole('button', { name: /Vendo|Suas unidades/ })).not.toBeInTheDocument();
     });

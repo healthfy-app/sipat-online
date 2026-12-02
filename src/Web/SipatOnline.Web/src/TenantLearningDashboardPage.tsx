@@ -20,7 +20,6 @@ import {
   formatShortDate,
   parseDateKey,
   statusColors,
-  statusLabels,
   statusShortLabels,
   toParticipantRows,
   type ParticipantRow,
@@ -34,7 +33,9 @@ import UnplacedNotice, { PlaceUnplaced } from './collaborators/UnplacedNotice';
 import FirstCoordinationCard from './coordination/FirstCoordinationCard';
 import { activeParticipantsByDay, totalWatchedMilliseconds } from './dashboard/activity';
 import { byUnit } from './dashboard/byUnit';
-import { ColumnChart, Donut, type ColumnPoint } from './dashboard/charts';
+import { ColumnChart, type ColumnPoint } from './dashboard/charts';
+import { StepList, TrainingList } from './dashboard/StepPanels';
+import { whereAreThey } from './dashboard/whereAreThey';
 import LoadingState from './LoadingState';
 import PlanStrip from './plans/PlanStrip';
 import { TrainingSelect } from './trainings/TrainingSelect';
@@ -195,6 +196,22 @@ export default function TenantLearningDashboardPage({
   };
 
   const overview = data?.overview;
+  // with several trainings on screen there are no days to tell: each training has its own
+  const byTraining = training.selectedId === null && training.trainings.length > 1;
+  const steps = useMemo(() => (data && !byTraining ? whereAreThey(data.participation) : []), [data, byTraining]);
+  const [stepKey, setStepKey] = useState<string | null>(null);
+  // another training or unit is another list of people
+  useEffect(() => setStepKey(null), [training.selectedId, place]);
+  const step = steps.find(item => item.key === stepKey && item.people.size > 0) ?? null;
+  const peopleRef = useRef<HTMLDivElement>(null);
+  const chooseStep = (key: string | null) => {
+    setStepKey(key);
+    if (key) peopleRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  };
+  const audienceOf = (id: string) => {
+    const whom = audiences.get(id);
+    return whom && registry && unitScope.units.length > 0 ? forWhom(whom, registry) : null;
+  };
   const completedCount = overview?.participantDistribution.find(({ status }) => status === 'completed')?.count ?? 0;
 
   return (
@@ -305,33 +322,31 @@ export default function TenantLearningDashboardPage({
             </Panel>}
 
             <section aria-label="Progresso de todos os participantes" className="grid gap-4 lg:grid-cols-2">
-              <Panel count={pluralize(overview.participantCount, 'recebe', 'recebem')} id="participant-distribution-title" title="Situação de quem recebe">
-                {overview.participantCount === 0 ? (
-                  <p className="m-0 text-sm text-muted-foreground">Ninguém recebe este treinamento ainda.</p>
-                ) : (
-                  <StatusBreakdown overview={overview} />
-                )}
-              </Panel>
+              {data.participation.length === 0 ? (
+                <Panel count="0 pessoas" id="where-they-are-title" title="Onde as pessoas estão">
+                  <EmptyState description="Quando um treinamento for publicado, aparece aqui em que dia cada pessoa está." title="Nenhum dia entregue" />
+                </Panel>
+              ) : byTraining ? (
+                <Panel count={pluralize(training.trainings.length, 'treinamento', 'treinamentos')} id="by-training-title" title="Andamento por treinamento">
+                  <TrainingList audienceOf={audienceOf} onOpen={training.setSelectedId} participation={data.participation} trainings={training.trainings} />
+                </Panel>
+              ) : (
+                <Panel count={pluralize(overview.participantCount, 'pessoa', 'pessoas')} id="where-they-are-title" title="Onde as pessoas estão">
+                  <StepList key={training.selectedId} onSelect={chooseStep} selected={step?.key ?? null} steps={steps} />
+                </Panel>
+              )}
 
-              <Panel count="Por data" id="completion-timeline-title" title="Ritmo de conclusão">
-                <CompletionTimeline participation={data.participation} />
-              </Panel>
+              <div className="grid min-w-0 content-start gap-4">
+                <Panel count="Por data" id="completion-timeline-title" title="Ritmo de conclusão">
+                  <CompletionTimeline participation={data.participation} />
+                </Panel>
+                <Panel count="Últimos 14 dias" id="recent-activity-title" title="Engajamento">
+                  <RecentActivity participation={data.participation} />
+                </Panel>
+              </div>
             </section>
 
-            <section aria-label="Engajamento e conclusão por dia" className="grid gap-4 lg:grid-cols-2">
-              <Panel count="Últimos 14 dias" id="recent-activity-title" title="Engajamento">
-                <RecentActivity participation={data.participation} />
-              </Panel>
-
-              <Panel count={pluralize(overview.trackProgress.length, 'dia', 'dias')} id="track-progress-title" title="Conclusão média por dia">
-                {overview.trackProgress.length === 0 ? (
-                  <EmptyState description="Quando um treinamento for publicado, a evolução média de cada dia aparecerá aqui." title="Nenhum dia entregue" />
-                ) : (
-                  <TrackMeterList overview={overview} />
-                )}
-              </Panel>
-            </section>
-
+            <div className="grid min-w-0 scroll-mt-4" ref={peopleRef}>
             <Panel count={pluralize(overview.participantCount, 'colaborador', 'colaboradores')} id="company-participants-title" title={unitScope.mine ? 'Colaboradores' : `Colaboradores da ${companyName}`}>
               {overview.participantCount === 0 && data.outside > 0 ? (
                 <EmptyState
@@ -346,9 +361,17 @@ export default function TenantLearningDashboardPage({
                   title="Ainda não há colaboradores"
                 />
               ) : (
-                <ParticipantsTable certificates={certificatesByPerson} overview={overview} rows={data.rows} />
+                <>
+                  {step && <p className="m-0 flex flex-wrap items-center gap-3 rounded-md bg-muted px-3 py-2 text-sm" role="status">
+                    <span>Só quem está nesta etapa: <strong className="font-semibold">{step.label}</strong></span>
+                    <Button onClick={() => setStepKey(null)} size="sm" variant="outline">Ver todos</Button>
+                  </p>}
+                  <ParticipantsTable certificates={certificatesByPerson} key={step?.key ?? 'all'}
+                    rows={step ? data.rows.filter(row => step.people.has(row.id)) : data.rows} />
+                </>
               )}
             </Panel>
+            </div>
           </>
         )}
       </Page>
@@ -371,9 +394,8 @@ function Panel({ id, title, count, children }: { id: string; title: string; coun
 // ── Colaboradores (tabela paginada) ─────────────────────────────────────────
 
 /** `certificates`: each person's, by id; absent, the table has no Certificado column. */
-function ParticipantsTable({ rows, overview, certificates }: {
+function ParticipantsTable({ rows, certificates }: {
   rows: readonly ParticipantRow[];
-  overview: CompanyLearningOverview;
   certificates?: ReadonlyMap<string, CompanyCertificate[]>;
 }) {
   const columns = ['Colaborador', 'Situação', 'Dias concluídos', 'Progresso', 'Tempo assistido', 'Último acesso', ...(certificates ? ['Certificado'] : [])];
@@ -415,7 +437,7 @@ function ParticipantsTable({ rows, overview, certificates }: {
           >
             <option value="all">Todas as situações ({rows.length})</option>
             {participantProgressStatuses.map((item) => {
-              const count = overview.participantDistribution.find((entry) => entry.status === item)?.count ?? 0;
+              const count = rows.filter((row) => row.status === item).length;
               return count > 0 ? <option key={item} value={item}>{statusShortLabels[item]} ({count})</option> : null;
             })}
           </NativeSelect>
@@ -515,35 +537,6 @@ function ParticipantsTable({ rows, overview, certificates }: {
   );
 }
 
-// ── Situação: rosca com o percentual de quem concluiu no centro ─────────────
-
-function StatusBreakdown({ overview }: { overview: CompanyLearningOverview }) {
-  const total = overview.participantCount;
-  const parts = overview.participantDistribution.filter(({ count }) => count > 0);
-  const percent = (count: number) => (total > 0 ? Math.round((count / total) * 100) : 0);
-  const completed = overview.participantDistribution.find(({ status }) => status === 'completed')?.count ?? 0;
-
-  return (
-    <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
-      <Donut
-        ariaLabel={`Distribuição do progresso de ${total} ${total === 1 ? 'pessoa' : 'pessoas'}: ${parts.map(({ status, count }) => `${statusLabels[status]} ${count} (${percent(count)}%)`).join(', ')}`}
-        caption={`concluíram · ${completed} de ${total}`}
-        center={`${percent(completed)}%`}
-        slices={parts.map(({ status, count }) => ({ key: status, label: statusLabels[status], count, color: statusColors[status] }))}
-      />
-      <ul aria-label="Legenda do progresso" className="m-0 grid list-none gap-3 p-0">
-        {parts.map(({ status, count }) => (
-          <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 text-sm" key={status}>
-            <span aria-hidden="true" className="size-2.5 rounded-full" style={{ backgroundColor: statusColors[status] }} />
-            <span>{statusLabels[status]}</span>
-            <strong className="tabular-nums">{count} <span className="font-normal text-muted-foreground">({percent(count)}%)</span></strong>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 // ── Ritmo de conclusão: colunas por data ────────────────────────────────────
 
 const dateLabel = (key: string, options: Intl.DateTimeFormatOptions) => parseDateKey(key).toLocaleDateString('pt-BR', options);
@@ -615,38 +608,6 @@ function RecentActivity({ participation }: { participation: readonly LearningPar
         points={columnPoints(series)}
         unit={(count) => `${count} ${count === 1 ? 'pessoa entrou' : 'pessoas entraram'}`}
       />
-    </div>
-  );
-}
-
-// ── Conclusão por dia: lista de medidores ───────────────────────────────────
-
-function TrackMeterList({ overview }: { overview: CompanyLearningOverview }) {
-  const tracks = [...overview.trackProgress].sort((first, second) =>
-    first.averageProgressPercentage - second.averageProgressPercentage || first.trackTitle.localeCompare(second.trackTitle, 'pt-BR'));
-
-  return (
-    <div className="grid gap-3">
-      <p className="m-0 text-xs text-muted-foreground">Do menor para o maior progresso médio: os primeiros pedem atenção.</p>
-      <ul className="m-0 grid list-none gap-x-8 gap-y-4 p-0">
-        {tracks.map((track) => (
-          <li className="grid gap-1.5" key={track.trackId}>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-              <strong className="text-sm font-semibold">{track.trackTitle}</strong>
-              <span className="text-xs tabular-nums text-muted-foreground">
-                {track.completedParticipantCount}/{track.participantCount} concluíram · {track.averageProgressPercentage}%
-              </span>
-            </div>
-            <progress
-              aria-label={`${track.trackTitle}: ${track.averageProgressPercentage}% de progresso médio`}
-              className={progressBar}
-              max={100}
-              style={{ '--meter': COMPLETION_COLOR } as React.CSSProperties}
-              value={track.averageProgressPercentage}
-            />
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

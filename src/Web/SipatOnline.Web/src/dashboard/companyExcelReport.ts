@@ -73,6 +73,16 @@ export function excelReportFileName(companyName: string, date: Date, trainingTit
   return `relatorio-${(trainingTitle && slugOf(trainingTitle)) || 'treinamentos'}-${slug}-${day}.xlsx`;
 }
 
+type Track = CompanyLearningOverview['trackProgress'][number];
+
+// by id too, so trainings of the same name stay apart
+const byTrainingAndDay = (a: Track, b: Track) => (a.trainingTitle ?? '').localeCompare(b.trainingTitle ?? '', 'pt-BR')
+  || (a.trainingId ?? '').localeCompare(b.trainingId ?? '')
+  || (a.dayPosition ?? 1e6) - (b.dayPosition ?? 1e6) || a.trackTitle.localeCompare(b.trackTitle, 'pt-BR');
+
+/** Days of more than one training: each one then says which it is of. */
+const hasSeveralTrainings = (overview: CompanyLearningOverview) => new Set(overview.trackProgress.map(track => track.trainingId)).size > 1;
+
 // ── Resumo ──────────────────────────────────────────────────────────────────
 
 function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInput, brand: string, generatedAt: Date) {
@@ -161,12 +171,13 @@ function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInput, bra
   totalRow(sheet, ++row, ['Total', overview.participantCount, overview.participantCount > 0 ? 1 : 0], 2, ['', '#,##0', '0%']);
 
   // Conclusão por dia
+  const several = hasSeveralTrainings(overview);
+  if (several) sheet.getColumn(7).width = 32;
   row += 3;
-  row = sectionTitle(sheet, row, 'Conclusão por dia', 'Do menor para o maior progresso médio — onde agir primeiro');
-  headerRow(sheet, row, ['Dia', 'Receberam', 'Concluíram', 'Taxa de conclusão', 'Progresso médio'], brand, 2);
+  row = sectionTitle(sheet, row, 'Conclusão por dia', 'Na ordem dos dias de cada treinamento');
+  headerRow(sheet, row, ['Dia', 'Receberam', 'Concluíram', 'Taxa de conclusão', 'Progresso médio', ...(several ? ['Treinamento'] : [])], brand, 2);
   const trackStart = row + 1;
-  const tracks = [...overview.trackProgress].sort((a, b) => a.averageProgressPercentage - b.averageProgressPercentage
-    || a.trackTitle.localeCompare(b.trackTitle, 'pt-BR'));
+  const tracks = [...overview.trackProgress].sort(byTrainingAndDay);
   for (const track of tracks) {
     row++;
     writeRow(sheet, row, [
@@ -175,6 +186,7 @@ function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInput, bra
       track.completedParticipantCount,
       track.participantCount === 0 ? 0 : track.completedParticipantCount / track.participantCount,
       track.averageProgressPercentage / 100,
+      ...(several ? [track.trainingTitle ?? '—'] : []),
     ], 2, row % 2 === 0);
     sheet.getRow(row).getCell(3).numFmt = '#,##0';
     sheet.getRow(row).getCell(4).numFmt = '#,##0';
@@ -294,7 +306,8 @@ function addHeatmapSheet(workbook: Workbook, input: CompanyExcelReportInput, bra
   const sheet = workbook.addWorksheet('Mapa de progresso', {
     views: [{ state: 'frozen', ySplit: 3, xSplit: 1, showGridLines: false }],
   });
-  const tracks = [...input.overview.trackProgress].sort((a, b) => a.trackTitle.localeCompare(b.trackTitle, 'pt-BR'));
+  const tracks = [...input.overview.trackProgress].sort(byTrainingAndDay);
+  const several = hasSeveralTrainings(input.overview);
   sheet.getColumn(1).width = 32;
   tracks.forEach((_, index) => { sheet.getColumn(index + 2).width = 13; });
 
@@ -306,7 +319,7 @@ function addHeatmapSheet(workbook: Workbook, input: CompanyExcelReportInput, bra
   caption.alignment = { vertical: 'middle' };
   sheet.getRow(1).height = 22;
 
-  headerRow(sheet, 3, ['Colaborador', ...tracks.map((track) => track.trackTitle)], brand, 1);
+  headerRow(sheet, 3, ['Colaborador', ...tracks.map((track) => (several && track.trainingTitle && !track.trackTitle.startsWith(track.trainingTitle) ? `${track.trainingTitle} · ${track.trackTitle}` : track.trackTitle))], brand, 1);
   sheet.getRow(3).height = 48;
   for (let column = 2; column <= tracks.length + 1; column++) {
     sheet.getRow(3).getCell(column).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
@@ -367,6 +380,7 @@ function addDetailSheet(workbook: Workbook, input: CompanyExcelReportInput, bran
   const sheet = workbook.addWorksheet('Detalhe por dia', {
     views: [{ state: 'frozen', ySplit: 1, showGridLines: false }],
   });
+  const several = hasSeveralTrainings(input.overview);
   const columns = [
     { header: 'Nome', width: 30 },
     { header: 'Login', width: 18 },
@@ -379,6 +393,8 @@ function addDetailSheet(workbook: Workbook, input: CompanyExcelReportInput, bran
     { header: 'Recebido em', width: 13 },
     { header: 'Concluído em', width: 17 },
     { header: 'Último acesso', width: 17 },
+    // last, so the columns a company already reads stay where they are
+    ...(several ? [{ header: 'Treinamento', width: 32 }] : []),
   ];
   sheet.columns = columns.map(({ width }) => ({ width }));
   headerRow(sheet, 1, columns.map(({ header }) => header), brand, 1);
@@ -401,6 +417,7 @@ function addDetailSheet(workbook: Workbook, input: CompanyExcelReportInput, bran
       dateOrNull(track.assignedAt),
       dateOrNull(track.completedAt),
       dateOrNull(track.lastAccessedAt),
+      ...(several ? [track.sipatTitle ?? '—'] : []),
     ], 1, index % 2 === 1);
     const row = sheet.getRow(rowNumber);
     statusPill(row.getCell(7), status);

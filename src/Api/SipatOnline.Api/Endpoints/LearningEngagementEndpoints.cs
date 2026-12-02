@@ -218,8 +218,86 @@ public static class LearningEngagementEndpoints
                 ? Results.Ok(await CompanyCertificatesAsync(tenantId.Value, (await companyReach.CurrentAsync(token)).Narrow(PeopleScope.Asked(unitId, unplaced)), db, token))
                 : Results.Forbid())
             .RequireAuthorization("ManageUnits");
+        // the page "Certificados": one person per line, a page at a time, searched and counted in the database, so a
+        // company of thousands sends 50 lines and not every certificate it ever gave
+        endpoints.MapGet("/api/admin/learning/certificates/people", async (
+            Guid? unitId, bool? unplaced, Guid? training, string? search, int? skip, ITenantContext tenant, ICompanyReach companyReach,
+            PlatformDbContext db, CancellationToken token) =>
+            tenant.CurrentTenantId is { } tenantId
+                ? Results.Ok(await CertificatePeopleAsync(tenantId.Value, (await companyReach.CurrentAsync(token)).Narrow(PeopleScope.Asked(unitId, unplaced)),
+                    training, search, Math.Max(0, skip ?? 0), db, token))
+                : Results.Forbid())
+            .RequireAuthorization("ManageUnits");
+        // one person's certificates, opened from their line; who is out of reach is as if they did not exist
+        endpoints.MapGet("/api/admin/learning/certificates/people/{participantId:guid}", async (
+            Guid participantId, Guid? training, ITenantContext tenant, ICompanyReach companyReach, PlatformDbContext db, CancellationToken token) =>
+        {
+            if (tenant.CurrentTenantId is not { } id) return Results.Forbid();
+            var tenantId = id.Value;
+            var reach = await companyReach.CurrentAsync(token);
+            if (!await db.Users.Where(user => user.TenantId == tenantId && user.Id == participantId).Within(reach.Narrow(PeopleScope.Everyone)).AnyAsync(token))
+                return Results.NotFound();
+            return Results.Ok(await db.ParticipationCertificates.AsNoTracking()
+                .Where(item => item.TenantId == tenantId && item.ParticipantId == participantId && (training == null || item.SipatEventId == training))
+                .OrderByDescending(item => item.IssuedAt)
+                .Select(item => new PersonCertificate(item.Id, item.SipatEventId, item.EventTitle, item.IssuedAt, item.IsDemonstration))
+                .ToArrayAsync(token));
+        })
+            .RequireAuthorization("ManageUnits");
         return endpoints;
     }
+
+    private const int CertificatePeoplePage = 50;
+
+    /// <summary>
+    /// A page of the people of the scope who have a certificate (of <paramref name="training"/>, when given), by name, with
+    /// how many they have and the latest. The trainings to filter by come with the first page only.
+    /// </summary>
+    private static async Task<CertificatePeople> CertificatePeopleAsync(Guid tenantId, PeopleScope scope, Guid? training, string? search, int skip,
+        PlatformDbContext db, CancellationToken token)
+    {
+        var all = db.ParticipationCertificates.AsNoTracking().Where(item => item.TenantId == tenantId);
+        var certificates = all.Where(item => training == null || item.SipatEventId == training);
+        var reached = db.Users.AsNoTracking().Where(user => user.TenantId == tenantId).Within(scope);
+        var people = reached.Where(user => certificates.Any(item => item.ParticipantId == user.Id));
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var pattern = $"%{search.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal)}%";
+            people = people.Where(user => EF.Functions.ILike(user.DisplayName, pattern, "\\") || EF.Functions.ILike(user.EmployeeIdentifier, pattern, "\\")
+                || (user.RegistrationNumber != null && EF.Functions.ILike(user.RegistrationNumber, pattern, "\\"))
+                || db.CompanyUnits.Any(unit => unit.Id == user.UnitId && EF.Functions.ILike(unit.Name, pattern, "\\"))
+                || db.CompanySectors.Any(sector => sector.Id == user.SectorId && EF.Functions.ILike(sector.Name, pattern, "\\")));
+        }
+
+        var total = await people.CountAsync(token);
+        var count = await certificates.CountAsync(item => people.Any(user => user.Id == item.ParticipantId), token);
+        var rows = await people.OrderBy(user => user.DisplayName).ThenBy(user => user.Id).Skip(skip).Take(CertificatePeoplePage + 1)
+            .Select(user => new CertificatePerson(user.Id, user.DisplayName, user.EmployeeIdentifier, user.RegistrationNumber, user.IsActive,
+                db.CompanyUnits.Where(unit => unit.Id == user.UnitId).Select(unit => unit.Name).FirstOrDefault(),
+                db.CompanySectors.Where(sector => sector.Id == user.SectorId).Select(sector => sector.Name).FirstOrDefault(),
+                certificates.Count(item => item.ParticipantId == user.Id),
+                certificates.Where(item => item.ParticipantId == user.Id).OrderByDescending(item => item.IssuedAt)
+                    .Select(item => new PersonCertificate(item.Id, item.SipatEventId, item.EventTitle, item.IssuedAt, item.IsDemonstration)).First()))
+            .ToListAsync(token);
+        var trainings = skip > 0 ? null : await all.Where(item => reached.Any(user => user.Id == item.ParticipantId))
+            .GroupBy(item => item.SipatEventId)
+            .Select(group => new CertificateTraining(group.Key, group.OrderByDescending(item => item.IssuedAt).Select(item => item.EventTitle).First()))
+            .ToArrayAsync(token);
+        return new CertificatePeople(rows.Take(CertificatePeoplePage).ToArray(), total, count, rows.Count > CertificatePeoplePage,
+            trainings?.OrderBy(item => item.Title, StringComparer.CurrentCulture).ToArray());
+    }
+
+    private sealed record PersonCertificate(Guid Id, Guid SipatEventId, string EventTitle, DateTimeOffset IssuedAt, bool IsDemonstration);
+
+    /// <summary>One line of the page: the person, how many certificates they have and the latest.</summary>
+    private sealed record CertificatePerson(Guid ParticipantId, string ParticipantName, string Login, string? RegistrationNumber, bool IsActive,
+        string? UnitName, string? SectorName, int Count, PersonCertificate Latest);
+
+    private sealed record CertificateTraining(Guid Id, string Title);
+
+    /// <summary><paramref name="Total"/>: people found; <paramref name="Certificates"/>: their certificates; <paramref name="Trainings"/>:
+    /// on the first page only.</summary>
+    private sealed record CertificatePeople(CertificatePerson[] People, int Total, int Certificates, bool More, CertificateTraining[]? Trainings);
 
     /// <summary>
     /// A certificate's PDF, downloaded; with <paramref name="inline"/>, shown in the browser's own viewer (the pages open it

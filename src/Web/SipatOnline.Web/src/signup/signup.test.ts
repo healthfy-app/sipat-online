@@ -5,7 +5,7 @@ import { dragged, firstFraming, framed, keepInside, MAX_ZOOM } from './framing';
 import { isLongEnough, isTheLogin } from './ownPassword';
 import { posterPage } from './poster';
 import { pastedRecords, readRoster } from './rosterText';
-import { cleanKey, drawReceipt, keyInAddress, shownKey, signupAddress } from './signupKey';
+import { cleanKey, drawReceipt, keyInAddress, shownKey, signupAddress, writtenKey } from './signupKey';
 
 describe('the key of a link', () => {
   it.each([['7k2m9-qxd4t-rb8wh', '7K2M9QXD4TRB8WH'], [' 7K2M9 QXD4T RB8WH ', '7K2M9QXD4TRB8WH'], ['OIL00-11111-22222', '011001111122222'], ['7K2M9–QXD4T—RB8WH', '7K2M9QXD4TRB8WH']])(
@@ -15,7 +15,10 @@ describe('the key of a link', () => {
     expect(signupAddress('https://acme.sipatonline.com', '7k2m9qxd4trb8wh')).toBe('https://acme.sipatonline.com/cadastro#7K2M9-QXD4T-RB8WH');
     expect(keyInAddress('#7K2M9-QXD4T-RB8WH')).toBe('7K2M9QXD4TRB8WH');
     expect(keyInAddress('#7K2M9%2DQXD4T%2DRB8WH')).toBe('7K2M9QXD4TRB8WH');
-    expect(keyInAddress('#7K2M9-QXD4T')).toBeNull();
+    expect(keyInAddress('#7K2M9')).toBeNull();
+    expect(keyInAddress('#Seguranca-2026')).toBe('SEGURANCA2026');
+    expect(signupAddress('https://acme.sipatonline.com', 'SEGURANCA-2026')).toBe('https://acme.sipatonline.com/cadastro#SEGURANCA-2026');
+    expect(writtenKey(' segurança  2026')).toBe('SEGURANCA-2026');
     expect(keyInAddress('#%E0%A4%A')).toBeNull();
     expect(keyInAddress('')).toBeNull();
     expect(shownKey('7K2M9QXD4TRB8WH')).toBe('7K2M9-QXD4T-RB8WH');

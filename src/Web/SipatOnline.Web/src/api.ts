@@ -728,6 +728,32 @@ export function listCompanyCertificates(place?: Place): Promise<CompanyCertifica
   return requestJson<CompanyCertificate[]>(`/api/admin/learning/certificates${placeQuery(place, true)}`);
 }
 
+export interface PersonCertificate { id: string; sipatEventId: string; eventTitle: string; issuedAt: string; isDemonstration: boolean }
+export interface CertificatePerson {
+  participantId: string; participantName: string; login: string; registrationNumber: string | null; isActive: boolean;
+  unitName: string | null; sectorName: string | null; count: number; latest: PersonCertificate;
+}
+/** A page of the "Certificados" page; `trainings` comes with the first page only. */
+export interface CertificatePeople {
+  people: CertificatePerson[]; total: number; certificates: number; more: boolean; trainings: { id: string; title: string }[] | null;
+}
+
+/** The people who have certificates, by name, 50 at a time; searched and counted by the server. */
+export function listCertificatePeople(place: Place | undefined, { training, search, skip }: { training?: string | null; search?: string; skip?: number },
+  signal?: AbortSignal): Promise<CertificatePeople> {
+  const query = new URLSearchParams(placeParams(place));
+  if (training) query.set('training', training);
+  if (search?.trim()) query.set('search', search.trim());
+  if (skip) query.set('skip', String(skip));
+  const text = query.toString();
+  return requestJson<CertificatePeople>(`/api/admin/learning/certificates/people${text ? `?${text}` : ''}`, { signal });
+}
+
+/** One person's certificates, the newest first. */
+export function listPersonCertificates(participantId: string, training?: string | null): Promise<PersonCertificate[]> {
+  return requestJson<PersonCertificate[]>(`/api/admin/learning/certificates/people/${participantId}${training ? `?training=${training}` : ''}`);
+}
+
 /**
  * Where a certificate's PDF is downloaded, or with `view` shown in the browser's own viewer (opened in a new tab). The
  * operator looking at a company (inside it, or on its pages in the operation) goes through the company's own address.
@@ -760,6 +786,10 @@ export interface LearningParticipantProgress {
   sipatStartsAt?: string | null;
   sipatEndsAt?: string | null;
   sipatStatus?: string | null;
+  /** Where the day comes in the training, from 1. */
+  dayPosition?: number | null;
+  /** The date the day opens on ("2026-12-07"), in a training whose days open each on its own. */
+  opensOn?: string | null;
 }
 
 export interface LearningLessonProgress {
@@ -2321,9 +2351,9 @@ export function createSignupLink(link: SignupLinkChange): Promise<SignupLink> {
 export function changeSignupLink(id: string, link: SignupLinkChange): Promise<SignupLink> {
   return requestJson<SignupLink>(`${signupDesk}/links/${id}`, { method: 'PUT', body: JSON.stringify(link) });
 }
-/** A new key for the link: the old one stops opening it at once. */
-export function changeSignupKey(id: string): Promise<SignupLink> {
-  return requestJson<SignupLink>(`${signupDesk}/links/${id}/key`, { method: 'POST' });
+/** A new key for the link, the one the company wrote or, without one, drawn: the old one stops opening it at once. */
+export function changeSignupKey(id: string, key?: string): Promise<SignupLink> {
+  return requestJson<SignupLink>(`${signupDesk}/links/${id}/key`, key ? { method: 'POST', body: JSON.stringify({ key }) } : { method: 'POST' });
 }
 /** The wrong guesses were of the company's own people: the HR list lets in by itself again. */
 export function trustSignupLink(id: string): Promise<SignupLink> {
