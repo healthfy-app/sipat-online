@@ -224,7 +224,7 @@ describe('the door of the login page', () => {
     expect(dialog.getByLabelText('Login (matrícula)')).toBeDisabled();
     await user.click(dialog.getByLabelText(/Perguntar a unidade e o setor/));
     await user.click(dialog.getByRole('button', { name: 'Salvar' }));
-    await waitFor(() => expect(api.changeSignupDoor).toHaveBeenCalledWith({ isOpen: true, rosterOnly: true, askPlace: false, registration: 'required', email: 'none', phone: 'required', picture: 'optional' }));
+    await waitFor(() => expect(api.changeSignupDoor).toHaveBeenCalledWith({ isOpen: true, rosterOnly: true, askPlace: false, registration: 'required', email: 'none', phone: 'required', picture: 'optional', direct: false }));
   });
 
   it('empties a line full of strangers only after a yes, page after page, and only its own', async () => {
