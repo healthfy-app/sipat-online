@@ -2291,8 +2291,10 @@ export interface SignupLink {
   guarded: boolean;
   /** Who is on the HR list is in at once, without anyone looking. Off unless the company turns it on. */
   instant: boolean;
+  /** Whoever has the link is in at once, with the name, login and password they give. */
+  direct: boolean;
 }
-export type SignupLinkChange = Pick<SignupLink, 'name' | 'unitId' | 'sectorId' | 'rosterOnly' | 'instant' | 'maxPeople' | 'expiresAt' | 'isOpen' | 'registration' | 'email' | 'phone' | 'picture'>;
+export type SignupLinkChange = Pick<SignupLink, 'name' | 'unitId' | 'sectorId' | 'rosterOnly' | 'instant' | 'direct' | 'maxPeople' | 'expiresAt' | 'isOpen' | 'registration' | 'email' | 'phone' | 'picture'>;
 /**
  * The door of the login page: who opens the company's address and has no access asks to come in from there, without a key,
  * and waits for a person. Every company has one, open until it says otherwise.

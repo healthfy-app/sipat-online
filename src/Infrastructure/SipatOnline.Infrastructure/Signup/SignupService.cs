@@ -280,17 +280,24 @@ public sealed class SignupService(
         // only where the company turned it on: on the list, by a link nobody has been guessing with, with a place in what the
         // company bought, and the line still free: in. Otherwise it waits with the others, for a person to look. By the
         // login page it always waits
-        var enters = known is not null && !link.AtLogin && link.Instant && !await IsGuardedAsync(link.Id, token) && await PeopleLimit.CheckAsync(db, tenant, 1, token) is null;
+        // a direct link lets in whoever has it, on the list or not
+        var direct = link.Gate == SignupGate.Direct && !link.AtLogin;
+        var enters = (direct || (known is not null && !link.AtLogin && link.Instant && !await IsGuardedAsync(link.Id, token))) && await PeopleLimit.CheckAsync(db, tenant, 1, token) is null;
         var accountId = Guid.Empty;
         if (enters)
         {
-            var account = accounts.Add(tenant, await accounts.ParticipantRoleAsync(token), login, known!.Name, hash, now, person.Registration, person.Email, person.Phone,
-                known.UnitId ?? person.UnitId, known.UnitId is null ? known.SectorId ?? person.SectorId : known.SectorId);
+            var account = known is null
+                ? accounts.Add(tenant, await accounts.ParticipantRoleAsync(token), login, person.Name, hash, now, person.Registration, person.Email, person.Phone, person.UnitId, person.SectorId)
+                : accounts.Add(tenant, await accounts.ParticipantRoleAsync(token), login, known.Name, hash, now, person.Registration, person.Email, person.Phone,
+                    known.UnitId ?? person.UnitId, known.UnitId is null ? known.SectorId ?? person.SectorId : known.SectorId);
             if (person.Picture is { } own) accounts.AddPicture(account, own, SignupAccounts.PictureVersion(own), now);
             accountId = account.Id;
-            enters = await db.SignupRoster.Where(item => item.Id == known.Id && item.UserId == null)
-                .ExecuteUpdateAsync(set => set.SetProperty(item => item.UserId, accountId).SetProperty(item => item.ClaimedAt, now), token) == 1;
-            if (!enters) db.ChangeTracker.Clear();
+            if (known is not null)
+            {
+                enters = await db.SignupRoster.Where(item => item.Id == known.Id && item.UserId == null)
+                    .ExecuteUpdateAsync(set => set.SetProperty(item => item.UserId, accountId).SetProperty(item => item.ClaimedAt, now), token) == 1;
+                if (!enters) db.ChangeTracker.Clear();
+            }
         }
 
         var request = new SignupRequestEntity
@@ -323,7 +330,7 @@ public sealed class SignupService(
         }
 
         db.SignupRequests.Add(request);
-        await audit.WriteAsync(new AuditRecord(Actor, new TenantId(tenant), enters ? "signup.request.entered_by_list" : "signup.request.received", "signup_request",
+        await audit.WriteAsync(new AuditRecord(Actor, new TenantId(tenant), !enters ? "signup.request.received" : known is null ? "signup.request.entered_by_link" : "signup.request.entered_by_list", "signup_request",
             request.Id.ToString("D"), now), token);
         await db.SaveChangesAsync(token);
         await transaction.CommitAsync(token);

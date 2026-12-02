@@ -22,7 +22,7 @@ import { isWholeKey, KEY_MAX, KEY_MIN, signupAddress, writtenKey } from './signu
 import { dayOf, endOfDay, say, stateText, whole } from './signupText';
 
 const changeOf = (link: SignupLink): SignupLinkChange => ({
-  name: link.name, unitId: link.unitId, sectorId: link.sectorId, rosterOnly: link.rosterOnly, instant: link.instant, maxPeople: link.maxPeople, expiresAt: link.expiresAt, isOpen: link.isOpen,
+  name: link.name, unitId: link.unitId, sectorId: link.sectorId, rosterOnly: link.rosterOnly, instant: link.instant, direct: link.direct, maxPeople: link.maxPeople, expiresAt: link.expiresAt, isOpen: link.isOpen,
   registration: link.registration, email: link.email, phone: link.phone, picture: link.picture,
 });
 
@@ -33,7 +33,7 @@ function Code({ address, className, label }: { address: string; className?: stri
     dangerouslySetInnerHTML={{ __html: svg }} role={label ? 'img' : undefined} />;
 }
 
-const gateText = ({ rosterOnly, instant }: Pick<SignupLink, 'rosterOnly' | 'instant'>) => (instant
+const gateText = ({ rosterOnly, instant, direct }: Pick<SignupLink, 'rosterOnly' | 'instant' | 'direct'>) => direct ? 'Quem tiver o link se cadastra e entra na hora, sem esperar' : (instant
   ? rosterOnly ? 'Só quem está na lista do RH se cadastra, e entra na hora' : 'Quem está na lista do RH entra na hora; os outros esperam você liberar'
   : rosterOnly ? 'Só quem está na lista do RH pode pedir, e espera você liberar' : 'Todos esperam você liberar');
 
@@ -255,7 +255,7 @@ function LinkDialog({ link, registry, room, onClose, onSaved }: {
   // a coordinator's link is always of a unit of theirs, and lets nobody in by itself
   const { mine, unitId: own } = useUnitScope();
   const [form, setForm] = useState<SignupLinkChange>(() => (link ? changeOf(link) : {
-    name: '', unitId: mine ? own : null, sectorId: null, rosterOnly: false, instant: false, maxPeople: Math.min(room ?? 100, 20_000), expiresAt: endOfDay(dayOf(new Date(Date.now() + 15 * 86_400_000))), isOpen: true,
+    name: '', unitId: mine ? own : null, sectorId: null, rosterOnly: false, instant: false, direct: false, maxPeople: Math.min(room ?? 100, 20_000), expiresAt: endOfDay(dayOf(new Date(Date.now() + 15 * 86_400_000))), isOpen: true,
     registration: 'required', email: 'none', phone: 'none', picture: 'optional',
   }));
   const [day, setDay] = useState(() => dayOf(new Date(link ? link.expiresAt : form.expiresAt)));
@@ -310,15 +310,16 @@ function LinkDialog({ link, registry, room, onClose, onSaved }: {
       {!mine && <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
         <legend className="mb-2 p-0 text-[0.8125rem] font-semibold">Quem pode pedir</legend>
         <Choice checked={!form.rosterOnly} name="link-gate" onChange={() => change({ rosterOnly: false })} text="Quem não está na lista do RH também pede, e você vê o aviso." title="Quem tiver o link" />
-        <Choice checked={form.rosterOnly} name="link-gate" onChange={() => change({ rosterOnly: true, registration: 'required' })} text="Quem não está na lista não consegue nem pedir." title="Só quem está na lista do RH" />
+        <Choice checked={form.rosterOnly} name="link-gate" onChange={() => change({ rosterOnly: true, direct: false, registration: 'required' })} text="Quem não está na lista não consegue nem pedir." title="Só quem está na lista do RH" />
       </fieldset>}
       {!mine && <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
         <legend className="mb-2 p-0 text-[0.8125rem] font-semibold">Quem entra</legend>
-        <Choice checked={!form.instant} name="link-entry" onChange={() => change({ instant: false })} text="Ninguém entra sem uma pessoa da empresa olhar. É o mais seguro." title="Todos esperam você liberar" />
-        <Choice checked={form.instant} name="link-entry" onChange={() => change({ instant: true, registration: 'required' })} text="Nome e login iguais aos da lista entram sem esperar. Os outros esperam." title="Quem está na lista do RH entra na hora" />
+        <Choice checked={!form.instant && !form.direct} name="link-entry" onChange={() => change({ instant: false, direct: false })} text="Ninguém entra sem uma pessoa da empresa olhar. É o mais seguro." title="Todos esperam você liberar" />
+        <Choice checked={form.instant && !form.direct} name="link-entry" onChange={() => change({ instant: true, direct: false, registration: 'required' })} text="Nome e login iguais aos da lista entram sem esperar. Os outros esperam." title="Quem está na lista do RH entra na hora" />
+        <Choice checked={form.direct} name="link-entry" onChange={() => change({ direct: true, instant: false, rosterOnly: false, registration: 'required' })} text="A pessoa escreve nome, login e senha e já entra. Ninguém confere: entregue o link só a quem é da empresa." title="Cadastro direto: todos entram na hora" />
       </fieldset>}
 
-      <AskedFieldset onChange={change} prefix="link" registrationFixed={form.rosterOnly || form.instant} values={form} />
+      <AskedFieldset onChange={change} prefix="link" registrationFixed={form.rosterOnly || form.instant || form.direct} values={form} />
       </div>
       </div>
 

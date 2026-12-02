@@ -15,7 +15,7 @@ namespace SipatOnline.Infrastructure.Signup;
 /// shows a new one. <c>Guarded</c>: too many wrong guesses by it, so the HR list lets nobody in until someone looks.
 /// </summary>
 public sealed record SignupLinkView(Guid Id, string Name, string? Key, string State, Guid? UnitId, Guid? SectorId, bool RosterOnly, int MaxPeople, int UsedCount, int Waiting,
-    DateTimeOffset ExpiresAt, bool IsOpen, string Registration, string Email, string Phone, string Picture, DateTimeOffset CreatedAt, int Misses, bool Guarded, bool Instant);
+    DateTimeOffset ExpiresAt, bool IsOpen, string Registration, string Email, string Phone, string Picture, DateTimeOffset CreatedAt, int Misses, bool Guarded, bool Instant, bool Direct);
 
 /// <summary>
 /// The door of the login page as the company sees it: whether it is open, what it asks and how many wait by it.
@@ -35,7 +35,7 @@ public sealed record SignupDesk(string CompanyKey, string PrimaryColor, IReadOnl
     SignupDoorView? Door);
 
 public sealed record SignupLinkChange(string? Name, Guid? UnitId, Guid? SectorId, bool RosterOnly, int MaxPeople, DateTimeOffset ExpiresAt, bool IsOpen,
-    string? Registration, string? Email, string? Phone, string? Picture, bool Instant = false);
+    string? Registration, string? Email, string? Phone, string? Picture, bool Instant = false, bool Direct = false);
 
 /// <summary>The key the company writes for a link; empty, one is drawn.</summary>
 public sealed record SignupKeyChange(string? Key);
@@ -194,7 +194,7 @@ public sealed class SignupLinkService(
 
     /// <summary>A coordinator's: of a unit they reach, and that lets nobody in by itself.</summary>
     private static bool IsTheirs(CompanyReach reach, SignupLinkEntity link) =>
-        reach.WholeCompany || (reach.Covers(link.UnitId) && !link.Instant && link.Gate != SignupGate.RosterOnly);
+        reach.WholeCompany || (reach.Covers(link.UnitId) && !link.Instant && link.Gate == SignupGate.Approval);
 
     private async Task<DomainError?> ApplyAsync(SignupLinkEntity link, SignupLinkChange change, CompanyReach reach, CancellationToken token)
     {
@@ -202,7 +202,7 @@ public sealed class SignupLinkService(
         if (!reach.WholeCompany)
         {
             if (change.UnitId is null || !reach.Covers(change.UnitId)) return new DomainError("signup.link.unit", "Escolha uma unidade que você coordena.");
-            if (change.Instant || change.RosterOnly) return new DomainError("signup.forbidden", "Entrar na hora e a lista do RH são do administrador da empresa.");
+            if (change.Instant || change.RosterOnly || change.Direct) return new DomainError("signup.forbidden", "Entrar na hora e a lista do RH são do administrador da empresa.");
         }
 
         var name = string.Join(' ', (change.Name ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
@@ -220,16 +220,18 @@ public sealed class SignupLinkService(
         if (!TryField(change.Registration, out var registration) || !TryField(change.Email, out var email) || !TryField(change.Phone, out var phone) || !TryField(change.Picture, out var picture))
             return new DomainError("signup.link.fields", "Escolha o que pedir no cadastro.");
         // the list is checked by the registration: without asking for it nobody would be found there
-        if ((change.RosterOnly || change.Instant) && registration != SignupField.Required)
+        if ((change.RosterOnly || change.Instant) && !change.Direct && registration != SignupField.Required)
             return new DomainError("signup.link.fields", "Para conferir pela lista do RH, o login (matrícula) precisa ser obrigatório.");
+        // who comes in by themselves signs in with the login they write
+        if (change.Direct) registration = SignupField.Required;
 
         link.Name = name;
         link.MaxPeople = change.MaxPeople;
         link.ExpiresAt = change.ExpiresAt.ToUniversalTime();
         link.UnitId = change.UnitId;
         link.SectorId = change.SectorId;
-        link.Gate = change.RosterOnly ? SignupGate.RosterOnly : SignupGate.Approval;
-        link.Instant = change.Instant;
+        link.Gate = change.Direct ? SignupGate.Direct : change.RosterOnly ? SignupGate.RosterOnly : SignupGate.Approval;
+        link.Instant = change.Instant && !change.Direct;
         link.IsOpen = change.IsOpen;
         link.Registration = registration;
         link.Email = email;
@@ -294,7 +296,7 @@ public sealed class SignupLinkService(
     private SignupLinkView View(SignupLinkEntity link, int waiting) => new(link.Id, link.Name, Shown(link),
         !link.IsOpen ? "closed" : link.ExpiresAt <= clock.GetUtcNow() ? "expired" : link.UsedCount >= link.MaxPeople ? "full" : "open",
         link.UnitId, link.SectorId, link.Gate == SignupGate.RosterOnly, link.MaxPeople, link.UsedCount, waiting, link.ExpiresAt, link.IsOpen,
-        Text(link.Registration), Text(link.Email), Text(link.Phone), Text(link.Picture), link.CreatedAt, link.Misses, link.Misses >= SignupLinkEntity.MissLimit(link.MaxPeople), link.Instant);
+        Text(link.Registration), Text(link.Email), Text(link.Phone), Text(link.Picture), link.CreatedAt, link.Misses, link.Misses >= SignupLinkEntity.MissLimit(link.MaxPeople), link.Instant, link.Gate == SignupGate.Direct);
 
     private static SignupDoorView View(SignupLinkEntity door, int waiting, int? maxPeople) => new(door.Id == Guid.Empty ? null : door.Id,
         door.IsOpen, door.Gate == SignupGate.RosterOnly, door.AskPlace, Text(door.Registration), Text(door.Email), Text(door.Phone), Text(door.Picture), waiting, door.UsedCount, waiting >= SignupDoor.WaitingLimit(maxPeople));
