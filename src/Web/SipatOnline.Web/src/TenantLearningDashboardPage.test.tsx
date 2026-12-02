@@ -56,28 +56,22 @@ describe('tenant learning dashboard', () => {
 
     render(<MemoryRouter><TenantLearningDashboardPage /></MemoryRouter>);
 
-    expect(await screen.findByRole('img', { name: /^Distribuição do progresso de 2 pessoas/ })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Onde as pessoas estão' })).toBeVisible();
     expect(screen.getByText('Recebem algum treinamento')).toBeVisible();
     expect(screen.getByText('1 pessoa com acesso não recebe')).toBeVisible();
     expect(screen.queryByText(/contas no total/)).not.toBeInTheDocument();
     expect(screen.getByText('Concluíram tudo')).toBeVisible();
     expect(screen.getByText('1 de 2 · 1 dia concluído')).toBeVisible();
-    expect(screen.getByRole('img', { name: /Distribuição do progresso de/ })).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Engajamento' })).toBeVisible();
     // the people come last: the picture of the company first
     const headings = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
     expect(headings.at(-1)).toMatch(/^Colaboradores da /);
-    const legend = within(screen.getByRole('list', { name: 'Legenda do progresso' }));
-    expect(legend.getByText('Concluíram todos os dias')).toBeVisible();
-    expect(legend.getByText('Em andamento')).toBeVisible();
-    expect(legend.queryByText('Inativos')).not.toBeInTheDocument();
-    expect(legend.queryByText('Não recebem')).not.toBeInTheDocument();
+    const steps = within(screen.getByRole('list', { name: 'Pessoas em cada etapa' }));
+    expect(steps.getAllByRole('button').map((row) => row.textContent)).toEqual(['Não começaram0', 'Estão em Ergonomia1', 'Concluíram1']);
     const table = within(screen.getByRole('table', { name: 'Colaboradores da empresa' }));
     expect(table.getByText('Ana Costa')).toBeVisible();
     expect(table.getByText('1 de 1')).toBeVisible();
     for (const out of ['Carla Nunes', 'Davi Rocha', 'Fora']) expect(table.queryByText(out)).not.toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Ergonomia: 70% de progresso médio' })).toHaveValue(70);
-    expect(screen.getByText('1/2 concluíram · 70%')).toBeVisible();
   });
 
   it('says that nobody receives a training yet, instead of counting people nothing was given to', async () => {
@@ -101,7 +95,7 @@ describe('tenant learning dashboard', () => {
 
     expect(await screen.findByRole('heading', { name: 'Ninguém recebe um treinamento ainda' })).toBeVisible();
     expect(screen.getByText('2 pessoas com acesso não recebem')).toBeVisible();
-    expect(screen.queryByRole('list', { name: 'Legenda do progresso' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Pessoas em cada etapa' })).not.toBeInTheDocument();
     expect(screen.queryByText('PRÓXIMO PASSO')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Escolher participantes' })).not.toBeInTheDocument();
   });
@@ -118,7 +112,7 @@ describe('tenant learning dashboard', () => {
     render(<MemoryRouter><TenantLearningDashboardPage /></MemoryRouter>);
 
     expect(await screen.findByRole('heading', { name: 'Ainda não há colaboradores' })).toBeVisible();
-    expect(screen.queryByRole('img', { name: /Distribuição do progresso/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Pessoas em cada etapa' })).not.toBeInTheDocument();
     expect(screen.queryByRole('table', { name: 'Colaboradores da empresa' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Nenhum dia entregue' })).toBeVisible();
   });
@@ -163,6 +157,6 @@ describe('tenant learning dashboard', () => {
     render(<MemoryRouter><TenantLearningDashboardPage /></MemoryRouter>);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Serviço indisponível');
-    expect(screen.queryByRole('img', { name: /Distribuição do progresso/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Pessoas em cada etapa' })).not.toBeInTheDocument();
   });
 });
