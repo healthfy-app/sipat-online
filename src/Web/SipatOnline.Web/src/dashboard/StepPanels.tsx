@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -67,7 +68,7 @@ export function TrainingList({ trainings, participation, audienceOf, onOpen }: {
   trainings: readonly TrainingOption[]; participation: readonly LearningParticipantProgress[];
   audienceOf: (id: string) => string | null; onOpen: (id: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
   const rows = useMemo(() => {
     const byTraining = new Map<string, LearningParticipantProgress[]>();
     for (const row of participation) {
@@ -78,30 +79,60 @@ export function TrainingList({ trainings, participation, audienceOf, onOpen }: {
     return trainings.filter(item => byTraining.has(item.id)).map(training => ({ training, ...trainingSplit(byTraining.get(training.id)!) }));
   }, [participation, trainings]);
   const sameName = (title: string) => rows.filter(row => row.training.title === title).length > 1;
+  const groups = useMemo(() => {
+    const now = Date.now();
+    const when = (row: (typeof rows)[number]) => {
+      const [start, end] = [new Date(row.training.startsAt).getTime(), new Date(row.training.endsAt).getTime()];
+      return start > now ? 'next' : Number.isNaN(end) || now < end ? 'running' : 'finished';
+    };
+    return (['running', 'next', 'finished'] as const)
+      .map(key => ({ key, label: groupLabels[key], rows: rows.filter(row => when(row) === key) }))
+      .filter(group => group.rows.length > 0);
+  }, [rows]);
+  // the finished ones are put away while there is something else to follow; alone, they are what there is
+  const [finishedOpen, setFinishedOpen] = useState(false);
+  const titled = groups.length > 1;
+
+  const line = (row: (typeof rows)[number]) => {
+    const detail = sameName(row.training.title) ? [audienceOf(row.training.id), period(row.training)].filter(Boolean).join(' · ') : '';
+    return (
+      <li key={row.training.id}>
+        <button className={rowButton} onClick={() => onOpen(row.training.id)} title={`Ver só ${row.training.title}`} type="button">
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+            <span className="min-w-0 break-words font-semibold">{row.training.title}{detail && <span className="block text-xs font-normal text-muted-foreground">{detail}</span>}</span>
+            <span className="text-xs tabular-nums text-muted-foreground">{row.completed.toLocaleString('pt-BR')} de {row.people.toLocaleString('pt-BR')} concluíram</span>
+          </span>
+          <Track parts={splitParts.map(({ key, color }) => ({ key, color, count: row[key] }))} total={row.people} />
+          <span className="sr-only">{splitParts.map(({ key, label }) => `${label}: ${row[key]}`).join(', ')}</span>
+        </button>
+      </li>
+    );
+  };
 
   return (
-    <div className="grid gap-3">
-      <ul aria-label="Andamento de cada treinamento" className="-mx-2 my-0 grid list-none gap-1 p-0">
-        {(open ? rows : rows.slice(0, SHOWN)).map(row => {
-          const detail = sameName(row.training.title) ? [audienceOf(row.training.id), period(row.training)].filter(Boolean).join(' · ') : '';
-          return (
-            <li key={row.training.id}>
-              <button className={rowButton} onClick={() => onOpen(row.training.id)} title={`Ver só ${row.training.title}`} type="button">
-                <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-                  <span className="min-w-0 break-words font-semibold">{row.training.title}{detail && <span className="block text-xs font-normal text-muted-foreground">{detail}</span>}</span>
-                  <span className="text-xs tabular-nums text-muted-foreground">{row.completed.toLocaleString('pt-BR')} de {row.people.toLocaleString('pt-BR')} concluíram</span>
-                </span>
-                <Track parts={splitParts.map(({ key, color }) => ({ key, color, count: row[key] }))} total={row.people} />
-                <span className="sr-only">{splitParts.map(({ key, label }) => `${label}: ${row[key]}`).join(', ')}</span>
+    <div className="grid gap-4">
+      {groups.map(group => {
+        const folded = titled && group.key === 'finished' && !finishedOpen;
+        return (
+          <section aria-label={group.label} className="grid gap-1" key={group.key}>
+            {titled && (group.key === 'finished'
+              ? <button aria-expanded={!folded} className="m-0 flex w-full cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-left text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground hover:text-foreground"
+                onClick={() => setFinishedOpen(!finishedOpen)} type="button">
+                <ChevronDown aria-hidden="true" className={cn('size-3.5 transition-transform', folded && '-rotate-90')} />{group.label} ({group.rows.length})
               </button>
-            </li>
-          );
-        })}
-      </ul>
+              : <h3 className="m-0 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">{group.label} ({group.rows.length})</h3>)}
+            {!folded && <ul aria-label={`Andamento: ${group.label}`} className="-mx-2 my-0 grid list-none gap-1 p-0">
+              {(open[group.key] ? group.rows : group.rows.slice(0, SHOWN)).map(line)}
+            </ul>}
+            {!folded && <ShowAll count={group.rows.length} onToggle={() => setOpen({ ...open, [group.key]: !open[group.key] })} open={!!open[group.key]} />}
+          </section>
+        );
+      })}
       <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
         {splitParts.map(({ key, label, color }) => <span className="inline-flex items-center gap-1.5" key={key}><span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: color }} />{label}</span>)}
       </p>
-      <ShowAll count={rows.length} onToggle={() => setOpen(!open)} open={open} />
     </div>
   );
 }
+
+const groupLabels = { running: 'Em andamento', next: 'Próximos', finished: 'Encerrados' } as const;
