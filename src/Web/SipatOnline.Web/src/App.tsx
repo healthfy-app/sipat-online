@@ -740,8 +740,10 @@ function ProtectedPortal({
             <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/appearance">Identidade visual{planTag('branding')}</NavLink>
           </>}
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/learning">Colaboradores</NavLink>
-          {/* under Colaboradores: the certificates they were given, to find again and download */}
-          <NavLink className={({ isActive }) => `sidebar-link min-h-8! pl-7! text-[0.8125rem]!${isActive ? ' active' : ''}`} to="/admin/certificados">Certificados</NavLink>
+          {/* under Colaboradores, hanging from it on a guide line: the certificates they were given, to find again and download */}
+          <div className="-mt-0.5 mb-0.5 ml-3 grid border-l border-border pl-2">
+            <NavLink className={({ isActive }) => `sidebar-link min-h-8! text-[0.8125rem]!${isActive ? ' active' : ''}`} to="/admin/certificados">Certificados</NavLink>
+          </div>
           {administers && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/administracao">Administração</NavLink>}
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/autocadastro">Autocadastro<SignupBadge /></NavLink>
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/comentarios">Comentários{planTag('comments') || (planSettled && <CommentsBadge />)}</NavLink>
