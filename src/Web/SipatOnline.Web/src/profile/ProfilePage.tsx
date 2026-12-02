@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
 import { pageArrival } from '@/ui/motion';
 import { Avatar } from './Avatar';
+import CharacterPreview from './CharacterPreview';
 import { profilePictureBase64 } from './profilePicture';
 
 const say = (error: unknown): string => (error instanceof TypeError ? 'Sem conexão com o servidor. Confira a internet e tente de novo.'
@@ -32,7 +33,7 @@ export default function ProfilePage() {
     return () => { current = false; };
   }, [attempt]);
 
-  return <div className={cn('mx-auto grid w-full max-w-2xl content-start gap-4 text-foreground', pageArrival)}>
+  return <div className={cn('mx-auto grid w-full max-w-5xl content-start gap-4 text-foreground', pageArrival)}>
     <header className="grid gap-[0.15rem]">
       <h1 className="m-0 text-[clamp(1.375rem,2.2vw,1.875rem)] leading-[1.15] font-extrabold">Meu perfil</h1>
       <p className={cn('m-0', itemMeta)}>Sua foto e os seus dados na plataforma.</p>
@@ -43,9 +44,12 @@ export default function ProfilePage() {
     </div>}
     {!profile && !failure && <LoadingState className="list-state">Carregando o seu perfil...</LoadingState>}
     {profile && <>
-      <Picture onChanged={picture => setProfile({ ...profile, picture })} profile={profile} />
-      <Registration profile={profile} />
-      <MyData />
+      <CharacterPreview login={profile.login} />
+      <div className="mx-auto grid w-full max-w-2xl gap-4">
+        <Picture onChanged={picture => setProfile({ ...profile, picture })} profile={profile} />
+        <Registration profile={profile} />
+        <MyData />
+      </div>
     </>}
   </div>;
 }
