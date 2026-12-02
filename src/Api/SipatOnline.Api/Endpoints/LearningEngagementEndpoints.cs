@@ -228,6 +228,13 @@ public static class LearningEngagementEndpoints
                     training, search, Math.Max(0, skip ?? 0), db, token))
                 : Results.Forbid())
             .RequireAuthorization("ManageUnits");
+        endpoints.MapGet("/api/admin/learning/certificates/zip", async (
+            Guid? unitId, bool? unplaced, Guid? training, string? search, ITenantContext tenant, ICompanyReach companyReach, PlatformDbContext db,
+            ILearningEngagementStore store, CertificateArchiver archiver, CancellationToken token) =>
+            tenant.CurrentTenantId is { } tenantId
+                ? await CertificatesZipAsync(tenantId.Value, (await companyReach.CurrentAsync(token)).Narrow(PeopleScope.Asked(unitId, unplaced)), training, search, db, store, archiver, token)
+                : Results.Forbid())
+            .RequireAuthorization("ManageUnits");
         // one person's certificates, opened from their line; who is out of reach is as if they did not exist
         endpoints.MapGet("/api/admin/learning/certificates/people/{participantId:guid}", async (
             Guid participantId, Guid? training, ITenantContext tenant, ICompanyReach companyReach, PlatformDbContext db, CancellationToken token) =>
@@ -257,17 +264,8 @@ public static class LearningEngagementEndpoints
         PlatformDbContext db, CancellationToken token)
     {
         var all = db.ParticipationCertificates.AsNoTracking().Where(item => item.TenantId == tenantId);
-        var certificates = all.Where(item => training == null || item.SipatEventId == training);
         var reached = db.Users.AsNoTracking().Where(user => user.TenantId == tenantId).Within(scope);
-        var people = reached.Where(user => certificates.Any(item => item.ParticipantId == user.Id));
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var pattern = $"%{search.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal)}%";
-            people = people.Where(user => EF.Functions.ILike(user.DisplayName, pattern, "\\") || EF.Functions.ILike(user.EmployeeIdentifier, pattern, "\\")
-                || (user.RegistrationNumber != null && EF.Functions.ILike(user.RegistrationNumber, pattern, "\\"))
-                || db.CompanyUnits.Any(unit => unit.Id == user.UnitId && EF.Functions.ILike(unit.Name, pattern, "\\"))
-                || db.CompanySectors.Any(sector => sector.Id == user.SectorId && EF.Functions.ILike(sector.Name, pattern, "\\")));
-        }
+        var (certificates, people) = CertificateFilter(tenantId, scope, training, search, db);
 
         var total = await people.CountAsync(token);
         var count = await certificates.CountAsync(item => people.Any(user => user.Id == item.ParticipantId), token);
@@ -285,6 +283,79 @@ public static class LearningEngagementEndpoints
             .ToArrayAsync(token);
         return new CertificatePeople(rows.Take(CertificatePeoplePage).ToArray(), total, count, rows.Count > CertificatePeoplePage,
             trainings?.OrderBy(item => item.Title, StringComparer.CurrentCulture).ToArray());
+    }
+
+    /// <summary>The certificates of a training (or all) and the people of the scope who have one, found by the search.</summary>
+    private static (IQueryable<ParticipationCertificateEntity> Certificates, IQueryable<PlatformIdentityUser> People) CertificateFilter(Guid tenantId, PeopleScope scope,
+        Guid? training, string? search, PlatformDbContext db)
+    {
+        var certificates = db.ParticipationCertificates.AsNoTracking().Where(item => item.TenantId == tenantId && (training == null || item.SipatEventId == training));
+        var people = db.Users.AsNoTracking().Where(user => user.TenantId == tenantId).Within(scope).Where(user => certificates.Any(item => item.ParticipantId == user.Id));
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var pattern = $"%{search.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal)}%";
+            people = people.Where(user => EF.Functions.ILike(user.DisplayName, pattern, "\\") || EF.Functions.ILike(user.EmployeeIdentifier, pattern, "\\")
+                || (user.RegistrationNumber != null && EF.Functions.ILike(user.RegistrationNumber, pattern, "\\"))
+                || db.CompanyUnits.Any(unit => unit.Id == user.UnitId && EF.Functions.ILike(unit.Name, pattern, "\\"))
+                || db.CompanySectors.Any(sector => sector.Id == user.SectorId && EF.Functions.ILike(sector.Name, pattern, "\\")));
+        }
+        return (certificates, people);
+    }
+
+    /// <summary>"Baixar todos" of the page: at most this many PDFs in one file.</summary>
+    private const int MaximumCertificatesInZip = 2000;
+
+    /// <summary>
+    /// Every certificate the page shows (the same place, training and search) in one .zip, one PDF per certificate, named
+    /// by the person and the training. Written to a temporary file first, so thousands of PDFs never sit in memory.
+    /// </summary>
+    private static async Task<IResult> CertificatesZipAsync(Guid tenantId, PeopleScope scope, Guid? training, string? search, PlatformDbContext db,
+        ILearningEngagementStore store, CertificateArchiver archiver, CancellationToken token)
+    {
+        var (certificates, people) = CertificateFilter(tenantId, scope, training, search, db);
+        var rows = await (from certificate in certificates
+                          join user in people on certificate.ParticipantId equals user.Id
+                          orderby user.DisplayName, certificate.IssuedAt
+                          select new { certificate.Id, user.DisplayName, certificate.EventTitle })
+            .Take(MaximumCertificatesInZip + 1).ToListAsync(token);
+        if (rows.Count == 0) return Results.NotFound();
+        if (rows.Count > MaximumCertificatesInZip)
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest,
+                title: $"São mais de {MaximumCertificatesInZip} certificados. Escolha um treinamento ou uma unidade para baixar em partes.");
+
+        var file = new FileStream(Path.GetTempFileName(), FileMode.Create, FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.DeleteOnClose | FileOptions.Asynchronous);
+        try
+        {
+            using (var zip = new System.IO.Compression.ZipArchive(file, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+            {
+                var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var row in rows)
+                {
+                    var certificate = await store.FindCertificateAsync(tenantId, Guid.Empty, row.Id, scope, token);
+                    if (certificate is null) continue;
+                    var name = FileName($"{row.DisplayName} - {row.EventTitle}");
+                    var entryName = used.Add(name) ? $"{name}.pdf" : $"{name} - {row.Id.ToString("N")[..8]}.pdf";
+                    var entry = zip.CreateEntry(entryName, System.IO.Compression.CompressionLevel.Fastest);
+                    await using var document = await archiver.OpenAsync(certificate, token);
+                    await using var target = entry.Open();
+                    await document.CopyToAsync(target, token);
+                }
+            }
+            file.Position = 0;
+            return Results.File(file, "application/zip", "certificados.zip");
+        }
+        catch
+        {
+            await file.DisposeAsync();
+            throw;
+        }
+    }
+
+    private static string FileName(string text)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var clean = new string(text.Select(character => invalid.Contains(character) || character is '/' or '\\' or ':' ? '-' : character).ToArray()).Trim();
+        return clean.Length > 120 ? clean[..120].Trim() : clean;
     }
 
     private sealed record PersonCertificate(Guid Id, Guid SipatEventId, string EventTitle, DateTimeOffset IssuedAt, bool IsDemonstration);

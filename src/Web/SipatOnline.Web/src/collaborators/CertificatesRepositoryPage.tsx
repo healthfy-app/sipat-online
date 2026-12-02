@@ -1,7 +1,7 @@
 import { Award, ChevronDown, Download, ExternalLink, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
-  certificatePdfUrl, listCertificatePeople, listPersonCertificates, type CertificatePeople, type CertificatePerson, type PersonCertificate,
+  certificatePdfUrl, downloadCertificatesZip, listCertificatePeople, listPersonCertificates, type CertificatePeople, type CertificatePerson, type PersonCertificate,
 } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
+import { saveFile } from '@/lib/saveFile';
 import { cn } from '@/lib/utils';
 import { TrainingSelect } from '@/trainings/TrainingSelect';
 import { useUnitScope } from '@/trainings/unitScope';
@@ -85,6 +86,7 @@ export default function CertificatesRepositoryPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const [zipping, setZipping] = useState(false);
   const cache = useRef(new Map<string, PersonCertificate[]>());
 
   // the filters a page belongs to: a "Mostrar mais" that arrives after they changed is dropped
@@ -120,6 +122,13 @@ export default function CertificatesRepositoryPage() {
       .finally(() => setLoadingMore(false));
   }
 
+  async function downloadAll() {
+    setZipping(true); setError('');
+    try { saveFile(await downloadCertificatesZip(place, { training, search: settled }), 'certificados.zip'); }
+    catch (failure) { setError(getErrorMessage(failure)); }
+    finally { setZipping(false); }
+  }
+
   const toggle = (id: string) => setOpen(previous => {
     const next = new Set(previous);
     if (!next.delete(id)) next.add(id);
@@ -147,9 +156,14 @@ export default function CertificatesRepositoryPage() {
         </div>
         {!page && loading && <LoadingState>Carregando certificados...</LoadingState>}
         {page && <>
-          <p aria-live="polite" className={cn('m-0 text-sm text-muted-foreground', loading && 'opacity-60')}>
-            {pluralize(page.total, 'pessoa', 'pessoas')} · {pluralize(page.certificates, 'certificado', 'certificados')}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p aria-live="polite" className={cn('m-0 text-sm text-muted-foreground', loading && 'opacity-60')}>
+              {pluralize(page.total, 'pessoa', 'pessoas')} · {pluralize(page.certificates, 'certificado', 'certificados')}
+            </p>
+            {page.certificates > 0 && <Button disabled={zipping || loading} onClick={() => void downloadAll()} size="sm" variant="outline">
+              <Download aria-hidden="true" />{zipping ? 'Preparando o arquivo...' : page.certificates === 1 ? 'Baixar' : `Baixar todos (${page.certificates})`}
+            </Button>}
+          </div>
           {page.total === 0
             ? <EmptyState description="Tente outro nome ou outro treinamento." title="Ninguém encontrado" />
             : <div className={cn('overflow-x-auto rounded-lg bg-card shadow-card transition-opacity', loading && 'opacity-60')}>

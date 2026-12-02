@@ -758,6 +758,15 @@ export function listPersonCertificates(participantId: string, training?: string 
  * Where a certificate's PDF is downloaded, or with `view` shown in the browser's own viewer (opened in a new tab). The
  * operator looking at a company (inside it, or on its pages in the operation) goes through the company's own address.
  */
+/** Every certificate of the place, training and search the page shows, in one .zip. */
+export async function downloadCertificatesZip(place: Place | undefined, { training, search }: { training?: string | null; search?: string }): Promise<Blob> {
+  const query = new URLSearchParams(placeParams(place));
+  if (training) query.set('training', training);
+  if (search?.trim()) query.set('search', search.trim());
+  const text = query.toString();
+  return (await request(`/api/admin/learning/certificates/zip${text ? `?${text}` : ''}`)).blob();
+}
+
 export function certificatePdfUrl(certificateId: string, view = false): string {
   const companyId = adminCompany();
   const path = companyId
