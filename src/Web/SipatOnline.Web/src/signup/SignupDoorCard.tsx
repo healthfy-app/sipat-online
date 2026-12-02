@@ -46,9 +46,9 @@ export function SignupDoorCard({ door, origin, onChanged }: { door: SignupDoor; 
     });
   };
 
-  return <section aria-label="Cadastro pela tela de login" className={cn('relative isolate grid gap-3 overflow-hidden rounded-xl p-4 text-white shadow-card transition-colors', door.isOpen ? 'bg-forest' : 'bg-[#4b5a54]')}>
+  return <section aria-label="Cadastro pela tela de login" className={cn('relative isolate grid gap-x-8 gap-y-3 overflow-hidden rounded-xl p-4 text-white shadow-card transition-colors lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)] lg:items-center lg:px-5', door.isOpen ? 'bg-forest' : 'bg-[#4b5a54]')}>
     {floor}
-    <div className="grid gap-3">
+    <div className="grid content-center gap-2">
       <div className="flex items-center gap-3">
       <span aria-hidden="true" className={cn('grid size-10 shrink-0 place-items-center rounded-lg border-2 bg-white/5', door.isOpen ? 'border-signal text-signal' : 'border-white/40 text-white/70')}>
         {door.isOpen ? <DoorOpen className="size-5" /> : <DoorClosed className="size-5" />}
@@ -65,6 +65,8 @@ export function SignupDoorCard({ door, origin, onChanged }: { door: SignupDoor; 
             ? <>Quem abre <strong className="font-semibold wrap-anywhere text-white">{host}</strong> e ainda não tem login pede o cadastro por ali, sem chave. {door.direct ? 'Escreve nome, login e senha e já entra, sem você liberar.' : <>{door.rosterOnly ? 'Só quem está na lista do RH consegue pedir, e todos' : 'Todos'} entram em Esperando, até você liberar.</>}</>
             : <>A tela de login de <strong className="font-semibold wrap-anywhere text-white">{host}</strong> não recebe cadastros. Só se cadastra quem tiver um link.</>}
         </p>
+    </div>
+    <div className="grid content-center gap-2">
       {door.isOpen && <div aria-label="Como entra quem se cadastra pela tela de login" className="grid grid-cols-2 gap-1 rounded-lg bg-white/10 p-1" role="group">
         {([[true, 'Entra direto'], [false, 'Pedido de espera']] as const).map(([direct, label]) =>
           <button aria-pressed={door.direct === direct} className={cn('m-0 min-h-9 cursor-pointer rounded-md border-0 px-2 text-[0.8125rem] font-semibold transition-colors disabled:cursor-default',
@@ -84,8 +86,8 @@ export function SignupDoorCard({ door, origin, onChanged }: { door: SignupDoor; 
         </Button>
       </div>
     </div>
-    {(error || working) && <p aria-live="polite" className={cn('m-0 rounded-md px-3 py-2 text-sm font-medium', error ? 'bg-destructive-soft text-destructive' : 'bg-white/10')} role={error ? 'alert' : 'status'}>{error || working}</p>}
-    {door.id && door.waiting > 0 && (door.full || door.waiting >= 20) && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-white/10 px-3 py-2">
+    {(error || working) && <p aria-live="polite" className={cn('m-0 rounded-md px-3 py-2 text-sm font-medium lg:col-span-2', error ? 'bg-destructive-soft text-destructive' : 'bg-white/10')} role={error ? 'alert' : 'status'}>{error || working}</p>}
+    {door.id && door.waiting > 0 && (door.full || door.waiting >= 20) && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-white/10 px-3 py-2 lg:col-span-2">
       <p className="m-0 min-w-0 flex-1 basis-72 text-sm leading-snug">
         {door.full ? 'A fila da tela de login está cheia: ninguém mais consegue pedir por ali até você decidir quem já está nela.' : 'São pessoas que você não conhece? Dá para recusar de uma vez todos os que pediram pela tela de login.'}
       </p>

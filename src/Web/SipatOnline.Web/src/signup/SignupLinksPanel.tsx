@@ -17,7 +17,6 @@ import { useUnitScope } from '@/trainings/unitScope';
 import { cascade } from '@/ui/motion';
 import { AskedFieldset, Choice, floor } from './formPieces';
 import { posterPage, printPage, qrSvg, saveQrPicture } from './poster';
-import { SignupDoorCard } from './SignupDoorCard';
 import { isWholeKey, KEY_MAX, KEY_MIN, signupAddress, writtenKey } from './signupKey';
 import { dayOf, endOfDay, say, stateText, whole } from './signupText';
 
@@ -85,7 +84,6 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
   return <div className="grid content-start gap-4">
     <p aria-live="polite" className={cn('m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success', !notice && 'sr-only')} role="status">{notice}</p>
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
-    {desk.door && <SignupDoorCard door={desk.door} onChanged={onChanged} origin={origin} />}
 
     {desk.links.length === 0
       ? <EmptyState action={<Button onClick={() => onCreating(true)}><Link2 aria-hidden="true" />Criar o primeiro link</Button>}
