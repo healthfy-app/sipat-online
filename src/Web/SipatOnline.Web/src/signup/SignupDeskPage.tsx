@@ -92,8 +92,8 @@ export default function SignupDeskPage({ company, logo, companyId }: { company: 
       </div>}
 
       {desk && <div className={cn('grid gap-x-6 gap-y-8 xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)]', mine ? 'xl:grid-cols-2' : 'xl:grid-cols-3')}>
-        <Column count={desk.waiting} label="Esperando" urgent={desk.waiting > 0}><SignupQueuePanel color={desk.primaryColor} company={identity.company} logo={identity.logo} onChanged={() => void load()} /></Column>
         <Column count={desk.links.length} label="Links" ref={links}><SignupLinksPanel color={desk.primaryColor} company={identity.company} creating={creating} desk={desk} logo={identity.logo} onChanged={changed} onCreating={setCreating} origin={origin} /></Column>
+        <Column count={desk.waiting} label="Esperando" urgent={desk.waiting > 0}><SignupQueuePanel color={desk.primaryColor} company={identity.company} logo={identity.logo} onChanged={() => void load()} /></Column>
         {!mine && <Column count={desk.rosterTotal} label="Lista do RH" ref={list}><SignupRosterPanel adding={adding} onAdding={setAdding} onChanged={load} /></Column>}
       </div>}
     </Page>
