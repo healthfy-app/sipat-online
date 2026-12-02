@@ -266,9 +266,9 @@ describe('a link that does not take anyone', () => {
     vi.mocked(api.getSignupWays).mockResolvedValue({ available: true, door: false, links: true });
     const user = userEvent.setup();
     open('/cadastro');
-    await user.type(await screen.findByLabelText('Chave de acesso'), '7k2m9qxd');
+    await user.type(await screen.findByLabelText('Chave de acesso'), '7k2m9');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(screen.getByText(/A chave tem 15 letras e números/)).toBeVisible();
+    expect(screen.getByText(/A chave tem de 6 a 20 letras e números/)).toBeVisible();
     expect(screen.queryByRole('link', { name: 'Continuar sem chave' })).not.toBeInTheDocument();
     expect(api.openSignup).toHaveBeenCalledTimes(1);
   });

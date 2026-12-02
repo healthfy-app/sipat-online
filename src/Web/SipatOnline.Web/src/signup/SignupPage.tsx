@@ -11,7 +11,7 @@ import { failure, field, mainButton, heading, hint, label, outlineButton, quietO
 import { isLongEnough, isTheLogin } from './ownPassword';
 import { PictureStep, type PictureSource } from './PictureStep';
 import { PlaceStep } from './PlaceStep';
-import { cleanKey, drawReceipt, KEY_LENGTH, keyInAddress, shownKey } from './signupKey';
+import { drawReceipt, isWholeKey, KEY_MAX, KEY_MIN, keyInAddress, writtenKey } from './signupKey';
 import { guillocheOnColor, plate } from './textures';
 
 type Step = 'who' | 'place' | 'contact' | 'picture' | 'password';
@@ -116,7 +116,7 @@ export default function SignupPage({ tenant, session, onSignIn, onSignOut, landi
   };
   const page = session && !entering
     ? <AlreadyIn landing={landing} session={session} tenant={tenant} onSignOut={async () => { await onSignOut(); forget(slot); markSharedDevice(); }} />
-    : typing ? <TypeKey onKey={typed => navigate({ pathname: location.pathname, hash: `#${shownKey(typed)}` })} tenant={tenant} />
+    : typing ? <TypeKey onKey={typed => navigate({ pathname: location.pathname, hash: `#${typed}` })} tenant={tenant} />
       : <Signup key={slot} linkKey={key} onEnter={enter} tenant={tenant} />;
   return <div className="contents" style={cardTheme(tenant.primaryColor)}>{page}</div>;
 }
@@ -228,8 +228,9 @@ function TypeKey({ tenant, onKey, problem, title = 'Este link não vale mais' }:
   }, []);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (typed.length === KEY_LENGTH) onKey(typed);
-    else setError(`A chave tem ${KEY_LENGTH} letras e números. Confira se falta algum.`);
+    const key = typed.replace(/-$/, '');
+    if (isWholeKey(key)) onKey(key);
+    else setError(`A chave tem de ${KEY_MIN} a ${KEY_MAX} letras e números. Confira com o cartaz.`);
   };
   const without = door && <Link className={problem ? mainButton : outlineButton} to="/cadastro">Continuar sem chave</Link>;
   const typedKey = <button className={problem && door ? outlineButton : mainButton} type="submit"><KeyRound aria-hidden="true" />{problem && door ? 'Usar esta chave' : 'Continuar'}</button>;
@@ -238,7 +239,7 @@ function TypeKey({ tenant, onKey, problem, title = 'Este link não vale mais' }:
       {problem && <p className="m-0 rounded-2xl bg-[#fff5d9] px-4 py-3 text-base leading-relaxed font-medium text-[#5f4700]" role="alert">{problem}</p>}
       <Field error={error} hint="Está no cartaz ou na mensagem que a sua empresa enviou." title={problem ? 'Tem outra chave? Escreva aqui' : 'Chave de acesso'}>
         {props => <input {...props} autoCapitalize="characters" autoComplete="off" autoCorrect="off" className={cn(field, 'text-center font-mono text-xl! tracking-[0.06em] uppercase')} enterKeyHint="go" inputMode="text"
-          onChange={event => { setTyped(cleanKey(event.target.value)); setError(''); }} placeholder="XXXXX-XXXXX-XXXXX" spellCheck={false} value={shownKey(typed)} />}
+          onChange={event => { setTyped(writtenKey(event.target.value)); setError(''); }} placeholder="Como está no cartaz" spellCheck={false} value={typed} />}
       </Field>
       {door && <p className={cn(hint, 'motion-safe:animate-arrive')}>Sem chave, você faz o cadastro do mesmo jeito e entra na lista de espera até a empresa liberar.</p>}
       <Actions>
@@ -347,7 +348,7 @@ function Signup({ linkKey, tenant, onEnter }: {
       onStartOver={startOver} password={password !== ''} sent={sent} tenant={tenant} />;
   }
   if (closed || doorless) {
-    return <TypeKey onKey={typed => { setClosed(''); navigate({ pathname: location.pathname, hash: `#${shownKey(typed)}` }); setAttempt(value => value + 1); }} problem={closed || undefined} tenant={tenant}
+    return <TypeKey onKey={typed => { setClosed(''); navigate({ pathname: location.pathname, hash: `#${typed}` }); setAttempt(value => value + 1); }} problem={closed || undefined} tenant={tenant}
       title={linkKey === null ? 'O cadastro por aqui foi encerrado' : undefined} />;
   }
   if (!opening || !step) {
