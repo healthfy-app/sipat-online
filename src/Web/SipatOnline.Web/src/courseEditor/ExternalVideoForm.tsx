@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { createExternalPlatformVideo, type PlatformCourseVideo } from '@/api';
+import { createCompanyExternalVideo, createExternalPlatformVideo, type PlatformCourseVideo } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -8,8 +8,10 @@ import { formatDuration, getErrorMessage } from './courseFormat';
 import { externalIdFromLink } from './externalLink';
 
 /** A YouTube or Vimeo video by its link: the library and the training's editor add it the same way. */
-export default function ExternalVideoForm({ provider, busy, onBusyChange, onError, onLink }: {
+export default function ExternalVideoForm({ provider, busy, onBusyChange, onError, onLink, company = false }: {
   provider: 'YouTube' | 'Vimeo';
+  /** Added by a company: it becomes one of the company's own videos. */
+  company?: boolean;
   busy: boolean;
   onBusyChange: (busy: boolean) => void;
   onError: (message: string) => void;
@@ -36,7 +38,7 @@ export default function ExternalVideoForm({ provider, busy, onBusyChange, onErro
     onBusyChange(true);
     let created: PlatformCourseVideo;
     try {
-      created = await createExternalPlatformVideo({
+      created = await (company ? createCompanyExternalVideo : createExternalPlatformVideo)({
         provider,
         url: url.trim(),
         title: title.trim(),

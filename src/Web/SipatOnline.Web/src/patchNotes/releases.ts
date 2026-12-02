@@ -16,6 +16,16 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.21.0', date: '02/12/2026', title: 'Cadastro direto e certificados de uma vez',
+    changes: [
+      { kind: 'novo', text: 'Em Autocadastro, cada link e a tela de login têm a escolha "Entra direto" ou "Pedido de espera". No direto, a pessoa escreve nome, login e senha e já entra, sem esperar ninguém liberar.' },
+      { kind: 'novo', text: 'Em Certificados, o botão "Baixar todos" junta num arquivo .zip todos os certificados da tela, respeitando a busca, o treinamento e a unidade escolhidos. Cada um continua com o seu Ver e Baixar.' },
+      { kind: 'novo', text: 'A empresa agora adiciona vídeos do YouTube e do Vimeo pelo link, na biblioteca de vídeos e no editor do treinamento.' },
+      { kind: 'melhoria', text: 'Em Cadastro, cada unidade e cada setor têm os botões Editar e Excluir na própria linha. Um item que alguém usa é só desativado, para não perder o histórico.' },
+      { kind: 'melhoria', text: 'Em Autocadastro, as colunas ficaram na ordem Links, Esperando e Lista do RH.' },
+    ],
+  },
+  {
     version: '1.20.0', date: '02/12/2026', title: 'Certificados dos colaboradores',
     changes: [
       { kind: 'novo', text: 'Novo item "Certificados", logo abaixo de Colaboradores: todos os certificados emitidos, para encontrar, ver e baixar quando precisar. O administrador vê os da empresa inteira; o coordenador, só os da sua unidade.' },

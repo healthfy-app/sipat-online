@@ -1,9 +1,8 @@
-import { MapPinned, MoreHorizontal, X } from 'lucide-react';
+import { MapPinned, Pencil, RotateCcw, Trash2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { CompanyRegistry, RegistryItem } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 
@@ -41,12 +40,14 @@ function AddLine({ label, placeholder, busy, suggestions, onAdd }: {
  * in each unit it exists in. Who only looks after some of the units has the sectors of them to make and take out; making,
  * renaming and putting away a unit is of who administrates the company.
  */
-export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveSector, onChangeUnit, onDelegate }: {
+export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveSector, onChangeUnit, onRemoveUnit, onDelegate }: {
   registry: CompanyRegistry;
   onAddUnits?: (names: string[]) => Promise<void>;
   onAddSectors: (unit: RegistryItem, names: string[]) => Promise<void>;
   onRemoveSector: (unit: RegistryItem, sector: RegistryItem) => Promise<void>;
   onChangeUnit?: (unit: RegistryItem, change: { name?: string; isActive?: boolean }) => Promise<void>;
+  /** Deletes the unit; one in use is only put away. */
+  onRemoveUnit?: (unit: RegistryItem) => Promise<void>;
   /** Chooses who coordinates the unit. */
   onDelegate?: (unit: RegistryItem) => void;
 }) {
@@ -100,15 +101,12 @@ export default function UnitTree({ registry, onAddUnits, onAddSectors, onRemoveS
                   {!unit.isActive && <Badge variant="neutral">Desativada</Badge>}
                   <span className="text-sm tabular-nums text-muted-foreground">{people(unit.peopleCount)}</span>
                 </div>
-                {onChangeUnit && <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button aria-label={`Ações de ${unit.name}`} disabled={busy} size="icon-sm" variant="ghost"><MoreHorizontal /></Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    <DropdownMenuItem onSelect={() => { setEditingId(unit.id); setDraft(unit.name); setError(''); }}>Renomear</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => void run(() => onChangeUnit(unit, { isActive: !unit.isActive }))}>{unit.isActive ? 'Desativar' : 'Reativar'}</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>}
+                {onChangeUnit && <div className="flex shrink-0 items-center gap-1">
+                  <Button aria-label={`Editar ${unit.name}`} disabled={busy} onClick={() => { setEditingId(unit.id); setDraft(unit.name); setError(''); }} size="sm" variant="ghost"><Pencil aria-hidden="true" />Editar</Button>
+                  {!unit.isActive && <Button aria-label={`Reativar ${unit.name}`} disabled={busy} onClick={() => void run(() => onChangeUnit(unit, { isActive: true }))} size="sm" variant="ghost"><RotateCcw aria-hidden="true" />Reativar</Button>}
+                  {onRemoveUnit && unit.isActive && <Button aria-label={`Excluir ${unit.name}`} className="text-destructive hover:bg-destructive-soft hover:text-destructive" disabled={busy}
+                    onClick={() => { if (window.confirm(`Excluir a unidade ${unit.name}?${unit.peopleCount > 0 ? ' Como há pessoas nela, ela só é desativada e deixa de aparecer nas listas.' : ''}`)) void run(() => onRemoveUnit(unit)); }} size="sm" variant="ghost"><Trash2 aria-hidden="true" />Excluir</Button>}
+                </div>}
               </div>}
 
             {onDelegate && unit.isActive && <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">

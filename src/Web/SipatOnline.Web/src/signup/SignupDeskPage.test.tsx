@@ -14,9 +14,9 @@ vi.mock('@/api', async importOriginal => ({
 
 const link: api.SignupLink = {
   id: 'l-1', name: 'Fábrica, turno da manhã', key: '7K2M9-QXD4T-RB8WH', state: 'open', unitId: null, sectorId: null, rosterOnly: false, maxPeople: 600, usedCount: 12, waiting: 2,
-  expiresAt: '2026-12-30T23:59:59Z', isOpen: true, registration: 'required', email: 'none', phone: 'none', picture: 'optional', createdAt: '2026-11-30T12:00:00Z', misses: 0, guarded: false, instant: false,
+  expiresAt: '2026-12-30T23:59:59Z', isOpen: true, registration: 'required', email: 'none', phone: 'none', picture: 'optional', createdAt: '2026-11-30T12:00:00Z', misses: 0, guarded: false, instant: false, direct: false,
 };
-const door: api.SignupDoor = { id: 'd-1', isOpen: true, rosterOnly: false, askPlace: true, registration: 'required', email: 'none', phone: 'none', picture: 'optional', waiting: 0, usedCount: 0, full: false };
+const door: api.SignupDoor = { id: 'd-1', isOpen: true, rosterOnly: false, askPlace: true, registration: 'required', email: 'none', phone: 'none', picture: 'optional', waiting: 0, usedCount: 0, full: false, direct: false };
 const desk: api.SignupDesk = { companyKey: 'acme', primaryColor: '#0067C0', links: [link], waiting: 2, rosterTotal: 0, rosterClaimed: 0, people: 40, maxPeople: 600, door };
 const person = (id: string, name: string, alerts: api.SignupAlert[] = []): api.SignupWaiting => ({
   id, name, registration: `1${id}`, email: null, phone: null, unitId: null, unit: 'Matriz', sectorId: null, sector: 'Produção', login: `1${id}`, link: link.name, createdAt: '2026-11-30T12:00:00Z', picture: null, alerts, listName: null, atLogin: false,
@@ -123,7 +123,7 @@ describe('for who coordinates a unit', () => {
     vi.mocked(api.listSignupRequests).mockResolvedValue({ ...queue, listed: false });
     await openMine();
     expect(screen.getByText('Gestão da unidade')).toBeVisible();
-    expect(screen.getAllByRole('heading', { level: 2 }).map(column => column.textContent)).toEqual(['Esperando 2', 'Links 0']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map(column => column.textContent)).toEqual(['Links 0', 'Esperando 2']);
     expect(screen.queryByText('Com acesso ativo')).not.toBeInTheDocument();
     expect(screen.queryByText('Na lista do RH')).not.toBeInTheDocument();
     expect(await screen.findByText('Ana Ferreira')).toBeVisible();
@@ -207,7 +207,7 @@ describe('the door of the login page', () => {
     expect((await card()).getByText('Ligado')).toBeVisible();
     vi.mocked(api.getSignupDesk).mockResolvedValue({ ...desk, door: { ...door, isOpen: false } });
     await user.click((await card()).getByRole('button', { name: 'Desligar' }));
-    await waitFor(() => expect(api.changeSignupDoor).toHaveBeenCalledWith({ isOpen: false, rosterOnly: false, askPlace: true, registration: 'required', email: 'none', phone: 'none', picture: 'optional' }));
+    await waitFor(() => expect(api.changeSignupDoor).toHaveBeenCalledWith({ isOpen: false, rosterOnly: false, askPlace: true, registration: 'required', email: 'none', phone: 'none', picture: 'optional', direct: false }));
     expect(await (await card()).findByText('Desligado')).toBeVisible();
     await user.click((await card()).getByRole('button', { name: 'Ligar' }));
     await waitFor(() => expect(api.changeSignupDoor).toHaveBeenLastCalledWith(expect.objectContaining({ isOpen: true })));
@@ -224,7 +224,7 @@ describe('the door of the login page', () => {
     expect(dialog.getByLabelText('Login (matrícula)')).toBeDisabled();
     await user.click(dialog.getByLabelText(/Perguntar a unidade e o setor/));
     await user.click(dialog.getByRole('button', { name: 'Salvar' }));
-    await waitFor(() => expect(api.changeSignupDoor).toHaveBeenCalledWith({ isOpen: true, rosterOnly: true, askPlace: false, registration: 'required', email: 'none', phone: 'required', picture: 'optional' }));
+    await waitFor(() => expect(api.changeSignupDoor).toHaveBeenCalledWith({ isOpen: true, rosterOnly: true, askPlace: false, registration: 'required', email: 'none', phone: 'required', picture: 'optional', direct: false }));
   });
 
   it('empties a line full of strangers only after a yes, page after page, and only its own', async () => {

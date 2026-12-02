@@ -6,7 +6,7 @@ import RegistryPage from './RegistryPage';
 
 vi.mock('@/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api')>()),
-  getCompanyRegistry: vi.fn(), addRegistryItems: vi.fn(), updateRegistryItem: vi.fn(), saveProfileRules: vi.fn(),
+  getCompanyRegistry: vi.fn(), addRegistryItems: vi.fn(), updateRegistryItem: vi.fn(), removeRegistryItem: vi.fn(), saveProfileRules: vi.fn(),
   addUnitSectors: vi.fn(), removeUnitSector: vi.fn(),
 }));
 
@@ -64,8 +64,7 @@ describe('registry page', () => {
     const user = userEvent.setup();
     vi.mocked(api.updateRegistryItem).mockResolvedValue({ ...registry.units[0], name: 'Sede' });
     render(<RegistryPage />);
-    await user.click(await screen.findByRole('button', { name: 'Ações de Minas Gerais' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Renomear' }));
+    await user.click(await screen.findByRole('button', { name: 'Editar Minas Gerais' }));
     const input = screen.getByRole('textbox', { name: 'Novo nome' });
     await user.clear(input);
     await user.type(input, 'Sede');
@@ -74,16 +73,16 @@ describe('registry page', () => {
     expect(await screen.findByRole('heading', { name: 'Sede' })).toBeVisible();
   });
 
-  it('a sector name is one for the whole company: deactivating it calls the API and shows "Desativado"', async () => {
+  it('a sector name is one for the whole company: Excluir asks, calls the API and says what happened', async () => {
     const user = userEvent.setup();
-    vi.mocked(api.updateRegistryItem).mockResolvedValue({ ...registry.sectors[0], isActive: false });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    vi.mocked(api.removeRegistryItem).mockResolvedValue({ deleted: true });
     render(<RegistryPage />);
     const names = await screen.findByRole('region', { name: 'Nomes dos setores' });
     expect(within(names).queryByRole('textbox', { name: 'Cole um nome por linha' })).not.toBeInTheDocument();
-    await user.click(within(names).getByRole('button', { name: 'Ações de RH' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Desativar' }));
-    expect(api.updateRegistryItem).toHaveBeenCalledWith('sectors', 's-1', { isActive: false });
-    expect(await within(names).findByText('Desativado')).toBeVisible();
+    await user.click(within(names).getByRole('button', { name: 'Excluir RH' }));
+    expect(api.removeRegistryItem).toHaveBeenCalledWith('sectors', 's-1');
+    expect(await screen.findByText('RH foi excluído.')).toBeVisible();
   });
 
   it('asks for no required fields: a person is never held back for a missing one', async () => {

@@ -45,7 +45,7 @@ export default function AddVideoDialog({
   return (
     <Dialog busy={busy} onClose={onClose} size="lg" title="Adicionar vídeo">
       <div className="grid gap-5">
-        {!libraryOnly && <SegmentedControl disabled={busy} label="Origem do vídeo" onChange={setSource} options={sources} value={source} />}
+        {<SegmentedControl disabled={busy} label="Origem do vídeo" onChange={setSource} options={sources} value={source} />}
         {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
         {source === 'house' ? <>
           {availableVideos.length > 0 && (
@@ -64,7 +64,7 @@ export default function AddVideoDialog({
             <VideoUploadForm courseId={courseId} onQueued={onQueued} />
           </div>}
         </> : (
-          <ExternalVideoForm busy={busy} key={source} onBusyChange={onBusyChange} onError={onError} onLink={onLink} provider={source} />
+          <ExternalVideoForm busy={busy} key={source} onBusyChange={onBusyChange} onError={onError} company={libraryOnly} onLink={onLink} provider={source} />
         )}
       </div>
     </Dialog>

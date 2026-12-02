@@ -758,6 +758,15 @@ export function listPersonCertificates(participantId: string, training?: string 
  * Where a certificate's PDF is downloaded, or with `view` shown in the browser's own viewer (opened in a new tab). The
  * operator looking at a company (inside it, or on its pages in the operation) goes through the company's own address.
  */
+/** Every certificate of the place, training and search the page shows, in one .zip. */
+export async function downloadCertificatesZip(place: Place | undefined, { training, search }: { training?: string | null; search?: string }): Promise<Blob> {
+  const query = new URLSearchParams(placeParams(place));
+  if (training) query.set('training', training);
+  if (search?.trim()) query.set('search', search.trim());
+  const text = query.toString();
+  return (await request(`/api/admin/learning/certificates/zip${text ? `?${text}` : ''}`)).blob();
+}
+
 export function certificatePdfUrl(certificateId: string, view = false): string {
   const companyId = adminCompany();
   const path = companyId
@@ -1618,6 +1627,11 @@ export function createExternalPlatformVideo(data: {
   });
 }
 
+/** A YouTube or Vimeo video of the company's own, by its link: it joins the company's videos. */
+export function createCompanyExternalVideo(data: Parameters<typeof createExternalPlatformVideo>[0]): Promise<PlatformCourseVideo> {
+  return requestJson<PlatformCourseVideo>('/api/admin/company-videos/external', { method: 'POST', body: JSON.stringify(data) });
+}
+
 export async function setPlatformCourseCover(courseId: string, file: File): Promise<PlatformCourse> {
   const formData = new FormData();
   formData.append('cover', await fitPicture(file));
@@ -2291,8 +2305,10 @@ export interface SignupLink {
   guarded: boolean;
   /** Who is on the HR list is in at once, without anyone looking. Off unless the company turns it on. */
   instant: boolean;
+  /** Whoever has the link is in at once, with the name, login and password they give. */
+  direct: boolean;
 }
-export type SignupLinkChange = Pick<SignupLink, 'name' | 'unitId' | 'sectorId' | 'rosterOnly' | 'instant' | 'maxPeople' | 'expiresAt' | 'isOpen' | 'registration' | 'email' | 'phone' | 'picture'>;
+export type SignupLinkChange = Pick<SignupLink, 'name' | 'unitId' | 'sectorId' | 'rosterOnly' | 'instant' | 'direct' | 'maxPeople' | 'expiresAt' | 'isOpen' | 'registration' | 'email' | 'phone' | 'picture'>;
 /**
  * The door of the login page: who opens the company's address and has no access asks to come in from there, without a key,
  * and waits for a person. Every company has one, open until it says otherwise.
@@ -2301,6 +2317,8 @@ export interface SignupDoor {
   /** Null while nobody used or changed it. */
   id: string | null;
   isOpen: boolean; rosterOnly: boolean;
+  /** Who signs up by the login page is in at once. */
+  direct: boolean;
   /** The form asks the unit and the sector, so whoever opens it sees their names. */
   askPlace: boolean;
   registration: SignupFieldRule; email: SignupFieldRule; phone: SignupFieldRule; picture: SignupFieldRule;
@@ -2308,7 +2326,7 @@ export interface SignupDoor {
   /** As many as may wait by it at the same time are waiting: nobody else asks until someone decides. */
   full: boolean;
 }
-export type SignupDoorChange = Pick<SignupDoor, 'isOpen' | 'rosterOnly' | 'askPlace' | 'registration' | 'email' | 'phone' | 'picture'>;
+export type SignupDoorChange = Pick<SignupDoor, 'isOpen' | 'rosterOnly' | 'askPlace' | 'registration' | 'email' | 'phone' | 'picture' | 'direct'>;
 /** The HR list, the numbers of the company and the door of the login page are the administration's: a coordinator has none of them (`door` null). */
 export interface SignupDesk {
   companyKey: string; primaryColor: string; links: SignupLink[]; waiting: number; rosterTotal: number; rosterClaimed: number; people: number; maxPeople: number | null; door: SignupDoor | null;

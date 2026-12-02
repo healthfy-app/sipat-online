@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  addRegistryItems, addUnitSectors, getCompanyRegistry, removeUnitSector, updateRegistryItem,
+  addRegistryItems, addUnitSectors, getCompanyRegistry, removeRegistryItem, removeUnitSector, updateRegistryItem,
   type CompanyRegistry, type RegistryItem, type RegistryKind,
 } from '@/api';
 import { Page, PageHeader } from '@/components/ui/page';
@@ -29,6 +29,12 @@ export default function RegistryPage() {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
+  const remove = async (kind: RegistryKind, item: RegistryItem) => {
+    const { deleted } = await removeRegistryItem(kind, item.id);
+    setNotice(deleted ? `${item.name} foi excluído.` : `${item.name} está em uso: foi desativado e não aparece mais nas listas.`);
+    await load();
+  };
+
   const replaceItem = (kind: RegistryKind, updated: RegistryItem) => setRegistry(current => current && {
     ...current, [kind]: current[kind].map(item => item.id === updated.id ? updated : item),
   });
@@ -47,6 +53,7 @@ export default function RegistryPage() {
         onAddUnits={mine ? undefined : async names => setRegistry(await addRegistryItems('units', names))}
         onChangeUnit={mine ? undefined : async (unit, change) => replaceItem('units', await updateRegistryItem('units', unit.id, change))}
         onDelegate={mine ? undefined : setDelegating}
+        onRemoveUnit={mine ? undefined : unit => remove('units', unit)}
         onRemoveSector={async (unit, sector) => setRegistry(await removeUnitSector(unit.id, sector.id))}
         registry={registry}
       />
@@ -54,6 +61,7 @@ export default function RegistryPage() {
         description="Os nomes dos setores valem para a empresa toda: o RH de Minas e o RH de São Paulo são o mesmo setor, em duas unidades. Renomear aqui muda em todas."
         idPrefix="sectors" items={registry.sectors} title="Nomes dos setores"
         onChange={async (item, change) => replaceItem('sectors', await updateRegistryItem('sectors', item.id, change))}
+        onRemove={item => remove('sectors', item)}
       />}
     </>}
     {delegating && <DelegateDialog onClose={() => setDelegating(null)} onDone={async message => { setDelegating(null); setNotice(message); await load(); }} unit={delegating} />}

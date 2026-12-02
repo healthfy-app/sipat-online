@@ -8,6 +8,7 @@ import { Page, PageHeader, Stat } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
 import { useUnitScope } from '@/trainings/unitScope';
+import { SignupDoorCard } from './SignupDoorCard';
 import { SignupLinksPanel } from './SignupLinksPanel';
 import { SignupQueuePanel } from './SignupQueuePanel';
 import { SignupRosterPanel } from './SignupRosterPanel';
@@ -88,12 +89,14 @@ export default function SignupDeskPage({ company, logo, companyId }: { company: 
 
       {desk?.door?.full && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-warning-soft px-3 py-2 text-warning" role="alert">
         <p className="m-0 min-w-0 flex-1 basis-72 text-sm font-medium">A fila da tela de login está cheia: ninguém mais consegue pedir por ali até você decidir quem já está nela.</p>
-        <Button className="xl:hidden" onClick={showLinks} size="sm" variant="outline">Ver a tela de login</Button>
       </div>}
 
+      {/* the login page is one way in for the whole company: a band over the columns */}
+      {desk?.door && <div className="shrink-0"><SignupDoorCard door={desk.door} onChanged={changed} origin={origin} /></div>}
+
       {desk && <div className={cn('grid gap-x-6 gap-y-8 xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)]', mine ? 'xl:grid-cols-2' : 'xl:grid-cols-3')}>
-        <Column count={desk.waiting} label="Esperando" urgent={desk.waiting > 0}><SignupQueuePanel color={desk.primaryColor} company={identity.company} logo={identity.logo} onChanged={() => void load()} /></Column>
         <Column count={desk.links.length} label="Links" ref={links}><SignupLinksPanel color={desk.primaryColor} company={identity.company} creating={creating} desk={desk} logo={identity.logo} onChanged={changed} onCreating={setCreating} origin={origin} /></Column>
+        <Column count={desk.waiting} label="Esperando" urgent={desk.waiting > 0}><SignupQueuePanel color={desk.primaryColor} company={identity.company} logo={identity.logo} onChanged={() => void load()} /></Column>
         {!mine && <Column count={desk.rosterTotal} label="Lista do RH" ref={list}><SignupRosterPanel adding={adding} onAdding={setAdding} onChanged={load} /></Column>}
       </div>}
     </Page>

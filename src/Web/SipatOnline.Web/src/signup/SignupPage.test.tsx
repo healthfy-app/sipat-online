@@ -206,7 +206,7 @@ describe('signing up from the login page', () => {
     open('/cadastro');
     await user.click(await screen.findByRole('link', { name: 'Tenho uma chave' }));
     await user.type(await screen.findByLabelText('Chave de acesso'), '7k2m9qxd');
-    expect(await screen.findByText(/entra na lista de espera até a empresa liberar/)).toBeVisible();
+    expect(await screen.findByText(/Sem chave, você faz o cadastro do mesmo jeito/)).toBeVisible();
     await user.click(screen.getByRole('link', { name: 'Continuar sem chave' }));
     expect(await screen.findByLabelText('Nome completo')).toBeVisible();
 

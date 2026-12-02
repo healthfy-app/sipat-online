@@ -241,7 +241,7 @@ function TypeKey({ tenant, onKey, problem, title = 'Este link não vale mais' }:
         {props => <input {...props} autoCapitalize="characters" autoComplete="off" autoCorrect="off" className={cn(field, 'text-center font-mono text-xl! tracking-[0.06em] uppercase')} enterKeyHint="go" inputMode="text"
           onChange={event => { setTyped(writtenKey(event.target.value)); setError(''); }} placeholder="Como está no cartaz" spellCheck={false} value={typed} />}
       </Field>
-      {door && <p className={cn(hint, 'motion-safe:animate-arrive')}>Sem chave, você faz o cadastro do mesmo jeito e entra na lista de espera até a empresa liberar.</p>}
+      {door && <p className={cn(hint, 'motion-safe:animate-arrive')}>Sem chave, você faz o cadastro do mesmo jeito.</p>}
       <Actions>
         {problem ? <>{without}{typedKey}</> : <>{typedKey}{without}</>}
         <Link className={quietOnWhite} to="/login">Já tenho acesso</Link>

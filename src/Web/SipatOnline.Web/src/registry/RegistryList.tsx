@@ -1,9 +1,8 @@
-import { MoreHorizontal } from 'lucide-react';
+import { Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { RegistryItem } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Field } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
@@ -11,13 +10,15 @@ import { getErrorMessage } from '@/courseEditor/courseFormat';
 const peopleText = (count: number) => `${count} ${count === 1 ? 'pessoa' : 'pessoas'}`;
 
 /** One registry list: rename inline, deactivate or reactivate; with `onAdd`, add one or many names too. */
-export default function RegistryList({ title, description, idPrefix, items, onAdd, onChange }: {
+export default function RegistryList({ title, description, idPrefix, items, onAdd, onChange, onRemove }: {
   title: string;
   description?: string;
   idPrefix: string;
   items: RegistryItem[];
   onAdd?: (names: string[]) => Promise<void>;
   onChange: (item: RegistryItem, change: { name?: string; isActive?: boolean }) => Promise<void>;
+  /** Deletes the item; one in use is only put away. */
+  onRemove?: (item: RegistryItem) => Promise<void>;
 }) {
   const [text, setText] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -65,17 +66,12 @@ export default function RegistryList({ title, description, idPrefix, items, onAd
                 {!item.isActive && <Badge variant="neutral">Desativado</Badge>}
                 <span className="text-sm text-muted-foreground">{peopleText(item.peopleCount)}</span>
               </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button aria-label={`Ações de ${item.name}`} disabled={busy} size="icon-sm" variant="ghost"><MoreHorizontal /></Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  <DropdownMenuItem onSelect={() => { setEditingId(item.id); setDraft(item.name); setError(''); }}>Renomear</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void run(() => onChange(item, { isActive: !item.isActive }))}>
-                    {item.isActive ? 'Desativar' : 'Reativar'}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <div className="flex shrink-0 items-center gap-1">
+                <Button aria-label={`Editar ${item.name}`} disabled={busy} onClick={() => { setEditingId(item.id); setDraft(item.name); setError(''); }} size="sm" variant="ghost"><Pencil aria-hidden="true" />Editar</Button>
+                {!item.isActive && <Button aria-label={`Reativar ${item.name}`} disabled={busy} onClick={() => void run(() => onChange(item, { isActive: true }))} size="sm" variant="ghost"><RotateCcw aria-hidden="true" />Reativar</Button>}
+                {item.isActive && <Button aria-label={`Excluir ${item.name}`} className="text-destructive hover:bg-destructive-soft hover:text-destructive" disabled={busy}
+                  onClick={() => { if (window.confirm(`Excluir ${item.name}?${item.peopleCount > 0 ? ' Como há pessoas nele, ele só é desativado e deixa de aparecer nas listas.' : ''}`)) void run(() => onRemove ? onRemove(item) : onChange(item, { isActive: false })); }} size="sm" variant="ghost"><Trash2 aria-hidden="true" />Excluir</Button>}
+              </div>
             </>}
         </li>)}
       </ul>}

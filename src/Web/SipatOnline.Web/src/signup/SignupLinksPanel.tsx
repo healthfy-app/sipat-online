@@ -17,12 +17,11 @@ import { useUnitScope } from '@/trainings/unitScope';
 import { cascade } from '@/ui/motion';
 import { AskedFieldset, Choice, floor } from './formPieces';
 import { posterPage, printPage, qrSvg, saveQrPicture } from './poster';
-import { SignupDoorCard } from './SignupDoorCard';
 import { isWholeKey, KEY_MAX, KEY_MIN, signupAddress, writtenKey } from './signupKey';
 import { dayOf, endOfDay, say, stateText, whole } from './signupText';
 
 const changeOf = (link: SignupLink): SignupLinkChange => ({
-  name: link.name, unitId: link.unitId, sectorId: link.sectorId, rosterOnly: link.rosterOnly, instant: link.instant, maxPeople: link.maxPeople, expiresAt: link.expiresAt, isOpen: link.isOpen,
+  name: link.name, unitId: link.unitId, sectorId: link.sectorId, rosterOnly: link.rosterOnly, instant: link.instant, direct: link.direct, maxPeople: link.maxPeople, expiresAt: link.expiresAt, isOpen: link.isOpen,
   registration: link.registration, email: link.email, phone: link.phone, picture: link.picture,
 });
 
@@ -33,7 +32,7 @@ function Code({ address, className, label }: { address: string; className?: stri
     dangerouslySetInnerHTML={{ __html: svg }} role={label ? 'img' : undefined} />;
 }
 
-const gateText = ({ rosterOnly, instant }: Pick<SignupLink, 'rosterOnly' | 'instant'>) => (instant
+const gateText = ({ rosterOnly, instant, direct }: Pick<SignupLink, 'rosterOnly' | 'instant' | 'direct'>) => direct ? 'Quem tiver o link se cadastra e entra na hora, sem esperar' : (instant
   ? rosterOnly ? 'Só quem está na lista do RH se cadastra, e entra na hora' : 'Quem está na lista do RH entra na hora; os outros esperam você liberar'
   : rosterOnly ? 'Só quem está na lista do RH pode pedir, e espera você liberar' : 'Todos esperam você liberar');
 
@@ -47,6 +46,8 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
   origin: string; company: string; logo: string | null; color: string | null;
   creating: boolean; onCreating: (open: boolean) => void; onChanged: () => Promise<void>;
 }) {
+  // entering at once is of the company's administration; a coordinator's links always wait
+  const { mine } = useUnitScope();
   const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
   const [editing, setEditing] = useState<SignupLink | null>(null);
   const [sharing, setSharing] = useState<SignupLink | null>(null);
@@ -65,6 +66,12 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
   const changeKey = (link: SignupLink) => {
     if (window.confirm(`Trocar a chave de “${link.name}”? O link e o cartaz atuais param de funcionar na hora. Quem já se cadastrou continua.`)) void run(() => changeSignupKey(link.id), 'Chave trocada. O link anterior não abre mais.');
   };
+  const setDirect = (link: SignupLink, direct: boolean) => {
+    if (direct === link.direct) return;
+    if (direct && !window.confirm(`Deixar “${link.name}” como cadastro direto? Quem tiver o link escreve nome, login e senha e já entra, sem você liberar.`)) return;
+    void run(() => changeSignupLink(link.id, { ...changeOf(link), direct, instant: direct ? false : link.instant, rosterOnly: direct ? false : link.rosterOnly, registration: direct ? 'required' : link.registration }),
+      direct ? 'Cadastro direto: quem tiver o link entra na hora.' : 'Pedido de espera: quem se cadastrar espera você liberar.');
+  };
   const copy = async (link: SignupLink) => {
     if (!link.key) return;
     try {
@@ -77,7 +84,6 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
   return <div className="grid content-start gap-4">
     <p aria-live="polite" className={cn('m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success', !notice && 'sr-only')} role="status">{notice}</p>
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
-    {desk.door && <SignupDoorCard door={desk.door} onChanged={onChanged} origin={origin} />}
 
     {desk.links.length === 0
       ? <EmptyState action={<Button onClick={() => onCreating(true)}><Link2 aria-hidden="true" />Criar o primeiro link</Button>}
@@ -101,6 +107,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
                 {link.key && <span className="font-mono text-[0.9375rem] leading-snug font-medium tracking-[0.04em] text-signal tabular-nums select-all">{link.key}</span>}
                 <div className="flex flex-wrap items-center gap-1.5">
                   <Badge variant={link.state === 'open' ? 'success' : 'neutral'}>{stateText[link.state]}</Badge>
+                  {link.direct && <Badge variant="warning"><LockOpen aria-hidden="true" />Entra direto</Badge>}
                   {link.rosterOnly && <Badge><ShieldCheck aria-hidden="true" />Só a lista do RH</Badge>}
                   {link.waiting > 0 && <Badge variant="warning">{whole(link.waiting)} esperando</Badge>}
                 </div>
@@ -140,6 +147,13 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
               </div>
               <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${share}%` }} /></span>
             </div>
+
+            {!mine && <div aria-label={`Como entra quem se cadastra por ${link.name}`} className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="group">
+              {([[true, 'Entra direto'], [false, 'Pedido de espera']] as const).map(([direct, label]) =>
+                <button aria-pressed={link.direct === direct} className={cn('m-0 min-h-9 cursor-pointer rounded-md border-0 px-2 text-[0.8125rem] font-semibold transition-colors disabled:cursor-default',
+                  link.direct === direct ? 'bg-card text-foreground shadow-card' : 'bg-transparent text-muted-foreground hover:text-foreground')}
+                  disabled={busy} key={label} onClick={() => setDirect(link, direct)} type="button">{label}</button>)}
+            </div>}
 
             <p className="m-0 grid gap-1 text-[0.8125rem] leading-snug text-muted-foreground">
               {unit && <span className="flex items-start gap-1.5"><MapPin aria-hidden="true" className="mt-px size-4 shrink-0" />Entra em {[sector, unit].filter(Boolean).join(', ')}</span>}
@@ -255,7 +269,7 @@ function LinkDialog({ link, registry, room, onClose, onSaved }: {
   // a coordinator's link is always of a unit of theirs, and lets nobody in by itself
   const { mine, unitId: own } = useUnitScope();
   const [form, setForm] = useState<SignupLinkChange>(() => (link ? changeOf(link) : {
-    name: '', unitId: mine ? own : null, sectorId: null, rosterOnly: false, instant: false, maxPeople: Math.min(room ?? 100, 20_000), expiresAt: endOfDay(dayOf(new Date(Date.now() + 15 * 86_400_000))), isOpen: true,
+    name: '', unitId: mine ? own : null, sectorId: null, rosterOnly: false, instant: false, direct: false, maxPeople: Math.min(room ?? 100, 20_000), expiresAt: endOfDay(dayOf(new Date(Date.now() + 15 * 86_400_000))), isOpen: true,
     registration: 'required', email: 'none', phone: 'none', picture: 'optional',
   }));
   const [day, setDay] = useState(() => dayOf(new Date(link ? link.expiresAt : form.expiresAt)));
@@ -310,15 +324,16 @@ function LinkDialog({ link, registry, room, onClose, onSaved }: {
       {!mine && <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
         <legend className="mb-2 p-0 text-[0.8125rem] font-semibold">Quem pode pedir</legend>
         <Choice checked={!form.rosterOnly} name="link-gate" onChange={() => change({ rosterOnly: false })} text="Quem não está na lista do RH também pede, e você vê o aviso." title="Quem tiver o link" />
-        <Choice checked={form.rosterOnly} name="link-gate" onChange={() => change({ rosterOnly: true, registration: 'required' })} text="Quem não está na lista não consegue nem pedir." title="Só quem está na lista do RH" />
+        <Choice checked={form.rosterOnly} name="link-gate" onChange={() => change({ rosterOnly: true, direct: false, registration: 'required' })} text="Quem não está na lista não consegue nem pedir." title="Só quem está na lista do RH" />
       </fieldset>}
       {!mine && <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
         <legend className="mb-2 p-0 text-[0.8125rem] font-semibold">Quem entra</legend>
-        <Choice checked={!form.instant} name="link-entry" onChange={() => change({ instant: false })} text="Ninguém entra sem uma pessoa da empresa olhar. É o mais seguro." title="Todos esperam você liberar" />
-        <Choice checked={form.instant} name="link-entry" onChange={() => change({ instant: true, registration: 'required' })} text="Nome e login iguais aos da lista entram sem esperar. Os outros esperam." title="Quem está na lista do RH entra na hora" />
+        <Choice checked={!form.instant && !form.direct} name="link-entry" onChange={() => change({ instant: false, direct: false })} text="Ninguém entra sem uma pessoa da empresa olhar. É o mais seguro." title="Todos esperam você liberar" />
+        <Choice checked={form.instant && !form.direct} name="link-entry" onChange={() => change({ instant: true, direct: false, registration: 'required' })} text="Nome e login iguais aos da lista entram sem esperar. Os outros esperam." title="Quem está na lista do RH entra na hora" />
+        <Choice checked={form.direct} name="link-entry" onChange={() => change({ direct: true, instant: false, rosterOnly: false, registration: 'required' })} text="A pessoa escreve nome, login e senha e já entra. Ninguém confere: entregue o link só a quem é da empresa." title="Cadastro direto: todos entram na hora" />
       </fieldset>}
 
-      <AskedFieldset onChange={change} prefix="link" registrationFixed={form.rosterOnly || form.instant} values={form} />
+      <AskedFieldset onChange={change} prefix="link" registrationFixed={form.rosterOnly || form.instant || form.direct} values={form} />
       </div>
       </div>
 
