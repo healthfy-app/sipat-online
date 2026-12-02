@@ -318,7 +318,9 @@ public static class LearningEngagementEndpoints
                           orderby user.DisplayName, certificate.IssuedAt
                           select new
                           {
-                              certificate.Id, user.DisplayName, certificate.EventTitle,
+                              certificate.Id,
+                              user.DisplayName,
+                              certificate.EventTitle,
                               Unit = db.CompanyUnits.Where(unit => unit.Id == user.UnitId).Select(unit => unit.Name).FirstOrDefault()
                           })
             .Take(MaximumCertificatesInZip + 1).ToListAsync(token);
