@@ -25,7 +25,7 @@ public static class ProfileEndpoints
             // a person's picture is never part of another site's page, and nothing inside it runs even when opened by itself
             context.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
             context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
-            return VersionedPicture.File(context, v, data, "image/jpeg");
+            return VersionedPicture.File(context, v, data, "image/jpeg", light: false);
         });
         profile.MapPut("/picture", async (ProfilePictureRequest request, ProfilePictureService pictures, CancellationToken token) =>
         {
@@ -34,9 +34,9 @@ public static class ProfileEndpoints
         }).WithMetadata(new RequestSizeLimitAttribute(700_000));
         profile.MapDelete("/picture", async (ProfilePictureService pictures, CancellationToken token) => Done(await pictures.RemoveAsync(null, token)));
 
-        // who administers the company (or the operation inside it) takes down a picture that should not be there
+        // who administers the company (or their unit, or the operation inside it) takes down a picture that should not be there
         endpoints.MapDelete("/api/admin/profile/pictures/{userId:guid}", async (Guid userId, ProfilePictureService pictures, CancellationToken token) =>
-            Done(await pictures.RemoveAsync(userId, token))).RequireAuthorization("ManageTenantSipats").WithTags("Profile");
+            Done(await pictures.RemoveAsync(userId, token))).RequireAuthorization("ManageUnits").WithTags("Profile");
 
         // LGPD, art. 18: the person reads and keeps what the platform has about them
         endpoints.MapGet("/api/privacy/my-data", async (HttpContext context, PersonalDataService data, CancellationToken token) =>

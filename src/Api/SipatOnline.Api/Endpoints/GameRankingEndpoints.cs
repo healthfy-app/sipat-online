@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Api.Endpoints;
 
@@ -12,13 +13,14 @@ public static class GameRankingEndpoints
     {
         // by: people | sector | unit; scope: all | unit | sector (the participant's own); period: all | week | today
         endpoints.MapGet("/api/learning/ranking", async (string? by, string? scope, string? period, ITenantContext tenant,
-            ICurrentActor actor, GameRankingService ranking, CancellationToken token) =>
+            ICurrentActor actor, ICompanyReach reach, GameRankingService ranking, CancellationToken token) =>
         {
             if (tenant.CurrentTenantId is not { } tenantId || !Guid.TryParse(actor.UserId, out var userId)) return Results.Forbid();
-            var settings = await ranking.SettingsAsync(tenantId.Value, token);
-            // who manages the company sees the ranking even while it is closed to the participants
-            var manages = actor.IsInRole(PlatformRoles.ClientAdmin) || actor.IsInRole(PlatformRoles.SuperAdmin) ||
-                actor.IsInRole(PlatformRoles.Supervisor) || actor.IsInRole(PlatformRoles.PlatformOperator);
+            var (settings, inPlan) = await ranking.StandingAsync(tenantId.Value, token);
+            // a plan without games has no ranking, for anyone
+            if (!inPlan) return Results.Ok(new { visible = false });
+            // who administrates the whole company sees the ranking even while it is closed to the participants
+            var manages = (await reach.CurrentAsync(token)).WholeCompany;
             if (!settings.Visible && !manages) return Results.Ok(new { visible = false });
             var chosen = GameRankingService.Period(period);
             var board = await ranking.BoardAsync(tenantId.Value, chosen, token);
@@ -118,16 +120,17 @@ public static class GameRankingEndpoints
             Results.Ok(await ranking.LibraryAsync(token)))
             .RequireAuthorization("ManagePlatform").WithTags("Game ranking");
 
-        var admin = endpoints.MapGroup("/api/admin/learning/ranking").WithTags("Game ranking");
+        var admin = endpoints.MapGroup("/api/admin/learning/ranking").RequirePlan(PlanFeature.Games).WithTags("Game ranking");
         // the people come a page at a time (skip, take) and can be searched by name (q): a company can have thousands
-        admin.MapGet("", async (Guid? unitId, Guid? sectorId, string? period, string? q, int? skip, int? take, ITenantContext tenant,
+        admin.MapGet("", async (Guid? unitId, bool? unplaced, Guid? sectorId, string? period, string? q, int? skip, int? take, ITenantContext tenant,
             GameRankingService ranking, CancellationToken token) =>
         {
             if (tenant.CurrentTenantId is not { } tenantId) return Results.Forbid();
             var board = await ranking.BoardAsync(tenantId.Value, GameRankingService.Period(period), token);
-            var within = board.Players.Where(player => (unitId == null || player.UnitId == unitId) &&
+            var scope = PeopleScope.Asked(unitId, unplaced);
+            var within = board.Players.Where(player => scope.Includes(player.UnitId) &&
                 (sectorId == null || player.SectorId == sectorId)).ToArray();
-            var ranked = unitId == null && sectorId == null ? board.Ranked : GameRankingService.Rank(within);
+            var ranked = scope.IsEveryone && sectorId == null ? board.Ranked : GameRankingService.Rank(within);
             var search = q?.Trim();
             var found = string.IsNullOrEmpty(search) ? ranked
                 : ranked.Where(item => item.Player.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)).ToArray();
@@ -163,23 +166,23 @@ public static class GameRankingEndpoints
                     item.Player.Points
                 }),
                 // the sectors of the chosen unit (or every sector, each inside its unit); a unit's place is among all of them
-                sectors = Groups(GameRankingService.RankSectors(board.Players.Where(player => unitId == null || player.UnitId == unitId), board)),
+                sectors = Groups(GameRankingService.RankSectors(board.Players.Where(player => scope.Includes(player.UnitId)), board)),
                 units = Groups(GameRankingService.RankUnits(board.Players, board))
             });
-        }).RequireAuthorization("ViewTenantLearning");
+        }).RequireAuthorization("ManageCompany");
 
         // how each game went: who played, the stars, whether they liked it, and every question with its right answers
-        admin.MapGet("/games", async (Guid? unitId, Guid? sectorId, ITenantContext tenant, GameRankingService ranking, CancellationToken token) =>
-            tenant.CurrentTenantId is { } tenantId ? Results.Ok(await ranking.GamesAsync(tenantId.Value, unitId, sectorId, token)) : Results.Forbid())
-            .RequireAuthorization("ViewTenantLearning");
+        admin.MapGet("/games", async (Guid? unitId, bool? unplaced, Guid? sectorId, ITenantContext tenant, GameRankingService ranking, CancellationToken token) =>
+            tenant.CurrentTenantId is { } tenantId ? Results.Ok(await ranking.GamesAsync(tenantId.Value, PeopleScope.Asked(unitId, unplaced), sectorId, token)) : Results.Forbid())
+            .RequireAuthorization("ManageCompany");
 
         admin.MapGet("/settings", async (ITenantContext tenant, GameRankingService ranking, CancellationToken token) =>
             tenant.CurrentTenantId is { } tenantId ? Results.Ok(await ranking.SettingsAsync(tenantId.Value, token)) : Results.Forbid())
-            .RequireAuthorization("ViewTenantLearning");
+            .RequireAuthorization("ManageCompany");
 
         admin.MapPut("/settings", async (RankingSettings request, ITenantContext tenant, GameRankingService ranking, CancellationToken token) =>
             tenant.CurrentTenantId is { } tenantId ? Results.Ok(await ranking.SaveSettingsAsync(tenantId.Value, request, token)) : Results.Forbid())
-            .RequireAuthorization("ManageTenantSipats");
+            .RequireAuthorization("ManageCompany");
 
         return endpoints;
     }

@@ -12,8 +12,8 @@ export interface UnitRow {
 }
 
 /**
- * How each unit is doing in the training on screen: its active people, by where they are in it. Units come in
- * alphabetical order, the people with no unit last; a unit with nobody is left out.
+ * How each unit is doing in the training on screen: who of it receives it, by where they are in it. Units come in
+ * alphabetical order, the people with no unit last; a unit nobody of which receives it is left out.
  */
 export function byUnit(
   rows: readonly { id: string; status: ParticipantProgressStatus; isActive: boolean }[],
@@ -21,7 +21,7 @@ export function byUnit(
   units: readonly { id: string; name: string }[],
 ): UnitRow[] {
   const known = new Set(units.map(unit => unit.id));
-  // someone whose unit is not in the list (it was put away) counts with the people of no unit
+  // someone whose unit is not in the list counts with the people of no unit
   const unitOf = (personId: string) => { const id = profiles.get(personId)?.unitId ?? null; return id !== null && known.has(id) ? id : null; };
   const line = (unitId: string | null, name: string): UnitRow[] => {
     const own = rows.filter(row => row.isActive && unitOf(row.id) === unitId);

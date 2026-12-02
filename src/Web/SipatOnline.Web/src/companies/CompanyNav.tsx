@@ -5,9 +5,12 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { getPlatformDashboard, type CompanyPlan } from '@/api';
 import { CommentsBadge } from '@/comments/CommentsBadge';
 import { SignupBadge } from '@/signup/SignupBadge';
+import { offers, type PlanLock } from '@/plans/offers';
+import { PlanTag } from '@/plans/PlanPieces';
 import { UnitMenu } from '@/trainings/unitScope';
 import CompanyAvatar from './CompanyAvatar';
 import CompanyPlanButton from './CompanyPlanButton';
+import { planRank } from './PlanSelect';
 
 /**
  * A name like "Damare - Laticínios Resende" should break after its dash, not strand the dash or one last word: the
@@ -41,6 +44,7 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
     return () => { current = false; };
   }, [companyId]);
 
+  const beyond = (lock: PlanLock) => plan !== null && planRank(plan) < planRank(offers[lock].from) && <PlanTag className="ml-auto" compact plan={offers[lock].from} />;
   const link = (active: boolean) => `sidebar-link${active ? ' active' : ''}`;
   const inSipat = pathname === `${base}/treinamentos` || pathname.startsWith(`${base}/treinamentos/`);
   return <>
@@ -62,11 +66,11 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
     </div>
 
     <NavLink className={link(inSipat)} to={`${base}/treinamentos`}>Conteúdos</NavLink>
-    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/participantes`}>Participantes</NavLink>
+    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/colaboradores`}>Colaboradores</NavLink>
+    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/administracao`}>Administração</NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/autocadastro`}>Autocadastro<SignupBadge key={companyId} /></NavLink>
-    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/administradores`}>Administradores</NavLink>
-    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/comentarios`}>Comentários<CommentsBadge key={companyId} /></NavLink>
-    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/ranking`}>Ranking dos jogos</NavLink>
+    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/comentarios`}>Comentários{beyond('comments') || <CommentsBadge key={companyId} />}</NavLink>
+    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/ranking`}>Ranking dos jogos{beyond('ranking')}</NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/qualidade`}>Monitor de Desempenho</NavLink>
 
     {/* the company's own panel, as its administrator sees it: a way out of this menu, so it sits apart at the end */}

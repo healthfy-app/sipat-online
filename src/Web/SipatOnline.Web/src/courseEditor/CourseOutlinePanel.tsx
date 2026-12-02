@@ -9,11 +9,21 @@ import ExtraBadge from './ExtraBadge';
 import { gameTypeLabel, placementOf, type LessonGroup } from './courseTrack';
 import InlineText from './InlineText';
 import { maxGameRows } from '@/sipatBuilder/model';
+import { metalButton } from '@/plans/metal';
+import type { PlanLock } from '@/plans/offers';
+import { PlanTag } from '@/plans/PlanPieces';
+import TrainingTitle from '@/trainings/TrainingTitle';
 
 export const editorPanel = 'relative z-[1] flex min-h-0 min-w-0 flex-col overflow-y-auto bg-card shadow-panel max-[1180px]:min-h-auto max-[1180px]:overflow-visible';
 
 /** What cannot be changed in the editor: the names and cover, the grid of videos, the games and questions. */
-export interface EditorLocks { details: boolean; grid: boolean; activities: boolean; plan?: string }
+export interface EditorLocks {
+  details: boolean; grid: boolean; activities: boolean; plan?: string;
+  /** Offers the upgrade that has the games: what adds one shows with a lock, and calls it. */
+  onLockedGames?: () => void;
+  /** The plan holds the training as it is: the editor opens to be tried, and what would be kept offers the upgrade. */
+  onLocked?: (lock: PlanLock) => void;
+}
 export const noLocks: EditorLocks = { details: false, grid: false, activities: false };
 
 export interface OutlineActions {
@@ -60,6 +70,7 @@ export default function CourseOutlinePanel({
   week = false,
   locks = noLocks,
   onCover,
+  onRename,
 }: {
   course: PlatformCourse;
   status: PlatformCourseStatus;
@@ -75,6 +86,8 @@ export default function CourseOutlinePanel({
   locks?: EditorLocks;
   /** Opens the cover of the training (a company's training has no Configurar step to change it in). */
   onCover?: () => void;
+  /** Keeps a new name of a company's training, changed in its title. */
+  onRename?: (title: string) => Promise<void>;
 }) {
   const house = houseVideos(course.videos);
   const totalMilliseconds = house.reduce((total, video) => total + video.durationMilliseconds, 0);
@@ -90,7 +103,8 @@ export default function CourseOutlinePanel({
     return next;
   });
 
-  const gridBusy = busy || locks.grid;
+  const tasting = locks.grid && !!locks.onLocked;
+  const gridBusy = busy || (locks.grid && !tasting);
   const actBusy = busy || locks.activities;
   // one line saying what the plan leaves out, instead of a note on every disabled control
   const lockNote = locks.grid
@@ -99,14 +113,18 @@ export default function CourseOutlinePanel({
   return (
     <section aria-labelledby="ce-track-title" className={editorPanel}>
       <header className="flex items-center gap-3 border-b border-border p-4">
-        {onCover && !locks.details
+        {onCover && (!locks.details || locks.onLocked)
           ? <button aria-label="Trocar a capa do treinamento" className="m-0 min-h-0 shrink-0 cursor-pointer rounded-sm border-0 bg-transparent p-0 transition-opacity hover:opacity-80" onClick={onCover} title="Trocar a capa" type="button"><CourseThumb coverUrl={course.coverUrl} title={title} /></button>
           : <CourseThumb coverUrl={course.coverUrl} title={title} />}
         <div className="grid min-w-0 flex-1 gap-1">
-          <h1 className="m-0 text-sm font-semibold leading-snug focus:outline-none" ref={headingRef} tabIndex={-1}>
-            {/* the week shows the training's own name, which is renamed in "Editar treinamento" */}
-            {week ? title : <InlineText className="font-semibold" disabled={busy || locks.details} label="Renomear treinamento" onCommit={actions.onTitle} value={title || course.title} />}
-          </h1>
+          {week && onRename
+            ? <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 px-1.5">
+              <TrainingTitle className="m-0 text-sm font-semibold leading-snug focus:outline-none" compact editable fallback={course.title} headingRef={headingRef} onCommit={onRename} openClassName="w-full" value={title} />
+            </div>
+            : <h1 className="m-0 text-sm font-semibold leading-snug focus:outline-none" ref={headingRef} tabIndex={-1}>
+              {/* where the plan holds it, the training's own name is only read */}
+              {week ? title : <InlineText className="font-semibold" disabled={busy || locks.details} label="Renomear treinamento" onCommit={actions.onTitle} value={title || course.title} />}
+            </h1>}
           <div className="flex flex-wrap items-center gap-2 px-1.5 text-xs text-muted-foreground">
             {week
               ? <Badge variant="default">Treinamento da empresa</Badge>
@@ -125,7 +143,12 @@ export default function CourseOutlinePanel({
         )}
       </div>
 
-      {lockNote && <p className="m-0 border-b border-border bg-muted px-4 py-2 text-xs leading-snug text-muted-foreground" role="status">{lockNote}</p>}
+      {tasting && <div className="grid justify-items-start gap-2.5 border-b border-border bg-forest-deep bg-[radial-gradient(120%_160%_at_100%_0%,#226050_0%,#12332c_46%,#0b241f_100%)] px-4 py-3.5 text-white" role="status">
+        <p className="m-0 text-sm leading-snug font-semibold">Este conteúdo está disponível a partir do plano Prata</p>
+        <p className="m-0 text-xs leading-snug text-white/75">Pode mexer à vontade: é uma demonstração, e nada fica salvo.</p>
+        <button className={cn('m-0 inline-flex min-h-9 cursor-pointer items-center rounded-lg border-0 px-3.5 text-[0.8125rem] font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white', metalButton.Prata)} onClick={() => locks.onLocked?.('grid')} type="button">Fazer upgrade para o Prata</button>
+      </div>}
+      {lockNote && !tasting && <p className="m-0 border-b border-border bg-muted px-4 py-2 text-xs leading-snug text-muted-foreground" role="status">{lockNote}</p>}
       {flatItems.length === 0 ? (
         <div className="m-4 grid justify-items-start gap-3 rounded-md border border-dashed border-input p-4 text-sm leading-relaxed text-muted-foreground">
           <p className="m-0">Este treinamento ainda não tem vídeos. Escolha os vídeos do dia na biblioteca.</p>
@@ -273,9 +296,9 @@ export default function CourseOutlinePanel({
                         <CirclePlus aria-hidden="true" className="size-4" /> Novo vídeo
                       </button>
                       {endSlot !== null && (
-                        <button className={addLink} disabled={actBusy || full} onClick={() => actions.onAddActivity(endSlot)}
-                          title={full ? `Já são ${maxGameRows} jogos aqui, o máximo` : 'O jogo entra no fim; as setas levam para onde você quiser'} type="button">
-                          <Gamepad2 aria-hidden="true" className="size-4" /> Novo jogo
+                        <button className={addLink} disabled={locks.activities && locks.onLockedGames ? busy : actBusy || full} onClick={() => (locks.activities && locks.onLockedGames ? locks.onLockedGames() : actions.onAddActivity(endSlot))}
+                          title={locks.activities ? 'Disponível no plano Diamante' : full ? `Já são ${maxGameRows} jogos aqui, o máximo` : 'O jogo entra no fim; as setas levam para onde você quiser'} type="button">
+                          <Gamepad2 aria-hidden="true" className="size-4" /> Novo jogo {locks.activities && locks.onLockedGames && <PlanTag compact plan="Diamante" />}
                         </button>
                       )}
                     </div>

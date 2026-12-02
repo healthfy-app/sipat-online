@@ -9,6 +9,7 @@ namespace SipatOnline.Learning.Application;
 public sealed class LearningService(
     ITenantContext tenantContext,
     ICurrentActor currentActor,
+    ICompanyReach companyReach,
     ILearningStore learningStore,
     IVideoPlaybackProvider videoPlaybackProvider,
     IPlaybackEvidenceVerifier playbackEvidenceVerifier,
@@ -358,10 +359,10 @@ public sealed class LearningService(
     public async Task<Result<IReadOnlyList<LearningTrackSummary>>> ListTenantTracksAsync(
         CancellationToken cancellationToken)
     {
-        var permission = EnsureReportViewer();
-        if (!permission.IsSuccess)
+        // every day of the company, whoever it is for: only for who reaches all of it
+        if (!(await companyReach.CurrentAsync(cancellationToken)).WholeCompany)
         {
-            return Result<IReadOnlyList<LearningTrackSummary>>.Failure(permission.Error);
+            return Result<IReadOnlyList<LearningTrackSummary>>.Failure(ReportForbidden);
         }
 
         var tenantId = GetTenantId();
@@ -375,13 +376,13 @@ public sealed class LearningService(
     }
 
     public async Task<Result<IReadOnlyList<LearningParticipantProgress>>> ListParticipantProgressAsync(
-        Guid? unitId,
+        PeopleScope scope,
         CancellationToken cancellationToken)
     {
-        var permission = EnsureReportViewer();
-        if (!permission.IsSuccess)
+        var reach = await companyReach.CurrentAsync(cancellationToken);
+        if (!reach.Manages)
         {
-            return Result<IReadOnlyList<LearningParticipantProgress>>.Failure(permission.Error);
+            return Result<IReadOnlyList<LearningParticipantProgress>>.Failure(ReportForbidden);
         }
 
         var tenantId = GetTenantId();
@@ -390,20 +391,21 @@ public sealed class LearningService(
             return Result<IReadOnlyList<LearningParticipantProgress>>.Failure(tenantId.Error);
         }
 
+        // someone who came from another unit brings their progress; a training that is only of that unit is not shown with it
+        var visible = await learningStore.VisibleTrainingsAsync(tenantId.Value, cancellationToken);
+        var rows = await learningStore.ListParticipantProgressAsync(tenantId.Value, reach.Narrow(scope), cancellationToken);
         return Result<IReadOnlyList<LearningParticipantProgress>>.Success(
-            unitId is Guid unit
-                ? await learningStore.ListUnitProgressAsync(tenantId.Value, unit, cancellationToken)
-                : await learningStore.ListParticipantProgressAsync(tenantId.Value, cancellationToken));
+            visible is null ? rows : rows.Where(row => row.SipatEventId is { } training && visible.Contains(training)).ToArray());
     }
 
     public async Task<Result<LearningParticipantReport>> GetParticipantReportAsync(
         Guid participantId,
         CancellationToken cancellationToken)
     {
-        var permission = EnsureReportViewer();
-        if (!permission.IsSuccess)
+        var reach = await companyReach.CurrentAsync(cancellationToken);
+        if (!reach.Manages)
         {
-            return Result<LearningParticipantReport>.Failure(permission.Error);
+            return Result<LearningParticipantReport>.Failure(ReportForbidden);
         }
 
         var tenantId = GetTenantId();
@@ -412,11 +414,18 @@ public sealed class LearningService(
             return Result<LearningParticipantReport>.Failure(tenantId.Error);
         }
 
+        // who is out of reach is as if they did not exist
+        if (!reach.WholeCompany && (await learningStore.PlaceOfAsync(tenantId.Value, participantId, cancellationToken) is not { } place || !reach.Covers(place.UnitId)))
+        {
+            return Failure<LearningParticipantReport>("learning.participant_not_found", "O colaborador não foi encontrado.");
+        }
+
         // only this participant's rows and tracks, in a fixed number of queries
+        var visible = await learningStore.VisibleTrainingsAsync(tenantId.Value, cancellationToken);
         var rows = await learningStore.ListParticipantProgressAsync(tenantId.Value, participantId, cancellationToken);
         var experiences = await learningStore.ListAssignedExperiencesAsync(tenantId.Value, participantId, cancellationToken);
         var tracks = new List<LearningExperience>();
-        foreach (var row in rows)
+        foreach (var row in rows.Where(row => visible is null || (row.SipatEventId is { } training && visible.Contains(training))))
         {
             var experience = experiences.FirstOrDefault(item => item.Track.Id == row.TrackId);
             if (experience is not null)
@@ -445,11 +454,11 @@ public sealed class LearningService(
             return Result<IReadOnlyList<LearningTrackCard>>.Failure(tenantId.Error);
         }
 
-        return Result<IReadOnlyList<LearningTrackCard>>.Success(
-            await learningStore.ListAssignedTracksAsync(
-                tenantId.Value,
-                participant.Value,
-                cancellationToken));
+        var tracks = await learningStore.ListAssignedTracksAsync(
+            tenantId.Value,
+            participant.Value,
+            cancellationToken);
+        return Result<IReadOnlyList<LearningTrackCard>>.Success(tracks.Select(Told).ToArray());
     }
 
     public async Task<Result<LearningExperience>> GetAssignedAsync(
@@ -477,8 +486,16 @@ public sealed class LearningService(
             ? Failure<LearningExperience>(
                 "learning.track_not_found",
                 "O conteúdo não foi encontrado ou não está atribuído a você.")
-            : Result<LearningExperience>.Success(experience);
+            : Result<LearningExperience>.Success(Told(experience));
     }
+
+    /// <summary>A day as its participant is told of it: one that has not opened yet says so.</summary>
+    private LearningTrackCard Told(LearningTrackCard track) =>
+        DayOpening.IsClosed(track.OpensOn, timeProvider) ? track with { IsLocked = true } : track;
+
+    /// <summary>The same, with its videos: a day that has not opened yet goes without them.</summary>
+    private LearningExperience Told(LearningExperience experience) =>
+        Told(experience.Track) is { IsLocked: true } closed ? new LearningExperience(closed, []) : experience;
 
     public async Task<Result<PlaybackSession>> StartPlaybackAsync(
         Guid trackId,
@@ -508,6 +525,11 @@ public sealed class LearningService(
             return Failure<PlaybackSession>(
                 "learning.lesson_not_found",
                 "O vídeo não foi encontrado ou não está disponível para você.");
+        }
+
+        if (DayOpening.Refusal(lesson.OpensOn, timeProvider) is { } closed)
+        {
+            return Result<PlaybackSession>.Failure(closed);
         }
 
         if (lesson.IsBonus)
@@ -551,6 +573,11 @@ public sealed class LearningService(
             return Failure<LearningProgress>(
                 "learning.lesson_not_found",
                 "O vídeo não foi encontrado ou não está disponível para você.");
+        }
+
+        if (DayOpening.Refusal(lesson.OpensOn, timeProvider) is { } closed)
+        {
+            return Result<LearningProgress>.Failure(closed);
         }
 
         if (lesson.IsBonus)
@@ -601,6 +628,11 @@ public sealed class LearningService(
             return Failure<LearningProgress>(
                 "learning.lesson_not_found",
                 "O vídeo não foi encontrado ou não está disponível para você.");
+        }
+
+        if (DayOpening.Refusal(lesson.OpensOn, timeProvider) is { } closed)
+        {
+            return Result<LearningProgress>.Failure(closed);
         }
 
         if (lesson.IsBonus)
@@ -733,18 +765,16 @@ public sealed class LearningService(
             "learning.progress.revision_mismatch",
             "O progresso pertence a outra revisão do conteúdo.");
 
+    /// <summary>The old way of making a day by day, which no screen uses any more: of who reaches the whole company.</summary>
     private Result<Unit> EnsureAdministrator() =>
-        currentActor.IsInRole(PlatformRoles.PlatformOperator) ||
-        currentActor.IsInRole(PlatformRoles.SuperAdmin) || currentActor.IsInRole(PlatformRoles.ClientAdmin)
+        currentActor.IsInRole(PlatformRoles.PlatformOperator) || currentActor.IsInRole(PlatformRoles.ClientAdmin)
             ? Result<Unit>.Success(Unit.Value)
             : Result<Unit>.Failure(new DomainError(
                 "learning.forbidden",
                 "Você não tem permissão para administrar os treinamentos."));
 
-    private Result<Unit> EnsureReportViewer() =>
-        currentActor.IsInRole(PlatformRoles.Supervisor)
-            ? Result<Unit>.Success(Unit.Value)
-            : EnsureAdministrator();
+    private static DomainError ReportForbidden { get; } =
+        new("learning.forbidden", "Você não tem permissão para acompanhar os treinamentos.");
 
     private Result<Guid> GetParticipant()
     {

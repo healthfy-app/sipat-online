@@ -5,12 +5,11 @@ using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Api.Endpoints;
 
-/// <summary>What the company of the request may do in one of its trainings, by its plan.</summary>
-public sealed record TrainingAccess(bool EditDetails, bool EditGrid, bool EditActivities, bool UploadVideo, string Plan);
+/// <summary>What the company of the request may do in one of its trainings, by its plan. <c>Own</c> false: it also reaches others, and whoever asks (a coordinator) only sees it.</summary>
+public sealed record TrainingAccess(bool EditDetails, bool EditGrid, bool EditActivities, bool UploadVideo, string Plan, bool Own = true);
 
 public enum TrainingNeed
 {
@@ -22,8 +21,9 @@ public enum TrainingNeed
 
 /// <summary>
 /// The video editor for a company's own training: the same editor the operation has in Conteúdo, opened to the
-/// company's administrator inside what its plan allows. Every route first checks that the training is the company's
-/// and that the plan allows the change (<see cref="AuthorizeAsync"/>); only then do the catalog services accept it.
+/// company's administrator inside what its plan allows, and to a coordinator in what is only of their units. Every route
+/// first checks that the training is theirs and that the plan allows the change (<see cref="AuthorizeAsync"/>); only
+/// then do the catalog services accept it.
 /// </summary>
 public static partial class PlatformCourseCatalogEndpoints
 {
@@ -31,7 +31,7 @@ public static partial class PlatformCourseCatalogEndpoints
     {
         var editor = endpoints.MapGroup("/api/admin/training-editor")
             .WithTags("Training editor")
-            .RequireAuthorization("ManageTenantSipats");
+            .RequireAuthorization("ManageUnits");
 
         editor.MapGet("/courses/{courseId:guid}", async (
             Guid courseId, HttpContext context, IPlatformCourseCatalogStore courses, CancellationToken token) =>
@@ -70,12 +70,11 @@ public static partial class PlatformCourseCatalogEndpoints
             if (denied is not null) return denied;
             var current = await courses.FindCourseAsync(courseId, token);
             if (current is null) return Results.NotFound();
-            // the name stays as it is once the training is published; its status and its game setting are the operation's
-            var title = sipat!.Status == SipatEventStatus.Draft ? request.Title : current.Title;
-            var result = await catalogService.UpdateAsync(courseId, title, request.Description, current.Status, current.GamificationEnabled, current.GameType, token);
+            // its status and its game setting are the operation's
+            var result = await catalogService.UpdateAsync(courseId, request.Title, request.Description, current.Status, current.GamificationEnabled, current.GameType, token);
             if (!result.IsSuccess) return ToProblem(result.Error);
             // one name: the training carries it too
-            if (sipat.Title != result.Value.Title)
+            if (sipat!.Title != result.Value.Title)
             {
                 sipat.Title = result.Value.Title;
                 await db.SaveChangesAsync(token);
@@ -176,12 +175,14 @@ public static partial class PlatformCourseCatalogEndpoints
         .WithName("SetTrainingEditorCheckpoints");
 
         // the games the company may place: the operation's library and its own, on the plan that has quizzes
-        editor.MapGet("/modules", async (TenantPlanService plans, ITenantContext tenantContext, IGameModuleStore modules, CancellationToken token) =>
+        editor.MapGet("/modules", async (TenantPlanService plans, ITenantContext tenantContext, ICompanyReach companyReach, ICurrentActor actor,
+            IGameModuleStore modules, CancellationToken token) =>
         {
             var tenant = tenantContext.CurrentTenantId?.Value;
+            var reach = await companyReach.CurrentAsync(token);
             return Results.Ok((await plans.CapabilitiesAsync(token)).Quizzes
                 ? (await modules.ListAsync(token)).Where(item => item.Module.TenantId is null || item.Module.TenantId == tenant)
-                    .Select(item => ToResponse(item.Module, item.UsageCount)).ToArray()
+                    .Select(item => ToResponse(item.Module, item.UsageCount) with { CanChange = MayChange(reach, actor, item.Module) }).ToArray()
                 : []);
         })
         .WithName("ListTrainingEditorModules");
@@ -262,8 +263,8 @@ public static partial class PlatformCourseCatalogEndpoints
     }
 
     /// <summary>
-    /// The training has to be the company's and the plan has to allow what is asked (an ended one can be edited too). On success the
-    /// request is granted the catalog services; otherwise the answer says why.
+    /// The training has to be one whoever asks sees (and, to change it, theirs) and the plan has to allow what is asked (an
+    /// ended one can be edited too). On success the request is granted the catalog services; otherwise the answer says why.
     /// </summary>
     private static async Task<(TrainingAccess? Access, SipatOnline.Infrastructure.Sipats.SipatEventEntity? Sipat, IResult? Denied)> AuthorizeAsync(
         HttpContext context, Guid courseId, TrainingNeed need, CancellationToken token)
@@ -272,23 +273,29 @@ public static partial class PlatformCourseCatalogEndpoints
         var db = services.GetRequiredService<PlatformDbContext>();
         if (services.GetRequiredService<ITenantContext>().CurrentTenantId is not { IsEmpty: false } tenant)
             return (null, null, Denied(StatusCodes.Status400BadRequest, "tenant.context.required", "Não foi possível identificar a empresa."));
-        var sipat = await db.SipatEvents.SingleOrDefaultAsync(item => item.CourseId == courseId && item.TenantId == tenant.Value, token);
+        var trainings = services.GetRequiredService<TrainingReach>();
+        var sipat = await (await trainings.VisibleAsync(db.SipatEvents.Where(item => item.CourseId == courseId && item.TenantId == tenant.Value), token))
+            .SingleOrDefaultAsync(token);
         if (sipat is null)
             return (null, null, Denied(StatusCodes.Status404NotFound, "sipat.not_found", "O treinamento não foi encontrado."));
 
         var plan = await services.GetRequiredService<TenantPlanService>().CurrentAsync(token);
         var capabilities = CompanyCapabilities.For(plan);
-        // every plan names its training and sets its cover; the grid and the activities follow the plan
-        var access = new TrainingAccess(true, capabilities.CustomizeGrid, capabilities.Quizzes, capabilities.InternalVideos, plan.ToString());
+        // on Bronze the training is the operation's: the company sees it and does not change it. The activities follow the plan for both
+        var builds = capabilities.CustomizeGrid || services.GetRequiredService<ICurrentActor>().IsInRole(PlatformRoles.PlatformOperator);
+        // what also reaches others, a coordinator sees and does not change
+        var theirs = await trainings.OwnsAsync(tenant.Value, sipat.Id, token);
+        var access = new TrainingAccess(theirs && builds, theirs && builds, theirs && capabilities.Quizzes, theirs && capabilities.InternalVideos, plan.ToString(), theirs);
+        if (!theirs && need != TrainingNeed.View) return (access, sipat, Denied(StatusCodes.Status403Forbidden, TrainingReach.NotTheirs.Code, TrainingReach.NotTheirs.Message));
 
-        var (allowed, from) = need switch
+        var (allowed, feature) = need switch
         {
-            TrainingNeed.EditGrid => (access.EditGrid, "Prata"),
-            TrainingNeed.EditActivities => (access.EditActivities, "Diamante"),
-            _ => (true, string.Empty),
+            TrainingNeed.EditDetails => (access.EditDetails, PlanFeature.Grid),
+            TrainingNeed.EditGrid => (access.EditGrid, PlanFeature.Grid),
+            TrainingNeed.EditActivities => (access.EditActivities, PlanFeature.Games),
+            _ => (true, PlanFeature.Grid),
         };
-        if (!allowed)
-            return (access, sipat, Denied(StatusCodes.Status403Forbidden, "sipat.plan_required", $"Disponível a partir do plano {from}."));
+        if (!allowed) return (access, sipat, PlanGate.Refused(feature));
 
         services.GetRequiredService<CatalogAccessGrant>().Grant();
         return (access, sipat, null);
@@ -303,7 +310,8 @@ public static partial class PlatformCourseCatalogEndpoints
 
     /// <summary>
     /// The company's own games are of the plan that has quizzes. With a game given, it has to be the company's: the
-    /// operation's are used as they are (a copy can be changed). On success the request is granted the catalog services.
+    /// operation's are used as they are (a copy can be changed). A coordinator changes only the ones they made, while those
+    /// are in no training that also reaches others. On success the request is granted the catalog services.
     /// </summary>
     private static async Task<(Guid Tenant, IResult? Denied)> OwnGamesAsync(HttpContext context, Guid? moduleId, CancellationToken token)
     {
@@ -311,15 +319,29 @@ public static partial class PlatformCourseCatalogEndpoints
         if (services.GetRequiredService<ITenantContext>().CurrentTenantId is not { IsEmpty: false } tenant)
             return (default, Denied(StatusCodes.Status400BadRequest, "tenant.context.required", "Não foi possível identificar a empresa."));
         if (!(await services.GetRequiredService<TenantPlanService>().CapabilitiesAsync(token)).Quizzes)
-            return (tenant.Value, Denied(StatusCodes.Status403Forbidden, "sipat.plan_required", "Disponível a partir do plano Diamante."));
+            return (tenant.Value, PlanGate.Refused(PlanFeature.Games));
         if (moduleId is { } id)
         {
-            var owner = await services.GetRequiredService<PlatformDbContext>().GameModules.AsNoTracking()
-                .Where(module => module.Id == id).Select(module => new { module.TenantId }).SingleOrDefaultAsync(token);
+            var db = services.GetRequiredService<PlatformDbContext>();
+            var owner = await db.GameModules.AsNoTracking()
+                .Where(module => module.Id == id).Select(module => new { module.TenantId, module.CreatedBy }).SingleOrDefaultAsync(token);
             if (owner is null || (owner.TenantId is not null && owner.TenantId != tenant.Value))
                 return (tenant.Value, Denied(StatusCodes.Status404NotFound, "learning.game_module.not_found", "O jogo não foi encontrado."));
             if (owner.TenantId is null)
                 return (tenant.Value, Denied(StatusCodes.Status403Forbidden, "learning.game_module.not_yours", "Este jogo é da operação. Duplique-o para ter uma cópia sua e alterá-la."));
+            if (!(await services.GetRequiredService<ICompanyReach>().CurrentAsync(token)).WholeCompany)
+            {
+                if (owner.CreatedBy is not { } author || services.GetRequiredService<ICurrentActor>().UserId != author.ToString("D"))
+                    return (tenant.Value, Denied(StatusCodes.Status403Forbidden, "learning.game_module.not_yours", "Este jogo é da empresa. Duplique-o para ter uma cópia sua e alterá-la."));
+                var trainings = services.GetRequiredService<TrainingReach>();
+                var uses = await db.SipatEvents.AsNoTracking().Where(sipat => sipat.TenantId == tenant.Value &&
+                    (db.PlatformCourseModuleLinks.Any(link => link.ModuleId == id && link.CourseId == sipat.CourseId) ||
+                        db.PlatformVideoCheckpoints.Any(checkpoint => checkpoint.ModuleId == id && checkpoint.CourseId == sipat.CourseId)))
+                    .Select(sipat => sipat.Id).ToListAsync(token);
+                foreach (var use in uses)
+                    if (!await trainings.OwnsAsync(tenant.Value, use, token))
+                        return (tenant.Value, Denied(StatusCodes.Status403Forbidden, "learning.game_module.not_yours", "Este jogo também está em um treinamento que não é só das suas unidades. Duplique-o para ter uma cópia sua e alterá-la."));
+            }
         }
 
         services.GetRequiredService<CatalogAccessGrant>().Grant();

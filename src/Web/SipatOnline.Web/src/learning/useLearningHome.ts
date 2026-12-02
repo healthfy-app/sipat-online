@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getLearningHome, listAssignedLearningTracks, type LearningExperience, type LearningHome, type LearningTrackCard } from '@/api';
 import { getLearningErrorMessage, sortTracksByProgram } from './learningHelpers';
+import { useDayOpening } from './useDayOpening';
 
 /**
  * The home as it was last seen on this device, by person: the page opens on it at once and the fresh answer replaces it
@@ -53,6 +54,9 @@ export function useLearningHome(participantId?: string) {
       .catch((loadError: unknown) => { if (active) setFailure(getLearningErrorMessage(loadError)); });
     return () => { active = false; };
   }, [attempt, participantId]);
+
+  // a day that opens while the page is there shows open without a reload
+  useDayOpening(shown?.tracks ?? none.tracks, () => setAttempt(value => value + 1));
 
   return {
     tracks: shown?.tracks ?? none.tracks,

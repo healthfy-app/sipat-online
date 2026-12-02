@@ -15,10 +15,10 @@ describe('PlanMedal', () => {
 
     const tooltip = await screen.findByRole('tooltip');
     expect(within(tooltip).getByText('Plano Ouro')).toBeInTheDocument();
-    expect(within(tooltip).getByText('6 de 8 recursos incluídos')).toBeInTheDocument();
+    expect(within(tooltip).getByText('6 de 11 recursos incluídos')).toBeInTheDocument();
     expect(within(tooltip).getByText(/Certificado personalizado/)).toHaveTextContent('(incluído)');
     expect(within(tooltip).getByText(/Quiz ao final de cada módulo/)).toHaveTextContent('(a partir do plano Diamante)');
-    expect(within(tooltip).getByText('Quer mais recursos? Fale com a SIPAT Online.')).toBeInTheDocument();
+    expect(within(tooltip).getByRole('link', { name: 'Fazer upgrade' })).toHaveAttribute('href', '/admin/plano');
   });
 
   it('opens on keyboard focus too, and the top plan has everything', async () => {

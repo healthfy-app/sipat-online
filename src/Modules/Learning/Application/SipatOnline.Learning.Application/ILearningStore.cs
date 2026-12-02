@@ -1,9 +1,13 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Domain.Assignments;
 using SipatOnline.Learning.Domain.Progress;
 using SipatOnline.Learning.Domain.Tracks;
 
 namespace SipatOnline.Learning.Application;
+
+/// <summary>Where someone is: their unit, or none.</summary>
+public sealed record PersonPlace(Guid? UnitId);
 
 public interface ILearningStore
 {
@@ -67,15 +71,16 @@ public interface ILearningStore
 
     Task<IReadOnlyList<LearningParticipantProgress>> ListParticipantProgressAsync(
         TenantId tenantId,
+        PeopleScope scope,
         CancellationToken cancellationToken);
 
-    /// <summary>The same rows, for the people of one unit only (a company with a unit chosen at the top).</summary>
-    Task<IReadOnlyList<LearningParticipantProgress>> ListUnitProgressAsync(
-        TenantId tenantId,
-        Guid unitId,
-        CancellationToken cancellationToken);
+    /// <summary>The trainings of the company whoever asks sees; null is every one of them.</summary>
+    Task<IReadOnlySet<Guid>?> VisibleTrainingsAsync(TenantId tenantId, CancellationToken cancellationToken);
 
-    /// <summary>The same rows as <see cref="ListParticipantProgressAsync(TenantId, CancellationToken)"/>, for one participant only.</summary>
+    /// <summary>The unit of someone of the company; null when they are not of it.</summary>
+    Task<PersonPlace?> PlaceOfAsync(TenantId tenantId, Guid participantId, CancellationToken cancellationToken);
+
+    /// <summary>The same rows as <see cref="ListParticipantProgressAsync(TenantId, PeopleScope, CancellationToken)"/>, for one participant only.</summary>
     Task<IReadOnlyList<LearningParticipantProgress>> ListParticipantProgressAsync(
         TenantId tenantId,
         Guid participantId,

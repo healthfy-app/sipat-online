@@ -59,13 +59,18 @@ public sealed class CompanyPlanApiTests
         Assert.Equal(["Ergonomia", "Tema avulso"], catalog.GetProperty("courses").EnumerateArray().Select(item => item.GetProperty("title").GetString()).Order());
         Assert.Equal(2, catalog.GetProperty("videos").GetArrayLength());
 
+        // Bronze does not build its own: it takes one of the operation's ready, whole, and it is published at once
         var start = new DateTimeOffset(2026, 11, 9, 0, 0, 0, TimeSpan.Zero);
-        // every plan builds its own training: on Bronze each day is one ready module, whole
         var training = new { title = "SIPAT 2026", description = (string?)null, startsAt = start, endsAt = start.AddDays(1) };
-        var sipat = await Send(admin, HttpMethod.Post, "/api/admin/sipats", training, HttpStatusCode.Created);
-        var sipatId = sipat.GetProperty("id").GetGuid();
-        await Send(admin, HttpMethod.Put, $"/api/admin/sipats/{sipatId}/plan", new { days = new[] { Day("Grade pronta", readyVideo) } });
+        var refused = await Send(admin, HttpMethod.Post, "/api/admin/sipats", training, HttpStatusCode.Forbidden);
+        Assert.Equal("sipat.plan_required", refused.GetProperty("code").GetString());
+        Assert.Equal("Prata", refused.GetProperty("plan").GetString());
+        var readyId = catalog.GetProperty("courses").EnumerateArray().Single(item => item.GetProperty("title").GetString() == "Ergonomia").GetProperty("id").GetGuid();
+        var sipatId = (await Send(admin, HttpMethod.Post, "/api/admin/sipats/from-ready",
+            new { courseId = readyId, startsOn = "2026-11-09" }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
         Assert.Single((await Get(admin, $"/api/admin/sipats/{sipatId}/plan")).EnumerateArray());
+        Assert.Equal("Published", (await Get(admin, $"/api/admin/sipats/{sipatId}")).GetProperty("status").GetString());
+        using var operatorIn = await OperatorInAsync(factory, companyId);
 
         // the operator takes the loose assunto out of Bronze: the company stops seeing it and cannot save a day with it
         var matrix = await Get(operatorClient, "/api/platform/catalog/plan-subjects");
@@ -75,7 +80,9 @@ public sealed class CompanyPlanApiTests
         using (var removed = await Raw(operatorClient, HttpMethod.Put, "/api/platform/catalog/plan-subjects/Bronze", new { excludedCourseIds = new[] { looseId } }))
             Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
         Assert.Equal(["Ergonomia"], (await Get(admin, "/api/admin/sipat-catalog")).GetProperty("courses").EnumerateArray().Select(item => item.GetProperty("title").GetString()));
-        await Send(admin, HttpMethod.Put, $"/api/admin/sipats/{sipatId}/plan", new { days = new[] { Day("Assunto fora do plano", freeVideo) } }, HttpStatusCode.BadRequest);
+        await Send(admin, HttpMethod.Put, $"/api/admin/sipats/{sipatId}/plan", new { days = new[] { Day("Grade minha", readyVideo) } }, HttpStatusCode.Forbidden);
+        await Send(operatorIn, HttpMethod.Put, $"/api/admin/sipats/{sipatId}/plan", new { days = new[] { Day("Assunto fora do plano", freeVideo) } }, HttpStatusCode.BadRequest);
+        await Send(admin, HttpMethod.Post, "/api/admin/sipats/from-ready", new { courseId = looseId, startsOn = "2026-11-09" }, HttpStatusCode.BadRequest);
         // other plans keep it
         Assert.Single((await Get(operatorClient, "/api/platform/catalog/plan-subjects")).GetProperty("excluded").GetProperty("Bronze").EnumerateArray());
         using (var back = await Raw(operatorClient, HttpMethod.Put, "/api/platform/catalog/plan-subjects/Bronze", new { excludedCourseIds = Array.Empty<Guid>() }))
@@ -133,9 +140,15 @@ public sealed class CompanyPlanApiTests
             await Send(signIn, HttpMethod.Post, "/api/identity/login", new LoginRequest("ana.lima", "NovaSenha456"), HttpStatusCode.Unauthorized);
             await Send(signIn, HttpMethod.Post, "/api/identity/login", new LoginRequest("ana.lima.2", "NovaSenha456"), HttpStatusCode.NoContent);
         }
-        // administrators are not touched here
+        // administrators do not change one another here, nor themselves
         var adminId = (await Get(admin, "/api/identity/session")).GetProperty("id").GetGuid();
-        await Send(admin, HttpMethod.Put, $"/api/admin/users/{adminId}/password", new { newPassword = "OutraSenha789" }, HttpStatusCode.NotFound);
+        await Send(admin, HttpMethod.Put, $"/api/admin/users/{adminId}/password", new { newPassword = "OutraSenha789" }, HttpStatusCode.Conflict);
+        // the operation does, from its own pages
+        operatorClient.DefaultRequestHeaders.Add("X-Sipat-Company", companyId.ToString());
+        await Send(operatorClient, HttpMethod.Put, $"/api/admin/users/{adminId}/password", new { newPassword = "OutraSenha789" }, HttpStatusCode.NoContent);
+        operatorClient.DefaultRequestHeaders.Remove("X-Sipat-Company");
+        // its list of people is of the unit asked
+        Assert.Equal(0, (await Get(operatorClient, $"/api/platform/companies/{companyId}/employees?unitId={Guid.NewGuid()}")).GetProperty("totalCount").GetInt32());
 
         // the administrator cannot change the plan
         await Send(admin, HttpMethod.Put, $"/api/platform/companies/{companyId}/plan", new { plan = "Diamante" }, HttpStatusCode.NotFound);
@@ -148,7 +161,7 @@ public sealed class CompanyPlanApiTests
         await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
         await postgres.StartAsync();
         await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
-        Guid first, second, other, internalVideo, internalSubject, readySipat;
+        Guid first, second, other, internalVideo, internalSubject, readySipat, otherModule;
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
@@ -158,7 +171,7 @@ public sealed class CompanyPlanApiTests
             other = await AddVideoAsync(db, "A2V1 - Mente");
             internalVideo = await AddVideoAsync(db, "Boas-vindas da Acme");
             readySipat = await AddThemeAsync(db, "Ergonomia", null, first, second);
-            await AddThemeAsync(db, "Higiene mental", null, other);
+            otherModule = await AddThemeAsync(db, "Higiene mental", null, other);
             internalSubject = await AddThemeAsync(db, "Vídeos da Acme", null, internalVideo);
         }
 
@@ -198,25 +211,71 @@ public sealed class CompanyPlanApiTests
             item.GetProperty("id").GetGuid() == listed.GetProperty("courseId").GetGuid() && item.GetProperty("tenantId").GetGuid() == companyId);
         string[] Titles(JsonElement catalog) => catalog.GetProperty("courses").EnumerateArray().Select(item => item.GetProperty("title").GetString()!).Order().ToArray();
 
-        // Bronze: the ready modules as they are (each day one module whole, or a ready SIPAT whole), no own identity, no internal videos
+        // Bronze: every training is the operation's, which builds it for the company as it wants. No own identity, no internal videos
         Assert.Equal(["Ergonomia", "Higiene mental"], Titles(await Get(admin, "/api/admin/sipat-catalog")));
-        await Send(admin, HttpMethod.Put, plan, new { days = new[] { Day("Módulo pronto", second, first) } });
+        await Send(inCompany, HttpMethod.Put, plan, new { days = new[] { Day("Módulo pronto", second, first) } });
         await Send(operatorClient, HttpMethod.Put, $"/api/platform/catalog/courses/{readySipat}/ready-sipat", new { ready = true }, HttpStatusCode.NoContent);
         Assert.True((await Get(admin, "/api/admin/sipat-catalog")).GetProperty("courses").EnumerateArray()
             .Single(item => item.GetProperty("id").GetGuid() == readySipat).GetProperty("isReadySipat").GetBoolean());
         await Send(inCompany, HttpMethod.Put, plan, new { days = new[] { Day("SIPAT pronta", second, first) } });
-        await Send(admin, HttpMethod.Put, plan, new { days = new[] { Day("SIPAT pronta", second, first) } });
-        // the editor, opened to the company: on Bronze its grid stays as the modules are
+        await Send(inCompany, HttpMethod.Put, plan, new { days = new[] { Day("Misturado", first, other) } });
+        await Send(inCompany, HttpMethod.Put, plan, new { days = new[] { Day("Parte do módulo", first) } });
+        await Send(inCompany, HttpMethod.Put, plan, new { days = new[] { Day("Interno", internalVideo) } }, HttpStatusCode.BadRequest);
+        // the company sees it, and everything that changes it (or where it stands) is refused, with the plan that has it
+        Assert.Single((await Get(admin, plan)).EnumerateArray());
+        foreach (var (method, path, body) in new (HttpMethod, string, object)[]
+        {
+            (HttpMethod.Put, plan, new { days = new[] { Day("SIPAT pronta", second, first) } }),
+            (HttpMethod.Put, $"/api/admin/sipats/{sipatId}", new { title = "Outro nome", description = (string?)null, startsAt = start, endsAt = start.AddDays(1) }),
+            (HttpMethod.Post, $"/api/admin/sipats/{sipatId}/plan/copy-from/{sipatId}", new { }),
+            (HttpMethod.Put, $"/api/admin/sipats/{sipatId}/audience", new { targets = Array.Empty<object>() }),
+            (HttpMethod.Post, $"/api/admin/sipats/{sipatId}/publish", new { }),
+            (HttpMethod.Post, $"/api/admin/sipats/{sipatId}/plan/launch", new { }),
+            (HttpMethod.Post, $"/api/admin/sipats/{sipatId}/cancel", new { }),
+            (HttpMethod.Post, $"/api/admin/sipats/{sipatId}/reactivate", new { }),
+            (HttpMethod.Delete, $"/api/admin/sipats/{sipatId}", new { }),
+        })
+        {
+            var locked = await Send(admin, method, path, body, HttpStatusCode.Forbidden);
+            Assert.Equal("sipat.plan_required", locked.GetProperty("code").GetString());
+            Assert.Equal("Prata", locked.GetProperty("plan").GetString());
+        }
+        // and so is what is Diamante's: comments and ranking, for the company; the operation still moderates
+        Assert.Equal("Diamante", (await Send(admin, HttpMethod.Put, "/api/admin/comments/settings", new { enabled = true }, HttpStatusCode.Forbidden)).GetProperty("plan").GetString());
+        Assert.Equal("Diamante", (await Send(admin, HttpMethod.Put, "/api/admin/learning/ranking/settings",
+            new { visible = true, showGroups = true, firstNameOnly = false, prize = (string?)null }, HttpStatusCode.Forbidden)).GetProperty("plan").GetString());
+        Assert.False((await Get(inCompany, "/api/admin/comments")).GetProperty("inPlan").GetBoolean());
+        Assert.False((await Get(admin, "/api/admin/capabilities")).GetProperty("comments").GetBoolean());
+        Assert.False((await Get(admin, "/api/learning/ranking")).GetProperty("visible").GetBoolean());
+        // a ready one is taken whole, dated on weekdays, and published; while one is marked as a ready SIPAT, only those are offered
+        var taken = (await Send(admin, HttpMethod.Post, "/api/admin/sipats/from-ready",
+            new { courseId = readySipat, startsOn = "2026-11-14", opensByDay = true }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        Assert.True(Assert.Single((await Get(admin, "/api/admin/sipat-plans")).EnumerateArray(), item => item.GetProperty("sipatEventId").GetGuid() == taken).GetProperty("opensByDay").GetBoolean());
+        var takenDay = Assert.Single((await Get(admin, $"/api/admin/sipats/{taken}/plan")).EnumerateArray());
+        Assert.Equal("2026-11-16", takenDay.GetProperty("date").GetString());
+        Assert.Equal([first, second], takenDay.GetProperty("videoIds").EnumerateArray().Select(item => item.GetGuid()));
+        await Send(admin, HttpMethod.Post, "/api/admin/sipats/from-ready", new { courseId = otherModule, startsOn = "2026-11-16" }, HttpStatusCode.BadRequest);
+        // a video made private to another company is not in what this one is offered, nor in what it takes
+        await SetOwnerAsync(factory, second, companyId: dashboard.EnumerateArray().Single(item => item.GetProperty("key").GetString() == "outra-regras").GetProperty("id").GetGuid());
+        var offer = Assert.Single((await Get(admin, "/api/admin/sipats/ready")).EnumerateArray());
+        Assert.Equal(readySipat, offer.GetProperty("courseId").GetGuid());
+        Assert.Equal([first], Assert.Single(offer.GetProperty("days").EnumerateArray()).GetProperty("videoIds").EnumerateArray().Select(item => item.GetGuid()));
+        var partial = (await Send(admin, HttpMethod.Post, "/api/admin/sipats/from-ready", new { courseId = readySipat, startsOn = "2026-11-16" }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        Assert.Equal([first], Assert.Single((await Get(admin, $"/api/admin/sipats/{partial}/plan")).EnumerateArray()).GetProperty("videoIds").EnumerateArray().Select(item => item.GetGuid()));
+        await SetOwnerAsync(factory, second, companyId: null);
+        Assert.Equal("Published", (await Get(admin, $"/api/admin/sipats/{taken}")).GetProperty("status").GetString());
+        await Send(inCompany, HttpMethod.Post, $"/api/admin/sipats/{taken}/cancel", new { });
+        // the editor, opened to the company: on Bronze it only looks, and the operation edits
+        Assert.True((await Get(inCompany, $"/api/admin/training-editor/sipats/{sipatId}")).GetProperty("access").GetProperty("editGrid").GetBoolean());
         var editor = await Get(admin, $"/api/admin/training-editor/sipats/{sipatId}");
         var courseId = editor.GetProperty("course").GetProperty("id").GetGuid();
         Assert.False(editor.GetProperty("access").GetProperty("editGrid").GetBoolean());
+        Assert.False(editor.GetProperty("access").GetProperty("editDetails").GetBoolean());
+        await Send(admin, HttpMethod.Put, $"/api/admin/training-editor/courses/{courseId}", new { title = "Outro nome", description = (string?)null, status = "Draft", gamificationEnabled = false, gameType = "Quiz" }, HttpStatusCode.Forbidden);
+        await Send(admin, HttpMethod.Delete, $"/api/admin/training-editor/courses/{courseId}/cover", new { }, HttpStatusCode.Forbidden);
         var structure = $"/api/admin/training-editor/courses/{courseId}/structure";
         object Lessons(params Guid[] videos) => new { lessons = new[] { new { id = (Guid?)null, title = "Dia 1", description = (string?)null, videos = videos.Select(id => new { videoId = id, title = (string?)null }).ToArray() } } };
         Assert.Equal("sipat.plan_required", (await Send(admin, HttpMethod.Put, structure, Lessons(first), HttpStatusCode.Forbidden)).GetProperty("code").GetString());
-        var mixed = await Send(inCompany, HttpMethod.Put, plan, new { days = new[] { Day("Misturado", first, other) } }, HttpStatusCode.BadRequest);
-        Assert.Equal("sipat.grid_not_customizable", mixed.GetProperty("code").GetString());
-        await Send(inCompany, HttpMethod.Put, plan, new { days = new[] { Day("Parte do módulo", first) } }, HttpStatusCode.BadRequest);
-        await Send(inCompany, HttpMethod.Put, plan, new { days = new[] { Day("Interno", internalVideo) } }, HttpStatusCode.BadRequest);
         Assert.NotEqual("#123456", (await Get(admin, "/api/tenant/branding")).GetProperty("primaryColor").GetString());
         // the personalized certificate (the company's logo on it) is Ouro's too: below it the operation cannot set one
         var certificateLogo = $"/api/platform/companies/{companyId}/learning/certificate-logo";
@@ -289,10 +348,20 @@ public sealed class CompanyPlanApiTests
             await Send(outra, HttpMethod.Put, structure, Lessons(first), HttpStatusCode.NotFound);
         }
 
+        // a grid of its own, out for the participants, stays out when the company comes down to Bronze: from there on it is the operation's to change
+        await Send(admin, HttpMethod.Put, plan, new { days = new[] { Day("Misturado", first, other) } });
+        await Send(admin, HttpMethod.Post, $"/api/admin/sipats/{sipatId}/plan/launch", new { });
+        await Send(operatorClient, HttpMethod.Put, $"/api/platform/companies/{companyId}/plan", new { plan = "Bronze" });
+        Assert.Equal("Published", (await Get(admin, $"/api/admin/sipats/{sipatId}")).GetProperty("status").GetString());
+        await Send(admin, HttpMethod.Post, $"/api/admin/sipats/{sipatId}/plan/launch", new { }, HttpStatusCode.Forbidden);
+        await Send(inCompany, HttpMethod.Put, plan, new { days = new[] { Day("Só um", first) } });
+        await Send(inCompany, HttpMethod.Post, $"/api/admin/sipats/{sipatId}/plan/launch", new { });
+        await Send(operatorClient, HttpMethod.Put, $"/api/platform/companies/{companyId}/plan", new { plan = "Diamante" });
+        await Send(admin, HttpMethod.Put, plan, new { days = new[] { Day("Interno", internalVideo) } });
+
         // back to Bronze: what goes live is what the plan allows today
         await Send(operatorClient, HttpMethod.Put, $"/api/platform/companies/{companyId}/plan", new { plan = "Bronze" });
         await Send(inCompany, HttpMethod.Post, $"/api/admin/sipats/{sipatId}/plan/launch", new { }, HttpStatusCode.BadRequest);
-        await Send(admin, HttpMethod.Post, $"/api/admin/sipats/{sipatId}/plan/launch", new { }, HttpStatusCode.BadRequest);
 
         // only the operator decides whose an assunto is
         using (var denied = await Raw(admin, HttpMethod.Put, $"/api/platform/catalog/plan-subjects/courses/{internalSubject}/company", new { companyId = (Guid?)null }))
@@ -307,6 +376,13 @@ public sealed class CompanyPlanApiTests
         await Send(client, HttpMethod.Post, "/api/platform/identity/login", new LoginRequest("platform-operator", "PlatformPassword123"), HttpStatusCode.NoContent);
         client.DefaultRequestHeaders.Add(SipatOnline.Api.PlatformCompanyContextMiddleware.HeaderName, companyId.ToString());
         return client;
+    }
+
+    private static async Task SetOwnerAsync(SipatOnlineApiFactory factory, Guid videoId, Guid? companyId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        await db.PlatformCourseVideos.Where(video => video.Id == videoId).ExecuteUpdateAsync(update => update.SetProperty(video => video.OwnerTenantId, companyId));
     }
 
     private static object Day(string title, params Guid[] videos) =>

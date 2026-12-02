@@ -16,8 +16,13 @@ import { downloadTemplate, IMPORT_SAVE_CHUNK, MAX_IMPORT_BYTES, MAX_IMPORT_ROWS,
 
 const emptyForm = { name: '', registrationNumber: '', login: '', email: '', phone: '', unit: '', sector: '', password: '' };
 type Mode = 'single' | 'sheet';
-/** `rows` are the lines sent to the server; `result.rejected` also lists the lines refused here (a required cell empty). */
-type Preview = { rows: ImportRow[]; columns: (keyof ImportRow)[]; result: ImportResult };
+/** "Definir depois": who is added has no unit because it was said, never because nobody was asked. */
+const later = 'later';
+/**
+ * `rows` are the lines sent to the server; `result.rejected` also lists the lines refused here (a required cell empty).
+ * `unplaced`: how many people the sheet leaves without a unit, before anything is chosen for them.
+ */
+type Preview = { rows: ImportRow[]; columns: (keyof ImportRow)[]; refused: ImportResult['rejected']; result: ImportResult; unplaced: number };
 
 const columnLabels: Partial<Record<keyof ImportRow, string>> = {
   login: 'Login', password: 'Senha', name: 'Nome completo', registrationNumber: 'Matrícula', email: 'E-mail', phone: 'Telefone',
@@ -60,12 +65,15 @@ export default function AddCollaboratorsDialog({ onClose, onCreated, companyId, 
   const [passwords, setPasswords] = useState<Map<number, string>>(new Map());
   const [singleMessage, setSingleMessage] = useState('');
   const [downloaded, setDownloaded] = useState(false);
-  // with a unit chosen at the top, whoever is added here goes into it: the form starts on it, and a line of the sheet that
-  // names no unit takes it (a line that names another keeps its own, and the preview says how many)
+  // with a unit chosen at the top, whoever is added here goes into it: the form starts on it, and who the sheet leaves
+  // without a unit takes it (a line that names another keeps its own, and the preview says how many)
   const unitScope = useUnitScope();
   const scopeUnit = unitScope.unit?.name ?? null;
   const [scopeNote, setScopeNote] = useState<{ filled: number; other: number } | null>(null);
   useEffect(() => { if (scopeUnit) setForm(current => current.unit ? current : { ...current, unit: scopeUnit }); }, [scopeUnit, registry]);
+  // where the people the sheet leaves without a unit go: one of them, none for now (said), or nothing chosen yet
+  const [destination, setDestination] = useState('');
+  const defaultUnitId = unitScope.unitId ?? (destination === '' || destination === later ? null : destination);
 
   useEffect(() => { void getCompanyRegistry(companyId).then(setRegistry, () => undefined); }, [companyId]);
 
@@ -74,6 +82,11 @@ export default function AddCollaboratorsDialog({ onClose, onCreated, companyId, 
     value: form[key],
   });
   const activeUnits = registry?.units.filter(unit => unit.isActive) ?? [];
+  // who looks after one unit has nothing to choose
+  const onlyUnit = unitScope.mine && activeUnits.length === 1 ? activeUnits[0] : null;
+  useEffect(() => { if (onlyUnit) setForm(current => current.unit === onlyUnit.name ? current : { ...current, unit: onlyUnit.name }); }, [onlyUnit]);
+  // the units of who looks after several: a sheet that names none needs one of them before it is read
+  const mustChoose = unitScope.mine && activeUnits.length > 1 && !unitScope.unitId;
   // the sectors offered are the ones of the unit chosen: with no unit, there is none to choose
   const formUnitId = activeUnits.find(unit => unit.name === form.unit)?.id ?? null;
   const activeSectors = sectorsOfUnit(registry, formUnitId);
@@ -88,7 +101,7 @@ export default function AddCollaboratorsDialog({ onClose, onCreated, companyId, 
     const row: ImportRow = { row: 1, password: form.password };
     (['name', 'login', 'registrationNumber', 'email', 'phone', 'unit', 'sector'] as const).forEach(key => {
       const value = form[key].trim();
-      if (value) row[key] = value;
+      if (value && !(key === 'unit' && value === later)) row[key] = value;
     });
     try {
       // the form creates: someone who already exists is refused, never overwritten
@@ -107,6 +120,7 @@ export default function AddCollaboratorsDialog({ onClose, onCreated, companyId, 
     const file = event.currentTarget.files?.[0];
     if (!file) return;
     setFileName(file.name); setPreview(null); setFileError(''); setError('');
+    if (!mustChoose) setDestination('');
     if (file.size > MAX_IMPORT_BYTES) { setFileError('O arquivo excede o limite de 5 MiB.'); return; }
     setBusy(true);
     try {
@@ -117,19 +131,28 @@ export default function AddCollaboratorsDialog({ onClose, onCreated, companyId, 
         const message = missingInRow(row);
         return message ? [{ row: row.row, login: row.login ?? null, message }] : [];
       });
-      const accepted = sheet.rows.filter(row => !missingInRow(row));
-      const rows = scopeUnit ? accepted.map(row => row.unit?.trim() ? row : { ...row, unit: scopeUnit }) : accepted;
+      const rows = sheet.rows.filter(row => !missingInRow(row));
       const sameUnit = (name: string) => name.trim().toLocaleLowerCase('pt-BR') === scopeUnit?.toLocaleLowerCase('pt-BR');
-      setScopeNote(scopeUnit ? { filled: accepted.filter(row => !row.unit?.trim()).length, other: accepted.filter(row => row.unit?.trim() && !sameUnit(row.unit)).length } : null);
+      setScopeNote(scopeUnit ? { filled: rows.filter(row => !row.unit?.trim()).length, other: rows.filter(row => row.unit?.trim() && !sameUnit(row.unit)).length } : null);
       setPasswords(new Map(rows.map(row => [row.row, row.password ?? ''] as const)));
-      const checked = rows.length > 0
-        ? await importParticipants(true, rows, { companyId })
+      const checked: ImportResult = rows.length > 0
+        ? await importParticipants(true, rows, { companyId, defaultUnitId: unitScope.unitId ?? (mustChoose ? defaultUnitId : null) })
         : { created: 0, updated: 0, unchanged: 0, rejected: [], credentials: [] };
-      const rejected = [...refused, ...checked.rejected].sort((a, b) => a.row - b.row);
-      setPreview({ rows, columns: sheet.columns, result: { ...checked, rejected } });
+      setPreview({ rows, columns: sheet.columns, refused, result: checked, unplaced: checked.unplaced ?? 0 });
     } catch (failure) {
       setFileError(getErrorMessage(failure));
     } finally { setBusy(false); }
+  }
+
+  /** The sheet read again with where the ones without a unit go: the numbers of the preview are the ones that will be saved. */
+  async function choose(value: string) {
+    setDestination(value);
+    if (!preview) return;
+    setBusy(true); setError('');
+    try {
+      const checked = await importParticipants(true, preview.rows, { companyId, defaultUnitId: value === '' || value === later ? null : value });
+      setPreview({ ...preview, result: checked });
+    } catch (failure) { setError(getErrorMessage(failure)); } finally { setBusy(false); }
   }
 
   /**
@@ -145,7 +168,7 @@ export default function AddCollaboratorsDialog({ onClose, onCreated, companyId, 
     try {
       for (; index < chunks.length; index++) {
         setSaving({ saved: index * IMPORT_SAVE_CHUNK, total: preview.rows.length });
-        const part = await importParticipants(false, chunks[index], { companyId });
+        const part = await importParticipants(false, chunks[index], { companyId, defaultUnitId });
         total = sum(total, part);
         setResult(total);
         setSavedChunks(index + 1);
@@ -182,7 +205,9 @@ export default function AddCollaboratorsDialog({ onClose, onCreated, companyId, 
     disabled={busy || result !== null} onClick={() => { setMode(value); setError(''); }} type="button">{label}</button>;
 
   const counts = preview?.result;
-  const rejected = counts?.rejected ?? [];
+  const rejected = preview ? [...preview.refused, ...preview.result.rejected].sort((a, b) => a.row - b.row) : [];
+  // the people without a unit wait for someone to say where they go, or that it is for later
+  const unsaid = !!preview && preview.unplaced > 0 && !unitScope.unitId && destination === '';
   const complete = mode === 'single' || (preview !== null && savedChunks === chunksOf(preview.rows).length);
 
   return <Dialog busy={busy} description="Cada colaborador entra com o login e a senha que você definir aqui." onClose={result ? () => void finish() : onClose} size="lg" title="Adicionar colaboradores">
@@ -212,13 +237,15 @@ export default function AddCollaboratorsDialog({ onClose, onCreated, companyId, 
             <Field htmlFor="add-phone" label="Telefone">
               <Input autoComplete="off" id="add-phone" inputMode="tel" maxLength={30} {...field('phone')} />
             </Field>
-            {activeUnits.length > 0 && <Field htmlFor="add-unit" label="Unidade">
-              <NativeSelect id="add-unit" {...field('unit')}>
-                <option value="">Sem unidade</option>
+            {activeUnits.length > 0 && <Field htmlFor="add-unit" label="Unidade"
+              hint={form.unit === later ? 'Sem unidade, a pessoa não aparece para nenhum coordenador e só recebe o que é da empresa inteira.' : undefined}>
+              <NativeSelect disabled={onlyUnit !== null} id="add-unit" required {...field('unit')}>
+                <option value="">Escolha a unidade</option>
                 {activeUnits.map(unit => <option key={unit.id} value={unit.name}>{unit.name}</option>)}
+                {!unitScope.mine && <option value={later}>Definir depois</option>}
               </NativeSelect>
             </Field>}
-            {activeUnits.length > 0 && <Field hint={!formUnitId ? 'Escolha a unidade para ver os setores dela.' : activeSectors.length === 0 ? 'Esta unidade ainda não tem setores. Crie em Cadastro.' : undefined} htmlFor="add-sector" label="Setor">
+            {activeUnits.length > 0 && <Field hint={!formUnitId ? 'Escolha a unidade para ver os setores dela.' : activeSectors.length === 0 ? `Esta unidade ainda não tem setores. Crie em ${unitScope.mine ? '“Setores”, no nome da unidade.' : 'Cadastro.'}` : undefined} htmlFor="add-sector" label="Setor">
               <NativeSelect disabled={activeSectors.length === 0} id="add-sector" {...field('sector')}>
                 <option value="">Sem setor</option>
                 {activeSectors.map(sector => <option key={sector.id} value={sector.name}>{sector.name}</option>)}
@@ -247,8 +274,14 @@ export default function AddCollaboratorsDialog({ onClose, onCreated, companyId, 
                 .finally(() => setMakingTemplate(false));
             }} size="sm" variant="outline"><FileSpreadsheet /> {makingTemplate ? 'Gerando…' : 'Baixar modelo'}</Button>
           </div>
+          {!result && mustChoose && <Field htmlFor="add-destination" label="Quem não tem unidade na planilha entra em">
+            <NativeSelect disabled={busy} id="add-destination" onChange={event => void choose(event.target.value)} value={destination}>
+              <option value="">Escolha a unidade</option>
+              {activeUnits.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
+            </NativeSelect>
+          </Field>}
           {!result && <Field hint="Célula vazia não apaga o que já está cadastrado." htmlFor="add-sheet" label="Planilha">
-            <input accept=".csv,.xlsx" disabled={busy} id="add-sheet" onChange={event => void chooseFile(event)} type="file" />
+            <input accept=".csv,.xlsx" disabled={busy || (mustChoose && destination === '')} id="add-sheet" onChange={event => void chooseFile(event)} type="file" />
           </Field>}
           {fileName && !result && <p className="m-0 text-sm text-muted-foreground">{fileName}</p>}
           {fileError && <p className="m-0 text-sm font-medium text-destructive" role="alert">{fileError}</p>}
@@ -258,8 +291,19 @@ export default function AddCollaboratorsDialog({ onClose, onCreated, companyId, 
             <p className="m-0 text-sm">
               <strong>{counts.created}</strong> serão criados · <strong>{counts.updated}</strong> atualizados · <strong>{counts.unchanged}</strong> sem mudança · <strong>{rejected.length}</strong> recusados
             </p>
+            {preview.unplaced > 0 && !unitScope.unitId && !mustChoose && <div className="grid gap-1.5 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm">
+              <label className="m-0 flex flex-wrap items-center gap-2" htmlFor="add-destination">
+                <strong>{pluralize(preview.unplaced, 'pessoa sem unidade', 'pessoas sem unidade')}:</strong>
+                <NativeSelect className="w-auto min-w-48" disabled={busy} id="add-destination" onChange={event => void choose(event.target.value)} value={destination}>
+                  <option value="">Escolha o que fazer</option>
+                  {activeUnits.map(unit => <option key={unit.id} value={unit.id}>Colocar em {unit.name}</option>)}
+                  <option value={later}>Deixar para depois</option>
+                </NativeSelect>
+              </label>
+              {destination === later && <span className="text-xs text-muted-foreground">Elas não aparecem para nenhum coordenador e só recebem o que é da empresa inteira, até alguém colocá-las em uma unidade.</span>}
+            </div>}
             {scopeNote && scopeNote.filled + scopeNote.other > 0 && <p className="m-0 rounded-md bg-accent px-3 py-2 text-sm" role="note">
-              {scopeNote.filled > 0 && <>{pluralize(scopeNote.filled, 'linha sem unidade entra', 'linhas sem unidade entram')} em <strong>{scopeUnit}</strong>, a unidade escolhida no topo. </>}
+              {scopeNote.filled > 0 && <>{pluralize(scopeNote.filled, 'linha sem unidade', 'linhas sem unidade')}: quem ainda não tem uma entra em <strong>{scopeUnit}</strong>{unitScope.mine ? '. ' : ', a escolhida no topo. '}</>}
               {scopeNote.other > 0 && <>{pluralize(scopeNote.other, 'linha é de outra unidade e fica', 'linhas são de outra unidade e ficam')} na unidade da planilha.</>}
             </p>}
             {(counts.newUnits?.length ?? 0) > 0 && <p className="m-0 text-sm text-muted-foreground">
@@ -285,7 +329,7 @@ export default function AddCollaboratorsDialog({ onClose, onCreated, companyId, 
           </div>}
           <DialogActions>
             <Button disabled={busy} onClick={result ? () => void finish() : onClose} variant="outline">{result ? 'Concluir' : 'Cancelar'}</Button>
-            {!result && <Button disabled={busy || !counts || counts.created + counts.updated === 0} onClick={() => void save()}>
+            {!result && <Button disabled={busy || !counts || counts.created + counts.updated === 0 || unsaid} onClick={() => void save()}>
               {busy ? 'Aguarde...' : 'Confirmar carga'}
             </Button>}
             {stoppedAt !== null && <Button disabled={busy} onClick={() => void save()}>Tentar de novo</Button>}

@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
@@ -10,7 +11,7 @@ public static class UserManagementEndpoints
     {
         var group = endpoints.MapGroup("/api/admin/users")
             .WithTags("User management")
-            .RequireAuthorization("ManageTenantUsers");
+            .RequireAuthorization("ManageUnits");
 
         group.MapGet("/", async (
             int? offset,
@@ -33,17 +34,21 @@ public static class UserManagementEndpoints
                 page.TotalCount,
                 page.Items.Select(ToResponse).ToArray()));
         })
+        .RequireAuthorization("ManageCompany")
         .WithName("ListUsers");
 
         endpoints.MapGet("/api/admin/users/participants", async (
             int? offset,
             int? limit,
             Guid? unitId,
+            bool? unplaced,
             UserApplicationService userService,
+            ICompanyReach companyReach,
+            ICurrentActor actor,
             CancellationToken cancellationToken) =>
         {
             var result = await userService.ListParticipantsAsync(
-                new ListUsersRequest(offset ?? 0, limit ?? 50, unitId),
+                new ListUsersRequest(offset ?? 0, limit ?? 50, unitId, unplaced ?? false),
                 cancellationToken);
             if (!result.IsSuccess)
             {
@@ -51,24 +56,36 @@ public static class UserManagementEndpoints
             }
 
             var page = result.Value;
+            // what each one is, and what whoever asks may do about them: the page shows no button that would be refused
+            var reach = await companyReach.CurrentAsync(cancellationToken);
+            var me = Guid.TryParse(actor.UserId, out var id) ? id : (Guid?)null;
             return Results.Ok(new UserListResponse(
                 page.Offset,
                 page.Limit,
                 page.TotalCount,
-                page.Items.Select(ToResponse).ToArray()));
+                page.Items.Select(user =>
+                {
+                    var standing = page.Standings?.GetValueOrDefault(user.Id.Value);
+                    return ToResponse(user) with
+                    {
+                        Level = standing?.Level,
+                        Power = standing is null ? null : reach.Over(standing.Level, standing.UnitId, user.Id.Value == me)
+                    };
+                }).ToArray()));
         })
-        .RequireAuthorization("ViewTenantLearning")
+        .RequireAuthorization("ManageUnits")
         .WithName("ListParticipants");
 
         endpoints.MapGet("/api/admin/users/participants/profiles", async (
             Guid? unitId,
+            bool? unplaced,
             SipatOnline.Infrastructure.Identity.ParticipantProfileService profiles,
             CancellationToken cancellationToken) =>
         {
-            var result = await profiles.ListAsync(unitId, cancellationToken);
+            var result = await profiles.ListAsync(SipatOnline.BuildingBlocks.Application.PeopleScope.Asked(unitId, unplaced), cancellationToken);
             return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
         })
-        .RequireAuthorization("ViewTenantLearning")
+        .RequireAuthorization("ManageUnits")
         .WithName("ListParticipantProfiles");
 
         group.MapPut("/{userId:guid}/profile", async (
@@ -108,7 +125,7 @@ public static class UserManagementEndpoints
 
             var user = result.Value;
             // someone who arrives while a SIPAT is live starts with its days already there
-            if (request.Role is SipatOnline.BuildingBlocks.Application.PlatformRoles.Participant or SipatOnline.BuildingBlocks.Application.PlatformRoles.ClientAdmin or SipatOnline.BuildingBlocks.Application.PlatformRoles.SuperAdmin && tenantContext.CurrentTenantId is { IsEmpty: false } tenant)
+            if (tenantContext.CurrentTenantId is { IsEmpty: false } tenant)
             {
                 await distribution.EnsureAssignmentsAsync(tenant.Value, user.Id.Value, cancellationToken);
             }
@@ -116,6 +133,7 @@ public static class UserManagementEndpoints
             var response = ToResponse(user);
             return Results.Created($"/api/admin/users/{user.Id.Value:D}", response);
         })
+        .RequireAuthorization("ManageCompany")
         .WithName("ProvisionUser");
 
         group.MapPut("/{userId:guid}/display-name", async (
@@ -176,6 +194,79 @@ public static class UserManagementEndpoints
         })
         .WithName("ResetEmployeePassword");
 
+        // a collaborator starts (or stops) administrating the company, with the same account
+        group.MapPut("/{userId:guid}/administrator", async (
+            Guid userId,
+            SipatOnline.Infrastructure.Identity.CompanyAccountService accounts,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await accounts.PromoteAsync(userId, cancellationToken);
+            return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
+        })
+        .RequireAuthorization("ManageCompany")
+        .WithName("PromoteToAdministrator");
+
+        group.MapDelete("/{userId:guid}/administrator", async (
+            Guid userId,
+            SipatOnline.Infrastructure.Identity.CompanyAccountService accounts,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await accounts.DemoteAsync(userId, cancellationToken);
+            return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
+        })
+        .RequireAuthorization("ManageCompany")
+        .WithName("RemoveAdministrator");
+
+        // who takes care of the company and of each unit of it, and what was given and taken
+        endpoints.MapGet("/api/admin/team", async (
+            SipatOnline.Infrastructure.Identity.UnitCoordination coordination,
+            HttpContext context,
+            CancellationToken cancellationToken) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            var result = await coordination.TeamAsync(cancellationToken);
+            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
+        })
+        .WithTags("User management")
+        .RequireAuthorization("ManageCompany")
+        .WithName("GetCompanyTeam");
+
+        // the units one person coordinates, in place of the ones they had; none takes the coordination from them
+        group.MapPut("/{userId:guid}/coordination", async (
+            Guid userId,
+            SetCoordinationRequest request,
+            SipatOnline.Infrastructure.Identity.UnitCoordination coordination,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await coordination.SetAsync(userId, request.UnitIds, cancellationToken);
+            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
+        })
+        .RequireAuthorization("ManageCompany")
+        .WithName("SetCoordination");
+
+        // many at once, on top of what each one already coordinates
+        group.MapPost("/coordination", async (
+            SipatOnline.Infrastructure.Identity.DelegationRequest request,
+            SipatOnline.Infrastructure.Identity.UnitCoordination coordination,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await coordination.DelegateAsync(request, cancellationToken);
+            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
+        })
+        .RequireAuthorization("ManageCompany")
+        .WithName("DelegateCoordination");
+
+        // takes the access away, erasing nothing; who cannot be taken out comes back with the reason
+        group.MapPost("/delete", async (
+            DeleteUsersRequest request,
+            SipatOnline.Infrastructure.Identity.CompanyAccountService accounts,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await accounts.DeleteAsync(request.UserIds, cancellationToken);
+            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
+        })
+        .WithName("DeleteUsers");
+
         group.MapPost("/import", async (
             SipatOnline.Infrastructure.Identity.ImportRequest request,
             SipatOnline.Infrastructure.Identity.ParticipantImportService import,
@@ -203,6 +294,7 @@ public static class UserManagementEndpoints
             "identity.forbidden" or "identity.role.assignment_forbidden" => StatusCodes.Status403Forbidden,
             "user.not_found" => StatusCodes.Status404NotFound,
             "identity.login_identifier.duplicate" or "profile.registration.duplicate" or
+                "identity.admin.last" or "identity.admin.already" or "identity.coordination.refused" or "identity.self" or "user.inactive" or
                 SipatOnline.Infrastructure.Tenancy.PeopleLimit.ErrorCode => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status400BadRequest
         };
@@ -218,6 +310,8 @@ public static class UserManagementEndpoints
 
 public sealed record ChangeDisplayNameRequest(string? DisplayName);
 
+public sealed record SetCoordinationRequest(IReadOnlyList<Guid>? UnitIds);
+
 public sealed record UserListResponse(
     int Offset,
     int Limit,
@@ -227,3 +321,5 @@ public sealed record UserListResponse(
 public sealed record ChangeLoginRequest(string? LoginIdentifier);
 
 public sealed record ResetPasswordRequest(string? NewPassword);
+
+public sealed record DeleteUsersRequest(IReadOnlyList<Guid>? UserIds);

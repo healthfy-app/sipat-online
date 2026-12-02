@@ -7,15 +7,18 @@ import {
 import CourseEditor from '@/courseEditor/CourseEditor';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
+import { usePlan } from '@/plans/PlanContext';
 import { cameUndelivered, deliverOnLeaving } from './deliverOnLeaving';
 
 /**
  * The video editor for a company's own training, opened by its administrator from the pencil on the training.
- * It is the editor the operation has in Conteúdo; what the company's plan does not allow shows locked.
+ * It is the editor the operation has in Conteúdo. What the company's plan does not allow is there to be tried, with a
+ * lock: what would be kept offers the upgrade.
  */
 export default function TrainingEditorPage({ basePath }: { basePath: string }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { ask } = usePlan();
   const { sipatId = '' } = useParams();
   const [data, setData] = useState<TrainingEditorData | null>(null);
   const [library, setLibrary] = useState<PlatformLibraryVideo[]>([]);
@@ -62,7 +65,9 @@ export default function TrainingEditorPage({ basePath }: { basePath: string }) {
     grid: !data.access.editGrid,
     activities: !data.access.editActivities,
     plan: data.access.plan,
-  }, [data]);
+    onLockedGames: () => ask('games'),
+    onLocked: ask,
+  }, [data, ask]);
 
   // what changed in a published training goes to its participants when the editor closes
   const back = async (saved: boolean) => {
@@ -80,6 +85,14 @@ export default function TrainingEditorPage({ basePath }: { basePath: string }) {
     </div></div>;
   }
 
+  // it also reaches others: a coordinator sees it on its board, and changes nothing of it
+  if (data.access.own === false) {
+    return <div className="page-content"><div className="empty-state">
+      <p>Este treinamento é da empresa e também chega a outras unidades: quem o altera é o administrador.</p>
+      <button className="button" onClick={() => navigate(`${basePath}/${sipatId}`)} type="button">Ver a grade do treinamento</button>
+    </div></div>;
+  }
+
   return <div className="page-content course-workspace">
     {notice && <p className="success-message" role="status">{notice}</p>}
     {/* a video of the training the company can no longer use (made private to another company, or out of its plan) does not play: say so instead of a player that fails */}
@@ -94,7 +107,7 @@ export default function TrainingEditorPage({ basePath }: { basePath: string }) {
       locks={locks}
       modules={modules}
       onBack={back}
-      onChanged={async message => { changed.current = true; await load(true); setNotice(message); }}
+      onChanged={async (message, delivers = true) => { if (delivers) changed.current = true; await load(true); setNotice(message); }}
       onDuplicate={() => undefined}
       onError={setError}
       week={{ sipatTitle: data.sipatTitle, companyName: `Plano ${data.access.plan}` }}

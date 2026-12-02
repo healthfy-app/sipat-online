@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Signup;
 using SipatOnline.Infrastructure.Tenancy;
@@ -74,9 +75,9 @@ public static class SignupEndpoints
             context.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
             context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
             return Results.File(picture, "image/jpeg");
-        }).RequireAuthorization("ManageTenantUsers");
+        }).RequireAuthorization("ManageUnits");
 
-        var admin = endpoints.MapGroup("/api/admin/signup").RequireAuthorization("ManageTenantUsers").WithTags("Signup administration");
+        var admin = endpoints.MapGroup("/api/admin/signup").RequireAuthorization("ManageUnits").WithTags("Signup administration");
         admin.MapGet("", async (SignupLinkService links, CancellationToken token) => Answer(await links.DeskAsync(token)));
         admin.MapGet("/waiting", async (SignupDeskService desk, CancellationToken token) => Answer(await desk.WaitingAsync(token)));
 
@@ -86,24 +87,28 @@ public static class SignupEndpoints
         admin.MapPost("/links/{id:guid}/trust", async (Guid id, SignupLinkService links, CancellationToken token) => Answer(await links.TrustAsync(id, token)));
         admin.MapDelete("/links/{id:guid}", async (Guid id, SignupLinkService links, CancellationToken token) => Done(await links.RemoveAsync(id, token)));
         // the door of the login page: there is one, and it is only opened, closed, and told what to ask
-        admin.MapPut("/door", async (SignupDoorChange change, SignupLinkService links, CancellationToken token) => Answer(await links.ChangeDoorAsync(change, token)));
+        admin.MapPut("/door", async (SignupDoorChange change, SignupLinkService links, CancellationToken token) => Answer(await links.ChangeDoorAsync(change, token)))
+            .RequireAuthorization("ManageCompany");
 
-        admin.MapGet("/requests", async (Guid? unitId, Guid? linkId, string? q, int? offset, SignupDeskService desk, CancellationToken token) =>
-            Answer(await desk.ListAsync(unitId, linkId, q, offset ?? 0, token)));
-        admin.MapGet("/requests/clean", async (Guid? unitId, Guid? linkId, SignupDeskService desk, CancellationToken token) =>
+        admin.MapGet("/requests", async (Guid? unitId, bool? unplaced, Guid? linkId, string? q, int? offset, SignupDeskService desk, CancellationToken token) =>
+            Answer(await desk.ListAsync(PeopleScope.Asked(unitId, unplaced), linkId, q, offset ?? 0, token)));
+        admin.MapGet("/requests/clean", async (Guid? unitId, bool? unplaced, Guid? linkId, SignupDeskService desk, CancellationToken token) =>
         {
-            var result = await desk.CleanIdsAsync(unitId, linkId, token);
+            var result = await desk.CleanIdsAsync(PeopleScope.Asked(unitId, unplaced), linkId, token);
             return result.IsSuccess ? Results.Ok(new { ids = result.Value }) : ToProblem(result.Error);
         });
         admin.MapPost("/requests/approve", async (SignupDecision decision, SignupDeskService desk, CancellationToken token) => Answer(await desk.ApproveAsync(decision, token)));
         admin.MapPost("/requests/refuse", async (SignupDecision decision, SignupDeskService desk, CancellationToken token) => Answer(await desk.RefuseAsync(decision, token)));
+        // "não é da minha unidade": it stays with the administration only
+        admin.MapPost("/requests/not-mine", async (SignupDecision decision, SignupDeskService desk, CancellationToken token) => Answer(await desk.NotMineAsync(decision, token)));
         admin.MapPut("/requests/{id:guid}", async (Guid id, SignupCorrection correction, SignupDeskService desk, CancellationToken token) => Done(await desk.CorrectAsync(id, correction, token)));
 
-        admin.MapGet("/roster", async (string? q, bool? missing, int? offset, SignupRosterService roster, CancellationToken token) =>
+        var listed = admin.MapGroup("/roster").RequireAuthorization("ManageCompany");
+        listed.MapGet("", async (string? q, bool? missing, int? offset, SignupRosterService roster, CancellationToken token) =>
             Answer(await roster.ListAsync(q, missing ?? false, offset ?? 0, token)));
-        admin.MapPost("/roster", async (SignupRosterRequest request, SignupRosterService roster, CancellationToken token) => Answer(await roster.AddAsync(request, token)));
-        admin.MapDelete("/roster/{id:guid}", async (Guid id, SignupRosterService roster, CancellationToken token) => Done(await roster.RemoveAsync(id, token)));
-        admin.MapDelete("/roster", async (SignupRosterService roster, CancellationToken token) =>
+        listed.MapPost("", async (SignupRosterRequest request, SignupRosterService roster, CancellationToken token) => Answer(await roster.AddAsync(request, token)));
+        listed.MapDelete("/{id:guid}", async (Guid id, SignupRosterService roster, CancellationToken token) => Done(await roster.RemoveAsync(id, token)));
+        listed.MapDelete("", async (SignupRosterService roster, CancellationToken token) =>
         {
             var result = await roster.ClearAsync(token);
             return result.IsSuccess ? Results.Ok(new { removed = result.Value }) : ToProblem(result.Error);
@@ -119,7 +124,7 @@ public static class SignupEndpoints
     private static IResult ToProblem(DomainError error) => Results.Problem(
         statusCode: error.Code switch
         {
-            "identity.forbidden" or "signup.roster.unknown" => StatusCodes.Status403Forbidden,
+            "identity.forbidden" or "signup.forbidden" or "signup.roster.unknown" => StatusCodes.Status403Forbidden,
             "signup.link.unknown" or "signup.link.not_found" or "signup.request.not_found" or "signup.roster.not_found" => StatusCodes.Status404NotFound,
             "signup.link.closed" or "signup.link.expired" or "signup.door.closed" => StatusCodes.Status410Gone,
             "signup.link.full" or "signup.door.full" or "signup.person.exists" or "signup.person.waiting" or "signup.conflict" or PeopleLimit.ErrorCode => StatusCodes.Status409Conflict,

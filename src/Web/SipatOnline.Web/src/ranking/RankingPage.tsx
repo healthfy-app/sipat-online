@@ -38,10 +38,14 @@ const groupEntry = (group: RankingGroup): Entry => ({
   value: group.average, mine: !!group.isMine, players: group.players, members: group.members,
 });
 
-function useRanking(by: RankingBy, scope: RankingScope, period: RankingPeriod) {
+/** A ranking that comes from nowhere: the one shown to a company whose plan has none. */
+export type SampleRanking = (by: RankingBy, scope: RankingScope, period: RankingPeriod) => ParticipantRanking;
+
+function useRanking(by: RankingBy, scope: RankingScope, period: RankingPeriod, sample?: SampleRanking) {
   const [state, setState] = useState<{ data: ParticipantRanking | null; error: string; loading: boolean }>({ data: null, error: '', loading: true });
   const asked = useRef(0);
   const load = useCallback((quiet = false) => {
+    if (sample) { setState({ data: sample(by, scope, period), error: '', loading: false }); return; }
     const turn = ++asked.current;
     if (!quiet) setState(current => ({ ...current, error: '', loading: true }));
     getRanking(by, scope, period).then(
@@ -52,7 +56,7 @@ function useRanking(by: RankingBy, scope: RankingScope, period: RankingPeriod) {
         setState(current => quiet && current.data ? { ...current, loading: false }
           : { data: null, error: failure instanceof Error ? failure.message : 'Não foi possível carregar o ranking.', loading: false });
       });
-  }, [by, scope, period]);
+  }, [by, scope, period, sample]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     const refresh = () => { if (document.visibilityState === 'visible') load(true); };
@@ -73,15 +77,19 @@ const rise: Variants = {
  * learning area. It opens on the whole company; the participant can look at their unit or sector, at today only, and
  * at how the sectors and the units are doing against each other.
  */
-export default function RankingPage({ tenantName, tenantLogo, back = { to: '/learning', label: 'Meus treinamentos' } }: {
+export default function RankingPage({ tenantName, tenantLogo, back = { to: '/learning', label: 'Meus treinamentos' }, sample, embedded = false }: {
   tenantName: string; tenantLogo?: string | null;
+  /** A made-up ranking instead of the company's. */
+  sample?: SampleRanking;
+  /** Inside another page, which has the way back and the main landmark. */
+  embedded?: boolean;
   /** Where the page came from: the trainings for a participant, the company's overview for who only manages it. */
   back?: { to: string; label: string };
 }) {
   const [by, setBy] = useState<RankingBy>('people');
   const [scope, setScope] = useState<RankingScope>('all');
   const [period, setPeriod] = useState<RankingPeriod>('all');
-  const { data, error, loading, reload } = useRanking(by, scope, period);
+  const { data, error, loading, reload } = useRanking(by, scope, period, sample);
   const reduced = prefersReducedMotion();
   const shown = data && data.visible !== false ? data : null;
   const head = shown?.head ?? null;
@@ -103,12 +111,12 @@ export default function RankingPage({ tenantName, tenantLogo, back = { to: '/lea
   };
 
   return <MotionConfig reducedMotion="user">
-    <div className="relative isolate min-h-dvh overflow-hidden bg-forest-deep font-rank text-base leading-normal text-white" id="app-content" tabIndex={-1}>
+    <div className={cn('relative isolate overflow-hidden bg-forest-deep font-rank text-base leading-normal text-white', !embedded && 'min-h-dvh')} id={embedded ? undefined : 'app-content'} tabIndex={embedded ? undefined : -1}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_70%_at_50%_0%,#1f5446_0%,#12332c_46%,#0b241f_100%)]" />
       <Backdrop />
 
       <div className="mx-auto w-full max-w-6xl px-4 pt-5 pb-16 sm:px-6 lg:px-8 lg:pt-8">
-        <header className="flex items-center justify-between gap-4">
+        {!embedded && <header className="flex items-center justify-between gap-4">
           <Link className="group -ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-display text-[0.9375rem] font-medium text-white/80 no-underline transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" to={back.to}>
             <ArrowLeft aria-hidden="true" className="size-4 transition-transform duration-200 group-hover:-translate-x-0.5" />
             {back.label}
@@ -120,7 +128,7 @@ export default function RankingPage({ tenantName, tenantLogo, back = { to: '/lea
             {tenantLogo && <img alt="" className="h-11 w-auto max-w-28 shrink-0 rounded-xl bg-white object-contain p-1.5" src={tenantLogo} />}
             <span className="truncate max-sm:hidden">{tenantName}</span>
           </div>
-        </header>
+        </header>}
 
         <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-5 lg:mt-8 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-14">
           <motion.div animate="shown" className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 max-lg:contents lg:sticky lg:top-8 lg:self-start" initial={reduced ? false : 'hidden'}
@@ -135,7 +143,8 @@ export default function RankingPage({ tenantName, tenantLogo, back = { to: '/lea
               </p>
             </motion.div>
 
-            {shown && <motion.div className="max-lg:order-2" variants={rise}><Standing ranking={shown} /></motion.div>}
+            {/* a made-up ranking has nobody's own place */}
+            {shown && !sample && <motion.div className="max-lg:order-2" variants={rise}><Standing ranking={shown} /></motion.div>}
 
             {shown && <motion.div className="grid justify-items-start gap-2 max-lg:order-3" variants={rise}>
               {byOptions.length > 1 && <Segmented label="O que comparar" onChange={chooseBy} options={byOptions} value={by} />}

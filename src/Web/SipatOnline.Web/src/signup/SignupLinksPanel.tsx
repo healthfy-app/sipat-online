@@ -13,6 +13,7 @@ import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
+import { useUnitScope } from '@/trainings/unitScope';
 import { cascade } from '@/ui/motion';
 import { AskedFieldset, Choice, floor } from './formPieces';
 import { posterPage, printPage, qrSvg, saveQrPicture } from './poster';
@@ -36,7 +37,10 @@ const gateText = ({ rosterOnly, instant }: Pick<SignupLink, 'rosterOnly' | 'inst
   ? rosterOnly ? 'Só quem está na lista do RH se cadastra, e entra na hora' : 'Quem está na lista do RH entra na hora; os outros esperam você liberar'
   : rosterOnly ? 'Só quem está na lista do RH pode pedir, e espera você liberar' : 'Todos esperam você liberar');
 
-/** The ways in of the company: the door of its login page, and its links, each with its key, how many places were taken, until when, and where it puts who signs up. */
+/**
+ * The ways in of the company: the door of its login page, and its links, each with its key, how many places were taken,
+ * until when, and where it puts who signs up. A coordinator has the links of their units, and no door.
+ */
 export function SignupLinksPanel({ desk, origin, company, logo, color, creating, onCreating, onChanged }: {
   desk: SignupDesk;
   /** The company's own address, where its links open. */
@@ -70,14 +74,15 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
     } catch { setSharing(link); }
   };
 
-  return <div className="grid gap-4">
+  return <div className="grid content-start gap-4">
     <p aria-live="polite" className={cn('m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success', !notice && 'sr-only')} role="status">{notice}</p>
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
-    <SignupDoorCard door={desk.door} onChanged={onChanged} origin={origin} />
+    {desk.door && <SignupDoorCard door={desk.door} onChanged={onChanged} origin={origin} />}
 
     {desk.links.length === 0
       ? <EmptyState action={<Button onClick={() => onCreating(true)}><Link2 aria-hidden="true" />Criar o primeiro link</Button>}
-        description="Um link serve para muita gente. Crie um para a empresa toda, ou um para cada unidade ou turno: se um vazar, você encerra só ele." title="Nenhum link de cadastro ainda" />
+        description={desk.door ? 'Um link serve para muita gente. Crie um para a empresa toda, ou um para cada unidade ou turno: se um vazar, você encerra só ele.'
+          : 'Um link serve para muita gente, e quem se cadastra por ele cai na sua unidade. Crie um por turno, se quiser: se um vazar, você encerra só ele.'} title="Nenhum link de cadastro ainda" />
       : <ul className={cn('m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-3 p-0', cascade)}>
         {desk.links.map(link => {
           const unit = registry?.units.find(item => item.id === link.unitId)?.name;
@@ -85,9 +90,9 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
           const share = Math.min(100, Math.round((link.usedCount / link.maxPeople) * 100));
           return <li className="flex flex-col overflow-hidden rounded-xl bg-card shadow-card" key={link.id}>
             {/* the top is the link itself, as the person finds it: the green of their page, the code and the key */}
-            <div className={cn('relative isolate flex items-start gap-4 p-4 text-white', link.state === 'open' ? 'bg-forest' : 'bg-[#4b5a54]')}>
+            <div className={cn('relative isolate flex items-start gap-3.5 p-3.5 text-white', link.state === 'open' ? 'bg-forest' : 'bg-[#4b5a54]')}>
               {floor}
-              {link.key && <button aria-label={`Ver o QR Code de ${link.name}`} className={cn('m-0 block w-22 shrink-0 cursor-pointer overflow-hidden rounded-lg border-2 bg-white p-0 transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal active:scale-[0.97]',
+              {link.key && <button aria-label={`Ver o QR Code de ${link.name}`} className={cn('m-0 block w-20 shrink-0 cursor-pointer overflow-hidden rounded-lg border-2 bg-white p-0 transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal active:scale-[0.97]',
                 link.state === 'open' ? 'border-signal' : 'border-white/40 opacity-60')} onClick={() => setSharing(link)} type="button">
                 <Code address={signupAddress(origin, link.key)} />
               </button>}
@@ -116,7 +121,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
               </DropdownMenu>
             </div>
 
-            <div className="flex flex-1 flex-col gap-4 p-5">
+            <div className="flex flex-1 flex-col gap-3 p-4">
             {link.guarded && <div className="grid gap-2.5 rounded-md bg-warning-soft px-3 py-3 text-warning" role="alert">
               <p className="m-0 flex items-start gap-2 text-sm leading-snug font-medium"><ShieldAlert aria-hidden="true" className="mt-px size-4.5 shrink-0" />
                 <span>Ninguém entra direto por este link agora. {whole(link.misses)} tentativas deram nome ou matrícula que não batem com a lista do RH: pode ser alguém adivinhando. Todos esperam você liberar.</span></p>
@@ -159,15 +164,15 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
         await onChanged();
         if (fresh) setSharing(saved);
       }} />}
-    {shared?.key && <ShareDialog address={signupAddress(origin, shared.key)} atLogin={desk.door.isOpen} color={color} company={company} link={shared} logo={logo} onClose={() => setSharing(null)} origin={origin} />}
+    {shared?.key && <ShareDialog address={signupAddress(origin, shared.key)} atLogin={desk.door?.isOpen ?? null} color={color} company={company} link={shared} logo={logo} onClose={() => setSharing(null)} origin={origin} />}
   </div>;
 }
 
 /** The link to hand out: the address, the QR code to show on a screen or send, and the poster for the wall. */
 function ShareDialog({ link, address, origin, company, logo, color, atLogin, onClose }: {
   link: SignupLink; address: string; origin: string; company: string; logo: string | null; color: string | null;
-  /** The page of the address takes who has no key, and the key is typed one touch further. */
-  atLogin: boolean; onClose: () => void;
+  /** The page of the address takes who has no key, and the key is typed one touch further; null for who does not know whether it does. */
+  atLogin: boolean | null; onClose: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
@@ -192,7 +197,7 @@ function ShareDialog({ link, address, origin, company, logo, color, atLogin, onC
         <div className="grid gap-1.5">
           <span className="text-[0.8125rem] font-semibold">Chave de acesso</span>
           <span className="rounded-md bg-muted px-3 py-2.5 text-center font-mono text-lg font-medium tracking-[0.06em] select-all">{link.key}</span>
-          <span className="text-xs text-muted-foreground">Quem não tem o link abre {short}/cadastro{atLogin ? ', toca em “Tenho uma chave”' : ''} e digita a chave.</span>
+          <span className="text-xs text-muted-foreground">Quem não tem o link abre {short}/cadastro{atLogin ? ', toca em “Tenho uma chave”' : atLogin === null ? ' (e toca em “Tenho uma chave”, se aparecer)' : ''} e digita a chave.</span>
         </div>
         {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
         <div className="flex flex-wrap gap-2">
@@ -212,8 +217,10 @@ function LinkDialog({ link, registry, room, onClose, onSaved }: {
   /** How many more people fit in what the company bought; null is no limit. */
   room: number | null; onClose: () => void; onSaved: (link: SignupLink) => Promise<void>;
 }) {
+  // a coordinator's link is always of a unit of theirs, and lets nobody in by itself
+  const { mine, unitId: own } = useUnitScope();
   const [form, setForm] = useState<SignupLinkChange>(() => (link ? changeOf(link) : {
-    name: '', unitId: null, sectorId: null, rosterOnly: false, instant: false, maxPeople: Math.min(room ?? 100, 20_000), expiresAt: endOfDay(dayOf(new Date(Date.now() + 15 * 86_400_000))), isOpen: true,
+    name: '', unitId: mine ? own : null, sectorId: null, rosterOnly: false, instant: false, maxPeople: Math.min(room ?? 100, 20_000), expiresAt: endOfDay(dayOf(new Date(Date.now() + 15 * 86_400_000))), isOpen: true,
     registration: 'required', email: 'none', phone: 'none', picture: 'optional',
   }));
   const [day, setDay] = useState(() => dayOf(new Date(link ? link.expiresAt : form.expiresAt)));
@@ -249,8 +256,8 @@ function LinkDialog({ link, registry, room, onClose, onSaved }: {
       </div>
       {units.length > 0 && <div className="grid grid-cols-2 gap-4">
         <Field hint="Fixa para todos deste link." htmlFor="link-unit" label="Unidade">
-          <NativeSelect id="link-unit" onChange={event => change({ unitId: event.target.value || null, sectorId: null })} value={form.unitId ?? ''}>
-            <option value="">A pessoa escolhe</option>{units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
+          <NativeSelect id="link-unit" onChange={event => change({ unitId: event.target.value || null, sectorId: null })} required={mine} value={form.unitId ?? ''}>
+            <option value="">{mine ? 'Escolha a unidade' : 'A pessoa escolhe'}</option>{units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
           </NativeSelect>
         </Field>
         <Field htmlFor="link-sector" label="Setor">
@@ -262,16 +269,19 @@ function LinkDialog({ link, registry, room, onClose, onSaved }: {
       </div>
 
       <div className="grid gap-4">
-      <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
+      {mine && <p className="m-0 flex items-start gap-2 rounded-md bg-accent px-3 py-2.5 text-[0.8125rem] leading-snug text-accent-foreground">
+        <UserCheck aria-hidden="true" className="mt-px size-4 shrink-0" />Todos os que se cadastrarem por este link esperam você ou o administrador liberar.
+      </p>}
+      {!mine && <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
         <legend className="mb-2 p-0 text-[0.8125rem] font-semibold">Quem pode pedir</legend>
         <Choice checked={!form.rosterOnly} name="link-gate" onChange={() => change({ rosterOnly: false })} text="Quem não está na lista do RH também pede, e você vê o aviso." title="Quem tiver o link" />
         <Choice checked={form.rosterOnly} name="link-gate" onChange={() => change({ rosterOnly: true, registration: 'required' })} text="Quem não está na lista não consegue nem pedir." title="Só quem está na lista do RH" />
-      </fieldset>
-      <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
+      </fieldset>}
+      {!mine && <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
         <legend className="mb-2 p-0 text-[0.8125rem] font-semibold">Quem entra</legend>
         <Choice checked={!form.instant} name="link-entry" onChange={() => change({ instant: false })} text="Ninguém entra sem uma pessoa da empresa olhar. É o mais seguro." title="Todos esperam você liberar" />
         <Choice checked={form.instant} name="link-entry" onChange={() => change({ instant: true, registration: 'required' })} text="Nome e login iguais aos da lista entram sem esperar. Os outros esperam." title="Quem está na lista do RH entra na hora" />
-      </fieldset>
+      </fieldset>}
 
       <AskedFieldset onChange={change} prefix="link" registrationFixed={form.rosterOnly || form.instant} values={form} />
       </div>

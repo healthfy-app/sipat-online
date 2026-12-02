@@ -24,7 +24,7 @@ public sealed record SignupRosterPage(IReadOnlyList<SignupRosterLine> Items, int
 /// The HR list: the people who are in at once when they sign up, without waiting for anyone. It is the company's word
 /// about who works there, so its spelling of the name, its unit and its sector are the ones that count.
 /// </summary>
-public sealed class SignupRosterService(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, IAuditTrail audit, TimeProvider clock)
+public sealed class SignupRosterService(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, CompanyPeople managers, IAuditTrail audit, TimeProvider clock)
 {
     public const int MaximumRows = 2000;
     public const int MaximumLines = 20_000;
@@ -32,9 +32,9 @@ public sealed class SignupRosterService(PlatformDbContext db, ITenantContext ten
 
     public async Task<Result<SignupRosterPage>> ListAsync(string? search, bool missingOnly, int offset, CancellationToken token)
     {
-        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        var guard = await managers.AdministratorAsync(token);
         if (!guard.IsSuccess) return Result<SignupRosterPage>.Failure(guard.Error);
-        var lines = db.SignupRoster.AsNoTracking().Where(line => line.TenantId == guard.Value);
+        var lines = db.SignupRoster.AsNoTracking().Where(line => line.TenantId == guard.Value.Tenant);
         var total = await lines.CountAsync(token);
         var claimed = await lines.CountAsync(line => line.UserId != null, token);
         if (missingOnly) lines = lines.Where(line => line.UserId == null);
@@ -58,9 +58,9 @@ public sealed class SignupRosterService(PlatformDbContext db, ITenantContext ten
     /// </summary>
     public async Task<Result<SignupRosterResult>> AddAsync(SignupRosterRequest request, CancellationToken token)
     {
-        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        var guard = await managers.AdministratorAsync(token);
         if (!guard.IsSuccess) return Result<SignupRosterResult>.Failure(guard.Error);
-        var tenant = guard.Value;
+        var tenant = guard.Value.Tenant;
         var rows = request.Rows ?? [];
         if (rows.Count > MaximumRows) return Failure("signup.roster.too_many", $"Envie até {MaximumRows} linhas por vez.");
 
@@ -169,9 +169,9 @@ public sealed class SignupRosterService(PlatformDbContext db, ITenantContext ten
 
     public async Task<Result<bool>> RemoveAsync(Guid id, CancellationToken token)
     {
-        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        var guard = await managers.AdministratorAsync(token);
         if (!guard.IsSuccess) return Result<bool>.Failure(guard.Error);
-        var line = await db.SignupRoster.SingleOrDefaultAsync(item => item.Id == id && item.TenantId == guard.Value, token);
+        var line = await db.SignupRoster.SingleOrDefaultAsync(item => item.Id == id && item.TenantId == guard.Value.Tenant, token);
         if (line is null) return Result<bool>.Failure(new DomainError("signup.roster.not_found", "Essa linha não está mais na lista."));
         db.SignupRoster.Remove(line);
         await WriteAsync("signup.roster.line_removed", id.ToString("D"), token);
@@ -182,10 +182,10 @@ public sealed class SignupRosterService(PlatformDbContext db, ITenantContext ten
     /// <summary>Empties the list. Who already got in by it stays.</summary>
     public async Task<Result<int>> ClearAsync(CancellationToken token)
     {
-        var guard = EmployeeCredentialService.CheckManager(tenantContext, actor);
+        var guard = await managers.AdministratorAsync(token);
         if (!guard.IsSuccess) return Result<int>.Failure(guard.Error);
         await using var transaction = await db.Database.BeginTransactionAsync(token);
-        var removed = await db.SignupRoster.Where(line => line.TenantId == guard.Value).ExecuteDeleteAsync(token);
+        var removed = await db.SignupRoster.Where(line => line.TenantId == guard.Value.Tenant).ExecuteDeleteAsync(token);
         await WriteAsync("signup.roster.cleared", $"removed={removed}", token);
         await db.SaveChangesAsync(token);
         await transaction.CommitAsync(token);

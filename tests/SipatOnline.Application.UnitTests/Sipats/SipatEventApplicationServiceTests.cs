@@ -1,3 +1,4 @@
+using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Sipats.Application.Sipats;
@@ -28,6 +29,34 @@ public sealed class SipatEventApplicationServiceTests
     }
 
     [Fact]
+    public async Task CreateAsync_HandsWhoItIsForToBeSavedWithIt()
+    {
+        var unit = Guid.NewGuid();
+        var store = new FakeSipatEventStore();
+        var service = CreateService(new TenantId(Guid.NewGuid()), PlatformRoles.ClientAdmin, store);
+
+        var result = await service.CreateAsync(CreateRequest() with { Targets = [new SipatEventTarget(unit, null)] }, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(new SipatEventTarget(unit, null), Assert.Single(store.LastAudience!.Targets!));
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithARefusedAudience_CreatesAndAuditsNothing()
+    {
+        var store = new FakeSipatEventStore { Refusal = new DomainError("sipat.audience.required", "Diga para quem é o treinamento.") };
+        var auditTrail = new FakeAuditTrail();
+        var service = CreateService(new TenantId(Guid.NewGuid()), PlatformRoles.ClientAdmin, store, auditTrail);
+
+        var result = await service.CreateAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("sipat.audience.required", result.Error.Code);
+        Assert.Empty(store.Events);
+        Assert.Empty(auditTrail.Records);
+    }
+
+    [Fact]
     public async Task CreateAsync_WithParticipant_IsForbidden()
     {
         var store = new FakeSipatEventStore();
@@ -48,7 +77,7 @@ public sealed class SipatEventApplicationServiceTests
         var tenantEvent = CreateEvent(tenantId);
         store.Events.Add(tenantEvent);
         store.Events.Add(CreateEvent(new TenantId(Guid.NewGuid())));
-        var service = CreateService(tenantId, PlatformRoles.SuperAdmin, store);
+        var service = CreateService(tenantId, PlatformRoles.ClientAdmin, store);
 
         var result = await service.ListAsync(new ListSipatEventsRequest(), CancellationToken.None);
 
@@ -74,14 +103,38 @@ public sealed class SipatEventApplicationServiceTests
         Assert.Equal("sipat.published", Assert.Single(auditTrail.Records).Action);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACoordinatorChangesOnlyTheTrainingsThatAreTheirs(bool theirs)
+    {
+        var tenantId = new TenantId(Guid.NewGuid());
+        var store = new FakeSipatEventStore { Owned = theirs };
+        var sipatEvent = CreateEvent(tenantId);
+        store.Events.Add(sipatEvent);
+        var service = CreateService(tenantId, PlatformRoles.Participant, store, reach: CompanyReach.Coordinator([Guid.NewGuid()]));
+
+        var renamed = await service.UpdateAsync(sipatEvent.Id, CreateRequest() with { Title = "Outro nome" }, CancellationToken.None);
+        var published = await service.PublishAsync(sipatEvent.Id, CancellationToken.None);
+
+        Assert.Equal(theirs, renamed.IsSuccess);
+        Assert.Equal(theirs, published.IsSuccess);
+        if (theirs) return;
+        Assert.Equal("sipat.forbidden", renamed.Error.Code);
+        Assert.Equal("sipat.forbidden", published.Error.Code);
+        Assert.Equal(SipatEventStatus.Draft, sipatEvent.Status);
+    }
+
     private static SipatEventApplicationService CreateService(
         TenantId? tenantId,
         string role,
         FakeSipatEventStore store,
-        FakeAuditTrail? auditTrail = null) =>
+        FakeAuditTrail? auditTrail = null,
+        CompanyReach? reach = null) =>
         new(
             new FakeTenantContext(tenantId),
             new FakeCurrentActor(role),
+            reach is null ? new FakeCompanyReach(role) : new FakeCompanyReach(reach),
             store,
             new FakeUnitOfWork(),
             auditTrail ?? new FakeAuditTrail(),
@@ -122,10 +175,21 @@ public sealed class SipatEventApplicationServiceTests
     {
         public List<SipatEvent> Events { get; } = [];
 
-        public Task AddAsync(SipatEvent sipatEvent, CancellationToken cancellationToken)
+        public SipatEventAudience? LastAudience { get; private set; }
+
+        public DomainError? Refusal { get; init; }
+
+        public bool Owned { get; init; } = true;
+
+        public Task<Result<bool>> CheckOwnedAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken) =>
+            Task.FromResult(Owned ? Result<bool>.Success(true) : Result<bool>.Failure(new DomainError("sipat.forbidden", "De outras unidades.")));
+
+        public Task<Result<bool>> AddAsync(SipatEvent sipatEvent, SipatEventAudience audience, CancellationToken cancellationToken)
         {
+            if (Refusal is not null) return Task.FromResult(Result<bool>.Failure(Refusal));
+            LastAudience = audience;
             Events.Add(sipatEvent);
-            return Task.CompletedTask;
+            return Task.FromResult(Result<bool>.Success(true));
         }
 
         public Task<SipatEvent?> FindAsync(

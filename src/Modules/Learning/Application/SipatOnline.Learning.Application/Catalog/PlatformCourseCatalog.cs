@@ -34,7 +34,9 @@ public sealed record PlatformCourse(
     // the company the training belongs to; null for a model of the operation
     Guid? TenantId = null,
     // a model offered whole as a ready SIPAT (what a Bronze company picks)
-    bool IsReadySipat = false);
+    bool IsReadySipat = false,
+    // its days open to the participants each on its own date
+    bool OpensByDay = false);
 
 /// <summary>Aula de um curso, com os vídeos na ordem de exibição.</summary>
 public sealed record PlatformCourseLesson(Guid Id, string Title, string? Description, IReadOnlyList<Guid> VideoIds);

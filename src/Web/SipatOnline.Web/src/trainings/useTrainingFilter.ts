@@ -34,16 +34,18 @@ export function trainingsOfRows(rows: readonly TrainingRow[]): TrainingOption[] 
 
 /**
  * The training the follow-up screens (dashboard, participants, Excel) show. The options come from the progress rows, so
- * anyone who can see the progress — a Supervisor included — can pick one. It starts on `?treinamento=` when given, else on
- * the training the participants' home would open. With a single training there is nothing to choose and nothing is filtered.
+ * anyone who can see the progress can pick one. It starts on `?treinamento=` when given, else on the training the
+ * participants' home would open (or on all of them, for the list of people). With a single training there is nothing to
+ * choose and nothing is filtered; `current` is it all the same.
  */
-export function useTrainingFilter(rows: readonly TrainingRow[]) {
+export function useTrainingFilter(rows: readonly TrainingRow[], { startOnAll = false }: { startOnAll?: boolean } = {}) {
   const [params] = useSearchParams();
   const [chosen, setChosen] = useState<string | null | undefined>(() => params.get('treinamento') ?? undefined);
   const trainings = useMemo(() => trainingsOfRows(rows), [rows]);
   const known = (id: string | null | undefined) => id === null || trainings.some(item => item.id === id);
   const selectedId = trainings.length < 2 ? null
-    : chosen !== undefined && known(chosen) ? chosen : pickDefaultTraining(trainings)?.id ?? null;
+    : chosen !== undefined && known(chosen) ? chosen : startOnAll ? null : pickDefaultTraining(trainings)?.id ?? null;
   const selected = trainings.find(item => item.id === selectedId) ?? null;
-  return { trainings, selectedId, selected, setSelectedId: (id: string | null) => setChosen(id) };
+  const current = selected ?? (trainings.length === 1 ? trainings[0] : null);
+  return { trainings, selectedId, selected, current, setSelectedId: (id: string | null) => setChosen(id) };
 }

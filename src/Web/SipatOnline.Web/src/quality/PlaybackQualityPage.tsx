@@ -131,7 +131,7 @@ export default function PlaybackQualityPage() {
                       <span className="text-muted-foreground">
                         {person.neverStarted > 0 ? `${person.neverStarted} não começaram` : `${formatPercent(person.stalledTimePercent)} do tempo travado`}
                       </span>
-                      <Link className="font-medium text-foreground underline" to={`/platform/companies/${companyId}/participantes?busca=${encodeURIComponent(person.loginIdentifier)}`}>Ver progresso</Link>
+                      <Link className="font-medium text-foreground underline" to={`/platform/companies/${companyId}/colaboradores?busca=${encodeURIComponent(person.loginIdentifier)}`}>Ver progresso</Link>
                     </li>
                   ))}
                 </ul>

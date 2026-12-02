@@ -14,6 +14,7 @@ namespace SipatOnline.Api.Endpoints;
 /// The videos a company sends itself (the plan with internal videos): private to it, inside the room it has. The
 /// routes follow the operation's upload routes one by one, so the same upload queue sends to either; each first
 /// checks the plan, the terms and the room (<see cref="RequireSenderAsync"/>), and what arrives is marked as the company's.
+/// A coordinator sends and uses them; what each one is (its name, its picture, its end) is the administration's.
 /// </summary>
 public static partial class PlatformCourseCatalogEndpoints
 {
@@ -21,17 +22,18 @@ public static partial class PlatformCourseCatalogEndpoints
     {
         var videos = endpoints.MapGroup("/api/admin/company-videos")
             .WithTags("Company videos")
-            .RequireAuthorization("ManageTenantSipats");
+            .RequireAuthorization("ManageUnits");
 
-        videos.MapGet("/", async (ITenantContext tenantContext, TenantPlanService plans, IPlatformCourseCatalogStore catalog, PlatformDbContext db, CancellationToken token) =>
+        videos.MapGet("/", async (ITenantContext tenantContext, TenantPlanService plans, IPlatformCourseCatalogStore catalog, TrainingReach trainings, PlatformDbContext db, CancellationToken token) =>
         {
             if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return NoCompany();
             var company = await db.Tenants.AsNoTracking().SingleAsync(item => item.Id == tenant.Value, token);
             var owned = (await db.PlatformCourseVideos.AsNoTracking().Where(video => video.OwnerTenantId == tenant.Value).Select(video => video.Id).ToListAsync(token)).ToHashSet();
-            // where each is used: the company's trainings that have it
+            // where each is used: the company's trainings that have it, of the ones whoever asks sees
+            var seen = await trainings.VisibleAsync(db.SipatEvents.AsNoTracking().Where(sipat => sipat.TenantId == tenant.Value), token);
             var uses = await (from link in db.PlatformCourseVideoLinks.AsNoTracking()
-                              join sipat in db.SipatEvents.AsNoTracking() on link.CourseId equals sipat.CourseId
-                              where owned.Contains(link.VideoId) && sipat.TenantId == tenant.Value
+                              join sipat in seen on link.CourseId equals sipat.CourseId
+                              where owned.Contains(link.VideoId)
                               select new { link.VideoId, sipat.Title }).ToListAsync(token);
             var list = (await catalog.ListVideosAsync(token))
                 .Where(item => owned.Contains(item.Video.Id))
@@ -60,6 +62,7 @@ public static partial class PlatformCourseCatalogEndpoints
             }
             return Results.NoContent();
         })
+        .RequireAuthorization("ManageCompany")
         .WithName("AcceptCompanyVideoTerms");
 
         videos.MapPost("/", async (HttpContext context, PlatformCourseCatalogService catalogService, PlatformDbContext db, CancellationToken token) =>
@@ -172,6 +175,7 @@ public static partial class PlatformCourseCatalogEndpoints
             await db.SaveChangesAsync(token);
             return Results.NoContent();
         })
+        .RequireAuthorization("ManageCompany")
         .WithName("RenameCompanyVideo");
 
         videos.MapDelete("/{videoId:guid}", async (
@@ -184,6 +188,7 @@ public static partial class PlatformCourseCatalogEndpoints
             var result = await catalogService.DeleteVideoAsync(videoId, token);
             return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
         })
+        .RequireAuthorization("ManageCompany")
         .WithName("DeleteCompanyVideo");
 
         // the operation sets how much room a company has (null puts the standard back)
@@ -213,11 +218,14 @@ public static partial class PlatformCourseCatalogEndpoints
         var services = context.RequestServices;
         if (services.GetRequiredService<ITenantContext>().CurrentTenantId is not { IsEmpty: false } tenant) return (default, NoCompany());
         if (!(await services.GetRequiredService<TenantPlanService>().CapabilitiesAsync(token)).InternalVideos)
-            return (tenant, Denied(StatusCodes.Status403Forbidden, "sipat.plan_required", "Enviar vídeos da própria empresa está disponível no plano Diamante."));
+            return (tenant, PlanGate.Refused(PlanFeature.Videos, "Enviar vídeos da própria empresa está disponível no plano Diamante."));
         var db = services.GetRequiredService<PlatformDbContext>();
         var company = await db.Tenants.AsNoTracking().SingleAsync(item => item.Id == tenant.Value, token);
         if (company.VideoTermsAcceptedAt is null)
-            return (tenant, Denied(StatusCodes.Status409Conflict, "company_videos.terms_required", "Antes do primeiro envio, confirme que os vídeos são da sua empresa."));
+            return (tenant, Denied(StatusCodes.Status409Conflict, "company_videos.terms_required",
+                (await services.GetRequiredService<ICompanyReach>().CurrentAsync(token)).WholeCompany
+                    ? "Antes do primeiro envio, confirme que os vídeos são da sua empresa."
+                    : "Antes do primeiro envio, o administrador da empresa precisa confirmar que os vídeos são dela."));
         if (sizeBytes is { } size)
         {
             var used = await db.PlatformCourseVideos.AsNoTracking().Where(video => video.OwnerTenantId == tenant.Value).SumAsync(video => (long?)video.SizeBytes, token) ?? 0;

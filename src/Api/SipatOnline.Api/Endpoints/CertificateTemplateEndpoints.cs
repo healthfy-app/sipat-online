@@ -15,7 +15,7 @@ public static class CertificateTemplateEndpoints
 
     public static IEndpointRouteBuilder MapCertificateTemplateEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/tenant/certificate-template").RequireAuthorization("ManageTenantBranding");
+        var group = endpoints.MapGroup("/api/tenant/certificate-template").RequireAuthorization("ManageCompany");
 
         group.MapGet("", async (ITenantContext tenant, PlatformDbContext db, CancellationToken token) =>
         {
@@ -78,7 +78,7 @@ public static class CertificateTemplateEndpoints
             PlatformDbContext db, TenantPlanService plans, IAuditTrail audit, TimeProvider clock, CancellationToken token) =>
         {
             if (!(await plans.CapabilitiesAsync(token)).CustomCertificate)
-                return Results.Problem(statusCode: 403, title: "tenant.certificate.unavailable", detail: "O certificado personalizado não está disponível no plano da sua empresa.");
+                return PlanGate.Refused(PlanFeature.Certificate, "O certificado personalizado está disponível a partir do plano Ouro.", "tenant.certificate.unavailable");
             if (tenant.CurrentTenantId is not { } companyId || string.IsNullOrWhiteSpace(actor.UserId)) return Results.Forbid();
 
             var sent = new (string? Base64, bool Remove, int Maximum, string Name)[]

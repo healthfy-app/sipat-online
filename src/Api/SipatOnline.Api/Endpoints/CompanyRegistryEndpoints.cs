@@ -14,37 +14,37 @@ public static class CompanyRegistryEndpoints
             var result = await registry.GetAsync(token);
             return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
         })
-        .RequireAuthorization("ViewTenantLearning")
+        .RequireAuthorization("ManageUnits")
         .WithName("GetCompanyRegistry");
 
         group.MapPost("/units", (AddRegistryItemsRequest request, CompanyRegistryService registry, CancellationToken token) =>
             AddAsync(RegistryKind.Unit, request, registry, token))
-            .RequireAuthorization("ManageTenantUsers")
+            .RequireAuthorization("ManageCompany")
             .WithName("AddCompanyUnits");
 
         group.MapPost("/sectors", (AddRegistryItemsRequest request, CompanyRegistryService registry, CancellationToken token) =>
             AddAsync(RegistryKind.Sector, request, registry, token))
-            .RequireAuthorization("ManageTenantUsers")
+            .RequireAuthorization("ManageCompany")
             .WithName("AddCompanySectors");
 
         group.MapPut("/units/{id:guid}", (Guid id, UpdateRegistryItemRequest request, CompanyRegistryService registry, CancellationToken token) =>
             UpdateAsync(RegistryKind.Unit, id, request, registry, token))
-            .RequireAuthorization("ManageTenantUsers")
+            .RequireAuthorization("ManageCompany")
             .WithName("UpdateCompanyUnit");
 
         group.MapPut("/sectors/{id:guid}", (Guid id, UpdateRegistryItemRequest request, CompanyRegistryService registry, CancellationToken token) =>
             UpdateAsync(RegistryKind.Sector, id, request, registry, token))
-            .RequireAuthorization("ManageTenantUsers")
+            .RequireAuthorization("ManageCompany")
             .WithName("UpdateCompanySector");
 
         group.MapDelete("/units/{id:guid}", (Guid id, CompanyRegistryService registry, CancellationToken token) =>
             RemoveAsync(RegistryKind.Unit, id, registry, token))
-            .RequireAuthorization("ManageTenantUsers")
+            .RequireAuthorization("ManageCompany")
             .WithName("RemoveCompanyUnit");
 
         group.MapDelete("/sectors/{id:guid}", (Guid id, CompanyRegistryService registry, CancellationToken token) =>
             RemoveAsync(RegistryKind.Sector, id, registry, token))
-            .RequireAuthorization("ManageTenantUsers")
+            .RequireAuthorization("ManageCompany")
             .WithName("RemoveCompanySector");
 
         // the sectors of one unit: made inside it, and taken out of it
@@ -53,7 +53,7 @@ public static class CompanyRegistryEndpoints
             var result = await registry.AddUnitSectorsAsync(id, request.Names, token);
             return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
         })
-        .RequireAuthorization("ManageTenantUsers")
+        .RequireAuthorization("ManageUnits")
         .WithName("AddUnitSectors");
 
         group.MapDelete("/units/{id:guid}/sectors/{sectorId:guid}", async (Guid id, Guid sectorId, CompanyRegistryService registry, CancellationToken token) =>
@@ -61,7 +61,7 @@ public static class CompanyRegistryEndpoints
             var result = await registry.RemoveUnitSectorAsync(id, sectorId, token);
             return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
         })
-        .RequireAuthorization("ManageTenantUsers")
+        .RequireAuthorization("ManageUnits")
         .WithName("RemoveUnitSector");
 
         group.MapPut("/rules", async (ProfileRules rules, CompanyRegistryService registry, CancellationToken token) =>
@@ -69,7 +69,7 @@ public static class CompanyRegistryEndpoints
             var result = await registry.SaveRulesAsync(rules, token);
             return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
         })
-        .RequireAuthorization("ManageTenantUsers")
+        .RequireAuthorization("ManageCompany")
         .WithName("SaveProfileRules");
 
         return endpoints;

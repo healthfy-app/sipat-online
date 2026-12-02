@@ -24,6 +24,8 @@ public sealed class PlatformDbContext(
 
     public DbSet<CompanyUnitSectorEntity> CompanyUnitSectors => Set<CompanyUnitSectorEntity>();
 
+    public DbSet<UnitCoordinatorEntity> UnitCoordinators => Set<UnitCoordinatorEntity>();
+
     public DbSet<CompanyProfileRulesEntity> CompanyProfileRules => Set<CompanyProfileRulesEntity>();
 
     public DbSet<TenantEntity> Tenants => Set<TenantEntity>();
@@ -90,6 +92,9 @@ public sealed class PlatformDbContext(
     public DbSet<SipatOnline.Infrastructure.Comments.VideoCommentReportEntity> VideoCommentReports => Set<SipatOnline.Infrastructure.Comments.VideoCommentReportEntity>();
     public DbSet<SipatOnline.Infrastructure.Comments.VideoLikeEntity> VideoLikes => Set<SipatOnline.Infrastructure.Comments.VideoLikeEntity>();
     public DbSet<SipatOnline.Infrastructure.Comments.CommentLikeEntity> CommentLikes => Set<SipatOnline.Infrastructure.Comments.CommentLikeEntity>();
+    public DbSet<SipatOnline.Infrastructure.Help.HelpRequestEntity> HelpRequests => Set<SipatOnline.Infrastructure.Help.HelpRequestEntity>();
+    public DbSet<SipatOnline.Infrastructure.Help.HelpMessageEntity> HelpMessages => Set<SipatOnline.Infrastructure.Help.HelpMessageEntity>();
+    public DbSet<SipatOnline.Infrastructure.Help.HelpArticleEntity> HelpArticles => Set<SipatOnline.Infrastructure.Help.HelpArticleEntity>();
     public DbSet<SipatOnline.Infrastructure.Profile.UserPictureEntity> UserPictures => Set<SipatOnline.Infrastructure.Profile.UserPictureEntity>();
     public DbSet<SipatOnline.Infrastructure.Signup.SignupLinkEntity> SignupLinks => Set<SipatOnline.Infrastructure.Signup.SignupLinkEntity>();
     public DbSet<SipatOnline.Infrastructure.Signup.SignupRequestEntity> SignupRequests => Set<SipatOnline.Infrastructure.Signup.SignupRequestEntity>();

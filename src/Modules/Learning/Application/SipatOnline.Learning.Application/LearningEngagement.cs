@@ -8,7 +8,8 @@ public sealed record LearningActivity(string Id, GameModule Module, int AfterVid
     Guid? LessonId, long? TimeMilliseconds, string? Outcome);
 /// <summary>How one question of a game was answered: its place in the game, whether it was right, and the alternative chosen.</summary>
 public sealed record GameAnswer(int Index, bool Correct, int? Chosen = null);
-public sealed record LearningActivities(Guid RevisionId, IReadOnlyList<LearningActivity> Items);
+/// <param name="OpensOn">The date the day of the games opens on; null when it is open since it was delivered.</param>
+public sealed record LearningActivities(Guid RevisionId, IReadOnlyList<LearningActivity> Items, DateOnly? OpensOn = null);
 public sealed record CertificateLogo(byte[] Data, string ContentType);
 public sealed record ParticipationCertificate(Guid Id, Guid TenantId, Guid ParticipantId, Guid SipatEventId,
     string ParticipantName, string CompanyName, string EventTitle, DateTimeOffset StartsAt,
@@ -38,7 +39,8 @@ public interface ILearningEngagementStore
     Task SaveReactionAsync(Guid tenantId, Guid participantId, Guid revisionId, string activityId, Guid gameModuleId, bool? liked, CancellationToken token);
     Task<IReadOnlyList<CertificateCandidate>> GetCertificateCandidatesAsync(Guid tenantId, Guid participantId, CancellationToken token);
     Task<Result<ParticipationCertificate>> IssueAsync(ParticipationCertificate certificate, CancellationToken token);
-    Task<ParticipationCertificate?> FindCertificateAsync(Guid tenantId, Guid participantId, Guid certificateId, bool administrator, CancellationToken token);
+    /// <param name="others">Besides the person's own, the certificates of these people of the company; null is only their own.</param>
+    Task<ParticipationCertificate?> FindCertificateAsync(Guid tenantId, Guid participantId, Guid certificateId, PeopleScope? others, CancellationToken token);
 }
 
 public interface ICertificatePdfRenderer
@@ -47,7 +49,7 @@ public interface ICertificatePdfRenderer
 }
 
 public sealed class LearningEngagementService(
-    ITenantContext tenantContext, ICurrentActor actor, ILearningEngagementStore store,
+    ITenantContext tenantContext, ICurrentActor actor, ICompanyReach companyReach, ILearningEngagementStore store,
     IAuditTrail audit, TimeProvider timeProvider)
 {
     /// <summary>More than any game gives: what the page sends above it is cut.</summary>
@@ -65,8 +67,10 @@ public sealed class LearningEngagementService(
         if (!TryIdentity(out var tenantId, out var participantId) || !actor.IsInRole(PlatformRoles.Participant))
             return Failure<LearningActivities>("learning.forbidden", "Acesso não autorizado.");
         var activities = await store.GetActivitiesAsync(tenantId, participantId, trackId, token);
-        return activities is null
-            ? Failure<LearningActivities>("learning.track_not_found", "Curso não encontrado para este participante.")
+        if (activities is null)
+            return Failure<LearningActivities>("learning.track_not_found", "Curso não encontrado para este participante.");
+        return DayOpening.Refusal(activities.OpensOn, timeProvider) is { } closed
+            ? Result<LearningActivities>.Failure(closed)
             : Result<LearningActivities>.Success(activities);
     }
 
@@ -168,9 +172,10 @@ public sealed class LearningEngagementService(
     {
         if (!TryIdentity(out var tenantId, out var participantId))
             return Failure<ParticipationCertificate>("learning.forbidden", "Acesso não autorizado.");
-        var administrator = actor.IsInRole(PlatformRoles.ClientAdmin) || actor.IsInRole(PlatformRoles.SuperAdmin) ||
-            actor.IsInRole(PlatformRoles.Supervisor);
-        var certificate = await store.FindCertificateAsync(tenantId, participantId, id, administrator, token);
+        // the operation reads a company's certificates from its own pages, with the company in the address
+        var reach = await companyReach.CurrentAsync(token);
+        var others = reach.Level != CompanyLevel.Operation && reach.Manages ? reach.Narrow(PeopleScope.Everyone) : null;
+        var certificate = await store.FindCertificateAsync(tenantId, participantId, id, others, token);
         return certificate is null
             ? Failure<ParticipationCertificate>("learning.certificate_not_found", "Certificado não encontrado.")
             : Result<ParticipationCertificate>.Success(certificate);

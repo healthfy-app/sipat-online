@@ -31,6 +31,9 @@ public sealed class PlatformCourseEntity
     /// <summary>The last day the training can be taken, when it runs past its last day; null ends with the last day.</summary>
     public DateOnly? EndsOn { get; set; }
 
+    /// <summary>The days open to the participants each on its own date; otherwise all of them are open since the training is published.</summary>
+    public bool OpensByDay { get; set; }
+
     public ICollection<PlatformCourseVideoLinkEntity> VideoLinks { get; set; } = [];
 
     public ICollection<PlatformCourseModuleLinkEntity> ModuleLinks { get; set; } = [];
@@ -132,6 +135,9 @@ public sealed class GameModuleEntity
 
     /// <summary>The level (see GameDifficulty): easy, medium or hard.</summary>
     public int Difficulty { get; set; } = 1;
+
+    /// <summary>Who made it; null for the ones from before this was kept.</summary>
+    public Guid? CreatedBy { get; set; }
 }
 
 public sealed class PlatformCourseModuleLinkEntity

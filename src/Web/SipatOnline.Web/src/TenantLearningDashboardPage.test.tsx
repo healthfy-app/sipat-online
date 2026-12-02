@@ -22,6 +22,7 @@ describe('tenant learning dashboard', () => {
             { id: 'p1', displayName: 'Ana Costa', loginIdentifier: 'MAT-001', isActive: true },
             { id: 'p2', displayName: 'Bruno Lima', loginIdentifier: 'MAT-002', isActive: true },
             { id: 'p3', displayName: 'Carla Nunes', loginIdentifier: 'MAT-003', isActive: false },
+            { id: 'p4', displayName: 'Davi Rocha', loginIdentifier: 'MAT-004', isActive: true },
           ],
         });
       }
@@ -37,6 +38,17 @@ describe('tenant learning dashboard', () => {
             trackId: 't1', trackTitle: 'Ergonomia', assignedAt: '2026-01-02T00:00:00Z',
             lessonCount: 2, completedLessonCount: 1, progressPercentage: 40, isCompleted: false,
           },
+          // who lost the access, and an account that is not in the list, weigh on nothing
+          {
+            participantId: 'p3', displayName: 'Carla Nunes', loginIdentifier: 'MAT-003',
+            trackId: 't1', trackTitle: 'Ergonomia', assignedAt: '2026-01-02T00:00:00Z',
+            lessonCount: 2, completedLessonCount: 0, progressPercentage: 0, isCompleted: false,
+          },
+          {
+            participantId: 'conta-fora', displayName: 'Fora', loginIdentifier: 'FORA',
+            trackId: 't1', trackTitle: 'Ergonomia', assignedAt: '2026-01-02T00:00:00Z',
+            lessonCount: 2, completedLessonCount: 2, progressPercentage: 100, isCompleted: true,
+          },
         ]);
       }
       throw new Error(`Unexpected request: ${url}`);
@@ -44,10 +56,12 @@ describe('tenant learning dashboard', () => {
 
     render(<MemoryRouter><TenantLearningDashboardPage /></MemoryRouter>);
 
-    expect(await screen.findByRole('img', { name: /^Distribuição do progresso de 3 participantes/ })).toBeVisible();
-    expect(screen.getByText('Participantes ativos')).toBeVisible();
+    expect(await screen.findByRole('img', { name: /^Distribuição do progresso de 2 pessoas/ })).toBeVisible();
+    expect(screen.getByText('Recebem algum treinamento')).toBeVisible();
+    expect(screen.getByText('1 pessoa com acesso não recebe')).toBeVisible();
     expect(screen.queryByText(/contas no total/)).not.toBeInTheDocument();
     expect(screen.getByText('Concluíram tudo')).toBeVisible();
+    expect(screen.getByText('1 de 2 · 1 dia concluído')).toBeVisible();
     expect(screen.getByRole('img', { name: /Distribuição do progresso de/ })).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Engajamento' })).toBeVisible();
     // the people come last: the picture of the company first
@@ -56,16 +70,17 @@ describe('tenant learning dashboard', () => {
     const legend = within(screen.getByRole('list', { name: 'Legenda do progresso' }));
     expect(legend.getByText('Concluíram todos os dias')).toBeVisible();
     expect(legend.getByText('Em andamento')).toBeVisible();
-    expect(legend.getByText('Participantes inativos')).toBeVisible();
+    expect(legend.queryByText('Inativos')).not.toBeInTheDocument();
+    expect(legend.queryByText('Não recebem')).not.toBeInTheDocument();
     const table = within(screen.getByRole('table', { name: 'Colaboradores da empresa' }));
     expect(table.getByText('Ana Costa')).toBeVisible();
     expect(table.getByText('1 de 1')).toBeVisible();
-    expect(table.getByText('Inativo')).toBeVisible();
+    for (const out of ['Carla Nunes', 'Davi Rocha', 'Fora']) expect(table.queryByText(out)).not.toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Ergonomia: 70% de progresso médio' })).toHaveValue(70);
     expect(screen.getByText('1/2 concluíram · 70%')).toBeVisible();
   });
 
-  it('replaces a single-slice donut with a useful summary, with no banner telling what to do next', async () => {
+  it('says that nobody receives a training yet, instead of counting people nothing was given to', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       if (url === '/api/admin/users/participants?offset=0&limit=1000') {
         return Response.json({
@@ -84,9 +99,9 @@ describe('tenant learning dashboard', () => {
 
     render(<MemoryRouter><TenantLearningDashboardPage /></MemoryRouter>);
 
-    expect(await screen.findByText('Participantes ativos')).toBeVisible();
-    expect(within(screen.getByRole('list', { name: 'Legenda do progresso' }))
-      .getByText('Sem dias')).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Ninguém recebe um treinamento ainda' })).toBeVisible();
+    expect(screen.getByText('2 pessoas com acesso não recebem')).toBeVisible();
+    expect(screen.queryByRole('list', { name: 'Legenda do progresso' })).not.toBeInTheDocument();
     expect(screen.queryByText('PRÓXIMO PASSO')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Escolher participantes' })).not.toBeInTheDocument();
   });
@@ -102,7 +117,7 @@ describe('tenant learning dashboard', () => {
 
     render(<MemoryRouter><TenantLearningDashboardPage /></MemoryRouter>);
 
-    expect(await screen.findByRole('heading', { name: 'Ainda não há participantes' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Ainda não há colaboradores' })).toBeVisible();
     expect(screen.queryByRole('img', { name: /Distribuição do progresso/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('table', { name: 'Colaboradores da empresa' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Nenhum dia entregue' })).toBeVisible();
@@ -116,7 +131,10 @@ describe('tenant learning dashboard', () => {
       if (url === '/api/admin/users/participants?offset=0&limit=1000') {
         return Response.json({ offset: 0, limit: 100, totalCount: people.length, items: people });
       }
-      if (url === '/api/admin/learning/participation') return Response.json([]);
+      if (url === '/api/admin/learning/participation') return Response.json(people.map(person => ({
+        participantId: person.id, displayName: person.displayName, loginIdentifier: person.loginIdentifier, trackId: 't1', trackTitle: 'Ergonomia',
+        assignedAt: '2026-01-01T00:00:00Z', lessonCount: 2, completedLessonCount: 0, progressPercentage: 0, isCompleted: false,
+      })));
       throw new Error(`Unexpected request: ${url}`);
     }));
     const user = userEvent.setup();

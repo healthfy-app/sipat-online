@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Infrastructure.Learning;
@@ -77,7 +78,7 @@ public sealed class CertificateArchiver(
                 // moved when it was saved before; drawn again only if nothing is at the old place
                 if (item.ArchiveKey is null || !await archive.MoveAsync(item.ArchiveKey, key, token))
                 {
-                    var certificate = await store.FindCertificateAsync(item.TenantId, Guid.Empty, item.Id, true, token);
+                    var certificate = await store.FindCertificateAsync(item.TenantId, Guid.Empty, item.Id, PeopleScope.Everyone, token);
                     if (certificate is null) continue;
                     await archive.SaveAsync(key, renderer.Render(certificate), token);
                 }

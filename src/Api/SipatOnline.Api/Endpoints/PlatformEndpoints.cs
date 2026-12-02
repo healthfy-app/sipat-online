@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure.Identity;
@@ -61,7 +62,8 @@ public static class PlatformEndpoints
             return session is null
                 ? Results.Unauthorized()
                 : Results.Ok(new IdentitySessionResponse(
-                    session.Id, session.LoginIdentifier, session.DisplayName, session.Roles, VideoRelay.StorageOrigin(videoStorage)));
+                    session.Id, session.LoginIdentifier, session.DisplayName, CompanyLevel.Operation, [],
+                    SessionCan.Of(CompanyReach.Operation, learns: false), VideoRelay.StorageOrigin(videoStorage), session.Roles));
         })
         .RequireAuthorization("ManagePlatform")
         .WithName("GetPlatformOperatorSession");
@@ -94,6 +96,8 @@ public static class PlatformEndpoints
 
         companies.MapGet("/{tenantId:guid}/employees", async (
             Guid tenantId,
+            Guid? unitId,
+            bool? unplaced,
             string? search,
             bool? includeInactive,
             int? offset,
@@ -103,6 +107,7 @@ public static class PlatformEndpoints
         {
             var result = await userDirectoryService.ListCompanyEmployeesAsync(
                 tenantId,
+                PeopleScope.Asked(unitId, unplaced),
                 search,
                 includeInactive ?? false,
                 offset ?? 0,
@@ -282,14 +287,13 @@ public static class PlatformEndpoints
         {
             "tenant.provisioning.forbidden" or
                 "identity.platform_directory.forbidden" or
-                "identity.platform_user.forbidden" or
-                "identity.platform_user.role_forbidden" => StatusCodes.Status403Forbidden,
+                "identity.platform_user.forbidden" => StatusCodes.Status403Forbidden,
             "identity.platform_directory.pagination_invalid" => StatusCodes.Status400BadRequest,
             "identity.platform_directory.tenant_not_found" or
                 "platform.user.tenant_not_found" => StatusCodes.Status404NotFound,
             "identity.platform_user.actor_required" => StatusCodes.Status400BadRequest,
             "platform.user.tenant_inactive" => StatusCodes.Status409Conflict,
-            "tenant.key.duplicate" or "identity.login_identifier.duplicate" or
+            "tenant.key.duplicate" or "identity.login_identifier.duplicate" or "identity.admin.last" or
                 SipatOnline.Infrastructure.Tenancy.PeopleLimit.ErrorCode => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status400BadRequest
         };

@@ -30,7 +30,7 @@ public static class LessonMediaEndpoints
                 // the address changes with the picture (?v=), so it can be kept
                 context.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
                 context.Response.Headers.XContentTypeOptions = "nosniff";
-                return Results.File(picture.Data, picture.ContentType);
+                return new LightPicture(picture.Data, picture.ContentType, LightPicture.CoverWidth);
             })
             .WithName("GetLessonThumbnail");
 

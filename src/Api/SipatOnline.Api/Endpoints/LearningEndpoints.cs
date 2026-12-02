@@ -14,11 +14,11 @@ public static class LearningEndpoints
     {
         var admin = endpoints.MapGroup("/api/admin")
             .WithTags("Learning administration")
-            .RequireAuthorization("ManageTenantSipats");
+            .RequireAuthorization("ManageCompany");
 
         var reports = endpoints.MapGroup("/api/admin")
             .WithTags("Learning reports")
-            .RequireAuthorization("ViewTenantLearning");
+            .RequireAuthorization("ManageUnits");
 
         reports.MapGet("/learning/tracks", async (
             LearningService learningService,
@@ -27,14 +27,17 @@ public static class LearningEndpoints
             var result = await learningService.ListTenantTracksAsync(cancellationToken);
             return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
         })
+        .RequireAuthorization("ManageCompany")
         .WithName("ListTenantLearningTracks");
 
         reports.MapGet("/learning/participation", async (
             Guid? unitId,
+            bool? unplaced,
             LearningService learningService,
             CancellationToken cancellationToken) =>
         {
-            var result = await learningService.ListParticipantProgressAsync(unitId, cancellationToken);
+            var result = await learningService.ListParticipantProgressAsync(
+                SipatOnline.BuildingBlocks.Application.PeopleScope.Asked(unitId, unplaced), cancellationToken);
             return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
         })
         .WithName("ListLearningParticipation");
@@ -79,6 +82,7 @@ public static class LearningEndpoints
                     ToResponse(result.Value))
                 : ToProblem(result.Error);
         })
+        .RequirePlan(SipatOnline.Infrastructure.Tenancy.PlanFeature.Grid)
         .WithName("CreateLearningTrack");
 
         admin.MapPost("/learning/tracks/{trackId:guid}/lessons", async (
@@ -101,6 +105,7 @@ public static class LearningEndpoints
                     ToResponse(result.Value))
                 : ToProblem(result.Error);
         })
+        .RequirePlan(SipatOnline.Infrastructure.Tenancy.PlanFeature.Grid)
         .WithName("AddLearningLesson");
 
         admin.MapPost("/learning/tracks/{trackId:guid}/revisions", async (
@@ -116,6 +121,7 @@ public static class LearningEndpoints
                     ToResponse(result.Value))
                 : ToProblem(result.Error);
         })
+        .RequirePlan(SipatOnline.Infrastructure.Tenancy.PlanFeature.Grid)
         .WithName("CreateLearningRevision");
 
         admin.MapPost("/learning/tracks/{trackId:guid}/publish", async (
@@ -129,6 +135,7 @@ public static class LearningEndpoints
                 ? Results.Ok(ToResponse(result.Value))
                 : ToProblem(result.Error);
         })
+        .RequirePlan(SipatOnline.Infrastructure.Tenancy.PlanFeature.Grid)
         .WithName("PublishLearningTrack");
 
         admin.MapPost("/learning/tracks/{trackId:guid}/assignments", async (
@@ -145,6 +152,7 @@ public static class LearningEndpoints
                     ToResponse(result.Value))
                 : ToProblem(result.Error);
         })
+        .RequirePlan(SipatOnline.Infrastructure.Tenancy.PlanFeature.Grid)
         .WithName("AssignLearningTrack");
 
         var participant = endpoints.MapGroup("/api/learning")
@@ -280,7 +288,7 @@ public static class LearningEndpoints
             "learning.assignment_exists" or "learning.track_not_published" or
                 "learning.draft_not_found" or "learning.published_revision_not_found" or
                 "learning.revision.immutable" or "learning.draft_exists" or
-                BonusLesson.RefusedCode => StatusCodes.Status409Conflict,
+                BonusLesson.RefusedCode or DayOpening.ClosedCode => StatusCodes.Status409Conflict,
             "learning.evidence_invalid" => StatusCodes.Status400BadRequest,
             "learning.video_provider_unavailable" => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status400BadRequest

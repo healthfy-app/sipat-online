@@ -7,10 +7,10 @@
 .portal-layout-company-context { --shell-top: 2.75rem; }
 
 .portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .portal-body {
-  min-height: calc(100vh - var(--shell-top)); grid-template-columns: 232px minmax(0, 1fr);
+  min-height: calc(100vh - var(--shell-top)); grid-template-columns: 264px minmax(0, 1fr);
 }
 .portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .portal-body .sidebar {
-  position: sticky; top: var(--shell-top); width: 232px; height: calc(100vh - var(--shell-top)); overflow-y: auto;
+  position: sticky; top: var(--shell-top); width: 264px; height: calc(100vh - var(--shell-top)); overflow-y: auto;
   gap: 2px; padding: 1rem 0.75rem; border-right: 1px solid #dfe6e3; background: #fff;
 }
 .portal-layout:not(.portal-layout-learner) .sidebar-brand {
@@ -43,7 +43,7 @@
 }
 
 /* Logo rule for the compact header: a wide logo (a wordmark) stands alone and centered, its name kept for screen readers;
-   a square logo or the SIPAT gear keeps the name beside it, wrapping to two lines instead of being cut off */
+   a square logo or the SIPAT gear keeps the name in sight, up to two lines */
 .tenant-identity-compact.has-wide-logo { display: flex; width: 100%; justify-content: center; }
 .tenant-identity-compact.has-wide-logo .tenant-logo { max-width: 100%; }
 .tenant-identity-compact.has-wide-logo .tenant-name {
@@ -55,6 +55,23 @@
 }
 .portal-layout:not(.portal-layout-learner) .sidebar-brand .sipat-default-logo { width: 2.25rem; height: 2.25rem; }
 .portal-layout:not(.portal-layout-learner) .sidebar-brand .tenant-name { font-size: 1rem; font-weight: 800; letter-spacing: -0.01em; }
+
+/* styles.css lays every menu in a row from 900px down; this one stays a column until it becomes the phone bar, at 860px */
+@media (min-width: 861px) and (max-width: 900px) {
+  .portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .portal-body .sidebar { flex-flow: column nowrap; align-items: stretch; }
+  .portal-layout:not(.portal-layout-learner) .sidebar-footer { margin-left: 0; }
+}
+
+/* One header for every company: the logo on the left, the name at its right in up to two lines, and the medal at the end of the row */
+@media (min-width: 861px) {
+  .portal-layout:not(.portal-layout-learner) .sidebar-brand { justify-content: flex-start; }
+  .portal-layout .sidebar-brand .sidebar-brand-link { flex: 1 1 0; }
+  .portal-layout:not(.portal-layout-learner) .sidebar-brand .plan-medal { height: 2rem; min-height: 0; }
+  .sidebar-brand .tenant-identity-compact { display: flex; width: 100%; justify-content: flex-start; gap: 0.625rem; }
+  .portal-layout:not(.portal-layout-learner) .sidebar-brand .tenant-identity-compact .tenant-logo { max-width: 100%; flex-shrink: 0; object-position: left center; }
+  .portal-layout:not(.portal-layout-learner) .sidebar-brand .has-wide-logo .tenant-logo { height: 2.75rem; }
+  .portal-layout:not(.portal-layout-learner) .sidebar-brand .tenant-name { max-width: 100%; font-size: 0.875rem; font-weight: 600; overflow-wrap: break-word; }
+}
 
 .portal-layout:not(.portal-layout-learner) .sidebar-account {
   display: grid; gap: 0.6rem; margin-top: auto; padding: 0.9rem 0.5rem 0.25rem; border-top: 1px solid #dfe6e3;

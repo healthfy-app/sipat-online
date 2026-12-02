@@ -7,7 +7,7 @@ using SipatOnline.Infrastructure.Learning;
 
 namespace SipatOnline.Infrastructure.Identity;
 
-public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
+public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext, UnitCoordination coordination) :
     IPlatformUserDirectoryStore
 {
     public async Task<IReadOnlyList<PlatformCompanyOverview>> ListCompaniesByEmployeeCountAsync(
@@ -18,8 +18,7 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
             .Select(role => (Guid?)role.Id)
             .SingleOrDefaultAsync(cancellationToken);
         var administratorRoleIds = await dbContext.Roles.AsNoTracking()
-            .Where(role => role.NormalizedName == PlatformRoles.ClientAdmin.ToUpperInvariant() ||
-                           role.NormalizedName == PlatformRoles.SuperAdmin.ToUpperInvariant())
+            .Where(role => role.NormalizedName == PlatformRoles.ClientAdmin.ToUpperInvariant())
             .Select(role => role.Id)
             .ToArrayAsync(cancellationToken);
 
@@ -38,10 +37,7 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
                         user.IsActive &&
                         dbContext.UserRoles.Any(userRole =>
                             userRole.UserId == user.Id &&
-                            userRole.RoleId == participantRoleId) &&
-                        !dbContext.UserRoles.Any(userRole =>
-                            userRole.UserId == user.Id &&
-                            administratorRoleIds.Contains(userRole.RoleId))),
+                            userRole.RoleId == participantRoleId)),
                 AdministratorCount = dbContext.Users.Count(user =>
                     user.TenantId == tenant.Id &&
                     user.IsActive &&
@@ -83,24 +79,19 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
             return null;
         }
 
-        var participantRoleId = await dbContext.Roles.AsNoTracking()
-            .Where(role => role.NormalizedName == PlatformRoles.Participant.ToUpperInvariant())
-            .Select(role => (Guid?)role.Id)
-            .SingleOrDefaultAsync(cancellationToken);
-        if (participantRoleId is null)
+        // whoever administers is one of them too: the company is held while it is seen that somebody stays
+        await CompanyLevels.LockCompanyAsync(dbContext, tenantId, cancellationToken);
+        var users = await dbContext.People(tenantId)
+            .Where(user => userIds.Contains(user.Id) && user.IsActive != isActive)
+            .ToListAsync(cancellationToken);
+        var ids = users.Select(user => user.Id).ToArray();
+        if (!isActive && await dbContext.Users.Where(user => ids.Contains(user.Id)).OnlyAdministrators(dbContext).AnyAsync(cancellationToken) &&
+            !await CompanyLevels.OthersAdministerAsync(dbContext, tenantId, ids, cancellationToken))
         {
-            return Result<IReadOnlyList<Guid>>.Success([]);
+            return Result<IReadOnlyList<Guid>>.Failure(new DomainError("identity.admin.last",
+                "A empresa ficaria sem nenhum administrador ativo. Escolha outro administrador antes."));
         }
 
-        var users = await dbContext.Users
-            .Where(user => user.TenantId == tenantId &&
-                           userIds.Contains(user.Id) &&
-                           user.IsActive != isActive &&
-                           dbContext.UserRoles.Any(userRole =>
-                               userRole.UserId == user.Id &&
-                               userRole.RoleId == participantRoleId))
-            .WithoutAdmins(dbContext)
-            .ToListAsync(cancellationToken);
         if (isActive && await Tenancy.PeopleLimit.CheckAsync(dbContext, tenantId, users.Count, cancellationToken) is { } full)
         {
             return Result<IReadOnlyList<Guid>>.Failure(full);
@@ -112,8 +103,14 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
             // a deactivated account's open sessions end with it: the new stamp makes their cookies stop being accepted
             if (!isActive)
             {
-                user.SecurityStamp = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(20));
+                user.SecurityStamp = CompanyLevels.NewStamp();
             }
+        }
+
+        // who loses the access stops coordinating
+        if (!isActive)
+        {
+            await coordination.RevokeAsync(tenantId, ids, cancellationToken);
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -122,6 +119,7 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
 
     public async Task<PlatformCompanyEmployeePage?> ListCompanyEmployeesAsync(
         Guid tenantId,
+        PeopleScope scope,
         string? search,
         bool includeInactive,
         int offset,
@@ -137,19 +135,9 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
             return null;
         }
 
-        var participantRoleId = await dbContext.Roles.AsNoTracking()
-            .Where(role => role.NormalizedName == PlatformRoles.Participant.ToUpperInvariant())
-            .Select(role => (Guid?)role.Id)
-            .SingleOrDefaultAsync(cancellationToken);
-
-        var usersQuery = dbContext.Users.AsNoTracking()
-            .Where(user => user.TenantId == tenantId &&
-                           (includeInactive || user.IsActive) &&
-                           participantRoleId != null &&
-                           dbContext.UserRoles.Any(userRole =>
-                               userRole.UserId == user.Id &&
-                               userRole.RoleId == participantRoleId))
-            .WithoutAdmins(dbContext);
+        var usersQuery = dbContext.People(tenantId).AsNoTracking()
+            .Where(user => includeInactive || user.IsActive)
+            .Within(scope);
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim().ToLower();
@@ -169,10 +157,14 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
                 user.Id,
                 user.EmployeeIdentifier,
                 user.DisplayName,
-                user.IsActive))
+                user.IsActive,
+                dbContext.CompanyUnits.Where(unit => unit.Id == user.UnitId && unit.TenantId == tenantId).Select(unit => unit.Name).FirstOrDefault(),
+                dbContext.CompanySectors.Where(sector => sector.Id == user.SectorId && sector.TenantId == tenantId).Select(sector => sector.Name).FirstOrDefault(),
+                user.UnitId))
             .ToListAsync(cancellationToken);
 
         var participantIds = users.Select(user => user.Id).ToArray();
+        var levels = await CompanyLevels.OfAsync(dbContext, tenantId, participantIds, cancellationToken);
         if (participantIds.Length == 0)
         {
             return new PlatformCompanyEmployeePage(
@@ -284,7 +276,11 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
                 user.IsActive,
                 lessonCount == 0 ? 0 : completedLessonCount * 100 / lessonCount,
                 completedLessonCount,
-                lessonCount);
+                lessonCount,
+                user.UnitName,
+                user.SectorName,
+                levels.GetValueOrDefault(user.Id),
+                user.UnitId);
         }).ToArray();
 
         return new PlatformCompanyEmployeePage(
@@ -393,7 +389,10 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext) :
         Guid Id,
         string LoginIdentifier,
         string DisplayName,
-        bool IsActive);
+        bool IsActive,
+        string? UnitName,
+        string? SectorName,
+        Guid? UnitId);
 
     private sealed record AssignmentRow(Guid ParticipantId, Guid TrackId);
 

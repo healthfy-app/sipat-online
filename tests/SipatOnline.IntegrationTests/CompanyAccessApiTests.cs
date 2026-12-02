@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Api;
 using SipatOnline.Api.Endpoints;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
@@ -255,10 +256,12 @@ public sealed class CompanyAccessApiTests
         Assert.Equal(company.Key, branding.GetProperty("tenantKey").GetString());
         var participants = await owner.GetFromJsonAsync<UserListResponse>("/api/admin/users/participants");
         Assert.NotNull(participants);
-        Assert.Empty(participants.Items);
+        // who administers the company is a collaborator of it, and their account is the operation's to change
+        var administrator = Assert.Single(participants.Items);
+        Assert.Equal((CompanyLevel.Administrator, AccountPower.Account), (administrator.Level, administrator.Power));
 
         using var created = await MutateAsync(owner, HttpMethod.Post, "/api/admin/users",
-            new ProvisionUserRequest("owner-created", "Owner Created", "OwnerCreatedPassword123", "Supervisor"));
+            new ProvisionUserRequest("owner-created", "Owner Created", "OwnerCreatedPassword123", "Participant"));
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         using var missingCsrf = await owner.PostAsJsonAsync("/api/admin/users",
             new ProvisionUserRequest("csrf-blocked", "Blocked User", "BlockedPassword123", "Participant"));
@@ -315,7 +318,7 @@ public sealed class CompanyAccessApiTests
     }
 
     [DockerFact]
-    public async Task Supervisor_ReadsCompanyReportsButCannotMutateOrCrossTenants()
+    public async Task Coordinator_ReadsTheReportsOfTheirUnitButReachesNeitherTheCompanyNorAnother()
     {
         await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
         await postgres.StartAsync();
@@ -325,29 +328,47 @@ public sealed class CompanyAccessApiTests
         await LoginAsync(owner, "platform-operator", "PlatformPassword123", true);
         using var provision = await MutateAsync(owner, HttpMethod.Post, "/api/platform/users",
             new CreatePlatformUserRequest(SipatOnlineApiFactory.DefaultTenantId,
-                "report-supervisor", "Report Supervisor", "SupervisorPassword123", "Supervisor"));
+                "report-coordinator", "Report Coordinator", "CoordinatorPassword123", "Participant"));
         Assert.Equal(HttpStatusCode.Created, provision.StatusCode);
+        var coordinatorId = (await provision.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
         var otherCompany = await CreateCompanyAsync(owner, "other-reports");
         using var otherParticipantResponse = await MutateAsync(owner, HttpMethod.Post, "/api/platform/users",
             new CreatePlatformUserRequest(otherCompany.Id, "other-participant", "Other Participant", "ParticipantPassword123", "Participant"));
         Assert.Equal(HttpStatusCode.Created, otherParticipantResponse.StatusCode);
         var otherParticipant = await otherParticipantResponse.Content.ReadFromJsonAsync<JsonElement>();
 
-        using var supervisor = Client(factory, "integration-test.localhost");
-        await LoginAsync(supervisor, "report-supervisor", "SupervisorPassword123");
-        var participants = await supervisor.GetFromJsonAsync<UserListResponse>("/api/admin/users/participants");
-        Assert.NotNull(participants);
-        var participant = Assert.Single(participants.Items);
-        Assert.Equal("participant-demo", participant.LoginIdentifier);
-        var progress = await supervisor.GetFromJsonAsync<JsonElement[]>("/api/admin/learning/participation");
-        Assert.NotNull(progress);
-        Assert.NotEmpty(progress);
-        Assert.All(progress, item => Assert.Equal(participant.Id, item.GetProperty("participantId").GetGuid()));
-        var tracks = await supervisor.GetFromJsonAsync<JsonElement[]>("/api/admin/learning/tracks");
+        // the operation, inside the company, makes a unit of two people and gives it to one of them
+        owner.DefaultRequestHeaders.Add(PlatformCompanyContextMiddleware.HeaderName, SipatOnlineApiFactory.DefaultTenantId.ToString());
+        var everyone = await owner.GetFromJsonAsync<UserListResponse>("/api/admin/users/participants?limit=100");
+        var participant = Assert.Single(everyone!.Items, item => item.LoginIdentifier == "participant-demo");
+        var tracks = await owner.GetFromJsonAsync<JsonElement[]>("/api/admin/learning/tracks");
         Assert.NotNull(tracks);
         Assert.NotEmpty(tracks);
-        Assert.Equal(HttpStatusCode.OK, (await supervisor.GetAsync($"/api/admin/learning/participants/{participant.Id}/outcomes")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await supervisor.GetAsync(
+        using var unitResponse = await MutateAsync(owner, HttpMethod.Post, "/api/admin/registry/units", new { names = new[] { "Vila Velha" } });
+        var unit = (await unitResponse.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("units")[0].GetProperty("id").GetGuid();
+        Guid[] people = [participant.Id, coordinatorId];
+        using var placed = await MutateAsync(owner, HttpMethod.Put, "/api/admin/users/placement", new { userIds = people, field = "unit", valueId = unit });
+        Assert.Equal(HttpStatusCode.OK, placed.StatusCode);
+        using var delegated = await MutateAsync(owner, HttpMethod.Put, $"/api/admin/users/{coordinatorId}/coordination", new { unitIds = new[] { unit } });
+        Assert.Equal(HttpStatusCode.OK, delegated.StatusCode);
+        owner.DefaultRequestHeaders.Remove(PlatformCompanyContextMiddleware.HeaderName);
+
+        using var coordinator = Client(factory, "integration-test.localhost");
+        await LoginAsync(coordinator, "report-coordinator", "CoordinatorPassword123");
+        var session = await coordinator.GetFromJsonAsync<JsonElement>("/api/identity/session");
+        Assert.Equal("Coordinator", session.GetProperty("level").GetString());
+        Assert.Equal("Vila Velha", Assert.Single(session.GetProperty("coordinates").EnumerateArray()).GetProperty("name").GetString());
+        var participants = await coordinator.GetFromJsonAsync<UserListResponse>("/api/admin/users/participants");
+        Assert.NotNull(participants);
+        Assert.Equal(people.Order(), participants.Items.Select(item => item.Id).Order());
+        Assert.Equal((CompanyLevel.Collaborator, AccountPower.Account), participants.Items.Where(item => item.Id == participant.Id).Select(item => (item.Level, item.Power)).Single());
+        Assert.Equal((CompanyLevel.Coordinator, AccountPower.See), participants.Items.Where(item => item.Id == coordinatorId).Select(item => (item.Level, item.Power)).Single());
+        var progress = await coordinator.GetFromJsonAsync<JsonElement[]>("/api/admin/learning/participation");
+        Assert.NotNull(progress);
+        Assert.NotEmpty(progress);
+        Assert.All(progress, item => Assert.Contains(item.GetProperty("participantId").GetGuid(), people));
+        Assert.Equal(HttpStatusCode.OK, (await coordinator.GetAsync($"/api/admin/learning/participants/{participant.Id}/outcomes")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await coordinator.GetAsync(
             $"/api/admin/learning/participants/{otherParticipant.GetProperty("id").GetGuid()}/outcomes")).StatusCode);
         var trackId = tracks[0].GetProperty("id").GetGuid();
         var ownCertificate = Guid.NewGuid();
@@ -375,32 +396,36 @@ public sealed class CompanyAccessApiTests
             }
             await db.SaveChangesAsync();
         }
-        using var certificatePdf = await supervisor.GetAsync($"/api/learning/certificates/{ownCertificate}/pdf");
+        using var certificatePdf = await coordinator.GetAsync($"/api/learning/certificates/{ownCertificate}/pdf");
         Assert.Equal(HttpStatusCode.OK, certificatePdf.StatusCode);
         Assert.Equal("application/pdf", certificatePdf.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(HttpStatusCode.NotFound, (await supervisor.GetAsync(
+        Assert.Equal(HttpStatusCode.NotFound, (await coordinator.GetAsync(
             $"/api/learning/certificates/{foreignCertificate}/pdf")).StatusCode);
-        foreach (var path in new[] { "/api/admin/users", "/api/admin/sipats", $"/api/admin/learning/tracks/{trackId}/draft", "/api/learning/tracks" })
+        foreach (var path in new[] { "/api/admin/users", "/api/admin/team", $"/api/admin/learning/tracks/{trackId}/draft", "/api/admin/learning/tracks" })
         {
-            Assert.Equal(HttpStatusCode.Forbidden, (await supervisor.GetAsync(path)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await coordinator.GetAsync(path)).StatusCode);
         }
+        // they take the trainings like anyone
+        Assert.Equal(HttpStatusCode.OK, (await coordinator.GetAsync("/api/learning/tracks")).StatusCode);
         foreach (var (method, path, body) in new (HttpMethod, string, object)[]
         {
             (HttpMethod.Post, "/api/admin/users", new ProvisionUserRequest("blocked", "Blocked User", "PasswordBlocked123", "Participant")),
-            (HttpMethod.Put, $"/api/admin/users/{participant.Id}/status", new { isActive = false }),
+            (HttpMethod.Put, $"/api/admin/users/{participant.Id}/administrator", new { }),
+            (HttpMethod.Put, $"/api/admin/users/{participant.Id}/coordination", new { unitIds = new[] { unit } }),
+            (HttpMethod.Post, "/api/admin/registry/units", new { names = new[] { "Outra" } }),
             (HttpMethod.Put, "/api/tenant/branding", new { primaryColor = "#123456", secondaryColor = "#FFFFFF" }),
             (HttpMethod.Put, "/api/tenant/branding/appearance", new TenantAppearanceRequest("#123456", "#FFFFFF")),
-            (HttpMethod.Post, "/api/admin/sipats", new SipatEventDataRequest("Blocked", null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1))),
+            (HttpMethod.Post, "/api/admin/sipats", new SipatEventDataRequest("Blocked", null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1), [])),
             (HttpMethod.Post, $"/api/admin/learning/tracks/{trackId}/assignments", new { participantId = participant.Id }),
             (HttpMethod.Post, $"/api/admin/learning/tracks/{trackId}/publish", new { })
         })
         {
-            using var response = await MutateAsync(supervisor, method, path, body);
+            using var response = await MutateAsync(coordinator, method, path, body);
             Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         }
-        await AssertContextStatusAsync(supervisor, otherCompany.Id.ToString(), "/api/admin/learning/participation", HttpStatusCode.Forbidden);
+        await AssertContextStatusAsync(coordinator, otherCompany.Id.ToString(), "/api/admin/learning/participation", HttpStatusCode.Forbidden);
         using var wrongHost = new HttpRequestMessage(HttpMethod.Get, "https://other-reports.localhost/api/admin/learning/participation");
-        var authCookie = supervisor.DefaultRequestHeaders.GetValues("Cookie").Single();
+        var authCookie = coordinator.DefaultRequestHeaders.GetValues("Cookie").Single();
         wrongHost.Headers.Add("Cookie", authCookie);
         using var wrongHostResponse = await Client(factory, "other-reports.localhost").SendAsync(wrongHost);
         Assert.Equal(HttpStatusCode.Forbidden, wrongHostResponse.StatusCode);

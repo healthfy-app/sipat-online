@@ -16,6 +16,9 @@ public sealed class LearningTrackEntity
 
     public DateOnly? DayDate { get; set; }
 
+    /// <summary>The date the day opens on, in a training whose days open each on its own; null when it is open since it was delivered.</summary>
+    public DateOnly? OpensOn { get; set; }
+
     public int? CoursePosition { get; set; }
 
     public string Title { get; set; } = string.Empty;

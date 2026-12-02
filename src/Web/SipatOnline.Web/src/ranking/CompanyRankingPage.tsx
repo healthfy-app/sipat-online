@@ -2,7 +2,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, FileSpreadsheet, Gamepad2, Sear
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   getCompanyGameMetrics, getCompanyRanking, getCompanyRegistry, getRankingSettings, saveRankingSettings,
-  type CompanyRanking, type CompanyRankingGroup, type CompanyRegistry, type GameMetric, type RankingPeriod, type RankingSettings,
+  type CompanyRanking, type CompanyRankingGroup, type CompanyRegistry, type GameMetric, type Place, type RankingPeriod, type RankingSettings,
 } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -32,7 +32,7 @@ type View = 'people' | 'sectors' | 'units' | 'games';
  * participants are let to see. It follows the unit chosen at the top of the menu.
  */
 export default function CompanyRankingPage({ readOnly = false }: { readOnly?: boolean }) {
-  const { unitId, unit } = useUnitScope();
+  const { place, unitId, unit, unplaced } = useUnitScope();
   const [sectorId, setSectorId] = useState('');
   const [period, setPeriod] = useState<RankingPeriod>('all');
   const [query, setQuery] = useState('');
@@ -61,16 +61,16 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
     const timer = window.setTimeout(() => { setSearch(query.trim()); setPage(0); }, 300);
     return () => window.clearTimeout(timer);
   }, [query]);
-  useEffect(() => { setPage(0); }, [unitId, sectorId, period]);
+  useEffect(() => { setPage(0); }, [place, sectorId, period]);
 
   const asked = useRef(0);
   const load = useCallback(() => {
     const turn = ++asked.current;
     setLoading(true); setError('');
-    getCompanyRanking({ unitId, sectorId: sectorId || null, period, q: search, skip: page * pageSize, take: pageSize }).then(
+    getCompanyRanking({ place, sectorId: sectorId || null, period, q: search, skip: page * pageSize, take: pageSize }).then(
       loaded => { if (turn === asked.current) { setData(loaded); setLoading(false); } },
       (failure: unknown) => { if (turn === asked.current) { setError(message(failure, 'Não foi possível carregar o ranking.')); setLoading(false); } });
-  }, [unitId, sectorId, period, search, page]);
+  }, [place, sectorId, period, search, page]);
   useEffect(() => { load(); }, [load]);
 
   async function exportSheet() {
@@ -79,7 +79,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
       // every person in order, a page at a time
       const people: CompanyRanking['people'] = [];
       for (let skip = 0, total = 1; skip < total; skip += 200) {
-        const part = await getCompanyRanking({ unitId, sectorId: sectorId || null, period, skip, take: 200 });
+        const part = await getCompanyRanking({ place, sectorId: sectorId || null, period, skip, take: 200 });
         people.push(...part.people); total = part.found;
       }
       const cell = (value: string | number | null) => `"${String(value ?? '').replaceAll('"', '""')}"`;
@@ -107,7 +107,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
             <FileSpreadsheet />{exporting ? 'Gerando...' : 'Baixar planilha'}
           </Button>
         </>}
-        description={`Os pontos dos jogos marcados com "Vale para o ranking"${unit ? `, só da unidade ${unit.name}` : ''}.`}
+        description={`Os pontos dos jogos marcados com "Vale para o ranking"${unit ? `, só da unidade ${unit.name}` : unplaced ? ', só de quem está sem unidade' : ''}.`}
         eyebrow="GESTÃO DA EMPRESA"
         title="Ranking dos jogos"
       />
@@ -196,7 +196,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
             <Groups groups={data.units} highlight={unitId} kind="Unidade" />
           </TabsContent>
           <TabsContent value="games">
-            {view === 'games' && <Games sectorId={sectorId || null} unitId={unitId} />}
+            {view === 'games' && <Games place={place} sectorId={sectorId || null} />}
           </TabsContent>
         </Tabs>
 
@@ -259,18 +259,18 @@ function Groups({ groups, kind, showWithin = false, highlight }: { groups: Compa
 
 // ── How each game and each question went ─────────────────────────────────────
 
-function Games({ unitId, sectorId }: { unitId: string | null; sectorId: string | null }) {
+function Games({ place, sectorId }: { place: Place; sectorId: string | null }) {
   const [games, setGames] = useState<GameMetric[] | null>(null);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => {
     let current = true;
     setGames(null); setError('');
-    getCompanyGameMetrics(unitId, sectorId).then(
+    getCompanyGameMetrics(place, sectorId).then(
       loaded => { if (current) setGames(loaded); },
       (failure: unknown) => { if (current) setError(message(failure, 'Não foi possível carregar os jogos.')); });
     return () => { current = false; };
-  }, [unitId, sectorId]);
+  }, [place, sectorId]);
 
   if (error) return <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>;
   if (!games) return <LoadingState className="list-state">Carregando os jogos...</LoadingState>;

@@ -65,7 +65,8 @@ export default function CourseEditor({
   modules: GameModule[];
   /** Leaves the editor; `saved` when it was by the button that saves. */
   onBack: (saved: boolean) => void | Promise<void>;
-  onChanged: (message: string) => Promise<void>;
+  /** Something was saved; `delivers` is false for what the participants get without a delivery (the name). */
+  onChanged: (message: string, delivers?: boolean) => Promise<void>;
   onDuplicate: () => void;
   onError: (message: string) => void;
   /** The training is the week of a SIPAT (its Títulos are the days): the editor only edits, saves and goes back. */
@@ -136,13 +137,46 @@ export default function CourseEditor({
     }
   }
 
-  /** A published training is delivered on the way out: the editor waits for it. */
+  // a new name on its way to the server; answers whether it got there
+  const naming = useRef<Promise<boolean> | null>(null);
+  /** The name of a company's training is saved by itself, as soon as it is typed. */
+  function rename(title: string): Promise<void> {
+    const before = naming.current;
+    const renaming = (async () => {
+      await before;
+      const { description, status: stage, gamificationEnabled, gameType } = course;
+      const saved = await updatePlatformCourse(course.id, { title, description, status: stage, gamificationEnabled, gameType });
+      const named = (current: CourseSettingsValues) => ({ ...current, title: saved.title });
+      setValues(named);
+      setSavedValues(named);
+      // saved: a page that could not be read again says so by itself
+      await onChanged('Nome do treinamento trocado.', false).catch(() => undefined);
+    })();
+    const queued: Promise<boolean> = renaming.then(() => true, () => false).finally(() => { if (naming.current === queued) naming.current = null; });
+    naming.current = queued;
+    return renaming;
+  }
+
+  /** A published training is delivered on the way out: the editor waits for it, and for a name just typed (refused, it is in its field). */
   async function leave(saved: boolean) {
     setIsSaving(true);
-    try { await onBack(saved); } finally { setIsSaving(false); }
+    try {
+      if (naming.current && !(await naming.current)) return;
+      await onBack(saved);
+    } finally { setIsSaving(false); }
+  }
+
+  /** On a plan that holds it, what was tried is not kept: it offers the upgrade instead. Says whether it did. */
+  function held(what: 'details' | 'grid' | 'activities'): boolean {
+    if (!locks?.[what] || !locks.onLocked) return false;
+    setActiveDialog(null);
+    setGameTarget(null);
+    locks.onLocked(what === 'activities' ? 'games' : what === 'details' ? 'cover' : 'grid');
+    return true;
   }
 
   async function changeStructure(drafts: CourseLessonDraft[], message: string) {
+    if (held('grid')) return;
     onError('');
     setIsMediaBusy(true);
     try {
@@ -173,6 +207,7 @@ export default function CourseEditor({
     onRemoveLesson: (lessonId) => {
       const lesson = groups.find((group) => group.id === lessonId);
       const videos = lesson?.items.filter((item) => item.kind === 'video').length ?? 0;
+      if (held('grid')) return;
       if (videos > 0 && !window.confirm(`Remover o título "${lesson?.title}" e tirar ${videos} vídeo(s) do treinamento? Eles continuam na biblioteca.`)) return;
       void changeStructure(removeLesson(drafts(), lessonId), 'O título foi removido; os vídeos continuam na biblioteca.');
     },
@@ -183,6 +218,7 @@ export default function CourseEditor({
       void changeStructure(moveVideoInStructure(drafts(), videoId, offset), 'A ordem dos vídeos foi atualizada.');
     },
     onRemoveVideo: (videoId) => {
+      if (held('grid')) return;
       const video = course.videos.find((item) => item.id === videoId);
       const games = video?.checkpoints.length ?? 0;
       // the last video of a título takes the games that come after it too: without videos there is no place for them
@@ -263,6 +299,7 @@ export default function CourseEditor({
    * the training's games, which such a change moves: `reselect` puts the selection back on the right one.
    */
   async function saveActivities(placements: CourseModulePlacement[], message: string, reselect: () => void) {
+    if (held('activities')) return;
     onError('');
     setIsMediaBusy(true);
     try {
@@ -278,6 +315,7 @@ export default function CourseEditor({
 
   /** The games that stop a video, saved as given. */
   async function saveCheckpoints(videoId: string, items: { timeMilliseconds: number; moduleId: string }[], message: string) {
+    if (held('activities')) return;
     onError('');
     setIsMediaBusy(true);
     try {
@@ -344,10 +382,11 @@ export default function CourseEditor({
             headingRef={heading}
             selectedKey={selectedItem?.key ?? null}
             status={status}
+            onRename={week && !locks?.details ? rename : undefined}
             title={week ? week.sipatTitle : values.title}
             week={!!week}
             locks={locks}
-            onCover={week ? () => setCoverOpen(true) : undefined}
+            onCover={week ? () => { if (!held('details')) setCoverOpen(true); } : undefined}
           />
           <CoursePreviewCanvas
             containerRef={preview}

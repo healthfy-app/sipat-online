@@ -268,6 +268,7 @@ public sealed class LearningDistributionService(PlatformDbContext db, ICurrentAc
             track.DayDate = day.Date;
         }
 
+        await SetOpeningAsync(tenantId, sipatId, token);
         await db.SaveChangesAsync(token);
         // people who joined after the SIPAT was first delivered get its days now
         await EnsureAssignmentsAsync(tenantId, onlyParticipantId: null, token);
@@ -275,6 +276,18 @@ public sealed class LearningDistributionService(PlatformDbContext db, ICurrentAc
             auditSubjectType, auditSubjectId.ToString("D"), clock.GetUtcNow()), token);
         await db.SaveChangesAsync(token);
         return Result<ProgramApplication>.Success(new ProgramApplication(courses.Count, created, updated, kept, over));
+    }
+
+    /// <summary>
+    /// When each day of the training opens: on its own date, where the training says so (a day without one is open); all
+    /// of them at once where it does not. A day taken out of the training, still with who had it, follows the same.
+    /// </summary>
+    private async Task SetOpeningAsync(Guid tenantId, Guid sipatId, CancellationToken token)
+    {
+        var byDay = await db.SipatEvents.AnyAsync(sipat => sipat.Id == sipatId && sipat.TenantId == tenantId &&
+            db.PlatformCourses.Any(course => course.Id == sipat.CourseId && course.OpensByDay), token);
+        foreach (var track in await db.LearningTracks.Where(item => item.TenantId == tenantId && item.SipatEventId == sipatId).ToListAsync(token))
+            track.OpensOn = byDay ? track.DayDate : null;
     }
 
     /// <summary>
@@ -847,7 +860,7 @@ public sealed class LearningDistributionService(PlatformDbContext db, ICurrentAc
     /// An extra never counts: a YouTube or Vimeo video without a known length. With its length it counts like ours,
     /// watched in order through the provider's player.
     /// </summary>
-    private static bool IsBonus(PlatformCourseVideo video) => video.Provider != VideoProvider.Sipat && video.DurationMilliseconds <= 0;
+    internal static bool IsBonus(PlatformCourseVideo video) => video.Provider != VideoProvider.Sipat && video.DurationMilliseconds <= 0;
 
     private static bool HasHouseVideo(IReadOnlyList<PlatformCourseVideo> videos) => videos.Any(video => !IsBonus(video));
 

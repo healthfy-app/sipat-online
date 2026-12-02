@@ -134,7 +134,7 @@ public sealed class SipatEventApiTests
             $"/api/admin/sipats/{created.Id:D}",
             CreateRequest(),
             csrfToken);
-        Assert.Equal(HttpStatusCode.Conflict, updateCancelledResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, updateCancelledResponse.StatusCode);
 
         // a cancelled SIPAT can come back as a draft, and only a cancelled one can
         csrfToken = await GetAntiforgeryTokenAsync(client);
@@ -159,7 +159,7 @@ public sealed class SipatEventApiTests
             .Select(entry => entry.Action)
             .ToArrayAsync();
         Assert.Equal(
-            ["sipat.created", "sipat.published", "sipat.updated", "sipat.cancelled", "sipat.reactivated"],
+            ["sipat.created", "sipat.published", "sipat.updated", "sipat.cancelled", "sipat.updated", "sipat.reactivated"],
             auditActions);
     }
 

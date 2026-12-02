@@ -58,7 +58,7 @@ public static partial class PlatformCourseCatalogEndpoints
             // a new picture gets a new address, so this one never changes
             context.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
             context.Response.Headers.XContentTypeOptions = "nosniff";
-            return Results.File(image.Data, image.ContentType);
+            return new LightPicture(image.Data, image.ContentType, LightPicture.CoverWidth);
         })
         .WithTags("Game extras")
         .RequireAuthorization()

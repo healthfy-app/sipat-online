@@ -7,13 +7,13 @@ namespace SipatOnline.Api.Endpoints;
 /// </summary>
 internal static class VersionedPicture
 {
-    public static IResult File(HttpContext context, string? version, byte[] data, string contentType)
+    public static IResult File(HttpContext context, string? version, byte[] data, string contentType, bool light = true)
     {
         if (!string.IsNullOrEmpty(version))
         {
             context.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
         }
 
-        return Results.File(data, contentType);
+        return light ? new LightPicture(data, contentType, LightPicture.CoverWidth) : Results.File(data, contentType);
     }
 }

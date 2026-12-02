@@ -98,7 +98,7 @@ function Picture({ profile, onChanged }: { profile: MyProfile; onChanged: (pictu
 function Registration({ profile }: { profile: MyProfile }) {
   const lines: [string, string | null][] = [
     ['Nome', profile.name], ['Login', profile.login], ['Matrícula', profile.registration], ['E-mail', profile.email],
-    ['Telefone', profile.phone], ['Unidade', profile.unit], ['Setor', profile.sector],
+    ['Telefone', profile.phone], ['Unidade', profile.unit], ['Setor', profile.sector], ['Coordena', profile.coordinates?.join(', ') || null],
   ];
   return <Card title="Cadastro">
     <dl className="m-0 grid divide-y divide-border">
@@ -109,7 +109,7 @@ function Registration({ profile }: { profile: MyProfile }) {
         </div>
       ))}
     </dl>
-    <p className={cn('m-0 text-muted-foreground', boxText)}>Algo errado? Quem corrige é a administração ou o RH da sua empresa.</p>
+    <p className={cn('m-0 text-muted-foreground', boxText)}>Algo errado? Quem corrige é a administração ou o RH da sua empresa: peça em “Pedir ajuda”, no chat.</p>
   </Card>;
 }
 
@@ -126,7 +126,7 @@ function MyData() {
   };
   return <Card title="Meus dados">
     <p className={cn('m-0 text-muted-foreground', boxText)}>
-      Baixe um PDF com o que a plataforma guarda sobre você: cadastro, treinamentos, comentários e mensagens do chat.
+      Baixe um PDF com o que a plataforma guarda sobre você: cadastro, treinamentos, comentários, mensagens do chat e pedidos de ajuda.
     </p>
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <Button className={action} disabled={busy} onClick={() => void download()} size="lg" variant="outline"><Download aria-hidden="true" />{busy ? 'Preparando…' : 'Baixar meus dados'}</Button>

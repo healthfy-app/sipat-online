@@ -1,7 +1,7 @@
-import { Check, CheckCheck, ImageOff, MoreHorizontal, Pencil, Search, TriangleAlert, X } from 'lucide-react';
+import { Check, CheckCheck, ImageOff, MapPinOff, MoreHorizontal, Pencil, Search, TriangleAlert, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  approveSignups, correctSignup, getCompanyRegistry, listCleanSignups, listSignupRequests, refuseSignups,
+  approveSignups, correctSignup, getCompanyRegistry, listCleanSignups, listSignupRequests, refuseSignups, signupsNotMine,
   type CompanyRegistry, type SignupOutcome, type SignupQueue, type SignupWaiting,
 } from '@/api';
 import { sectorsOfUnit } from '@/collaborators/unitSectors';
@@ -32,10 +32,11 @@ const people = (count: number) => pluralize(count, 'pessoa', 'pessoas');
 
 /**
  * The people who signed up and wait to be let in, the first to come first. Who matches what the company knows goes in
- * with one button; who does not shows why, and is decided one by one. New people show up by themselves.
+ * with one button; who does not shows why, and is decided one by one. New people show up by themselves. A coordinator has
+ * the ones who said one of their units, and hands back to the administration who is not of it.
  */
-export function SignupQueuePanel({ company, logo, color, onChanged, onList }: { company: string; logo: string | null; color: string | null; onChanged: () => void; onList: () => void }) {
-  const { unitId } = useUnitScope();
+export function SignupQueuePanel({ company, logo, color, onChanged }: { company: string; logo: string | null; color: string | null; onChanged: () => void }) {
+  const { place, mine } = useUnitScope();
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [queue, setQueue] = useState<SignupQueue | null>(null);
@@ -51,20 +52,20 @@ export function SignupQueuePanel({ company, logo, color, onChanged, onList }: { 
     const timer = window.setTimeout(() => { setSearch(query.trim()); setOffset(0); }, 300);
     return () => window.clearTimeout(timer);
   }, [query]);
-  useEffect(() => { setOffset(0); setSelected(new Set()); }, [unitId]);
+  useEffect(() => { setOffset(0); setSelected(new Set()); }, [place]);
 
   const asked = useRef(0);
   const load = useCallback(async (quiet = false) => {
     const turn = ++asked.current;
     try {
-      const found = await listSignupRequests({ unitId, q: search, offset });
+      const found = await listSignupRequests({ place, q: search, offset });
       if (turn !== asked.current) return;
       setQueue(found);
       if (!quiet) setError('');
       // who was decided elsewhere is not selected any more
       setSelected(current => new Set([...current].filter(id => found.items.some(item => item.id === id))));
     } catch (failed) { if (turn === asked.current && !quiet) setError(say(failed)); }
-  }, [unitId, search, offset]);
+  }, [place, search, offset]);
   useEffect(() => { void load(); }, [load]);
   // who signs up appears at once (see useSignupPulse); the slower round is for what changes without anyone arriving
   useEffect(() => {
@@ -117,10 +118,14 @@ export function SignupQueuePanel({ company, logo, color, onChanged, onList }: { 
     if (!window.confirm(`Recusar ${items.length === 1 ? items[0].name : people(items.length)}? Os dados e a foto são apagados na hora.`)) return null;
     return decide(items.map(item => item.id), 'Recusando', ['recusada', 'recusadas'], refuseSignups);
   };
+  const notMine = async (items: SignupWaiting[]): Promise<void> => {
+    if (!window.confirm(`Tirar ${items.length === 1 ? items[0].name : people(items.length)} da sua fila? O pedido fica sem unidade, e quem decide é o administrador da empresa.`)) return;
+    await decide(items.map(item => item.id), 'Passando ao administrador', ['passada ao administrador', 'passadas ao administrador'], signupsNotMine);
+  };
   async function approveClean() {
     if (!queue || !window.confirm(`Liberar ${people(queue.clean)}? Quem for liberado passa a acessar os treinamentos da empresa. Quem tem alerta fica para você decidir um a um.`)) return;
     setWorking('Conferindo…');
-    try { await decide((await listCleanSignups(unitId)).ids, 'Liberando', ['liberada', 'liberadas'], ids => approveSignups(ids)); } catch (failed) { setError(say(failed)); setWorking(''); }
+    try { await decide((await listCleanSignups(place)).ids, 'Liberando', ['liberada', 'liberadas'], ids => approveSignups(ids)); } catch (failed) { setError(say(failed)); setWorking(''); }
   }
 
   const items = queue?.items ?? [];
@@ -128,22 +133,21 @@ export function SignupQueuePanel({ company, logo, color, onChanged, onList }: { 
   const allChosen = items.length > 0 && chosen.length === items.length;
   const busy = working !== '';
 
-  return <div className="grid gap-4">
-    <div className="flex flex-wrap items-center gap-3">
+  return <div className="grid content-start gap-4">
+    <div className={cn('flex flex-wrap items-center gap-3', queue?.total === 0 && !query && !search && 'hidden')}>
       {items.length > 0 && <span className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground">
         <SelectCheck checked={allChosen} label="Selecionar todos os listados" mixed={chosen.length > 0} onChange={on => setSelected(on ? new Set(items.map(item => item.id)) : new Set())} />Selecionar
       </span>}
-      <label className="relative flex min-w-48 flex-1 items-center text-muted-foreground sm:max-w-sm">
+      <label className="relative flex min-w-48 flex-1 items-center text-muted-foreground">
         <Search aria-hidden="true" className="pointer-events-none absolute left-3 size-4" />
         <Input aria-label="Buscar por nome ou matrícula" className="pl-9" onChange={event => setQuery(event.target.value)} placeholder="Buscar por nome ou matrícula" type="search" value={query} />
       </label>
-      {queue && queue.clean > 1 && !search && chosen.length === 0 && <Button className="ml-auto max-sm:ml-0 max-sm:w-full" disabled={busy} onClick={() => void approveClean()}>
+      {queue && queue.clean > 1 && !search && chosen.length === 0 && <Button className="w-full" disabled={busy} onClick={() => void approveClean()}>
         <CheckCheck aria-hidden="true" />Liberar {queue.clean === queue.total ? `todas as ${whole(queue.clean)}` : `as ${whole(queue.clean)} sem alerta`}
       </Button>}
     </div>
-    {queue && !queue.listed && queue.total > 0 && <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+    {queue && !queue.listed && queue.total > 0 && <p className="m-0 text-sm text-muted-foreground">
       Sem a lista do RH não há com o que conferir: olhe cada pessoa antes de liberar.
-      <Button onClick={onList} size="sm" variant="link">Adicionar a lista do RH</Button>
     </p>}
 
     <p aria-live="polite" className={cn('m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success', !notice && !working && 'sr-only')} role="status">{working || notice}</p>
@@ -153,6 +157,7 @@ export function SignupQueuePanel({ company, logo, color, onChanged, onList }: { 
       <strong className="text-sm">{pluralize(chosen.length, 'selecionada', 'selecionadas')}</strong>
       <Button disabled={busy} onClick={() => void approve(chosen)} size="sm"><Check aria-hidden="true" />Liberar</Button>
       <Button disabled={busy} onClick={() => void refuse(chosen)} size="sm" variant="destructive"><X aria-hidden="true" />Recusar</Button>
+      {mine && <Button disabled={busy} onClick={() => void notMine(chosen)} size="sm" variant="outline"><MapPinOff aria-hidden="true" />Não é da minha unidade</Button>}
       <Button disabled={busy} onClick={() => setSelected(new Set())} size="sm" variant="ghost">Limpar seleção</Button>
     </div>}
 
@@ -185,6 +190,7 @@ export function SignupQueuePanel({ company, logo, color, onChanged, onList }: { 
               <DropdownMenuContent>
                 <DropdownMenuItem onSelect={() => setCorrecting(item)}><Pencil aria-hidden="true" />Corrigir os dados</DropdownMenuItem>
                 {item.picture && <DropdownMenuItem onSelect={() => void approve([item], true)}><ImageOff aria-hidden="true" />Liberar sem a foto</DropdownMenuItem>}
+                {mine && <DropdownMenuItem onSelect={() => void notMine([item])}><MapPinOff aria-hidden="true" />Não é da minha unidade</DropdownMenuItem>}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -274,8 +280,9 @@ function BadgeDialog({ person, company, logo, color, onApprove, onRefuse, onClos
   </Dialog>;
 }
 
-/** A name or a number typed wrong, put right before letting the person in: the login follows the registration. */
+/** A name or a number typed wrong, put right before letting the person in: the login follows the registration. A coordinator keeps them in a unit of theirs. */
 function CorrectDialog({ person, onClose, onSaved }: { person: SignupWaiting; onClose: () => void; onSaved: () => Promise<void> }) {
+  const { mine } = useUnitScope();
   const [form, setForm] = useState({ name: person.name, registration: person.registration ?? '', unitId: person.unitId ?? '', sectorId: person.sectorId ?? '' });
   const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
   const [busy, setBusy] = useState(false);
@@ -297,9 +304,9 @@ function CorrectDialog({ person, onClose, onSaved }: { person: SignupWaiting; on
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
       <Field htmlFor="signup-name" label="Nome completo"><Input data-autofocus id="signup-name" maxLength={150} onChange={event => setForm({ ...form, name: event.target.value })} required value={form.name} /></Field>
       <Field htmlFor="signup-registration" label="Matrícula"><Input id="signup-registration" maxLength={64} onChange={event => setForm({ ...form, registration: event.target.value })} value={form.registration} /></Field>
-      {units.length > 0 && <Field htmlFor="signup-unit" label="Unidade">
+      {units.length > (mine ? 1 : 0) && <Field htmlFor="signup-unit" label="Unidade">
         <NativeSelect id="signup-unit" onChange={event => setForm({ ...form, unitId: event.target.value, sectorId: '' })} value={form.unitId}>
-          <option value="">Sem unidade</option>{units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
+          {!mine && <option value="">Sem unidade</option>}{units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
         </NativeSelect>
       </Field>}
       {sectors.length > 0 && <Field htmlFor="signup-sector" label="Setor">

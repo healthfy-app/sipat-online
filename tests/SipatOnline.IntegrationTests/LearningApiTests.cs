@@ -55,7 +55,7 @@ public sealed class LearningApiTests
         var trainingOfTrack = tenantTracks.ToDictionary(track => track.GetProperty("id").GetGuid(), track => track.GetProperty("sipatEventId").GetGuid());
         Assert.All(participationJson.RootElement.EnumerateArray(), row =>
             Assert.Equal(trainingOfTrack[row.GetProperty("trackId").GetGuid()], row.GetProperty("sipatEventId").GetGuid()));
-        // and enough of the training to pick it, for viewers who cannot list trainings (a Supervisor)
+        // and enough of the training to pick it, without the list of trainings
         Assert.All(participationJson.RootElement.EnumerateArray(), row =>
         {
             Assert.False(string.IsNullOrWhiteSpace(row.GetProperty("sipatTitle").GetString()));
@@ -113,7 +113,8 @@ public sealed class LearningApiTests
         Assert.Equal(HttpStatusCode.OK, participantsResponse.StatusCode);
         var participants = await participantsResponse.Content.ReadFromJsonAsync<UserListResponse>();
         Assert.NotNull(participants);
-        Assert.Equal("participant-demo", Assert.Single(participants.Items).LoginIdentifier);
+        // the administrator is a collaborator of the company like any other
+        Assert.Equal(["admin-root", "participant-demo"], participants.Items.Select(item => item.LoginIdentifier).Order());
 
         using var participantClient = factory.CreateClient(
             new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions

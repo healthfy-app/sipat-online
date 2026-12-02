@@ -142,6 +142,7 @@ builder.Services.AddRateLimiter(options =>
 });
 builder.Services.AddScoped<LoginAttemptLimiter>();
 builder.Services.AddSipatInfrastructure(builder.Configuration);
+builder.Services.AddSingleton<LightPictureConverter>();
 
 var app = builder.Build();
 
@@ -259,6 +260,7 @@ app.MapGameRankingEndpoints();
 app.MapProfileEndpoints();
 app.MapChatEndpoints();
 app.MapCommentEndpoints();
+app.MapHelpEndpoints();
 app.MapLessonMediaEndpoints();
 app.MapPlaybackQualityDashboardEndpoints();
 

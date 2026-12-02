@@ -16,6 +16,161 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.17.1', date: '01/12/2026', title: 'Listas mais leves na administração',
+    changes: [
+      { kind: 'melhoria', text: 'Visão geral e Colaboradores recebem as listas de pessoas e de progresso comprimidas: menos dados para baixar, o que ajuda em conexões lentas ou distantes.' },
+    ],
+  },
+  {
+    version: '1.17.0', date: '01/12/2026', title: 'Coordenadores por unidade e números certos',
+    changes: [
+      { kind: 'novo', text: 'Coordenador: o administrador delega a uma pessoa o cuidado de uma ou mais unidades. Ela acompanha, cadastra, libera e monta treinamentos só do que é da unidade dela, com o mesmo login e os mesmos treinamentos de sempre.' },
+      { kind: 'novo', text: 'Delegar coordenação em Colaboradores, em Unidades e setores e em Administração. Para várias pessoas de uma vez, cada uma fica com a própria unidade em um clique.' },
+      { kind: 'novo', text: 'Administração: uma tela diz quem administra a empresa, quem coordena cada unidade, qual está sem coordenador e o histórico do que foi dado e retirado.' },
+      { kind: 'novo', text: 'O coordenador recebe os pedidos de ajuda, os comentários, o chat e o autocadastro de quem é da unidade dele, cria links de cadastro da unidade e pode duplicar para ela um treinamento da empresa.' },
+      { kind: 'melhoria', text: 'Todo mundo é colaborador: administradores e coordenadores aparecem na lista, com um selo, têm unidade e setor, recebem treinamentos e contam no limite de pessoas.' },
+      { kind: 'melhoria', text: 'Um administrador corrige o cadastro de outro, mas não o login, a senha nem o acesso: isso é da SIPAT Online. A empresa nunca fica sem um administrador ativo.' },
+      { kind: 'correcao', text: 'Quem está sem unidade aparecia nos números de todas as unidades. Agora fica só em Empresa inteira e em Sem unidade, com um aviso e um botão para colocar a pessoa em uma unidade.' },
+      { kind: 'correcao', text: 'Também em Colaboradores e nas planilhas, os números de um treinamento contam só quem o recebe. Os outros aparecem só quando você pede.' },
+      { kind: 'melhoria', text: 'Na Visão geral, em Todos os treinamentos, entram só as pessoas com acesso que recebem algum treinamento. Quem está inativo ou não recebe nenhum fica fora dos números, e o cartão diz quantas pessoas com acesso não recebem.' },
+      { kind: 'melhoria', text: 'Todo treinamento diz para quem é, na lista, no quadro e nos números. O público é gravado junto com o treinamento, e publicar confirma o nome das unidades e quantas pessoas recebem.' },
+      { kind: 'melhoria', text: 'Adicionar colaborador pergunta a unidade, e a planilha diz quantas pessoas ficariam sem uma e deixa escolher para onde vão.' },
+      { kind: 'melhoria', text: 'Na operação, Participantes passa a se chamar Colaboradores e mostra a unidade e o papel de cada pessoa. Administradores vira Administração, com os coordenadores e o histórico.' },
+      { kind: 'melhoria', text: 'Na Biblioteca de vídeos da operação, o botão YouTube ou Vimeo adiciona um vídeo pelo link, sem precisar abrir o editor de um treinamento.' },
+      { kind: 'correcao', text: 'Na Visão geral, os números de um treinamento contam só quem o recebe. Com uma unidade escolhida, o nome dela aparece junto do total.' },
+      { kind: 'correcao', text: 'Na operação, a lista de participantes segue a unidade escolhida no menu.' },
+      { kind: 'melhoria', text: 'O total de vídeos virou "Vídeos por pessoa": quantos cada um concluiu, em média, e quantos tem para ver.' },
+      { kind: 'correcao', text: 'A operação edita o nome, o login e a senha dos administradores das empresas.' },
+    ],
+  },
+  {
+    version: '1.16.3', date: '01/12/2026', title: 'Autocadastro em três colunas',
+    changes: [
+      { kind: 'melhoria', text: 'No Autocadastro, quem está esperando, os links e a lista do RH ficam lado a lado, sem abas. Cada coluna rola sozinha.' },
+    ],
+  },
+  {
+    version: '1.16.2', date: '01/12/2026', title: 'Cartões menores em Conteúdos',
+    changes: [
+      { kind: 'melhoria', text: 'Em Conteúdos, na empresa e na operação, os cartões dos treinamentos ficam no tamanho dos de Meus treinamentos, e cabem mais por linha.' },
+    ],
+  },
+  {
+    version: '1.16.1', date: '01/12/2026', title: 'Excluir à vista',
+    changes: [
+      { kind: 'melhoria', text: 'O botão Excluir, em vermelho, fica em cada linha das listas de pessoas, na operação e no portal da empresa.' },
+      { kind: 'novo', text: 'Excluir muitos de uma vez: marque as pessoas, ou todas as páginas na operação, e use o botão vermelho, que diz quantas são.' },
+      { kind: 'melhoria', text: 'Excluir tira o acesso e tira a pessoa da lista, sem apagar nada: o andamento e os certificados ficam guardados e dá para reativar. Vale também para quem tem certificado.' },
+      { kind: 'melhoria', text: 'A lista de colaboradores abre só com quem tem acesso. Os inativos aparecem no filtro Situação.' },
+    ],
+  },
+  {
+    version: '1.16.0', date: '01/12/2026', title: 'Administradores e exclusão de pessoas',
+    changes: [
+      { kind: 'novo', text: 'Tornar administrador: um participante passa a cuidar da empresa com o mesmo login, a mesma senha e o mesmo andamento. Vale para uma pessoa ou para várias selecionadas.' },
+      { kind: 'novo', text: 'Remover da administração: o administrador volta a ser participante. A empresa nunca fica sem nenhum administrador ativo.' },
+      { kind: 'novo', text: 'Excluir: apaga de vez a conta e o andamento de quem não deveria estar na lista, uma pessoa ou várias. O que ela escreveu no chat e nos comentários fica sem o nome.' },
+      { kind: 'melhoria', text: 'Quem já tem certificado, ou uma denúncia em aberto, não é excluído, e a tela diz o motivo. O acesso pode ser inativado.' },
+    ],
+  },
+  {
+    version: '1.15.4', date: '01/12/2026', title: 'Nome do treinamento a um clique',
+    changes: [
+      { kind: 'melhoria', text: 'Clique no nome do treinamento para trocar, na grade ou dentro de Editar treinamento, esteja ele em rascunho, publicado ou encerrado. Enter, o ✓ ou clicar fora gravam na hora; Esc ou o ✕ desistem. Os participantes passam a ver o nome novo, e os certificados já emitidos ficam como estão.' },
+      { kind: 'melhoria', text: 'Se o nome não puder ser salvo, o que foi digitado continua no campo, com o motivo, para tentar de novo.' },
+      { kind: 'melhoria', text: 'No menu da gestão, a logo fica à esquerda e o nome da empresa à direita dela.' },
+      { kind: 'correcao', text: 'No editor e na biblioteca, Esc gravava o nome digitado em vez de desfazer.' },
+    ],
+  },
+  {
+    version: '1.15.3', date: '01/12/2026', title: 'Acabamento do menu',
+    changes: [
+      { kind: 'correcao', text: 'No menu lateral da gestão, a medalha do plano estava esticada e o rodapé quebrava no meio das frases. A medalha voltou a ser quadrada, alinhada com a logo, e cada texto do rodapé fica em uma linha só.' },
+    ],
+  },
+  {
+    version: '1.15.2', date: '01/12/2026', title: 'Menu certo em janelas estreitas',
+    changes: [
+      { kind: 'correcao', text: 'Em janelas estreitas e alguns tablets, o menu lateral da gestão saía em linha e se embaralhava dentro da coluna. Agora fica em coluna, como no computador.' },
+    ],
+  },
+  {
+    version: '1.15.1', date: '01/12/2026', title: 'Nome da empresa inteiro no menu',
+    changes: [
+      { kind: 'melhoria', text: 'O menu lateral da gestão ficou um pouco mais largo. A logo e a medalha do plano ficam sempre no mesmo lugar, e o nome da empresa vem embaixo, sem quebrar no meio da palavra. Uma logo larga, que já traz o nome, aparece sozinha e maior.' },
+    ],
+  },
+  {
+    version: '1.15.0', date: '01/12/2026', title: 'Cada dia abre na sua data',
+    changes: [
+      { kind: 'novo', text: 'Liberação dos dias: cada treinamento escolhe entre tudo de uma vez, como sempre foi, e cada dia na sua data. O dia abre à meia-noite, no horário de Brasília, e os anteriores continuam abertos até a data limite.' },
+      { kind: 'novo', text: 'A escolha aparece ao montar um treinamento novo, com uma miniatura de como fica, e na grade, ao lado das datas. Em cada coluna, a grade diz se o dia está aberto ou quando abre.' },
+      { kind: 'novo', text: 'Para o participante, o dia que ainda não abriu aparece com cadeado e a data. Os vídeos, os jogos e os comentários dele não abrem nem pelo link direto.' },
+      { kind: 'novo', text: 'Quem já viu tudo o que abriu sabe quando volta: a caixa do treinamento, a página dele e o botão Próximo dizem quando abre o próximo dia. A página aberta se atualiza sozinha na virada.' },
+      { kind: 'novo', text: 'No Bronze, a escolha está em Usar este treinamento. Um treinamento duplicado leva a escolha do original.' },
+      { kind: 'melhoria', text: 'Na Visão do participante, os dias que ainda não abriram têm um cadeado. Quem monta continua vendo todos.' },
+      { kind: 'correcao', text: 'Um dia com slogan de mais de 120 letras não deixava publicar o treinamento. Agora vale o limite da tela, 160.' },
+    ],
+  },
+  {
+    version: '1.14.0', date: '01/12/2026', title: 'Cada plano com o que é dele',
+    changes: [
+      { kind: 'novo', text: 'O que é de outro plano agora aparece no portal do administrador com um cadeado na cor do plano: prata, ouro ou diamante. Um clique mostra o que é, em que plano está e o botão de upgrade.' },
+      { kind: 'novo', text: 'Dá para entrar e experimentar: montar a grade, identidade visual, certificado, vídeos da empresa, comentários, chat e ranking abrem como demonstração, e nada do que for feito ali fica salvo. Nos jogos, dá para jogar um exemplo.' },
+      { kind: 'novo', text: 'Fazer upgrade, no menu do administrador: os quatro planos lado a lado, com o que a empresa tem e o que falta.' },
+      { kind: 'novo', text: 'No Bronze, os treinamentos são os que a SIPAT Online prepara. A empresa entra, vê a grade de cada dia e acompanha. Nome, datas, vídeos, capa, para quem é, publicar, encerrar, excluir e duplicar ficam com cadeado.' },
+      { kind: 'novo', text: 'Treinamentos prontos da SIPAT Online, também no Bronze: a empresa vê a grade, diz em que dia começa e o treinamento vai ao ar.' },
+      { kind: 'novo', text: 'A operação monta à vontade dentro de uma empresa Bronze e vê, no menu da empresa, o que o plano dela não tem.' },
+      { kind: 'correcao', text: 'Jogos, ranking e comentários chegavam a empresas de planos que não os têm. Nada foi apagado: volta tudo com o upgrade.' },
+    ],
+  },
+  {
+    version: '1.13.4', date: '01/12/2026', title: 'Número da versão nas novidades',
+    changes: [
+      { kind: 'correcao', text: 'O pedido de ajuda pelo chat aparecia nas novidades como 1.13.0; o número certo é 1.13.3.' },
+    ],
+  },
+  {
+    version: '1.13.3', date: '01/12/2026', title: 'Pedir ajuda pelo chat',
+    changes: [
+      { kind: 'novo', text: 'Pedir ajuda, dentro do chat: a pessoa escolhe o assunto, conta o que aconteceu e a administração da empresa responde ali mesmo. Um número na bolinha avisa quando chega a resposta. Os colegas não veem.' },
+      { kind: 'novo', text: 'Existe em toda empresa e em todos os planos: onde os grupos do chat estão desligados, a bolinha abre direto no pedido de ajuda.' },
+      { kind: 'novo', text: 'Pedidos de ajuda, no chat do administrador: a fila de quem espera, do mais antigo ao mais novo, com a unidade, onde a pessoa estava e o aparelho que usava.' },
+      { kind: 'novo', text: 'Suporte SIPAT Online, no chat do administrador: a empresa fala com a nossa equipe. De um pedido de participante, um toque pede suporte sobre ele, e a nossa resposta pode ser repassada à pessoa sem escrever de novo.' },
+      { kind: 'novo', text: 'Na operação, o Chat ganhou a aba Suporte, com os pedidos de todas as empresas, e o menu mostra quantos esperam resposta.' },
+      { kind: 'novo', text: 'Perguntas frequentes: a operação escreve, do zero ou a partir de um pedido respondido, e vê o que mais pedem. Elas aparecem no chat, por assunto, antes de a pessoa escrever.' },
+      { kind: 'melhoria', text: 'O aviso do chat aparece ao abrir um grupo. Para pedir ajuda não é preciso confirmar nada.' },
+    ],
+  },
+  {
+    version: '1.12.5', date: '01/12/2026', title: 'Cadastro no celular',
+    changes: [
+      { kind: 'correcao', text: 'No celular, o autocadastro não deixa mais um vazio entre os campos e o botão: o formulário é um cartão do tamanho do que pede, como no computador.' },
+    ],
+  },
+  {
+    version: '1.12.4', date: '30/11/2026', title: 'Próximo segue a ordem do dia',
+    changes: [
+      { kind: 'melhoria', text: 'Na página do dia, o botão “Próximo vídeo” virou “Próximo” e segue a ordem da lista, seja vídeo ou jogo. Terminado ou pulado o jogo, vem o que está depois dele. No fim do dia, leva ao dia seguinte, começando pelo jogo quando o dia começa por um.' },
+      { kind: 'melhoria', text: 'Em “Vídeos do dia”, a marcação acompanha a pessoa também nos jogos.' },
+      { kind: 'correcao', text: 'Antes de o vídeo começar, sobrava uma pílula vazia entre os botões.' },
+      { kind: 'correcao', text: 'Na Visão do participante da grade, abrir um jogo pela lista pausa o vídeo, como para o participante.' },
+    ],
+  },
+  {
+    version: '1.12.3', date: '30/11/2026', title: 'Imagens mais leves',
+    changes: [
+      { kind: 'melhoria', text: 'As imagens chegam bem menores ao navegador: capa do login, logo, capas dos treinamentos, miniaturas e jogos abrem mais rápido, principalmente em internet fraca.' },
+      { kind: 'melhoria', text: 'A capa e a logo da empresa ficam guardadas no navegador e não são baixadas de novo a cada visita.' },
+    ],
+  },
+  {
+    version: '1.12.1', date: '30/11/2026', title: 'Plano e limite num clique',
+    changes: [
+      { kind: 'melhoria', text: 'Na lista de empresas, clicar no plano (ou na quantidade de pessoas) abre uma janela para mudar o plano e o limite de uma vez.' },
+    ],
+  },
+  {
     version: '1.12.0', date: '30/11/2026', title: 'Meus treinamentos em caixas',
     changes: [
       { kind: 'novo', text: 'Meus treinamentos mostra cada treinamento numa caixa: a capa, as datas, quanto já foi assistido e um botão com o próximo passo (Começar, Continuar ou Rever).' },

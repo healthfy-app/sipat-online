@@ -34,7 +34,7 @@ public static partial class PlatformCourseCatalogEndpoints
 
         var company = endpoints.MapGroup("/api/admin/company-videos/{videoId:guid}")
             .WithTags("Video details")
-            .RequireAuthorization("ManageTenantSipats");
+            .RequireAuthorization("ManageCompany");
         company.MapPut("/thumbnail", (Guid videoId, HttpContext context, ITenantContext tenant, PlatformDbContext db, TimeProvider clock, CancellationToken token) =>
                 tenant.CurrentTenantId is { IsEmpty: false } id ? SetThumbnailAsync(context, db, clock, videoId, id.Value, token) : Task.FromResult(NoCompany()))
             .WithMetadata(new RequestSizeLimitAttribute(MaximumThumbnailBytes + 1_048_576))
@@ -49,7 +49,7 @@ public static partial class PlatformCourseCatalogEndpoints
                 Guid videoId, SipatPlanService plan, PlatformDbContext db, HttpContext context, CancellationToken token) =>
                 (await plan.BlockedVideosAsync(token)).Contains(videoId) ? Results.NotFound() : await ThumbnailFileAsync(db, context, videoId, token))
             .WithTags("Video details")
-            .RequireAuthorization("ManageTenantSipats")
+            .RequireAuthorization("ManageUnits")
             .WithName("GetCompanyVideoThumbnail");
 
         return endpoints;
@@ -116,6 +116,6 @@ public static partial class PlatformCourseCatalogEndpoints
         // the address changes with the picture (?v=), so it can be kept
         context.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
         context.Response.Headers.XContentTypeOptions = "nosniff";
-        return Results.File(found.Data, found.ThumbnailContentType!);
+        return new LightPicture(found.Data, found.ThumbnailContentType!, LightPicture.CoverWidth);
     }
 }

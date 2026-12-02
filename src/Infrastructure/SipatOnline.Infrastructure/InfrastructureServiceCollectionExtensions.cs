@@ -176,19 +176,14 @@ public static class InfrastructureServiceCollectionExtensions
             options.AddPolicy(
                 "ManagePlatform",
                 policy => policy.RequireRole(PlatformRoles.PlatformOperator));
+            // what is of the whole company: its administrators, and the operation inside it
             options.AddPolicy(
-                "ManageTenantUsers",
-                policy => policy.RequireRole(PlatformRoles.SuperAdmin, PlatformRoles.ClientAdmin, PlatformRoles.PlatformOperator));
+                "ManageCompany",
+                policy => policy.RequireRole(PlatformRoles.ClientAdmin, PlatformRoles.PlatformOperator));
+            // what is of the units: the coordinators too, and what is behind the door reaches only theirs (ICompanyReach)
             options.AddPolicy(
-                "ManageTenantBranding",
-                policy => policy.RequireRole(PlatformRoles.SuperAdmin, PlatformRoles.ClientAdmin, PlatformRoles.PlatformOperator));
-            options.AddPolicy(
-                "ManageTenantSipats",
-                policy => policy.RequireRole(PlatformRoles.SuperAdmin, PlatformRoles.ClientAdmin, PlatformRoles.PlatformOperator));
-            options.AddPolicy(
-                "ViewTenantLearning",
-                policy => policy.RequireRole(PlatformRoles.SuperAdmin, PlatformRoles.ClientAdmin,
-                    PlatformRoles.PlatformOperator, PlatformRoles.Supervisor));
+                "ManageUnits",
+                policy => policy.RequireRole(PlatformRoles.ClientAdmin, PlatformRoles.PlatformOperator, PlatformRoles.Coordinator));
             options.AddPolicy(
                 "ParticipateInLearning",
                 policy => policy.RequireRole(PlatformRoles.Participant));
@@ -200,6 +195,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ITenantContext>(provider => provider.GetRequiredService<RequestTenantContext>());
         services.AddScoped<IRequestTenantContext>(provider => provider.GetRequiredService<RequestTenantContext>());
         services.AddScoped<ICurrentActor, HttpCurrentActor>();
+        services.AddScoped<ICompanyReach, EfCompanyReach>();
         services.AddScoped<IUserAccountStore, EfUserAccountStore>();
         services.AddScoped<IUserSignInService, AspNetUserSignInService>();
         services.AddScoped<ISipatEventStore, EfSipatEventStore>();
@@ -216,8 +212,12 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<GameRankingService>();
         services.AddScoped<LearningDistributionService>();
         services.AddScoped<SipatPlanService>();
+        services.AddScoped<TrainingReach>();
         services.AddScoped<TrainingAudienceService>();
+        services.AddScoped<SipatOnline.Infrastructure.Identity.CompanyPeople>();
+        services.AddScoped<SipatOnline.Infrastructure.Identity.UnitCoordination>();
         services.AddScoped<SipatOnline.Infrastructure.Identity.EmployeeCredentialService>();
+        services.AddScoped<SipatOnline.Infrastructure.Identity.CompanyAccountService>();
         services.AddScoped<SipatOnline.Infrastructure.Identity.ParticipantProfileService>();
         services.AddScoped<SipatOnline.Infrastructure.Identity.CompanyRegistryService>();
         services.AddScoped<SipatOnline.Infrastructure.Identity.ParticipantImportService>();
@@ -244,6 +244,12 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<SipatOnline.Infrastructure.Comments.VideoLikeService>();
         services.AddScoped<SipatOnline.Infrastructure.Comments.VideoLikeReportService>();
         services.AddScoped<SipatOnline.Infrastructure.Comments.CommentModerationService>();
+        // the help: people ask their administration, the administration asks the operation, and the frequent questions
+        services.AddScoped<SipatOnline.Infrastructure.Help.HelpRules>();
+        services.AddScoped<SipatOnline.Infrastructure.Help.HelpFaqService>();
+        services.AddScoped<SipatOnline.Infrastructure.Help.HelpService>();
+        services.AddScoped<SipatOnline.Infrastructure.Help.HelpDeskService>();
+        services.AddScoped<SipatOnline.Infrastructure.Help.HelpOperationService>();
         services.AddSingleton<ICertificatePdfRenderer, CertificatePdfRenderer>();
         // the PDFs of the certificates in R2 (or the local folder), in the tree company / unit / sector / person / date
         services.AddSingleton<CertificateArchiveSignal>();
@@ -291,6 +297,7 @@ public static class InfrastructureServiceCollectionExtensions
             return new LearningService(
                 provider.GetRequiredService<ITenantContext>(),
                 provider.GetRequiredService<ICurrentActor>(),
+                provider.GetRequiredService<ICompanyReach>(),
                 provider.GetRequiredService<ILearningStore>(),
                 provider.GetRequiredService<IVideoPlaybackProvider>(),
                 provider.GetRequiredService<IPlaybackEvidenceVerifier>(),

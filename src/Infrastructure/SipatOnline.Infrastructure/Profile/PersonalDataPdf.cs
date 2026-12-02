@@ -103,6 +103,7 @@ public static class PersonalDataPdf
         Line("Telefone", data.Cadastro.Telefone);
         Line("Unidade", data.Cadastro.Unidade);
         Line("Setor", data.Cadastro.Setor);
+        if (data.Cadastro.Coordena is { } coordinated) Line("Coordena", string.Join(", ", coordinated));
         Line("Cadastrado em", When(data.Cadastro.CriadoEm));
         Line("Foto de perfil", data.FotoDePerfil ? "Sim" : "Não");
 
@@ -124,6 +125,13 @@ public static class PersonalDataPdf
             Section("Comentários nos vídeos");
             foreach (var comment in data.ComentariosNosVideos)
                 Entry($"{When(comment.EnviadoEm)} · {comment.Video}{(comment.Removido ? " · removido" : "")}", comment.Texto);
+        }
+
+        if (data.PedidosDeAjuda.Count > 0)
+        {
+            Section("Ajuda e suporte");
+            foreach (var message in data.PedidosDeAjuda)
+                Entry($"{When(message.EnviadoEm)} · {message.Assunto}", message.Texto);
         }
 
         if (data.AvisoDoChatConfirmadoEm is not null || data.MensagensDoChat.Count > 0)

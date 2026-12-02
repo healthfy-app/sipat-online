@@ -8,6 +8,7 @@ import { extrasSuffix, houseVideos, pluralize } from '@/courseEditor/courseForma
 import { phaseLabel } from '@/sipatBuilder/sipatPhase';
 import TrainingCard from '@/trainings/TrainingCard';
 import { periodLabel, runtime } from '@/trainings/trainingFormat';
+import { trainingGrid } from '@/trainings/trainingGrid';
 
 /** What the list does with a training. The ones about where it stands (publish, end, bring back, the link) are of a company's training. */
 export interface CourseActions {
@@ -49,7 +50,7 @@ export default function CoursesPanel({
           title="Nenhum treinamento corresponde aos filtros."
         />
       ) : (
-        <ul className={`m-0 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 xl:grid-cols-3 ${cascade}`}>
+        <ul className={`${trainingGrid} ${cascade}`}>
           {courses.map((course) => {
             const owner = owners?.get(course.id);
             const phase = coursePhase(course, owner);

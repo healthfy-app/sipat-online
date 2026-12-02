@@ -130,8 +130,8 @@ function Floor() {
 }
 
 /**
- * The page: the green above with what it is about, and the white sheet with what there is to do. On a computer it is the
- * same card, beside the badge that fills in.
+ * The page: a card in the middle of the green, as tall as what it asks, with what it is about in its head. On a computer
+ * it is beside the badge that fills in.
  */
 function Stage({ top, title, progress, aside, children }: { top: ReactNode; title: ReactNode; progress?: { step: number; of: number }; aside?: ReactNode; children: ReactNode }) {
   const head = useRef<HTMLHeadingElement>(null);
@@ -146,11 +146,11 @@ function Stage({ top, title, progress, aside, children }: { top: ReactNode; titl
   return (
     <div className={cn('relative isolate z-[21] -mt-1 grid min-h-dvh overflow-clip bg-forest text-[#0e2a22] lg:bg-[radial-gradient(90%_120%_at_22%_0%,#1c4a3e_0%,#12332c_48%,#0b241f_100%)] lg:px-8', typeface)} id="app-content" tabIndex={-1}>
       <Floor />
-      <div className={cn('mx-auto grid w-full min-w-0 max-w-lg lg:max-w-none lg:items-center lg:justify-center', aside ? 'lg:grid-cols-[22rem_28rem] lg:gap-20' : 'lg:grid-cols-[28rem]')}>
+      <div className={cn('mx-auto grid w-full min-w-0 max-w-lg items-center p-4 lg:max-w-none lg:justify-center lg:p-0', aside ? 'lg:grid-cols-[22rem_28rem] lg:gap-20' : 'lg:grid-cols-[28rem]')}>
         {aside && <div className="hidden self-stretch lg:block">{aside}</div>}
-        <div className="flex min-w-0 flex-col lg:relative lg:isolate lg:my-10 lg:min-h-[36rem] lg:overflow-clip lg:rounded-[36px] lg:shadow-[0_40px_90px_-30px_rgb(0_0_0/70%)] lg:ring-1 lg:ring-white/10 lg:motion-safe:animate-sheet-up">
-          {/* on a computer the form is a card too, and its head is of the company's colour, as the badge's */}
-          <span aria-hidden="true" className={cn('pointer-events-none absolute inset-0 -z-10 hidden lg:block', cardBand)}><span className="absolute inset-0 opacity-[0.16]" style={guillocheOnColor} /></span>
+        <div className="relative isolate flex min-w-0 flex-col overflow-clip rounded-[28px] shadow-[0_40px_90px_-30px_rgb(0_0_0/70%)] ring-1 ring-white/10 motion-safe:animate-sheet-up lg:my-10 lg:min-h-[36rem] lg:rounded-[36px]">
+          {/* the form is a card as tall as what it asks, and its head is of the company's colour, as the badge's */}
+          <span aria-hidden="true" className={cn('pointer-events-none absolute inset-0 -z-10', cardBand)}><span className="absolute inset-0 opacity-[0.16]" style={guillocheOnColor} /></span>
           <header className="grid gap-4 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-11 text-white sm:px-7">
             <div className="flex min-h-11 items-center">{top}</div>
             {progress && <div className="flex gap-2" role="presentation">
@@ -163,7 +163,7 @@ function Stage({ top, title, progress, aside, children }: { top: ReactNode; titl
               <span className="block motion-safe:animate-arrive" key={String(title)}>{title}</span>
             </h1>
           </header>
-          <div className="-mt-6 flex flex-1 flex-col rounded-t-[28px] bg-white px-5 pt-7 shadow-[0_-14px_30px_-18px_rgb(0_0_0/55%)] max-lg:motion-safe:animate-sheet-up sm:px-7">{children}</div>
+          <div className="-mt-6 flex flex-1 flex-col rounded-t-[28px] bg-white px-5 pt-7 shadow-[0_-14px_30px_-18px_rgb(0_0_0/55%)] sm:px-7">{children}</div>
         </div>
       </div>
     </div>
@@ -354,7 +354,7 @@ function Signup({ linkKey, tenant, onEnter }: {
     return <Stage title={unreachable ? 'Não foi possível abrir o cadastro' : 'Vamos criar o seu acesso'} top={<Company tenant={tenant} />}>
       {unreachable
         ? <><p className={cn(hint, 'text-[1.0625rem]')} role="alert">{unreachable}</p><Actions><button className={mainButton} onClick={() => setAttempt(value => value + 1)} type="button">Tentar de novo</button></Actions></>
-        : <div aria-live="polite" className="grid gap-5" role="status"><span className="sr-only">Abrindo o cadastro…</span>{[0, 1].map(item => <span aria-hidden="true" className="grid gap-2" key={item}>
+        : <div aria-live="polite" className="grid gap-5 pb-7" role="status"><span className="sr-only">Abrindo o cadastro…</span>{[0, 1].map(item => <span aria-hidden="true" className="grid gap-2" key={item}>
           <span className="block h-4 w-32 rounded-full bg-[#e9efec] motion-safe:animate-pulse" /><span className="block h-14 rounded-2xl bg-[#eef4f1] motion-safe:animate-pulse" /></span>)}</div>}
     </Stage>;
   }

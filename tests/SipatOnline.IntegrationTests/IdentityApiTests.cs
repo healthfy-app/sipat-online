@@ -179,7 +179,7 @@ public sealed class IdentityApiTests
     }
 
     [DockerFact]
-    public async Task IdentitySession_ReturnsCurrentUserAndRoles()
+    public async Task IdentitySession_ReturnsTheCurrentUserTheirLevelAndWhatTheyMayDo()
     {
         await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
         await postgres.StartAsync();
@@ -195,7 +195,9 @@ public sealed class IdentityApiTests
         var session = await response.Content.ReadFromJsonAsync<IdentitySessionResponse>();
         Assert.NotNull(session);
         Assert.Equal("admin-root", session.LoginIdentifier);
-        Assert.Contains(PlatformRoles.SuperAdmin, session.Roles);
+        Assert.Equal(CompanyLevel.Administrator, session.Level);
+        Assert.Empty(session.Coordinates);
+        Assert.Equal(new SessionCan(Learn: true, Manage: true, WholeCompany: true, Delegate: true, Operate: false), session.Can);
     }
 
     [DockerFact]

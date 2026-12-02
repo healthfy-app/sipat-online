@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import LearningPage, { type LearningSummary } from './LearningPage';
+import { todayInBrasilia } from './trainings/dayOpening';
 
 const { getAssignedTrack, listAssignedTracks, startPlayback, savePosition, recordRange, sendQuality, primeToken, listComments, sendComment } = vi.hoisted(() => ({
   getAssignedTrack: vi.fn(),
@@ -340,9 +341,9 @@ describe('learning experience', () => {
     atTime(video, 2); fireEvent.pause(video);
     expect(recordRange).toHaveBeenCalledWith('track-1', 'lesson-1', 'session-lesson-1', 0, 2000, 2000);
     atTime(video, 3.9); fireEvent.ended(video);
-    await user.click(screen.getByRole('button', { name: /Próximo vídeo/ }));
+    await user.click(screen.getByRole('button', { name: 'Próximo' }));
     expect(startPlayback).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: /Próximo vídeo/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Próximo' })).toBeDisabled();
     finish(progress(2000));
     await waitFor(() => expect(container.querySelector('video')).toHaveAttribute('src', 'https://media.example.test/lesson-2.mp4'));
     expect(recordRange).toHaveBeenCalledWith('track-1', 'lesson-1', 'session-lesson-1', 0, 3900, 3900);
@@ -846,6 +847,68 @@ describe('learning experience', () => {
     expect(screen.getByText(/Este treinamento não está disponível para você/)).toBeVisible();
   });
 
+  describe('a day that has not opened yet', () => {
+    const tomorrow = todayInBrasilia(new Date(Date.now() + 86_400_000));
+    const period = { sipatStartsAt: '2026-11-09T00:00:00Z', sipatEndsAt: '2099-01-01T00:00:00Z', sipatStatus: 'Published' as const };
+    const seen = { ...trackCard, ...period, id: 'a', title: 'Ergonomia', dayTitle: 'Boa postura', dayPosition: 1, coursePosition: 1, dayDate: '2026-11-09', opensOn: '2026-11-09', isLocked: false, completedLessonCount: 1, progressPercentage: 100 };
+    const closed = { ...trackCard, ...period, id: 'b', title: 'Hábitos', dayTitle: 'Hábitos de vida', dayPosition: 2, coursePosition: 1, dayDate: tomorrow, opensOn: tomorrow, isLocked: true };
+    const watched = { ...lesson, isCompleted: true, watchedPercentage: 100 };
+    beforeEach(() => {
+      listAssignedTracks.mockResolvedValue([seen, closed]);
+      getAssignedTrack.mockImplementation((id: string) => Promise.resolve(id === 'a' ? { track: seen, lessons: [watched] } : { track: closed, lessons: [] }));
+      startPlayback.mockRejectedValue(new Error('A reprodução não está configurada.'));
+    });
+
+    it('is named in the training, with when it opens and no way in', async () => {
+      renderAt(trainingPage);
+      const day = await screen.findByRole('region', { name: 'Hábitos de vida' });
+      expect(day).toHaveTextContent('Dia 2 · 1 vídeo');
+      expect(day).toHaveTextContent('Abre amanhã');
+      expect(within(day).queryByRole('link')).not.toBeInTheDocument();
+      expect(within(day).queryByRole('button')).not.toBeInTheDocument();
+      // in the place of the way to the next video: when there is one
+      expect(screen.getByText('Dia 2 abre amanhã')).toBeVisible();
+      expect(screen.getByText('Você está em dia.')).toBeVisible();
+      expect(screen.queryByRole('link', { name: /Começar/ })).not.toBeInTheDocument();
+      expect(getAssignedTrack).not.toHaveBeenCalledWith('b');
+    });
+
+    it('is what the box of the training waits for', async () => {
+      renderAt('/learning');
+      expect(await screen.findByRole('link', { name: 'Abrir: SIPAT 2026' })).toHaveAttribute('href', trainingPage);
+      expect(screen.getByText('Dia 2 abre amanhã')).toBeVisible();
+      expect(screen.queryByRole('link', { name: /Assistir/ })).not.toBeInTheDocument();
+      expect(screen.queryByText('Continue de onde parou')).not.toBeInTheDocument();
+    });
+
+    it('leads nowhere by its address, and the day before it says when it opens', async () => {
+      const page = renderAt('/learning/tracks/habitos');
+      expect(await screen.findByRole('heading', { name: 'Este dia abre amanhã' })).toBeVisible();
+      expect(screen.getByRole('link', { name: /Voltar ao seu treinamento/ })).toHaveAttribute('href', trainingPage);
+      expect(screen.queryByRole('region', { name: 'Vídeo' })).not.toBeInTheDocument();
+      expect(startPlayback).not.toHaveBeenCalled();
+      page.unmount();
+
+      renderAt('/learning/tracks/ergonomia');
+      expect(await screen.findByText('Dia 2 abre amanhã')).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Próximo' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Ir para o Dia 2/ })).not.toBeInTheDocument();
+    });
+
+    it('shows open once its date comes, to who left the page there', async () => {
+      const due = { ...closed, opensOn: todayInBrasilia() };
+      listAssignedTracks.mockResolvedValue([seen, due]);
+      renderAt(trainingPage);
+      expect(await screen.findByText('Abre hoje')).toBeVisible();
+
+      listAssignedTracks.mockResolvedValue([seen, { ...due, isLocked: false }]);
+      getAssignedTrack.mockResolvedValue({ track: { ...due, isLocked: false }, lessons: [lesson] });
+      act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+      expect(await screen.findByRole('link', { name: 'Ir para o Dia 2' })).toBeVisible();
+      expect(screen.queryByText('Abre hoje')).not.toBeInTheDocument();
+    });
+  });
+
   it('says Módulo for a training without dates', async () => {
     const part = { ...trackCard, id: 'm', sipatEventId: 'integracao', title: 'Boas-vindas', dayTitle: 'Conheça a empresa', dayPosition: 1, coursePosition: 1, dayDate: null, sipatTitle: 'Integração', sipatStartsAt: '2026-11-01T00:00:00Z', sipatEndsAt: '2099-01-01T00:00:00Z', sipatStatus: 'Published' as const };
     listAssignedTracks.mockResolvedValue([part]);
@@ -892,7 +955,7 @@ describe('learning experience', () => {
   it('does not celebrate a day that still has a video to watch', async () => {
     await playableCourse([lesson, { ...lesson, id: 'lesson-2', title: 'Próximos passos', position: 2 }]);
     expect(screen.queryByRole('status', { name: 'Dia concluído' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Próximo vídeo/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Próximo' })).toBeEnabled();
     expect(screen.getByRole('button', { name: /Vídeo anterior/ })).toBeDisabled();
   });
 
@@ -1106,11 +1169,11 @@ describe('extras in the day', () => {
     const { container } = await extraCourse([houseA, extra, houseB], 2);
     await houseVideo(container, 'house-a');
 
-    await user.click(screen.getByRole('button', { name: 'Próximo vídeo' }));
+    await user.click(screen.getByRole('button', { name: 'Próximo' }));
     await waitFor(() => expect(container.querySelector('iframe')).toBeInTheDocument());
     expect(screen.getByRole('heading', { name: 'Vídeo externo X' })).toBeVisible();
 
-    await user.click(screen.getByRole('button', { name: 'Próximo vídeo' }));
+    await user.click(screen.getByRole('button', { name: 'Próximo' }));
     await houseVideo(container, 'house-b');
     expect(screen.getByText('Vídeo 2 de 2')).toBeVisible();
   });
@@ -1146,7 +1209,7 @@ describe('extras in the day', () => {
       await waitFor(() => expect(container.querySelector('iframe')).toBeInTheDocument());
       await act(async () => { vi.advanceTimersByTime(9000); });
       expect(await screen.findByRole('alert')).toBeVisible();
-      await user.click(screen.getByRole('button', { name: 'Próximo vídeo' }));
+      await user.click(screen.getByRole('button', { name: 'Próximo' }));
       await houseVideo(container, 'house-b');
     } finally { vi.useRealTimers(); }
   });

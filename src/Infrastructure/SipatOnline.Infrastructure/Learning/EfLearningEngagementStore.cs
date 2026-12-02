@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Infrastructure.Identity;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
@@ -23,12 +25,16 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
         if (experience is null) return null;
         var track = await db.LearningTracks.AsNoTracking().SingleAsync(item => item.TenantId == tenantId && item.Id == trackId, token);
         var revisionId = track.CurrentRevisionId!.Value;
+        // the games are of a plan: a company that came down from it keeps the days it delivered, without them, and has
+        // them back with the plan
+        var plan = await db.Tenants.AsNoTracking().Where(item => item.Id == tenantId).Select(item => item.Plan).SingleAsync(token);
+        if (!SipatOnline.Infrastructure.Tenancy.CompanyCapabilities.Of(plan).Quizzes) return new LearningActivities(revisionId, [], track.OpensOn);
         var snapshot = await db.LearningContentSnapshots.AsNoTracking()
             .SingleOrDefaultAsync(item => item.TenantId == tenantId && item.RevisionId == revisionId, token);
-        if (snapshot is null) return new LearningActivities(revisionId, []);
+        if (snapshot is null) return new LearningActivities(revisionId, [], track.OpensOn);
         var content = JsonSerializer.Deserialize<LearningContentSnapshot>(snapshot.ContentJson, JsonOptions)
             ?? throw new InvalidOperationException("The published learning snapshot is invalid.");
-        if (!content.GamificationEnabled) return new LearningActivities(revisionId, []);
+        if (!content.GamificationEnabled) return new LearningActivities(revisionId, [], track.OpensOn);
         var outcomes = await db.LearningActivityOutcomes.AsNoTracking()
             .Where(item => item.TenantId == tenantId && item.ParticipantId == participantId && item.RevisionId == revisionId)
             .ToDictionaryAsync(item => item.ActivityId, item => item.Outcome, token);
@@ -61,7 +67,7 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
                     lesson.Id, checkpoint.TimeMilliseconds, outcomes.GetValueOrDefault(id)));
             }
         }
-        return new LearningActivities(revisionId, activities);
+        return new LearningActivities(revisionId, activities, track.OpensOn);
     }
 
     public async Task SaveOutcomeAsync(Guid tenantId, Guid participantId, Guid revisionId, string activityId, string outcome,
@@ -215,11 +221,14 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
             "Outra atualização está em andamento. Aguarde um momento e tente emitir novamente."));
     }
 
-    public async Task<ParticipationCertificate?> FindCertificateAsync(Guid tenantId, Guid participantId, Guid certificateId, bool administrator, CancellationToken token)
+    public async Task<ParticipationCertificate?> FindCertificateAsync(Guid tenantId, Guid participantId, Guid certificateId, PeopleScope? others, CancellationToken token)
     {
-        var entity = await db.ParticipationCertificates.AsNoTracking().SingleOrDefaultAsync(item =>
-            item.Id == certificateId && item.TenantId == tenantId && (administrator || item.ParticipantId == participantId), token);
+        var entity = await db.ParticipationCertificates.AsNoTracking().SingleOrDefaultAsync(item => item.Id == certificateId && item.TenantId == tenantId, token);
         if (entity is null) return null;
+        // a certificate goes with the person: whoever reaches them now reads it
+        if (entity.ParticipantId != participantId && (others is null || (!others.IsEveryone &&
+            !await db.Users.Where(user => user.TenantId == tenantId && user.Id == entity.ParticipantId).Within(others).AnyAsync(token))))
+            return null;
         var certificate = Deserialize(entity);
         var issued = await CertificateTemplates.FindAsync(db, tenantId, certificate.TemplateId, token);
         var template = await CertificateTemplates.CompleteAsync(db, tenantId, issued, token);
