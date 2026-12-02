@@ -2351,9 +2351,9 @@ export function createSignupLink(link: SignupLinkChange): Promise<SignupLink> {
 export function changeSignupLink(id: string, link: SignupLinkChange): Promise<SignupLink> {
   return requestJson<SignupLink>(`${signupDesk}/links/${id}`, { method: 'PUT', body: JSON.stringify(link) });
 }
-/** A new key for the link: the old one stops opening it at once. */
-export function changeSignupKey(id: string): Promise<SignupLink> {
-  return requestJson<SignupLink>(`${signupDesk}/links/${id}/key`, { method: 'POST' });
+/** A new key for the link, the one the company wrote or, without one, drawn: the old one stops opening it at once. */
+export function changeSignupKey(id: string, key?: string): Promise<SignupLink> {
+  return requestJson<SignupLink>(`${signupDesk}/links/${id}/key`, key ? { method: 'POST', body: JSON.stringify({ key }) } : { method: 'POST' });
 }
 /** The wrong guesses were of the company's own people: the HR list lets in by itself again. */
 export function trustSignupLink(id: string): Promise<SignupLink> {

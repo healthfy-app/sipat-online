@@ -18,12 +18,26 @@ public sealed class SignupRulesTests
     [InlineData(" 7K2M9 QXD4T RB8WH ", "7K2M9QXD4TRB8WH")]
     [InlineData("OIL00-11111-22222", "011001111122222")]
     [InlineData("7K2M9–QXD4T—RB8WH", "7K2M9QXD4TRB8WH")]
-    [InlineData("7K2M9-QXD4T-RB8W", null)]
-    [InlineData("7K2M9-QXD4T-RB8WHX", null)]
+    [InlineData("Seguranca-2026", "SEGURANCA2026")]
+    [InlineData("OURO26", "0UR026")]
+    [InlineData("7K2M9", null)]
+    [InlineData("7K2M9-QXD4T-RB8WH-ABCDEF", null)]
     [InlineData("7K2M9-QXD4T-RB8W!", null)]
     [InlineData("", null)]
     [InlineData(null, null)]
     public void Key_IsReadAsAPersonTypesIt(string? typed, string? key) => Assert.Equal(key, SignupKey.Normalize(typed));
+
+    [Theory]
+    [InlineData(" segurança 2026 ", null)]
+    [InlineData(" seguranca 2026 ", "SEGURANCA-2026")]
+    [InlineData("G4S--Terceiros", "G4S-TERCEIROS")]
+    [InlineData("abc12", null)]
+    [InlineData("G4S!2026", null)]
+    public void Key_TheCompanyWritesIsPrintedAsWritten(string typed, string? shown)
+    {
+        Assert.Equal(shown, SignupKey.Chosen(typed));
+        if (shown is not null) Assert.Equal(shown, SignupKey.Shown(shown));
+    }
 
     [Theory]
     [InlineData("MARIA DAS GRAÇAS DE SOUZA", "Maria das Graças de Souza")]
