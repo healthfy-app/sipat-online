@@ -1,6 +1,6 @@
 import { AnimatePresence, MotionConfig, motion, type Variants } from 'motion/react';
 import { Crown, Gift, RefreshCw, Star, Trophy, Users } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   getRanking,
   type ParticipantRanking, type RankingBy, type RankingGroup, type RankingPeriod, type RankingPerson, type RankingScope,
@@ -10,7 +10,6 @@ import { Sparkle } from '@/components/ui/sparkle';
 import { prefersReducedMotion } from '@/games/gameKit';
 import { figureOf, standIn } from '@/learning/buddy/catalog';
 import { cn } from '@/lib/utils';
-import { MyBuddy } from './MyBuddy';
 import { ActionButton, Eyebrow, Segmented, Stage } from './Stage';
 
 const whole = (value: number) => value.toLocaleString('pt-BR');
@@ -100,12 +99,6 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
   const reduced = prefersReducedMotion();
   const shown = data && data.visible !== false ? data : null;
   const head = shown?.head ?? null;
-  // the participant's own character, for the column of their own; the views of sectors and units do not bring it
-  const [myAvatar, setMyAvatar] = useState<string | null | undefined>(undefined);
-  const seenAvatar = shown?.me ? shown.me.avatar ?? null : undefined;
-  useEffect(() => { if (seenAvatar !== undefined) setMyAvatar(seenAvatar); }, [seenAvatar]);
-  const buddy = !sample && myAvatar !== undefined;
-  const wide = useWide();
 
   const byOptions: { value: RankingBy; label: string }[] = [
     { value: 'people', label: 'Pessoas' },
@@ -124,10 +117,9 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
   };
 
   return <MotionConfig reducedMotion="user">
-    <Stage back={back} brandColor={brandColor} embedded={embedded} tenantLogo={tenantLogo} tenantName={tenantName} wide={buddy}>
-      <div className={cn('mt-4 grid grid-cols-[minmax(0,1fr)] gap-5 lg:mt-8 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-14',
-        buddy && 'xl:grid-cols-3 xl:gap-8 2xl:gap-12')}>
-        <motion.div animate="shown" className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 max-lg:contents lg:sticky lg:top-8 lg:self-start xl:static xl:self-stretch" initial={reduced ? false : 'hidden'}
+    <Stage back={back} brandColor={brandColor} embedded={embedded} tenantLogo={tenantLogo} tenantName={tenantName}>
+      <div className={cn('mt-4 grid grid-cols-[minmax(0,1fr)] gap-5 lg:mt-8 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-14')}>
+        <motion.div animate="shown" className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 max-lg:contents lg:sticky lg:top-8 lg:self-start" initial={reduced ? false : 'hidden'}
           transition={{ staggerChildren: 0.07 }}>
           <motion.div className="grid min-w-0 grid-cols-[minmax(0,1fr)] justify-items-start gap-2.5 max-lg:order-1" variants={rise}>
             <Eyebrow icon={Trophy}>{tenantName}</Eyebrow>
@@ -139,9 +131,6 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
 
           {/* a made-up ranking has nobody's own place */}
           {shown && !sample && <motion.div className="max-lg:order-2" variants={rise}><Standing ranking={shown} /></motion.div>}
-
-          {/* below the widest screens the character comes here, smaller, under the participant's place */}
-          {buddy && !wide && <motion.div className="max-lg:order-3" variants={rise}><MyBuddy avatar={myAvatar ?? null} brandColor={brandColor} compact /></motion.div>}
 
           {shown && <motion.div className="grid justify-items-start gap-2 max-lg:order-4" variants={rise}>
             {byOptions.length > 1 && <Segmented label="O que comparar" onChange={chooseBy} options={byOptions} value={by} />}
@@ -166,11 +155,9 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
           {data?.visible === false && <Message text="A empresa ainda não abriu o ranking. Seus pontos continuam sendo contados nos jogos que valem."
             title="Ranking fechado" />}
           {!data && !error && <Skeleton />}
-          {shown && <div className={cn('transition-opacity duration-200', loading && 'opacity-60')}><Board compact={buddy && wide} ranking={shown} reduced={reduced} /></div>}
+          {shown && <div className={cn('transition-opacity duration-200', loading && 'opacity-60')}><Board compact ranking={shown} reduced={reduced} /></div>}
         </section>
 
-        {/* on the widest screens, a column of its own: the participant's character, big, on its step */}
-        {buddy && wide && <aside aria-label="Seu avatar" className="grid"><MyBuddy avatar={myAvatar ?? null} brandColor={brandColor} /></aside>}
       </div>
     </Stage>
   </MotionConfig>;
@@ -179,7 +166,7 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
 // ── The classification: podium and list ──────────────────────────────────────
 
 /**
- * The podium and the list. `compact`: the three columns stand side by side and keep one height, so the list shows
+ * The podium and the list. `compact`: the list stays short beside the other column, so it shows
  * the first few and then jumps, with the three dots, to where the participant is.
  */
 function Board({ ranking, reduced, compact = false }: { ranking: Shown; reduced: boolean; compact?: boolean }) {
@@ -375,17 +362,6 @@ function Aside({ title, children }: { title: string; children: ReactNode }) {
       <span className="text-[0.9375rem] leading-snug text-white/75">{children}</span>
     </div>
   </div>;
-}
-
-// ── The participant's own character ──────────────────────────────────────────
-
-/** Screens wide enough for three columns: the character gets one of its own. */
-const wideQuery = '(min-width: 80rem)';
-function useWide() {
-  return useSyncExternalStore(
-    change => { const query = window.matchMedia(wideQuery); query.addEventListener('change', change); return () => query.removeEventListener('change', change); },
-    () => window.matchMedia(wideQuery).matches,
-    () => false);
 }
 
 
