@@ -432,7 +432,7 @@ export default function App() {
               element={learned(session && <LearningPage participantId={session.id} participantName={session.displayName} tenantName={tenant.tenantName} />)}
             />
             {/* each person's own page; the operation's accounts belong to no company and have none */}
-            <Route path="/perfil" element={session && !session.can.operate ? <ProfilePage /> : <Closed session={session} />} />
+            <Route path="/perfil" element={session && !session.can.operate ? <ProfilePage brandColor={state.tenant.primaryColor} /> : <Closed session={session} />} />
             <Route path="/learning/certificates" element={learned(<CertificatesPage />)} />
             {/* the page of one training, by its name (or its id) */}
             <Route
