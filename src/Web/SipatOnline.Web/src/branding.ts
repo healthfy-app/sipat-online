@@ -40,6 +40,8 @@ export function tenantTheme(chosenPrimary: string, secondary: string): CSSProper
     '--green-soft': `color-mix(in srgb, ${primary} 8%, white)`,
     '--green-tint': `color-mix(in srgb, ${primary} 10%, white)`,
     '--green-line': `color-mix(in srgb, ${primary} 22%, white)`,
+    // the participant's stages (banners, the ranking) are painted in the company's colour everywhere
+    ...stageColors(chosenPrimary),
   } as CSSProperties;
 }
 
