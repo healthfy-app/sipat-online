@@ -1,7 +1,7 @@
 import { ArrowRight, Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Sparkle } from '@/components/ui/sparkle';
-import { stage, StageRings } from '@/learning/Stage';
+import { stage } from '@/learning/Stage';
 import { cn } from '@/lib/utils';
 import { offers, type PlanLock } from './offers';
 import { usePlan } from './PlanContext';
@@ -20,7 +20,6 @@ export default function TasteBanner({ lock, text, className }: {
   const { companyName } = usePlan();
   const offer = offers[lock];
   return <section aria-label={`${offer.name}: demonstração`} className={cn(stage, 'grid gap-x-10 gap-y-6 rounded-3xl px-[clamp(1.25rem,2.6vw,2.25rem)] py-[clamp(1.25rem,2.4vw,2rem)] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center', className)}>
-    <StageRings className="-top-64 -right-32" />
     <Sparkle className="absolute top-6 right-[32%] size-3 text-signal opacity-0 motion-safe:animate-twinkle max-lg:hidden" />
     <Sparkle className="absolute bottom-7 right-[26%] size-2 text-mint opacity-0 motion-safe:animate-twinkle [animation-delay:1000ms] max-lg:hidden" />
     <div className="flex items-start gap-5 max-sm:flex-col max-sm:gap-4">

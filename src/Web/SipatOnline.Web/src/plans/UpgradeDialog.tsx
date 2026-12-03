@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Sparkle } from '@/components/ui/sparkle';
 import GameStage from '@/games/GameStage';
 import GamePlayer from '@/games/LazyGamePlayer';
-import { stage, StageRings } from '@/learning/Stage';
+import { stage } from '@/learning/Stage';
 import { offers, type PlanLock } from './offers';
 import { usePlan } from './PlanContext';
 import { AvailableIn, PlanMedallion, UpgradeButton } from './PlanPieces';
@@ -64,7 +64,6 @@ export default function UpgradeDialog({ lock, plan, companyName, onClose }: {
       >
         <div className="min-h-0 overflow-y-auto">
           <header className={`${stage} grid gap-4 px-6 pt-6 pb-7 max-sm:px-5`}>
-            <StageRings />
             <Sparkle className="absolute top-7 right-20 size-3 text-signal opacity-0 motion-safe:animate-twinkle" />
             <Sparkle className="absolute right-10 bottom-8 size-2 text-mint opacity-0 motion-safe:animate-twinkle [animation-delay:900ms]" />
             <div className="flex items-start gap-4">

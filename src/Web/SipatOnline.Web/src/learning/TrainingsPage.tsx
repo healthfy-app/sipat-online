@@ -10,7 +10,7 @@ import { useCoverArrival, useCoverTravel } from './coverTravel';
 import { getOverallProgress, type LearningSummary } from './learningHelpers';
 import LessonPicture from './LessonPicture';
 import MyPhoto from './MyPhoto';
-import { stage, StageRings } from './Stage';
+import { stage } from './Stage';
 import TrainingBox from './TrainingBox';
 import { findTraining, getPlayPath, getResumePoint, getTrainingPath, groupTrainings, playOnArrival, type TrainingState } from './trainings';
 import { useLearningHome } from './useLearningHome';
@@ -84,7 +84,6 @@ export default function TrainingsPage({ participantName, participantId, setSumma
 
     <header className={cn(stage, 'grid gap-6 rounded-[1.75rem] px-9 py-9 max-[640px]:rounded-[1.5rem] max-[640px]:px-5 max-[640px]:py-6',
       'min-[1000px]:grid-cols-[minmax(0,1fr)_auto] min-[1000px]:items-center')}>
-      <StageRings />
       {/* the person's face beside the greeting; on a phone the counts go under both */}
       <div className={cn('grid min-w-0 content-center gap-x-6 gap-y-2 max-[640px]:gap-x-4', firstName && 'grid-cols-[auto_minmax(0,1fr)]')}>
         {firstName && <MyPhoto className="row-span-2 self-center max-[640px]:row-span-1" name={participantName ?? firstName} participantId={participantId} />}
