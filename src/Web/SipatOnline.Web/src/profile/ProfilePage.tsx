@@ -1,15 +1,15 @@
-import { Camera, Download, Trash2 } from 'lucide-react';
+import { Camera, Download, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyDataPdf, getMyProfile, removeProfilePicture, saveProfilePicture, type MyProfile } from '@/api';
 import { Button } from '@/components/ui/button';
+import { figureOf } from '@/learning/buddy/catalog';
 import { box, boxText, boxTitle, itemMeta, itemTitle } from '@/learning/box';
 import { saveFile } from '@/lib/saveFile';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
 import { pageArrival } from '@/ui/motion';
 import { Avatar } from './Avatar';
-import CharacterPreview from './CharacterPreview';
 import { profilePictureBase64 } from './profilePicture';
 
 const say = (error: unknown): string => (error instanceof TypeError ? 'Sem conexão com o servidor. Confira a internet e tente de novo.'
@@ -44,8 +44,8 @@ export default function ProfilePage() {
     </div>}
     {!profile && !failure && <LoadingState className="list-state">Carregando o seu perfil...</LoadingState>}
     {profile && <>
-      <CharacterPreview login={profile.login} />
       <div className="mx-auto grid w-full max-w-2xl gap-4">
+        <AvatarCard avatar={profile.avatar ?? null} />
         <Picture onChanged={picture => setProfile({ ...profile, picture })} profile={profile} />
         <Registration profile={profile} />
         <MyData />
@@ -59,6 +59,24 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
     <h2 className={boxTitle}>{title}</h2>
     {children}
   </section>;
+}
+
+/** The character that stands for the person in the games ranking, and the way to the editor. */
+function AvatarCard({ avatar }: { avatar: string | null }) {
+  const figure = figureOf(avatar);
+  return <Card title="Avatar">
+    <div className="flex flex-wrap items-center gap-5 max-sm:flex-col max-sm:text-center">
+      {figure
+        ? <img alt="Seu avatar" className="h-32 w-auto shrink-0 object-contain" decoding="async" src={figure} />
+        : <span aria-hidden="true" className="grid size-28 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"><Pencil className="size-8" /></span>}
+      <div className="grid min-w-0 flex-1 gap-3 max-sm:justify-items-center">
+        <p className={cn('m-0 text-muted-foreground', boxText)}>
+          {figure ? 'É assim que você aparece no ranking dos jogos.' : 'Escolha o personagem que representa você no ranking dos jogos.'}
+        </p>
+        <Button asChild className={action} size="lg"><Link state={{ from: '/perfil' }} to="/learning/avatar"><Pencil aria-hidden="true" />Editar avatar</Link></Button>
+      </div>
+    </div>
+  </Card>;
 }
 
 function Picture({ profile, onChanged }: { profile: MyProfile; onChanged: (picture: string | null) => void }) {

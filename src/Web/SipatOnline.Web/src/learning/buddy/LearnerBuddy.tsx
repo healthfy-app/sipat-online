@@ -33,7 +33,7 @@ function writeSeen(key: string, done: number) {
  * The character of the participant's home. It arrives after the page is already on the screen, waves, jumps when tapped
  * and cheers when the person comes back with one more day done than the last time this device saw.
  */
-export default function LearnerBuddy({ done, total, storageKey, className, stage = false, modelUrl: chosenModel }: {
+export default function LearnerBuddy({ done, total, storageKey, className, stage = false, modelUrl: chosenModel, platform }: {
   done: number;
   total: number;
   /** a character of the library (see catalog.ts); without it, the first one */
@@ -43,6 +43,8 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
   className?: string;
   /** on its platform, with one marker for each day: for where there is room to show it large */
   stage?: boolean;
+  /** the colours of the platform, in place of the SIPAT green (CSS hex) */
+  platform?: { base: string; rim: string };
 }) {
   const [supported] = useState(canShowBuddy);
   // shown: the scene is on the screen (the platform, when there is one); ready: the character has arrived
@@ -64,7 +66,7 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
         if (cancelled) return;
         try {
           scene.current = createBuddyScene(container, () => { if (!cancelled) setReady(true); },
-            { calm: wantsCalm(), days: stage ? progress.current : undefined, modelUrl: chosenModel });
+            { calm: wantsCalm(), days: stage ? progress.current : undefined, modelUrl: chosenModel, platform });
           setShown(true);
         } catch (reason) {
           // the device refused the 3D: the card stays without the character
@@ -83,7 +85,7 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
       scene.current?.dispose();
       scene.current = null;
     };
-  }, [supported, stage, chosenModel]);
+  }, [supported, stage, chosenModel, platform?.base, platform?.rim]);
 
   useEffect(() => {
     if (!ready || !scene.current) return;

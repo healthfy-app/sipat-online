@@ -66,10 +66,15 @@ export const modelUrl = async (slug: string): Promise<string | null> => {
   return load ? load() : null;
 };
 
-const choiceKey = (who: string) => `sipat:buddy-look:${who}`;
-export function readLook(who: string): BuddyLook {
-  try { return findLook(localStorage.getItem(choiceKey(who))); } catch { return findLook(null); }
-}
-export function writeLook(who: string, look: BuddyLook) {
-  try { localStorage.setItem(choiceKey(who), look.slug); } catch { /* private mode: it is asked again next time */ }
-}
+/**
+ * A picture of each character, drawn from its model in Blender (scripts/render-buddy-portraits.py): the face, for a
+ * line of a list, and the whole body standing, for the podium. Only the addresses are bundled; a picture is fetched
+ * when it is shown, and it weighs far less than the model.
+ */
+const faces = import.meta.glob('./portraits/*-rosto.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const figures = import.meta.glob('./portraits/*-corpo.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+
+/** The face of a character of the library; null for a name that is not one. */
+export const faceOf = (slug: string | null | undefined): string | null => (slug && faces[`./portraits/${slug}-rosto.png`]) || null;
+/** The whole body of a character of the library, standing; null for a name that is not one. */
+export const figureOf = (slug: string | null | undefined): string | null => (slug && figures[`./portraits/${slug}-corpo.png`]) || null;

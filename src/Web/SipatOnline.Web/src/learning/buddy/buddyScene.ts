@@ -126,9 +126,11 @@ export type BuddyOptions = {
   days?: { done: number; total: number };
   /** a character of the library: made in Blender with its own colours and uniform, so nothing is added to it here */
   modelUrl?: string;
+  /** the colours of the platform, in place of the SIPAT green: its base and its rim (CSS hex) */
+  platform?: { base: string; rim: string };
 };
 
-export function createBuddyScene(container: HTMLElement, onReady: () => void, { calm = false, days, modelUrl: libraryModel }: BuddyOptions = {}): BuddyScene {
+export function createBuddyScene(container: HTMLElement, onReady: () => void, { calm = false, days, modelUrl: libraryModel, platform }: BuddyOptions = {}): BuddyScene {
   const fromLibrary = !!libraryModel;
   let stale = true;
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -177,10 +179,10 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
     top.position.y = -0.13;
     top.receiveShadow = true;
     scene.add(top);
-    const base = new Mesh(new CylinderGeometry(1.45, 1.35, 0.16, 56), new MeshStandardMaterial({ color: colors.action, roughness: 0.7, metalness: 0 }));
+    const base = new Mesh(new CylinderGeometry(1.45, 1.35, 0.16, 56), new MeshStandardMaterial({ color: platform?.base ?? colors.action, roughness: 0.7, metalness: 0 }));
     base.position.y = -0.34;
     scene.add(base);
-    const edge = new Mesh(new TorusGeometry(1.3, 0.035, 10, 72), new MeshStandardMaterial({ color: colors.mint, roughness: 0.5, metalness: 0 }));
+    const edge = new Mesh(new TorusGeometry(1.3, 0.035, 10, 72), new MeshStandardMaterial({ color: platform?.rim ?? colors.mint, roughness: 0.5, metalness: 0 }));
     edge.rotation.x = Math.PI / 2;
     scene.add(edge);
     const count = days.total >= 1 && days.total <= 7 ? days.total : 0;
