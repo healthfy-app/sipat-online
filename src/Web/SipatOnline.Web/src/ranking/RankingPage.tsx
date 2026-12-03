@@ -13,6 +13,7 @@ import { stagePlatform } from '@/branding';
 import LearnerBuddy from '@/learning/buddy/LearnerBuddy';
 import { defaultLook, modelUrl } from '@/learning/buddy/catalog';
 import { cn } from '@/lib/utils';
+import { playFanfare } from './fanfare';
 import { ActionButton, Eyebrow, Segmented, Stage } from './Stage';
 
 const whole = (value: number) => value.toLocaleString('pt-BR');
@@ -108,6 +109,13 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
   useEffect(() => { if (seenAvatar !== undefined) setMyAvatar(seenAvatar); }, [seenAvatar]);
   const buddy = !sample && myAvatar !== undefined;
   const wide = useWide();
+  // a fanfare greets who comes to the ranking, once, as soon as it is on the screen
+  const greeted = useRef(false);
+  useEffect(() => {
+    if (!shown || sample || embedded || greeted.current) return;
+    greeted.current = true;
+    playFanfare();
+  }, [shown, sample, embedded]);
 
   const byOptions: { value: RankingBy; label: string }[] = [
     { value: 'people', label: 'Pessoas' },
@@ -128,8 +136,8 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
   return <MotionConfig reducedMotion="user">
     <Stage back={back} brandColor={brandColor} embedded={embedded} tenantLogo={tenantLogo} tenantName={tenantName} wide={buddy}>
       <div className={cn('mt-4 grid grid-cols-[minmax(0,1fr)] gap-5 lg:mt-8 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-14',
-        buddy && 'xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)_minmax(0,19rem)] xl:gap-8 2xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)_minmax(0,22rem)] 2xl:gap-12')}>
-        <motion.div animate="shown" className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 max-lg:contents lg:sticky lg:top-8 lg:self-start" initial={reduced ? false : 'hidden'}
+        buddy && 'xl:grid-cols-3 xl:gap-8 2xl:gap-12')}>
+        <motion.div animate="shown" className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 max-lg:contents lg:sticky lg:top-8 lg:self-start xl:static xl:self-stretch" initial={reduced ? false : 'hidden'}
           transition={{ staggerChildren: 0.07 }}>
           <motion.div className="grid min-w-0 grid-cols-[minmax(0,1fr)] justify-items-start gap-2.5 max-lg:order-1" variants={rise}>
             <Eyebrow icon={Trophy}>{tenantName}</Eyebrow>
@@ -168,11 +176,11 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
           {data?.visible === false && <Message text="A empresa ainda não abriu o ranking. Seus pontos continuam sendo contados nos jogos que valem."
             title="Ranking fechado" />}
           {!data && !error && <Skeleton />}
-          {shown && <div className={cn('transition-opacity duration-200', loading && 'opacity-60')}><Board ranking={shown} reduced={reduced} /></div>}
+          {shown && <div className={cn('transition-opacity duration-200', loading && 'opacity-60')}><Board compact={buddy && wide} ranking={shown} reduced={reduced} /></div>}
         </section>
 
         {/* on the widest screens, a column of its own: the participant's character, big, on its step */}
-        {buddy && wide && <aside aria-label="Seu avatar" className="sticky top-8 self-start"><MyBuddy avatar={myAvatar ?? null} brandColor={brandColor} /></aside>}
+        {buddy && wide && <aside aria-label="Seu avatar" className="grid"><MyBuddy avatar={myAvatar ?? null} brandColor={brandColor} /></aside>}
       </div>
     </Stage>
   </MotionConfig>;
@@ -180,13 +188,19 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
 
 // ── The classification: podium and list ──────────────────────────────────────
 
-function Board({ ranking, reduced }: { ranking: Shown; reduced: boolean }) {
+/**
+ * The podium and the list. `compact`: the three columns stand side by side and keep one height, so the list shows
+ * the first few and then jumps, with the three dots, to where the participant is.
+ */
+function Board({ ranking, reduced, compact = false }: { ranking: Shown; reduced: boolean; compact?: boolean }) {
   const { head } = ranking;
   const people = head.by === 'people';
   const entries = people ? (ranking.people ?? []).map(personEntry) : (ranking.groups ?? []).map(groupEntry);
   const view = `${head.by}-${head.scope}-${head.period}`;
   const podium = entries.length >= 3 && entries[2].position === 3 ? entries.slice(0, 3) : [];
-  const rows = entries.slice(podium.length);
+  const listed = entries.slice(podium.length);
+  const mineAt = listed.findIndex(entry => entry.mine);
+  const rows = compact ? listed.filter((_entry, index) => index < 4 || (mineAt >= 0 && Math.abs(index - mineAt) <= 1)) : listed;
   const best = Math.max(1, people ? 0 : ranking.best ?? entries[0]?.value ?? 0);
   // how the participant's own row is marked
   const mine = people ? 'você' : head.by === 'unit' ? 'sua unidade' : 'seu setor';
@@ -212,6 +226,10 @@ function Board({ ranking, reduced }: { ranking: Shown; reduced: boolean }) {
           const jumped = !!previous && entry.position !== previous.position + 1;
           return <Row best={best} entry={entry} first={index === 0} index={index} jumped={jumped} key={entry.key} mine={mine} people={people} reduced={reduced} />;
         })}
+        {/* more people below the last one shown */}
+        {rows.length > 0 && rows[rows.length - 1] !== listed[listed.length - 1] && <li aria-hidden="true" className="flex justify-center gap-1.5 border-t border-[#e7e9e8] py-1.5">
+          {[0, 1, 2].map(dot => <span className="size-1 rounded-full bg-[#bfc4c2]" key={dot} />)}
+        </li>}
       </ol>}
       <p className="m-0 text-center text-sm text-white/55">
         {people
@@ -385,9 +403,9 @@ function MyBuddy({ avatar, brandColor, compact = false }: { avatar: string | nul
     void modelUrl(slug).then(found => { if (current && found) setUrl(found); });
     return () => { current = false; };
   }, [slug]);
-  return <div className="relative overflow-hidden rounded-[2rem] bg-white/6 ring-1 ring-white/12 ring-inset">
+  return <div className={cn('relative overflow-hidden rounded-[2rem] bg-white/6 ring-1 ring-white/12 ring-inset', !compact && 'grid h-full grid-rows-[minmax(24rem,1fr)_auto]')}>
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_55%_at_50%_40%,var(--rank-glow)_0%,transparent_100%)] opacity-80" />
-    <div className={cn('relative', compact ? 'h-64 sm:h-72' : 'h-[min(34rem,calc(100dvh-12rem))] min-h-[24rem]')}>
+    <div className={cn('relative', compact && 'h-64 sm:h-72')}>
       {url && <LearnerBuddy className="absolute inset-0" done={0} modelUrl={url} platform={platform} stage storageKey="ranking" total={0} />}
     </div>
     <Link className="relative flex min-h-12 items-center justify-center gap-2 border-t border-white/10 px-5 font-display text-[0.9375rem] font-bold text-white no-underline transition-colors hover:bg-white/8 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--rank-tint)"
