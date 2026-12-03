@@ -45,14 +45,14 @@ const groupEntry = (group: RankingGroup): Entry => ({
 /** A ranking that comes from nowhere: the one shown to a company whose plan has none. */
 export type SampleRanking = (by: RankingBy, scope: RankingScope, period: RankingPeriod) => ParticipantRanking;
 
-function useRanking(by: RankingBy, scope: RankingScope, period: RankingPeriod, sample?: SampleRanking) {
+function useRanking(by: RankingBy, scope: RankingScope, period: RankingPeriod, top: number, sample?: SampleRanking) {
   const [state, setState] = useState<{ data: ParticipantRanking | null; error: string; loading: boolean }>({ data: null, error: '', loading: true });
   const asked = useRef(0);
   const load = useCallback((quiet = false) => {
     if (sample) { setState({ data: sample(by, scope, period), error: '', loading: false }); return; }
     const turn = ++asked.current;
     if (!quiet) setState(current => ({ ...current, error: '', loading: true }));
-    getRanking(by, scope, period).then(
+    getRanking(by, scope, period, top).then(
       data => { if (turn === asked.current) setState({ data, error: '', loading: false }); },
       (failure: unknown) => {
         if (turn !== asked.current) return;
@@ -60,7 +60,7 @@ function useRanking(by: RankingBy, scope: RankingScope, period: RankingPeriod, s
         setState(current => quiet && current.data ? { ...current, loading: false }
           : { data: null, error: failure instanceof Error ? failure.message : 'Não foi possível carregar o ranking.', loading: false });
       });
-  }, [by, scope, period, sample]);
+  }, [by, scope, period, top, sample]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     const refresh = () => { if (document.visibilityState === 'visible') load(true); };
@@ -95,7 +95,10 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
   const [by, setBy] = useState<RankingBy>('people');
   const [scope, setScope] = useState<RankingScope>('all');
   const [period, setPeriod] = useState<RankingPeriod>('all');
-  const { data, error, loading, reload } = useRanking(by, scope, period, sample);
+  // how many of the first ones the list shows: the dots open twenty more each time, and a new view starts again
+  const [top, setTop] = useState(10);
+  useEffect(() => { setTop(10); }, [by, scope, period]);
+  const { data, error, loading, reload } = useRanking(by, scope, period, top, sample);
   const reduced = prefersReducedMotion();
   const shown = data && data.visible !== false ? data : null;
   const head = shown?.head ?? null;
@@ -155,7 +158,7 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
           {data?.visible === false && <Message text="A empresa ainda não abriu o ranking. Seus pontos continuam sendo contados nos jogos que valem."
             title="Ranking fechado" />}
           {!data && !error && <Skeleton />}
-          {shown && <div className={cn('transition-opacity duration-200', loading && 'opacity-60')}><Board ranking={shown} reduced={reduced} /></div>}
+          {shown && <div className={cn('transition-opacity duration-200', loading && 'opacity-60')}><Board more={sample ? undefined : after => setTop(current => Math.min(500, Math.max(current, after) + 20))} ranking={shown} reduced={reduced} /></div>}
         </section>
 
       </div>
@@ -166,7 +169,11 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
 // ── The classification: podium and list ──────────────────────────────────────
 
 /** The podium and the list: the first ten and, further down, the participant with their neighbours. */
-function Board({ ranking, reduced }: { ranking: Shown; reduced: boolean }) {
+function Board({ ranking, reduced, more }: {
+  ranking: Shown; reduced: boolean;
+  /** Opens more of the list, after the position given: what the dots do. */
+  more?: (after: number) => void;
+}) {
   const { head } = ranking;
   const people = head.by === 'people';
   const entries = people ? (ranking.people ?? []).map(personEntry) : (ranking.groups ?? []).map(groupEntry);
@@ -197,12 +204,10 @@ function Board({ ranking, reduced }: { ranking: Shown; reduced: boolean }) {
         {rows.map((entry, index) => {
           const previous = index === 0 ? podium[podium.length - 1] : rows[index - 1];
           const jumped = !!previous && entry.position !== previous.position + 1;
-          return <Row best={best} entry={entry} first={index === 0} index={index} jumped={jumped} key={entry.key} mine={mine} people={people} reduced={reduced} />;
+          return <Row best={best} entry={entry} first={index === 0} index={index} jumped={jumped} key={entry.key} mine={mine} more={more && previous ? () => more(previous.position) : undefined} people={people} reduced={reduced} />;
         })}
         {/* more people below the last one shown */}
-        {rows.length > 0 && rows[rows.length - 1] !== listed[listed.length - 1] && <li aria-hidden="true" className="flex justify-center gap-1.5 border-t border-[#e7e9e8] py-1.5">
-          {[0, 1, 2].map(dot => <span className="size-1 rounded-full bg-[#bfc4c2]" key={dot} />)}
-        </li>}
+        {more && rows.length > 0 && rows[rows.length - 1].position < ranking.ranked && <MoreDots onClick={() => more(rows[rows.length - 1].position)} />}
       </ol>}
       <p className="m-0 text-center text-sm text-white/55">
         {people
@@ -257,15 +262,24 @@ function PodiumPlace({ entry, people, mine, reduced }: { entry: Entry; people: b
   </li>;
 }
 
-function Row({ entry, index, first, jumped, people, mine, best, reduced }: {
+/** The dots where the list skips some positions: tapping them shows the ones hidden there. */
+function MoreDots({ onClick }: { onClick?: () => void }) {
+  const dots = [0, 1, 2].map(dot => <span className="size-1.5 rounded-full bg-current" key={dot} />);
+  if (!onClick) return <li aria-hidden="true" className="flex justify-center gap-1.5 border-t border-[#e7e9e8] py-1.5 text-[#bfc4c2]">{dots}</li>;
+  return <li className="border-t border-[#e7e9e8]">
+    <button aria-label="Mostrar mais posições" className="m-0 flex min-h-9 w-full cursor-pointer items-center justify-center gap-1.5 border-0 bg-transparent text-[#9aa3a0] transition-colors hover:bg-(--rank-soft) hover:text-(--rank-strong) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--rank-strong)"
+      onClick={onClick} title="Mostrar mais posições" type="button">{dots}</button>
+  </li>;
+}
+
+function Row({ entry, index, first, jumped, people, mine, best, reduced, more }: {
   entry: Entry; index: number; first: boolean; jumped: boolean; people: boolean; mine: string; best: number; reduced: boolean;
+  more?: () => void;
 }) {
   const delay = 0.3 + Math.min(index, 10) * 0.045;
   return <>
     {/* the list skips from the first ones to where the participant is */}
-    {jumped && <li aria-hidden="true" className="flex justify-center gap-1.5 border-t border-[#e7e9e8] py-1.5">
-      {[0, 1, 2].map(dot => <span className="size-1 rounded-full bg-[#bfc4c2]" key={dot} />)}
-    </li>}
+    {jumped && <MoreDots onClick={more} />}
     <motion.li animate={{ opacity: 1, x: 0 }} className={cn('relative flex items-center gap-3 px-4 py-2.5 sm:px-5', !first && 'border-t border-[#e7e9e8]', entry.mine && 'bg-(--rank-soft)')}
       initial={reduced ? false : { opacity: 0, x: 18 }} transition={{ delay, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}>
       {entry.mine && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-(--rank-strong)" />}

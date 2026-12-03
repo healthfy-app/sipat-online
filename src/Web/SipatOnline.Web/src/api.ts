@@ -272,8 +272,9 @@ export type ParticipantRanking =
     best?: number; myGroup?: RankingGroup | null; groups?: RankingGroup[];
   };
 
-export function getRanking(by: RankingBy = 'people', scope: RankingScope = 'all', period: RankingPeriod = 'all'): Promise<ParticipantRanking> {
-  return requestJson<ParticipantRanking>(`/api/learning/ranking?by=${by}&scope=${scope}&period=${period}`);
+/** `top`: how many of the first ones come; the participant opens more by tapping the dots. */
+export function getRanking(by: RankingBy = 'people', scope: RankingScope = 'all', period: RankingPeriod = 'all', top = 10): Promise<ParticipantRanking> {
+  return requestJson<ParticipantRanking>(`/api/learning/ranking?by=${by}&scope=${scope}&period=${period}&top=${top}`);
 }
 
 export interface CompanyRankingPerson { position: number; id: string; name: string; unit: string | null; sector: string | null; games: number; stars: number; points: number }
