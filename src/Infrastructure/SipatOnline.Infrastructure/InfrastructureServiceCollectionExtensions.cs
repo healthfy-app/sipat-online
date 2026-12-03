@@ -237,6 +237,7 @@ public static class InfrastructureServiceCollectionExtensions
         // each person's own profile: who they are, their picture, and what is kept about them
         services.AddScoped<SipatOnline.Infrastructure.Profile.ProfileService>();
         services.AddScoped<SipatOnline.Infrastructure.Profile.ProfilePictureService>();
+        services.AddScoped<SipatOnline.Infrastructure.Profile.ProfileAvatarService>();
         services.AddScoped<SipatOnline.Infrastructure.Profile.PersonalDataService>();
         // the comments under the videos
         services.AddScoped<SipatOnline.Infrastructure.Comments.CommentRules>();

@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.22.0', date: '03/12/2026', title: 'Seu avatar e o ranking com a cara da empresa',
+    changes: [
+      { kind: 'novo', text: 'Cada pessoa escolhe o seu avatar em "Editar avatar": homem, mulher ou neutro, roupa de fábrica ou de escritório e cinco tons de pele. O personagem fica salvo na conta e aparece em 3D no Meu perfil.' },
+      { kind: 'novo', text: 'No pódio do ranking dos jogos, os três primeiros aparecem com os seus avatares. Quem ainda não escolheu aparece com um personagem neutro.' },
+      { kind: 'melhoria', text: 'O ranking dos jogos, o Meu perfil e os banners do participante agora usam as cores da empresa.' },
+      { kind: 'melhoria', text: 'Na lista do ranking, tocar nos três pontinhos mostra as posições que estavam escondidas.' },
+    ],
+  },
+  {
     version: '1.21.0', date: '02/12/2026', title: 'Cadastro direto e certificados de uma vez',
     changes: [
       { kind: 'novo', text: 'Em Autocadastro, cada link e a tela de login têm a escolha "Entra direto" ou "Pedido de espera". No direto, a pessoa escreve nome, login e senha e já entra, sem esperar ninguém liberar.' },

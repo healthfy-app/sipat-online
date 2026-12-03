@@ -97,6 +97,13 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
                 .Select(item => new { item.UserId, item.Version }).ToListAsync(token))
                 .ToDictionary(item => item.UserId, item => UserPictureEntity.Link(item.UserId, item.Version));
 
+    /// <summary>The character each of these people chose, for who chose one.</summary>
+    public async Task<IReadOnlyDictionary<Guid, string>> AvatarsAsync(Guid tenantId, IReadOnlyCollection<Guid> people, CancellationToken token) =>
+        people.Count == 0 ? new Dictionary<Guid, string>()
+            : (await db.UserAvatars.AsNoTracking().Where(item => item.TenantId == tenantId && people.Contains(item.UserId))
+                .Select(item => new { item.UserId, item.Look }).ToListAsync(token))
+                .ToDictionary(item => item.UserId, item => item.Look);
+
     /// <summary>How each game went, for the people of a unit or a sector when one is given.</summary>
     public Task<IReadOnlyList<GameMetric>> GamesAsync(Guid tenantId, PeopleScope scope, Guid? sectorId, CancellationToken token) =>
         KeptAsync($"game-metrics:{tenantId:N}:{scope.Key}:{sectorId:N}", () => LoadGamesAsync(tenantId, scope, sectorId, token), token);

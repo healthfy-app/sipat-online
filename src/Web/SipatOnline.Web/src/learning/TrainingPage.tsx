@@ -23,7 +23,7 @@ import {
 } from './learningHelpers';
 import LessonPicture from './LessonPicture';
 import ProgressBar from './ProgressBar';
-import { stage, StageRings } from './Stage';
+import { stage } from './Stage';
 import { StatePill } from './TrainingBox';
 import TrainingCover from './TrainingCover';
 import { countOf, findTraining, groupTrainings, type Training } from './trainings';
@@ -158,7 +158,6 @@ function Hero({ training, allTracks, experiences, standing, back }: {
   return <section aria-labelledby="training-title" className={cn(stage,
     'mb-7 grid gap-x-8 gap-y-6 rounded-[1.75rem] p-7 max-[800px]:rounded-[1.5rem] max-[800px]:p-5',
     nextTrack ? 'min-[801px]:grid-cols-[minmax(0,1fr)_minmax(14rem,19rem)]' : 'min-[801px]:grid-cols-[minmax(0,1fr)_auto]')}>
-    <StageRings />
     <div className="grid min-w-0 content-start justify-items-start gap-4">
       {back}
 

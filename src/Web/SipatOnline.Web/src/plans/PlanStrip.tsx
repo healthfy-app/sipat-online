@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { CompanyPlan } from '@/api';
 import { planOptions, planRank } from '@/companies/PlanSelect';
-import { stage, StageRings } from '@/learning/Stage';
+import { stage } from '@/learning/Stage';
 import { cn } from '@/lib/utils';
 import { usePlan } from './PlanContext';
 import { PlanMedallion, UpgradeButton } from './PlanPieces';
@@ -25,7 +25,6 @@ export default function PlanStrip({ comparing = false, className }: {
   if (!plan || !pitch || !buys) return null;
   const above = planOptions[planRank(plan) + 1].id;
   return <aside aria-label={`Upgrade para o plano ${above}`} className={cn(stage, 'flex flex-wrap items-center gap-x-5 gap-y-4 rounded-2xl px-5 py-4', className)}>
-    <StageRings className="-top-72 -right-24" />
     <PlanMedallion className="size-11 rounded-xl [&_svg]:size-6" plan={above} />
     <div className="grid min-w-0 flex-[1_1_20rem] gap-0.5">
       <strong className="text-base leading-snug font-semibold text-white">{pitch.title}</strong>
