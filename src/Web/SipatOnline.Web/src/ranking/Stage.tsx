@@ -10,12 +10,14 @@ import { cn } from '@/lib/utils';
  * A page of its own in the participant's area, without the portal's side bar, on a deep shade of the company's colour:
  * the games ranking and the avatar editor stand on it, so both read as one place.
  */
-export function Stage({ tenantName, tenantLogo, brandColor, back, embedded = false, children }: {
+export function Stage({ tenantName, tenantLogo, brandColor, back, embedded = false, wide = false, children }: {
   tenantName: string; tenantLogo?: string | null; brandColor?: string | null;
   /** Where the page came from. */
   back: { to: string; label: string };
   /** Inside another page, which has the way back and the main landmark. */
   embedded?: boolean;
+  /** Room for three columns on the widest screens. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   return <div className={cn('relative isolate overflow-hidden bg-(--rank-deep) font-rank text-base leading-normal text-white', !embedded && 'min-h-dvh')}
@@ -24,7 +26,7 @@ export function Stage({ tenantName, tenantLogo, brandColor, back, embedded = fal
     <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-linear-to-r from-transparent via-white/25 to-transparent" />
     <Backdrop />
 
-    <div className="mx-auto w-full max-w-6xl px-4 pt-5 pb-16 sm:px-6 lg:px-8 lg:pt-8">
+    <div className={cn('mx-auto w-full max-w-6xl px-4 pt-5 pb-16 sm:px-6 lg:px-8 lg:pt-8', wide && 'xl:max-w-[96rem]')}>
       {!embedded && <header className="flex items-center justify-between gap-4">
         <Link className="group -ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-display text-[0.9375rem] font-medium text-white/80 no-underline transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rank-tint)" to={back.to}>
           <ArrowLeft aria-hidden="true" className="size-4 transition-transform duration-200 group-hover:-translate-x-0.5" />

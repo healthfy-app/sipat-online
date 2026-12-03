@@ -1,6 +1,6 @@
 import { AnimatePresence, MotionConfig, motion, type Variants } from 'motion/react';
 import { Crown, Gift, Pencil, RefreshCw, Star, Trophy, Users } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   getRanking,
@@ -9,7 +9,9 @@ import {
 import { CountUp } from '@/components/ui/count-up';
 import { Sparkle } from '@/components/ui/sparkle';
 import { prefersReducedMotion } from '@/games/gameKit';
-import { faceOf, figureOf } from '@/learning/buddy/catalog';
+import { stagePlatform } from '@/branding';
+import LearnerBuddy from '@/learning/buddy/LearnerBuddy';
+import { defaultLook, modelUrl } from '@/learning/buddy/catalog';
 import { cn } from '@/lib/utils';
 import { ActionButton, Eyebrow, Segmented, Stage } from './Stage';
 
@@ -29,8 +31,6 @@ interface Entry {
   stars?: number;
   /** People only: the picture they chose. */
   picture?: string | null;
-  /** People only: the character they chose. */
-  avatar?: string | null;
   /** Sectors and units only: how many of their people played. */
   players?: number; members?: number;
 }
@@ -38,7 +38,7 @@ interface Entry {
 const personEntry = (person: RankingPerson): Entry => ({
   key: `${person.position}-${person.name}`, position: person.position, name: person.name,
   detail: [person.sector, person.unit].filter(Boolean).join(' · ') || null, value: person.points, mine: person.isMe, stars: person.stars,
-  picture: person.picture, avatar: person.avatar,
+  picture: person.picture,
 });
 const groupEntry = (group: RankingGroup): Entry => ({
   key: `${group.position}-${group.name}-${group.within ?? ''}`, position: group.position, name: group.name, detail: group.within,
@@ -102,6 +102,12 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
   const reduced = prefersReducedMotion();
   const shown = data && data.visible !== false ? data : null;
   const head = shown?.head ?? null;
+  // the participant's own character, for the column of their own; the views of sectors and units do not bring it
+  const [myAvatar, setMyAvatar] = useState<string | null | undefined>(undefined);
+  const seenAvatar = shown?.me ? shown.me.avatar ?? null : undefined;
+  useEffect(() => { if (seenAvatar !== undefined) setMyAvatar(seenAvatar); }, [seenAvatar]);
+  const buddy = !sample && myAvatar !== undefined;
+  const wide = useWide();
 
   const byOptions: { value: RankingBy; label: string }[] = [
     { value: 'people', label: 'Pessoas' },
@@ -120,8 +126,9 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
   };
 
   return <MotionConfig reducedMotion="user">
-    <Stage back={back} brandColor={brandColor} embedded={embedded} tenantLogo={tenantLogo} tenantName={tenantName}>
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-5 lg:mt-8 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-14">
+    <Stage back={back} brandColor={brandColor} embedded={embedded} tenantLogo={tenantLogo} tenantName={tenantName} wide={buddy}>
+      <div className={cn('mt-4 grid grid-cols-[minmax(0,1fr)] gap-5 lg:mt-8 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-14',
+        buddy && 'xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)_minmax(0,19rem)] xl:gap-8 2xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)_minmax(0,22rem)] 2xl:gap-12')}>
         <motion.div animate="shown" className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 max-lg:contents lg:sticky lg:top-8 lg:self-start" initial={reduced ? false : 'hidden'}
           transition={{ staggerChildren: 0.07 }}>
           <motion.div className="grid min-w-0 grid-cols-[minmax(0,1fr)] justify-items-start gap-2.5 max-lg:order-1" variants={rise}>
@@ -135,24 +142,27 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
           {/* a made-up ranking has nobody's own place */}
           {shown && !sample && <motion.div className="max-lg:order-2" variants={rise}><Standing ranking={shown} /></motion.div>}
 
-          {shown && <motion.div className="grid justify-items-start gap-2 max-lg:order-3" variants={rise}>
+          {/* below the widest screens the character comes here, smaller, under the participant's place */}
+          {buddy && !wide && <motion.div className="max-lg:order-3" variants={rise}><MyBuddy avatar={myAvatar ?? null} brandColor={brandColor} compact /></motion.div>}
+
+          {shown && <motion.div className="grid justify-items-start gap-2 max-lg:order-4" variants={rise}>
             {byOptions.length > 1 && <Segmented label="O que comparar" onChange={chooseBy} options={byOptions} value={by} />}
             {scopeOptions.length > 1 && <Segmented label="Onde comparar" onChange={setScope} options={scopeOptions} size="sm" value={scope} />}
             <Segmented label="Período" onChange={setPeriod} options={[{ value: 'all', label: 'Geral' }, { value: 'today', label: 'Hoje' }]} size="sm" value={period} />
           </motion.div>}
 
-          {head?.prize && <motion.p className="m-0 flex items-start gap-3 rounded-2xl bg-white/8 p-4 text-[0.9375rem] text-white/90 ring-1 ring-white/12 ring-inset max-lg:order-5" variants={rise}>
+          {head?.prize && <motion.p className="m-0 flex items-start gap-3 rounded-2xl bg-white/8 p-4 text-[0.9375rem] text-white/90 ring-1 ring-white/12 ring-inset max-lg:order-6" variants={rise}>
             <Gift aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-signal" />{head.prize}
           </motion.p>}
 
-          {shown && <motion.ul className="m-0 grid list-none gap-2 p-0 text-sm text-white/65 max-lg:order-6" variants={rise}>
+          {shown && <motion.ul className="m-0 grid list-none gap-2 p-0 text-sm text-white/65 max-lg:order-7" variants={rise}>
             <Rule icon={Trophy}>Valem os jogos marcados com o troféu.</Rule>
             <Rule icon={Star}>Conta o seu melhor resultado em cada jogo.</Rule>
             {head?.showGroups && (head.hasSectors || head.hasUnits) && <Rule icon={Users}>Setores e unidades disputam pela média de pontos por pessoa.</Rule>}
           </motion.ul>}
         </motion.div>
 
-        <section aria-busy={loading} aria-label="Classificação" className="min-w-0 max-lg:order-4">
+        <section aria-busy={loading} aria-label="Classificação" className="min-w-0 max-lg:order-5">
           {error && <Message action={<ActionButton onClick={reload}><RefreshCw aria-hidden="true" className="size-4" />Tentar de novo</ActionButton>}
             text={error} title="O ranking não abriu" />}
           {data?.visible === false && <Message text="A empresa ainda não abriu o ranking. Seus pontos continuam sendo contados nos jogos que valem."
@@ -160,6 +170,9 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
           {!data && !error && <Skeleton />}
           {shown && <div className={cn('transition-opacity duration-200', loading && 'opacity-60')}><Board ranking={shown} reduced={reduced} /></div>}
         </section>
+
+        {/* on the widest screens, a column of its own: the participant's character, big, on its step */}
+        {buddy && wide && <aside aria-label="Seu avatar" className="sticky top-8 self-start"><MyBuddy avatar={myAvatar ?? null} brandColor={brandColor} /></aside>}
       </div>
     </Stage>
   </MotionConfig>;
@@ -210,21 +223,20 @@ function Board({ ranking, reduced }: { ranking: Shown; reduced: boolean }) {
 }
 
 const steps = {
-  1: { order: 2, height: '7.75rem', figure: 'h-36 sm:h-40', avatar: 'size-[4.5rem] text-xl ring-4 ring-signal', step: 'bg-linear-to-b from-signal to-[#e0b23a] text-[#3b2a00]' },
-  2: { order: 1, height: '5.75rem', figure: 'h-28 sm:h-32', avatar: 'size-14 text-base ring-2 ring-white/70', step: 'bg-linear-to-b from-white/22 to-white/10 text-white' },
-  3: { order: 0, height: '4.5rem', figure: 'h-26 sm:h-30', avatar: 'size-14 text-base ring-2 ring-white/45', step: 'bg-linear-to-b from-white/14 to-white/6 text-white' },
+  1: { order: 2, height: '7.75rem', avatar: 'size-[4.5rem] text-xl ring-4 ring-signal', step: 'bg-linear-to-b from-signal to-[#e0b23a] text-[#3b2a00]' },
+  2: { order: 1, height: '5.75rem', avatar: 'size-14 text-base ring-2 ring-white/70', step: 'bg-linear-to-b from-white/22 to-white/10 text-white' },
+  3: { order: 0, height: '4.5rem', avatar: 'size-14 text-base ring-2 ring-white/45', step: 'bg-linear-to-b from-white/14 to-white/6 text-white' },
 } as const;
 
 function PodiumPlace({ entry, people, mine, reduced }: { entry: Entry; people: boolean; mine: string; reduced: boolean }) {
   const place = steps[entry.position as 1 | 2 | 3];
-  const figure = people ? figureOf(entry.avatar) : null;
   // third arrives, then second, then the first
   const delay = 0.15 + place.order * 0.16;
   return <li className="flex min-w-0 flex-col items-center text-center">
     <motion.div animate={{ opacity: 1, y: 0, scale: 1 }} className="relative grid justify-items-center" initial={reduced ? false : { opacity: 0, y: 18, scale: 0.8 }}
       transition={{ delay: delay + 0.2, type: 'spring', stiffness: 320, damping: 20 }}>
       {entry.position === 1 && <>
-        <motion.span animate={{ opacity: 1, y: 0, rotate: 0 }} aria-hidden="true" className={cn('absolute z-10 text-signal drop-shadow-[0_4px_10px_rgb(255_209_102/55%)]', figure ? '-top-5' : '-top-7')}
+        <motion.span animate={{ opacity: 1, y: 0, rotate: 0 }} aria-hidden="true" className="absolute -top-7 z-10 text-signal drop-shadow-[0_4px_10px_rgb(255_209_102/55%)]"
           initial={reduced ? false : { opacity: 0, y: -22, rotate: -18 }} transition={{ delay: delay + 0.55, type: 'spring', stiffness: 300, damping: 14 }}>
           <Crown className="size-7" fill="currentColor" />
         </motion.span>
@@ -232,15 +244,9 @@ function PodiumPlace({ entry, people, mine, reduced }: { entry: Entry; people: b
         <Sparkle className="absolute top-8 -left-5 size-2.5 text-white opacity-0 motion-safe:animate-twinkle [animation-delay:900ms]" />
         <Sparkle className="absolute -right-6 bottom-1 size-2 text-(--rank-tint) opacity-0 motion-safe:animate-twinkle [animation-delay:1500ms]" />
       </>}
-      {figure
-        // the character stands on the step, with its shadow on it
-        ? <span className="relative grid justify-items-center">
-          <img alt="" className={cn('relative z-[1] w-auto object-contain drop-shadow-[0_10px_14px_rgb(0_0_0/35%)]', place.figure)} decoding="async" src={figure} />
-          <span aria-hidden="true" className="absolute -bottom-1 h-3 w-2/3 rounded-[50%] bg-black/35 blur-[3px]" />
-        </span>
-        : <Avatar className={cn(place.avatar, entry.mine ? 'bg-white text-(--rank-ink)' : 'bg-white/14 text-white')} key={entry.picture} name={entry.name} picture={entry.picture} />}
+      <Avatar className={cn(place.avatar, entry.mine ? 'bg-white text-(--rank-ink)' : 'bg-white/14 text-white')} key={entry.picture} name={entry.name} picture={entry.picture} />
     </motion.div>
-    <motion.div animate={{ height: place.height }} className={cn('grid w-full content-start justify-items-center overflow-hidden rounded-t-2xl pt-2.5 shadow-[inset_0_1px_0_rgb(255_255_255/35%)]', figure ? 'mt-0' : 'mt-2.5', place.step)}
+    <motion.div animate={{ height: place.height }} className={cn('mt-2.5 grid w-full content-start justify-items-center overflow-hidden rounded-t-2xl pt-2.5 shadow-[inset_0_1px_0_rgb(255_255_255/35%)]', place.step)}
       initial={reduced ? false : { height: 0 }} transition={{ delay, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}>
       <span className="font-display text-2xl leading-none font-bold">{entry.position}º</span>
       <span className="mt-1 text-sm leading-tight font-bold tabular-nums"><CountUp delay={delay + 0.2} value={entry.value} /> pts</span>
@@ -256,7 +262,6 @@ function Row({ entry, index, first, jumped, people, mine, best, reduced }: {
   entry: Entry; index: number; first: boolean; jumped: boolean; people: boolean; mine: string; best: number; reduced: boolean;
 }) {
   const delay = 0.3 + Math.min(index, 10) * 0.045;
-  const face = people ? faceOf(entry.avatar) : null;
   return <>
     {/* the list skips from the first ones to where the participant is */}
     {jumped && <li aria-hidden="true" className="flex justify-center gap-1.5 border-t border-[#e7e9e8] py-1.5">
@@ -266,9 +271,7 @@ function Row({ entry, index, first, jumped, people, mine, best, reduced }: {
       initial={reduced ? false : { opacity: 0, x: 18 }} transition={{ delay, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}>
       {entry.mine && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-(--rank-strong)" />}
       <span className="w-9 shrink-0 font-display text-base font-bold tabular-nums text-[#5b6461]">{entry.position}º</span>
-      {face
-        ? <img alt="" className="size-10 shrink-0 rounded-full bg-(--rank-soft) object-cover object-top ring-1 ring-black/5" decoding="async" loading="lazy" src={face} />
-        : <Avatar className={cn('size-10 text-sm text-white', entry.mine ? 'bg-(--rank-strong)' : 'bg-(--rank-ink)')} key={entry.picture} name={entry.name} picture={entry.picture} />}
+      <Avatar className={cn('size-10 text-sm text-white', entry.mine ? 'bg-(--rank-strong)' : 'bg-(--rank-ink)')} key={entry.picture} name={entry.name} picture={entry.picture} />
       <span className="grid min-w-0 flex-1 gap-0.5">
         <strong className="flex min-w-0 items-center gap-1.5 text-base leading-tight font-bold">
           <span className="truncate">{entry.name}</span>
@@ -319,11 +322,11 @@ function Standing({ ranking }: { ranking: Shown }) {
   const me = ranking.me;
   // the administration reads the ranking without playing: it has no card
   if (!me) return null;
-  if (me.position === null) return <Aside avatar={me.avatar ?? null} title={`Você tem 0 pontos${head.period === 'today' ? ' hoje' : ''}`}>
+  if (me.position === null) return <Aside title={`Você tem 0 pontos${head.period === 'today' ? ' hoje' : ''}`}>
     Conclua um jogo que vale pontos, os marcados com o troféu, para entrar na lista{head.period === 'today' ? ' de hoje' : ''}.
   </Aside>;
   const gap = me.ahead ? Math.max(1, me.ahead.points - me.points + 1) : 0;
-  return <Card avatar={me.avatar ?? null} position={me.position}>
+  return <Card position={me.position}>
     <strong className="font-display text-lg leading-tight font-bold"><CountUp value={me.points} /> {me.points === 1 ? 'ponto' : 'pontos'} {where}</strong>
     <span className="text-[0.9375rem] leading-snug text-(--rank-ink)/80">
       {me.ahead ? `${gap === 1 ? 'Falta 1 ponto' : `Faltam ${whole(gap)} pontos`} para passar ${me.ahead.name}.` : 'Você está em primeiro lugar. Continue assim!'}
@@ -337,42 +340,60 @@ function Standing({ ranking }: { ranking: Shown }) {
   </Card>;
 }
 
-/**
- * The participant's own place: white, with the position in the company's colour and, when they have one, their
- * character beside it. `avatar` is given only for a person (null when they chose none), and then the way to choose shows.
- */
-function Card({ position, avatar, children }: { position: number; avatar?: string | null; children: ReactNode }) {
-  const figure = figureOf(avatar);
+/** The participant's own place: white, with the position in the company's colour. */
+function Card({ position, children }: { position: number; children: ReactNode }) {
   return <div className="relative overflow-hidden rounded-3xl bg-white text-(--rank-ink) shadow-[0_24px_48px_-26px_rgb(0_0_0/70%)]">
     <div className="relative z-[1] flex items-center gap-4 p-5">
       <span className="shrink-0 font-display text-[3.25rem] leading-none font-bold tabular-nums text-(--rank-strong)"><CountUp duration={0.7} value={position} />º</span>
       <div className="grid min-w-0 flex-1 gap-1">{children}</div>
-      {figure && <img alt="" className="-my-3 -mr-2 h-24 w-auto shrink-0 self-end object-contain" decoding="async" src={figure} />}
     </div>
-    {avatar !== undefined && <Link className="relative z-[1] flex min-h-11 items-center justify-center gap-2 border-t border-[#e7e9e8] px-5 font-display text-sm font-bold text-(--rank-strong) no-underline transition-colors hover:bg-(--rank-soft) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--rank-strong)"
-      to={avatarEditor}>
-      <Pencil aria-hidden="true" className="size-4" />{figure ? 'Editar avatar' : 'Escolha o seu avatar'}
-    </Link>}
     <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/5 bg-linear-to-r from-transparent via-(--rank-soft) to-transparent motion-safe:block motion-safe:animate-shine" />
   </div>;
 }
 
-function Aside({ title, avatar, children }: { title: string; avatar?: string | null; children: ReactNode }) {
-  const figure = figureOf(avatar);
-  return <div className="overflow-hidden rounded-3xl bg-white/8 ring-1 ring-white/14 ring-inset">
-    <div className="flex items-start gap-3.5 p-5">
-      {figure
-        ? <img alt="" className="-my-2 h-20 w-auto shrink-0 object-contain" decoding="async" src={figure} />
-        : <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-(--rank-tint) text-(--rank-ink)"><Trophy className="size-5" /></span>}
-      <div className="grid min-w-0 gap-1">
-        <strong className="font-display text-lg leading-tight font-bold text-white">{title}</strong>
-        <span className="text-[0.9375rem] leading-snug text-white/75">{children}</span>
-      </div>
+function Aside({ title, children }: { title: string; children: ReactNode }) {
+  return <div className="flex items-start gap-3.5 rounded-3xl bg-white/8 p-5 ring-1 ring-white/14 ring-inset">
+    <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-(--rank-tint) text-(--rank-ink)"><Trophy className="size-5" /></span>
+    <div className="grid min-w-0 gap-1">
+      <strong className="font-display text-lg leading-tight font-bold text-white">{title}</strong>
+      <span className="text-[0.9375rem] leading-snug text-white/75">{children}</span>
     </div>
-    {avatar !== undefined && <Link className="flex min-h-11 items-center justify-center gap-2 border-t border-white/10 px-5 font-display text-sm font-bold text-(--rank-tint) no-underline transition-colors hover:bg-white/6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--rank-tint)"
+  </div>;
+}
+
+// ── The participant's own character ──────────────────────────────────────────
+
+/** Screens wide enough for three columns: the character gets one of its own. */
+const wideQuery = '(min-width: 80rem)';
+function useWide() {
+  return useSyncExternalStore(
+    change => { const query = window.matchMedia(wideQuery); query.addEventListener('change', change); return () => query.removeEventListener('change', change); },
+    () => window.matchMedia(wideQuery).matches,
+    () => false);
+}
+
+/**
+ * Only the participant's own character, alive in 3D on a step in the company's colour: tapping it makes it move. Who
+ * chose none sees the first one of the library and is invited to choose.
+ */
+function MyBuddy({ avatar, brandColor, compact = false }: { avatar: string | null; brandColor?: string | null; compact?: boolean }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [platform] = useState(() => stagePlatform(brandColor));
+  const slug = avatar ?? defaultLook;
+  useEffect(() => {
+    let current = true;
+    void modelUrl(slug).then(found => { if (current && found) setUrl(found); });
+    return () => { current = false; };
+  }, [slug]);
+  return <div className="relative overflow-hidden rounded-[2rem] bg-white/6 ring-1 ring-white/12 ring-inset">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_55%_at_50%_40%,var(--rank-glow)_0%,transparent_100%)] opacity-80" />
+    <div className={cn('relative', compact ? 'h-64 sm:h-72' : 'h-[min(34rem,calc(100dvh-12rem))] min-h-[24rem]')}>
+      {url && <LearnerBuddy className="absolute inset-0" done={0} modelUrl={url} platform={platform} stage storageKey="ranking" total={0} />}
+    </div>
+    <Link className="relative flex min-h-12 items-center justify-center gap-2 border-t border-white/10 px-5 font-display text-[0.9375rem] font-bold text-white no-underline transition-colors hover:bg-white/8 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--rank-tint)"
       to={avatarEditor}>
-      <Pencil aria-hidden="true" className="size-4" />{figure ? 'Editar avatar' : 'Escolha o seu avatar'}
-    </Link>}
+      <Pencil aria-hidden="true" className="size-4 text-(--rank-tint)" />{avatar ? 'Editar avatar' : 'Escolha o seu avatar'}
+    </Link>
   </div>;
 }
 
