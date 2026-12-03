@@ -8,7 +8,7 @@ export type BuddyOutfit = 'fabrica' | 'escritorio';
 export const bodies: { id: BuddyBody; label: string }[] = [
   { id: 'homem', label: 'Homem' },
   { id: 'mulher', label: 'Mulher' },
-  { id: 'sem-genero', label: 'Sem gênero' },
+  { id: 'sem-genero', label: 'Neutro' },
 ];
 export const outfits: { id: BuddyOutfit; label: string }[] = [
   { id: 'fabrica', label: 'Fábrica' },
