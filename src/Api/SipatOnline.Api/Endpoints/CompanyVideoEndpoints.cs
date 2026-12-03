@@ -82,6 +82,17 @@ public static partial class PlatformCourseCatalogEndpoints
         .WithMetadata(new RequestFormLimitsAttribute { MultipartBodyLengthLimit = PlatformCourseCatalogService.MaximumVideoSizeBytes + 1_048_576 })
         .WithName("UploadCompanyVideo");
 
+        // a YouTube or Vimeo video by its link: no file and no room taken, so no plan or terms to ask; it is the company's own, like what it sends
+        videos.MapPost("/external", async (CreateExternalVideoRequest request, HttpContext context, ITenantContext tenantContext, CatalogAccessGrant grant,
+            PlatformCourseCatalogService catalogService, PlatformDbContext db, CancellationToken token) =>
+        {
+            if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return NoCompany();
+            grant.Grant();
+            var result = await catalogService.CreateExternalVideoAsync(request.Provider, request.Url, request.Title, request.DurationMilliseconds, token);
+            return await OwnedAsync(result, tenant, context, db, token);
+        })
+        .WithName("CreateCompanyExternalVideo");
+
         videos.MapPost("/uploads", async (StartPlatformVideoUploadRequest request, HttpContext context, PlatformCourseCatalogService catalogService, CancellationToken token) =>
         {
             var (_, denied) = await RequireSenderAsync(context, request.SizeBytes, token);

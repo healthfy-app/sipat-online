@@ -11,14 +11,14 @@ const providers: { value: Provider; label: string }[] = [
 ];
 
 /** A YouTube or Vimeo video put in the platform's library by its link. */
-export default function AddLinkDialog({ onAdded, onClose }: { onAdded: (title: string) => void; onClose: () => void }) {
+export default function AddLinkDialog({ onAdded, onClose, company = false }: { onAdded: (title: string) => void; onClose: () => void; company?: boolean }) {
   const [provider, setProvider] = useState<Provider>('YouTube');
   const [busy, setBusy] = useState(false);
 
   return <Dialog busy={busy} onClose={onClose} size="lg" title="Adicionar do YouTube ou Vimeo">
     <div className="grid gap-5">
       <SegmentedControl className="justify-self-start" disabled={busy} label="Origem do vídeo" onChange={setProvider} options={providers} value={provider} />
-      <ExternalVideoForm busy={busy} key={provider} onBusyChange={setBusy} onError={() => undefined} onLink={(_, title) => onAdded(title)} provider={provider} />
+      <ExternalVideoForm busy={busy} key={provider} onBusyChange={setBusy} onError={() => undefined} company={company} onLink={(_, title) => onAdded(title)} provider={provider} />
     </div>
   </Dialog>;
 }

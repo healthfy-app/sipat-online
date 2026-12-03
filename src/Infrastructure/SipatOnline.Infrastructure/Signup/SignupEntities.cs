@@ -19,7 +19,10 @@ public enum SignupField
 public enum SignupGate
 {
     Approval = 0,
-    RosterOnly = 1
+    RosterOnly = 1,
+
+    /// <summary>Whoever has the link (or opens the login page, for its door) is in at once, with the name, login and password they give: nobody looks. Only the company's administration sets it.</summary>
+    Direct = 2
 }
 
 public enum SignupStatus
@@ -58,7 +61,7 @@ public sealed class SignupLinkEntity
 
     /// <summary>
     /// Who is on the HR list as they said is in at once, without anyone looking. Off unless the company turns it on: a
-    /// colleague's name and registration are not a secret. There is no link that lets in whoever just has it.
+    /// colleague's name and registration are not a secret. The link that lets in whoever has it is <see cref="SignupGate.Direct"/>.
     /// </summary>
     public bool Instant { get; set; }
 
