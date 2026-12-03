@@ -255,7 +255,9 @@ export interface RankingHead {
   visible: true; showGroups: boolean; prize: string | null; by: RankingBy; scope: RankingScope; period: RankingPeriod;
   myUnit: string | null; mySector: string | null; canScopeUnit: boolean; canScopeSector: boolean; hasUnits: boolean; hasSectors: boolean;
 }
-export interface RankingPerson { position: number; name: string; unit: string | null; sector: string | null; points: number; stars: number; isMe: boolean; picture?: string | null }
+export interface RankingPerson { position: number; name: string; unit: string | null; sector: string | null; points: number; stars: number; isMe: boolean; picture?: string | null;
+  /** The three of the podium only: the character of the library they chose, if any. */
+  avatar?: string | null }
 export interface RankingGroup { position: number; name: string; within: string | null; members: number; players: number; average: number; isMine?: boolean }
 /** The participant's ranking. `visible: false`: the company closed it. The lists bring the first ten and, further down, this person and their neighbours. */
 export type ParticipantRanking =

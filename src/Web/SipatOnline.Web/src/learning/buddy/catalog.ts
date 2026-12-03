@@ -76,5 +76,16 @@ const figures = import.meta.glob('./portraits/*-corpo.png', { eager: true, query
 
 /** The face of a character of the library; null for a name that is not one. */
 export const faceOf = (slug: string | null | undefined): string | null => (slug && faces[`./portraits/${slug}-rosto.png`]) || null;
+/**
+ * A character for who chose none, where one has to stand (the podium): always one of the neutral ones, picked by the
+ * name so that the same person is always the same.
+ */
+export function standIn(name: string): string {
+  const neutral = looks.filter(look => look.body === 'sem-genero');
+  let hash = 0;
+  for (const letter of name) hash = (hash * 31 + letter.charCodeAt(0)) >>> 0;
+  return neutral[hash % neutral.length].slug;
+}
+
 /** The whole body of a character of the library, standing; null for a name that is not one. */
 export const figureOf = (slug: string | null | undefined): string | null => (slug && figures[`./portraits/${slug}-corpo.png`]) || null;

@@ -1,7 +1,6 @@
 import { AnimatePresence, MotionConfig, motion, type Variants } from 'motion/react';
-import { Crown, Gift, Pencil, RefreshCw, Star, Trophy, Users } from 'lucide-react';
+import { Crown, Gift, RefreshCw, Star, Trophy, Users } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import {
   getRanking,
   type ParticipantRanking, type RankingBy, type RankingGroup, type RankingPeriod, type RankingPerson, type RankingScope,
@@ -9,19 +8,15 @@ import {
 import { CountUp } from '@/components/ui/count-up';
 import { Sparkle } from '@/components/ui/sparkle';
 import { prefersReducedMotion } from '@/games/gameKit';
-import { stagePlatform } from '@/branding';
-import LearnerBuddy from '@/learning/buddy/LearnerBuddy';
-import { defaultLook, modelUrl } from '@/learning/buddy/catalog';
+import { figureOf, standIn } from '@/learning/buddy/catalog';
 import { cn } from '@/lib/utils';
-import { playFanfare } from './fanfare';
+import { MyBuddy } from './MyBuddy';
 import { ActionButton, Eyebrow, Segmented, Stage } from './Stage';
 
 const whole = (value: number) => value.toLocaleString('pt-BR');
 const plural = (count: number, one: string, many: string) => `${whole(count)} ${count === 1 ? one : many}`;
 /** How often the ranking is read again while the page is open and on screen. */
 const refreshEvery = 60_000;
-/** Where a participant chooses the character that stands for them here. */
-export const avatarEditor = '/learning/avatar';
 
 type Shown = Exclude<ParticipantRanking, { visible: false }>;
 
@@ -32,6 +27,8 @@ interface Entry {
   stars?: number;
   /** People only: the picture they chose. */
   picture?: string | null;
+  /** The three of the podium only: the character they chose. */
+  avatar?: string | null;
   /** Sectors and units only: how many of their people played. */
   players?: number; members?: number;
 }
@@ -39,7 +36,7 @@ interface Entry {
 const personEntry = (person: RankingPerson): Entry => ({
   key: `${person.position}-${person.name}`, position: person.position, name: person.name,
   detail: [person.sector, person.unit].filter(Boolean).join(' · ') || null, value: person.points, mine: person.isMe, stars: person.stars,
-  picture: person.picture,
+  picture: person.picture, avatar: person.avatar,
 });
 const groupEntry = (group: RankingGroup): Entry => ({
   key: `${group.position}-${group.name}-${group.within ?? ''}`, position: group.position, name: group.name, detail: group.within,
@@ -109,13 +106,6 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
   useEffect(() => { if (seenAvatar !== undefined) setMyAvatar(seenAvatar); }, [seenAvatar]);
   const buddy = !sample && myAvatar !== undefined;
   const wide = useWide();
-  // a fanfare greets who comes to the ranking, once, as soon as it is on the screen
-  const greeted = useRef(false);
-  useEffect(() => {
-    if (!shown || sample || embedded || greeted.current) return;
-    greeted.current = true;
-    playFanfare();
-  }, [shown, sample, embedded]);
 
   const byOptions: { value: RankingBy; label: string }[] = [
     { value: 'people', label: 'Pessoas' },
@@ -241,20 +231,22 @@ function Board({ ranking, reduced, compact = false }: { ranking: Shown; reduced:
 }
 
 const steps = {
-  1: { order: 2, height: '7.75rem', avatar: 'size-[4.5rem] text-xl ring-4 ring-signal', step: 'bg-linear-to-b from-signal to-[#e0b23a] text-[#3b2a00]' },
-  2: { order: 1, height: '5.75rem', avatar: 'size-14 text-base ring-2 ring-white/70', step: 'bg-linear-to-b from-white/22 to-white/10 text-white' },
-  3: { order: 0, height: '4.5rem', avatar: 'size-14 text-base ring-2 ring-white/45', step: 'bg-linear-to-b from-white/14 to-white/6 text-white' },
+  1: { order: 2, height: '7.75rem', figure: 'h-36 sm:h-40', avatar: 'size-[4.5rem] text-xl ring-4 ring-signal', step: 'bg-linear-to-b from-signal to-[#e0b23a] text-[#3b2a00]' },
+  2: { order: 1, height: '5.75rem', figure: 'h-28 sm:h-32', avatar: 'size-14 text-base ring-2 ring-white/70', step: 'bg-linear-to-b from-white/22 to-white/10 text-white' },
+  3: { order: 0, height: '4.5rem', figure: 'h-26 sm:h-30', avatar: 'size-14 text-base ring-2 ring-white/45', step: 'bg-linear-to-b from-white/14 to-white/6 text-white' },
 } as const;
 
 function PodiumPlace({ entry, people, mine, reduced }: { entry: Entry; people: boolean; mine: string; reduced: boolean }) {
   const place = steps[entry.position as 1 | 2 | 3];
+  // the three of the podium stand there as their characters; who chose none gets a neutral one
+  const figure = people ? figureOf(entry.avatar ?? standIn(entry.name)) : null;
   // third arrives, then second, then the first
   const delay = 0.15 + place.order * 0.16;
   return <li className="flex min-w-0 flex-col items-center text-center">
     <motion.div animate={{ opacity: 1, y: 0, scale: 1 }} className="relative grid justify-items-center" initial={reduced ? false : { opacity: 0, y: 18, scale: 0.8 }}
       transition={{ delay: delay + 0.2, type: 'spring', stiffness: 320, damping: 20 }}>
       {entry.position === 1 && <>
-        <motion.span animate={{ opacity: 1, y: 0, rotate: 0 }} aria-hidden="true" className="absolute -top-7 z-10 text-signal drop-shadow-[0_4px_10px_rgb(255_209_102/55%)]"
+        <motion.span animate={{ opacity: 1, y: 0, rotate: 0 }} aria-hidden="true" className={cn('absolute z-10 text-signal drop-shadow-[0_4px_10px_rgb(255_209_102/55%)]', figure ? '-top-5' : '-top-7')}
           initial={reduced ? false : { opacity: 0, y: -22, rotate: -18 }} transition={{ delay: delay + 0.55, type: 'spring', stiffness: 300, damping: 14 }}>
           <Crown className="size-7" fill="currentColor" />
         </motion.span>
@@ -262,9 +254,15 @@ function PodiumPlace({ entry, people, mine, reduced }: { entry: Entry; people: b
         <Sparkle className="absolute top-8 -left-5 size-2.5 text-white opacity-0 motion-safe:animate-twinkle [animation-delay:900ms]" />
         <Sparkle className="absolute -right-6 bottom-1 size-2 text-(--rank-tint) opacity-0 motion-safe:animate-twinkle [animation-delay:1500ms]" />
       </>}
-      <Avatar className={cn(place.avatar, entry.mine ? 'bg-white text-(--rank-ink)' : 'bg-white/14 text-white')} key={entry.picture} name={entry.name} picture={entry.picture} />
+      {figure
+        // the character stands on the step, with its shadow on it
+        ? <span className="relative grid justify-items-center">
+          <img alt="" className={cn('relative z-[1] w-auto object-contain drop-shadow-[0_10px_14px_rgb(0_0_0/35%)]', place.figure)} decoding="async" src={figure} />
+          <span aria-hidden="true" className="absolute -bottom-1 h-3 w-2/3 rounded-[50%] bg-black/35 blur-[3px]" />
+        </span>
+        : <Avatar className={cn(place.avatar, entry.mine ? 'bg-white text-(--rank-ink)' : 'bg-white/14 text-white')} key={entry.picture} name={entry.name} picture={entry.picture} />}
     </motion.div>
-    <motion.div animate={{ height: place.height }} className={cn('mt-2.5 grid w-full content-start justify-items-center overflow-hidden rounded-t-2xl pt-2.5 shadow-[inset_0_1px_0_rgb(255_255_255/35%)]', place.step)}
+    <motion.div animate={{ height: place.height }} className={cn(figure ? 'mt-0' : 'mt-2.5', 'grid w-full content-start justify-items-center overflow-hidden rounded-t-2xl pt-2.5 shadow-[inset_0_1px_0_rgb(255_255_255/35%)]', place.step)}
       initial={reduced ? false : { height: 0 }} transition={{ delay, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}>
       <span className="font-display text-2xl leading-none font-bold">{entry.position}º</span>
       <span className="mt-1 text-sm leading-tight font-bold tabular-nums"><CountUp delay={delay + 0.2} value={entry.value} /> pts</span>
@@ -390,30 +388,6 @@ function useWide() {
     () => false);
 }
 
-/**
- * Only the participant's own character, alive in 3D on a step in the company's colour: tapping it makes it move. Who
- * chose none sees the first one of the library and is invited to choose.
- */
-function MyBuddy({ avatar, brandColor, compact = false }: { avatar: string | null; brandColor?: string | null; compact?: boolean }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [platform] = useState(() => stagePlatform(brandColor));
-  const slug = avatar ?? defaultLook;
-  useEffect(() => {
-    let current = true;
-    void modelUrl(slug).then(found => { if (current && found) setUrl(found); });
-    return () => { current = false; };
-  }, [slug]);
-  return <div className={cn('relative overflow-hidden rounded-[2rem] bg-white/6 ring-1 ring-white/12 ring-inset', !compact && 'grid h-full grid-rows-[minmax(24rem,1fr)_auto]')}>
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_55%_at_50%_40%,var(--rank-glow)_0%,transparent_100%)] opacity-80" />
-    <div className={cn('relative', compact && 'h-64 sm:h-72')}>
-      {url && <LearnerBuddy className="absolute inset-0" done={0} modelUrl={url} platform={platform} stage storageKey="ranking" total={0} />}
-    </div>
-    <Link className="relative flex min-h-12 items-center justify-center gap-2 border-t border-white/10 px-5 font-display text-[0.9375rem] font-bold text-white no-underline transition-colors hover:bg-white/8 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--rank-tint)"
-      to={avatarEditor}>
-      <Pencil aria-hidden="true" className="size-4 text-(--rank-tint)" />{avatar ? 'Editar avatar' : 'Escolha o seu avatar'}
-    </Link>
-  </div>;
-}
 
 // ── Small pieces ─────────────────────────────────────────────────────────────
 

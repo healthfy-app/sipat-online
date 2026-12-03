@@ -87,8 +87,8 @@ public static class GameRankingEndpoints
             // where the company shows only first names, a face would say the rest: each one sees only their own
             var pictures = await ranking.PicturesAsync(tenantId.Value, shown.Select(item => item.Player.Id)
                 .Where(id => !settings.FirstNameOnly || id == userId).ToArray(), token);
-            // the participant's own character stands beside the ranking; nobody else's is shown
-            var avatars = await ranking.AvatarsAsync(tenantId.Value, [userId], token);
+            // the characters shown: the participant's own, beside the ranking, and the three of the podium
+            var avatars = await ranking.AvatarsAsync(tenantId.Value, shown.Where(item => item.Position <= 3).Select(item => item.Player.Id).Append(userId).Distinct().ToArray(), token);
             return Results.Ok(new
             {
                 head,
@@ -113,6 +113,7 @@ public static class GameRankingEndpoints
                     item.Player.Points,
                     item.Player.Stars,
                     picture = pictures.GetValueOrDefault(item.Player.Id),
+                    avatar = item.Position <= 3 ? avatars.GetValueOrDefault(item.Player.Id) : null,
                     isMe = item.Player.Id == userId
                 })
             });
