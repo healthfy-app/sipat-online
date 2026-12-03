@@ -12,16 +12,20 @@ def setup_scene():
     sc.render.image_settings.file_format = 'PNG'
     sc.render.image_settings.color_mode = 'RGBA'
     sc.render.image_settings.compression = 100
-    sc.view_settings.view_transform = 'Standard'
+    sc.view_settings.view_transform = 'AgX'
+    sc.view_settings.look = 'AgX - Medium High Contrast'
+    sc.view_settings.exposure = -0.35
+    # enough samples for clean edges and soft shadows
+    sc.eevee.taa_render_samples = 64
     world = bpy.data.worlds.new('w'); sc.world = world
     world.use_nodes = True
-    bg = world.node_tree.nodes['Background']; bg.inputs[0].default_value = (1,1,1,1); bg.inputs[1].default_value = 0.9
+    bg = world.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.62,0.66,0.74,1); bg.inputs[1].default_value = 0.35
     def light(name, kind, energy, rot, size=3):
         d = bpy.data.lights.new(name, kind); d.energy = energy
         if kind == 'SUN': d.angle = math.radians(size)
         o = bpy.data.objects.new(name, d); sc.collection.objects.link(o); o.rotation_euler = [math.radians(v) for v in rot]
-    light('key', 'SUN', 3.2, (50, 0, -35), 8)
-    light('fill', 'SUN', 1.0, (60, 0, 50), 20)
+    light('key', 'SUN', 3.0, (50, 0, -35), 6)
+    light('fill', 'SUN', 0.6, (60, 0, 50), 20)
     light('rim', 'SUN', 2.0, (-120, 0, 10), 5)
     return sc
 
@@ -59,7 +63,8 @@ for f in files:
         bpy.ops.render.render(write_still=True)
     slug = f[:-4]
     height = size.z
-    aim(center, height * 1.12, 270, 360, f'{slug}-corpo.png')
+    # twice the size it is shown at, for sharp pictures on dense screens
+    aim(center, height * 1.12, 480, 640, f'{slug}-corpo.png')
     head = Vector((center.x, center.y, hi.z - height * 0.31))
-    aim(head, height * 0.70, 144, 144, f'{slug}-rosto.png')
+    aim(head, height * 0.70, 256, 256, f'{slug}-rosto.png')
     print('DONE', slug, tuple(round(v,2) for v in size))
