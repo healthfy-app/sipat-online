@@ -155,7 +155,7 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
           {data?.visible === false && <Message text="A empresa ainda não abriu o ranking. Seus pontos continuam sendo contados nos jogos que valem."
             title="Ranking fechado" />}
           {!data && !error && <Skeleton />}
-          {shown && <div className={cn('transition-opacity duration-200', loading && 'opacity-60')}><Board compact ranking={shown} reduced={reduced} /></div>}
+          {shown && <div className={cn('transition-opacity duration-200', loading && 'opacity-60')}><Board ranking={shown} reduced={reduced} /></div>}
         </section>
 
       </div>
@@ -165,19 +165,15 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
 
 // ── The classification: podium and list ──────────────────────────────────────
 
-/**
- * The podium and the list. `compact`: the list stays short beside the other column, so it shows
- * the first few and then jumps, with the three dots, to where the participant is.
- */
-function Board({ ranking, reduced, compact = false }: { ranking: Shown; reduced: boolean; compact?: boolean }) {
+/** The podium and the list: the first ten and, further down, the participant with their neighbours. */
+function Board({ ranking, reduced }: { ranking: Shown; reduced: boolean }) {
   const { head } = ranking;
   const people = head.by === 'people';
   const entries = people ? (ranking.people ?? []).map(personEntry) : (ranking.groups ?? []).map(groupEntry);
   const view = `${head.by}-${head.scope}-${head.period}`;
   const podium = entries.length >= 3 && entries[2].position === 3 ? entries.slice(0, 3) : [];
   const listed = entries.slice(podium.length);
-  const mineAt = listed.findIndex(entry => entry.mine);
-  const rows = compact ? listed.filter((_entry, index) => index < 4 || (mineAt >= 0 && Math.abs(index - mineAt) <= 1)) : listed;
+  const rows = listed;
   const best = Math.max(1, people ? 0 : ranking.best ?? entries[0]?.value ?? 0);
   // how the participant's own row is marked
   const mine = people ? 'você' : head.by === 'unit' ? 'sua unidade' : 'seu setor';
