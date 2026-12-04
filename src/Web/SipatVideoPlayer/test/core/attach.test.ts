@@ -74,11 +74,13 @@ describe('attachPlayer', () => {
     expect(events).toEqual([{ type: 'seekBlocked' }]);
   });
 
-  it('closes the range and saves it when the viewer seeks inside what was watched', async () => {
+  it('closes the range and saves it once when the viewer drags back inside what was watched', async () => {
     const h = makeVideo(); const events: PlayerEvent[] = [];
     player = attachPlayer(h.video, { rules: { watchInOrder: true }, furthest: 20, onEvent: saving(events, true) });
     playTo(h, 0, 4);
-    h.define('currentTime', 1); h.video.dispatchEvent(new Event('seeking'));
+    // a drag along the bar moves the video many times: only the first closes something new
+    for (const at of [3, 2.5, 2, 1.5, 1]) { h.define('currentTime', at); h.video.dispatchEvent(new Event('seeking')); }
+    h.video.dispatchEvent(new Event('seeked'));
     await flush();
     expect(saves(events)).toEqual([{ type: 'save', reason: 'seeked', positionMs: 4000, range: { startMs: 0, endMs: 4000 } }]);
   });
@@ -94,12 +96,23 @@ describe('attachPlayer', () => {
     expect(h.video.currentTime).toBe(4);
   });
 
-  it('saves on the 10 second interval once the range is long enough', async () => {
-    const h = makeVideo(); const events: PlayerEvent[] = [];
+  it('saves by itself only at the milestones, never on a timer', async () => {
+    const h = makeVideo(60); const events: PlayerEvent[] = [];
     player = attachPlayer(h.video, { onEvent: saving(events, true) });
-    playTo(h, 0, 9);
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(saves(events)).toEqual([{ type: 'save', reason: 'interval', positionMs: 9000, range: { startMs: 0, endMs: 9000 } }]);
+    playTo(h, 0, 29);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(saves(events)).toEqual([]); // a quarter passed with 15 seconds new: it waits for more
+    playTo(h, 29, 30);
+    await flush();
+    expect(saves(events)).toEqual([{ type: 'save', reason: 'milestone', positionMs: 30_000, range: { startMs: 0, endMs: 30_000 } }]);
+  });
+
+  it('saves nothing before the video played, so leaving early keeps the resume point', async () => {
+    const h = makeVideo(); const events: PlayerEvent[] = [];
+    player = attachPlayer(h.video, { resumeAt: 12, furthest: 12, onEvent: saving(events, true) });
+    await player.requestSave('leave'); // the file has not loaded: the video says 0
+    player.detach(); player = undefined;
+    expect(saves(events)).toEqual([]);
   });
 
   it('applies the resume point and the fixed speed when metadata loads', () => {
@@ -190,12 +203,14 @@ describe('attachPlayer', () => {
     expect(events.some(event => event.type === 'quality')).toBe(false);
   });
 
-  it('sends the last quality report when detached', () => {
+  it('sends the last quality report and what was not saved when detached', () => {
     const h = makeVideo(); const events: PlayerEvent[] = [];
     const attached = attachPlayer(h.video, { onEvent: saving(events, true) });
     h.video.dispatchEvent(new Event('play')); playTo(h, 0, 3);
     attached.detach();
     expect(events.filter(event => event.type === 'quality').map(event => event.type === 'quality' && event.reason)).toEqual(['stop']);
+    // the back button, a page that closes the player: nobody waits, so it goes at once
+    expect(saves(events)).toEqual([{ type: 'save', reason: 'leave', positionMs: 3000, range: { startMs: 0, endMs: 3000 } }]);
   });
 
   it('asks the page to save right away when no save is pending', () => {
