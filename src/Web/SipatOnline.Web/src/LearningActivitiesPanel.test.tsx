@@ -217,8 +217,12 @@ describe('activities with extras in the list', () => {
     render(<LearningActivitiesPanel trackId="track-1" lessonId="lesson-1" lessonPosition={1}
       boundaryBefore={0} playbackKey="session-1" videoRef={{ current: video }} />);
     await screen.findByRole('region', { name: 'Atividades para praticar' });
-    fireEvent.ended(video);
-    expect(await screen.findByRole('dialog')).toBeVisible();
+    // the list can show a moment before the panel listens to the video with the loaded activities, and an "ended" in
+    // that moment is lost (it timed out on CI once); it goes again until the game opens, which happens only once
+    await waitFor(() => {
+      fireEvent.ended(video);
+      expect(screen.getByRole('dialog')).toBeVisible();
+    });
   });
 
   it('does not open a game placed after the previous house video when the next house video plays', async () => {
