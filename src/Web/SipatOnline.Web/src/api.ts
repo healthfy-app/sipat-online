@@ -2022,6 +2022,10 @@ export async function sendPlaybackQuality(
   if (!response.ok) cachedAntiforgeryToken = null;
 }
 
+/**
+ * The video's saves go with `keepalive`: the browser still delivers them after the page closes (the tab shut, the
+ * phone's back button), which is when the player sends what was watched and not saved yet.
+ */
 export function saveLearningPosition(
   trackId: string,
   lessonId: string,
@@ -2032,6 +2036,7 @@ export function saveLearningPosition(
     {
       method: 'PUT',
       body: JSON.stringify({ positionMilliseconds }),
+      keepalive: true,
     },
   );
 }
@@ -2054,6 +2059,7 @@ export function recordLearningPlaybackRange(
         endMilliseconds,
         positionMilliseconds,
       }),
+      keepalive: true,
     },
   );
 }
