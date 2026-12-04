@@ -58,6 +58,7 @@ public sealed class CoordinatorDoorsTests
     private static readonly string[] Makes =
     [
         "POST /api/admin/company-videos",
+        "POST /api/admin/company-videos/external",
         "POST /api/admin/company-videos/uploads",
         "POST /api/admin/company-videos/uploads/chunked",
         "POST /api/admin/company-videos/uploads/{videoId:guid}/abort",
