@@ -8,9 +8,10 @@ describe('coverage', () => {
     c.onTimeUpdate(3);
     expect(c.furthestS).toBe(3);
   });
-  it('starts a new range after a jump of more than five seconds', () => {
+  it('starts a new range after a jump of more than five seconds, handing over the one before', () => {
     const c = createCoverage(0);
-    c.onPlaying(0); c.onTimeUpdate(3); c.onTimeUpdate(9.5);
+    c.onPlaying(0); c.onTimeUpdate(3);
+    expect(c.onTimeUpdate(9.5)).toEqual({ startMs: 0, endMs: 3000 });
     expect(c.furthestS).toBe(3);
     expect(c.open(10)).toEqual({ startMs: 9500, endMs: 10000 });
   });

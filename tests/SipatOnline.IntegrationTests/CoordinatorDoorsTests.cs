@@ -28,6 +28,7 @@ public sealed class CoordinatorDoorsTests
         "GET /api/admin/learning/certificates",
         "GET /api/admin/learning/certificates/people",
         "GET /api/admin/learning/certificates/people/{participantId:guid}",
+        "GET /api/admin/learning/certificates/zip",
         "GET /api/admin/learning/participants/{participantId:guid}/outcomes",
         "GET /api/admin/learning/participants/{participantId:guid}/report",
         "GET /api/admin/learning/participation",
@@ -57,6 +58,7 @@ public sealed class CoordinatorDoorsTests
     private static readonly string[] Makes =
     [
         "POST /api/admin/company-videos",
+        "POST /api/admin/company-videos/external",
         "POST /api/admin/company-videos/uploads",
         "POST /api/admin/company-videos/uploads/chunked",
         "POST /api/admin/company-videos/uploads/{videoId:guid}/abort",

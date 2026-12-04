@@ -78,6 +78,9 @@ public sealed class LoginAttemptCounterTests
 
         using var clientA = CreateClient(instanceA);
         using var clientB = CreateClient(instanceB);
+        // the count is per clock minute: when the minute turned in the middle (the eleven attempts took 9 s on CI), the
+        // last one was the first of a new minute and was let through. They start with half a minute ahead, at least.
+        await StartEarlyInAMinuteAsync();
         foreach (var client in new[] { clientA, clientB })
         {
             for (var attempt = 1; attempt <= 5; attempt++)
@@ -92,6 +95,17 @@ public sealed class LoginAttemptCounterTests
         Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
         var problem = await refused.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
         Assert.Equal("Muitas tentativas.", problem.GetProperty("title").GetString());
+    }
+
+    /// <summary>Waits for the next minute to begin when less than half of this one is left.</summary>
+    private static async Task StartEarlyInAMinuteAsync()
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (now.Second >= 30)
+        {
+            var untilNextMinute = TimeSpan.FromMinutes(1) - TimeSpan.FromSeconds(now.Second) - TimeSpan.FromMilliseconds(now.Millisecond);
+            await Task.Delay(untilNextMinute + TimeSpan.FromMilliseconds(100));
+        }
     }
 
     private static async Task<HttpResponseMessage> WrongLoginAsync(HttpClient client)

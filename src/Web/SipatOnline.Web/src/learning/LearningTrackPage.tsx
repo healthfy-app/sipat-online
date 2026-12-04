@@ -30,6 +30,8 @@ import {
 } from './learningHelpers';
 import { getTrainingPath, groupTrainings } from './trainings';
 import LoadingState from '@/LoadingState';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogActions } from '@/components/ui/dialog';
 import {
   ExternalVideoLink,
   ExternalVideoPlayer,
@@ -120,6 +122,8 @@ export default function LearningTrackPage({
   const handleWriting = useCallback((writing: boolean) => writingAt('comments', writing), [writingAt]);
   const handleLikeBoxWriting = useCallback((writing: boolean) => writingAt('likeBox', writing), [writingAt]);
   const [saveFailed, setSaveFailed] = useState(false);
+  // a way out (a link, another video) whose save failed: the person is told the part not saved will not count, and decides
+  const [unsavedExit, setUnsavedExit] = useState<(() => void) | null>(null);
 
   useEffect(() => {
     setIsPlaying(false);
@@ -353,9 +357,10 @@ export default function LearningTrackPage({
         : await saveLearningPosition(assignedTrackId, lesson.id, positionMilliseconds);
       applyProgress(progress);
       advanceToNextLessonIfCompleted(progress);
+      // a save that worked says nothing: the bar of the video in the list is what moves
       if (playbackIdentityRef.current === identity) {
         lastSavePositionRef.current = positionMilliseconds;
-        setSaveMessage('Progresso salvo');
+        setSaveMessage('');
         setSaveFailed(false);
       }
       return true;
@@ -391,19 +396,25 @@ export default function LearningTrackPage({
     return () => video.removeEventListener('loadedmetadata', start);
   }, [activeSessionId]);
 
-  /** Leaves the day for another page once what was watched is saved; when it is not, the person stays and sees why. */
+  /** Leaves the day for another page once what was watched is saved; when it is not, the person is warned and decides. */
   const leaveTo = useCallback((path: string, day: string | null = null) => {
     if (switchingLessonRef.current) return;
     switchingLessonRef.current = true; setSwitchingLesson(true);
     const player = playerRef.current;
     player?.pause();
+    const go = () => { startingDay.current = day; navigate(path); };
     // the player sends the quality report first, then the last range
     void (player?.requestSave('leave') ?? Promise.resolve(true)).then(saved => {
-      if (!saved) return;
-      startingDay.current = day;
-      navigate(path);
+      if (saved) go(); else setUnsavedExit(() => go);
     }).finally(() => { switchingLessonRef.current = false; setSwitchingLesson(false); });
   }, [navigate]);
+
+  /** The warning's "Tentar de novo": the way out it held is taken once the save works. */
+  async function retryUnsavedExit() {
+    const go = unsavedExit;
+    if (!go) return;
+    if (await (playerRef.current?.requestSave('pause') ?? Promise.resolve(true))) { setUnsavedExit(null); go(); }
+  }
 
   useEffect(() => {
     if (!experience || !selectedLesson || !activities.length || startingDay.current !== experience.track.id) return;
@@ -497,6 +508,7 @@ export default function LearningTrackPage({
     player?.pause();
     try {
       if (await (player?.requestSave('pause') ?? Promise.resolve(true))) setSelectedLessonId(lesson.id);
+      else setUnsavedExit(() => () => setSelectedLessonId(lesson.id));
     } finally { switchingLessonRef.current = false; setSwitchingLesson(false); }
   }
 
@@ -745,13 +757,33 @@ export default function LearningTrackPage({
             </div>
           )}
 
+          {/* quiet while it saves by itself: only someone waiting on a save, or a save that failed, is told */}
           <div className="day-notices">
-            <span className={`day-save${saveMessage && !isSaving ? ' is-visible' : ''}`} role="status">
-              {isSaving ? 'Salvando progresso...' : saveMessage}
+            <span className="day-save" role="status">
+              {isSaving && (switchingLesson || saveFailed) ? 'Salvando seu progresso...' : saveFailed ? saveMessage : ''}
             </span>
             {saveFailed && <button className="button button-secondary" disabled={isSaving}
               onClick={() => void playerRef.current?.requestSave('pause')} type="button">Tentar salvar progresso</button>}
           </div>
+
+          {unsavedExit && (
+            <Dialog
+              busy={isSaving}
+              description="Não conseguimos salvar o que você assistiu agora há pouco. Se sair agora, essa parte do vídeo não vai contar."
+              onClose={() => setUnsavedExit(null)}
+              size="sm"
+              title="Seu progresso não foi salvo"
+            >
+              <DialogActions>
+                <Button disabled={isSaving} onClick={() => { const go = unsavedExit; setUnsavedExit(null); go(); }} variant="outline">
+                  Sair sem salvar
+                </Button>
+                <Button data-autofocus disabled={isSaving} onClick={() => void retryUnsavedExit()}>
+                  {isSaving ? 'Salvando...' : 'Tentar de novo'}
+                </Button>
+              </DialogActions>
+            </Dialog>
+          )}
 
           {selectedLesson?.description && <DayAbout description={selectedLesson.description} key={`about-${selectedLesson.id}`} />}
         </section>
