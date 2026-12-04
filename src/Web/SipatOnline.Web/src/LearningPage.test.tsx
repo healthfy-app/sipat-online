@@ -353,28 +353,40 @@ describe('learning experience', () => {
     await waitFor(() => expect(recordRange).toHaveBeenLastCalledWith('track-1', 'lesson-2', 'session-lesson-2', 0, 1000, 1000));
   });
 
-  it('saves watched coverage before rewinding and resumes from the new position', async () => {
+  it('saves watched coverage before rewinding, and the new place goes with the next save', async () => {
     const { video } = await playableCourse();
     atTime(video, 0); fireEvent.playing(video);
     atTime(video, 4); fireEvent.timeUpdate(video);
     atTime(video, 1); fireEvent.seeking(video); fireEvent.seeked(video);
-    await waitFor(() => expect(savePosition).toHaveBeenCalledWith('track-1', 'lesson-1', 1000));
-    expect(recordRange).toHaveBeenCalledWith('track-1', 'lesson-1', 'session-lesson-1', 0, 4000, 4000);
+    await waitFor(() => expect(recordRange).toHaveBeenCalledWith('track-1', 'lesson-1', 'session-lesson-1', 0, 4000, 4000));
+    expect(savePosition).not.toHaveBeenCalled();
+    fireEvent.playing(video);
+    atTime(video, 2); fireEvent.pause(video);
+    await waitFor(() => expect(recordRange).toHaveBeenLastCalledWith('track-1', 'lesson-1', 'session-lesson-1', 1000, 2000, 2000));
   });
 
-  it('keeps the course open on save failure and retries before returning to the catalog', async () => {
+  it('warns that the progress was not saved before leaving, and leaves once the retry saves it', async () => {
     const user = userEvent.setup();
     const { video } = await playableCourse();
     recordRange.mockRejectedValue(new Error('Não foi possível salvar. Tente novamente.'));
     atTime(video, 0); fireEvent.playing(video);
     atTime(video, 2);
     await user.click(screen.getByRole('link', { name: /Seu treinamento/ }));
-    expect(await screen.findByText('Não foi possível salvar. Tente novamente.')).toBeVisible();
+    const warning = await screen.findByRole('dialog', { name: 'Seu progresso não foi salvo' });
     expect(screen.queryByRole('heading', { name: 'SIPAT 2026' })).not.toBeInTheDocument();
     recordRange.mockResolvedValue(progress(2000));
-    await user.click(screen.getByRole('button', { name: 'Tentar salvar progresso' }));
-    expect(await screen.findByText('Progresso salvo')).toBeVisible();
+    await user.click(within(warning).getByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'SIPAT 2026' })).toBeVisible();
+  });
+
+  it('lets the person leave without saving once warned', async () => {
+    const user = userEvent.setup();
+    const { video } = await playableCourse();
+    recordRange.mockRejectedValue(new Error('Sem conexão.'));
+    atTime(video, 0); fireEvent.playing(video);
+    atTime(video, 2);
     await user.click(screen.getByRole('link', { name: /Seu treinamento/ }));
+    await user.click(await screen.findByRole('button', { name: 'Sair sem salvar' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'SIPAT 2026' })).toBeVisible();
   });
 
@@ -1012,37 +1024,19 @@ describe('learning experience', () => {
       expect.objectContaining({ playbackSessionId: 'session-lesson-1' })));
   });
 
-  it('saves every 10 seconds only once the range reaches 8 seconds', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      const { video } = await playableCourse(longLesson);
-      atTime(video, 0); fireEvent.playing(video);
-      atTime(video, 5); fireEvent.timeUpdate(video);
-      await act(async () => { await vi.advanceTimersByTimeAsync(10000); });
-      expect(recordRange).not.toHaveBeenCalled();
-      atTime(video, 9); fireEvent.timeUpdate(video);
-      await act(async () => { await vi.advanceTimersByTimeAsync(10000); });
-      expect(recordRange).toHaveBeenCalledWith('track-1', 'lesson-1', 'session-lesson-1', 0, 9000, 9000);
-    } finally {
-      vi.useRealTimers();
-    }
+  it('saves by itself only at the milestones, once 30 seconds are new', async () => {
+    const { video } = await playableCourse(longLesson);
+    Object.defineProperty(video, 'duration', { configurable: true, value: 60 });
+    atTime(video, 0); fireEvent.playing(video);
+    for (let second = 1; second <= 29; second += 1) { atTime(video, second); fireEvent.timeUpdate(video); }
+    // a quarter of the video passed with 15 seconds new: it waits for more
+    expect(recordRange).not.toHaveBeenCalled();
+    atTime(video, 30); fireEvent.timeUpdate(video);
+    await waitFor(() => expect(recordRange).toHaveBeenCalledWith('track-1', 'lesson-1', 'session-lesson-1', 0, 30000, 30000));
+    expect(recordRange).toHaveBeenCalledTimes(1);
   });
 
-  it('saves on the first 10 second tick when the range is already long enough', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      const { video } = await playableCourse(longLesson);
-      atTime(video, 0); fireEvent.playing(video);
-      atTime(video, 4); fireEvent.timeUpdate(video);
-      atTime(video, 9); fireEvent.timeUpdate(video);
-      await act(async () => { await vi.advanceTimersByTimeAsync(10000); });
-      expect(recordRange).toHaveBeenCalledWith('track-1', 'lesson-1', 'session-lesson-1', 0, 9000, 9000);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('starts a new range after a jump of more than five seconds', async () => {
+  it('starts a new range after a jump of more than five seconds, saving the stretch before it', async () => {
     const { video } = await playableCourse(longLesson);
     atTime(video, 0); fireEvent.playing(video);
     atTime(video, 3); fireEvent.timeUpdate(video);
@@ -1050,6 +1044,7 @@ describe('learning experience', () => {
     atTime(video, 10); fireEvent.timeUpdate(video);
     fireEvent.pause(video);
     await waitFor(() => expect(recordRange).toHaveBeenCalledWith('track-1', 'lesson-1', 'session-lesson-1', 9500, 10000, expect.any(Number)));
+    expect(recordRange).toHaveBeenCalledWith('track-1', 'lesson-1', 'session-lesson-1', 0, 3000, 3000);
     const ranges = recordRange.mock.calls.map(call => [call[3], call[4]]);
     expect(ranges.some(([start, end]) => start === 0 && end >= 9500)).toBe(false);
   });
@@ -1079,13 +1074,15 @@ describe('learning experience', () => {
     expect(await screen.findByText(/não é possível avançar/)).toBeVisible();
   });
 
-  it('saves when the video is paused and after a seek', async () => {
+  it('saves when the video is paused, and a seek alone sends nothing', async () => {
     const { video } = await playableCourse(longLesson);
     atTime(video, 0); fireEvent.playing(video);
     atTime(video, 2); fireEvent.pause(video);
     await waitFor(() => expect(recordRange).toHaveBeenCalledWith('track-1', 'lesson-1', 'session-lesson-1', 0, 2000, expect.any(Number)));
     atTime(video, 1); fireEvent.seeking(video); fireEvent.seeked(video);
-    await waitFor(() => expect(savePosition).toHaveBeenCalledWith('track-1', 'lesson-1', 1000));
+    await act(async () => {});
+    expect(recordRange).toHaveBeenCalledTimes(1);
+    expect(savePosition).not.toHaveBeenCalled();
   });
 });
 
