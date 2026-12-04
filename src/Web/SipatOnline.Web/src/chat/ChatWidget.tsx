@@ -20,6 +20,8 @@ import { hidesAtOnce, kindName, reportKinds } from './reportKinds';
 
 const CLOSED_EVERY = 60_000;
 const OPEN_EVERY = 4_000;
+/** How many messages back each look asks again, so one saved out of order is not skipped; repeated ones merge by id. */
+const OVERLAP = 20;
 const MAXIMUM = 2000;
 
 const moment = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -320,6 +322,8 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
   const [silenced, setSilenced] = useState<{ id: string; name: string } | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
+  // the newest message the server has sent in this group: one's own message does not move it, or what the others sent
+  // just before it would never be asked for
   const last = useRef(0);
 
   const merge = useCallback((arrived: ChatMessage[], removed: number[] = []) => {
@@ -330,18 +334,20 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
         const item = known.get(id);
         if (item && !item.removed) known.set(id, { ...item, removed: true, body: item.mayModerate ?? state.moderates ? item.body : null });
       }
-      const all = [...known.values()].sort((a, b) => a.id - b.id);
-      last.current = all.length > 0 ? all[all.length - 1].id : 0;
-      return all;
+      return [...known.values()].sort((a, b) => a.id - b.id);
     });
   }, [state.moderates]);
 
   useEffect(() => {
     let alive = true;
-    getChatMessages(group.id).then(page => { if (alive) { merge(page.messages); setMore(page.more); } }, failure => { if (alive) setError(message(failure)); });
+    const heard = (arrived: ChatMessage[]) => { for (const item of arrived) last.current = Math.max(last.current, item.id); };
+    last.current = 0;
+    getChatMessages(group.id).then(page => { if (alive) { heard(page.messages); merge(page.messages); setMore(page.more); } }, failure => { if (alive) setError(message(failure)); });
     const timer = window.setInterval(() => {
       if (document.hidden) return;
-      getChatMessages(group.id, { after: last.current }).then(page => { if (alive) merge(page.messages, page.removed); }, () => undefined);
+      // a few messages back each time: one numbered first may be saved after a later one, and comes on the next look
+      getChatMessages(group.id, { after: Math.max(0, last.current - OVERLAP) })
+        .then(page => { if (alive) { heard(page.messages); merge(page.messages, page.removed); } }, () => undefined);
     }, OPEN_EVERY);
     return () => { alive = false; window.clearInterval(timer); };
   }, [group.id, merge]);
