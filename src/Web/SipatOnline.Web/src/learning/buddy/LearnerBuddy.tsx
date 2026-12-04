@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import type { BuddyScene } from './buddyScene';
 import modelUrl from './buddy.glb?url';
+import { buddy3dEnabled } from './buddyFlag';
 
 /**
  * The 3D only comes where it is welcome: a device that draws it and a person who has not asked to save data.
  * Everywhere else the card stays exactly as it is without the character.
  */
 function canShowBuddy() {
+  if (!buddy3dEnabled()) return false;
   if (typeof window === 'undefined' || !('WebGLRenderingContext' in window)) return false;
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   return !connection?.saveData;

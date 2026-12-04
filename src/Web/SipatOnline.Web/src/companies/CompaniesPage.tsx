@@ -10,6 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page } from '@/components/ui/page';
 import '@/OpsIdentity.css';
+import { buddy3dEnabled, setBuddy3dEnabled } from '@/learning/buddy/buddyFlag';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
@@ -29,6 +30,7 @@ type SortDirection = 'ascending' | 'descending';
 const pageSize = 10;
 
 export default function CompaniesPage() {
+  const [buddy3d, setBuddy3d] = useState(buddy3dEnabled);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [companies, setCompanies] = useState<PlatformCompanyOverview[]>([]);
@@ -153,6 +155,9 @@ export default function CompaniesPage() {
           </div>
           <div className="ops-hero-actions">
             <Button className="ops-primary" onClick={() => setParam('nova-empresa', true)}><Plus /> Nova empresa</Button>
+            <Button onClick={() => { setBuddy3d(!buddy3d); setBuddy3dEnabled(!buddy3d); }} variant="outline">
+              Personagem 3D: {buddy3d ? 'ligado' : 'desligado'} neste aparelho
+            </Button>
           </div>
         </header>
 
