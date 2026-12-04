@@ -3,7 +3,8 @@ import type { WatchedRange } from './events';
 export interface Coverage {
   readonly furthestS: number;
   onPlaying(currentS: number): void;
-  onTimeUpdate(currentS: number): void;
+  /** A sample while playing. A jump the browser did not announce as a seek closes the range so far: it is returned, to be saved. */
+  onTimeUpdate(currentS: number): WatchedRange | null;
   onSeeking(currentS: number): WatchedRange | null;
   open(positionS: number): WatchedRange | null;
   commit(range: WatchedRange): void;
@@ -24,14 +25,19 @@ export function createCoverage(furthestS: number): Coverage {
       lastSample = currentS;
     },
     onTimeUpdate(currentS) {
-      if (lastSample === null) {
+      if (lastSample === null || startMs === null) {
         startMs = ms(currentS);
         lastSample = currentS;
-        return;
+        return null;
       }
-      if (currentS < lastSample || currentS - lastSample > 5) startMs = ms(currentS);
-      else if (currentS > furthest) furthest = currentS;
+      let closed: WatchedRange | null = null;
+      if (currentS < lastSample || currentS - lastSample > 5) {
+        // saves are far apart: what was watched before the jump is handed over instead of dropped
+        closed = { startMs, endMs: ms(lastSample) };
+        startMs = ms(currentS);
+      } else if (currentS > furthest) furthest = currentS;
       lastSample = currentS;
+      return closed;
     },
     onSeeking(currentS) {
       const closed = lastSample !== null && startMs !== null

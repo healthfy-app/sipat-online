@@ -2,7 +2,8 @@ import type { Delivery, FallbackReason } from './delivery';
 import type { FlushReason, PlayerQualitySummary } from './quality';
 import type { SourceQuality } from './sources';
 
-export type SaveReason = 'interval' | 'pause' | 'hidden' | 'leave' | 'seeked' | 'ended';
+/** Why a save is asked: the playback passed a quarter of the video ('milestone'), or the viewer paused, jumped back, hid the page, left or reached the end. */
+export type SaveReason = 'milestone' | 'pause' | 'hidden' | 'leave' | 'seeked' | 'ended';
 export interface WatchedRange { startMs: number; endMs: number }
 export type PlayerErrorKind = 'network' | 'decode' | 'source';
 export type PlayerEvent =

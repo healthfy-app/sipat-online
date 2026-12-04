@@ -7,7 +7,7 @@ import {
 import type { PlayerErrorKind, PlayerEvent, PlayerEventHandler, SaveReason, WatchedRange } from './events';
 import { bounceNativeSeek, clampSeek, enforcedRate, unlockedSeconds, type PlayerRules } from './rules';
 import { trackPlaybackQuality, type QualityLabel } from './quality';
-import { SAVE_INTERVAL_MS, planSave } from './saveSchedule';
+import { createMilestoneWatch, planSave } from './saveSchedule';
 import { addressOf, availableQualities, createDowngradeWatch, lighterForServer, lowerQuality, type QualityPreference, type SourceQuality, type VideoSource } from './sources';
 
 export interface AttachOptions {
@@ -83,6 +83,7 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
   const downgrade = createDowngradeWatch({ bottom: availableQualities(options.sources ?? []).at(-1) });
   let queue: Promise<unknown> = Promise.resolve();
   let inFlight = 0;
+  let played = false; // the video played at least once in this player: before that there is nothing to save
 
   /** The source of a quality; a lone source answers for 'single'. */
   const sourceOf = (label: QualityLabel): VideoSource | undefined => {
@@ -134,7 +135,8 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
     const positionMs = snapshot ? snapshot.positionMs : toMs(positionS());
     const asked = snapshot ? snapshot.range : coverage.open(positionS());
     const run = async (): Promise<boolean> => {
-      if (detached) return true;
+      // before the first play nothing was watched, and a place read before the file loads (0) would undo the resume point
+      if (detached || !played) return true;
       const range = clampRange(asked);
       const plan = planSave({ reason, positionMs, range, lastSavedPositionMs: lastSavedMs });
       if (!plan) return true;
@@ -143,7 +145,7 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
       if (!saved) return false;
       if (plan.range) {
         coverage.commit(plan.range);
-        if (reason !== 'interval') emit({ type: 'range', range: plan.range });
+        if (reason !== 'milestone') emit({ type: 'range', range: plan.range });
       }
       lastSavedMs = plan.positionMs;
       return true;
@@ -153,6 +155,21 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
     const result = inFlight === 1 ? start() : queue.then(start, start);
     queue = result.catch(() => undefined);
     return result;
+  }
+
+  /**
+   * The last save, when the player goes away with what was watched still unsaved (the back button, a page that
+   * closes it): sent at once, as nothing will be here to wait for it or to send it again.
+   */
+  function saveOnLeaving() {
+    if (!played) return;
+    const plan = planSave({ reason: 'leave', positionMs: toMs(positionS()), range: clampRange(coverage.open(positionS())), lastSavedPositionMs: lastSavedMs });
+    if (!plan) return;
+    try {
+      void Promise.resolve(emit({ type: 'save', reason: 'leave', positionMs: plan.positionMs, range: plan.range })).catch(() => undefined);
+    } catch {
+      // the page may be going away with it
+    }
   }
 
   const canReroute = (to: Delivery) => !detached && delivery !== to && !tried.has(to) && !!sourceOf(currentQuality)?.fallback;
@@ -363,12 +380,18 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
     stalledEvent = false; waitingNow = false; waitingLong = false;
     stop('waiting', 'waitingHard');
     if (switching) return;
+    played = true;
     coverage.onPlaying(video.currentTime);
     emit({ type: 'playing' });
   });
+  const passedMilestone = createMilestoneWatch();
   on('timeupdate', () => {
     if (switching || video.paused || video.seeking) return;
-    coverage.onTimeUpdate(clamp(video.currentTime, 0, durationS() || Infinity));
+    const position = clamp(video.currentTime, 0, durationS() || Infinity);
+    // a jump the browser did not announce: the stretch before it is saved like a seek's
+    const jumped = coverage.onTimeUpdate(position);
+    if (jumped) void save('seeked', { positionMs: jumped.endMs, range: jumped });
+    if (passedMilestone(position, durationS())) void save('milestone');
   });
   on('seeking', () => {
     if (switching) return;
@@ -381,9 +404,9 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
     const closed = coverage.onSeeking(positionS());
     if (closed) void save('seeked', { positionMs: closed.endMs, range: closed });
   });
+  // the seek itself sends nothing: what it closed went at 'seeking', and the new place goes with the next save
   on('seeked', () => {
-    if (switching) { if (switching.seeking) finishSwitch(switching); return; }
-    void save('seeked');
+    if (switching?.seeking) finishSwitch(switching);
   });
   on('pause', () => {
     waitingNow = false; waitingLong = false;
@@ -402,9 +425,6 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
   };
   document.addEventListener('visibilitychange', onVisibility);
   cleanups.push(() => document.removeEventListener('visibilitychange', onVisibility));
-
-  const interval = setInterval(() => { if (!switching) void save('interval'); }, SAVE_INTERVAL_MS);
-  cleanups.push(() => clearInterval(interval));
 
   if (options.pauseAtCheckpoints ?? true) {
     cleanups.push(watchCheckpoints(video, {
@@ -444,6 +464,7 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
     detach() {
       if (detached) return;
       tracker.stop(); // its last report still reaches the page
+      saveOnLeaving();
       if (switching?.timer) clearTimeout(switching.timer);
       stop('start', 'startHard', 'waiting', 'waitingHard');
       detached = true;

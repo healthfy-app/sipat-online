@@ -25,6 +25,21 @@ export const releases: Release[] = [
     ],
   },
   {
+    version: '1.21.2', date: '04/12/2026', title: 'Andamento dos vídeos mais leve',
+    changes: [
+      { kind: 'melhoria', text: 'O vídeo salva o andamento a cada 25% (nos vídeos longos, a cada 2 minutos), no fim, e quando a pessoa pausa, troca de vídeo ou sai da tela. Antes salvava a cada 10 segundos; agora são poucos envios por vídeo, bem mais leve para o servidor quando muita gente assiste ao mesmo tempo.' },
+      { kind: 'melhoria', text: 'O aviso "Progresso salvo" não aparece mais embaixo do vídeo a cada salvamento. O andamento continua na barra de cada vídeo, na lista do dia.' },
+      { kind: 'novo', text: 'Se não der para salvar ao sair de um vídeo (sem internet, por exemplo), aparece o aviso "Seu progresso não foi salvo", com "Tentar de novo" ou "Sair sem salvar".' },
+      { kind: 'correcao', text: 'Voltar pelo botão do celular ou do navegador no meio de um vídeo agora salva o que foi assistido, e sair antes de o vídeo carregar não apaga mais o ponto onde a pessoa tinha parado.' },
+    ],
+  },
+  {
+    version: '1.21.1', date: '04/12/2026', title: 'Empresa inteira entrando junto',
+    changes: [
+      { kind: 'melhoria', text: 'Mais pessoas podem entrar ao mesmo tempo pela mesma internet da empresa, como no começo de um turno.' },
+    ],
+  },
+  {
     version: '1.21.0', date: '02/12/2026', title: 'Cadastro direto e certificados de uma vez',
     changes: [
       { kind: 'novo', text: 'Em Autocadastro, cada link e a tela de login têm a escolha "Entra direto" ou "Pedido de espera". No direto, a pessoa escreve nome, login e senha e já entra, sem esperar ninguém liberar.' },
