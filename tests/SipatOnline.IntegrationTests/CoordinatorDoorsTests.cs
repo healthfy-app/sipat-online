@@ -28,6 +28,7 @@ public sealed class CoordinatorDoorsTests
         "GET /api/admin/learning/certificates",
         "GET /api/admin/learning/certificates/people",
         "GET /api/admin/learning/certificates/people/{participantId:guid}",
+        "GET /api/admin/learning/certificates/zip",
         "GET /api/admin/learning/participants/{participantId:guid}/outcomes",
         "GET /api/admin/learning/participants/{participantId:guid}/report",
         "GET /api/admin/learning/participation",
