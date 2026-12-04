@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.21.1', date: '04/12/2026', title: 'Empresa inteira entrando junto',
+    changes: [
+      { kind: 'melhoria', text: 'Mais pessoas podem entrar ao mesmo tempo pela mesma internet da empresa, como no começo de um turno.' },
+    ],
+  },
+  {
     version: '1.21.0', date: '02/12/2026', title: 'Cadastro direto e certificados de uma vez',
     changes: [
       { kind: 'novo', text: 'Em Autocadastro, cada link e a tela de login têm a escolha "Entra direto" ou "Pedido de espera". No direto, a pessoa escreve nome, login e senha e já entra, sem esperar ninguém liberar.' },

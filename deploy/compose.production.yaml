@@ -42,6 +42,10 @@ x-api-environment: &api-environment
   SipatOnline__ForwardedHeaders__KnownProxies__0: 172.28.0.2
   # opcional: uma rede inteira de proxies confiaveis (CIDR); vazio = so o nginx acima, como hoje
   SipatOnline__ForwardedHeaders__KnownNetworks__0: ${TRUSTED_PROXY_NETWORK:-}
+  # logins por minuto vindos de um mesmo endereco; dali em diante a pessoa ve "Muitas tentativas" e espera um minuto.
+  # Uma fabrica inteira entra pela mesma internet no comeco do turno, por isso o numero e alto. A protecao contra senha
+  # chutada e por conta (10 tentativas por minuto) e nao muda com ele.
+  SipatOnline__LoginRateLimit__PerAddressPerMinute: ${LOGIN_PER_ADDRESS_PER_MINUTE:-1200}
   SipatOnline__BootstrapAdmin__LoginIdentifier: ${BOOTSTRAP_ADMIN_LOGIN_IDENTIFIER:-}
   SipatOnline__BootstrapAdmin__DisplayName: ${BOOTSTRAP_ADMIN_DISPLAY_NAME:-}
   SipatOnline__BootstrapAdmin__Password: ${BOOTSTRAP_ADMIN_PASSWORD:-}

@@ -145,7 +145,7 @@ Todas as chaves abaixo vivem em `SipatOnline:` e viram variável de ambiente tro
 | --- | --- | --- | --- | --- | --- |
 | Nome da aplicação do Data Protection: **constante** `SipatOnline` (`DataProtectionSetup.ApplicationName`), não configurável | `SipatOnline` | igual | igual | igual | igual |
 | `SipatOnline:LoginRateLimit:PerLoginPerMinute` (`SipatOnline__LoginRateLimit__PerLoginPerMinute`): tentativas por conta e host por minuto, contador no banco | `10` | — | — | — | — |
-| `SipatOnline:LoginRateLimit:PerAddressPerMinute` (`SipatOnline__LoginRateLimit__PerAddressPerMinute`): limite por IP, em memória por instância | `300` | — | — | — | — |
+| `SipatOnline:LoginRateLimit:PerAddressPerMinute` (`SipatOnline__LoginRateLimit__PerAddressPerMinute`): limite por IP, em memória por instância | `300` | — | `${LOGIN_PER_ADDRESS_PER_MINUTE:-1200}` | — | — |
 | `SipatOnline:VideoConversion:RunInBackground` (`SipatOnline__VideoConversion__RunInBackground`): roda o worker de conversão neste processo | `true` | — (`true`) | — (`true`) | `false` na `SipatApi`, `true` no `SipatConverter` | igual ao dev |
 | `SipatOnline:VideoConversion:LeaseDuration` (`SipatOnline__VideoConversion__LeaseDuration`, formato `hh:mm:ss`): quanto tempo um job fica "preso" sem renovação | `00:02:00` | — | — | — | — |
 | `SipatOnline:VideoConversion:LeaseRenewInterval` (`SipatOnline__VideoConversion__LeaseRenewInterval`): de quanto em quanto o dono renova; deve ser positivo e menor que `LeaseDuration` | `00:00:30` | — | — | — | — |
