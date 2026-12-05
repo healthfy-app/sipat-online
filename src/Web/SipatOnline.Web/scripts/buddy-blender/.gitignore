@@ -1,0 +1,4 @@
+# the Blender file of the workshop is rebuilt by the scripts: it stays out of the repository
+*.blend
+*.blend1
+__pycache__/
