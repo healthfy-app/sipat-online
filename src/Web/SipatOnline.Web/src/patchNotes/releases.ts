@@ -16,9 +16,16 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.26.1', date: '05/12/2026', title: 'Avatar escolhido pelo rosto',
+    changes: [
+      { kind: 'melhoria', text: 'Em "Editar avatar", os cinco personagens aparecem lado a lado, cada um com o seu rosto: é só tocar no que você quer. Os tons de pele são escolhidos pela cor, sem nomes.' },
+      { kind: 'melhoria', text: 'As setas ao lado do personagem passam só pelos personagens. A roupa, o tom de pele e a cor do cabelo ficam como você escolheu.' },
+    ],
+  },
+  {
     version: '1.26.0', date: '05/12/2026', title: 'Seu avatar e o ranking com a cara da empresa',
     changes: [
-      { kind: 'novo', text: 'Cada pessoa escolhe o seu avatar em "Editar avatar": cinco personagens, roupa de fábrica ou de escritório, cinco tons de pele e cinco cores de cabelo, tudo escolhido olhando, sem rótulos. O personagem fica salvo na conta e aparece no Meu perfil: primeiro como imagem e, onde o aparelho aguenta, em 3D.' },
+      { kind: 'novo', text: 'Cada pessoa escolhe o seu avatar em "Editar avatar": cinco personagens, roupa de fábrica ou de escritório, cinco tons de pele e cinco cores de cabelo. O personagem fica salvo na conta e aparece no Meu perfil: primeiro como imagem e, onde o aparelho aguenta, em 3D.' },
       { kind: 'novo', text: 'No pódio do ranking dos jogos, os três primeiros aparecem com os seus avatares. Quem ainda não escolheu aparece com um personagem neutro.' },
       { kind: 'melhoria', text: 'O ranking dos jogos, o Meu perfil e os banners do participante agora usam as cores da empresa.' },
       { kind: 'melhoria', text: 'Na lista do ranking, tocar nos três pontinhos mostra as posições que estavam escondidas.' },
