@@ -38,7 +38,11 @@ public static partial class PlatformCourseCatalogEndpoints
                 await captions.RequestAsync(videoId, token) ? Results.Ok(await captions.StateAsync(videoId, token)) : Results.NotFound())
             .WithName("RequestPlatformVideoCaptions");
         platform.MapGet("/captions/{language}", (Guid videoId, string language, VideoCaptionProcessor captions, HttpContext context, CancellationToken token) =>
-            CaptionFileAsync(captions, context, videoId, language, token)).WithName("GetPlatformVideoCaptions");
+            CaptionFileAsync(captions, context, videoId, language, token, includeDisabled: true)).WithName("GetPlatformVideoCaptions");
+        // turns the subtitles of the video off in the player (the file stays, and can be turned back on)
+        platform.MapPut("/captions/disabled", async (Guid videoId, DisableCaptionsRequest request, VideoCaptionProcessor captions, CancellationToken token) =>
+                await captions.SetDisabledAsync(videoId, request.Disabled, token) ? Results.Ok(await captions.StateAsync(videoId, token)) : Results.NotFound())
+            .WithName("DisablePlatformVideoCaptions");
 
         // how far the subtitles of the library are, for the panel of the video library
         endpoints.MapGet("/api/platform/catalog/captions/progress", (VideoCaptionProcessor captions, CancellationToken token) =>
@@ -131,9 +135,9 @@ public static partial class PlatformCourseCatalogEndpoints
 
     /// <summary>The WebVTT of a video in one language; 404 while it has none (not made yet, or nobody speaks in it).</summary>
     internal static async Task<IResult> CaptionFileAsync(
-        VideoCaptionProcessor captions, HttpContext context, Guid videoId, string language, CancellationToken token)
+        VideoCaptionProcessor captions, HttpContext context, Guid videoId, string language, CancellationToken token, bool includeDisabled = false)
     {
-        var vtt = await captions.VttAsync(videoId, language, token);
+        var vtt = await captions.VttAsync(videoId, language, token, includeDisabled);
         if (string.IsNullOrEmpty(vtt)) return Results.NotFound();
         context.Response.Headers.CacheControl = "private, max-age=300";
         context.Response.Headers.XContentTypeOptions = "nosniff";
@@ -155,3 +159,5 @@ public static partial class PlatformCourseCatalogEndpoints
 }
 
 public sealed record PauseCaptionsRequest(bool Paused);
+
+public sealed record DisableCaptionsRequest(bool Disabled);

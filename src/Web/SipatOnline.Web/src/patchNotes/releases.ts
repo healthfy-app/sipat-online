@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.24.0', date: '05/12/2026', title: 'Desativar e baixar legendas',
+    changes: [
+      { kind: 'novo', text: 'No menu de cada vídeo da Biblioteca, "Desativar legendas" tira a legenda do player daquele vídeo; "Ativar legendas" traz de volta. O arquivo continua guardado.' },
+      { kind: 'novo', text: '"Baixar legenda (.vtt)" salva o arquivo da legenda do vídeo, para conferir ou usar em outro lugar.' },
+    ],
+  },
+  {
     version: '1.23.0', date: '05/12/2026', title: 'Legendas nos vídeos',
     changes: [
       { kind: 'novo', text: 'Os vídeos podem ter legenda em português, feita automaticamente a partir da fala. No player, o botão de legenda liga e desliga; ela começa ligada e a escolha fica guardada.' },
