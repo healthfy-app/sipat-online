@@ -138,6 +138,13 @@ if [ -n "${R2_BACKUP_BUCKET:-}" ]; then
   put R2_BACKUP_ACCESS_KEY_ID "$backup_key_id"
   put R2_BACKUP_SECRET_ACCESS_KEY "$backup_secret"
 fi
+# subtitles (Whisper on Cloudflare Workers AI): off without the account and the token; CAPTIONS_AUTO=true also captions
+# the whole library, slowly, besides the videos asked for in the library
+if [ -n "${CAPTIONS_CLOUDFLARE_ACCOUNT_ID:-}" ] && [ -n "${CAPTIONS_CLOUDFLARE_API_TOKEN:-}" ]; then
+  put CAPTIONS_CLOUDFLARE_ACCOUNT_ID "$CAPTIONS_CLOUDFLARE_ACCOUNT_ID"
+  put CAPTIONS_CLOUDFLARE_API_TOKEN "$CAPTIONS_CLOUDFLARE_API_TOKEN"
+  put CAPTIONS_AUTO "${CAPTIONS_AUTO:-false}"
+fi
 if [ "${VIDEO_COPY:-}" = "true" ]; then
   if [ "$provider" != "R2" ]; then
     echo "VIDEO_COPY=true only makes sense with VIDEO_STORAGE_PROVIDER=R2: with File the videos already live on the VM." >&2
