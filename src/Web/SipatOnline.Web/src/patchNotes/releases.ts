@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.26.0', date: '05/12/2026', title: 'Seu avatar e o ranking com a cara da empresa',
+    changes: [
+      { kind: 'novo', text: 'Cada pessoa escolhe o seu avatar em "Editar avatar": homem, mulher, neutro ou dois personagens de cabelo crespo, roupa de fábrica ou de escritório, cinco tons de pele e cinco cores de cabelo. O personagem fica salvo na conta e aparece no Meu perfil: primeiro como imagem e, onde o aparelho aguenta, em 3D.' },
+      { kind: 'novo', text: 'No pódio do ranking dos jogos, os três primeiros aparecem com os seus avatares. Quem ainda não escolheu aparece com um personagem neutro.' },
+      { kind: 'melhoria', text: 'O ranking dos jogos, o Meu perfil e os banners do participante agora usam as cores da empresa.' },
+      { kind: 'melhoria', text: 'Na lista do ranking, tocar nos três pontinhos mostra as posições que estavam escondidas.' },
+    ],
+  },
+  {
     version: '1.25.1', date: '05/12/2026', title: 'O dia segue sozinho, vídeo e jogo',
     changes: [
       { kind: 'melhoria', text: 'Quando um vídeo termina, a contagem leva ao que vem depois na lista do dia, seja vídeo ou jogo, e o vídeo seguinte já começa a tocar. Depois de um jogo, o dia continua do mesmo jeito.' },

@@ -2283,6 +2283,29 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("HelpRequests", "help");
                 });
 
+            modelBuilder.Entity("SipatOnline.Infrastructure.Profile.UserAvatarEntity", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Look")
+                        .IsRequired()
+                        .HasMaxLength(96)
+                        .HasColumnType("character varying(96)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("UserAvatars", "identity");
+                });
+
             modelBuilder.Entity("SipatOnline.Infrastructure.Profile.UserPictureEntity", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -2564,6 +2587,9 @@ namespace SipatOnline.Infrastructure.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("Avatar3dDisabled")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("ChatEnabled")
                         .HasColumnType("boolean");

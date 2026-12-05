@@ -67,15 +67,15 @@ export default function RankingBadge({ standing, gold = false, className }: {
       'group relative inline-flex min-h-12 items-center gap-2.5 overflow-hidden rounded-full py-1.5 pr-3.5 pl-1.5 font-display no-underline',
       'shadow-[0_12px_26px_-14px_rgb(0_0_0/70%)] transition-transform duration-200 ease-out-soft motion-safe:animate-rise-in',
       'hover:-translate-y-0.5 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
-      gold ? 'bg-signal text-forest-deep'
-        : 'bg-linear-to-br from-[#f8fafb] via-[#d3dae0] to-[#aeb9c2] text-forest-deep ring-1 ring-inset ring-white/60',
+      gold ? 'bg-signal text-(--rank-deep,#0b241f)'
+        : 'bg-linear-to-br from-[#f8fafb] via-[#d3dae0] to-[#aeb9c2] text-(--rank-deep,#0b241f) ring-1 ring-inset ring-white/60',
       className,
     )}
     to="/learning/ranking"
   >
     <span aria-hidden="true" className={cn(
       'grid h-9 min-w-9 place-items-center rounded-full px-2 text-base font-bold tabular-nums',
-      'bg-forest-deep', gold ? 'text-signal' : 'text-[#e3e9ee]',
+      'bg-(--rank-deep,#0b241f)', gold ? 'text-signal' : 'text-[#e3e9ee]',
     )}>
       {ranked ? `${standing.position}º` : <Trophy className="size-[1.125rem]" />}
     </span>

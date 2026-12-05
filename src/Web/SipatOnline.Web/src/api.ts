@@ -12,6 +12,8 @@ export interface TenantBranding {
   bannerReference?: string | null;
   /** The address is the operation's own, whatever look came with it (the operator inside a company gets the company's). */
   platformPortal?: boolean;
+  /** The company has the 3D character on, as every company starts; the operation turns it off, and each person's avatar is its picture. */
+  avatar3d?: boolean;
 }
 
 /** What an account is in a company: each level is above the ones before it, and everyone is also a collaborator. */
@@ -63,6 +65,8 @@ export interface PlatformCompanyOverview extends PlatformCompany {
   logoReference?: string | null;
   /** How many participants the company may have, as it was sold; absent or null is no limit. */
   maxPeople?: number | null;
+  /** The company has the 3D character on, as every company starts. */
+  avatar3d?: boolean;
 }
 
 export interface PlatformCompanyEmployee {
@@ -255,7 +259,9 @@ export interface RankingHead {
   visible: true; showGroups: boolean; prize: string | null; by: RankingBy; scope: RankingScope; period: RankingPeriod;
   myUnit: string | null; mySector: string | null; canScopeUnit: boolean; canScopeSector: boolean; hasUnits: boolean; hasSectors: boolean;
 }
-export interface RankingPerson { position: number; name: string; unit: string | null; sector: string | null; points: number; stars: number; isMe: boolean; picture?: string | null }
+export interface RankingPerson { position: number; name: string; unit: string | null; sector: string | null; points: number; stars: number; isMe: boolean; picture?: string | null;
+  /** The three of the podium only: the character of the library they chose, if any. */
+  avatar?: string | null }
 export interface RankingGroup { position: number; name: string; within: string | null; members: number; players: number; average: number; isMine?: boolean }
 /** The participant's ranking. `visible: false`: the company closed it. The lists bring the first ten and, further down, this person and their neighbours. */
 export type ParticipantRanking =
@@ -263,13 +269,16 @@ export type ParticipantRanking =
   | {
     visible?: undefined; head: RankingHead; ranked: number; participants?: number;
     /** The participant's own card; no position while they have no points. */
-    me?: { position: number | null; points: number; stars: number; games: number; ahead: { name: string; points: number } | null } | null;
+    me?: { position: number | null; points: number; stars: number; games: number;
+      /** The character of the library they chose (see learning/buddy/catalog.ts), if any. */
+      avatar?: string | null; ahead: { name: string; points: number } | null } | null;
     people?: RankingPerson[];
     best?: number; myGroup?: RankingGroup | null; groups?: RankingGroup[];
   };
 
-export function getRanking(by: RankingBy = 'people', scope: RankingScope = 'all', period: RankingPeriod = 'all'): Promise<ParticipantRanking> {
-  return requestJson<ParticipantRanking>(`/api/learning/ranking?by=${by}&scope=${scope}&period=${period}`);
+/** `top`: how many of the first ones come; the participant opens more by tapping the dots. */
+export function getRanking(by: RankingBy = 'people', scope: RankingScope = 'all', period: RankingPeriod = 'all', top = 10): Promise<ParticipantRanking> {
+  return requestJson<ParticipantRanking>(`/api/learning/ranking?by=${by}&scope=${scope}&period=${period}&top=${top}`);
 }
 
 export interface CompanyRankingPerson { position: number; id: string; name: string; unit: string | null; sector: string | null; games: number; stars: number; points: number }
@@ -1774,6 +1783,11 @@ export function changePeopleLimit(companyId: string, maxPeople: number | null): 
   return requestJson<{ maxPeople: number | null }>(`/api/platform/companies/${companyId}/people-limit`, { method: 'PUT', body: JSON.stringify({ maxPeople }) });
 }
 
+/** The operator turns the 3D character of a company's people off or back on; off, each avatar is its picture. */
+export function changeCompanyAvatar3d(companyId: string, enabled: boolean): Promise<{ avatar3d: boolean }> {
+  return requestJson<{ avatar3d: boolean }>(`/api/platform/companies/${companyId}/avatar-3d`, { method: 'PUT', body: JSON.stringify({ enabled }) });
+}
+
 /** The operator turns a company off (its address stops answering) or back on. */
 export function changeCompanyStatus(companyId: string, isActive: boolean): Promise<{ isActive: boolean }> {
   return requestJson<{ isActive: boolean }>(`/api/platform/companies/${companyId}/status`, { method: 'PUT', body: JSON.stringify({ isActive }) });
@@ -2561,6 +2575,8 @@ export const listChatAudit = (): Promise<ChatAuditLine[]> => requestJson<ChatAud
 export interface MyProfile {
   name: string; login: string; registration: string | null; email: string | null; phone: string | null; unit: string | null; sector: string | null;
   company: string | null; picture: string | null;
+  /** The character they chose in Editar avatar, if any. */
+  avatar?: string | null;
   /** The units they coordinate. */
   coordinates?: string[];
 }
@@ -2570,6 +2586,8 @@ export const removePictureOf = (userId: string): Promise<unknown> => request(`/a
 export const saveProfilePicture = (pictureBase64: string): Promise<{ picture: string }> =>
   requestJson<{ picture: string }>('/api/profile/picture', json('PUT', { pictureBase64 }));
 export const removeProfilePicture = (): Promise<unknown> => request('/api/profile/picture', { method: 'DELETE' });
+export const saveAvatar = (look: string): Promise<{ avatar: string }> =>
+  requestJson<{ avatar: string }>('/api/profile/avatar', json('PUT', { look }));
 export const getMyDataPdf = async (): Promise<Blob> => (await request('/api/privacy/my-data.pdf')).blob();
 
 // ---------- Comentários nos vídeos ----------

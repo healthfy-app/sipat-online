@@ -1,7 +1,7 @@
-import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, EllipsisVertical, Gem, LogIn, Plus, Power, PowerOff, Search, UserPlus, Users } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, EllipsisVertical, Gem, LogIn, PersonStanding, Plus, Power, PowerOff, Search, UserPlus, Users } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { changeCompanyStatus, getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
+import { changeCompanyAvatar3d, changeCompanyStatus, getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -65,6 +65,21 @@ export default function CompaniesPage() {
     } finally { setStatusBusy(false); }
   }
   const isCreating = searchParams.get('nova-empresa') === '1';
+
+  /** Turns the 3D character of the company's people off or back on, then reads the list again. Nothing is lost either way. */
+  async function changeAvatar3d(company: PlatformCompanyOverview) {
+    const enabled = !company.avatar3d;
+    setError(''); setNotice('');
+    try {
+      await changeCompanyAvatar3d(company.id, enabled);
+      setNotice(enabled
+        ? `${company.name}: personagem 3D ligado. Cada pessoa vê ao abrir o portal de novo.`
+        : `${company.name}: personagem 3D desligado. O avatar aparece como imagem.`);
+      await load();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Não foi possível alterar o personagem 3D.');
+    }
+  }
 
   async function load() {
     setError('');
@@ -240,6 +255,7 @@ export default function CompaniesPage() {
                           <DropdownMenuSeparator />
                           <DropdownMenuItem onSelect={() => setPlanTarget(company)}><Gem /> Mudar plano</DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => setLimitTarget(company)}><Users /> Mudar limite de pessoas</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => void changeAvatar3d(company)}><PersonStanding /> {company.avatar3d ? 'Desligar personagem 3D' : 'Ligar personagem 3D'}</DropdownMenuItem>
                           <DropdownMenuSeparator />
                           {company.isActive
                             ? <DropdownMenuItem onSelect={() => { setStatusError(''); setStatusTarget(company); }} variant="destructive"><PowerOff /> Inativar empresa</DropdownMenuItem>

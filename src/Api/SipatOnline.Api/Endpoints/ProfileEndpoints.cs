@@ -33,6 +33,12 @@ public static class ProfileEndpoints
             return result.IsSuccess ? Results.Ok(new { picture = result.Value }) : ToProblem(result.Error);
         }).WithMetadata(new RequestSizeLimitAttribute(700_000));
         profile.MapDelete("/picture", async (ProfilePictureService pictures, CancellationToken token) => Done(await pictures.RemoveAsync(null, token)));
+        // the character of the library the person chose, which stands for them in the games ranking
+        profile.MapPut("/avatar", async (ProfileAvatarRequest request, ProfileAvatarService avatars, CancellationToken token) =>
+        {
+            var result = await avatars.SaveAsync(request.Look, token);
+            return result.IsSuccess ? Results.Ok(new { avatar = result.Value }) : ToProblem(result.Error);
+        });
 
         // who administers the company (or their unit, or the operation inside it) takes down a picture that should not be there
         endpoints.MapDelete("/api/admin/profile/pictures/{userId:guid}", async (Guid userId, ProfilePictureService pictures, CancellationToken token) =>
@@ -62,8 +68,8 @@ public static class ProfileEndpoints
     private static IResult ToProblem(DomainError error) => Results.Problem(
         statusCode: error.Code switch
         {
-            "picture.forbidden" => StatusCodes.Status403Forbidden,
-            "picture.too_fast" => StatusCodes.Status429TooManyRequests,
+            "picture.forbidden" or "avatar.forbidden" => StatusCodes.Status403Forbidden,
+            "picture.too_fast" or "avatar.too_fast" => StatusCodes.Status429TooManyRequests,
             _ => StatusCodes.Status400BadRequest
         },
         title: error.Code,
@@ -72,3 +78,4 @@ public static class ProfileEndpoints
 }
 
 public sealed record ProfilePictureRequest(string? PictureBase64);
+public sealed record ProfileAvatarRequest(string? Look);
