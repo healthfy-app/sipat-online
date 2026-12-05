@@ -312,7 +312,7 @@ export default function App() {
             element={!state.session ? <Navigate to="/login" replace />
               : !state.session.can.operate
                 ? <Suspense fallback={<div className="min-h-dvh bg-(--rank-deep)" style={stageColors(state.tenant.primaryColor)} />}>
-                    <AvatarEditorPage brandColor={state.tenant.primaryColor} tenantLogo={state.tenant.logoReference} tenantName={state.tenant.tenantName} />
+                    <AvatarEditorPage brandColor={state.tenant.primaryColor} live3d={state.tenant.avatar3d === true} tenantLogo={state.tenant.logoReference} tenantName={state.tenant.tenantName} />
                   </Suspense>
                 : <Navigate to="/" replace />}
           />
@@ -432,7 +432,7 @@ export default function App() {
               element={learned(session && <LearningPage participantId={session.id} participantName={session.displayName} tenantName={tenant.tenantName} />)}
             />
             {/* each person's own page; the operation's accounts belong to no company and have none */}
-            <Route path="/perfil" element={session && !session.can.operate ? <ProfilePage brandColor={state.tenant.primaryColor} /> : <Closed session={session} />} />
+            <Route path="/perfil" element={session && !session.can.operate ? <ProfilePage brandColor={state.tenant.primaryColor} live3d={state.tenant.avatar3d === true} /> : <Closed session={session} />} />
             <Route path="/learning/certificates" element={learned(<CertificatesPage />)} />
             {/* the page of one training, by its name (or its id) */}
             <Route

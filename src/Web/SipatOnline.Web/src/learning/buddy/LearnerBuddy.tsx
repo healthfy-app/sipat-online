@@ -33,7 +33,7 @@ function writeSeen(key: string, done: number) {
  * The character of the participant's home. It arrives after the page is already on the screen, waves, jumps when tapped
  * and cheers when the person comes back with one more day done than the last time this device saw.
  */
-export default function LearnerBuddy({ done, total, storageKey, className, stage = false, modelUrl: chosenModel, platform }: {
+export default function LearnerBuddy({ done, total, storageKey, className, stage = false, modelUrl: chosenModel, platform, poster = false, onReady }: {
   done: number;
   total: number;
   /** a character of the library (see catalog.ts); without it, the first one */
@@ -45,6 +45,13 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
   stage?: boolean;
   /** the colours of the platform, in place of the SIPAT green (CSS hex) */
   platform?: { base: string; rim: string };
+  /**
+   * Its picture is already standing where it goes (see BuddyFigure): nothing shows here until the character itself is
+   * ready, and it comes on its feet, taking the picture's place.
+   */
+  poster?: boolean;
+  /** the character is on the screen */
+  onReady?: () => void;
 }) {
   const [supported] = useState(canShowBuddy);
   // shown: the scene is on the screen (the platform, when there is one); ready: the character has arrived
@@ -54,6 +61,8 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
   const scene = useRef<BuddyScene | null>(null);
   const progress = useRef({ done, total });
   progress.current = { done, total };
+  const arrived = useRef(onReady);
+  arrived.current = onReady;
 
   useEffect(() => {
     if (!supported || !box.current) return;
@@ -65,8 +74,17 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
       void import('./buddyScene').then(({ createBuddyScene }) => {
         if (cancelled) return;
         try {
-          scene.current = createBuddyScene(container, () => { if (!cancelled) setReady(true); },
-            { calm: wantsCalm(), days: stage ? progress.current : undefined, modelUrl: chosenModel, platform });
+          scene.current = createBuddyScene(container, () => { if (!cancelled) { setReady(true); arrived.current?.(); } }, {
+            calm: wantsCalm(), days: stage ? progress.current : undefined, modelUrl: chosenModel, platform, standing: poster,
+            onFail: () => {
+              if (cancelled) return;
+              // the character's file did not come: the stage is taken away, and what was under it stays as it is
+              console.warn('Personagem 3D não carregou.');
+              scene.current?.dispose();
+              scene.current = null;
+              setShown(false);
+            },
+          });
           setShown(true);
         } catch (reason) {
           // the device refused the 3D: the card stays without the character
@@ -85,7 +103,7 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
       scene.current?.dispose();
       scene.current = null;
     };
-  }, [supported, stage, chosenModel, platform?.base, platform?.rim]);
+  }, [supported, stage, chosenModel, platform?.base, platform?.rim, poster]);
 
   useEffect(() => {
     if (!ready || !scene.current) return;
@@ -101,16 +119,18 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
 
   if (!supported) return null;
   // while it comes: a soft shape of the character breathing in its place. On the platform, the markers take over as soon
-  // as the scene is up, rippling until the character lands.
-  const waiting = !ready && !(shown && stage);
+  // as the scene is up, rippling until the character lands. Over its picture there is nothing to wait with: the picture
+  // is what is seen, and the scene only shows once the character is whole.
+  const waiting = !poster && !ready && !(shown && stage);
+  const visible = poster ? ready && shown : shown;
   return (
     <div aria-hidden="true" className={cn('relative shrink-0', className)}>
-      <div className={cn('pointer-events-none absolute inset-0 flex flex-col items-center justify-end gap-[3%] pb-[9%] transition-opacity duration-300',
+      {!poster && <div className={cn('pointer-events-none absolute inset-0 flex flex-col items-center justify-end gap-[3%] pb-[9%] transition-opacity duration-300',
         waiting ? 'opacity-100' : 'opacity-0')}>
         <span className="h-[44%] w-[28%] animate-pulse rounded-[45%] bg-white/10" />
         <span className="h-[5%] w-[52%] animate-pulse rounded-[50%] bg-white/15" />
-      </div>
-      <div className={cn('absolute inset-0 transition-opacity duration-500', shown ? 'opacity-100' : 'opacity-0')} ref={box} />
+      </div>}
+      <div className={cn('absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none', visible ? 'opacity-100' : 'pointer-events-none opacity-0')} ref={box} />
     </div>
   );
 }

@@ -5,9 +5,9 @@ import { Link, useLocation } from 'react-router-dom';
 import { getMyProfile, saveAvatar } from '@/api';
 import { stagePlatform } from '@/branding';
 import { prefersReducedMotion } from '@/games/gameKit';
-import LearnerBuddy from '@/learning/buddy/LearnerBuddy';
+import BuddyFigure from '@/learning/buddy/BuddyFigure';
 import {
-  bodies, changeLook, defaultLook, findLook, labelOf, modelUrl, outfits, stepLook, tones, type BuddyLook,
+  bodies, changeLook, defaultLook, figureOf, findLook, labelOf, outfits, stepLook, tones, type BuddyLook,
 } from '@/learning/buddy/catalog';
 import { cn } from '@/lib/utils';
 import { rise } from '@/ranking/RankingPage';
@@ -20,9 +20,14 @@ const arrow = 'absolute top-1/2 z-10 m-0 grid size-11 -translate-y-1/2 cursor-po
 
 /**
  * Where a person chooses the character that stands for them in the games ranking: on the same stage as the ranking,
- * in the company's colours. The choice is kept on their account, so it is the same on any phone or computer.
+ * in the company's colours. The choice is kept on their account, so it is the same on any phone or computer. Each look
+ * shows at once as its picture; where the company has the 3D on, the one the person stops on comes alive.
  */
-export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor }: { tenantName: string; tenantLogo?: string | null; brandColor?: string | null }) {
+export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor, live3d = false }: {
+  tenantName: string; tenantLogo?: string | null; brandColor?: string | null;
+  /** The company has the 3D character on. */
+  live3d?: boolean;
+}) {
   const from = (useLocation().state as { from?: string } | null)?.from;
   const back = from === '/perfil' ? { to: '/perfil', label: 'Meu perfil' } : { to: '/learning/ranking', label: 'Ranking dos jogos' };
   const reduced = prefersReducedMotion();
@@ -32,7 +37,7 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor }:
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; failed: boolean } | null>(null);
-  const [url, setUrl] = useState<string | null>(null);
+  const [alive, setAlive] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -45,11 +50,14 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor }:
     return () => { current = false; };
   }, [attempt]);
 
+  // the pictures of the looks one arrow away are asked for ahead, so that a step shows at once
   useEffect(() => {
-    let current = true;
-    void modelUrl(look.slug).then(found => { if (current && found) setUrl(found); });
-    return () => { current = false; };
-  }, [look.slug]);
+    if (saved === undefined || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    for (const by of [-1, 1]) {
+      const next = figureOf(stepLook(look.slug, by).slug);
+      if (next) new Image().src = next;
+    }
+  }, [look.slug, saved]);
 
   const pick = (next: BuddyLook) => { setLook(next); setNote(null); };
   const changed = saved !== undefined && look.slug !== saved;
@@ -125,12 +133,12 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor }:
           </>}
         </motion.div>
 
-        {/* the character, big, standing on its step: tap it and it moves */}
+        {/* the character, big, standing on its step: where it is alive, tap it and it moves */}
         <section aria-label="Seu avatar" className="min-w-0 max-lg:order-2">
           <div className="relative overflow-hidden rounded-[2rem] bg-white/6 ring-1 ring-white/12 ring-inset">
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_42%,var(--rank-glow)_0%,transparent_100%)] opacity-80" />
             <div className="relative h-[19rem] sm:h-[28rem] lg:h-[34rem]">
-              {url && saved !== undefined && <LearnerBuddy className="absolute inset-0" done={0} modelUrl={url} platform={platform} stage storageKey="avatar-editor" total={0} />}
+              {saved !== undefined && <BuddyFigure className="absolute inset-0" live={live3d} look={look.slug} onAlive={setAlive} platform={platform} storageKey="avatar-editor" />}
               <button aria-label="Personagem anterior" className={cn(arrow, 'left-3 sm:left-5')} onClick={() => pick(stepLook(look.slug, -1))} type="button">
                 <ChevronLeft aria-hidden="true" className="size-6" />
               </button>
@@ -139,8 +147,11 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor }:
               </button>
             </div>
             <p className="relative m-0 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 border-t border-white/10 px-5 py-3.5 font-display text-[0.9375rem] leading-snug font-bold text-white/80">
-              <MousePointer2 aria-hidden="true" className="size-4.5 shrink-0 text-(--rank-tint)" />
-              Toque nele para ele se mexer<span aria-hidden="true" className="text-white/35">·</span><span className="font-medium text-white/65">{names.body} · {names.outfit} · pele {names.tone.toLocaleLowerCase('pt-BR')}</span>
+              {alive && !reduced && <>
+                <MousePointer2 aria-hidden="true" className="size-4.5 shrink-0 text-(--rank-tint)" />
+                Toque nele para ele se mexer<span aria-hidden="true" className="text-white/35">·</span>
+              </>}
+              <span className="font-medium text-white/65">{names.body} · {names.outfit} · pele {names.tone.toLocaleLowerCase('pt-BR')}</span>
             </p>
           </div>
         </section>

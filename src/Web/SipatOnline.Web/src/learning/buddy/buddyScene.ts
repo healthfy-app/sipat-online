@@ -128,9 +128,14 @@ export type BuddyOptions = {
   modelUrl?: string;
   /** the colours of the platform, in place of the SIPAT green: its base and its rim (CSS hex) */
   platform?: { base: string; rim: string };
+  /** its picture is already standing in its place: it comes on its feet, without the fall */
+  standing?: boolean;
+  /** the character's file did not come: there will be no character on this stage */
+  onFail?: () => void;
 };
 
-export function createBuddyScene(container: HTMLElement, onReady: () => void, { calm = false, days, modelUrl: libraryModel, platform }: BuddyOptions = {}): BuddyScene {
+export function createBuddyScene(container: HTMLElement, onReady: () => void,
+  { calm = false, days, modelUrl: libraryModel, platform, standing = false, onFail }: BuddyOptions = {}): BuddyScene {
   const fromLibrary = !!libraryModel;
   let stale = true;
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -317,11 +322,12 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
     gltf.animations.forEach(clip => { actions[clip.name] = mixer!.clipAction(clip); });
     // sitting down ends seated; everything else ends standing
     mixer.addEventListener('finished', event => play(sitting && event.action === actions.Sit_Floor_Down ? 'Sit_Floor_Idle' : 'Idle'));
-    if (calm) {
+    if (calm || standing) {
       play('Idle');
       // standing still, the pose has to be already whole: past the fade that brings an animation in
       mixer.update(0.6);
       settled = true;
+      nextFidget = performance.now() + 7000;
       if (pending) { pending(); pending = null; }
     } else {
       // it arrives falling onto the platform, instead of showing up out of nothing
@@ -333,7 +339,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void, { 
     }
     stale = true;
     onReady();
-  });
+  }, undefined, () => { if (!disposed) onFail?.(); });
 
   // a tap makes it jump, or get up when it is sitting
   const jump = () => {
