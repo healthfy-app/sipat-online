@@ -2,3 +2,5 @@
 *.blend
 *.blend1
 __pycache__/
+# pictures drawn to look at the people: made again by make_heads.picture
+previa/
