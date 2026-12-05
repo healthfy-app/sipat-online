@@ -24,13 +24,16 @@ public sealed record ImportCredential(int Row, string Name, string Login);
 /// <summary>
 /// <c>NewUnits</c>/<c>NewSectors</c>: names the sheet brings that the company did not have; the import adds them to its lists.
 /// <c>Unplaced</c>: how many of the accepted people are left without a unit, in a company that has units.
+/// <c>PasswordsChanged</c>: of the people who already existed, how many get the password of the sheet (it was not theirs).
 /// </summary>
 public sealed record ImportResult(int Created, int Updated, int Unchanged, IReadOnlyList<ImportRejection> Rejected, IReadOnlyList<ImportCredential> Credentials,
-    IReadOnlyList<string>? NewUnits = null, IReadOnlyList<string>? NewSectors = null, int Unplaced = 0);
+    IReadOnlyList<string>? NewUnits = null, IReadOnlyList<string>? NewSectors = null, int Unplaced = 0, int PasswordsChanged = 0);
 
 /// <summary>
 /// The HR sheet of participants: each line updates the participant it names (by login, or registration when there is no login)
-/// or creates a new one. A blank cell never erases what is there, the login of whoever exists never changes, and nobody out of
+/// or creates a new one. A blank cell never erases what is there, the login of whoever exists never changes, the password of
+/// the sheet becomes the password of a collaborator who already exists (how a load sent with the wrong passwords is put
+/// right; never an administrator's, a coordinator's or one's own), and nobody out of
 /// reach of who imports, or above them, is touched. The preview runs the same rules and saves nothing; each save call is one transaction (the front sends a big sheet in chunks of 100 lines, to fit the request timeout).
 /// </summary>
 public sealed class ParticipantImportService(
@@ -51,6 +54,7 @@ public sealed class ParticipantImportService(
     /// <summary>U+FFFD, what a decoder leaves where a byte did not make sense (a Windows-1252 "í" read as UTF-8).</summary>
     private const char ReplacementCharacter = (char)0xFFFD;
     private const string UnreadableMessage = "A linha tem caracteres ilegíveis. Salve a planilha como .xlsx ou CSV UTF-8 e envie de novo.";
+    private const string PasswordRefusedMessage = "A senha não atende aos requisitos.";
     private const string AlreadyExistsMessage = "Já existe um colaborador com esse login ou matrícula.";
     private const string NotYourUnitMessage = "A unidade não é uma das suas.";
     /// <summary>The only thing a coordinator reads about someone out of their reach: it says neither whose it is nor where they are.</summary>
@@ -84,13 +88,15 @@ public sealed class ParticipantImportService(
         var newUnits = company.Units.Added.Where(item => usedUnits.Contains(item.Id)).ToArray();
         var newSectors = company.Sectors.Added.Where(item => usedSectors.Contains(item.Id)).ToArray();
         var result = new ImportResult(plan.Creates.Count, plan.Updated, plan.Unchanged, plan.Rejected,
-            plan.Creates.Select(item => item.Credential).ToArray(),
+            plan.Creates.Select(item => item.Credential).Concat(plan.NewPasswords.Select(item => item.Credential)).OrderBy(item => item.Row).ToArray(),
             newUnits.Select(item => item.Name).ToArray(), newSectors.Select(item => item.Name).ToArray(),
-            company.Units.HasAny ? plan.Creates.Select(item => item.User).Concat(plan.Touched).Count(user => user.UnitId is null) : 0);
+            company.Units.HasAny ? plan.Creates.Select(item => item.User).Concat(plan.Touched).Count(user => user.UnitId is null) : 0,
+            plan.NewPasswords.Count);
         if (request.DryRun) return Result<ImportResult>.Success(result);
 
         if (plan.Creates.Count > 0 && company.ParticipantRoleId is null) return Failed();
         PrepareAccounts(plan.Creates);
+        ApplyPasswords(plan.NewPasswords);
 
         await using (var transaction = await db.Database.BeginTransactionAsync(token))
         {
@@ -123,7 +129,7 @@ public sealed class ParticipantImportService(
                 }
 
                 await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenant, "identity.users.imported", "user",
-                    $"created={result.Created};updated={result.Updated}", clock.GetUtcNow()), token);
+                    $"created={result.Created};updated={result.Updated}" + (result.PasswordsChanged > 0 ? $";passwords={result.PasswordsChanged}" : ""), clock.GetUtcNow()), token);
                 await db.SaveChangesAsync(token);
                 await transaction.CommitAsync(token);
             }
@@ -171,6 +177,52 @@ public sealed class ParticipantImportService(
         }
     }
 
+    /// <summary>
+    /// The new password of whoever already existed, as the individual reset does it: the old sessions stop being valid and
+    /// someone locked out by the wrong password gets back in.
+    /// </summary>
+    private void ApplyPasswords(IReadOnlyList<NewPassword> changes)
+    {
+        var hasher = users.PasswordHasher;
+        var hashes = new string[changes.Count];
+        Parallel.For(0, changes.Count, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
+            index => hashes[index] = hasher.HashPassword(changes[index].User, changes[index].Password));
+
+        for (var index = 0; index < changes.Count; index++)
+        {
+            var user = changes[index].User;
+            user.PasswordHash = hashes[index];
+            user.SecurityStamp = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(20));
+            user.ConcurrencyStamp = Guid.NewGuid().ToString();
+            user.LockoutEnd = null;
+            user.AccessFailedCount = 0;
+        }
+    }
+
+    /// <summary>
+    /// Which of the passwords the sheet brings for people who exist are not already theirs. Checked in parallel: one by one,
+    /// the hashing of a sheet of hundreds of people outlasts the request. A sheet sent again changes no one's password.
+    /// </summary>
+    private void ResolvePasswords(Plan plan)
+    {
+        var pending = plan.PendingPasswords;
+        var differs = new bool[pending.Count];
+        var hasher = users.PasswordHasher;
+        Parallel.For(0, pending.Count, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
+            index => differs[index] = pending[index].User.PasswordHash is not { } hash
+                || hasher.VerifyHashedPassword(pending[index].User, hash, pending[index].Password) == PasswordVerificationResult.Failed);
+
+        for (var index = 0; index < pending.Count; index++)
+        {
+            if (!differs[index]) continue;
+            var change = pending[index];
+            plan.NewPasswords.Add(change);
+            if (change.RecordChanged) continue;
+            plan.Unchanged--;
+            plan.Updated++;
+        }
+    }
+
     private async Task<Plan> PlanAsync(IReadOnlyList<ImportRow> rows, Company company, bool createOnly, CancellationToken token)
     {
         var plan = new Plan();
@@ -198,6 +250,9 @@ public sealed class ParticipantImportService(
                     if (updated.Changed) plan.Updated++;
                     else plan.Unchanged++;
                     plan.Touched.Add(updated.User);
+                    if (updated.Password is { } password)
+                        plan.PendingPasswords.Add(new NewPassword(updated.User, password, updated.Changed,
+                            new ImportCredential(row.Row, updated.User.DisplayName, updated.User.EmployeeIdentifier)));
                     break;
                 // the company has no place left for one more: the line says so, and the ones that fit go in
                 case Created created when company.Seats is { } seats && plan.Creates.Count >= seats.Room:
@@ -211,6 +266,7 @@ public sealed class ParticipantImportService(
             if (outcome.SheetKey is { } sheetKey) firstRowOf[sheetKey] = row.Row;
         }
 
+        ResolvePasswords(plan);
         return plan;
     }
 
@@ -305,12 +361,21 @@ public sealed class ParticipantImportService(
             if (sectorId is null) return new Rejected(shownLogin, $"O nome do setor pode ter até {Catalog.MaximumNameLength} caracteres.");
         }
 
-        // 4. update: only what the line informs; the login, the password and the active flag stay as they are
+        // 4. update: only what the line informs; the login and the active flag stay as they are. The password of the sheet
+        // is a collaborator's new password; an administrator's, a coordinator's and one's own are changed one by one only.
         if (person is not null)
         {
             var user = person.User;
             if (newRegistration is not null && registrations.TryGetValue(newRegistration, out var holder) && holder.Person?.User.Id != user.Id)
                 return new Rejected(shownLogin, company.Reach.WholeCompany ? RegistrationOfAnotherMessage : InUseMessage);
+
+            string? newPassword = null;
+            if (!string.IsNullOrEmpty(row.Password) && person.Level == CompanyLevel.Collaborator && user.Id != company.Me
+                && company.Reach.Over(person.Level, person.PlacedAt, false) == AccountPower.Account)
+            {
+                if (!await IsAcceptedPasswordAsync(user, row.Password)) return new Rejected(shownLogin, PasswordRefusedMessage);
+                newPassword = row.Password;
+            }
 
             var changed = false;
             if (name is not null && !user.DisplayNameLocked && user.DisplayName != name) { user.DisplayName = name; changed = true; }
@@ -329,7 +394,7 @@ public sealed class ParticipantImportService(
             if (unitId is not null && user.UnitId != unitId) { user.UnitId = unitId; changed = true; }
             if (sectorId is not null && user.SectorId != sectorId) { user.SectorId = sectorId; changed = true; }
             if (changed) user.ConcurrencyStamp = Guid.NewGuid().ToString();
-            return new Updated(changed, user) { SheetKey = sheetKey };
+            return new Updated(changed, user, newPassword) { SheetKey = sheetKey };
         }
 
         // 5. create
@@ -371,7 +436,7 @@ public sealed class ParticipantImportService(
             SectorId = sectorId
         };
         if (string.IsNullOrEmpty(row.Password) || !await IsAcceptedPasswordAsync(account, row.Password))
-            return new Rejected(login.Value, "A senha inicial não atende aos requisitos.");
+            return new Rejected(login.Value, PasswordRefusedMessage);
 
         takenLogins.Add(login.NormalizedValue);
         if (newRegistration is not null) registrations[newRegistration] = new RegistrationOwner(null, row.Row);
@@ -509,7 +574,11 @@ public sealed class ParticipantImportService(
 
     private sealed record Rejected(string? Login, string Message) : Outcome;
 
-    private sealed record Updated(bool Changed, PlatformIdentityUser User) : Outcome;
+    /// <summary><c>Password</c>: what the line brings as the person's password, when it may become theirs.</summary>
+    private sealed record Updated(bool Changed, PlatformIdentityUser User, string? Password) : Outcome;
+
+    /// <summary><c>RecordChanged</c>: the line changes something else of the person too, so they are already counted as updated.</summary>
+    private sealed record NewPassword(PlatformIdentityUser User, string Password, bool RecordChanged, ImportCredential Credential);
 
     private sealed record Created(PlatformIdentityUser User, string Password, ImportCredential Credential) : Outcome;
 
@@ -521,6 +590,12 @@ public sealed class ParticipantImportService(
 
         /// <summary>The ones who already existed and the sheet names.</summary>
         public List<PlatformIdentityUser> Touched { get; } = [];
+
+        /// <summary>The passwords the sheet brings for people who exist, before knowing whether they are already theirs.</summary>
+        public List<NewPassword> PendingPasswords { get; } = [];
+
+        /// <summary>The ones that are not: they become the people's passwords.</summary>
+        public List<NewPassword> NewPasswords { get; } = [];
 
         public int Updated { get; set; }
 

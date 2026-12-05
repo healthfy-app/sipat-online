@@ -1,4 +1,4 @@
-import { Award, MapPinned, MoreHorizontal, Search, ShieldCheck, Trash2, TriangleAlert, UserPlus } from 'lucide-react';
+import { Award, KeyRound, MapPinned, MoreHorizontal, Search, ShieldCheck, Trash2, TriangleAlert, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -18,7 +18,7 @@ import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingState from '@/LoadingState';
 import ParticipantOutcomesPanel from '@/ParticipantOutcomesPanel';
-import { DeleteAccountsDialog, PromoteDialog, type AccountTarget } from '@/collaborators/AccountDialogs';
+import { DeleteAccountsDialog, PromoteDialog, ResetPasswordsDialog, type AccountTarget } from '@/collaborators/AccountDialogs';
 import AddCollaboratorsDialog from '@/collaborators/AddCollaboratorsDialog';
 import { LevelBadge } from '@/collaborators/levels';
 import UnplacedNotice from '@/collaborators/UnplacedNotice';
@@ -63,7 +63,7 @@ export default function CompanyPage() {
   const [notice, setNotice] = useState('');
   const [addingAdmin, setAddingAdmin] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [accountAction, setAccountAction] = useState<{ kind: 'promote' | 'delete'; people: AccountTarget[] } | null>(null);
+  const [accountAction, setAccountAction] = useState<{ kind: 'promote' | 'delete' | 'password'; people: AccountTarget[] } | null>(null);
   const [delegating, setDelegating] = useState<DelegatePerson[] | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [reload, setReload] = useState(0);
@@ -270,6 +270,7 @@ export default function CompanyPage() {
               {selectionHas(false) && <Button disabled={isChangingStatus} onClick={() => void changeStatus(true)} size="sm" variant="outline">Reativar</Button>}
               {onPage.length === selected.size && onPage.some(delegable) && <Button disabled={isChangingStatus} onClick={() => setDelegating(onPage.filter(delegable).map(about))} size="sm" variant="outline">Delegar coordenação</Button>}
               {!selectionHas(false) && onPage.every((employee) => employee.level !== 'Administrator') && <Button disabled={isChangingStatus} onClick={() => setAccountAction({ kind: 'promote', people: chosen() })} size="sm" variant="outline">Tornar administrador</Button>}
+              {selectionHas(true) && <Button disabled={isChangingStatus} onClick={() => setAccountAction({ kind: 'password', people: chosen() })} size="sm" variant="outline"><KeyRound /> Redefinir senha</Button>}
               {selectionHas(true) && <Button disabled={isChangingStatus} onClick={() => setAccountAction({ kind: 'delete', people: chosen() })} size="sm" variant="danger"><Trash2 /> Excluir {selected.size.toLocaleString('pt-BR')}</Button>}
               <Button disabled={isChangingStatus} onClick={() => setSelected(new Set())} size="sm" variant="ghost">Limpar seleção</Button>
             </div>}
@@ -389,6 +390,7 @@ export default function CompanyPage() {
       )}
       {accountAction?.kind === 'promote' && <PromoteDialog onClose={() => setAccountAction(null)} onDone={accountsChanged} people={accountAction.people} />}
       {delegating && <DelegateDialog onClose={() => setDelegating(null)} onDone={(message) => { setDelegating(null); accountsChanged(message); }} people={delegating} />}
+      {accountAction?.kind === 'password' && <ResetPasswordsDialog companyId={companyId} onClose={() => setAccountAction(null)} onDone={accountsChanged} people={accountAction.people} />}
       {accountAction?.kind === 'delete' && <DeleteAccountsDialog onClose={() => setAccountAction(null)} onDone={accountsChanged} people={accountAction.people} />}
       {addingAdmin && (
         <AddAdministratorDialog

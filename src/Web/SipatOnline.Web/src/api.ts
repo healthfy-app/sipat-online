@@ -1892,9 +1892,9 @@ export function changeEmployeeLogin(userId: string, loginIdentifier: string): Pr
   return requestJson<{ loginIdentifier: string }>(`/api/admin/users/${userId}/login`, { method: 'PUT', body: JSON.stringify({ loginIdentifier }) });
 }
 
-/** The administrator sets a new password for a collaborator. */
-export async function resetEmployeePassword(userId: string, newPassword: string): Promise<void> {
-  await request(`/api/admin/users/${userId}/password`, { method: 'PUT', body: JSON.stringify({ newPassword }) });
+/** The administrator sets a new password for a collaborator; `companyId`: the company the operator is looking at. */
+export async function resetEmployeePassword(userId: string, newPassword: string, companyId?: string): Promise<void> {
+  await request(`/api/admin/users/${userId}/password`, { method: 'PUT', body: JSON.stringify({ newPassword }), headers: forCompany(companyId) });
 }
 
 export async function changeUserStatus(userId: string, isActive: boolean): Promise<ParticipantAccount> {
@@ -2291,6 +2291,8 @@ export interface ImportResult {
   newUnits?: string[] | null; newSectors?: string[] | null;
   /** How many of the accepted people are left without a unit, in a company that has units. */
   unplaced?: number;
+  /** Of the people who already existed, how many get the password of the sheet (it was not theirs). */
+  passwordsChanged?: number;
 }
 
 /**
