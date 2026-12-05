@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.23.0', date: '05/12/2026', title: 'Legendas nos vídeos',
+    changes: [
+      { kind: 'novo', text: 'Os vídeos podem ter legenda em português, feita automaticamente a partir da fala. No player, o botão de legenda liga e desliga; ela começa ligada e a escolha fica guardada.' },
+      { kind: 'novo', text: 'Na Biblioteca de vídeos, "Legendar" (nos vídeos selecionados ou no menu de cada vídeo) põe o vídeo na fila de legendas. A fila anda um vídeo por vez, devagar.' },
+      { kind: 'novo', text: 'O painel Legendas, no topo da biblioteca, mostra quantos vídeos já têm legenda, qual está sendo legendado agora, e tem o botão Pausar.' },
+    ],
+  },
+  {
     version: '1.22.0', date: '03/12/2026', title: 'Seu avatar e o ranking com a cara da empresa',
     changes: [
       { kind: 'novo', text: 'Cada pessoa escolhe o seu avatar em "Editar avatar": homem, mulher ou neutro, roupa de fábrica ou de escritório e cinco tons de pele. O personagem fica salvo na conta e aparece em 3D no Meu perfil.' },
