@@ -129,7 +129,7 @@ public sealed class ParticipantImportService(
                 }
 
                 await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenant, "identity.users.imported", "user",
-                    $"created={result.Created};updated={result.Updated};passwords={result.PasswordsChanged}", clock.GetUtcNow()), token);
+                    $"created={result.Created};updated={result.Updated}" + (result.PasswordsChanged > 0 ? $";passwords={result.PasswordsChanged}" : ""), clock.GetUtcNow()), token);
                 await db.SaveChangesAsync(token);
                 await transaction.CommitAsync(token);
             }
