@@ -44,7 +44,7 @@ import { SignupWay } from './signup/SignupWay';
 import CompanyNav from './companies/CompanyNav';
 import PlanMedal from './companies/PlanMedal';
 import { planOptions, planRank } from './companies/PlanSelect';
-import { BrandThemeContext, stageColors, tenantTheme } from './branding';
+import { BrandThemeContext, BuddyBrandContext, buddyBrand, stageColors, tenantTheme } from './branding';
 import { imageEdgeColor } from './imageEdgeColor';
 import { reloadForNewVersion } from './lib/newVersion';
 import LoadingState from './LoadingState';
@@ -206,6 +206,8 @@ export default function App() {
 
   const isPlatformPortal = state.platformPortal;
   const theme = tenantTheme(state.tenant.primaryColor, state.tenant.secondaryColor);
+  // what the company puts on the character of each of its people
+  const characterBrand = buddyBrand(state.tenant.primaryColor, state.tenant.secondaryColor, state.tenant.logoReference);
 
   async function handleSignIn(
     loginIdentifier: string,
@@ -245,6 +247,7 @@ export default function App() {
 
   return (
     <BrandThemeContext.Provider value={theme}>
+    <BuddyBrandContext.Provider value={characterBrand}>
     <main className="app-root" style={theme}>
       <a className="skip-link" href="#app-content">Ir para o conteúdo</a>
       <BrowserRouter>
@@ -465,6 +468,7 @@ export default function App() {
         <VideoUploadTray />
       </BrowserRouter>
     </main>
+    </BuddyBrandContext.Provider>
     </BrandThemeContext.Provider>
   );
 }

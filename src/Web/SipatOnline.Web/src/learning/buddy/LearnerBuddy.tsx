@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { BuddyBrand } from '@/branding';
 import { cn } from '@/lib/utils';
 import type { BuddyScene } from './buddyScene';
 import modelUrl from './buddy.glb?url';
@@ -34,7 +35,7 @@ function writeSeen(key: string, done: number) {
  * The character of the participant's home. It arrives after the page is already on the screen, waves, jumps when tapped
  * and cheers when the person comes back with one more day done than the last time this device saw.
  */
-export default function LearnerBuddy({ done, total, storageKey, className, stage = false, parts, platform, poster = false, onReady }: {
+export default function LearnerBuddy({ done, total, storageKey, className, stage = false, parts, platform, brand, poster = false, onReady }: {
   done: number;
   total: number;
   /** a character of the library, as its parts (see catalog.ts); without it, the first one */
@@ -46,6 +47,8 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
   stage?: boolean;
   /** the colours of the platform, in place of the SIPAT green (CSS hex) */
   platform?: { base: string; rim: string };
+  /** the company the character is of: its colours on the uniform, its logo on the hard hat or on the badge */
+  brand?: BuddyBrand | null;
   /**
    * Its picture is already standing where it goes (see BuddyFigure): nothing shows here until the character itself is
    * ready, and it comes on its feet, taking the picture's place.
@@ -78,7 +81,7 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
         if (cancelled) return;
         try {
           scene.current = createBuddyScene(container, () => { if (!cancelled) { setReady(true); arrived.current?.(); } }, {
-            calm: wantsCalm(), days: stage ? progress.current : undefined, parts, platform, standing: poster,
+            calm: wantsCalm(), days: stage ? progress.current : undefined, parts, platform, brand, standing: poster,
             onFail: () => {
               if (cancelled) return;
               // the character's file did not come: the stage is taken away, and what was under it stays as it is
@@ -106,7 +109,7 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
       scene.current?.dispose();
       scene.current = null;
     };
-  }, [supported, stage, made, platform?.base, platform?.rim, poster]);
+  }, [supported, stage, made, platform?.base, platform?.rim, brand?.primary, brand?.accent, brand?.logo, poster]);
 
   useEffect(() => {
     if (!ready || !scene.current) return;

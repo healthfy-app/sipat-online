@@ -67,6 +67,32 @@ export function stagePlatform(chosenPrimary: string | null | undefined): { base:
 }
 
 /**
+ * What a company puts on the character of each of its people: its colours on the uniform, and its logo on the hard hat
+ * of the factory and on the badge of the office. It is not part of the character a person chose: it comes from the
+ * company whenever a character is drawn, so a new logo or a new colour is on every character at once.
+ */
+export interface BuddyBrand {
+  /** the uniform (CSS hex) */
+  primary: string;
+  /** what stands out against it: the tie (CSS hex) */
+  accent: string;
+  /** the address of the company's logo; null for a company with none, which wears the mark of SIPAT Online */
+  logo: string | null;
+}
+
+/** The company whose characters are on the screen; null where there is none, and the characters keep their own colours. */
+export const BuddyBrandContext = createContext<BuddyBrand | null>(null);
+
+export function buddyBrand(chosenPrimary: string | null | undefined, secondary: string | null | undefined, logo: string | null | undefined): BuddyBrand {
+  const primary = stagePrimary(chosenPrimary);
+  // the second colour goes on the tie, over a white shirt: one that would not show there (white is what a company that
+  // chose none has), or that is the first one again, gives way to a deeper shade of the first
+  const shows = !!secondary && isBrandColor(secondary) && colorContrast(secondary, '#FFFFFF') >= 1.5 && secondary.toLowerCase() !== primary.toLowerCase();
+  const deeper = `#${[1, 3, 5].map(index => Math.round(parseInt(primary.slice(index, index + 2), 16) * 0.62).toString(16).padStart(2, '0')).join('')}`;
+  return { primary, accent: shows ? secondary : deeper, logo: logo || null };
+}
+
+/**
  * The colours of the stage, all made from the company's own colour: a deep shade of it for the background, a light one
  * for what stands out on it, and a dark one for text on white. Whatever the colour, the white text stays readable.
  * The gold of the medals is not the company's: first place is gold everywhere.

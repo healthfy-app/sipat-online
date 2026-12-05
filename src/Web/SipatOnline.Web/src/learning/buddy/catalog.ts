@@ -73,7 +73,22 @@ export interface BuddyParts {
   meshes: string[];
   /** the colours each face of the meshes takes its own from */
   palette: string;
+  /** what of the palette is the company's to paint */
+  paint: BuddyPaint;
 }
+
+/**
+ * The cells of the palette (column and row, of its eight by four) that take the company's colours (see brand.ts): the
+ * first colour on the uniform, the second on what stands out against it. Everything else is the character's own: the
+ * skin, the hair, the boots.
+ */
+export interface BuddyPaint { primary: [number, number][]; accent: [number, number][] }
+const paintOf: Record<BuddyOutfit, BuddyPaint> = {
+  // the overalls
+  fabrica: { primary: [[0, 1]], accent: [] },
+  // the vest and the top of the badge; and the tie
+  escritorio: { primary: [[0, 1], [1, 3]], accent: [[2, 3]] },
+};
 
 // only the addresses are bundled: a part is fetched when a character that takes it is shown. A palette is small enough
 // for the build to write it into the script itself, where everyone would carry all of them: it is told not to.
@@ -88,7 +103,7 @@ export function partsOf(slug: string | null | undefined): BuddyParts | null {
   const meshes = [part(`roupa-${look.outfit}`), part(`cabeca-${look.body}`), ...(look.outfit === 'fabrica' ? [part(`capacete-${look.body}`)] : [])];
   const moves = part('movimentos');
   const palette = paletteFiles[`./library/paleta-${look.outfit}-${look.tone}.png`];
-  return moves && palette && meshes.every(Boolean) ? { moves, meshes, palette } : null;
+  return moves && palette && meshes.every(Boolean) ? { moves, meshes, palette, paint: paintOf[look.outfit] } : null;
 }
 
 /**

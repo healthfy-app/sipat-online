@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useContext, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { BuddyBrandContext } from '@/branding';
 import { cn } from '@/lib/utils';
 import { figureOf, partsOf } from './catalog';
 import LearnerBuddy from './LearnerBuddy';
@@ -45,6 +46,7 @@ export default function BuddyFigure({ look, live, platform, storageKey, classNam
   onAlive?: (alive: boolean) => void;
 }) {
   const figure = figureOf(look);
+  const brand = useContext(BuddyBrandContext);
   const [pictured, setPictured] = useState(false);
   // the look the 3D is asked for, and the one whose 3D has arrived
   const [settled, setSettled] = useState<string | null>(null);
@@ -75,7 +77,7 @@ export default function BuddyFigure({ look, live, platform, storageKey, classNam
       {figure && <img alt="" className={cn('absolute bottom-[20.9%] left-1/2 h-[66.8%] w-auto max-w-none -translate-x-1/2 transition-opacity duration-300 motion-reduce:transition-none',
         pictured ? 'opacity-100' : 'opacity-0')} decoding="async" draggable={false} onLoad={() => setPictured(true)} src={figure} />}
     </div>
-    {parts && <LearnerBuddy className="absolute inset-0" done={0} key={look} onReady={() => setArrived(look)} parts={parts} platform={platform} poster stage
+    {parts && <LearnerBuddy className="absolute inset-0" done={0} key={look} onReady={() => setArrived(look)} brand={brand} parts={parts} platform={platform} poster stage
       storageKey={storageKey} total={0} />}
   </div>;
 }

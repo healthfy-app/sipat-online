@@ -12,6 +12,10 @@
  *   capacete-<kind>.glb            the hard hat, fitted to that head
  *   paleta-<uniform>-<tone>.png    the colours: the meshes only say which cell of it each face takes
  *
+ * Two things are added that Blender did not make: on the front of each hard hat and on the card of the badge, a patch
+ * that says where the logo of the person's company goes. The logo itself, like the company's colour on the uniform, is
+ * of no file: the screen puts them on when it draws the character (src/learning/buddy/brand.ts).
+ *
  * The parts are also packed tighter than Blender exports them: normals in bytes, texture coordinates and animated
  * rotations in shorts, weights in bytes, and no animation channel that only repeats the pose a bone rests in or moves
  * a bone that carries no skin.
@@ -139,18 +143,21 @@ function meshPrint(source, node) {
 const deform = new Set();
 const texcoords = [];
 
-function encodePrimitive(source, primitive, part, materials) {
-  const { POSITION, NORMAL, TEXCOORD_0, JOINTS_0, WEIGHTS_0, ...others } = primitive.attributes;
-  if (Object.keys(others).length || (primitive.mode ?? 4) !== 4) throw new Error(`a mesh this script does not know: ${JSON.stringify(primitive)}`);
-  const count = source.json.accessors[POSITION].count;
+/** The corners of a mesh and the triangles between them, packed into the part: what comes back is its primitive, without a material. */
+function pack(source, part, { position, normal, uv, joint, weight, index }) {
+  const count = position.length / 3;
   const attributes = {};
 
   // positions stay as they are: they are what the skeleton was bound against
-  const position = source.json.accessors[POSITION];
-  attributes.POSITION = part.accessor(floats(values(source, POSITION)), FLOAT, 'VEC3', count, { min: position.min, max: position.max }, { target: VERTICES });
+  const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+  for (let item = 0; item < position.length; item += 1) {
+    const value = Math.fround(position[item]);
+    low[item % 3] = Math.min(low[item % 3], value);
+    high[item % 3] = Math.max(high[item % 3], value);
+  }
+  attributes.POSITION = part.accessor(floats(position), FLOAT, 'VEC3', count, { min: low, max: high }, { target: VERTICES });
 
   // a normal in three bytes, on a boundary of four
-  const normal = values(source, NORMAL);
   const normals = Buffer.alloc(count * 4);
   for (let item = 0; item < count; item += 1) {
     const size = Math.hypot(normal[item * 3], normal[item * 3 + 1], normal[item * 3 + 2]) || 1;
@@ -158,16 +165,13 @@ function encodePrimitive(source, primitive, part, materials) {
   }
   attributes.NORMAL = part.accessor(normals, BYTE, 'VEC3', count, { normalized: true }, { target: VERTICES, byteStride: 4 });
 
-  // where on the palette each corner falls: sixteen bits are finer than any texel of it
-  const uv = values(source, TEXCOORD_0);
-  if (uv.some(value => value < 0 || value > 1)) throw new Error('a texture coordinate outside the palette');
+  // where on its picture each corner falls: sixteen bits are finer than any texel of it
+  if (uv.some(value => value < 0 || value > 1)) throw new Error('a texture coordinate outside the picture');
   const uvs = Buffer.alloc(count * 4);
-  uv.forEach((value, index) => uvs.writeUInt16LE(Math.round(value * 65535), index * 2));
+  uv.forEach((value, at) => uvs.writeUInt16LE(Math.round(value * 65535), at * 2));
   attributes.TEXCOORD_0 = part.accessor(uvs, USHORT, 'VEC2', count, { normalized: true }, { target: VERTICES });
-  texcoords.push(uv);
 
   // the bones of each corner and how much each one pulls: in bytes that add up to exactly one
-  const joint = values(source, JOINTS_0), weight = values(source, WEIGHTS_0);
   const joints = Buffer.alloc(count * 4), weights = Buffer.alloc(count * 4);
   for (let item = 0; item < count; item += 1) {
     const pulls = [0, 1, 2, 3].map(slot => Math.max(0, weight[item * 4 + slot]));
@@ -187,10 +191,20 @@ function encodePrimitive(source, primitive, part, materials) {
   attributes.JOINTS_0 = part.accessor(joints, UBYTE, 'VEC4', count, {}, { target: VERTICES });
   attributes.WEIGHTS_0 = part.accessor(weights, UBYTE, 'VEC4', count, { normalized: true }, { target: VERTICES });
 
-  const index = values(source, primitive.indices);
   if (count > 65535) throw new Error('more corners than a short counts');
   const indices = Buffer.alloc(index.length * 2);
   index.forEach((value, at) => indices.writeUInt16LE(value, at * 2));
+  return { attributes, indices: part.accessor(indices, USHORT, 'SCALAR', index.length, {}, { target: INDICES }) };
+}
+
+/** A mesh of the whole file, as it is, or with its corners moved by `reshape`. */
+function encodePrimitive(source, primitive, part, materials, reshape) {
+  const { POSITION, NORMAL, TEXCOORD_0, JOINTS_0, WEIGHTS_0, ...others } = primitive.attributes;
+  if (Object.keys(others).length || (primitive.mode ?? 4) !== 4) throw new Error(`a mesh this script does not know: ${JSON.stringify(primitive)}`);
+  const position = values(source, POSITION), uv = values(source, TEXCOORD_0);
+  reshape?.(position);
+  texcoords.push(uv);
+  const packed = pack(source, part, { position, normal: values(source, NORMAL), uv, joint: values(source, JOINTS_0), weight: values(source, WEIGHTS_0), index: values(source, primitive.indices) });
 
   if (!materials.has(primitive.material)) {
     // the palette is handed to the material when the character is put together: the file carries no picture
@@ -198,11 +212,159 @@ function encodePrimitive(source, primitive, part, materials) {
     part.json.materials.push({ ...material, pbrMetallicRoughness: surface });
     materials.set(primitive.material, part.json.materials.length - 1);
   }
-  return { attributes, indices: part.accessor(indices, USHORT, 'SCALAR', index.length, {}, { target: INDICES }), material: materials.get(primitive.material) };
+  return { ...packed, material: materials.get(primitive.material) };
 }
 
-/** A part with meshes: the skeleton they hang on and the meshes named. */
-function meshPart(look, names, file) {
+// ---- the company's logo: a patch of its own, on the hard hat and on the badge
+//
+// No file carries a logo: the screen draws each company's own, on a patch that only says where it goes. A patch is a few
+// triangles lying just above the surface, pulled by the same bones as what is under them, with coordinates of their own
+// that run from one corner of the logo's picture to the other (see brand.ts and buddyScene.ts).
+
+/** how far above the surface a patch lies */
+const patchLift = 0.006;
+const minus = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const along = (a, b, much) => [a[0] + b[0] * much, a[1] + b[1] * much, a[2] + b[2] * much];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = a => { const size = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / size, a[1] / size, a[2] / size]; };
+
+/** The triangles of a mesh of a whole file, and what pulls each of its corners. */
+function surfaceOf(source, name) {
+  const node = source.json.nodes.find(item => item.mesh !== undefined && item.name === name);
+  const primitives = node && source.json.meshes[node.mesh].primitives;
+  if (primitives?.length !== 1) throw new Error(`${name}: a mesh of one piece was expected`);
+  const position = values(source, primitives[0].attributes.POSITION);
+  return {
+    position, joint: values(source, primitives[0].attributes.JOINTS_0), weight: values(source, primitives[0].attributes.WEIGHTS_0), index: values(source, primitives[0].indices),
+    corner: at => [position[at * 3], position[at * 3 + 1], position[at * 3 + 2]],
+  };
+}
+
+/** Where a ray first touches the surface: how far, on which triangle, how much of each of its corners, and which way it faces there. */
+function touch(surface, from, towards) {
+  let nearest = null;
+  for (let at = 0; at < surface.index.length; at += 3) {
+    const first = surface.corner(surface.index[at]);
+    const side1 = minus(surface.corner(surface.index[at + 1]), first), side2 = minus(surface.corner(surface.index[at + 2]), first);
+    const p = cross(towards, side2), det = dot(side1, p);
+    if (Math.abs(det) < 1e-12) continue;
+    const t = minus(from, first), u = dot(t, p) / det;
+    if (u < 0 || u > 1) continue;
+    const q = cross(t, side1), v = dot(towards, q) / det;
+    if (v < 0 || u + v > 1) continue;
+    const far = dot(side2, q) / det;
+    if (far > 0 && (!nearest || far < nearest.far)) nearest = { far, at, share: [1 - u - v, u, v], facing: unit(cross(side1, side2)), point: along(from, towards, far) };
+  }
+  return nearest;
+}
+
+/** The bones that pull a point of a triangle: those of its corners, each by how near the point is to it. */
+function pullAt(surface, corners, share) {
+  const pulls = new Map();
+  corners.forEach((corner, k) => {
+    for (let slot = 0; slot < 4; slot += 1) {
+      const much = surface.weight[corner * 4 + slot] * share[k];
+      if (much > 0) pulls.set(surface.joint[corner * 4 + slot], (pulls.get(surface.joint[corner * 4 + slot]) ?? 0) + much);
+    }
+  });
+  const strongest = [...pulls].sort((a, b) => b[1] - a[1]).slice(0, 4);
+  return { joint: [0, 1, 2, 3].map(slot => strongest[slot]?.[0] ?? 0), weight: [0, 1, 2, 3].map(slot => strongest[slot]?.[1] ?? 0) };
+}
+
+/**
+ * The sticker on the front of the hard hat. A grid is dropped on the dome from the front, so that seen from the front
+ * the logo is not bent, however the dome curves under it. It goes from just above the brim up to where the dome turns
+ * away from who looks; the ridge, which came down the front as far as the brim, now ends behind it (`behind`).
+ */
+function hatSticker(source) {
+  const dome = surfaceOf(source, 'Hard Hat');
+  let left = Infinity, right = -Infinity, low = Infinity, high = -Infinity;
+  for (let at = 0; at < dome.position.length; at += 3) {
+    left = Math.min(left, dome.position[at]); right = Math.max(right, dome.position[at]);
+    low = Math.min(low, dome.position[at + 1]); high = Math.max(high, dome.position[at + 1]);
+  }
+  const middle = (left + right) / 2, half = 0.2, bottom = low + 0.098;
+  const drop = (x, y) => touch(dome, [x, y, 5], [0, 0, -1]);
+  let top = bottom;
+  // no taller than a label is: on the taller domes it would go on up as a white wall
+  for (let y = bottom; y < Math.min(high, bottom + (2 * half) / 1.6); y += 0.004) {
+    const there = drop(middle, y);
+    if (!there || there.facing[2] < 0.6) break;
+    top = y;
+  }
+  const columns = 8, rows = 6;
+  const points = [], pulls = [];
+  for (let row = 0; row <= rows; row += 1) for (let column = 0; column <= columns; column += 1) {
+    const there = drop(middle + (column / columns - 0.5) * 2 * half, bottom + (row / rows) * (top - bottom));
+    if (!there) throw new Error('the sticker of the hard hat falls off the dome');
+    points.push(there.point);
+    pulls.push(pullAt(dome, [0, 1, 2].map(k => dome.index[there.at + k]), there.share));
+  }
+  const at = (column, row) => points[Math.max(0, Math.min(rows, row)) * (columns + 1) + Math.max(0, Math.min(columns, column))];
+  const patch = { name: 'Logo', position: [], normal: [], uv: [], joint: [], weight: [], index: [], extras: { logo: 'sticker', aspect: (2 * half) / (top - bottom) } };
+  for (let row = 0; row <= rows; row += 1) for (let column = 0; column <= columns; column += 1) {
+    // which way the patch faces at each point comes from the points around it: smooth, whatever the facets under it
+    const facing = unit(cross(minus(at(column + 1, row), at(column - 1, row)), minus(at(column, row + 1), at(column, row - 1))));
+    patch.position.push(...along(at(column, row), facing, patchLift));
+    patch.normal.push(...facing);
+    patch.uv.push(column / columns, 1 - row / rows);
+    patch.joint.push(...pulls[row * (columns + 1) + column].joint);
+    patch.weight.push(...pulls[row * (columns + 1) + column].weight);
+  }
+  for (let row = 0; row < rows; row += 1) for (let column = 0; column < columns; column += 1) {
+    const corner = row * (columns + 1) + column;
+    patch.index.push(corner, corner + 1, corner + columns + 2, corner, corner + columns + 2, corner + columns + 1);
+  }
+  return { patch, behind: at(columns / 2, rows)[2] - 0.05 };
+}
+
+/** The face of the badge: the logo goes on the white card, a little in from its edges. */
+function badgeFace(source) {
+  const card = surfaceOf(source, 'Badge');
+  const count = card.position.length / 3;
+  const centre = [0, 1, 2].map(axis => { let sum = 0; for (let item = 0; item < count; item += 1) sum += card.position[item * 3 + axis]; return sum / count; });
+  // the triangles that face away from the body are the front of the card
+  const outward = unit([centre[0], 0, centre[2]]);
+  let facing = [0, 0, 0];
+  const front = new Set();
+  for (let at = 0; at < card.index.length; at += 3) {
+    const first = card.corner(card.index[at]);
+    const lying = cross(minus(card.corner(card.index[at + 1]), first), minus(card.corner(card.index[at + 2]), first));
+    if (dot(unit(lying), outward) < 0.7) continue;
+    facing = along(facing, lying, 1);
+    for (let k = 0; k < 3; k += 1) front.add(card.index[at + k]);
+  }
+  if (!front.size) throw new Error('the badge has no front');
+  facing = unit(facing);
+  const up = unit(along([0, 1, 0], facing, -facing[1]));
+  const across = cross(up, facing);
+  const reach = { left: Infinity, right: -Infinity, low: Infinity, high: -Infinity, out: -Infinity };
+  for (const corner of front) {
+    const from = minus(card.corner(corner), centre);
+    reach.left = Math.min(reach.left, dot(from, across)); reach.right = Math.max(reach.right, dot(from, across));
+    reach.low = Math.min(reach.low, dot(from, up)); reach.high = Math.max(reach.high, dot(from, up));
+    reach.out = Math.max(reach.out, dot(from, facing));
+  }
+  const edge = 0.08 * (reach.high - reach.low);
+  const wide = reach.right - reach.left - 2 * edge, tall = reach.high - reach.low - 2 * edge;
+  const patch = { name: 'Logo', position: [], normal: [], uv: [], joint: [], weight: [], index: [2, 3, 1, 2, 1, 0], extras: { logo: 'card', aspect: wide / tall } };
+  for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+    const flat = along(along(centre, across, reach.left + edge + u * wide), up, reach.high - edge - v * tall);
+    // each corner of the patch is pulled as the corner of the card nearest to it
+    let nearest = -1, near = Infinity;
+    for (const corner of front) { const far = Math.hypot(...minus(card.corner(corner), along(flat, facing, reach.out))); if (far < near) { near = far; nearest = corner; } }
+    patch.position.push(...along(flat, facing, reach.out + patchLift));
+    patch.normal.push(...facing);
+    patch.uv.push(u, v);
+    patch.joint.push(...[0, 1, 2, 3].map(slot => card.joint[nearest * 4 + slot]));
+    patch.weight.push(...[0, 1, 2, 3].map(slot => card.weight[nearest * 4 + slot]));
+  }
+  return patch;
+}
+
+/** A part with meshes: the skeleton they hang on, the meshes named and, on top of them, the patches for the logo. */
+function meshPart(look, names, file, { reshape, patches = [] } = {}) {
   const source = look.glb;
   const part = new Part();
   const meshNodes = source.json.nodes.flatMap((node, index) => (node.mesh !== undefined && names.includes(node.name) ? [index] : []));
@@ -223,7 +385,17 @@ function meshPart(look, names, file) {
     const node = part.json.nodes[moved.get(index)];
     node.mesh = part.json.meshes.length;
     node.skin = 0;
-    part.json.meshes.push({ name: node.name, primitives: source.json.meshes[source.json.nodes[index].mesh].primitives.map(primitive => encodePrimitive(source, primitive, part, materials)) });
+    part.json.meshes.push({
+      name: node.name,
+      primitives: source.json.meshes[source.json.nodes[index].mesh].primitives.map(primitive => encodePrimitive(source, primitive, part, materials, reshape && (position => reshape(node.name, position)))),
+    });
+  }
+  for (const { name, extras, ...corners } of patches) {
+    // nothing shows where the logo's picture is clear, and the patch is lit as what is under it
+    part.json.materials.push({ name: 'SIPAT Logo', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.6 }, alphaMode: 'BLEND' });
+    part.json.meshes.push({ name, primitives: [{ ...pack(source, part, corners), material: part.json.materials.length - 1 }] });
+    part.json.nodes.push({ name, mesh: part.json.meshes.length - 1, skin: 0, extras });
+    part.json.scenes[0].nodes.push(part.json.nodes.length - 1);
   }
   return { file, bytes: part.write(join(outDir, file)) };
 }
@@ -413,7 +585,8 @@ mkdirSync(outDir, { recursive: true });
 const written = [];
 for (const outfit of outfits) {
   const from = shared(looks.filter(look => look.outfit === outfit), name => !isHat(name) && !isHead(name), `roupa-${outfit}`);
-  written.push(meshPart(from, meshNames(from, name => !isHat(name) && !isHead(name)), `roupa-${outfit}.glb`));
+  const names = meshNames(from, name => !isHat(name) && !isHead(name));
+  written.push(meshPart(from, names, `roupa-${outfit}.glb`, { patches: names.includes('Badge') ? [badgeFace(from.glb)] : [] }));
 }
 for (const kind of kinds) {
   const head = shared(looks.filter(look => look.kind === kind), isHead, `cabeca-${kind}`);
@@ -421,7 +594,12 @@ for (const kind of kinds) {
   const wearing = looks.filter(look => look.kind === kind && meshNames(look, isHat).length);
   if (wearing.length) {
     const hat = shared(wearing, isHat, `capacete-${kind}`);
-    written.push(meshPart(hat, meshNames(hat, isHat), `capacete-${kind}.glb`));
+    const sticker = hatSticker(hat.glb);
+    written.push(meshPart(hat, meshNames(hat, isHat), `capacete-${kind}.glb`, {
+      // the ridge is pressed flat against where it now ends: what was in front of that stays inside the dome
+      reshape: (name, position) => { if (name === 'Hard Hat Ridge') for (let at = 2; at < position.length; at += 3) position[at] = Math.min(position[at], sticker.behind); },
+      patches: [sticker.patch],
+    }));
   }
 }
 const moves = movesPart(looks[0], 'movimentos.glb');

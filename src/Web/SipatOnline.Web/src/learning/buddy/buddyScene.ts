@@ -34,6 +34,8 @@ import {
   type Texture,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { BuddyBrand } from '@/branding';
+import { loadLogo, logoPatch, paintPalette } from './brand';
 import modelUrl from './buddy.glb?url';
 import textureUrl from './buddy.png?url';
 import type { BuddyParts } from './catalog';
@@ -133,6 +135,8 @@ export type BuddyOptions = {
   parts?: BuddyParts;
   /** the colours of the platform, in place of the SIPAT green: its base and its rim (CSS hex) */
   platform?: { base: string; rim: string };
+  /** the company the character is of: its colours go on the uniform and its logo on the hard hat or on the badge */
+  brand?: BuddyBrand | null;
   /** its picture is already standing in its place: it comes on its feet, without the fall */
   standing?: boolean;
   /** the character's file did not come: there will be no character on this stage */
@@ -140,7 +144,7 @@ export type BuddyOptions = {
 };
 
 export function createBuddyScene(container: HTMLElement, onReady: () => void,
-  { calm = false, days, parts, platform, standing = false, onFail }: BuddyOptions = {}): BuddyScene {
+  { calm = false, days, parts, platform, brand, standing = false, onFail }: BuddyOptions = {}): BuddyScene {
   const fromLibrary = !!parts;
   let stale = true;
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -278,16 +282,30 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
   // the first character wears the palette of this folder; the ones of the library, the palette of their uniform and tone
   const asPalette = (picture: Texture) => { picture.flipY = false; picture.colorSpace = SRGBColorSpace; return picture; };
   let texture: Texture | null = parts ? null : asPalette(new TextureLoader().load(textureUrl, () => { stale = true; }));
+  // the company's logo, as it is drawn on each patch of the character that says where it goes
+  const stickers: Texture[] = [];
 
-  const arrive = (model: Object3D, clips: AnimationClip[]) => {
+  const arrive = (model: Object3D, clips: AnimationClip[], logo: HTMLImageElement | null = null) => {
     if (disposed) return;
     model.traverse(part => {
       if (!(part instanceof Mesh)) return;
       part.frustumCulled = false;
-      part.castShadow = true;
       const material = part.material as MeshStandardMaterial;
+      const patch = material.name === 'SIPAT Logo';
+      // a patch casts no shadow: the clear part of the logo's picture would cast one too
+      part.castShadow = !patch;
+      if (patch) {
+        // with no company there is nothing to put on it
+        part.visible = !!brand;
+        if (brand) {
+          const sticker = asPalette(new CanvasTexture(logoPatch(logo, part.userData.logo === 'card' ? 'card' : 'sticker',
+            typeof part.userData.aspect === 'number' ? part.userData.aspect : 1.6, brand)));
+          sticker.anisotropy = 4;
+          stickers.push(sticker);
+          material.map = sticker;
+        }
       // in the library only what is painted from the palette takes it: the hard hat has colours of its own
-      if (texture && (!fromLibrary || material.name === 'SIPAT Palette')) material.map = texture;
+      } else if (texture && (!fromLibrary || material.name === 'SIPAT Palette')) material.map = texture;
       material.roughness = 0.72;
       material.metalness = 0;
       material.envMapIntensity = 0.7;
@@ -352,15 +370,18 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
       root.traverse(part => { if (part instanceof SkinnedMesh) found.push(part); });
       return found;
     };
-    void Promise.all([Promise.all(parts.meshes.map(url => loader.loadAsync(url))), loader.loadAsync(parts.moves), new TextureLoader().loadAsync(parts.palette)])
-      .then(([[body, ...others], moves, palette]) => {
+    void Promise.all([Promise.all(parts.meshes.map(url => loader.loadAsync(url))), loader.loadAsync(parts.moves), new TextureLoader().loadAsync(parts.palette),
+      brand ? loadLogo(brand.logo) : null])
+      .then(([[body, ...others], moves, palette, logo]) => {
         if (disposed) { palette.dispose(); return; }
-        texture = asPalette(palette);
+        // of a company, the uniform is in its colours: the palette is painted before the character wears it
+        texture = asPalette(brand ? new CanvasTexture(paintPalette(palette.image as HTMLImageElement, parts.paint, brand)) : palette);
+        if (brand) palette.dispose();
         const skeleton = skinned(body.scene)[0]?.skeleton;
         if (!skeleton) { fail(); return; }
         const bound = new Matrix4();
         for (const other of others) for (const mesh of skinned(other.scene)) { body.scene.add(mesh); mesh.bind(skeleton, bound); }
-        arrive(body.scene, moves.animations);
+        arrive(body.scene, moves.animations, logo);
       }, fail);
   } else {
     loader.load(modelUrl, gltf => arrive(gltf.scene, gltf.animations), undefined, fail);
@@ -510,6 +531,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
         (Array.isArray(part.material) ? part.material : [part.material]).forEach(material => material.dispose());
       });
       texture?.dispose();
+      stickers.forEach(sticker => sticker.dispose());
       scene.environment?.dispose();
       renderer.dispose();
       // changing characters builds a new scene: the browser only allows a few at once, so this one is let go now
