@@ -16,9 +16,18 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+<<<<<<< HEAD
     version: '1.21.5', date: '05/12/2026', title: 'Lista de colaboradores alinhada',
     changes: [
       { kind: 'correcao', text: 'Na lista de colaboradores da empresa, a linha do administrador ficava com Histórico e Excluir fora do lugar. Agora fica alinhada com as outras.' },
+=======
+    version: '1.22.0', date: '03/12/2026', title: 'Seu avatar e o ranking com a cara da empresa',
+    changes: [
+      { kind: 'novo', text: 'Cada pessoa escolhe o seu avatar em "Editar avatar": homem, mulher ou neutro, roupa de fábrica ou de escritório e cinco tons de pele. O personagem fica salvo na conta e aparece em 3D no Meu perfil.' },
+      { kind: 'novo', text: 'No pódio do ranking dos jogos, os três primeiros aparecem com os seus avatares. Quem ainda não escolheu aparece com um personagem neutro.' },
+      { kind: 'melhoria', text: 'O ranking dos jogos, o Meu perfil e os banners do participante agora usam as cores da empresa.' },
+      { kind: 'melhoria', text: 'Na lista do ranking, tocar nos três pontinhos mostra as posições que estavam escondidas.' },
+>>>>>>> origin/dev
     ],
   },
   {

@@ -96,6 +96,7 @@ public sealed class PlatformDbContext(
     public DbSet<SipatOnline.Infrastructure.Help.HelpMessageEntity> HelpMessages => Set<SipatOnline.Infrastructure.Help.HelpMessageEntity>();
     public DbSet<SipatOnline.Infrastructure.Help.HelpArticleEntity> HelpArticles => Set<SipatOnline.Infrastructure.Help.HelpArticleEntity>();
     public DbSet<SipatOnline.Infrastructure.Profile.UserPictureEntity> UserPictures => Set<SipatOnline.Infrastructure.Profile.UserPictureEntity>();
+    public DbSet<SipatOnline.Infrastructure.Profile.UserAvatarEntity> UserAvatars => Set<SipatOnline.Infrastructure.Profile.UserAvatarEntity>();
     public DbSet<SipatOnline.Infrastructure.Signup.SignupLinkEntity> SignupLinks => Set<SipatOnline.Infrastructure.Signup.SignupLinkEntity>();
     public DbSet<SipatOnline.Infrastructure.Signup.SignupRequestEntity> SignupRequests => Set<SipatOnline.Infrastructure.Signup.SignupRequestEntity>();
     public DbSet<SipatOnline.Infrastructure.Signup.SignupRosterEntity> SignupRoster => Set<SipatOnline.Infrastructure.Signup.SignupRosterEntity>();

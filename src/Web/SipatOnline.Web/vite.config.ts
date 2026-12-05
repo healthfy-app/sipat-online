@@ -24,6 +24,9 @@ export default defineConfig({
       ],
     }),
   ],
+  // the 3D of the participant's home loads on demand: prepared at start, the dev server never has to stop and
+  // re-prepare it in the middle of a visit (which made that first load fail)
+  optimizeDeps: { include: ['three', 'three/examples/jsm/loaders/GLTFLoader.js'] },
   server: {
     host: '0.0.0.0',
     port: 5173,

@@ -44,7 +44,7 @@ import { SignupWay } from './signup/SignupWay';
 import CompanyNav from './companies/CompanyNav';
 import PlanMedal from './companies/PlanMedal';
 import { planOptions, planRank } from './companies/PlanSelect';
-import { BrandThemeContext, tenantTheme } from './branding';
+import { BrandThemeContext, stageColors, tenantTheme } from './branding';
 import { imageEdgeColor } from './imageEdgeColor';
 import { reloadForNewVersion } from './lib/newVersion';
 import LoadingState from './LoadingState';
@@ -79,6 +79,7 @@ const RankingPage = lazy(() => import('./ranking/RankingPage').catch(reloadForNe
 const CompanyRankingPage = lazy(() => import('./ranking/CompanyRankingPage').catch(reloadForNewVersion));
 const CommentsPage = lazy(() => import('./comments/CommentsPage').catch(reloadForNewVersion));
 const ProfilePage = lazy(() => import('./profile/ProfilePage').catch(reloadForNewVersion));
+const AvatarEditorPage = lazy(() => import('./profile/AvatarEditorPage').catch(reloadForNewVersion));
 const PatchNotesPage = lazy(() => import('./patchNotes/PatchNotesPage').catch(reloadForNewVersion));
 const ChatOperationPage = lazy(() => import('./chat/ChatOperationPage').catch(reloadForNewVersion));
 const LegalPage = lazy(() => import('./legal/LegalPage').catch(reloadForNewVersion));
@@ -297,11 +298,21 @@ export default function App() {
             path="/learning/ranking"
             element={!state.session ? <Navigate to="/login" replace />
               : state.session.can.learn || managesCompany(state.session)
-                ? <Suspense fallback={<div className="min-h-dvh bg-forest-deep" />}>
+                ? <Suspense fallback={<div className="min-h-dvh bg-(--rank-deep)" style={stageColors(state.tenant.primaryColor)} />}>
                     <RankingPage back={state.session.can.learn ? { to: '/learning', label: 'Meus treinamentos' } : { to: '/admin/dashboard', label: 'Visão geral' }}
-                      tenantLogo={state.tenant.logoReference} tenantName={state.tenant.tenantName} />
+                      brandColor={state.tenant.primaryColor} tenantLogo={state.tenant.logoReference} tenantName={state.tenant.tenantName} />
                     {/* the ranking has no side bar, but the chat stays one tap away */}
                     {!state.session.can.operate && <ChatWidget />}
+                  </Suspense>
+                : <Navigate to="/" replace />}
+          />
+          {/* the character that stands for the person in the ranking, chosen on the same stage */}
+          <Route
+            path="/learning/avatar"
+            element={!state.session ? <Navigate to="/login" replace />
+              : !state.session.can.operate
+                ? <Suspense fallback={<div className="min-h-dvh bg-(--rank-deep)" style={stageColors(state.tenant.primaryColor)} />}>
+                    <AvatarEditorPage brandColor={state.tenant.primaryColor} tenantLogo={state.tenant.logoReference} tenantName={state.tenant.tenantName} />
                   </Suspense>
                 : <Navigate to="/" replace />}
           />
@@ -421,7 +432,7 @@ export default function App() {
               element={learned(session && <LearningPage participantId={session.id} participantName={session.displayName} tenantName={tenant.tenantName} />)}
             />
             {/* each person's own page; the operation's accounts belong to no company and have none */}
-            <Route path="/perfil" element={session && !session.can.operate ? <ProfilePage /> : <Closed session={session} />} />
+            <Route path="/perfil" element={session && !session.can.operate ? <ProfilePage brandColor={state.tenant.primaryColor} /> : <Closed session={session} />} />
             <Route path="/learning/certificates" element={learned(<CertificatesPage />)} />
             {/* the page of one training, by its name (or its id) */}
             <Route

@@ -10,7 +10,7 @@ namespace SipatOnline.Infrastructure.Profile;
 /// <summary>Who is signed in, as their own profile page shows it. What the company did not fill in is null.</summary>
 /// <param name="Coordinates">The units they coordinate, if any.</param>
 public sealed record MyProfile(string Name, string Login, string? Registration, string? Email, string? Phone, string? Unit, string? Sector,
-    string? Company, string? Picture, IReadOnlyList<string> Coordinates);
+    string? Company, string? Picture, IReadOnlyList<string> Coordinates, string? Avatar = null);
 
 /// <summary>The profile of whoever is signed in. It depends on no other part of the platform being on.</summary>
 public sealed class ProfileService(PlatformDbContext db, ICurrentActor actor)
@@ -29,12 +29,35 @@ public sealed class ProfileService(PlatformDbContext db, ICurrentActor actor)
             Sector = db.CompanySectors.Where(sector => sector.Id == user.SectorId).Select(sector => sector.Name).FirstOrDefault(),
             Company = db.Tenants.Where(company => company.Id == user.TenantId).Select(company => company.Name).FirstOrDefault(),
             Picture = db.UserPictures.Where(picture => picture.UserId == user.Id).Select(picture => picture.Version).FirstOrDefault(),
+            Avatar = db.UserAvatars.Where(avatar => avatar.UserId == user.Id).Select(avatar => avatar.Look).FirstOrDefault(),
             Coordinates = db.UnitCoordinators.Where(item => item.UserId == user.Id)
                 .Join(db.CompanyUnits, item => item.UnitId, unit => unit.Id, (_, unit) => unit.Name).OrderBy(name => name).ToList()
         }).SingleOrDefaultAsync(token);
         return found is null ? null : new MyProfile(found.DisplayName, found.EmployeeIdentifier, found.RegistrationNumber, found.Email, found.Phone,
-            found.Unit, found.Sector, found.Company, found.Picture is null ? null : UserPictureEntity.Link(userId, found.Picture), found.Coordinates);
+            found.Unit, found.Sector, found.Company, found.Picture is null ? null : UserPictureEntity.Link(userId, found.Picture), found.Coordinates, found.Avatar);
     }
+}
+
+/// <summary>The character whoever is signed in chose for themselves.</summary>
+public sealed class ProfileAvatarService(PlatformDbContext db, ICurrentActor actor, ChatPulse pulse, TimeProvider clock)
+{
+    public async Task<Result<string>> SaveAsync(string? look, CancellationToken token)
+    {
+        if (!Guid.TryParse(actor.UserId, out var userId)) return Failure("avatar.forbidden", "Entre de novo para trocar o avatar.");
+        if (!UserAvatarEntity.IsLook(look)) return Failure("avatar.invalid", "Escolha um dos personagens da lista.");
+        if (!pulse.MayWrite(userId)) return Failure("avatar.too_fast", "Muitas trocas em pouco tempo. Espere um minuto.");
+        var owner = await db.Users.AsNoTracking().Where(user => user.Id == userId).Select(user => new { user.TenantId }).SingleOrDefaultAsync(token);
+        if (owner is null) return Failure("avatar.forbidden", "Entre de novo para trocar o avatar.");
+        var row = await db.UserAvatars.SingleOrDefaultAsync(item => item.UserId == userId, token);
+        if (row is null) db.UserAvatars.Add(row = new UserAvatarEntity { UserId = userId });
+        row.TenantId = owner.TenantId;
+        row.Look = look!;
+        row.UpdatedAt = clock.GetUtcNow();
+        await db.SaveChangesAsync(token);
+        return Result<string>.Success(row.Look);
+    }
+
+    private static Result<string> Failure(string code, string message) => Result<string>.Failure(new DomainError(code, message));
 }
 
 /// <summary>The profile picture of whoever is signed in, and of the people of the same company.</summary>
