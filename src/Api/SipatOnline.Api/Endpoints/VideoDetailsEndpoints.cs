@@ -37,8 +37,8 @@ public static partial class PlatformCourseCatalogEndpoints
         platform.MapPost("/captions", async (Guid videoId, VideoCaptionProcessor captions, CancellationToken token) =>
                 await captions.RequestAsync(videoId, token) ? Results.Ok(await captions.StateAsync(videoId, token)) : Results.NotFound())
             .WithName("RequestPlatformVideoCaptions");
-        platform.MapGet("/captions/{language}", (Guid videoId, string language, PlatformDbContext db, HttpContext context, CancellationToken token) =>
-            CaptionFileAsync(db, context, videoId, language, token)).WithName("GetPlatformVideoCaptions");
+        platform.MapGet("/captions/{language}", (Guid videoId, string language, VideoCaptionProcessor captions, HttpContext context, CancellationToken token) =>
+            CaptionFileAsync(captions, context, videoId, language, token)).WithName("GetPlatformVideoCaptions");
 
         // how far the subtitles of the library are, for the panel of the video library
         endpoints.MapGet("/api/platform/catalog/captions/progress", (VideoCaptionProcessor captions, CancellationToken token) =>
@@ -131,12 +131,9 @@ public static partial class PlatformCourseCatalogEndpoints
 
     /// <summary>The WebVTT of a video in one language; 404 while it has none (not made yet, or nobody speaks in it).</summary>
     internal static async Task<IResult> CaptionFileAsync(
-        PlatformDbContext db, HttpContext context, Guid videoId, string language, CancellationToken token)
+        VideoCaptionProcessor captions, HttpContext context, Guid videoId, string language, CancellationToken token)
     {
-        var vtt = await db.PlatformVideoCaptions.AsNoTracking()
-            .Where(caption => caption.VideoId == videoId && caption.Language == language && caption.Vtt != null)
-            .Select(caption => caption.Vtt)
-            .SingleOrDefaultAsync(token);
+        var vtt = await captions.VttAsync(videoId, language, token);
         if (string.IsNullOrEmpty(vtt)) return Results.NotFound();
         context.Response.Headers.CacheControl = "private, max-age=300";
         context.Response.Headers.XContentTypeOptions = "nosniff";

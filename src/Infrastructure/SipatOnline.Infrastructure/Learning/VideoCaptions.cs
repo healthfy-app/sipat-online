@@ -398,6 +398,13 @@ public sealed class VideoCaptionProcessor(
         return true;
     }
 
+    /// <summary>The WebVTT of a video in one language, or null while it has none.</summary>
+    public Task<string?> VttAsync(Guid videoId, string language, CancellationToken cancellationToken) =>
+        db.PlatformVideoCaptions.AsNoTracking()
+            .Where(caption => caption.VideoId == videoId && caption.Language == language && caption.Vtt != null)
+            .Select(caption => caption.Vtt)
+            .SingleOrDefaultAsync(cancellationToken);
+
     /// <summary>Where one video stands: its subtitles (if any), waiting, being made now, or why they failed.</summary>
     public async Task<VideoCaptionState> StateAsync(Guid videoId, CancellationToken cancellationToken)
     {
