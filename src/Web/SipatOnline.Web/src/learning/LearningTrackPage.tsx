@@ -688,6 +688,7 @@ export default function LearningTrackPage({
             ) : activeSession && selectedLesson ? (
               <>
                 <SipatVideoPlayer
+                  captions={activeSession.captions?.map(caption => ({ src: caption.url, language: caption.language, label: caption.label }))}
                   checkpoints={markers}
                   // aula já concluída pode ser revista livremente; as demais só andam até onde a pessoa já assistiu
                   furthest={selectedLesson.isCompleted ? Number.POSITIVE_INFINITY : selectedLesson.lastPlaybackPositionMilliseconds / 1000}

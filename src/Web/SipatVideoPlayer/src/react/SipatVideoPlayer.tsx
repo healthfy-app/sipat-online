@@ -8,9 +8,10 @@ import type { QualityLabel } from '../core/quality';
 import type { PlayerRules } from '../core/rules';
 import PlayerChrome from './PlayerChrome';
 import QualityMenu from './QualityMenu';
+import CaptionsMenu, { readCaptionsPreference, saveCaptionsPreference, type CaptionsPreference, type PlayerCaption } from './CaptionsMenu';
 import { texts } from './texts';
 
-export type { VideoSource };
+export type { VideoSource, PlayerCaption };
 
 export interface SipatVideoPlayerHandle {
   requestSave(reason: SaveReason): Promise<boolean>;
@@ -29,6 +30,8 @@ export interface SipatVideoPlayerProps {
   /** Furthest second already watched (the watch-in-order limit). Read once, at mount: remount (new `key`) to change it. */
   furthest?: number;
   checkpoints?: Checkpoint[];
+  /** Subtitles the video has, one per language; on by default, with a button to turn them off or pick a language. */
+  captions?: PlayerCaption[];
   /** Default true: the video pauses at each checkpoint. */
   pauseAtCheckpoints?: boolean;
   /** Shown over the paused video from the checkpoint until the screen stops passing it; the video then plays on. */
@@ -39,7 +42,9 @@ export interface SipatVideoPlayerProps {
   ref?: Ref<SipatVideoPlayerHandle>;
 }
 
-const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size === b.size && [...a].every(id => b.has(id));
+const noCaptions: PlayerCaption[] = [];
+
+const sameSet =(a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size === b.size && [...a].every(id => b.has(id));
 
 /**
  * SIPAT Online video player: the `<video>`, our controls and timeline, the optional watch-in-order
@@ -47,10 +52,24 @@ const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size === b
  * The browser still decodes the video.
  */
 export default function SipatVideoPlayer({
-  sources, title, rules, resumeAt, furthest, checkpoints = [], pauseAtCheckpoints = true, activity, onEvent,
+  sources, title, rules, resumeAt, furthest, checkpoints = [], captions = noCaptions, pauseAtCheckpoints = true, activity, onEvent,
   preload = 'metadata', videoRef, ref,
 }: SipatVideoPlayerProps) {
   const video = useRef<HTMLVideoElement | null>(null);
+  const [captionChoice, setCaptionChoice] = useState<CaptionsPreference>(() => readCaptionsPreference(captions));
+  // the browser keeps one text track per <track>: only the chosen language shows
+  useEffect(() => {
+    const element = video.current;
+    if (!element || captions.length === 0) return;
+    const apply = () => {
+      for (const track of Array.from(element.textTracks)) {
+        track.mode = track.language === captionChoice ? 'showing' : 'disabled';
+      }
+    };
+    apply();
+    element.textTracks.addEventListener('addtrack', apply);
+    return () => element.textTracks.removeEventListener('addtrack', apply);
+  }, [captions, captionChoice]);
   const attached = useRef<AttachedPlayer | null>(null);
   const [failed, setFailed] = useState(false);
   const [fired, setFired] = useState<ReadonlySet<string>>(new Set());
@@ -140,6 +159,11 @@ export default function SipatVideoPlayer({
     if (target.quality && target.quality !== current.quality) attached.current?.switchQuality(target.quality);
   }
 
+  function chooseCaptions(value: CaptionsPreference) {
+    setCaptionChoice(value);
+    saveCaptionsPreference(value);
+  }
+
   function retry() {
     setFailed(false);
     video.current?.load();
@@ -156,11 +180,17 @@ export default function SipatVideoPlayer({
 
   return <PlayerChrome
     blocked={blocked} locked={!!watchInOrder} markers={markers} title={title} onSeek={seconds => attached.current?.seekTo(seconds)}
-    controls={sources.length > 1 ? <QualityMenu available={availableQualities(sources)} current={current.quality} onChoose={chooseQuality} preference={preference} /> : undefined}
+    controls={<>
+      {captions.length > 0 && <CaptionsMenu captions={captions} current={captionChoice} onChoose={chooseCaptions} />}
+      {sources.length > 1 && <QualityMenu available={availableQualities(sources)} current={current.quality} onChoose={chooseQuality} preference={preference} />}
+    </>}
     overlay={overlay} unlocked={() => attached.current?.unlocked() ?? 0} videoRef={video}>
     <video
       aria-label={title} className="sipat-player-video" disablePictureInPicture playsInline preload={preload} slot="media"
       ref={setVideo} src={initialAddress} /* fixed: attachPlayer swaps the file; a re-render with a new src would load it twice */>
+      {captions.map(caption => <track
+        default={caption.language === captionChoice} key={caption.language} kind="subtitles" label={caption.label}
+        src={caption.src} srcLang={caption.language} />)}
       {texts.unsupported}
     </video>
   </PlayerChrome>;

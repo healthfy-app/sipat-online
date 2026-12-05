@@ -14,6 +14,8 @@ export const texts = {
   retry: 'Tentar de novo',
   quality: 'Qualidade',
   qualityAuto: 'Automática',
+  captions: 'Legendas',
+  captionsOff: 'Desligadas',
   externalBlocked: 'Este vídeo não abriu na sua rede.',
   externalOpenOutside: 'Abrir no {provider}',
   externalNotOpening: 'Não abriu?',

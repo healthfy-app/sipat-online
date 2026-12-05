@@ -834,6 +834,8 @@ export interface LearningPlaybackSession {
   isDevelopmentDemo: boolean;
   /** `fallbackUrl`: the same file through our server, for a network that does not reach the storage `url` points to. */
   sources?: { url: string; quality: '1080p' | '720p' | '480p' | null; fallbackUrl?: string | null }[];
+  /** The subtitles the video has, one per language ("pt-BR" first); absent or empty: none yet. */
+  captions?: { url: string; language: string; label: string }[];
 }
 
 
@@ -1094,6 +1096,45 @@ export async function setVideoThumbnail(videoId: string, image: File, company: b
 }
 export async function removeVideoThumbnail(videoId: string, company: boolean): Promise<void> {
   await request(company ? `${companyVideos}/${videoId}/thumbnail` : `${platformCatalog}/videos/${videoId}/thumbnail`, { method: 'DELETE' });
+}
+/** Where the subtitles of one video stand. `hasCaptions`: there are some to show (old ones stay while new ones are made). */
+export interface VideoCaptionState {
+  status: 'None' | 'Queued' | 'Running' | 'Ready' | 'Empty' | 'Failed';
+  hasCaptions: boolean;
+  error: string | null;
+  updatedAt: string | null;
+  configured: boolean;
+}
+
+/** How far the subtitles of the library are. `asked`: videos put in the queue by hand ("Legendar"). */
+export interface CaptionProgress {
+  configured: boolean;
+  autoCaption: boolean;
+  paused: boolean;
+  total: number;
+  captioned: number;
+  withoutSpeech: number;
+  failed: number;
+  waiting: number;
+  asked: number;
+  currentVideoId: string | null;
+  currentTitle: string | null;
+  currentSince: string | null;
+}
+
+export const videoCaptionsUrl = (videoId: string, language = 'pt-BR') => `${platformCatalog}/videos/${videoId}/captions/${encodeURIComponent(language)}`;
+export function getVideoCaptionState(videoId: string): Promise<VideoCaptionState> {
+  return requestJson(`${platformCatalog}/videos/${videoId}/captions`);
+}
+/** Puts the video at the front of the subtitles queue (again, when it already has them). */
+export function requestVideoCaptions(videoId: string): Promise<VideoCaptionState> {
+  return requestJson(`${platformCatalog}/videos/${videoId}/captions`, { method: 'POST', body: '{}' });
+}
+export function getCaptionProgress(): Promise<CaptionProgress> {
+  return requestJson(`${platformCatalog}/captions/progress`);
+}
+export function setCaptionsPaused(paused: boolean): Promise<CaptionProgress> {
+  return requestJson(`${platformCatalog}/captions/paused`, { method: 'PUT', body: JSON.stringify({ paused }) });
 }
 export async function deleteCompanyVideo(videoId: string): Promise<void> {
   await request(`${companyVideos}/${videoId}`, { method: 'DELETE' });
