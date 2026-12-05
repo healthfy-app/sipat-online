@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import type { BuddyScene } from './buddyScene';
 import modelUrl from './buddy.glb?url';
+import type { BuddyParts } from './catalog';
 
 /**
  * The 3D only comes where it is welcome: a device that draws it and a person who has not asked to save data.
@@ -33,11 +34,11 @@ function writeSeen(key: string, done: number) {
  * The character of the participant's home. It arrives after the page is already on the screen, waves, jumps when tapped
  * and cheers when the person comes back with one more day done than the last time this device saw.
  */
-export default function LearnerBuddy({ done, total, storageKey, className, stage = false, modelUrl: chosenModel, platform, poster = false, onReady }: {
+export default function LearnerBuddy({ done, total, storageKey, className, stage = false, parts, platform, poster = false, onReady }: {
   done: number;
   total: number;
-  /** a character of the library (see catalog.ts); without it, the first one */
-  modelUrl?: string;
+  /** a character of the library, as its parts (see catalog.ts); without it, the first one */
+  parts?: BuddyParts;
   /** who and which training: the memory of what was already celebrated is kept by this */
   storageKey: string;
   className?: string;
@@ -63,19 +64,21 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
   progress.current = { done, total };
   const arrived = useRef(onReady);
   arrived.current = onReady;
+  // what the character is made of, in one word: another one is another scene
+  const made = parts ? [...parts.meshes, parts.palette].join('|') : '';
 
   useEffect(() => {
     if (!supported || !box.current) return;
     const container = box.current;
     let cancelled = false;
-    // the page comes first, and right after it the 3D; the character's file is asked for at the same time as the code
-    void fetch(chosenModel ?? modelUrl).catch(() => undefined);
+    // the page comes first, and right after it the 3D; the character's files are asked for at the same time as the code
+    for (const url of parts ? [...parts.meshes, parts.moves] : [modelUrl]) void fetch(url).catch(() => undefined);
     const start = (attempt = 1) => {
       void import('./buddyScene').then(({ createBuddyScene }) => {
         if (cancelled) return;
         try {
           scene.current = createBuddyScene(container, () => { if (!cancelled) { setReady(true); arrived.current?.(); } }, {
-            calm: wantsCalm(), days: stage ? progress.current : undefined, modelUrl: chosenModel, platform, standing: poster,
+            calm: wantsCalm(), days: stage ? progress.current : undefined, parts, platform, standing: poster,
             onFail: () => {
               if (cancelled) return;
               // the character's file did not come: the stage is taken away, and what was under it stays as it is
@@ -103,7 +106,7 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
       scene.current?.dispose();
       scene.current = null;
     };
-  }, [supported, stage, chosenModel, platform?.base, platform?.rim, poster]);
+  }, [supported, stage, made, platform?.base, platform?.rim, poster]);
 
   useEffect(() => {
     if (!ready || !scene.current) return;

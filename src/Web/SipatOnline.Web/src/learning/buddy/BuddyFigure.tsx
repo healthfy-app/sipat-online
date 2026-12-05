@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
-import { figureOf, modelUrl } from './catalog';
+import { figureOf, partsOf } from './catalog';
 import LearnerBuddy from './LearnerBuddy';
 
 const piece = 'absolute left-1/2 -translate-x-1/2';
@@ -46,24 +46,20 @@ export default function BuddyFigure({ look, live, platform, storageKey, classNam
 }) {
   const figure = figureOf(look);
   const [pictured, setPictured] = useState(false);
-  // the look the 3D is asked for, with the address of its file, and the one whose 3D has arrived
-  const [model, setModel] = useState<{ look: string; url: string } | null>(null);
+  // the look the 3D is asked for, and the one whose 3D has arrived
+  const [settled, setSettled] = useState<string | null>(null);
   const [arrived, setArrived] = useState<string | null>(null);
   const first = useRef(true);
 
   useEffect(() => {
     if (!live) return;
     // going through the looks one after the other, only the one the person stops on comes alive: the pictures keep up
-    let current = true;
-    const wait = window.setTimeout(() => {
-      first.current = false;
-      void modelUrl(look).then(url => { if (current && url) setModel({ look, url }); });
-    }, first.current ? 0 : 350);
-    return () => { current = false; window.clearTimeout(wait); };
+    const wait = window.setTimeout(() => { first.current = false; setSettled(look); }, first.current ? 0 : 350);
+    return () => window.clearTimeout(wait);
   }, [live, look]);
 
-  const url = live && model?.look === look ? model.url : null;
-  const alive = url !== null && arrived === look;
+  const parts = live && settled === look ? partsOf(look) : null;
+  const alive = parts !== null && arrived === look;
   const tell = useRef(onAlive);
   tell.current = onAlive;
   useEffect(() => { tell.current?.(alive); }, [alive]);
@@ -79,7 +75,7 @@ export default function BuddyFigure({ look, live, platform, storageKey, classNam
       {figure && <img alt="" className={cn('absolute bottom-[20.9%] left-1/2 h-[66.8%] w-auto max-w-none -translate-x-1/2 transition-opacity duration-300 motion-reduce:transition-none',
         pictured ? 'opacity-100' : 'opacity-0')} decoding="async" draggable={false} onLoad={() => setPictured(true)} src={figure} />}
     </div>
-    {url && <LearnerBuddy className="absolute inset-0" done={0} key={look} modelUrl={url} onReady={() => setArrived(look)} platform={platform} poster stage
+    {parts && <LearnerBuddy className="absolute inset-0" done={0} key={look} onReady={() => setArrived(look)} parts={parts} platform={platform} poster stage
       storageKey={storageKey} total={0} />}
   </div>;
 }

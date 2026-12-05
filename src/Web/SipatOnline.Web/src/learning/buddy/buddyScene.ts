@@ -12,6 +12,7 @@ import {
   HemisphereLight,
   LoopOnce,
   LoopRepeat,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -20,6 +21,7 @@ import {
   PCFSoftShadowMap,
   PMREMGenerator,
   Scene,
+  SkinnedMesh,
   SphereGeometry,
   SRGBColorSpace,
   TextureLoader,
@@ -27,11 +29,14 @@ import {
   Vector3,
   WebGLRenderer,
   type AnimationAction,
+  type AnimationClip,
   type Object3D,
+  type Texture,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import modelUrl from './buddy.glb?url';
 import textureUrl from './buddy.png?url';
+import type { BuddyParts } from './catalog';
 
 /** Character and animations: KayKit Adventurers by Kay Lousberg, CC0 (see LICENSE-KayKit.txt). The hard hat is built here. */
 
@@ -124,8 +129,8 @@ export type BuddyOptions = {
   calm?: boolean;
   /** the character on its platform, with one marker for each day of the training */
   days?: { done: number; total: number };
-  /** a character of the library: made in Blender with its own colours and uniform, so nothing is added to it here */
-  modelUrl?: string;
+  /** a character of the library, as its parts: made in Blender with its own uniform, so nothing is added to it here */
+  parts?: BuddyParts;
   /** the colours of the platform, in place of the SIPAT green: its base and its rim (CSS hex) */
   platform?: { base: string; rim: string };
   /** its picture is already standing in its place: it comes on its feet, without the fall */
@@ -135,8 +140,8 @@ export type BuddyOptions = {
 };
 
 export function createBuddyScene(container: HTMLElement, onReady: () => void,
-  { calm = false, days, modelUrl: libraryModel, platform, standing = false, onFail }: BuddyOptions = {}): BuddyScene {
-  const fromLibrary = !!libraryModel;
+  { calm = false, days, parts, platform, standing = false, onFail }: BuddyOptions = {}): BuddyScene {
+  const fromLibrary = !!parts;
   let stale = true;
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -270,22 +275,19 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
   // what is asked before the character has loaded happens as soon as it arrives
   const whenLoaded = (act: () => void) => { if (settled) act(); else pending = act; };
 
-  // the first character wears the palette of this folder; the ones of the library bring their own inside the file
-  const texture = fromLibrary ? null : new TextureLoader().load(textureUrl, () => { stale = true; });
-  if (texture) {
-    texture.flipY = false;
-    texture.colorSpace = SRGBColorSpace;
-  }
+  // the first character wears the palette of this folder; the ones of the library, the palette of their uniform and tone
+  const asPalette = (picture: Texture) => { picture.flipY = false; picture.colorSpace = SRGBColorSpace; return picture; };
+  let texture: Texture | null = parts ? null : asPalette(new TextureLoader().load(textureUrl, () => { stale = true; }));
 
-  new GLTFLoader().load(libraryModel ?? modelUrl, gltf => {
+  const arrive = (model: Object3D, clips: AnimationClip[]) => {
     if (disposed) return;
-    const model = gltf.scene;
     model.traverse(part => {
       if (!(part instanceof Mesh)) return;
       part.frustumCulled = false;
       part.castShadow = true;
       const material = part.material as MeshStandardMaterial;
-      if (texture) material.map = texture;
+      // in the library only what is painted from the palette takes it: the hard hat has colours of its own
+      if (texture && (!fromLibrary || material.name === 'SIPAT Palette')) material.map = texture;
       material.roughness = 0.72;
       material.metalness = 0;
       material.envMapIntensity = 0.7;
@@ -319,7 +321,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
     }
 
     mixer = new AnimationMixer(model);
-    gltf.animations.forEach(clip => { actions[clip.name] = mixer!.clipAction(clip); });
+    clips.forEach(clip => { actions[clip.name] = mixer!.clipAction(clip); });
     // sitting down ends seated; everything else ends standing
     mixer.addEventListener('finished', event => play(sitting && event.action === actions.Sit_Floor_Down ? 'Sit_Floor_Idle' : 'Idle'));
     if (calm || standing) {
@@ -339,7 +341,30 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
     }
     stale = true;
     onReady();
-  }, undefined, () => { if (!disposed) onFail?.(); });
+  };
+  const fail = () => { if (!disposed) onFail?.(); };
+  const loader = new GLTFLoader();
+  if (parts) {
+    // a character of the library comes in parts, all asked for at once: the body brings the skeleton, the head and the
+    // hard hat are hung on it, the animations move it and the palette paints it
+    const skinned = (root: Object3D) => {
+      const found: SkinnedMesh[] = [];
+      root.traverse(part => { if (part instanceof SkinnedMesh) found.push(part); });
+      return found;
+    };
+    void Promise.all([Promise.all(parts.meshes.map(url => loader.loadAsync(url))), loader.loadAsync(parts.moves), new TextureLoader().loadAsync(parts.palette)])
+      .then(([[body, ...others], moves, palette]) => {
+        if (disposed) { palette.dispose(); return; }
+        texture = asPalette(palette);
+        const skeleton = skinned(body.scene)[0]?.skeleton;
+        if (!skeleton) { fail(); return; }
+        const bound = new Matrix4();
+        for (const other of others) for (const mesh of skinned(other.scene)) { body.scene.add(mesh); mesh.bind(skeleton, bound); }
+        arrive(body.scene, moves.animations);
+      }, fail);
+  } else {
+    loader.load(modelUrl, gltf => arrive(gltf.scene, gltf.animations), undefined, fail);
+  }
 
   // a tap makes it jump, or get up when it is sitting
   const jump = () => {
