@@ -1,9 +1,10 @@
-import { CloudUpload, ImageMinus, ImagePlus, Link2, Lock, MoreHorizontal, Pencil, Play, RotateCcw, Search, Tags, Trash2, X } from 'lucide-react';
+import { Captions, CloudUpload, ImageMinus, ImagePlus, Link2, Lock, MoreHorizontal, Pencil, Play, RotateCcw, Search, Tags, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   acceptCompanyVideoTerms, deleteCompanyVideo, deletePlatformVideo, isExternal, isExtra, listCompanyVideos, listPlatformCompanies, listPlatformLibraryVideos,
-  listSubjects, listVideoCompanies, listVideoSubjects, removeVideoThumbnail, renameVideo, setVideoThumbnail, videoProvider,
+  listSubjects, listVideoCompanies, listVideoSubjects, removeVideoThumbnail, renameVideo, requestVideoCaptions, setVideoThumbnail, videoProvider,
+  getVideoCaptionState, videoCaptionsUrl,
   type PlatformCourseVideo,
 } from '@/api';
 import { Button } from '@/components/ui/button';
@@ -26,6 +27,7 @@ import {
   type UploadItem,
 } from '@/videoUploads/uploadQueue';
 import AddLinkDialog from './AddLinkDialog';
+import CaptionsPanel from './CaptionsPanel';
 import AssociateVideosDialog, { type Choice } from './AssociateVideosDialog';
 import SampleVideos from './SampleVideos';
 
@@ -57,6 +59,8 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
   const [playing, setPlaying] = useState<string | null>(null);
   const [addingLink, setAddingLink] = useState(false);
   const [busy, setBusy] = useState(false);
+  // bumped when videos go into the subtitles queue: the panel reads its progress again
+  const [captionsAsked, setCaptionsAsked] = useState(0);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const queue = useUploadQueue();
@@ -195,6 +199,20 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
     } catch (failure) { setError(getErrorMessage(failure)); } finally { setBusy(false); }
   }
 
+  /** Puts the videos in the subtitles queue (ours only, ready: YouTube and Vimeo have their own). */
+  async function caption(videoIds: string[]) {
+    const picked = all.filter(item => videoIds.includes(item.video.id) && !isExternal(item.video) && item.video.status === 'Ready');
+    if (picked.length === 0) { setError('Só os vídeos enviados para a plataforma e já prontos podem ser legendados.'); return; }
+    setError(''); setNotice(''); setBusy(true);
+    let asked = 0;
+    for (const item of picked) {
+      try { await requestVideoCaptions(item.video.id); asked += 1; } catch (failure) { setError(`"${item.video.title}": ${getErrorMessage(failure)}`); }
+    }
+    setBusy(false);
+    setCaptionsAsked(value => value + 1);
+    if (asked > 0) setNotice(`${pluralize(asked, 'vídeo foi para', 'vídeos foram para')} a fila de legendas. Acompanhe no painel de Legendas.`);
+  }
+
   /** Deletes the checked videos one by one; one that cannot go (in use, for instance) stays checked and is reported. */
   async function removeSelected() {
     const picked = all.filter(item => selected.has(item.video.id));
@@ -254,6 +272,8 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
 
     {tasting && all.length === 0 && <SampleVideos onOpen={() => plan.ask('videos')} />}
 
+    {!company && all.length > 0 && <CaptionsPanel refresh={captionsAsked} />}
+
     {all.length > 0 && <div className="flex flex-wrap items-center gap-2.5" role="search">
       <label className="relative flex min-w-0 flex-[1_1_16rem] items-center text-muted-foreground sm:max-w-md">
         <Search aria-hidden="true" className="pointer-events-none absolute left-3 size-4" />
@@ -280,6 +300,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
       {selected.size > 0 && <Button aria-label="Limpar seleção" onClick={() => setSelected(new Set())} size="icon-sm" title="Limpar seleção" variant="ghost"><X /></Button>}
       <span className="ml-auto flex flex-wrap gap-2 max-[640px]:ml-0 max-[640px]:w-full">
         <Button className="max-[640px]:flex-1" disabled={selected.size === 0 || busy} onClick={() => void removeSelected()} variant="outline"><Trash2 /> Excluir</Button>
+        {!company && <Button className="max-[640px]:flex-1" disabled={selected.size === 0 || busy} onClick={() => void caption([...selected])} variant="outline"><Captions /> Legendar</Button>}
         {!company && <Button className="max-[640px]:flex-[2]" disabled={selected.size === 0 || busy} onClick={() => setAssociating([...selected])}><Tags /> Associar a assunto ou empresa</Button>}
       </span>
     </div>}
@@ -292,7 +313,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
       {sending.map(item => <li key={item.id}><SendingCard item={item} /></li>)}
       {shown.map(item => <li key={item.video.id}>
         <VideoCard checked={selected.has(item.video.id)} item={item} onCheck={checked => toggle(item.video.id, checked)}
-          onAssociate={company ? undefined : () => setAssociating([item.video.id])} onPlay={() => setPlaying(item.video.id)} onRemove={() => void remove(item)}
+          onAssociate={company ? undefined : () => setAssociating([item.video.id])} onCaption={company ? undefined : () => void caption([item.video.id])} onPlay={() => setPlaying(item.video.id)} onRemove={() => void remove(item)}
           onRename={title => void rename(item, title)} onThumbnail={image => void changeThumbnail(item, image)} playing={playing === item.video.id}
           privateTo={(videoCompanies.get(item.video.id) ?? []).map(id => names.companies.get(id) ?? 'empresa removida')}
           subjects={(videoSubjects.get(item.video.id) ?? []).flatMap(id => names.subjects.get(id) ?? [])} />
@@ -412,14 +433,25 @@ function VideoFrame({ src, className, onError }: { src: string; className: strin
 }
 
 /** The video playing in its own card: ours starts by itself; YouTube and Vimeo in their player. */
-function InlinePlayer({ video }: { video: PlatformCourseVideo }) {
+function InlinePlayer({ video, withCaptions = false }: { video: PlatformCourseVideo; withCaptions?: boolean }) {
   const ref = useRef<HTMLVideoElement | null>(null);
+  // the operation sees the subtitles the video already has (asked once, before the player mounts with them)
+  const [captions, setCaptions] = useState<{ src: string; language: string; label: string }[] | null>(withCaptions && !isExternal(video) ? null : []);
+  useEffect(() => {
+    if (captions !== null) return;
+    let gone = false;
+    getVideoCaptionState(video.id)
+      .then(state => { if (!gone) setCaptions(state.hasCaptions ? [{ src: videoCaptionsUrl(video.id), language: 'pt-BR', label: 'Português' }] : []); })
+      .catch(() => { if (!gone) setCaptions([]); });
+    return () => { gone = true; };
+  }, [captions, video.id]);
+  const loaded = captions !== null;
   // a browser may refuse to start by itself (or have no player at all): the play button is still there
-  useEffect(() => { try { void Promise.resolve(ref.current?.play()).catch(() => undefined); } catch { /* stays paused */ } }, []);
+  useEffect(() => { if (!loaded) return; try { void Promise.resolve(ref.current?.play()).catch(() => undefined); } catch { /* stays paused */ } }, [loaded]);
   return <div className="absolute inset-0 bg-black [&_.video-preview]:size-full [&_video]:size-full [&_video]:object-contain">
     {isExternal(video)
       ? <ExternalVideoFrame title={video.title} video={video} />
-      : <div className="video-preview"><SipatVideoPlayer preload="metadata" sources={videoVersions(video.fileUrl, video)} title={video.title} videoRef={ref} /></div>}
+      : captions && <div className="video-preview"><SipatVideoPlayer captions={captions} preload="metadata" sources={videoVersions(video.fileUrl, video)} title={video.title} videoRef={ref} /></div>}
   </div>;
 }
 
@@ -428,9 +460,11 @@ function InlinePlayer({ video }: { video: PlatformCourseVideo }) {
  * there), its name, length and size, who it is private to, its assuntos with "Editar", and where it is used. A check
  * on the corner picks several; a picture of its own and deleting are behind "⋯".
  */
-function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbnail, onRemove, onAssociate, subjects, privateTo }: {
+function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbnail, onRemove, onAssociate, onCaption, subjects, privateTo }: {
   item: LibraryItem; checked: boolean; playing: boolean; onCheck: (checked: boolean) => void; onPlay: () => void; onRemove: () => void;
-  onRename: (title: string) => void; onThumbnail: (image: File | null) => void; onAssociate?: () => void; subjects: string[]; privateTo: string[];
+  onRename: (title: string) => void; onThumbnail: (image: File | null) => void; onAssociate?: () => void;
+  /** The operation's "Legendar este vídeo" (a company's page has none). */
+  onCaption?: () => void; subjects: string[]; privateTo: string[];
 }) {
   const { video, trainings, uses } = item;
   const ready = video.status === 'Ready';
@@ -446,7 +480,7 @@ function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbn
           {video.status === 'Failed' ? video.processingError ?? 'Não foi possível preparar este vídeo.' : video.status === 'Uploading' ? 'Enviando o vídeo…' : 'Preparando o vídeo…'}
         </p>
         : playing
-          ? <InlinePlayer video={video} />
+          ? <InlinePlayer video={video} withCaptions={!!onCaption} />
           : <button aria-label={`Assistir ${video.title}`} className="group absolute inset-0 m-0 grid min-h-0 cursor-pointer place-items-center rounded-none border-0 bg-transparent p-0 text-white" onClick={onPlay} type="button">
             <Thumbnail video={video} />
             {/* a soft shade at the foot keeps the length readable on any picture */}
@@ -471,6 +505,7 @@ function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbn
             <DropdownMenuItem onSelect={() => window.setTimeout(() => nameField.current?.querySelector('input')?.select(), 0)}><Pencil /> Renomear</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => picker.current?.click()}><ImagePlus /> {video.thumbnailUrl ? 'Trocar miniatura' : 'Escolher miniatura'}</DropdownMenuItem>
             {video.thumbnailUrl && <DropdownMenuItem onSelect={() => onThumbnail(null)}><ImageMinus /> Usar um quadro do vídeo</DropdownMenuItem>}
+            {onCaption && ready && !isExternal(video) && <DropdownMenuItem onSelect={onCaption}><Captions /> Legendar este vídeo</DropdownMenuItem>}
             {trainings.length > 0 && <>
               <DropdownMenuSeparator />
               <DropdownMenuLabel>Usado em</DropdownMenuLabel>

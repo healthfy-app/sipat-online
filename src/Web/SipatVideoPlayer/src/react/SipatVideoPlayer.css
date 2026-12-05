@@ -30,6 +30,9 @@
   --sipat-player-shadow: rgb(0 0 0 / 45%);
   --sipat-player-thumb-shadow: rgb(0 0 0 / 50%);
   --sipat-player-scrim: rgb(0 0 0 / 72%);
+  --sipat-player-caption-edge: rgb(0 0 0 / 85%);
+  --sipat-player-caption-shadow: rgb(0 0 0 / 60%);
+  --sipat-player-caption-font: 'Helvetica Neue', Helvetica, Arial, 'Segoe UI', system-ui, sans-serif;
   --sipat-player-font: 'Nunito Sans', 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --sipat-player-display: 'Outfit', 'Segoe UI', system-ui, -apple-system, sans-serif;
   position: relative;
@@ -78,6 +81,16 @@
 .sipat-player .learning-video, .sipat-player .sipat-player-video {
   width: 100%; height: 100%; max-height: none; object-fit: contain; background: var(--sipat-player-surface);
 }
+/* subtitles in the streaming style: white letters with a dark outline and a soft shadow, no band behind them */
+.sipat-player-video::cue {
+  color: var(--sipat-player-text); background: var(--sipat-player-fade-none);
+  font-family: var(--sipat-player-caption-font); font-weight: 600; font-size: 1.1em; line-height: 1.3;
+  text-shadow:
+    -1px -1px 0 var(--sipat-player-caption-edge), 1px -1px 0 var(--sipat-player-caption-edge),
+    -1px 1px 0 var(--sipat-player-caption-edge), 1px 1px 0 var(--sipat-player-caption-edge),
+    0 2px 6px var(--sipat-player-caption-shadow);
+}
+.sipat-player-button.is-on { color: var(--sipat-player-accent); }
 
 /* ---------- o nome do vídeo, só enquanto ele ocupa a tela inteira ---------- */
 .sipat-player-top {

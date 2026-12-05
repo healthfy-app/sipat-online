@@ -34,6 +34,22 @@ public static class LessonMediaEndpoints
             })
             .WithName("GetLessonThumbnail");
 
+        // the subtitles of the lesson's video in one language, for the participant it is assigned to
+        learning.MapGet("/lessons/{lessonId:guid}/captions/{language}", async (
+                Guid lessonId,
+                string language,
+                LessonMediaAccessService access,
+                SipatOnline.Infrastructure.Learning.VideoCaptionProcessor captions,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var result = await access.AuthorizeAsync(lessonId, cancellationToken);
+                return result.IsSuccess
+                    ? await PlatformCourseCatalogEndpoints.CaptionFileAsync(captions, context, result.Value.VideoId, language, cancellationToken)
+                    : ToProblem(result.Error);
+            })
+            .WithName("GetLessonCaptions");
+
         learning.MapGet("/lessons/{lessonId:guid}/media", async (
                 Guid lessonId,
                 string? quality,
