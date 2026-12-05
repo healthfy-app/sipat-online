@@ -1,4 +1,4 @@
-import { ChartNoAxesColumn, MapPinned, MoreHorizontal, Pencil, Search, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
+import { ChartNoAxesColumn, KeyRound, MapPinned, MoreHorizontal, Pencil, Search, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { cn } from '@/lib/utils';
@@ -24,7 +24,7 @@ import {
   filterParticipantProgress, receiving, summarizeParticipants, type ParticipantProgressFilter, type ParticipantProgressStatus, type ParticipantProgressSummary,
 } from '@/participantProgress';
 import { companyReportCsv, reportFileName } from '@/participantReports';
-import { DeleteAccountsDialog, PromoteDialog } from './AccountDialogs';
+import { DeleteAccountsDialog, PromoteDialog, ResetPasswordsDialog } from './AccountDialogs';
 import AddCollaboratorsDialog from './AddCollaboratorsDialog';
 import { downloadCsv } from './csvFile';
 import EditCollaboratorDialog from './EditCollaboratorDialog';
@@ -102,7 +102,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
   const audiences = useAudiences();
   const [sectorFilter, setSectorFilter] = useState<PlacementFilter>('all');
   const [placing, setPlacing] = useState(false);
-  const [accountAction, setAccountAction] = useState<'promote' | 'delete' | 'delegate' | null>(null);
+  const [accountAction, setAccountAction] = useState<'promote' | 'delete' | 'delegate' | 'password' | null>(null);
   const [levelFilter, setLevelFilter] = useState<CompanyLevel | 'all'>('all');
   // who changed unit and coordinates another: asked about before the page goes on
   const [moved, setMoved] = useState<{ people: MovedCoordinator[]; message: string } | null>(null);
@@ -307,6 +307,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
       {showPlacement && placeable.length > 0 && <Button disabled={busy} onClick={() => setPlacing(true)} size="sm" variant="outline">Unidade e setor</Button>}
       {chosen.some(delegable) && <Button disabled={busy} onClick={() => setAccountAction('delegate')} size="sm" variant="outline">Delegar coordenação</Button>}
       {canAppoint && chosen.length > 0 && chosen.every(person => person.isActive && person.level !== 'Administrator') && <Button disabled={busy} onClick={() => setAccountAction('promote')} size="sm" variant="outline">Tornar administrador</Button>}
+      {removable.length > 0 && <Button disabled={busy} onClick={() => setAccountAction('password')} size="sm" variant="outline"><KeyRound /> Redefinir senha</Button>}
       {removable.length > 0 && <Button disabled={busy} onClick={() => setAccountAction('delete')} size="sm" variant="danger"><Trash2 /> Excluir {removable.length.toLocaleString('pt-BR')}</Button>}
       <Button disabled={busy} onClick={() => setSelected(new Set())} size="sm" variant="ghost">Limpar seleção</Button>
     </div>}
@@ -382,6 +383,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
     {moved && <MovedCoordinatorsDialog moved={moved.people} onDone={async message => { setMoved(null); if (message) { setNotice(`${moved.message} ${message}`); await load(); } }} />}
     {accountAction === 'delegate' && <DelegateDialog onClose={() => setAccountAction(null)} onDone={accountsChanged} people={chosen.filter(delegable).map(about)} />}
     {accountAction === 'promote' && <PromoteDialog onClose={() => setAccountAction(null)} onDone={accountsChanged} people={chosen} />}
+    {accountAction === 'password' && <ResetPasswordsDialog onClose={() => setAccountAction(null)} onDone={accountsChanged} people={removable} />}
     {accountAction === 'delete' && <DeleteAccountsDialog onClose={() => setAccountAction(null)} onDone={accountsChanged} people={removable} />}
     {viewing && <ProgressDialog onClose={() => setViewing(null)} person={viewing} trainingId={training.selectedId} />}
     {adding && <AddCollaboratorsDialog onClose={() => setAdding(false)} onCreated={refreshWith} />}
