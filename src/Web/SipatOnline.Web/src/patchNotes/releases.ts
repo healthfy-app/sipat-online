@@ -21,6 +21,7 @@ export const releases: Release[] = [
       { kind: 'novo', text: 'Os vídeos podem ter legenda em português, feita automaticamente a partir da fala. No player, o botão de legenda liga e desliga; ela começa ligada e a escolha fica guardada.' },
       { kind: 'novo', text: 'Na Biblioteca de vídeos, "Legendar" (nos vídeos selecionados ou no menu de cada vídeo) põe o vídeo na fila de legendas. A fila anda um vídeo por vez, devagar.' },
       { kind: 'novo', text: 'O painel Legendas, no topo da biblioteca, mostra quantos vídeos já têm legenda, qual está sendo legendado agora, e tem o botão Pausar.' },
+      { kind: 'correcao', text: 'Na planilha de colaboradores (e na lista do autocadastro), um CPF guardado como número no Excel perdia os zeros da frente. Agora ele chega como aparece no Excel, com os zeros.' },
     ],
   },
   {
