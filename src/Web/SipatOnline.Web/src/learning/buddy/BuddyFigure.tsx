@@ -1,8 +1,9 @@
 import { useContext, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { BuddyBrandContext } from '@/branding';
+import { BuddyBrandContext, sipatBrand } from '@/branding';
 import { cn } from '@/lib/utils';
-import { figureOf, partsOf } from './catalog';
+import { partsOf } from './catalog';
 import LearnerBuddy from './LearnerBuddy';
+import { useBuddyPicture } from './useBuddyPicture';
 
 const piece = 'absolute left-1/2 -translate-x-1/2';
 const side = 'bg-[linear-gradient(90deg,color-mix(in_srgb,var(--stand-base)_30%,black),color-mix(in_srgb,var(--stand-base)_50%,black))]';
@@ -30,7 +31,8 @@ function Platform() {
  * A character of the library where it stands large (the profile, the editor of the avatar). Its picture is there from
  * the first moment: it weighs a fraction of the 3D and asks nothing of the device. Where the company has the 3D on, the
  * character comes alive in the picture's place as soon as it is ready; where it is off, or the device does not draw it,
- * or its files do not come, the picture is what stays.
+ * or its files do not come, the picture is what stays. The picture is the 3D standing still, taken by the same camera
+ * (studio.ts) and in the same colours of the company: the only thing that changes when it comes alive is that it moves.
  */
 export default function BuddyFigure({ look, live, platform, storageKey, className, onAlive }: {
   /** a look of the library (see catalog.ts) */
@@ -45,8 +47,8 @@ export default function BuddyFigure({ look, live, platform, storageKey, classNam
   /** what is on the screen became the 3D character (true) or its picture again (false) */
   onAlive?: (alive: boolean) => void;
 }) {
-  const figure = figureOf(look);
-  const brand = useContext(BuddyBrandContext);
+  const figure = useBuddyPicture(look, 'corpo');
+  const brand = useContext(BuddyBrandContext) ?? sipatBrand;
   const [pictured, setPictured] = useState(false);
   // the look the 3D is asked for, and the one whose 3D has arrived
   const [settled, setSettled] = useState<string | null>(null);
@@ -74,7 +76,8 @@ export default function BuddyFigure({ look, live, platform, storageKey, classNam
     <div className={cn('pointer-events-none absolute inset-0 overflow-hidden', alive ? 'opacity-0 transition-opacity delay-200 duration-500 motion-reduce:transition-none' : 'opacity-100')}
       style={{ '--stand-base': platform?.base ?? '#0f7a3d', '--stand-rim': platform?.rim ?? '#7fe0a6' } as CSSProperties}>
       <Platform />
-      {figure && <img alt="" className={cn('absolute bottom-[20.9%] left-1/2 h-[66.8%] w-auto max-w-none -translate-x-1/2 transition-opacity duration-300 motion-reduce:transition-none',
+      {/* where the camera of the stage sees it: figureFrame, in catalog.ts, says what of the box the picture is */}
+      {figure && <img alt="" className={cn('absolute top-[12%] left-1/2 h-[70%] w-auto max-w-none -translate-x-1/2 transition-opacity duration-300 motion-reduce:transition-none',
         pictured ? 'opacity-100' : 'opacity-0')} decoding="async" draggable={false} onLoad={() => setPictured(true)} src={figure} />}
     </div>
     {parts && <LearnerBuddy className="absolute inset-0" done={0} key={look} onReady={() => setArrived(look)} brand={brand} parts={parts} platform={platform} poster stage

@@ -1,14 +1,15 @@
 import { MotionConfig, motion } from 'motion/react';
 import { Check, ChevronLeft, ChevronRight, MousePointer2, RefreshCw, Trophy, UserRound } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { getMyProfile, saveAvatar } from '@/api';
-import { stagePlatform } from '@/branding';
+import { BuddyBrandContext, sipatBrand, stagePlatform } from '@/branding';
 import { prefersReducedMotion } from '@/games/gameKit';
 import BuddyFigure from '@/learning/buddy/BuddyFigure';
 import {
-  bodies, changeLook, defaultLook, figureOf, findLook, labelOf, outfits, stepLook, tones, type BuddyLook,
+  bodies, changeLook, defaultLook, findLook, labelOf, outfits, stepLook, tones, type BuddyLook,
 } from '@/learning/buddy/catalog';
+import { drawPicture } from '@/learning/buddy/picture';
 import { cn } from '@/lib/utils';
 import { rise } from '@/ranking/RankingPage';
 import { ActionButton, Eyebrow, Segmented, Stage } from '@/ranking/Stage';
@@ -50,14 +51,12 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor, l
     return () => { current = false; };
   }, [attempt]);
 
-  // the pictures of the looks one arrow away are asked for ahead, so that a step shows at once
+  // the pictures of the looks one arrow away are painted ahead, so that a step shows at once
+  const { primary, accent, logo } = useContext(BuddyBrandContext) ?? sipatBrand;
   useEffect(() => {
     if (saved === undefined || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
-    for (const by of [-1, 1]) {
-      const next = figureOf(stepLook(look.slug, by).slug);
-      if (next) new Image().src = next;
-    }
-  }, [look.slug, saved]);
+    for (const by of [-1, 1]) void drawPicture(stepLook(look.slug, by).slug, 'corpo', { primary, accent, logo });
+  }, [look.slug, saved, primary, accent, logo]);
 
   const pick = (next: BuddyLook) => { setLook(next); setNote(null); };
   const changed = saved !== undefined && look.slug !== saved;

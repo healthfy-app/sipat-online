@@ -1,46 +1,29 @@
 import {
-  ACESFilmicToneMapping,
   AnimationMixer,
-  BackSide,
-  Box3,
-  BoxGeometry,
   CanvasTexture,
   CylinderGeometry,
-  DirectionalLight,
   DoubleSide,
   Group,
-  HemisphereLight,
   LoopOnce,
   LoopRepeat,
-  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   PerspectiveCamera,
   PlaneGeometry,
   PCFShadowMap,
-  PMREMGenerator,
   Scene,
-  SkinnedMesh,
-  SphereGeometry,
-  SRGBColorSpace,
-  TextureLoader,
   TorusGeometry,
   Vector3,
   WebGLRenderer,
   type AnimationAction,
-  type AnimationClip,
   type Object3D,
-  type Texture,
 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { BuddyBrand } from '@/branding';
-import { loadLogo, logoPatch, paintPalette } from './brand';
-import modelUrl from './buddy.glb?url';
-import textureUrl from './buddy.png?url';
 import type { BuddyParts } from './catalog';
+import { aimCamera, height, lightStage, loadCharacter, mint, releaseCharacter, restingAt, toSize, type Character } from './character';
 
-/** Character and animations: KayKit Adventurers by Kay Lousberg, CC0 (see LICENSE-KayKit.txt). The hard hat is built here. */
+/** The stage a character of the library comes alive on (the character itself, and its light, are in character.ts). */
 
 export type BuddyCelebration = 'day' | 'all';
 export type BuddyScene = {
@@ -53,37 +36,10 @@ export type BuddyScene = {
   dispose(): void;
 };
 
-const colors = { deep: 0x0b241f, action: 0x0f7a3d, mint: 0x7fe0a6, gold: 0xffd166, white: 0xffffff };
-const height = 2;
+const colors = { deep: 0x0b241f, action: 0x0f7a3d, mint, gold: 0xffd166, white: 0xffffff };
 const restYaw = 0;
-/** the hard hat against the head: how wide (of the head's half width) and how far down from its top the rim sits */
-const hatSize = 0.86;
-const hatDepth = 0.5;
 const dropHeight = 2.7;
 const dropTime = 430;
-
-function hardHat(radius: number) {
-  const shell = new MeshStandardMaterial({ color: 0xf7a600, roughness: 0.3, metalness: 0, envMapIntensity: 0.6 });
-  const stripe = new MeshStandardMaterial({ color: colors.white, roughness: 0.4, metalness: 0 });
-  const hat = new Group();
-  const dome = new Mesh(new SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), shell);
-  dome.scale.y = 0.92;
-  hat.add(dome);
-  const band = new Mesh(new CylinderGeometry(1.04, 1.04, 0.1, 40), shell);
-  band.position.y = 0.03;
-  hat.add(band);
-  const brim = new Mesh(new CylinderGeometry(1.08, 1.08, 0.07, 40), shell);
-  brim.position.set(0, 0.01, 0.2);
-  brim.scale.z = 1.12;
-  hat.add(brim);
-  // the ridge follows the dome from front to back, half sunk into it
-  const ridge = new Mesh(new TorusGeometry(1, 0.07, 8, 32, Math.PI), stripe);
-  ridge.rotation.y = Math.PI / 2;
-  ridge.scale.y = 0.92;
-  hat.add(ridge);
-  hat.scale.setScalar(radius);
-  return hat;
-}
 
 function contactShadow() {
   const canvas = document.createElement('canvas');
@@ -104,25 +60,6 @@ function contactShadow() {
   return shadow;
 }
 
-/** A small studio around the character: it becomes the soft light and the reflection on the hard hat. */
-function studioLight(renderer: WebGLRenderer) {
-  const studio = new Scene();
-  studio.add(new Mesh(new SphereGeometry(12, 24, 12), new MeshBasicMaterial({ color: 0x3d5249, side: BackSide })));
-  const panel = (color: number, x: number, y: number, z: number, size: number) => {
-    const box = new Mesh(new BoxGeometry(size, size, size), new MeshBasicMaterial({ color }));
-    box.position.set(x, y, z);
-    studio.add(box);
-  };
-  panel(0xdddddd, 0, 9, 0, 5);
-  panel(0xfff1cc, 8, 3, 6, 4);
-  panel(colors.mint, -8, 2, -6, 4);
-  panel(0x12332c, 0, -9, 0, 12);
-  const generator = new PMREMGenerator(renderer);
-  const texture = generator.fromScene(studio, 0.04).texture;
-  generator.dispose();
-  return texture;
-}
-
 /**
  * With `calm` the character stands still: for who asked the device for less motion. It is drawn once and again only
  * when the box changes size, and it neither waves, jumps nor cheers.
@@ -131,8 +68,8 @@ export type BuddyOptions = {
   calm?: boolean;
   /** the character on its platform, with one marker for each day of the training */
   days?: { done: number; total: number };
-  /** a character of the library, as its parts: made in Blender with its own uniform, so nothing is added to it here */
-  parts?: BuddyParts;
+  /** the character, as its parts of the library (see catalog.ts) */
+  parts: BuddyParts;
   /** the colours of the platform, in place of the SIPAT green: its base and its rim (CSS hex) */
   platform?: { base: string; rim: string };
   /** the company the character is of: its colours go on the uniform and its logo on the hard hat or on the badge */
@@ -144,14 +81,10 @@ export type BuddyOptions = {
 };
 
 export function createBuddyScene(container: HTMLElement, onReady: () => void,
-  { calm = false, days, parts, platform, brand, standing = false, onFail }: BuddyOptions = {}): BuddyScene {
-  const fromLibrary = !!parts;
+  { calm = false, days, parts, platform, brand, standing = false, onFail }: BuddyOptions): BuddyScene {
   let stale = true;
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.95;
   // on the platform the character casts a real shadow, as in the prototype; the small one keeps only the soft spot
   if (days) {
     renderer.shadowMap.enabled = true;
@@ -162,10 +95,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
   container.appendChild(canvas);
 
   const scene = new Scene();
-  scene.environment = studioLight(renderer);
-  scene.add(new HemisphereLight(0xffffff, 0x2a6b58, 0.8));
-  const sun = new DirectionalLight(0xfff6e0, 2.8);
-  sun.position.set(3, 6, 4);
+  const sun = lightStage(renderer, scene);
   if (days) {
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -176,10 +106,6 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
     sun.shadow.bias = -0.002;
     sun.shadow.radius = 4;
   }
-  scene.add(sun);
-  const rim = new DirectionalLight(colors.mint, 3);
-  rim.position.set(-3, 3, -5);
-  scene.add(rim);
   // the platform: a white round card with a mint edge and one marker for each day, lit as the days are done
   const markers: { part: Mesh; paint: MeshStandardMaterial; size: number; speed: number }[] = [];
   const paintMarkers = (done: number, pop: boolean) => markers.forEach((marker, index) => {
@@ -228,6 +154,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
   let landing = false;
   let settled = false;
   let arrived = 0;
+  let followFrom = 0;
 
   const play = (name: string, repeats = 0) => {
     const action = actions[name];
@@ -279,64 +206,16 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
   // what is asked before the character has loaded happens as soon as it arrives
   const whenLoaded = (act: () => void) => { if (settled) act(); else pending = act; };
 
-  // the first character wears the palette of this folder; the ones of the library, the palette of their uniform and tone
-  const asPalette = (picture: Texture) => { picture.flipY = false; picture.colorSpace = SRGBColorSpace; return picture; };
-  let texture: Texture | null = parts ? null : asPalette(new TextureLoader().load(textureUrl, () => { stale = true; }));
-  // the company's logo, as it is drawn on each patch of the character that says where it goes
-  const stickers: Texture[] = [];
-
-  const arrive = (model: Object3D, clips: AnimationClip[], logo: HTMLImageElement | null = null) => {
-    if (disposed) return;
-    model.traverse(part => {
-      if (!(part instanceof Mesh)) return;
-      part.frustumCulled = false;
-      const material = part.material as MeshStandardMaterial;
-      const patch = material.name === 'SIPAT Logo';
-      // a patch casts no shadow: the clear part of the logo's picture would cast one too
-      part.castShadow = !patch;
-      if (patch) {
-        // with no company there is nothing to put on it
-        part.visible = !!brand;
-        if (brand) {
-          const sticker = asPalette(new CanvasTexture(logoPatch(logo, part.userData.logo === 'card' ? 'card' : 'sticker',
-            typeof part.userData.aspect === 'number' ? part.userData.aspect : 1.6, brand)));
-          sticker.anisotropy = 4;
-          stickers.push(sticker);
-          material.map = sticker;
-        }
-      // in the library only what is painted from the palette takes it: the hard hat has colours of its own
-      } else if (texture && (!fromLibrary || material.name === 'SIPAT Palette')) material.map = texture;
-      material.roughness = 0.72;
-      material.metalness = 0;
-      material.envMapIntensity = 0.7;
-      material.needsUpdate = true;
-    });
-
-    const box = new Box3().setFromObject(model);
-    const scale = height / (box.max.y - box.min.y);
-    model.scale.setScalar(scale);
-    model.position.y = -box.min.y * scale;
+  let character: Character | null = null;
+  const arrive = (whole: Character) => {
+    if (disposed) { releaseCharacter(whole); return; }
+    character = whole;
+    const { model, clips } = whole;
+    toSize(model);
     stand.scale.setScalar(1);
     stand.add(model);
     stand.updateMatrixWorld(true);
-
-    // the hard hat rides the head bone, so it follows every animation
-    const head = model.getObjectByName('Rogue_Head');
     headBone = model.getObjectByName('head') ?? null;
-    if (!fromLibrary && head && headBone) {
-      const headBox = new Box3().setFromObject(head);
-      const size = headBox.getSize(new Vector3());
-      const center = headBox.getCenter(new Vector3());
-      // a little narrower than the head, resting on its top with the crown well above it
-      const radius = Math.max(size.x, size.z) * 0.5 * hatSize;
-      const hat = hardHat(radius);
-      hat.traverse(piece => { piece.castShadow = true; });
-      hat.position.set(center.x, headBox.max.y - radius * hatDepth, center.z);
-      hat.rotation.y = stand.rotation.y;
-      scene.add(hat);
-      hat.updateMatrixWorld(true);
-      headBone.attach(hat);
-    }
 
     mixer = new AnimationMixer(model);
     clips.forEach(clip => { actions[clip.name] = mixer!.clipAction(clip); });
@@ -345,9 +224,11 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
     if (calm || standing) {
       play('Idle');
       // standing still, the pose has to be already whole: past the fade that brings an animation in
-      mixer.update(0.6);
+      mixer.update(restingAt);
       settled = true;
       nextFidget = performance.now() + 7000;
+      // over its picture it stays as the picture shows it until it is whole on the screen: only then it turns to the pointer
+      followFrom = performance.now() + 900;
       if (pending) { pending(); pending = null; }
     } else {
       // it arrives falling onto the platform, instead of showing up out of nothing
@@ -360,32 +241,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
     stale = true;
     onReady();
   };
-  const fail = () => { if (!disposed) onFail?.(); };
-  const loader = new GLTFLoader();
-  if (parts) {
-    // a character of the library comes in parts, all asked for at once: the body brings the skeleton, the head and the
-    // hard hat are hung on it, the animations move it and the palette paints it
-    const skinned = (root: Object3D) => {
-      const found: SkinnedMesh[] = [];
-      root.traverse(part => { if (part instanceof SkinnedMesh) found.push(part); });
-      return found;
-    };
-    void Promise.all([Promise.all(parts.meshes.map(url => loader.loadAsync(url))), loader.loadAsync(parts.moves), new TextureLoader().loadAsync(parts.palette),
-      brand ? loadLogo(brand.logo) : null])
-      .then(([[body, ...others], moves, palette, logo]) => {
-        if (disposed) { palette.dispose(); return; }
-        // of a company, the uniform is in its colours: the palette is painted before the character wears it
-        texture = asPalette(brand ? new CanvasTexture(paintPalette(palette.image as HTMLImageElement, parts.paint, brand)) : palette);
-        if (brand) palette.dispose();
-        const skeleton = skinned(body.scene)[0]?.skeleton;
-        if (!skeleton) { fail(); return; }
-        const bound = new Matrix4();
-        for (const other of others) for (const mesh of skinned(other.scene)) { body.scene.add(mesh); mesh.bind(skeleton, bound); }
-        arrive(body.scene, moves.animations, logo);
-      }, fail);
-  } else {
-    loader.load(modelUrl, gltf => arrive(gltf.scene, gltf.animations), undefined, fail);
-  }
+  void loadCharacter(parts, brand).then(arrive, () => { if (!disposed) onFail?.(); });
 
   // a tap makes it jump, or get up when it is sitting
   const jump = () => {
@@ -399,7 +255,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
   let lookYaw = restYaw;
   let lookHead = 0;
   const look = (event: PointerEvent) => {
-    if (calm || event.pointerType !== 'mouse') return;
+    if (calm || event.pointerType !== 'mouse' || performance.now() < followFrom) return;
     const bounds = canvas.getBoundingClientRect();
     const across = (event.clientX - (bounds.left + bounds.width / 2)) / 500;
     lookYaw = Math.max(-0.35, Math.min(0.35, across * 0.45));
@@ -412,14 +268,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
     const tall = container.clientHeight;
     if (!width || !tall) return;
     renderer.setSize(width, tall, false);
-    camera.aspect = width / tall;
-    // room above the head for the jump and the confetti, on any shape of box
-    const half = Math.tan((camera.fov * Math.PI) / 360);
-    const fitHeight = (height * (days ? 1.64 : 1.3)) / (2 * half);
-    const fitWidth = (days ? 3.1 : height * 0.95) / (2 * half * camera.aspect);
-    camera.position.set(0, height * (days ? 0.82 : 0.72), Math.max(fitHeight, fitWidth));
-    camera.lookAt(0, height * (days ? 0.44 : 0.64), 0);
-    camera.updateProjectionMatrix();
+    aimCamera(camera, width / tall, !!days);
     stale = true;
   };
   const sizeWatch = new ResizeObserver(resize);
@@ -530,8 +379,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
         part.geometry.dispose();
         (Array.isArray(part.material) ? part.material : [part.material]).forEach(material => material.dispose());
       });
-      texture?.dispose();
-      stickers.forEach(sticker => sticker.dispose());
+      character?.pictures.forEach(picture => picture.dispose());
       scene.environment?.dispose();
       renderer.dispose();
       // changing characters builds a new scene: the browser only allows a few at once, so this one is let go now

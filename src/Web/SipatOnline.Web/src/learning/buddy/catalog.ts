@@ -100,22 +100,15 @@ export function partsOf(slug: string | null | undefined): BuddyParts | null {
   const look = looks.find(item => item.slug === slug);
   if (!look) return null;
   const part = (name: string) => partFiles[`./library/${name}.glb`];
-  const meshes = [part(`roupa-${look.outfit}`), part(`cabeca-${look.body}`), ...(look.outfit === 'fabrica' ? [part(`capacete-${look.body}`)] : [])];
+  const hatted = look.outfit === 'fabrica';
+  // under the hard hat a head can be another mesh: hair with volume lies flat above the rim
+  const head = (hatted && part(`cabeca-${look.body}-capacete`)) || part(`cabeca-${look.body}`);
+  const meshes = [part(`roupa-${look.outfit}`), head, ...(hatted ? [part(`capacete-${look.body}`)] : [])];
   const moves = part('movimentos');
   const palette = paletteFiles[`./library/paleta-${look.outfit}-${look.tone}.png`];
   return moves && palette && meshes.every(Boolean) ? { moves, meshes, palette, paint: paintOf[look.outfit] } : null;
 }
 
-/**
- * A picture of each character, drawn from its model in Blender (scripts/render-buddy-portraits.py): the face, for a
- * line of a list, and the whole body standing, for the podium. Only the addresses are bundled; a picture is fetched
- * when it is shown, and it weighs far less than the model.
- */
-const faces = import.meta.glob('./portraits/*-rosto.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const figures = import.meta.glob('./portraits/*-corpo.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-
-/** The face of a character of the library; null for a name that is not one. */
-export const faceOf = (slug: string | null | undefined): string | null => (slug && faces[`./portraits/${slug}-rosto.png`]) || null;
 /**
  * A character for who chose none, where one has to stand (the podium): always one of the neutral ones, picked by the
  * name so that the same person is always the same.
@@ -127,5 +120,31 @@ export function standIn(name: string): string {
   return neutral[hash % neutral.length].slug;
 }
 
-/** The whole body of a character of the library, standing; null for a name that is not one. */
-export const figureOf = (slug: string | null | undefined): string | null => (slug && figures[`./portraits/${slug}-corpo.png`]) || null;
+/**
+ * The pictures of the characters, taken from their 3D by the studio (studio.ts): the whole body standing (`corpo`), for
+ * the podium and for where the 3D comes alive over it. A picture is not of a look but of a shape, a head in a uniform:
+ * the tone, the company's colours and its logo are painted on it when it is shown (picture.ts), so a look is never
+ * shown from these files as they are. Only the addresses are bundled.
+ */
+export type BuddyShot = 'corpo';
+export const shots: Record<BuddyShot, { wide: number; tall: number }> = { corpo: { wide: 480, tall: 640 } };
+/**
+ * What of the stage the standing picture is (see aimCamera in character.ts): of the height of the stage's box, it
+ * starts `top` down and is `tall` high, in the middle. Who puts the picture where the 3D will come (BuddyFigure) puts
+ * it there.
+ */
+export const figureFrame = { top: 0.12, tall: 0.7 };
+
+/** What a picture is kept of: a head in a uniform. */
+export const shapeOf = (look: Pick<BuddyLook, 'body' | 'outfit'>) => `${look.body}-${look.outfit}`;
+
+const pictureFiles = import.meta.glob('./portraits/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+
+/** The files the picture of a look is painted from; null for a name that is not a look, or a shape with no picture yet. */
+export function pictureOf(slug: string | null | undefined, shot: BuddyShot): { shape: string; base: string; light: string } | null {
+  const look = looks.find(item => item.slug === slug);
+  if (!look) return null;
+  const shape = shapeOf(look);
+  const base = pictureFiles[`./portraits/${shape}-${shot}.png`], light = pictureFiles[`./portraits/${shape}-${shot}-luz.png`];
+  return base && light ? { shape, base, light } : null;
+}

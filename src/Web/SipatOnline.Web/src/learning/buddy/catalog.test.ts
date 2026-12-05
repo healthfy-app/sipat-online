@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeLook, defaultLook, faceOf, figureOf, findLook, looks, partsOf, stepLook } from './catalog';
+import { changeLook, defaultLook, findLook, looks, partsOf, pictureOf, stepLook } from './catalog';
 
 describe('the library of characters', () => {
   it('has thirty different looks, each put together from the parts of the library', () => {
@@ -28,12 +28,11 @@ describe('the library of characters', () => {
     expect(changeLook(start, { body: 'sem-genero' }).slug).toBe('sem-genero-fabrica-03-moreno');
   });
 
-  it('has a face and a whole body drawn of each, and falls back to the first look', () => {
+  it('has the files its picture is painted from, and falls back to the first look', () => {
     for (const look of looks) {
-      expect(faceOf(look.slug), look.slug).toBeTruthy();
-      expect(figureOf(look.slug), look.slug).toBeTruthy();
+      expect(pictureOf(look.slug, 'corpo'), look.slug).toBeTruthy();
     }
-    expect(faceOf('nao-existe')).toBeNull();
+    expect(pictureOf('nao-existe', 'corpo')).toBeNull();
     expect(findLook('nao-existe').slug).toBe(defaultLook);
   });
 });

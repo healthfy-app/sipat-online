@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { BuddyBrand } from '@/branding';
 import { cn } from '@/lib/utils';
 import type { BuddyScene } from './buddyScene';
-import modelUrl from './buddy.glb?url';
 import type { BuddyParts } from './catalog';
 
 /**
@@ -38,8 +37,8 @@ function writeSeen(key: string, done: number) {
 export default function LearnerBuddy({ done, total, storageKey, className, stage = false, parts, platform, brand, poster = false, onReady }: {
   done: number;
   total: number;
-  /** a character of the library, as its parts (see catalog.ts); without it, the first one */
-  parts?: BuddyParts;
+  /** the character, as its parts of the library (see catalog.ts) */
+  parts: BuddyParts;
   /** who and which training: the memory of what was already celebrated is kept by this */
   storageKey: string;
   className?: string;
@@ -68,14 +67,14 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
   const arrived = useRef(onReady);
   arrived.current = onReady;
   // what the character is made of, in one word: another one is another scene
-  const made = parts ? [...parts.meshes, parts.palette].join('|') : '';
+  const made = [...parts.meshes, parts.palette].join('|');
 
   useEffect(() => {
     if (!supported || !box.current) return;
     const container = box.current;
     let cancelled = false;
     // the page comes first, and right after it the 3D; the character's files are asked for at the same time as the code
-    for (const url of parts ? [...parts.meshes, parts.moves] : [modelUrl]) void fetch(url).catch(() => undefined);
+    for (const url of [...parts.meshes, parts.moves]) void fetch(url).catch(() => undefined);
     const start = (attempt = 1) => {
       void import('./buddyScene').then(({ createBuddyScene }) => {
         if (cancelled) return;

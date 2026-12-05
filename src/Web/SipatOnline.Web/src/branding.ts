@@ -80,7 +80,7 @@ export interface BuddyBrand {
   logo: string | null;
 }
 
-/** The company whose characters are on the screen; null where there is none, and the characters keep their own colours. */
+/** The company whose characters are on the screen; where there is none, they are the characters of SIPAT Online. */
 export const BuddyBrandContext = createContext<BuddyBrand | null>(null);
 
 export function buddyBrand(chosenPrimary: string | null | undefined, secondary: string | null | undefined, logo: string | null | undefined): BuddyBrand {
@@ -110,3 +110,6 @@ export function stageColors(chosenPrimary: string | null | undefined): CSSProper
     '--rank-soft': `color-mix(in oklab, ${primary} 9%, white)`,
   } as CSSProperties;
 }
+
+/** What a character wears where no company is on the screen: the green and the mark of SIPAT Online. */
+export const sipatBrand = buddyBrand(null, null, null);
