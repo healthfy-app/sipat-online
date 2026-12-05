@@ -25,6 +25,12 @@ export const releases: Release[] = [
     ],
   },
   {
+    version: '1.21.5', date: '05/12/2026', title: 'Lista de colaboradores alinhada',
+    changes: [
+      { kind: 'correcao', text: 'Na lista de colaboradores da empresa, a linha do administrador ficava com Histórico e Excluir fora do lugar. Agora fica alinhada com as outras.' },
+    ],
+  },
+  {
     version: '1.21.3', date: '04/12/2026', title: 'Chat sem mensagens perdidas',
     changes: [
       { kind: 'correcao', text: 'No chat, quem enviava uma mensagem às vezes deixava de ver as que outras pessoas tinham acabado de mandar, até fechar e abrir a conversa. Agora todas aparecem.' },
