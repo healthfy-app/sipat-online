@@ -47,7 +47,8 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext, Un
                 TotalUserCount = dbContext.Users.Count(user => user.TenantId == tenant.Id),
                 tenant.Plan,
                 tenant.LogoReference,
-                tenant.MaxPeople
+                tenant.MaxPeople,
+                tenant.Avatar3dDisabled
             })
             .OrderByDescending(company => company.EmployeeCount)
             .ThenBy(company => company.Name)
@@ -65,7 +66,8 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext, Un
             company.TotalUserCount,
             Enum.IsDefined(typeof(SipatOnline.Infrastructure.Tenancy.CompanyPlan), company.Plan) ? ((SipatOnline.Infrastructure.Tenancy.CompanyPlan)company.Plan).ToString() : "Bronze",
             company.LogoReference,
-            company.MaxPeople)).ToArray();
+            company.MaxPeople,
+            !company.Avatar3dDisabled)).ToArray();
     }
 
     public async Task<Result<IReadOnlyList<Guid>>?> SetEmployeesActiveAsync(

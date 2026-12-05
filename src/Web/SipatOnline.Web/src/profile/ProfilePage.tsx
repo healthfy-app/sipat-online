@@ -23,7 +23,11 @@ const action = 'rounded-xl text-[0.9375rem]! font-bold!';
  * Each person's own page: the picture they choose, what the company filled in about them, and everything the platform
  * keeps, to read and take. It stands on its own: it does not depend on the chat or on the comments being on.
  */
-export default function ProfilePage({ brandColor }: { brandColor?: string | null }) {
+export default function ProfilePage({ brandColor, live3d = false }: {
+  brandColor?: string | null;
+  /** The company has the 3D character on: the avatar comes alive where the device draws it. */
+  live3d?: boolean;
+}) {
   const [profile, setProfile] = useState<MyProfile | null>(null);
   const [failure, setFailure] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -46,7 +50,7 @@ export default function ProfilePage({ brandColor }: { brandColor?: string | null
     </div>}
     {!profile && !failure && <LoadingState className="list-state">Carregando o seu perfil...</LoadingState>}
     {profile && <>
-      <Hero brandColor={brandColor} onChanged={picture => setProfile({ ...profile, picture })} profile={profile} />
+      <Hero brandColor={brandColor} live3d={live3d} onChanged={picture => setProfile({ ...profile, picture })} profile={profile} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Registration profile={profile} />
         <MyData />
@@ -64,9 +68,9 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 
 /**
  * The top of the page, in the company's colours like the games ranking: the person's photo and name on the left, with
- * the way to change the photo, and their own character, alive in 3D, on the right.
+ * the way to change the photo, and their own character on the right: its picture, alive in 3D where the company has it on.
  */
-function Hero({ profile, brandColor, onChanged }: { profile: MyProfile; brandColor?: string | null; onChanged: (picture: string | null) => void }) {
+function Hero({ profile, brandColor, live3d, onChanged }: { profile: MyProfile; brandColor?: string | null; live3d: boolean; onChanged: (picture: string | null) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; failed: boolean } | null>(null);
@@ -109,7 +113,7 @@ function Hero({ profile, brandColor, onChanged }: { profile: MyProfile; brandCol
           A foto é opcional. Ela aparece ao lado do seu nome para os colegas da sua empresa, nos comentários dos vídeos, no chat e no ranking dos jogos.
         </p>
       </div>
-      <MyBuddy avatar={profile.avatar ?? null} brandColor={brandColor} compact from="/perfil" />
+      <MyBuddy avatar={profile.avatar ?? null} brandColor={brandColor} compact from="/perfil" live={live3d} />
     </div>
   </section>;
 }

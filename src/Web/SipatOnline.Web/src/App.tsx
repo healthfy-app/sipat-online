@@ -44,7 +44,7 @@ import { SignupWay } from './signup/SignupWay';
 import CompanyNav from './companies/CompanyNav';
 import PlanMedal from './companies/PlanMedal';
 import { planOptions, planRank } from './companies/PlanSelect';
-import { BrandThemeContext, stageColors, tenantTheme } from './branding';
+import { BrandThemeContext, BuddyBrandContext, buddyBrand, stageColors, tenantTheme } from './branding';
 import { imageEdgeColor } from './imageEdgeColor';
 import { reloadForNewVersion } from './lib/newVersion';
 import LoadingState from './LoadingState';
@@ -206,6 +206,8 @@ export default function App() {
 
   const isPlatformPortal = state.platformPortal;
   const theme = tenantTheme(state.tenant.primaryColor, state.tenant.secondaryColor);
+  // what the company puts on the character of each of its people
+  const characterBrand = buddyBrand(state.tenant.primaryColor, state.tenant.secondaryColor, state.tenant.logoReference);
 
   async function handleSignIn(
     loginIdentifier: string,
@@ -245,6 +247,7 @@ export default function App() {
 
   return (
     <BrandThemeContext.Provider value={theme}>
+    <BuddyBrandContext.Provider value={characterBrand}>
     <main className="app-root" style={theme}>
       <a className="skip-link" href="#app-content">Ir para o conteúdo</a>
       <BrowserRouter>
@@ -312,7 +315,7 @@ export default function App() {
             element={!state.session ? <Navigate to="/login" replace />
               : !state.session.can.operate
                 ? <Suspense fallback={<div className="min-h-dvh bg-(--rank-deep)" style={stageColors(state.tenant.primaryColor)} />}>
-                    <AvatarEditorPage brandColor={state.tenant.primaryColor} tenantLogo={state.tenant.logoReference} tenantName={state.tenant.tenantName} />
+                    <AvatarEditorPage brandColor={state.tenant.primaryColor} live3d={state.tenant.avatar3d === true} tenantLogo={state.tenant.logoReference} tenantName={state.tenant.tenantName} />
                   </Suspense>
                 : <Navigate to="/" replace />}
           />
@@ -432,7 +435,7 @@ export default function App() {
               element={learned(session && <LearningPage participantId={session.id} participantName={session.displayName} tenantName={tenant.tenantName} />)}
             />
             {/* each person's own page; the operation's accounts belong to no company and have none */}
-            <Route path="/perfil" element={session && !session.can.operate ? <ProfilePage brandColor={state.tenant.primaryColor} /> : <Closed session={session} />} />
+            <Route path="/perfil" element={session && !session.can.operate ? <ProfilePage brandColor={state.tenant.primaryColor} live3d={state.tenant.avatar3d === true} /> : <Closed session={session} />} />
             <Route path="/learning/certificates" element={learned(<CertificatesPage />)} />
             {/* the page of one training, by its name (or its id) */}
             <Route
@@ -465,6 +468,7 @@ export default function App() {
         <VideoUploadTray />
       </BrowserRouter>
     </main>
+    </BuddyBrandContext.Provider>
     </BrandThemeContext.Provider>
   );
 }

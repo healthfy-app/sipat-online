@@ -10,4 +10,7 @@ public sealed record TenantBrandingResponse(
     string? BannerReference = null,
     // the address is the operation's own, whatever look it is painted with (the operator inside a company gets the
     // company's): the sign-in and the session of that address are always the operation's
-    bool PlatformPortal = false);
+    bool PlatformPortal = false,
+    // the company has the 3D character on, as every company starts: each person's avatar is alive where the device
+    // draws it; the operation turns it off, and then it is its picture
+    bool Avatar3d = false);

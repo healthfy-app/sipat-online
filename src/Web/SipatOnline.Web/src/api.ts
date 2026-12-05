@@ -12,6 +12,8 @@ export interface TenantBranding {
   bannerReference?: string | null;
   /** The address is the operation's own, whatever look came with it (the operator inside a company gets the company's). */
   platformPortal?: boolean;
+  /** The company has the 3D character on, as every company starts; the operation turns it off, and each person's avatar is its picture. */
+  avatar3d?: boolean;
 }
 
 /** What an account is in a company: each level is above the ones before it, and everyone is also a collaborator. */
@@ -63,6 +65,8 @@ export interface PlatformCompanyOverview extends PlatformCompany {
   logoReference?: string | null;
   /** How many participants the company may have, as it was sold; absent or null is no limit. */
   maxPeople?: number | null;
+  /** The company has the 3D character on, as every company starts. */
+  avatar3d?: boolean;
 }
 
 export interface PlatformCompanyEmployee {
@@ -1754,6 +1758,11 @@ export function changeCompanyPlan(companyId: string, plan: CompanyPlan): Promise
 /** The operator sets how many participants the company may have; null takes the limit away. */
 export function changePeopleLimit(companyId: string, maxPeople: number | null): Promise<{ maxPeople: number | null }> {
   return requestJson<{ maxPeople: number | null }>(`/api/platform/companies/${companyId}/people-limit`, { method: 'PUT', body: JSON.stringify({ maxPeople }) });
+}
+
+/** The operator turns the 3D character of a company's people off or back on; off, each avatar is its picture. */
+export function changeCompanyAvatar3d(companyId: string, enabled: boolean): Promise<{ avatar3d: boolean }> {
+  return requestJson<{ avatar3d: boolean }>(`/api/platform/companies/${companyId}/avatar-3d`, { method: 'PUT', body: JSON.stringify({ enabled }) });
 }
 
 /** The operator turns a company off (its address stops answering) or back on. */
