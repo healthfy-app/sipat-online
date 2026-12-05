@@ -58,7 +58,7 @@ public sealed class ParticipantImportApiTests(ITestOutputHelper output)
             Assert.Equal(sector.Id, user.SectorId);
             Assert.True(user.IsActive);
             var audit = await db.AuditEntries.SingleAsync(entry => entry.Action == "identity.users.imported");
-            Assert.Equal("created=1;updated=0", audit.SubjectId);
+            Assert.Equal("created=1;updated=0;passwords=0", audit.SubjectId);
         }
 
         using var participant = CreateClient(factory);
