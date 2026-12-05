@@ -60,7 +60,11 @@ public sealed record PlaybackSession(
     DateTimeOffset ExpiresAt,
     Guid SessionId,
     bool IsDevelopmentDemo,
-    IReadOnlyList<PlaybackSource>? Sources = null);
+    IReadOnlyList<PlaybackSource>? Sources = null,
+    IReadOnlyList<PlaybackCaption>? Captions = null);
+
+/// <summary>The subtitles of the video in one language (WebVTT through the API); <paramref name="Language"/> as "pt-BR".</summary>
+public sealed record PlaybackCaption(string Url, string Language, string Label);
 
 public sealed record LearningLessonContext(
     Guid TrackId,

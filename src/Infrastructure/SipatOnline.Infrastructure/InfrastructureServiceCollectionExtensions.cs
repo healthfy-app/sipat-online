@@ -261,6 +261,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<PlatformCourseCatalogService>();
         AddPlatformCourseVideoStorage(services, configuration);
         AddVideoConversion(services, configuration);
+        AddVideoCaptions(services, configuration);
         ValidatePlaybackProviderSetting(configuration);
         services.AddSingleton<IHostedService>(provider =>
             new PlaybackProviderStartupCheck(provider.GetRequiredService<IHostEnvironment>(), configuration));
@@ -392,6 +393,20 @@ public static class InfrastructureServiceCollectionExtensions
                     ? Path.Combine(AppContext.BaseDirectory, "platform-course-videos")
                     : null);
         });
+    }
+
+    /// <summary>Subtitles from the speech (Whisper on Workers AI): the worker runs only once the account and the token are set.</summary>
+    private static void AddVideoCaptions(IServiceCollection services, IConfiguration configuration)
+    {
+        var options = configuration.GetSection(VideoCaptionOptions.SectionName).Get<VideoCaptionOptions>() ?? new VideoCaptionOptions();
+        services.AddSingleton(options);
+        services.AddHttpClient<WorkersAiSpeechClient>(client => client.Timeout = TimeSpan.FromMinutes(5));
+        services.AddSingleton<VideoCaptionActivity>();
+        services.AddScoped<VideoCaptionProcessor>();
+        if (options.Enabled)
+        {
+            services.AddHostedService<VideoCaptionWorker>();
+        }
     }
 
     private static void AddVideoConversion(IServiceCollection services, IConfiguration configuration)

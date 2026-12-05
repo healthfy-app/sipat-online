@@ -88,8 +88,18 @@ public sealed class CatalogVideoPlaybackProvider(
             sources.Add(new(sd?.ToString() ?? $"{media}?quality=480p", "480p", sd is null ? null : $"{media}?quality=480p&via=server"));
         }
 
+        var languages = await db.PlatformVideoCaptions.AsNoTracking()
+            .Where(caption => caption.VideoId == videoId && caption.Vtt != null)
+            .Select(caption => caption.Language)
+            .ToListAsync(cancellationToken);
+        var captions = languages
+            .OrderBy(language => language == PlatformVideoCaptionEntity.Portuguese ? 0 : 1).ThenBy(language => language, StringComparer.Ordinal)
+            .Select(language => new PlaybackCaption(
+                $"/api/learning/lessons/{lessonId:D}/captions/{Uri.EscapeDataString(language)}", language, CaptionLabels.Of(language)))
+            .ToList();
+
         return Result<PlaybackSession>.Success(
-            new PlaybackSession(hdUrl, video.ContentType, expiresAt, grant.Id, false, sources));
+            new PlaybackSession(hdUrl, video.ContentType, expiresAt, grant.Id, false, sources, captions));
     }
 
     /// <summary>
