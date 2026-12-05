@@ -7,7 +7,7 @@ import { BuddyBrandContext, sipatBrand, stagePlatform } from '@/branding';
 import { prefersReducedMotion } from '@/games/gameKit';
 import BuddyFigure from '@/learning/buddy/BuddyFigure';
 import {
-  bodies, changeLook, defaultLook, findLook, labelOf, outfits, stepLook, tones, type BuddyLook,
+  bodies, changeLook, defaultLook, findLook, hairs, labelOf, outfits, stepLook, tones, type BuddyLook,
 } from '@/learning/buddy/catalog';
 import { drawPicture } from '@/learning/buddy/picture';
 import { cn } from '@/lib/utils';
@@ -18,6 +18,31 @@ const say = (error: unknown): string => (error instanceof TypeError ? 'Sem conex
   : error instanceof Error ? error.message : 'Não foi possível salvar. Tente de novo.');
 const caption = 'm-0 font-display text-[0.8125rem] font-bold tracking-[0.06em] text-white/60 uppercase';
 const arrow = 'absolute top-1/2 z-10 m-0 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-white/10 p-0 text-white ring-1 ring-white/12 backdrop-blur-sm transition-colors ring-inset hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rank-tint)';
+
+/** A row of colours to choose one from: the tones of the skin, the colours of the hair. */
+function Swatches<Id extends string>({ label, chosen, options, onPick }: {
+  label: string; chosen: Id; options: readonly { id: Id; label: string; color: string }[]; onPick: (id: Id) => void;
+}) {
+  return <div aria-label={label} className="grid gap-2.5" role="radiogroup">
+    <p className={caption}>{label} <span className="tracking-normal text-white normal-case">· {options.find(option => option.id === chosen)?.label}</span></p>
+    <div className="flex flex-wrap gap-2.5">
+      {options.map(option => <button
+        aria-checked={option.id === chosen}
+        aria-label={option.label}
+        className={cn(
+          'm-0 grid size-11 cursor-pointer place-items-center rounded-full border-0 p-0 ring-2 ring-offset-2 ring-offset-(--rank-mid) transition-[box-shadow,transform] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--rank-tint)',
+          option.id === chosen ? 'scale-110 ring-white' : 'ring-white/15 hover:ring-white/40',
+        )}
+        key={option.id}
+        onClick={() => onPick(option.id)}
+        role="radio"
+        style={{ backgroundColor: option.color }}
+        title={option.label}
+        type="button"
+      >{option.id === chosen && <Check aria-hidden="true" className="size-4 text-white drop-shadow-[0_1px_2px_rgb(0_0_0/60%)]" strokeWidth={3} />}</button>)}
+    </div>
+  </div>;
+}
 
 /**
  * Where a person chooses the character that stands for them in the games ranking: on the same stage as the ranking,
@@ -100,25 +125,8 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor, l
                 <p className={caption}>Roupa</p>
                 <Segmented label="Roupa" onChange={outfit => pick(changeLook(look, { outfit }))} options={outfits.map(item => ({ value: item.id, label: item.label }))} value={look.outfit} />
               </div>
-              <div className="grid gap-2.5" role="radiogroup" aria-label="Cor da pele">
-                <p className={caption}>Cor da pele <span className="tracking-normal text-white normal-case">· {names.tone}</span></p>
-                <div className="flex flex-wrap gap-2.5">
-                  {tones.map(tone => <button
-                    aria-checked={tone.id === look.tone}
-                    aria-label={tone.label}
-                    className={cn(
-                      'm-0 grid size-11 cursor-pointer place-items-center rounded-full border-0 p-0 ring-2 ring-offset-2 ring-offset-(--rank-mid) transition-[box-shadow,transform] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--rank-tint)',
-                      tone.id === look.tone ? 'scale-110 ring-white' : 'ring-white/15 hover:ring-white/40',
-                    )}
-                    key={tone.id}
-                    onClick={() => pick(changeLook(look, { tone: tone.id }))}
-                    role="radio"
-                    style={{ backgroundColor: tone.color }}
-                    title={tone.label}
-                    type="button"
-                  >{tone.id === look.tone && <Check aria-hidden="true" className="size-4 text-white drop-shadow-[0_1px_2px_rgb(0_0_0/60%)]" strokeWidth={3} />}</button>)}
-                </div>
-              </div>
+              <Swatches chosen={look.tone} label="Cor da pele" onPick={tone => pick(changeLook(look, { tone }))} options={tones} />
+              <Swatches chosen={look.hair} label="Cor do cabelo" onPick={hair => pick(changeLook(look, { hair }))} options={hairs} />
             </motion.div>
 
             <motion.div className="grid justify-items-start gap-3 max-lg:order-5" variants={rise}>
@@ -150,7 +158,7 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor, l
                 <MousePointer2 aria-hidden="true" className="size-4.5 shrink-0 text-(--rank-tint)" />
                 Toque nele para ele se mexer<span aria-hidden="true" className="text-white/35">·</span>
               </>}
-              <span className="font-medium text-white/65">{names.body} · {names.outfit} · pele {names.tone.toLocaleLowerCase('pt-BR')}</span>
+              <span className="font-medium text-white/65">{names.body} · {names.outfit} · pele {names.tone.toLocaleLowerCase('pt-BR')} · cabelo {names.hair.toLocaleLowerCase('pt-BR')}</span>
             </p>
           </div>
         </section>

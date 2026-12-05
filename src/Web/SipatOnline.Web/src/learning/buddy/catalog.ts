@@ -1,16 +1,19 @@
 /**
- * The characters of the library, all made in Blender on one rig and with the same ten animations: three kinds of
- * character, five skin tones and two uniforms. A look is named `<kind>-<uniform>-<tone>`, and its character is put
- * together from the parts in ./library (see partsOf). Its hair is the one its tone was drawn with, unless the person
- * chose another: then the name goes on, `<kind>-<uniform>-<tone>-cabelo-<hair>`.
+ * The characters of the library, all made in Blender on one rig and with the same ten animations: five heads, five
+ * skin tones and two uniforms. A look is named `<head>-<uniform>-<tone>`, and its character is put together from the
+ * parts in ./library (see partsOf). Its hair is the one its tone was drawn with, unless the person chose another: then
+ * the name goes on, `<head>-<uniform>-<tone>-cabelo-<hair>`.
  */
-export type BuddyBody = 'homem' | 'mulher' | 'sem-genero';
+export type BuddyBody = 'homem' | 'mulher' | 'sem-genero' | 'homem-crespo' | 'mulher-crespo-puff';
 export type BuddyOutfit = 'fabrica' | 'escritorio';
 
 export const bodies: { id: BuddyBody; label: string }[] = [
   { id: 'homem', label: 'Homem' },
   { id: 'mulher', label: 'Mulher' },
   { id: 'sem-genero', label: 'Neutro' },
+  // made after the library, each a head alone (scripts/buddy-blender): the faces of the first ones, with coily hair
+  { id: 'homem-crespo', label: 'Crespo curto' },
+  { id: 'mulher-crespo-puff', label: 'Crespo preso' },
 ];
 export const outfits: { id: BuddyOutfit; label: string }[] = [
   { id: 'fabrica', label: 'Fábrica' },

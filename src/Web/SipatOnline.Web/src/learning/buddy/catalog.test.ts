@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { changeLook, defaultLook, findLook, looks, partsOf, pictureOf, stepLook } from './catalog';
 
 describe('the library of characters', () => {
-  it('has thirty different looks, each put together from the parts of the library', () => {
-    expect(looks).toHaveLength(30);
-    expect(new Set(looks.map(look => look.slug)).size).toBe(30);
+  it('has fifty different looks, each put together from the parts of the library', () => {
+    expect(looks).toHaveLength(50);
+    expect(new Set(looks.map(look => look.slug)).size).toBe(50);
     for (const look of looks) {
       const parts = partsOf(look.slug);
       // the body and the head, and in the factory the hard hat
@@ -16,8 +16,8 @@ describe('the library of characters', () => {
   });
 
   it('goes around when the arrows pass the first or the last', () => {
-    expect(stepLook(looks[0].slug, -1).slug).toBe(looks[29].slug);
-    expect(stepLook(looks[29].slug, 1).slug).toBe(looks[0].slug);
+    expect(stepLook(looks[0].slug, -1).slug).toBe(looks[49].slug);
+    expect(stepLook(looks[49].slug, 1).slug).toBe(looks[0].slug);
     expect(stepLook(looks[4].slug, 1).slug).toBe(looks[5].slug);
   });
 

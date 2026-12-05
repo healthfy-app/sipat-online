@@ -5,8 +5,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace SipatOnline.Infrastructure.Profile;
 
 /// <summary>
-/// The character a person chose in "Editar avatar": one of the thirty of the library, by its name
-/// (<c>kind-uniform-tone</c>). Apart from the user, as the picture is. It shows beside their name in the games ranking.
+/// The character a person chose in "Editar avatar": one of the library, by its name (<c>head-uniform-tone</c>, and
+/// <c>-cabelo-hair</c> after it when the hair is not the one of the tone). Apart from the user, as the picture is. It
+/// shows beside their name in the games ranking.
 /// </summary>
 public sealed partial class UserAvatarEntity
 {
@@ -18,10 +19,14 @@ public sealed partial class UserAvatarEntity
 
     public DateTimeOffset UpdatedAt { get; set; }
 
-    /// <summary>Whether this is one of the characters of the library: three kinds, two uniforms and five skin tones.</summary>
+    /// <summary>
+    /// Whether this is one of the characters of the library: five heads, two uniforms, five skin tones and, for who chose
+    /// one, five colours of hair. The names are the ones of the catalog of the web (learning/buddy/catalog.ts): a head
+    /// that enters there enters here.
+    /// </summary>
     public static bool IsLook(string? look) => look is not null && LookPattern().IsMatch(look);
 
-    [GeneratedRegex("^(homem|mulher|sem-genero)-(fabrica|escritorio)-(01-claro|02-claro-moreno|03-moreno|04-escuro|05-retinto)$")]
+    [GeneratedRegex("^(homem|mulher|sem-genero|homem-crespo|mulher-crespo-puff)-(fabrica|escritorio)-(01-claro|02-claro-moreno|03-moreno|04-escuro|05-retinto)(-cabelo-(loiro|castanho-claro|castanho|castanho-escuro|preto))?$")]
     private static partial Regex LookPattern();
 }
 
@@ -32,7 +37,8 @@ public sealed class UserAvatarEntityConfiguration : IEntityTypeConfiguration<Use
         builder.ToTable("UserAvatars", "identity");
         builder.HasKey(avatar => avatar.UserId);
         builder.Property(avatar => avatar.UserId).ValueGeneratedNever();
-        builder.Property(avatar => avatar.Look).HasMaxLength(48).IsRequired();
+        // the longest name of today has 68 letters: the head with the longest name, in the office, with a hair that is not the one of its tone
+        builder.Property(avatar => avatar.Look).HasMaxLength(96).IsRequired();
         builder.HasIndex(avatar => avatar.TenantId);
     }
 }
