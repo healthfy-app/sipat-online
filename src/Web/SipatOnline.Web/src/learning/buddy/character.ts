@@ -6,6 +6,7 @@ import {
   CanvasTexture,
   DirectionalLight,
   HemisphereLight,
+  ImageLoader,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -130,9 +131,9 @@ export function asPicture<Kind extends Texture>(picture: Kind): Kind {
  */
 export async function loadCharacter(parts: BuddyParts, brand?: BuddyBrand | null): Promise<Character> {
   const loader = new GLTFLoader();
-  const [[body, ...others], moves, palette, logo] = await Promise.all([
+  const [[body, ...others], moves, palette, hair, logo] = await Promise.all([
     Promise.all(parts.meshes.map(url => loader.loadAsync(url))), loader.loadAsync(parts.moves), new TextureLoader().loadAsync(parts.palette),
-    brand ? loadLogo(brand.logo) : null,
+    parts.hair ? new ImageLoader().loadAsync(parts.hair) : null, brand ? loadLogo(brand.logo) : null,
   ]);
   const skinned = (root: Object3D) => {
     const found: SkinnedMesh[] = [];
@@ -144,9 +145,10 @@ export async function loadCharacter(parts: BuddyParts, brand?: BuddyBrand | null
   const bound = new Matrix4();
   for (const other of others) for (const mesh of skinned(other.scene)) { body.scene.add(mesh); mesh.bind(skeleton, bound); }
 
-  // of a company, the uniform is in its colours: the palette is painted before the character wears it
-  const colours = asPicture(brand ? new CanvasTexture(paintPalette(palette.image as HTMLImageElement, parts.paint, brand)) : palette);
-  if (brand) palette.dispose();
+  // the hair the person chose and the colours of the company: the palette is painted before the character wears it
+  const painted = !!brand || !!hair;
+  const colours = asPicture(painted ? new CanvasTexture(paintPalette(palette.image as HTMLImageElement, parts.paint, brand ?? null, hair)) : palette);
+  if (painted) palette.dispose();
   const pictures: Texture[] = [colours];
   body.scene.traverse(part => {
     if (!(part instanceof Mesh)) return;

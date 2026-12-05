@@ -395,13 +395,15 @@ async function run() {
       // the proof: the picture painted back, against the 3D itself in a company's colours
       light(ACESFilmicToneMapping, SRGBColorSpace);
       plain.forEach(mesh => asShown(mesh.material as Painted));
-      const trials: [number, BuddyBrand, HTMLImageElement | null][] = [
-        [0, buddyBrand('#1565C0', '#E53935', null), null],
-        [palettes.length - 1, buddyBrand('#111827', '#FBBF24', null), trial],
-        [Math.floor(palettes.length / 2), buddyBrand('#F2C200', '#7B1FA2', null), trial],
+      // a tone, the tone its hair is taken from, a company and its logo: the second is fair skin with black hair
+      const last = palettes.length - 1;
+      const trials: [number, number, BuddyBrand, HTMLImageElement | null][] = [
+        [0, 0, buddyBrand('#1565C0', '#E53935', null), null],
+        [0, last, buddyBrand('#111827', '#FBBF24', null), trial],
+        [last, Math.floor(last / 2), buddyBrand('#F2C200', '#7B1FA2', null), trial],
       ];
-      for (const [tone, brand, logo] of trials) {
-        const worn = paintPalette(palettes[tone], parts.paint, brand);
+      for (const [tone, hair, brand, logo] of trials) {
+        const worn = paintPalette(palettes[tone], parts.paint, brand, hair === tone ? null : palettes[hair]);
         const colours = keep(asPicture(new CanvasTexture(worn)));
         painted.forEach(mesh => asShown(own.get(mesh)!, colours));
         patches.forEach(patch => {
@@ -432,7 +434,7 @@ async function run() {
           }
         }
         worstOfAll = Math.max(worstOfAll, worst);
-        say(`${shape} ${shot} tom ${family[tone].tone} cor ${brand.primary}: diferença média ${(total / count).toFixed(2)}, maior ${worst.toFixed(1)}, pontos acima de 6: ${far} de ${count}`);
+        say(`${shape} ${shot} tom ${family[tone].tone} cabelo de ${family[hair].tone} cor ${brand.primary}: diferença média ${(total / count).toFixed(2)}, maior ${worst.toFixed(1)}, pontos acima de 6: ${far} de ${count}`);
 
         // on the page: the picture painted back, the 3D, and where they differ (eight times stronger)
         if (asked.has('show') || !to) {

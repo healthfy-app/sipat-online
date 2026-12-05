@@ -67,7 +67,7 @@ export default function LearnerBuddy({ done, total, storageKey, className, stage
   const arrived = useRef(onReady);
   arrived.current = onReady;
   // what the character is made of, in one word: another one is another scene
-  const made = [...parts.meshes, parts.palette].join('|');
+  const made = [...parts.meshes, parts.palette, parts.hair ?? ''].join('|');
 
   useEffect(() => {
     if (!supported || !box.current) return;

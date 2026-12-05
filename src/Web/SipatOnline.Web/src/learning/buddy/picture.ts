@@ -7,7 +7,7 @@ import { partsOf, pictureOf, shots, type BuddyShot } from './catalog';
  *
  * A picture is not kept of every look, with every company's colours: it is kept of a shape (a head in a uniform), and
  * what changes from one person to another is painted when the picture is shown, from the very palette the 3D wears: the
- * tone of the skin and of the hair, the company's colours on the uniform and its logo on the hard hat or on the badge.
+ * tone of the skin, the hair, the company's colours on the uniform and its logo on the hard hat or on the badge.
  * So the picture and the 3D are the same character to the eye, and a new tone or a new company costs no file.
  *
  * What the studio leaves, for each shape and shot:
@@ -211,17 +211,18 @@ export function drawPicture(slug: string, shot: BuddyShot, brand: BuddyBrand): P
       manifest ??= import('./portraits/retratos.json').then(file => file.default as unknown as PictureManifest);
       const regions = (await manifest).shapes[files.shape]?.[shot];
       if (!regions) return null;
-      const [layer, palette, logo] = await Promise.all([
+      const [layer, palette, hair, logo] = await Promise.all([
         layers.get(`${files.shape}|${shot}`, async () => {
           const [base, light] = await Promise.all([fetched(files.base), fetched(files.light)]);
           const pair = { base: pixelsOf(base, base.naturalWidth, base.naturalHeight), light: pixelsOf(light, light.naturalWidth, light.naturalHeight) };
           return pair.base && pair.light ? { base: pair.base, light: pair.light } : null;
         }),
         palettes.get(parts.palette, () => fetched(parts.palette)),
+        parts.hair ? palettes.get(parts.hair, () => fetched(parts.hair!)) : null,
         regions.some(region => region.logo) ? logos.get(brand.logo ?? '', () => loadLogo(brand.logo)) : null,
       ]);
       if (!layer || layer.base.width !== shots[shot].wide || layer.base.height !== shots[shot].tall) return null;
-      const worn = paintPalette(palette, parts.paint, brand);
+      const worn = paintPalette(palette, parts.paint, brand, hair);
       const colours = pixelsOf(worn, worn.width, worn.height);
       if (!colours) return null;
       const picture = paintPicture(layer.base, layer.light, regions, colours, (kind, shape, wide) => {

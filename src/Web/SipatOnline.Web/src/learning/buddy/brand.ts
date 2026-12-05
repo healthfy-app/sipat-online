@@ -5,7 +5,8 @@ import type { BuddyPaint } from './catalog';
  * What a company puts on the characters of its people, drawn when a character is shown: its colours on the uniform and
  * its logo on the hard hat and on the badge. No file of the library is of any company: the palette says which of its
  * cells are the uniform, the parts say where the logo goes, and what fills them comes from the company at that moment.
- * A company that changes its logo or its colour changes every character at once.
+ * A company that changes its logo or its colour changes every character at once. The hair a person chose apart from
+ * the tone of the skin is put on the palette in the same way.
  */
 
 const toLight = (value: number) => { const c = value / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
@@ -25,11 +26,14 @@ function cloth(color: string): number[] {
   return light;
 }
 
+type Palette = CanvasImageSource & { width: number; height: number };
+
 /**
- * The palette of a character with the company's colours on it. Each cell of the palette is a soft gradient, lighter at
- * one end; a cell of the uniform keeps that gradient and changes only its colour.
+ * The palette a character wears, from the one of its uniform and tone. Each cell of a palette is a soft gradient,
+ * lighter at one end. The hair that is not the one of the tone comes whole from the palette that has it (`hair`); and
+ * of a company, a cell of the uniform keeps its gradient and changes only its colour.
  */
-export function paintPalette(picture: CanvasImageSource & { width: number; height: number }, paint: BuddyPaint, brand: BuddyBrand): HTMLCanvasElement {
+export function paintPalette(picture: Palette, paint: BuddyPaint, brand: BuddyBrand | null, hair?: Palette | null): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = picture.width;
   canvas.height = picture.height;
@@ -37,6 +41,11 @@ export function paintPalette(picture: CanvasImageSource & { width: number; heigh
   if (!context) return canvas;
   context.drawImage(picture, 0, 0);
   const wide = canvas.width / 8, tall = canvas.height / 4;
+  if (hair) {
+    const fromWide = hair.width / 8, fromTall = hair.height / 4;
+    for (const [column, row] of paint.hair) context.drawImage(hair, column * fromWide, row * fromTall, fromWide, fromTall, column * wide, row * tall, wide, tall);
+  }
+  if (!brand) return canvas;
   const dye = (cells: [number, number][], color: string) => {
     const tint = cloth(color);
     for (const [column, row] of cells) {
