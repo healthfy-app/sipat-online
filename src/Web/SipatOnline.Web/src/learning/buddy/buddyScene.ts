@@ -18,7 +18,7 @@ import {
   MeshStandardMaterial,
   PerspectiveCamera,
   PlaneGeometry,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PMREMGenerator,
   Scene,
   SkinnedMesh,
@@ -151,7 +151,7 @@ export function createBuddyScene(container: HTMLElement, onReady: () => void,
   // on the platform the character casts a real shadow, as in the prototype; the small one keeps only the soft spot
   if (days) {
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = PCFSoftShadowMap;
+    renderer.shadowMap.type = PCFShadowMap;
   }
   const canvas = renderer.domElement;
   canvas.style.cssText = `display:block;width:100%;height:100%;touch-action:manipulation;cursor:${calm ? 'default' : 'pointer'}`;
