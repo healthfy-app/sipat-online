@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.21.6', date: '05/12/2026', title: 'Senhas corrigidas pela planilha e em lote',
+    changes: [
+      { kind: 'correcao', text: 'Enviar de novo a planilha de colaboradores com as senhas corrigidas não trocava a senha de quem já estava cadastrado. Agora a senha da planilha passa a valer para esses colaboradores (administradores, coordenadores e a própria conta continuam sendo trocados um a um).' },
+      { kind: 'melhoria', text: 'Ao carregar uma planilha com pessoas já cadastradas, aparece um aviso de que ela vai alterar esses colaboradores, com quantos terão a senha trocada, antes de confirmar.' },
+      { kind: 'novo', text: 'Na lista de colaboradores, ao selecionar pessoas, o botão "Redefinir senha" dá a mesma senha nova para todas de uma vez.' },
+    ],
+  },
+  {
     version: '1.21.5', date: '05/12/2026', title: 'Lista de colaboradores alinhada',
     changes: [
       { kind: 'correcao', text: 'Na lista de colaboradores da empresa, a linha do administrador ficava com Histórico e Excluir fora do lugar. Agora fica alinhada com as outras.' },
