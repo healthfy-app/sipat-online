@@ -66,4 +66,10 @@ public sealed class TenantEntity
 
     /// <summary>The operation turned off, for this company, its people asking the administration for help in the chat. Starts on, in every plan.</summary>
     public bool HelpDisabled { get; set; }
+
+    /// <summary>
+    /// The operation turned the 3D character off for this company: each person's avatar is only its picture. Starts on, in
+    /// every plan: the avatar is its picture first, and comes alive where the device draws it.
+    /// </summary>
+    public bool Avatar3dDisabled { get; set; }
 }

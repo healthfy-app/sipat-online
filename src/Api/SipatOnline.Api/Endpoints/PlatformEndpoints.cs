@@ -215,6 +215,20 @@ public static class PlatformEndpoints
         })
         .WithName("ChangePeopleLimit");
 
+        // the 3D character of the company's people: on, as it starts, it is alive where the device draws it; off, it is its picture
+        companies.MapPut("/{tenantId:guid}/avatar-3d", async (
+            Guid tenantId,
+            ChangeAvatar3dRequest request,
+            SipatOnline.Infrastructure.Tenancy.TenantPlanService planService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await planService.SetAvatar3dAsync(tenantId, request.Enabled, cancellationToken);
+            return result.IsSuccess
+                ? Results.Ok(new { avatar3d = result.Value })
+                : Results.Problem(statusCode: result.Error.Code == "tenant.avatar_3d.not_found" ? 404 : 403, title: result.Error.Code, detail: result.Error.Message);
+        })
+        .WithName("ChangeCompanyAvatar3d");
+
         // off: the company's address stops answering at once; on: it answers again (HTTPS returns with the next certificate run)
         companies.MapPut("/{tenantId:guid}/status", async (
             Guid tenantId,
@@ -317,6 +331,8 @@ public sealed record CreatePlatformUserRequest(
 public sealed record ChangeCompanyPlanRequest(string? Plan);
 
 public sealed record ChangePeopleLimitRequest(int? MaxPeople);
+
+public sealed record ChangeAvatar3dRequest(bool Enabled);
 
 public sealed record ChangeCompanyStatusRequest(bool IsActive);
 
