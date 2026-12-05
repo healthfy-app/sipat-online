@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { buddyFiles, changeLook, defaultLook, faceOf, figureOf, findLook, looks, stepLook } from './catalog';
+import { changeLook, defaultLook, findLook, looks, partsOf, pictureOf, stepLook } from './catalog';
 
 describe('the library of characters', () => {
-  it('has thirty different looks and a file made in Blender for each', () => {
+  it('has thirty different looks, each put together from the parts of the library', () => {
     expect(looks).toHaveLength(30);
     expect(new Set(looks.map(look => look.slug)).size).toBe(30);
-    expect(Object.keys(buddyFiles)).toHaveLength(30);
-    for (const look of looks) expect(buddyFiles[`./library/${look.slug}.glb`], look.slug).toBeTypeOf('function');
+    for (const look of looks) {
+      const parts = partsOf(look.slug);
+      // the body and the head, and in the factory the hard hat
+      expect(parts?.meshes, look.slug).toHaveLength(look.outfit === 'fabrica' ? 3 : 2);
+      expect(parts?.moves, look.slug).toBeTruthy();
+      expect(parts?.palette, look.slug).toBeTruthy();
+    }
+    expect(partsOf('nao-existe')).toBeNull();
   });
 
   it('goes around when the arrows pass the first or the last', () => {
@@ -22,12 +28,11 @@ describe('the library of characters', () => {
     expect(changeLook(start, { body: 'sem-genero' }).slug).toBe('sem-genero-fabrica-03-moreno');
   });
 
-  it('has a face and a whole body drawn of each, and falls back to the first look', () => {
+  it('has the files its picture is painted from, and falls back to the first look', () => {
     for (const look of looks) {
-      expect(faceOf(look.slug), look.slug).toBeTruthy();
-      expect(figureOf(look.slug), look.slug).toBeTruthy();
+      expect(pictureOf(look.slug, 'corpo'), look.slug).toBeTruthy();
     }
-    expect(faceOf('nao-existe')).toBeNull();
+    expect(pictureOf('nao-existe', 'corpo')).toBeNull();
     expect(findLook('nao-existe').slug).toBe(defaultLook);
   });
 });

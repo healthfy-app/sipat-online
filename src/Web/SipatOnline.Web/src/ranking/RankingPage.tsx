@@ -8,7 +8,8 @@ import {
 import { CountUp } from '@/components/ui/count-up';
 import { Sparkle } from '@/components/ui/sparkle';
 import { prefersReducedMotion } from '@/games/gameKit';
-import { figureOf, standIn } from '@/learning/buddy/catalog';
+import { pictureOf, standIn } from '@/learning/buddy/catalog';
+import { useBuddyPicture } from '@/learning/buddy/useBuddyPicture';
 import { cn } from '@/lib/utils';
 import { ActionButton, Eyebrow, Segmented, Stage } from './Stage';
 
@@ -227,7 +228,10 @@ const steps = {
 function PodiumPlace({ entry, people, mine, reduced }: { entry: Entry; people: boolean; mine: string; reduced: boolean }) {
   const place = steps[entry.position as 1 | 2 | 3];
   // the three of the podium stand there as their characters; who chose none gets a neutral one
-  const figure = people ? figureOf(entry.avatar ?? standIn(entry.name)) : null;
+  const look = people ? entry.avatar ?? standIn(entry.name) : null;
+  // a look this version does not know (or with no picture) stands as the person's own picture or initials
+  const figure = !!look && pictureOf(look, 'corpo') !== null;
+  const picture = useBuddyPicture(figure ? look : null, 'corpo');
   // third arrives, then second, then the first
   const delay = 0.15 + place.order * 0.16;
   return <li className="flex min-w-0 flex-col items-center text-center">
@@ -245,7 +249,10 @@ function PodiumPlace({ entry, people, mine, reduced }: { entry: Entry; people: b
       {figure
         // the character stands on the step, with its shadow on it
         ? <span className="relative grid justify-items-center">
-          <img alt="" className={cn('relative z-[1] w-auto object-contain drop-shadow-[0_10px_14px_rgb(0_0_0/35%)]', place.figure)} decoding="async" src={figure} />
+          {/* its place is kept while the picture is painted, so nothing on the podium moves when it comes */}
+          <span className={cn('relative z-[1] block aspect-[3/4]', place.figure)}>
+            {picture && <img alt="" className="size-full object-contain drop-shadow-[0_10px_14px_rgb(0_0_0/35%)]" decoding="async" src={picture} />}
+          </span>
           <span aria-hidden="true" className="absolute -bottom-1 h-3 w-2/3 rounded-[50%] bg-black/35 blur-[3px]" />
         </span>
         : <Avatar className={cn(place.avatar, entry.mine ? 'bg-white text-(--rank-ink)' : 'bg-white/14 text-white')} key={entry.picture} name={entry.name} picture={entry.picture} />}

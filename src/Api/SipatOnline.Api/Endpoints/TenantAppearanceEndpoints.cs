@@ -111,7 +111,8 @@ public static class TenantAppearanceEndpoints
             await transaction.CommitAsync(token);
             return Results.Ok(new TenantBrandingResponse(company.Key, company.Name, company.LogoReference,
                 company.PrimaryColor, company.SecondaryColor, company.CustomDomain,
-                company.PortalBannerData is null ? null : TenantBannerReference.For(company.Key, company.PortalBannerData.Length)));
+                company.PortalBannerData is null ? null : TenantBannerReference.For(company.Key, company.PortalBannerData.Length),
+                Avatar3d: !company.Avatar3dDisabled));
         })
         .RequireAuthorization("ManageCompany")
         .WithMetadata(new RequestSizeLimitAttribute(2_400_000));
