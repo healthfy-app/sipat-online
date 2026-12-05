@@ -1099,7 +1099,8 @@ export async function removeVideoThumbnail(videoId: string, company: boolean): P
 }
 /** Where the subtitles of one video stand. `hasCaptions`: there are some to show (old ones stay while new ones are made). */
 export interface VideoCaptionState {
-  status: 'None' | 'Queued' | 'Running' | 'Ready' | 'Empty' | 'Failed';
+  /** Disabled: made, but turned off by the operation (the player does not show them; the file can still be downloaded). */
+  status: 'None' | 'Queued' | 'Running' | 'Ready' | 'Disabled' | 'Empty' | 'Failed';
   hasCaptions: boolean;
   error: string | null;
   updatedAt: string | null;
@@ -1129,6 +1130,15 @@ export function getVideoCaptionState(videoId: string): Promise<VideoCaptionState
 /** Puts the video at the front of the subtitles queue (again, when it already has them). */
 export function requestVideoCaptions(videoId: string): Promise<VideoCaptionState> {
   return requestJson(`${platformCatalog}/videos/${videoId}/captions`, { method: 'POST', body: '{}' });
+}
+/** Turns the subtitles of the video off in the player (the file stays) or back on. */
+export function setVideoCaptionsDisabled(videoId: string, disabled: boolean): Promise<VideoCaptionState> {
+  return requestJson(`${platformCatalog}/videos/${videoId}/captions/disabled`, { method: 'PUT', body: JSON.stringify({ disabled }) });
+}
+/** The subtitles file (WebVTT) of the video, also when they are turned off. */
+export async function getVideoCaptionsFile(videoId: string, language = 'pt-BR'): Promise<Blob> {
+  const response = await request(videoCaptionsUrl(videoId, language));
+  return new Blob([await response.text()], { type: 'text/vtt' });
 }
 export function getCaptionProgress(): Promise<CaptionProgress> {
   return requestJson(`${platformCatalog}/captions/progress`);
