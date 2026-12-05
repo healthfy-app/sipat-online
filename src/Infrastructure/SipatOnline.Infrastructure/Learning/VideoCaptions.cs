@@ -446,6 +446,35 @@ public sealed class VideoCaptionProcessor(
         return new VideoCaptionState(status, row?.HasVtt ?? false, row?.Error, row?.UpdatedAt, options.Enabled);
     }
 
+    /// <summary>Every video of the library the queue covers, with where its subtitles stand and why they failed.</summary>
+    public async Task<IReadOnlyList<VideoCaptionItem>> ListAsync(CancellationToken cancellationToken)
+    {
+        var language = PlatformVideoCaptionEntity.Portuguese;
+        var rows = await (from video in db.PlatformCourseVideos.AsNoTracking()
+                          where video.Provider == SipatProvider && video.Status == ReadyVideo
+                          join caption in db.PlatformVideoCaptions.AsNoTracking().Where(caption => caption.Language == language)
+                              on video.Id equals caption.VideoId into captions
+                          from caption in captions.DefaultIfEmpty()
+                          select new
+                          {
+                              video.Id,
+                              video.Title,
+                              video.DurationMilliseconds,
+                              Status = caption == null ? null : caption.Status,
+                              Error = caption == null ? null : caption.Error,
+                              Attempts = caption == null ? 0 : caption.Attempts,
+                              UpdatedAt = caption == null ? (DateTimeOffset?)null : caption.UpdatedAt
+                          })
+            .ToListAsync(cancellationToken);
+        var running = activity.Current?.VideoId;
+        return rows
+            .Select(row => new VideoCaptionItem(
+                row.Id, row.Title, row.DurationMilliseconds, row.Id == running ? "Running" : row.Status ?? "None",
+                row.Error, row.Attempts, row.UpdatedAt))
+            .OrderBy(item => item.Title, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
+
     public async Task<VideoCaptionProgress> ProgressAsync(CancellationToken cancellationToken)
     {
         var language = PlatformVideoCaptionEntity.Portuguese;
@@ -610,6 +639,16 @@ public sealed record VideoCaptionState(string Status, bool HasCaptions, string? 
 /// <summary>How far the library is: every video of ours, and how many already have subtitles.</summary>
 /// <paramref name="Waiting"/> counts every video still without subtitles; <paramref name="Asked"/> only those asked for
 /// by hand (with <paramref name="AutoCaption"/> off, the only ones the queue will caption).
+/// <summary>One video in the breakdown of the subtitles queue; <paramref name="Status"/> as in <see cref="VideoCaptionState"/>.</summary>
+public sealed record VideoCaptionItem(
+    Guid VideoId,
+    string Title,
+    long DurationMilliseconds,
+    string Status,
+    string? Error,
+    int Attempts,
+    DateTimeOffset? UpdatedAt);
+
 public sealed record VideoCaptionProgress(
     bool Configured,
     bool AutoCaption,
