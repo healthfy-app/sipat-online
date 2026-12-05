@@ -39,13 +39,13 @@ public static class LessonMediaEndpoints
                 Guid lessonId,
                 string language,
                 LessonMediaAccessService access,
-                SipatOnline.Infrastructure.PlatformDbContext db,
+                SipatOnline.Infrastructure.Learning.VideoCaptionProcessor captions,
                 HttpContext context,
                 CancellationToken cancellationToken) =>
             {
                 var result = await access.AuthorizeAsync(lessonId, cancellationToken);
                 return result.IsSuccess
-                    ? await PlatformCourseCatalogEndpoints.CaptionFileAsync(db, context, result.Value.VideoId, language, cancellationToken)
+                    ? await PlatformCourseCatalogEndpoints.CaptionFileAsync(captions, context, result.Value.VideoId, language, cancellationToken)
                     : ToProblem(result.Error);
             })
             .WithName("GetLessonCaptions");
