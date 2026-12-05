@@ -10,7 +10,7 @@ import { useCoverArrival, useCoverTravel } from './coverTravel';
 import { getOverallProgress, type LearningSummary } from './learningHelpers';
 import LessonPicture from './LessonPicture';
 import MyPhoto from './MyPhoto';
-import { stage, StageRings } from './Stage';
+import { stage } from './Stage';
 import TrainingBox from './TrainingBox';
 import { findTraining, getPlayPath, getResumePoint, getTrainingPath, groupTrainings, playOnArrival, type TrainingState } from './trainings';
 import { useLearningHome } from './useLearningHome';
@@ -84,7 +84,6 @@ export default function TrainingsPage({ participantName, participantId, setSumma
 
     <header className={cn(stage, 'grid gap-6 rounded-[1.75rem] px-9 py-9 max-[640px]:rounded-[1.5rem] max-[640px]:px-5 max-[640px]:py-6',
       'min-[1000px]:grid-cols-[minmax(0,1fr)_auto] min-[1000px]:items-center')}>
-      <StageRings />
       {/* the person's face beside the greeting; on a phone the counts go under both */}
       <div className={cn('grid min-w-0 content-center gap-x-6 gap-y-2 max-[640px]:gap-x-4', firstName && 'grid-cols-[auto_minmax(0,1fr)]')}>
         {firstName && <MyPhoto className="row-span-2 self-center max-[640px]:row-span-1" name={participantName ?? firstName} participantId={participantId} />}
@@ -97,7 +96,7 @@ export default function TrainingsPage({ participantName, participantId, setSumma
           {[{ state: null, dot: null, text: 'Todos', count: trainings.length }, ...offered].map(({ state, dot, text, count }) => <button aria-pressed={filter === state}
             className={cn('inline-flex min-h-10! shrink-0 cursor-pointer items-center gap-2 rounded-full border-0 px-3.5 text-[0.875rem]! leading-none! font-bold! whitespace-nowrap tabular-nums',
               'transition-[background-color,scale] duration-200 ease-out-soft active:scale-[0.97] focus-visible:outline-3! focus-visible:outline-offset-1! focus-visible:outline-signal!',
-              filter === state ? 'bg-white text-forest' : 'bg-white/10 text-white hover:bg-white/18')}
+              filter === state ? 'bg-white text-(--rank-ink,#0b241f)' : 'bg-white/10 text-white hover:bg-white/18')}
             key={text} onClick={() => setChosen(state)} type="button">
             {dot && <span aria-hidden="true" className={cn('size-2 rounded-full', filter === state && state !== 'progress' ? 'bg-[#0f7a3d]' : dot)} />}
             {text} <span className={filter === state ? 'text-[#3d514b]' : 'text-white/70'}>{count}</span>

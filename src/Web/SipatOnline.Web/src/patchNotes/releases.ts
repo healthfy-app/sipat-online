@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.22.0', date: '03/12/2026', title: 'Seu avatar e o ranking com a cara da empresa',
+    changes: [
+      { kind: 'novo', text: 'Cada pessoa escolhe o seu avatar em "Editar avatar": homem, mulher ou neutro, roupa de fábrica ou de escritório e cinco tons de pele. O personagem fica salvo na conta e aparece em 3D no Meu perfil.' },
+      { kind: 'novo', text: 'No pódio do ranking dos jogos, os três primeiros aparecem com os seus avatares. Quem ainda não escolheu aparece com um personagem neutro.' },
+      { kind: 'melhoria', text: 'O ranking dos jogos, o Meu perfil e os banners do participante agora usam as cores da empresa.' },
+      { kind: 'melhoria', text: 'Na lista do ranking, tocar nos três pontinhos mostra as posições que estavam escondidas.' },
+    ],
+  },
+  {
     version: '1.21.3', date: '04/12/2026', title: 'Chat sem mensagens perdidas',
     changes: [
       { kind: 'correcao', text: 'No chat, quem enviava uma mensagem às vezes deixava de ver as que outras pessoas tinham acabado de mandar, até fechar e abrir a conversa. Agora todas aparecem.' },

@@ -8,11 +8,14 @@ namespace SipatOnline.Api.Endpoints;
 public static class GameRankingEndpoints
 {
     private const int Top = 10;
+    /// <summary>The most a participant can open of the list, by tapping the dots: it stays light for thousands of people.</summary>
+    private const int MostShown = 500;
 
     public static IEndpointRouteBuilder MapGameRankingEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        // by: people | sector | unit; scope: all | unit | sector (the participant's own); period: all | week | today
-        endpoints.MapGet("/api/learning/ranking", async (string? by, string? scope, string? period, ITenantContext tenant,
+        // by: people | sector | unit; scope: all | unit | sector (the participant's own); period: all | week | today;
+        // top: how many of the first ones are shown (the participant opens more by tapping the dots)
+        endpoints.MapGet("/api/learning/ranking", async (string? by, string? scope, string? period, int? top, ITenantContext tenant,
             ICurrentActor actor, ICompanyReach reach, GameRankingService ranking, CancellationToken token) =>
         {
             if (tenant.CurrentTenantId is not { } tenantId || !Guid.TryParse(actor.UserId, out var userId)) return Results.Forbid();
@@ -36,6 +39,7 @@ public static class GameRankingEndpoints
             string? Sector(Guid? id) => id is Guid value ? board.Sectors.GetValueOrDefault(value) : null;
             string Shown(RankingPlayer player) => settings.FirstNameOnly && player.Id != userId
                 ? player.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? player.Name : player.Name;
+            var first = Math.Clamp(top ?? Top, Top, MostShown);
             var head = new
             {
                 visible = true,
@@ -59,7 +63,7 @@ public static class GameRankingEndpoints
                 bool Mine(RankedGroup group) => me is not null && (by == "unit" ? group.UnitId == me.UnitId
                     : group.SectorId == me.SectorId && group.UnitId == (me.UnitId is Guid unit && board.Units.ContainsKey(unit) ? unit : (Guid?)null));
                 var mine = groups.FirstOrDefault(Mine);
-                var listed = Around(groups, mine?.Position);
+                var listed = Around(groups, mine?.Position, first);
                 return Results.Ok(new
                 {
                     head,
@@ -83,10 +87,12 @@ public static class GameRankingEndpoints
             var ranked = scope == "all" ? board.Ranked : GameRankingService.Rank(within);
             var place = ranked.FirstOrDefault(item => item.Player.Id == userId);
             var ahead = place is { Position: > 1 } ? ranked[place.Position - 2] : null;
-            var shown = Around(ranked, place?.Position).ToArray();
+            var shown = Around(ranked, place?.Position, first).ToArray();
             // where the company shows only first names, a face would say the rest: each one sees only their own
             var pictures = await ranking.PicturesAsync(tenantId.Value, shown.Select(item => item.Player.Id)
                 .Where(id => !settings.FirstNameOnly || id == userId).ToArray(), token);
+            // the characters shown: the participant's own, beside the ranking, and the three of the podium
+            var avatars = await ranking.AvatarsAsync(tenantId.Value, shown.Where(item => item.Position <= 3).Select(item => item.Player.Id).Append(userId).Distinct().ToArray(), token);
             return Results.Ok(new
             {
                 head,
@@ -99,6 +105,7 @@ public static class GameRankingEndpoints
                     me.Points,
                     me.Stars,
                     me.Games,
+                    avatar = avatars.GetValueOrDefault(userId),
                     ahead = ahead is null ? null : new { name = Shown(ahead.Player), points = ahead.Player.Points }
                 },
                 people = shown.Select(item => new
@@ -110,6 +117,7 @@ public static class GameRankingEndpoints
                     item.Player.Points,
                     item.Player.Stars,
                     picture = pictures.GetValueOrDefault(item.Player.Id),
+                    avatar = item.Position <= 3 ? avatars.GetValueOrDefault(item.Player.Id) : null,
                     isMe = item.Player.Id == userId
                 })
             });
@@ -188,11 +196,11 @@ public static class GameRankingEndpoints
     }
 
     /// <summary>The first ones of a list in order and, when the one asked for is further down, that one with its two neighbours.</summary>
-    private static IEnumerable<T> Around<T>(IReadOnlyList<T> ordered, int? position)
+    private static IEnumerable<T> Around<T>(IReadOnlyList<T> ordered, int? position, int first)
     {
-        var shown = ordered.Take(Top);
-        if (position is not int place || place <= Top) return shown;
-        var from = Math.Max(Top, place - 2);
+        var shown = ordered.Take(first);
+        if (position is not int place || place <= first) return shown;
+        var from = Math.Max(first, place - 2);
         return shown.Concat(ordered.Skip(from).Take(place - from + 1));
     }
 }
