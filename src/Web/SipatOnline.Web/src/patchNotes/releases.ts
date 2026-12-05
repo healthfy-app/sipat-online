@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.21.3', date: '04/12/2026', title: 'Chat sem mensagens perdidas',
+    changes: [
+      { kind: 'correcao', text: 'No chat, quem enviava uma mensagem às vezes deixava de ver as que outras pessoas tinham acabado de mandar, até fechar e abrir a conversa. Agora todas aparecem.' },
+      { kind: 'melhoria', text: 'O banco de dados passou a usar a memória do servidor como deve, deixando as telas mais rápidas quando muita gente usa ao mesmo tempo.' },
+    ],
+  },
+  {
     version: '1.21.2', date: '04/12/2026', title: 'Andamento dos vídeos mais leve',
     changes: [
       { kind: 'melhoria', text: 'O vídeo salva o andamento a cada 25% (nos vídeos longos, a cada 2 minutos), no fim, e quando a pessoa pausa, troca de vídeo ou sai da tela. Antes salvava a cada 10 segundos; agora são poucos envios por vídeo, bem mais leve para o servidor quando muita gente assiste ao mesmo tempo.' },
