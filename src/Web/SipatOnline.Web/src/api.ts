@@ -2245,6 +2245,8 @@ export interface ImportResult {
   newUnits?: string[] | null; newSectors?: string[] | null;
   /** How many of the accepted people are left without a unit, in a company that has units. */
   unplaced?: number;
+  /** Of the people who already existed, how many get the password of the sheet (it was not theirs). */
+  passwordsChanged?: number;
 }
 
 /**

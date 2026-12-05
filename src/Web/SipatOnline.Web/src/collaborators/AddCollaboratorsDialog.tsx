@@ -39,6 +39,7 @@ const sum = (total: ImportResult | null, part: ImportResult): ImportResult => to
   created: total.created + part.created, updated: total.updated + part.updated, unchanged: total.unchanged + part.unchanged,
   rejected: [...total.rejected, ...part.rejected], credentials: [...total.credentials, ...part.credentials],
   newUnits: [...(total.newUnits ?? []), ...(part.newUnits ?? [])], newSectors: [...(total.newSectors ?? []), ...(part.newSectors ?? [])],
+  passwordsChanged: (total.passwordsChanged ?? 0) + (part.passwordsChanged ?? 0),
 };
 
 /**
@@ -280,7 +281,7 @@ export default function AddCollaboratorsDialog({ onClose, onCreated, companyId, 
               {activeUnits.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
             </NativeSelect>
           </Field>}
-          {!result && <Field hint="Célula vazia não apaga o que já está cadastrado." htmlFor="add-sheet" label="Planilha">
+          {!result && <Field hint="Quem já está cadastrado é atualizado com a planilha, inclusive a senha. Célula vazia não apaga o que já está cadastrado." htmlFor="add-sheet" label="Planilha">
             <input accept=".csv,.xlsx" disabled={busy || (mustChoose && destination === '')} id="add-sheet" onChange={event => void chooseFile(event)} type="file" />
           </Field>}
           {fileName && !result && <p className="m-0 text-sm text-muted-foreground">{fileName}</p>}
@@ -291,6 +292,15 @@ export default function AddCollaboratorsDialog({ onClose, onCreated, companyId, 
             <p className="m-0 text-sm">
               <strong>{counts.created}</strong> serão criados · <strong>{counts.updated}</strong> atualizados · <strong>{counts.unchanged}</strong> sem mudança · <strong>{rejected.length}</strong> recusados
             </p>
+            {/* a sheet of people who already exist is an update: it changes their data, and their password, on confirming */}
+            {counts.updated > 0 && <div className="grid gap-1 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm" role="alert">
+              <strong>Atenção: esta planilha altera colaboradores já cadastrados.</strong>
+              <span>
+                {pluralize(counts.updated, 'colaborador já existe e será atualizado', 'colaboradores já existem e serão atualizados')} com os dados da planilha
+                {(counts.passwordsChanged ?? 0) > 0 && <>; {pluralize(counts.passwordsChanged!, 'terá', 'terão')} a senha trocada pela da planilha e {counts.passwordsChanged === 1 ? 'passa' : 'passam'} a entrar só com ela</>}.
+                {' '}Confira antes de confirmar.
+              </span>
+            </div>}
             {preview.unplaced > 0 && !unitScope.unitId && !mustChoose && <div className="grid gap-1.5 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm">
               <label className="m-0 flex flex-wrap items-center gap-2" htmlFor="add-destination">
                 <strong>{pluralize(preview.unplaced, 'pessoa sem unidade', 'pessoas sem unidade')}:</strong>
@@ -321,6 +331,7 @@ export default function AddCollaboratorsDialog({ onClose, onCreated, companyId, 
           {result && <div className="grid gap-3" role="status">
             <p className={cn('m-0 text-sm font-medium', complete ? 'text-success' : 'text-foreground')}>
               {complete ? '' : 'Gravados até agora: '}{result.created} criados · {result.updated} atualizados · {result.unchanged} sem mudança · {result.rejected.length} recusados.
+              {(result.passwordsChanged ?? 0) > 0 && ` ${pluralize(result.passwordsChanged!, 'senha trocada', 'senhas trocadas')}.`}
             </p>
             {result.credentials.length > 0 && <div className="grid gap-2 rounded-lg bg-warning-soft p-3 text-sm">
               <p className="m-0">Se quiser, baixe a lista de acessos (nome, login, senha e endereço) para entregar aos colaboradores.</p>
