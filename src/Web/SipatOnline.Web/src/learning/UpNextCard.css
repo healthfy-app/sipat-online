@@ -43,7 +43,8 @@
 
 .up-next-ring:active { transform: scale(0.94); }
 
-.up-next-ring svg {
+/* the ring only: the mark inside it is an svg too, and keeps its own size and direction */
+.up-next-circle {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -71,10 +72,17 @@
 @keyframes up-next-fill { to { stroke-dashoffset: 0; } }
 
 .up-next-play {
+  position: relative;
   width: 1.25rem;
   height: 1.25rem;
   margin-left: 2px;
   fill: currentColor;
+}
+
+.up-next-game {
+  position: relative;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .up-next-text {
