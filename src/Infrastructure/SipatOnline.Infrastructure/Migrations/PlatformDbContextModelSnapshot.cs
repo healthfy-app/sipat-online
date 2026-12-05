@@ -2290,8 +2290,8 @@ namespace SipatOnline.Infrastructure.Migrations
 
                     b.Property<string>("Look")
                         .IsRequired()
-                        .HasMaxLength(48)
-                        .HasColumnType("character varying(48)");
+                        .HasMaxLength(96)
+                        .HasColumnType("character varying(96)");
 
                     b.Property<Guid?>("TenantId")
                         .HasColumnType("uuid");
