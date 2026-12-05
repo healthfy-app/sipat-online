@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.25.0', date: '05/12/2026', title: 'Detalhes da fila de legendas',
+    changes: [
+      { kind: 'novo', text: 'No painel Legendas da Biblioteca, "Detalhes" abre a lista de todos os vídeos da fila: nome, situação (legendado, com erro, sem fala, aguardando, desativada) e o motivo do erro em palavras.' },
+      { kind: 'novo', text: 'Dá para filtrar por situação, buscar pelo nome e tentar de novo um vídeo com erro, ou todos de uma vez.' },
+    ],
+  },
+  {
     version: '1.24.0', date: '05/12/2026', title: 'Desativar e baixar legendas',
     changes: [
       { kind: 'novo', text: 'No menu de cada vídeo da Biblioteca, "Desativar legendas" tira a legenda do player daquele vídeo; "Ativar legendas" traz de volta. O arquivo continua guardado.' },

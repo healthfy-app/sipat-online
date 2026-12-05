@@ -44,6 +44,13 @@ public static partial class PlatformCourseCatalogEndpoints
                 await captions.SetDisabledAsync(videoId, request.Disabled, token) ? Results.Ok(await captions.StateAsync(videoId, token)) : Results.NotFound())
             .WithName("DisablePlatformVideoCaptions");
 
+        // every video of the queue with its state and error, for the breakdown of the subtitles panel
+        endpoints.MapGet("/api/platform/catalog/captions/videos", (VideoCaptionProcessor captions, CancellationToken token) =>
+                captions.ListAsync(token))
+            .WithTags("Video details")
+            .RequireAuthorization("ManagePlatform")
+            .WithName("ListPlatformVideoCaptions");
+
         // how far the subtitles of the library are, for the panel of the video library
         endpoints.MapGet("/api/platform/catalog/captions/progress", (VideoCaptionProcessor captions, CancellationToken token) =>
                 captions.ProgressAsync(token))

@@ -1140,6 +1140,19 @@ export async function getVideoCaptionsFile(videoId: string, language = 'pt-BR'):
   const response = await request(videoCaptionsUrl(videoId, language));
   return new Blob([await response.text()], { type: 'text/vtt' });
 }
+/** One video in the breakdown of the subtitles queue. */
+export interface VideoCaptionItem {
+  videoId: string;
+  title: string;
+  durationMilliseconds: number;
+  status: VideoCaptionState['status'];
+  error: string | null;
+  attempts: number;
+  updatedAt: string | null;
+}
+export function listVideoCaptions(): Promise<VideoCaptionItem[]> {
+  return requestJson(`${platformCatalog}/captions/videos`);
+}
 export function getCaptionProgress(): Promise<CaptionProgress> {
   return requestJson(`${platformCatalog}/captions/progress`);
 }
