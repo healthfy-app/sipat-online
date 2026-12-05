@@ -1,0 +1,86 @@
+import { Captions, Pause, Play } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { getCaptionProgress, setCaptionsPaused, type CaptionProgress } from '@/api';
+import { Button } from '@/components/ui/button';
+import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { cn } from '@/lib/utils';
+
+/** How often the panel asks again while the queue has work (ms). */
+const pollMs = 8000;
+
+/**
+ * The subtitles of the library, for the operation: one quiet strip with how many videos already have them, the one
+ * being made now and a button to pause the queue. The queue goes one video at a time, slowly; `refresh` changes
+ * when a video is put in it from the page, so the strip follows right away.
+ */
+export default function CaptionsPanel({ refresh }: { refresh: number }) {
+  const [progress, setProgress] = useState<CaptionProgress | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try { setProgress(await getCaptionProgress()); setError(''); } catch (caught) { setError(getErrorMessage(caught)); }
+  }, []);
+
+  useEffect(() => { void load(); }, [load, refresh]);
+  const working = !!progress && progress.configured && !progress.paused && (!!progress.currentVideoId || progress.asked > 0 || (progress.autoCaption && progress.waiting > 0));
+  useEffect(() => {
+    if (!working) return;
+    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, pollMs);
+    return () => window.clearInterval(timer);
+  }, [working, load]);
+
+  if (!progress) return error ? <p className="m-0 text-sm text-muted-foreground">Legendas: {error}</p> : null;
+
+  const done = progress.captioned + progress.withoutSpeech;
+  const percent = progress.total > 0 ? Math.round((done / progress.total) * 100) : 0;
+  async function togglePause() {
+    if (!progress) return;
+    setBusy(true);
+    try { setProgress(await setCaptionsPaused(!progress.paused)); } catch (caught) { setError(getErrorMessage(caught)); } finally { setBusy(false); }
+  }
+
+  const status = !progress.configured
+    ? 'Desligadas: falta configurar a chave do Workers AI da Cloudflare.'
+    : progress.paused
+      ? progress.currentVideoId ? `Pausando: termina "${progress.currentTitle ?? 'o vídeo atual'}" e para.` : 'Pausadas. Nenhum vídeo novo é legendado até você retomar.'
+      : progress.currentVideoId
+        ? `Legendando agora: ${progress.currentTitle ?? 'um vídeo'}`
+        : progress.asked > 0
+          ? `${pluralize(progress.asked, 'vídeo', 'vídeos')} na fila`
+          : progress.autoCaption && progress.waiting > 0
+            ? 'Legendando a biblioteca aos poucos, um vídeo por vez.'
+            : 'Selecione vídeos e use "Legendar" para gerar as legendas.';
+
+  return <section aria-label="Legendas dos vídeos" className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-[#dfe6e3] bg-card px-4 py-3 shadow-[0_1px_2px_rgb(18_51_44/0.05)]">
+    <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', progress.configured && !progress.paused ? 'bg-accent text-primary' : 'bg-muted text-muted-foreground')}>
+      <Captions aria-hidden="true" className="size-5" />
+    </span>
+    <div className="grid min-w-0 flex-[1_1_16rem] gap-1.5">
+      <div className="flex items-baseline gap-2">
+        <strong className="text-[0.9375rem] font-extrabold tracking-[-0.01em] text-[#12332c]">Legendas</strong>
+        <span className="text-sm tabular-nums text-muted-foreground">
+          {done} de {pluralize(progress.total, 'vídeo', 'vídeos')}
+          {progress.withoutSpeech > 0 && <span title="Vídeos só com música: não há fala para legendar"> · {progress.withoutSpeech} sem fala</span>}
+          {progress.failed > 0 && <span className="text-destructive"> · {progress.failed} com erro</span>}
+        </span>
+        <span className="ml-auto text-sm font-semibold tabular-nums text-[#12332c]">{percent}%</span>
+      </div>
+      <div aria-label={`${percent}% dos vídeos com legenda`} aria-valuemax={100} aria-valuemin={0} aria-valuenow={percent}
+        className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar">
+        <div className={cn('h-full rounded-full transition-[width] duration-700 ease-out', progress.paused ? 'bg-warning' : 'bg-primary')}
+          style={{ width: `${Math.max(percent > 0 ? 2 : 0, percent)}%` }} />
+      </div>
+      <p aria-live="polite" className="m-0 flex min-w-0 items-center gap-2 text-[0.8125rem] text-muted-foreground">
+        {progress.currentVideoId && !progress.paused && <span aria-hidden="true" className="relative flex size-2 shrink-0">
+          <span className="absolute inline-flex size-full rounded-full bg-primary/50 motion-safe:animate-ping" />
+          <span className="relative inline-flex size-2 rounded-full bg-primary" />
+        </span>}
+        <span className="min-w-0 truncate">{status}</span>
+      </p>
+    </div>
+    {progress.configured && <Button className="max-sm:w-full" disabled={busy} onClick={() => void togglePause()} size="sm" variant="outline">
+      {progress.paused ? <><Play /> Retomar</> : <><Pause /> Pausar</>}
+    </Button>}
+  </section>;
+}
