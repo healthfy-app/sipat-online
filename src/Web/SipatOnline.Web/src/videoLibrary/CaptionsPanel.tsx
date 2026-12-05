@@ -1,9 +1,10 @@
-import { Captions, Pause, Play } from 'lucide-react';
+import { Captions, ChevronDown, Pause, Play } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { getCaptionProgress, setCaptionsPaused, type CaptionProgress } from '@/api';
 import { Button } from '@/components/ui/button';
 import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
+import CaptionsBreakdown from './CaptionsBreakdown';
 
 /** How often the panel asks again while the queue has work (ms). */
 const pollMs = 8000;
@@ -17,9 +18,12 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
   const [progress, setProgress] = useState<CaptionProgress | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // the breakdown below the strip, video by video; `loads` lets it follow each new read of the queue
+  const [open, setOpen] = useState(false);
+  const [loads, setLoads] = useState(0);
 
   const load = useCallback(async () => {
-    try { setProgress(await getCaptionProgress()); setError(''); } catch (caught) { setError(getErrorMessage(caught)); }
+    try { setProgress(await getCaptionProgress()); setError(''); setLoads(value => value + 1); } catch (caught) { setError(getErrorMessage(caught)); }
   }, []);
 
   useEffect(() => { void load(); }, [load, refresh]);
@@ -79,8 +83,16 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
         <span className="min-w-0 truncate">{status}</span>
       </p>
     </div>
-    {progress.configured && <Button className="max-sm:w-full" disabled={busy} onClick={() => void togglePause()} size="sm" variant="outline">
-      {progress.paused ? <><Play /> Retomar</> : <><Pause /> Pausar</>}
-    </Button>}
+    <div className="flex gap-2 max-sm:w-full">
+      <Button aria-expanded={open} className="max-sm:flex-1" onClick={() => setOpen(value => !value)} size="sm" variant="ghost">
+        Detalhes <ChevronDown className={cn('transition-transform duration-200', open && 'rotate-180')} />
+      </Button>
+      {progress.configured && <Button className="max-sm:flex-1" disabled={busy} onClick={() => void togglePause()} size="sm" variant="outline">
+        {progress.paused ? <><Play /> Retomar</> : <><Pause /> Pausar</>}
+      </Button>}
+    </div>
+    {open && <div className="basis-full border-t border-[#dfe6e3] pt-3">
+      <CaptionsBreakdown onAsked={() => void load()} refresh={loads} />
+    </div>}
   </section>;
 }

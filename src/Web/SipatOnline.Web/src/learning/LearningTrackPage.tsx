@@ -50,7 +50,7 @@ import { formatDayDate } from './WeekVideos';
 import UpNextCard from './UpNextCard';
 import { useDayOpening } from './useDayOpening';
 import { DayAbout, DayClosed, DayControls, DayDone, DayPlaylist, DayStageHead, DayTop } from './day/DayParts';
-import { dayPlace, dayStanding, daySteps, isExternalLesson, nextUnfinished } from './day/dayLessons';
+import { dayPlace, dayStanding, daySteps, isExternalLesson } from './day/dayLessons';
 import './LearningMotion.css';
 
 export default function LearningTrackPage({
@@ -69,7 +69,7 @@ export default function LearningTrackPage({
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
   const [query] = useSearchParams();
   const askedVideoId = query.get('video');
-  // arrived by a button that plays: the first video starts by itself, once
+  // arrived by a button that plays, or the day went on by itself: the video that comes to the stage starts, once
   const { state: arrival } = useLocation();
   const playAsked = useRef(!!(arrival as { play?: boolean } | null)?.play);
   // the session remembers its lesson, so a player never mounts with one lesson's session under another lesson
@@ -106,9 +106,9 @@ export default function LearningTrackPage({
   const endedSaveRef = useRef<'failed' | 'moved' | null>(null);
   const switchingLessonRef = useRef(false);
   const [switchingLesson, setSwitchingLesson] = useState(false);
-  /** The video that starts by itself when the countdown over the finished one closes. */
-  const [upNextId, setUpNextId] = useState<string | null>(null);
-  useEffect(() => { setUpNextId(null); setOpenedGames([]); }, [selectedLessonId]);
+  /** The video on stage ended: what comes next in the list of the day, a video or a game, starts by itself after a countdown. */
+  const [goingOn, setGoingOn] = useState(false);
+  useEffect(() => { setGoingOn(false); setOpenedGames([]); }, [selectedLessonId]);
   // who is writing a comment is not taken to the next video: the countdown stops, and does not start
   const commentDrafts = useRef(new Map<string, string>());
   const writingComment = useRef(false);
@@ -117,7 +117,7 @@ export default function LearningTrackPage({
   const writingAt = useCallback((place: 'comments' | 'likeBox', writing: boolean) => {
     writingIn.current[place] = writing;
     writingComment.current = writingIn.current.comments || writingIn.current.likeBox;
-    if (writing) setUpNextId(null);
+    if (writing) setGoingOn(false);
   }, []);
   const handleWriting = useCallback((writing: boolean) => writingAt('comments', writing), [writingAt]);
   const handleLikeBoxWriting = useCallback((writing: boolean) => writingAt('likeBox', writing), [writingAt]);
@@ -467,7 +467,7 @@ export default function LearningTrackPage({
       case 'playing':
         setIsPlaying(true);
         // watching the finished video again cancels the countdown
-        setUpNextId(null);
+        setGoingOn(false);
         if (activeSession?.expiresAt && Date.parse(activeSession.expiresAt) <= Date.now()) {
           playerRef.current?.pause();
           setPlaybackError('Sua sessão de vídeo expirou. Inicie uma nova sessão para continuar.');
@@ -518,17 +518,13 @@ export default function LearningTrackPage({
     }
     advanceAfterCompletionRef.current = false;
     endedSaveRef.current = 'moved';
-    moveToNextIncompleteLesson(selectedLesson.id);
+    goOnAfter(selectedLesson.id);
   }
 
-  function moveToNextIncompleteLesson(lessonId: string) {
-    const currentLesson = experienceRef.current?.lessons.find(lesson => lesson.id === lessonId)
-      ?? selectedLessonRef.current;
-    const next = currentLesson && experienceRef.current ? nextUnfinished(experienceRef.current.lessons, currentLesson) : undefined;
-    // not at once: a countdown over the finished video, then the next one starts by itself
-    if (next && !writingComment.current) {
-      setUpNextId(next.id);
-    }
+  /** The video ended and counts: the day goes on by itself, unless the person is writing or already left this video. */
+  function goOnAfter(lessonId: string) {
+    // not at once: a countdown over the finished video, then what comes next in the list starts by itself
+    if (selectedLessonRef.current?.id === lessonId && !writingComment.current) setGoingOn(true);
   }
 
   /** The player saved the end of the video before this: advance only if that save worked and did not advance already. */
@@ -542,7 +538,7 @@ export default function LearningTrackPage({
     }
     if (completedLessonIdsRef.current.has(endedLessonId) ||
       (selectedLessonRef.current?.id === endedLessonId && selectedLessonRef.current.isCompleted)) {
-      moveToNextIncompleteLesson(endedLessonId);
+      goOnAfter(endedLessonId);
     }
   }
 
@@ -569,7 +565,6 @@ export default function LearningTrackPage({
 
   const currentIndex = experience.lessons.findIndex((lesson) => lesson.id === selectedLesson?.id);
   const previousLesson = currentIndex > 0 ? experience.lessons[currentIndex - 1] : null;
-  const upNextLesson = upNextId ? experience.lessons.find(lesson => lesson.id === upNextId) ?? null : null;
   const standing = dayStanding(experience.lessons);
   // the house video before the one on stage: a game placed there opens when this one starts
   const boundaryBefore = standing.hasExtras && selectedLesson && !selectedLesson.isBonus
@@ -613,17 +608,24 @@ export default function LearningTrackPage({
     </main>;
   }
 
-  /** "Próximo": a video comes to the stage; a game opens over it and, once played or skipped, leads to what comes after. */
-  function goForward(opened: readonly string[] = openedGames) {
+  /**
+   * "Próximo": a video comes to the stage; a game opens over it and, once played or skipped, leads to what comes after.
+   * `play`: the day is going on by itself (the countdown closed), so the video that comes to the stage starts too.
+   */
+  function goForward(opened: readonly string[] = openedGames, play = false) {
     const { next } = dayPlace(steps, selectedLesson?.id, opened);
-    if (next?.kind === 'video') void selectLesson(next.lesson);
-    else if (next) {
-      // the countdown to a video does not come back when the game closes
-      setUpNextId(null);
+    if (next?.kind === 'video') {
+      if (play) playAsked.current = true;
+      void selectLesson(next.lesson);
+    } else if (next) {
+      // the countdown does not come back when the game closes
+      setGoingOn(false);
       playerRef.current?.pause();
-      startActivity.current?.(next.id, () => goForward([...opened, next.id]));
+      startActivity.current?.(next.id, () => goForward([...opened, next.id], play));
     }
   }
+  // what the countdown over the finished video leads to: the same step "Próximo" would take
+  const upNext = goingOn && !playingGame ? place.next : null;
 
   return (
     <main className="learning-page day-page">
@@ -702,12 +704,13 @@ export default function LearningTrackPage({
                   title={selectedLesson.title}
                   videoRef={videoRef}
                 />
-                {upNextLesson && !playingGame && (
+                {upNext && (
                   <UpNextCard
-                    key={upNextLesson.id}
-                    onCancel={() => setUpNextId(null)}
-                    onPlay={() => { setUpNextId(null); setSelectedLessonId(upNextLesson.id); }}
-                    title={upNextLesson.title}
+                    key={upNext.kind === 'video' ? upNext.lesson.id : upNext.id}
+                    kind={upNext.kind}
+                    onCancel={() => setGoingOn(false)}
+                    onPlay={() => { setGoingOn(false); goForward(openedGames, true); }}
+                    title={upNext.kind === 'video' ? upNext.lesson.title : playlistGames.find(game => game.id === upNext.id)?.title ?? 'Jogo'}
                   />
                 )}
                 {activeSession.isDevelopmentDemo && (

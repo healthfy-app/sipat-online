@@ -1,13 +1,15 @@
-import { Captions, CloudUpload, ImageMinus, ImagePlus, Link2, Lock, MoreHorizontal, Pencil, Play, RotateCcw, Search, Tags, Trash2, X } from 'lucide-react';
+import { Captions, CaptionsOff, CloudUpload, Download, ImageMinus, ImagePlus, Link2, Lock, MoreHorizontal, Pencil, Play, RotateCcw, Search, Tags, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   acceptCompanyVideoTerms, deleteCompanyVideo, deletePlatformVideo, isExternal, isExtra, listCompanyVideos, listPlatformCompanies, listPlatformLibraryVideos,
   listSubjects, listVideoCompanies, listVideoSubjects, removeVideoThumbnail, renameVideo, requestVideoCaptions, setVideoThumbnail, videoProvider,
-  getVideoCaptionState, videoCaptionsUrl,
+  getVideoCaptionState, getVideoCaptionsFile, setVideoCaptionsDisabled, videoCaptionsUrl,
+  type VideoCaptionState,
   type PlatformCourseVideo,
 } from '@/api';
 import { Button } from '@/components/ui/button';
+import { saveFile } from '@/lib/saveFile';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
@@ -213,6 +215,30 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
     if (asked > 0) setNotice(`${pluralize(asked, 'vídeo foi para', 'vídeos foram para')} a fila de legendas. Acompanhe no painel de Legendas.`);
   }
 
+  /** Turns the subtitles of one video off in the player (the file stays) or back on; the new state, or null when it failed. */
+  async function captionsOff(item: LibraryItem, off: boolean): Promise<VideoCaptionState | null> {
+    setError(''); setNotice('');
+    try {
+      const state = await setVideoCaptionsDisabled(item.video.id, off);
+      setNotice(off ? `As legendas de "${item.video.title}" foram desativadas: o player não mostra mais. O arquivo continua guardado.` : `As legendas de "${item.video.title}" voltaram a aparecer no player.`);
+      return state;
+    } catch (failure) {
+      setError(`"${item.video.title}": ${getErrorMessage(failure)}`);
+      return null;
+    }
+  }
+
+  /** Saves the subtitles of the video as a .vtt file named after it. */
+  async function downloadCaptions(item: LibraryItem) {
+    setError('');
+    try {
+      const name = item.video.title.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'legenda';
+      saveFile(await getVideoCaptionsFile(item.video.id), `${name}.pt-BR.vtt`);
+    } catch (failure) {
+      setError(`"${item.video.title}": ${getErrorMessage(failure)}`);
+    }
+  }
+
   /** Deletes the checked videos one by one; one that cannot go (in use, for instance) stays checked and is reported. */
   async function removeSelected() {
     const picked = all.filter(item => selected.has(item.video.id));
@@ -313,7 +339,8 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
       {sending.map(item => <li key={item.id}><SendingCard item={item} /></li>)}
       {shown.map(item => <li key={item.video.id}>
         <VideoCard checked={selected.has(item.video.id)} item={item} onCheck={checked => toggle(item.video.id, checked)}
-          onAssociate={company ? undefined : () => setAssociating([item.video.id])} onCaption={company ? undefined : () => void caption([item.video.id])} onPlay={() => setPlaying(item.video.id)} onRemove={() => void remove(item)}
+          onAssociate={company ? undefined : () => setAssociating([item.video.id])} onCaption={company ? undefined : () => void caption([item.video.id])}
+          onCaptionsOff={company ? undefined : (off: boolean) => captionsOff(item, off)} onDownloadCaptions={company ? undefined : () => void downloadCaptions(item)} onPlay={() => setPlaying(item.video.id)} onRemove={() => void remove(item)}
           onRename={title => void rename(item, title)} onThumbnail={image => void changeThumbnail(item, image)} playing={playing === item.video.id}
           privateTo={(videoCompanies.get(item.video.id) ?? []).map(id => names.companies.get(id) ?? 'empresa removida')}
           subjects={(videoSubjects.get(item.video.id) ?? []).flatMap(id => names.subjects.get(id) ?? [])} />
@@ -441,7 +468,7 @@ function InlinePlayer({ video, withCaptions = false }: { video: PlatformCourseVi
     if (captions !== null) return;
     let gone = false;
     getVideoCaptionState(video.id)
-      .then(state => { if (!gone) setCaptions(state.hasCaptions ? [{ src: videoCaptionsUrl(video.id), language: 'pt-BR', label: 'Português' }] : []); })
+      .then(state => { if (!gone) setCaptions(state.hasCaptions && state.status !== 'Disabled' ? [{ src: videoCaptionsUrl(video.id), language: 'pt-BR', label: 'Português' }] : []); })
       .catch(() => { if (!gone) setCaptions([]); });
     return () => { gone = true; };
   }, [captions, video.id]);
@@ -460,14 +487,21 @@ function InlinePlayer({ video, withCaptions = false }: { video: PlatformCourseVi
  * there), its name, length and size, who it is private to, its assuntos with "Editar", and where it is used. A check
  * on the corner picks several; a picture of its own and deleting are behind "⋯".
  */
-function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbnail, onRemove, onAssociate, onCaption, subjects, privateTo }: {
+function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbnail, onRemove, onAssociate, onCaption, onCaptionsOff, onDownloadCaptions, subjects, privateTo }: {
   item: LibraryItem; checked: boolean; playing: boolean; onCheck: (checked: boolean) => void; onPlay: () => void; onRemove: () => void;
   onRename: (title: string) => void; onThumbnail: (image: File | null) => void; onAssociate?: () => void;
   /** The operation's "Legendar este vídeo" (a company's page has none). */
   onCaption?: () => void; subjects: string[]; privateTo: string[];
+  /** Turning the subtitles off and on, and downloading them (the operation's, once the video has subtitles). */
+  onCaptionsOff?: (off: boolean) => Promise<VideoCaptionState | null>; onDownloadCaptions?: () => void;
 }) {
   const { video, trainings, uses } = item;
   const ready = video.status === 'Ready';
+  // what the subtitles of the video are, read when its menu opens (the list does not carry it)
+  const [captionState, setCaptionState] = useState<VideoCaptionState | null>(null);
+  const ownVideo = ready && !isExternal(video);
+  const hasCaptions = !!captionState?.hasCaptions;
+  const captionsOff = captionState?.status === 'Disabled';
   const picker = useRef<HTMLInputElement>(null);
   const nameField = useRef<HTMLDivElement>(null);
   const length = isExtra(video) && video.durationMilliseconds <= 0 ? videoProvider(video) : formatDuration(video.durationMilliseconds);
@@ -499,13 +533,17 @@ function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbn
           <InlineText className="text-[1.0625rem] font-extrabold tracking-[-0.01em] text-[#12332c]" label={`Nome do vídeo ${video.title}`} onCommit={onRename} value={video.title} />
         </div>
         <input accept="image/png,image/jpeg,image/webp" aria-label={`Miniatura de ${video.title}`} className="sr-only" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) onThumbnail(file); }} ref={picker} tabIndex={-1} type="file" />
-        <DropdownMenu modal={false}>
+        <DropdownMenu modal={false} onOpenChange={open => { if (open && onCaptionsOff && ownVideo) getVideoCaptionState(video.id).then(setCaptionState).catch(() => setCaptionState(null)); }}>
           <DropdownMenuTrigger asChild><Button aria-label={`Mais opções de ${video.title}`} size="icon-sm" variant="ghost"><MoreHorizontal /></Button></DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuItem onSelect={() => window.setTimeout(() => nameField.current?.querySelector('input')?.select(), 0)}><Pencil /> Renomear</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => picker.current?.click()}><ImagePlus /> {video.thumbnailUrl ? 'Trocar miniatura' : 'Escolher miniatura'}</DropdownMenuItem>
             {video.thumbnailUrl && <DropdownMenuItem onSelect={() => onThumbnail(null)}><ImageMinus /> Usar um quadro do vídeo</DropdownMenuItem>}
-            {onCaption && ready && !isExternal(video) && <DropdownMenuItem onSelect={onCaption}><Captions /> Legendar este vídeo</DropdownMenuItem>}
+            {onCaption && ownVideo && <DropdownMenuItem onSelect={onCaption}><Captions /> Legendar este vídeo</DropdownMenuItem>}
+            {onCaptionsOff && ownVideo && hasCaptions && <DropdownMenuItem onSelect={() => void onCaptionsOff(!captionsOff).then(state => { if (state) setCaptionState(state); })}>
+              {captionsOff ? <><Captions /> Ativar legendas</> : <><CaptionsOff /> Desativar legendas</>}
+            </DropdownMenuItem>}
+            {onDownloadCaptions && ownVideo && hasCaptions && <DropdownMenuItem onSelect={onDownloadCaptions}><Download /> Baixar legenda (.vtt)</DropdownMenuItem>}
             {trainings.length > 0 && <>
               <DropdownMenuSeparator />
               <DropdownMenuLabel>Usado em</DropdownMenuLabel>
