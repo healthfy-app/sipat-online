@@ -182,7 +182,7 @@ function remember<Value>(room: number, forget?: (key: string, value: Value) => v
 }
 
 let manifest: Promise<PictureManifest> | null = null;
-const layers = remember<Promise<{ base: Pixels; light: Pixels } | null>>(4);
+const layers = remember<Promise<{ base: Pixels; light: Pixels } | null>>(8);
 const palettes = remember<Promise<HTMLImageElement>>(12);
 const logos = remember<Promise<HTMLImageElement | null>>(4);
 const ready = new Map<string, string>();

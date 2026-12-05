@@ -7,9 +7,10 @@ import { BuddyBrandContext, sipatBrand, stagePlatform } from '@/branding';
 import { prefersReducedMotion } from '@/games/gameKit';
 import BuddyFigure from '@/learning/buddy/BuddyFigure';
 import {
-  bodies, changeLook, defaultLook, findLook, hairs, labelOf, outfits, stepLook, tones, type BuddyLook,
+  bodies, changeLook, defaultLook, findLook, hairs, outfits, stepLook, tones, type BuddyLook,
 } from '@/learning/buddy/catalog';
 import { drawPicture } from '@/learning/buddy/picture';
+import { useBuddyPicture } from '@/learning/buddy/useBuddyPicture';
 import { cn } from '@/lib/utils';
 import { rise } from '@/ranking/RankingPage';
 import { ActionButton, Eyebrow, Segmented, Stage } from '@/ranking/Stage';
@@ -19,20 +20,53 @@ const say = (error: unknown): string => (error instanceof TypeError ? 'Sem conex
 const caption = 'm-0 font-display text-[0.8125rem] font-bold tracking-[0.06em] text-white/60 uppercase';
 const arrow = 'absolute top-1/2 z-10 m-0 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-white/10 p-0 text-white ring-1 ring-white/12 backdrop-blur-sm transition-colors ring-inset hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rank-tint)';
 
-/** A row of colours to choose one from: the tones of the skin, the colours of the hair. */
-function Swatches<Id extends string>({ label, chosen, options, onPick }: {
-  label: string; chosen: Id; options: readonly { id: Id; label: string; color: string }[]; onPick: (id: Id) => void;
+const choice = 'm-0 grid cursor-pointer place-items-center rounded-full border-0 p-0 ring-2 ring-offset-2 ring-offset-(--rank-mid) transition-[box-shadow,transform] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--rank-tint)';
+
+/**
+ * One of the characters to choose from, as the face it has with the rest of what is chosen (uniform, skin, hair): the
+ * top of its standing picture. Where the picture is not painted, its number in the row.
+ */
+function Face({ slug, place, chosen, pictured, onPick }: { slug: string; place: number; chosen: boolean; pictured: boolean; onPick: () => void }) {
+  const picture = useBuddyPicture(pictured ? slug : null, 'corpo');
+  return <button
+    aria-checked={chosen}
+    aria-label={`Personagem ${place}`}
+    className={cn(choice, 'relative size-16 overflow-hidden bg-white/10 max-sm:size-14', chosen ? 'scale-108 ring-white' : 'ring-white/15 hover:ring-white/40')}
+    onClick={onPick}
+    role="radio"
+    type="button"
+  >
+    {picture
+      // the head is the top half of the picture, a little narrower than it
+      ? <img alt="" className="absolute top-[-4%] left-[-25%] w-[150%] max-w-none" decoding="async" draggable={false} src={picture} />
+      : <span aria-hidden="true" className="font-display text-lg font-bold text-white/70">{place}</span>}
+  </button>;
+}
+
+/** The characters, side by side: a person picks theirs by looking, and nothing is written about who it is. */
+function Faces({ look, pictured, onPick }: { look: BuddyLook; pictured: boolean; onPick: (next: BuddyLook) => void }) {
+  return <div aria-label="Personagem" className="grid gap-2.5" role="radiogroup">
+    <p className={caption}>Personagem</p>
+    <div className="flex flex-wrap gap-3">
+      {bodies.map((body, at) => {
+        const next = changeLook(look, { body: body.id });
+        return <Face chosen={body.id === look.body} key={body.id} onPick={() => onPick(next)} pictured={pictured} place={at + 1} slug={next.slug} />;
+      })}
+    </div>
+  </div>;
+}
+
+/** A row of colours to choose one from: the tones of the skin, the colours of the hair. A colour of hair has a name. */
+function Swatches<Id extends string>({ label, chosen, options, onPick, named = false }: {
+  label: string; chosen: Id; options: readonly { id: Id; label: string; color: string }[]; onPick: (id: Id) => void; named?: boolean;
 }) {
   return <div aria-label={label} className="grid gap-2.5" role="radiogroup">
-    <p className={caption}>{label} <span className="tracking-normal text-white normal-case">· {options.find(option => option.id === chosen)?.label}</span></p>
+    <p className={caption}>{label}{named && <span className="tracking-normal text-white normal-case"> · {options.find(option => option.id === chosen)?.label}</span>}</p>
     <div className="flex flex-wrap gap-2.5">
       {options.map(option => <button
         aria-checked={option.id === chosen}
         aria-label={option.label}
-        className={cn(
-          'm-0 grid size-11 cursor-pointer place-items-center rounded-full border-0 p-0 ring-2 ring-offset-2 ring-offset-(--rank-mid) transition-[box-shadow,transform] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--rank-tint)',
-          option.id === chosen ? 'scale-110 ring-white' : 'ring-white/15 hover:ring-white/40',
-        )}
+        className={cn(choice, 'size-11', option.id === chosen ? 'scale-110 ring-white' : 'ring-white/15 hover:ring-white/40')}
         key={option.id}
         onClick={() => onPick(option.id)}
         role="radio"
@@ -78,10 +112,12 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor, l
 
   // the pictures of the looks one arrow away are painted ahead, so that a step shows at once
   const { primary, accent, logo } = useContext(BuddyBrandContext) ?? sipatBrand;
+  // who is saving data sees the characters to choose from as numbers: only the one chosen is fetched and painted
+  const [sparing] = useState(() => Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData));
   useEffect(() => {
-    if (saved === undefined || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    if (saved === undefined || sparing) return;
     for (const by of [-1, 1]) void drawPicture(stepLook(look.slug, by).slug, 'corpo', { primary, accent, logo });
-  }, [look.slug, saved, primary, accent, logo]);
+  }, [look.slug, saved, sparing, primary, accent, logo]);
 
   const pick = (next: BuddyLook) => { setLook(next); setNote(null); };
   const changed = saved !== undefined && look.slug !== saved;
@@ -94,7 +130,6 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor, l
       setNote({ text: 'Avatar salvo. É assim que você aparece no ranking.', failed: false });
     } catch (error) { setNote({ text: say(error), failed: true }); } finally { setBusy(false); }
   };
-  const names = labelOf(look);
   const [platform] = useState(() => stagePlatform(brandColor));
 
   return <MotionConfig reducedMotion="user">
@@ -117,16 +152,13 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor, l
 
           {saved !== undefined && <>
             <motion.div className="grid content-start justify-items-start gap-5 max-lg:order-3" variants={rise}>
-              <div className="grid justify-items-start gap-2">
-                <p className={caption}>Quem é</p>
-                <Segmented label="Quem é" onChange={body => pick(changeLook(look, { body }))} options={bodies.map(item => ({ value: item.id, label: item.label }))} value={look.body} />
-              </div>
+              <Faces look={look} onPick={pick} pictured={!sparing} />
               <div className="grid justify-items-start gap-2">
                 <p className={caption}>Roupa</p>
                 <Segmented label="Roupa" onChange={outfit => pick(changeLook(look, { outfit }))} options={outfits.map(item => ({ value: item.id, label: item.label }))} value={look.outfit} />
               </div>
-              <Swatches chosen={look.tone} label="Cor da pele" onPick={tone => pick(changeLook(look, { tone }))} options={tones} />
-              <Swatches chosen={look.hair} label="Cor do cabelo" onPick={hair => pick(changeLook(look, { hair }))} options={hairs} />
+              <Swatches chosen={look.tone} label="Tom de pele" onPick={tone => pick(changeLook(look, { tone }))} options={tones} />
+              <Swatches chosen={look.hair} label="Cor do cabelo" named onPick={hair => pick(changeLook(look, { hair }))} options={hairs} />
             </motion.div>
 
             <motion.div className="grid justify-items-start gap-3 max-lg:order-5" variants={rise}>
@@ -154,11 +186,9 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor, l
               </button>
             </div>
             <p className="relative m-0 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 border-t border-white/10 px-5 py-3.5 font-display text-[0.9375rem] leading-snug font-bold text-white/80">
-              {alive && !reduced && <>
-                <MousePointer2 aria-hidden="true" className="size-4.5 shrink-0 text-(--rank-tint)" />
-                Toque nele para ele se mexer<span aria-hidden="true" className="text-white/35">·</span>
-              </>}
-              <span className="font-medium text-white/65">{names.body} · {names.outfit} · pele {names.tone.toLocaleLowerCase('pt-BR')} · cabelo {names.hair.toLocaleLowerCase('pt-BR')}</span>
+              {alive && !reduced
+                ? <><MousePointer2 aria-hidden="true" className="size-4.5 shrink-0 text-(--rank-tint)" />Toque nele para ele se mexer</>
+                : <span className="font-medium text-white/65">Use as setas para ver outros personagens</span>}
             </p>
           </div>
         </section>
