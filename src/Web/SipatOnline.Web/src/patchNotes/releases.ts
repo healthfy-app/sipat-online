@@ -16,20 +16,43 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.23.0', date: '05/12/2026', title: 'Legendas nos vídeos',
-    changes: [
-      { kind: 'novo', text: 'Os vídeos podem ter legenda em português, feita automaticamente a partir da fala. No player, o botão de legenda liga e desliga; ela começa ligada e a escolha fica guardada.' },
-      { kind: 'novo', text: 'Na Biblioteca de vídeos, "Legendar" (nos vídeos selecionados ou no menu de cada vídeo) põe o vídeo na fila de legendas. A fila anda um vídeo por vez, devagar.' },
-      { kind: 'novo', text: 'O painel Legendas, no topo da biblioteca, mostra quantos vídeos já têm legenda, qual está sendo legendado agora, e tem o botão Pausar.' },
-    ],
-  },
-  {
-    version: '1.22.0', date: '03/12/2026', title: 'Seu avatar e o ranking com a cara da empresa',
+    version: '1.26.0', date: '05/12/2026', title: 'Seu avatar e o ranking com a cara da empresa',
     changes: [
       { kind: 'novo', text: 'Cada pessoa escolhe o seu avatar em "Editar avatar": homem, mulher, neutro ou dois personagens de cabelo crespo, roupa de fábrica ou de escritório, cinco tons de pele e cinco cores de cabelo. O personagem fica salvo na conta e aparece no Meu perfil: primeiro como imagem e, onde o aparelho aguenta, em 3D.' },
       { kind: 'novo', text: 'No pódio do ranking dos jogos, os três primeiros aparecem com os seus avatares. Quem ainda não escolheu aparece com um personagem neutro.' },
       { kind: 'melhoria', text: 'O ranking dos jogos, o Meu perfil e os banners do participante agora usam as cores da empresa.' },
       { kind: 'melhoria', text: 'Na lista do ranking, tocar nos três pontinhos mostra as posições que estavam escondidas.' },
+    ],
+  },
+  {
+    version: '1.25.1', date: '05/12/2026', title: 'O dia segue sozinho, vídeo e jogo',
+    changes: [
+      { kind: 'melhoria', text: 'Quando um vídeo termina, a contagem leva ao que vem depois na lista do dia, seja vídeo ou jogo, e o vídeo seguinte já começa a tocar. Depois de um jogo, o dia continua do mesmo jeito.' },
+      { kind: 'melhoria', text: 'Na lista "Vídeos do dia", cada linha mostra o que é: um play nos vídeos e um controle nos jogos, antes do texto pequeno.' },
+      { kind: 'correcao', text: 'No cartão "Próximo vídeo", o triângulo do play aparecia grande e apontando para cima. Voltou ao tamanho certo, apontando para a direita.' },
+    ],
+  },
+  {
+    version: '1.25.0', date: '05/12/2026', title: 'Detalhes da fila de legendas',
+    changes: [
+      { kind: 'novo', text: 'No painel Legendas da Biblioteca, "Detalhes" abre a lista de todos os vídeos da fila: nome, situação (legendado, com erro, sem fala, aguardando, desativada) e o motivo do erro em palavras.' },
+      { kind: 'novo', text: 'Dá para filtrar por situação, buscar pelo nome e tentar de novo um vídeo com erro, ou todos de uma vez.' },
+    ],
+  },
+  {
+    version: '1.24.0', date: '05/12/2026', title: 'Desativar e baixar legendas',
+    changes: [
+      { kind: 'novo', text: 'No menu de cada vídeo da Biblioteca, "Desativar legendas" tira a legenda do player daquele vídeo; "Ativar legendas" traz de volta. O arquivo continua guardado.' },
+      { kind: 'novo', text: '"Baixar legenda (.vtt)" salva o arquivo da legenda do vídeo, para conferir ou usar em outro lugar.' },
+    ],
+  },
+  {
+    version: '1.23.0', date: '05/12/2026', title: 'Legendas nos vídeos',
+    changes: [
+      { kind: 'novo', text: 'Os vídeos podem ter legenda em português, feita automaticamente a partir da fala. No player, o botão de legenda liga e desliga; ela começa ligada e a escolha fica guardada.' },
+      { kind: 'novo', text: 'Na Biblioteca de vídeos, "Legendar" (nos vídeos selecionados ou no menu de cada vídeo) põe o vídeo na fila de legendas. A fila anda um vídeo por vez, devagar.' },
+      { kind: 'novo', text: 'O painel Legendas, no topo da biblioteca, mostra quantos vídeos já têm legenda, qual está sendo legendado agora, e tem o botão Pausar.' },
+      { kind: 'correcao', text: 'Na planilha de colaboradores (e na lista do autocadastro), um CPF guardado como número no Excel perdia os zeros da frente. Agora ele chega como aparece no Excel, com os zeros.' },
     ],
   },
   {

@@ -89,7 +89,7 @@ public sealed class CatalogVideoPlaybackProvider(
         }
 
         var languages = await db.PlatformVideoCaptions.AsNoTracking()
-            .Where(caption => caption.VideoId == videoId && caption.Vtt != null)
+            .Where(caption => caption.VideoId == videoId && caption.Vtt != null && caption.Status != PlatformVideoCaptionEntity.Disabled)
             .Select(caption => caption.Language)
             .ToListAsync(cancellationToken);
         var captions = languages

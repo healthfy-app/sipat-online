@@ -26,6 +26,8 @@ public sealed class PlatformVideoCaptionEntity
     public const string Failed = "Failed";
     /// <summary>Asked for by hand from the library: goes ahead of the rest of the queue.</summary>
     public const string Queued = "Queued";
+    /// <summary>Made, but turned off by the operation: kept (and downloadable), not shown in the player.</summary>
+    public const string Disabled = "Disabled";
 
     public Guid VideoId { get; set; }
 
@@ -398,12 +400,39 @@ public sealed class VideoCaptionProcessor(
         return true;
     }
 
-    /// <summary>The WebVTT of a video in one language, or null while it has none.</summary>
-    public Task<string?> VttAsync(Guid videoId, string language, CancellationToken cancellationToken) =>
-        db.PlatformVideoCaptions.AsNoTracking()
-            .Where(caption => caption.VideoId == videoId && caption.Language == language && caption.Vtt != null)
+    /// <summary>
+    /// The WebVTT of a video in one language, or null while it has none. Subtitles turned off count as none, unless
+    /// <paramref name="includeDisabled"/> (the operation downloading the file).
+    /// </summary>
+    public Task<string?> VttAsync(Guid videoId, string language, CancellationToken cancellationToken, bool includeDisabled = false)
+    {
+        var disabled = PlatformVideoCaptionEntity.Disabled;
+        return db.PlatformVideoCaptions.AsNoTracking()
+            .Where(caption => caption.VideoId == videoId && caption.Language == language && caption.Vtt != null
+                && (includeDisabled || caption.Status != disabled))
             .Select(caption => caption.Vtt)
             .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Turns the subtitles of a video off (the player stops showing them; the file stays) or back on.
+    /// False when the video has no subtitles made.
+    /// </summary>
+    public async Task<bool> SetDisabledAsync(Guid videoId, bool disabled, CancellationToken cancellationToken)
+    {
+        var language = PlatformVideoCaptionEntity.Portuguese;
+        var row = await db.PlatformVideoCaptions.SingleOrDefaultAsync(
+            caption => caption.VideoId == videoId && caption.Language == language && caption.Vtt != null, cancellationToken);
+        if (row is null)
+        {
+            return false;
+        }
+
+        row.Status = disabled ? PlatformVideoCaptionEntity.Disabled : PlatformVideoCaptionEntity.Ready;
+        row.UpdatedAt = clock.GetUtcNow();
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
 
     /// <summary>Where one video stands: its subtitles (if any), waiting, being made now, or why they failed.</summary>
     public async Task<VideoCaptionState> StateAsync(Guid videoId, CancellationToken cancellationToken)
@@ -415,6 +444,35 @@ public sealed class VideoCaptionProcessor(
             .SingleOrDefaultAsync(cancellationToken);
         var status = activity.Current?.VideoId == videoId ? "Running" : row?.Status ?? "None";
         return new VideoCaptionState(status, row?.HasVtt ?? false, row?.Error, row?.UpdatedAt, options.Enabled);
+    }
+
+    /// <summary>Every video of the library the queue covers, with where its subtitles stand and why they failed.</summary>
+    public async Task<IReadOnlyList<VideoCaptionItem>> ListAsync(CancellationToken cancellationToken)
+    {
+        var language = PlatformVideoCaptionEntity.Portuguese;
+        var rows = await (from video in db.PlatformCourseVideos.AsNoTracking()
+                          where video.Provider == SipatProvider && video.Status == ReadyVideo
+                          join caption in db.PlatformVideoCaptions.AsNoTracking().Where(caption => caption.Language == language)
+                              on video.Id equals caption.VideoId into captions
+                          from caption in captions.DefaultIfEmpty()
+                          select new
+                          {
+                              video.Id,
+                              video.Title,
+                              video.DurationMilliseconds,
+                              Status = caption == null ? null : caption.Status,
+                              Error = caption == null ? null : caption.Error,
+                              Attempts = caption == null ? 0 : caption.Attempts,
+                              UpdatedAt = caption == null ? (DateTimeOffset?)null : caption.UpdatedAt
+                          })
+            .ToListAsync(cancellationToken);
+        var running = activity.Current?.VideoId;
+        return rows
+            .Select(row => new VideoCaptionItem(
+                row.Id, row.Title, row.DurationMilliseconds, row.Id == running ? "Running" : row.Status ?? "None",
+                row.Error, row.Attempts, row.UpdatedAt))
+            .OrderBy(item => item.Title, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
     }
 
     public async Task<VideoCaptionProgress> ProgressAsync(CancellationToken cancellationToken)
@@ -429,7 +487,8 @@ public sealed class VideoCaptionProcessor(
             .Select(group => new { Status = group.Key, Count = group.Count() })
             .ToListAsync(cancellationToken);
         int Count(string status) => statuses.FirstOrDefault(item => item.Status == status)?.Count ?? 0;
-        var captioned = Count(PlatformVideoCaptionEntity.Ready);
+        // subtitles turned off were made all the same: they are not waiting for the queue
+        var captioned = Count(PlatformVideoCaptionEntity.Ready) + Count(PlatformVideoCaptionEntity.Disabled);
         var empty = Count(PlatformVideoCaptionEntity.Empty);
         var failed = Count(PlatformVideoCaptionEntity.Failed);
 
@@ -572,7 +631,7 @@ public sealed class VideoCaptionActivity
 }
 
 /// <summary>
-/// One video: <paramref name="Status"/> is None, Queued, Running, Ready, Empty (no speech) or Failed;
+/// One video: <paramref name="Status"/> is None, Queued, Running, Ready, Disabled (made, turned off), Empty (no speech) or Failed;
 /// <paramref name="HasCaptions"/> says whether there are subtitles to show (old ones stay while new ones are made).
 /// </summary>
 public sealed record VideoCaptionState(string Status, bool HasCaptions, string? Error, DateTimeOffset? UpdatedAt, bool Configured);
@@ -580,6 +639,16 @@ public sealed record VideoCaptionState(string Status, bool HasCaptions, string? 
 /// <summary>How far the library is: every video of ours, and how many already have subtitles.</summary>
 /// <paramref name="Waiting"/> counts every video still without subtitles; <paramref name="Asked"/> only those asked for
 /// by hand (with <paramref name="AutoCaption"/> off, the only ones the queue will caption).
+/// <summary>One video in the breakdown of the subtitles queue; <paramref name="Status"/> as in <see cref="VideoCaptionState"/>.</summary>
+public sealed record VideoCaptionItem(
+    Guid VideoId,
+    string Title,
+    long DurationMilliseconds,
+    string Status,
+    string? Error,
+    int Attempts,
+    DateTimeOffset? UpdatedAt);
+
 public sealed record VideoCaptionProgress(
     bool Configured,
     bool AutoCaption,

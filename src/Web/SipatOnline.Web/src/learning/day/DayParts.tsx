@@ -149,6 +149,9 @@ export function DayAbout({ description }: { description: string }) {
   </section>;
 }
 
+/** What a row of the list is, before its small text: a play for a video, a gamepad for a game, whatever its state. */
+const kindMark = 'size-3.5 shrink-0 self-center';
+
 /** A game of the day in the list of videos: it sits after one video (or before the first, with no video named). */
 export interface DayPlaylistGame { id: string; title: string; outcome: 'completed' | 'skipped' | null; afterLessonId: string | null }
 
@@ -186,6 +189,7 @@ export function DayPlaylist({ lessons, standing, currentId, currentGameId = null
         <span className="day-item-copy">
           <span className="day-item-title">{game.title}</span>
           <span className="day-item-meta">
+            <Gamepad2 aria-hidden="true" className={kindMark} />
             Jogo
             <span aria-hidden="true">·</span>
             {game.outcome === 'completed' ? 'Concluído' : game.outcome === 'skipped' ? 'Pulado, toque para jogar' : 'Toque para jogar'}
@@ -224,8 +228,9 @@ export function DayPlaylist({ lessons, standing, currentId, currentGameId = null
               <span className="day-item-copy">
                 <span className="day-item-title">{lesson.title}</span>
                 {lesson.isBonus
-                  ? <span className="day-item-meta">{extraLabel(lesson)}</span>
+                  ? <span className="day-item-meta"><Play aria-hidden="true" className={cn(kindMark, 'fill-current')} />{extraLabel(lesson)}</span>
                   : <span className="day-item-meta">
+                    <Play aria-hidden="true" className={cn(kindMark, 'fill-current')} />
                     {formatDuration(lesson.durationMilliseconds)}
                     <span aria-hidden="true">·</span>
                     {lesson.isCompleted ? 'Concluído' : lesson.watchedPercentage > 0 ? `${lesson.watchedPercentage}% assistido` : 'Não iniciado'}
