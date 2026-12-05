@@ -341,6 +341,8 @@ export default function CompanyPage() {
                           <ParticipantOutcomesPanel companyId={companyId} participantId={employee.id} participantName={employee.displayName} quiet />
                           {employee.isActive && <>
                             <Button aria-label={`Excluir ${employee.displayName}`} onClick={() => setAccountAction({ kind: 'delete', people: [employee] })} size="sm" variant="danger"><Trash2 /> <span className="max-sm:sr-only">Excluir</span></Button>
+                            {/* an administrator has no menu: an empty slot of the same width keeps Histórico and Excluir in line with the other rows */}
+                            {employee.level === 'Administrator' && <span aria-hidden="true" className="invisible"><Button size="sm" tabIndex={-1} variant="ghost"><MoreHorizontal /></Button></span>}
                             {employee.level !== 'Administrator' && <DropdownMenu modal={false}>
                               <DropdownMenuTrigger asChild><Button aria-label={`Ações de ${employee.displayName}`} size="sm" variant="ghost"><MoreHorizontal /></Button></DropdownMenuTrigger>
                               <DropdownMenuContent>
