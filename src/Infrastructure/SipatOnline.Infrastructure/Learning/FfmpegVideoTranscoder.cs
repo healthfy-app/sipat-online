@@ -129,6 +129,43 @@ public sealed class FfmpegVideoTranscoder(VideoConversionOptions options)
         }
     }
 
+    /// <summary>
+    /// The speech of a video as small mono mp3 pieces of <paramref name="pieceLength"/> each, in order, for the
+    /// transcription (a light job: no picture is decoded). <paramref name="input"/> may be a file or a signed link.
+    /// Empty when the video has no sound or ffmpeg failed.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> ExtractSpeechAudioAsync(
+        string input, string folder, TimeSpan pieceLength, CancellationToken cancellationToken)
+    {
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var run = await RunAsync(
+                options.FfmpegPath,
+                [
+                    "-hide_banner", "-nostdin", "-y",
+                    "-i", input,
+                    "-vn", "-ac", "1", "-ar", "16000", "-c:a", "libmp3lame", "-b:a", "32k",
+                    "-f", "segment", "-segment_time", ((int)pieceLength.TotalSeconds).ToString(CultureInfo.InvariantCulture),
+                    "-reset_timestamps", "1",
+                    Path.Combine(folder, "speech-%03d.mp3")
+                ],
+                TimeSpan.FromMinutes(30),
+                lowPriority: true,
+                cancellationToken);
+            if (run.ExitCode != 0)
+            {
+                return [];
+            }
+
+            return Directory.GetFiles(folder, "speech-*.mp3").Order(StringComparer.Ordinal).ToList();
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException and not OperationCanceledException)
+        {
+            return [];
+        }
+    }
+
     public async Task<long?> ProbeDurationMillisecondsAsync(string path, CancellationToken cancellationToken)
     {
         try

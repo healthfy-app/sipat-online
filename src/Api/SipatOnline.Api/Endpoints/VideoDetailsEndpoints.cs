@@ -31,6 +31,29 @@ public static partial class PlatformCourseCatalogEndpoints
             RemoveThumbnailAsync(db, videoId, null, token)).WithName("RemovePlatformVideoThumbnail");
         platform.MapGet("/thumbnail", (Guid videoId, PlatformDbContext db, HttpContext context, CancellationToken token) =>
             ThumbnailFileAsync(db, context, videoId, token)).WithName("GetPlatformVideoThumbnail");
+        platform.MapGet("/captions", (Guid videoId, VideoCaptionProcessor captions, CancellationToken token) =>
+            captions.StateAsync(videoId, token)).WithName("GetPlatformVideoCaptionState");
+        // "Legendar este vídeo": to the front of the queue (again, when it already has subtitles)
+        platform.MapPost("/captions", async (Guid videoId, VideoCaptionProcessor captions, CancellationToken token) =>
+                await captions.RequestAsync(videoId, token) ? Results.Ok(await captions.StateAsync(videoId, token)) : Results.NotFound())
+            .WithName("RequestPlatformVideoCaptions");
+        platform.MapGet("/captions/{language}", (Guid videoId, string language, PlatformDbContext db, HttpContext context, CancellationToken token) =>
+            CaptionFileAsync(db, context, videoId, language, token)).WithName("GetPlatformVideoCaptions");
+
+        // how far the subtitles of the library are, for the panel of the video library
+        endpoints.MapGet("/api/platform/catalog/captions/progress", (VideoCaptionProcessor captions, CancellationToken token) =>
+                captions.ProgressAsync(token))
+            .WithTags("Video details")
+            .RequireAuthorization("ManagePlatform")
+            .WithName("GetPlatformCaptionProgress");
+        endpoints.MapPut("/api/platform/catalog/captions/paused", async (PauseCaptionsRequest request, VideoCaptionProcessor captions, CancellationToken token) =>
+            {
+                await captions.SetPausedAsync(request.Paused, token);
+                return Results.Ok(await captions.ProgressAsync(token));
+            })
+            .WithTags("Video details")
+            .RequireAuthorization("ManagePlatform")
+            .WithName("PausePlatformCaptions");
 
         var company = endpoints.MapGroup("/api/admin/company-videos/{videoId:guid}")
             .WithTags("Video details")
@@ -106,6 +129,20 @@ public static partial class PlatformCourseCatalogEndpoints
         return Results.NoContent();
     }
 
+    /// <summary>The WebVTT of a video in one language; 404 while it has none (not made yet, or nobody speaks in it).</summary>
+    internal static async Task<IResult> CaptionFileAsync(
+        PlatformDbContext db, HttpContext context, Guid videoId, string language, CancellationToken token)
+    {
+        var vtt = await db.PlatformVideoCaptions.AsNoTracking()
+            .Where(caption => caption.VideoId == videoId && caption.Language == language && caption.Vtt != null)
+            .Select(caption => caption.Vtt)
+            .SingleOrDefaultAsync(token);
+        if (string.IsNullOrEmpty(vtt)) return Results.NotFound();
+        context.Response.Headers.CacheControl = "private, max-age=300";
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+        return Results.Text(vtt, "text/vtt; charset=utf-8");
+    }
+
     private static async Task<IResult> ThumbnailFileAsync(PlatformDbContext db, HttpContext context, Guid videoId, CancellationToken token)
     {
         var found = await (from video in db.PlatformCourseVideos.AsNoTracking()
@@ -119,3 +156,5 @@ public static partial class PlatformCourseCatalogEndpoints
         return new LightPicture(found.Data, found.ThumbnailContentType!, LightPicture.CoverWidth);
     }
 }
+
+public sealed record PauseCaptionsRequest(bool Paused);
