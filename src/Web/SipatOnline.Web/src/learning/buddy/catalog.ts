@@ -57,7 +57,7 @@ export interface BuddyLook {
 }
 
 /**
- * In the order the arrows go through them: by kind, then uniform, then from the lightest skin to the darkest. Each with
+ * Every look, by character, then uniform, then from the lightest skin to the darkest. Each with
  * the hair of its tone: the same looks with another hair are not in the list, they are made from these (lookOf).
  */
 export const looks: BuddyLook[] = bodies.flatMap(body => outfits.flatMap(outfit => tones.map(tone => ({
@@ -91,18 +91,19 @@ const listedAs = (look: Pick<BuddyLook, 'body' | 'outfit' | 'tone'>) =>
 /** a hair the person chose stays through the other choices; the hair of the tone goes with the tone */
 const hairAfter = (current: BuddyLook, next: BuddyLook) => (current.hair === ownHair(current.tone) ? next.hair : current.hair);
 
-/** The look `by` places away, going around the ends: the arrows never stop. */
-export const stepLook = (slug: string, by: number): BuddyLook => {
-  const current = lookOf(slug);
-  const at = current ? looks.indexOf(listedAs(current)!) : 0;
-  const next = looks[(at + by + looks.length) % looks.length];
-  return current ? withHair(next, hairAfter(current, next)) : next;
-};
-
 /** The look with the same choices as this one, but with one of them changed. */
 export const changeLook = (current: BuddyLook, change: Partial<Pick<BuddyLook, 'body' | 'outfit' | 'tone' | 'hair'>>): BuddyLook => {
   const next = listedAs({ ...current, ...change });
   return next ? withHair(next, change.hair ?? hairAfter(current, next)) : current;
+};
+
+/**
+ * The same look on the character `by` places away, going around the ends: the arrows never stop, and they only go
+ * through the characters. The uniform, the skin and the hair stay as chosen.
+ */
+export const stepBody = (current: BuddyLook, by: number): BuddyLook => {
+  const at = bodies.findIndex(body => body.id === current.body);
+  return changeLook(current, { body: bodies[(at + by + bodies.length) % bodies.length].id });
 };
 
 /**

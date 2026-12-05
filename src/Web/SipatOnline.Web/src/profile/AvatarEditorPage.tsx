@@ -1,15 +1,14 @@
 import { MotionConfig, motion } from 'motion/react';
 import { Check, ChevronLeft, ChevronRight, MousePointer2, RefreshCw, Trophy, UserRound } from 'lucide-react';
-import { useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { getMyProfile, saveAvatar } from '@/api';
-import { BuddyBrandContext, sipatBrand, stagePlatform } from '@/branding';
+import { stagePlatform } from '@/branding';
 import { prefersReducedMotion } from '@/games/gameKit';
 import BuddyFigure from '@/learning/buddy/BuddyFigure';
 import {
-  bodies, changeLook, defaultLook, findLook, hairs, outfits, stepLook, tones, type BuddyLook,
+  bodies, changeLook, defaultLook, findLook, hairs, outfits, stepBody, tones, type BuddyLook,
 } from '@/learning/buddy/catalog';
-import { drawPicture } from '@/learning/buddy/picture';
 import { useBuddyPicture } from '@/learning/buddy/useBuddyPicture';
 import { cn } from '@/lib/utils';
 import { rise } from '@/ranking/RankingPage';
@@ -110,16 +109,12 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor, l
     return () => { current = false; };
   }, [attempt]);
 
-  // the pictures of the looks one arrow away are painted ahead, so that a step shows at once
-  const { primary, accent, logo } = useContext(BuddyBrandContext) ?? sipatBrand;
   // who is saving data sees the characters to choose from as numbers: only the one chosen is fetched and painted
   const [sparing] = useState(() => Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData));
-  useEffect(() => {
-    if (saved === undefined || sparing) return;
-    for (const by of [-1, 1]) void drawPicture(stepLook(look.slug, by).slug, 'corpo', { primary, accent, logo });
-  }, [look.slug, saved, sparing, primary, accent, logo]);
 
   const pick = (next: BuddyLook) => { setLook(next); setNote(null); };
+  // the arrows go through the characters only: their pictures are the ones of the row, already painted
+  const step = (by: number) => pick(stepBody(look, by));
   const changed = saved !== undefined && look.slug !== saved;
   const save = async () => {
     setBusy(true);
@@ -178,10 +173,10 @@ export default function AvatarEditorPage({ tenantName, tenantLogo, brandColor, l
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_42%,var(--rank-glow)_0%,transparent_100%)] opacity-80" />
             <div className="relative h-[19rem] sm:h-[28rem] lg:h-[34rem]">
               {saved !== undefined && <BuddyFigure className="absolute inset-0" live={live3d} look={look.slug} onAlive={setAlive} platform={platform} storageKey="avatar-editor" />}
-              <button aria-label="Personagem anterior" className={cn(arrow, 'left-3 sm:left-5')} onClick={() => pick(stepLook(look.slug, -1))} type="button">
+              <button aria-label="Personagem anterior" className={cn(arrow, 'left-3 sm:left-5')} onClick={() => step(-1)} type="button">
                 <ChevronLeft aria-hidden="true" className="size-6" />
               </button>
-              <button aria-label="Próximo personagem" className={cn(arrow, 'right-3 sm:right-5')} onClick={() => pick(stepLook(look.slug, 1))} type="button">
+              <button aria-label="Próximo personagem" className={cn(arrow, 'right-3 sm:right-5')} onClick={() => step(1)} type="button">
                 <ChevronRight aria-hidden="true" className="size-6" />
               </button>
             </div>
