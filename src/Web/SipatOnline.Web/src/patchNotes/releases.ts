@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.25.1', date: '05/12/2026', title: 'O dia segue sozinho, vídeo e jogo',
+    changes: [
+      { kind: 'melhoria', text: 'Quando um vídeo termina, a contagem leva ao que vem depois na lista do dia, seja vídeo ou jogo, e o vídeo seguinte já começa a tocar. Depois de um jogo, o dia continua do mesmo jeito.' },
+      { kind: 'melhoria', text: 'Na lista "Vídeos do dia", cada linha mostra o que é: um play nos vídeos e um controle nos jogos, antes do texto pequeno.' },
+      { kind: 'correcao', text: 'No cartão "Próximo vídeo", o triângulo do play aparecia grande e apontando para cima. Voltou ao tamanho certo, apontando para a direita.' },
+    ],
+  },
+  {
     version: '1.25.0', date: '05/12/2026', title: 'Detalhes da fila de legendas',
     changes: [
       { kind: 'novo', text: 'No painel Legendas da Biblioteca, "Detalhes" abre a lista de todos os vídeos da fila: nome, situação (legendado, com erro, sem fala, aguardando, desativada) e o motivo do erro em palavras.' },
