@@ -279,8 +279,8 @@ export default function CourseCatalog({
     onDelete: (course) => {
       const owner = owners.get(course.id);
       if (!window.confirm(owner
-        ? `Excluir "${course.title}", de ${owner.companyName}? Os dias montados e a capa são apagados. Isso não pode ser desfeito.`
-        : `Excluir o template "${course.title}"? As empresas que já copiaram este treinamento continuam com a cópia delas, e os vídeos continuam na biblioteca.`)) return;
+        ? `Excluir "${course.title}", de ${owner.companyName}? Os dias montados e a capa são apagados e, se ele já foi encerrado, também o progresso e os pontos de quem fez. Os certificados continuam com as pessoas. Isso não pode ser desfeito.`
+        :`Excluir o template "${course.title}"? As empresas que já copiaram este treinamento continuam com a cópia delas, e os vídeos continuam na biblioteca.`)) return;
       void change(async () => {
         if (owner) await inCompany(owner.tenantId, () => deleteSipat(owner.sipatEventId)); else await deletePlatformCourse(course.id);
         return `O treinamento "${course.title}" foi excluído.`;

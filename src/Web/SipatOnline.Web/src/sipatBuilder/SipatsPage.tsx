@@ -166,7 +166,7 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
   };
 
   const remove = (event: SipatEvent) => {
-    if (!window.confirm(`Excluir "${event.title}"? Os dias montados e a capa são apagados. Isso não pode ser desfeito.`)) return;
+    if (!window.confirm(`Excluir "${event.title}"? Os dias montados e a capa são apagados e, se ele já foi encerrado, também o progresso e os pontos de quem fez. Os certificados continuam com as pessoas. Isso não pode ser desfeito.`)) return;
     void run(event, async () => {
       await deleteSipat(event.id);
       setEvents(known => (known ?? []).filter(item => item.id !== event.id));
