@@ -402,6 +402,8 @@ public static class InfrastructureServiceCollectionExtensions
         var options = configuration.GetSection(VideoCaptionOptions.SectionName).Get<VideoCaptionOptions>() ?? new VideoCaptionOptions();
         services.AddSingleton(options);
         services.AddHttpClient<WorkersAiSpeechClient>(client => client.Timeout = TimeSpan.FromMinutes(5));
+        // the translation of the subtitles: an open model on the same Workers AI account
+        services.AddHttpClient<ITextTranslator, WorkersAiTextTranslator>(client => client.Timeout = TimeSpan.FromMinutes(3));
         services.AddSingleton<VideoCaptionActivity>();
         services.AddScoped<VideoCaptionProcessor>();
         if (options.Enabled)

@@ -1328,9 +1328,16 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<int>("Attempts")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Engine")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
                     b.Property<string>("Error")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("Revised")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Status")
                         .IsRequired()

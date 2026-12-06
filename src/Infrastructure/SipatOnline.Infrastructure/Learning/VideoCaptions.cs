@@ -41,7 +41,18 @@ public sealed class PlatformVideoCaptionEntity
 
     public int Attempts { get; set; }
 
+    /// <summary>What made a translation: the model's name, or <see cref="Manual"/> for a file sent by the operation.</summary>
+    public string? Engine { get; set; }
+
+    /// <summary>Corrected by a person: the automatic translation leaves it alone unless someone asks for a new one.</summary>
+    public bool Revised { get; set; }
+
     public DateTimeOffset UpdatedAt { get; set; }
+
+    public const string Manual = "manual";
+
+    /// <summary>The languages a video can be translated to.</summary>
+    public static bool IsTranslation(string language) => language is "es" or "en";
 }
 
 public sealed class PlatformVideoCaptionEntityConfiguration : IEntityTypeConfiguration<PlatformVideoCaptionEntity>
@@ -53,6 +64,7 @@ public sealed class PlatformVideoCaptionEntityConfiguration : IEntityTypeConfigu
         builder.Property(caption => caption.Language).HasMaxLength(16).IsRequired();
         builder.Property(caption => caption.Status).HasMaxLength(16).IsRequired();
         builder.Property(caption => caption.Error).HasMaxLength(500);
+        builder.Property(caption => caption.Engine).HasMaxLength(80);
         builder.HasOne<PlatformCourseVideoEntity>()
             .WithMany()
             .HasForeignKey(caption => caption.VideoId)
@@ -123,6 +135,19 @@ public sealed class VideoCaptionOptions
     public TimeSpan RetryAfter { get; set; } = TimeSpan.FromMinutes(30);
 
     public int MaximumAttempts { get; set; } = 3;
+
+    /// <summary>The open model on Workers AI that translates the subtitles (same account and token).</summary>
+    public string TranslationModel { get; set; } = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+
+    /// <summary>
+    /// The languages every new Portuguese subtitle is translated to by itself, separated by commas ("es", "es,en").
+    /// Empty: only what is asked for in the library is translated.
+    /// </summary>
+    public string TranslateTo { get; set; } = "es";
+
+    public IReadOnlyList<string> Languages => TranslateTo
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Where(PlatformVideoCaptionEntity.IsTranslation).Distinct().ToList();
 
     public bool Enabled => !string.IsNullOrWhiteSpace(AccountId) && !string.IsNullOrWhiteSpace(ApiToken);
 }
@@ -312,6 +337,7 @@ public sealed class VideoCaptionProcessor(
     IPlatformCourseVideoStorage storage,
     FfmpegVideoTranscoder transcoder,
     WorkersAiSpeechClient speech,
+    ITextTranslator translator,
     VideoCaptionOptions options,
     VideoConversionOptions conversion,
     VideoCaptionActivity activity,
@@ -322,10 +348,10 @@ public sealed class VideoCaptionProcessor(
     private const string ReadyVideo = nameof(PlatformVideoStatus.Ready);
 
     /// <summary>
-    /// The next video to caption: one asked for by hand first, then one without Portuguese subtitles (newest first),
-    /// or one whose try failed a while ago.
+    /// The next thing to do: a video asked for by hand first, then a translation waiting (or one whose try failed a
+    /// while ago), then a video without Portuguese subtitles (newest first), or one whose try failed a while ago.
     /// </summary>
-    public async Task<Guid?> NextVideoAsync(CancellationToken cancellationToken)
+    public async Task<CaptionJob?> NextAsync(CancellationToken cancellationToken)
     {
         if (await IsPausedAsync(cancellationToken))
         {
@@ -335,25 +361,46 @@ public sealed class VideoCaptionProcessor(
         var retryBefore = clock.GetUtcNow() - options.RetryAfter;
         var language = PlatformVideoCaptionEntity.Portuguese;
         var queued = PlatformVideoCaptionEntity.Queued;
+        var failed = PlatformVideoCaptionEntity.Failed;
+        var ready = PlatformVideoCaptionEntity.Ready;
+        var maximum = options.MaximumAttempts;
         var asked = await db.PlatformVideoCaptions.AsNoTracking()
             .Where(caption => caption.Language == language && caption.Status == queued)
             .OrderBy(caption => caption.UpdatedAt)
             .Select(caption => (Guid?)caption.VideoId)
             .FirstOrDefaultAsync(cancellationToken);
-        if (asked is not null || !options.AutoCaption)
+        if (asked is { } first)
         {
-            return asked;
+            return new CaptionJob(first, language);
         }
 
-        var failed = PlatformVideoCaptionEntity.Failed;
-        var maximum = options.MaximumAttempts;
-        return await db.PlatformCourseVideos.AsNoTracking()
+        // a translation waits for the Portuguese of its video: it is made from it
+        var translation = await db.PlatformVideoCaptions.AsNoTracking()
+            .Where(caption => caption.Language != language
+                && (caption.Status == queued || (caption.Status == failed && caption.Attempts < maximum && caption.UpdatedAt < retryBefore)))
+            .Where(caption => db.PlatformVideoCaptions.Any(source =>
+                source.VideoId == caption.VideoId && source.Language == language && source.Status == ready && source.Vtt != null))
+            .OrderBy(caption => caption.UpdatedAt)
+            .Select(caption => new { caption.VideoId, caption.Language })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (translation is not null)
+        {
+            return new CaptionJob(translation.VideoId, translation.Language);
+        }
+
+        if (!options.AutoCaption)
+        {
+            return null;
+        }
+
+        var next = await db.PlatformCourseVideos.AsNoTracking()
             .Where(video => video.Provider == SipatProvider && video.Status == ReadyVideo)
             .Where(video => !db.PlatformVideoCaptions.Any(caption => caption.VideoId == video.Id && caption.Language == language &&
                 !(caption.Status == failed && caption.Attempts < maximum && caption.UpdatedAt < retryBefore)))
             .OrderByDescending(video => video.CreatedAt)
             .Select(video => (Guid?)video.Id)
             .FirstOrDefaultAsync(cancellationToken);
+        return next is { } videoId ? new CaptionJob(videoId, language) : null;
     }
 
     public Task<bool> IsPausedAsync(CancellationToken cancellationToken) =>
@@ -418,9 +465,9 @@ public sealed class VideoCaptionProcessor(
     /// Turns the subtitles of a video off (the player stops showing them; the file stays) or back on.
     /// False when the video has no subtitles made.
     /// </summary>
-    public async Task<bool> SetDisabledAsync(Guid videoId, bool disabled, CancellationToken cancellationToken)
+    public async Task<bool> SetDisabledAsync(
+        Guid videoId, bool disabled, CancellationToken cancellationToken, string language = PlatformVideoCaptionEntity.Portuguese)
     {
-        var language = PlatformVideoCaptionEntity.Portuguese;
         var row = await db.PlatformVideoCaptions.SingleOrDefaultAsync(
             caption => caption.VideoId == videoId && caption.Language == language && caption.Vtt != null, cancellationToken);
         if (row is null)
@@ -442,8 +489,125 @@ public sealed class VideoCaptionProcessor(
             .Where(caption => caption.VideoId == videoId && caption.Language == language)
             .Select(caption => new { caption.Status, HasVtt = caption.Vtt != null, caption.Error, caption.UpdatedAt })
             .SingleOrDefaultAsync(cancellationToken);
-        var status = activity.Current?.VideoId == videoId ? "Running" : row?.Status ?? "None";
-        return new VideoCaptionState(status, row?.HasVtt ?? false, row?.Error, row?.UpdatedAt, options.Enabled);
+        var now = activity.Current;
+        var status = now?.VideoId == videoId && now?.Language == language ? "Running" : row?.Status ?? "None";
+        var others = await db.PlatformVideoCaptions.AsNoTracking()
+            .Where(caption => caption.VideoId == videoId && caption.Language != language)
+            .OrderBy(caption => caption.Language)
+            .Select(caption => new { caption.Language, caption.Status, HasVtt = caption.Vtt != null, caption.Error, caption.Revised, caption.Engine })
+            .ToListAsync(cancellationToken);
+        var translations = others
+            .Select(item => new VideoCaptionTranslation(
+                item.Language, CaptionLabels.Of(item.Language),
+                now?.VideoId == videoId && now?.Language == item.Language ? "Running" : item.Status,
+                item.HasVtt, item.Error, item.Revised, item.Engine))
+            .ToList();
+        return new VideoCaptionState(status, row?.HasVtt ?? false, row?.Error, row?.UpdatedAt, options.Enabled, translations);
+    }
+
+    /// <summary>
+    /// Puts the translation of one video in the queue (again, when it has one: the old one stays until the new one, and
+    /// a corrected one is given up). False when the video has no Portuguese subtitles to translate from.
+    /// </summary>
+    public async Task<bool> RequestTranslationAsync(Guid videoId, string language, CancellationToken cancellationToken)
+    {
+        var portuguese = PlatformVideoCaptionEntity.Portuguese;
+        var ready = PlatformVideoCaptionEntity.Ready;
+        if (!PlatformVideoCaptionEntity.IsTranslation(language) || !await db.PlatformVideoCaptions.AnyAsync(
+                caption => caption.VideoId == videoId && caption.Language == portuguese && caption.Status == ready && caption.Vtt != null,
+                cancellationToken))
+        {
+            return false;
+        }
+
+        await QueueTranslationAsync(videoId, language, keepRevised: false, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    /// <summary>Every video with Portuguese subtitles and no translation yet (or a failed one) goes to the queue. How many went.</summary>
+    public async Task<int> RequestMissingTranslationsAsync(string language, CancellationToken cancellationToken)
+    {
+        if (!PlatformVideoCaptionEntity.IsTranslation(language)) return 0;
+        var portuguese = PlatformVideoCaptionEntity.Portuguese;
+        var ready = PlatformVideoCaptionEntity.Ready;
+        var failed = PlatformVideoCaptionEntity.Failed;
+        var videos = await db.PlatformVideoCaptions.AsNoTracking()
+            .Where(caption => caption.Language == portuguese && caption.Status == ready && caption.Vtt != null)
+            .Where(caption => !db.PlatformVideoCaptions.Any(other =>
+                other.VideoId == caption.VideoId && other.Language == language && other.Status != failed))
+            .Select(caption => caption.VideoId)
+            .ToListAsync(cancellationToken);
+        foreach (var videoId in videos)
+        {
+            await QueueTranslationAsync(videoId, language, keepRevised: true, cancellationToken);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return videos.Count;
+    }
+
+    /// <summary>
+    /// Subtitles written or corrected by a person, in any language: shown as they are and never replaced by the
+    /// machine unless someone asks. False when the file has no cue to show or the video is not ours.
+    /// </summary>
+    public async Task<bool> UploadAsync(Guid videoId, string language, string vtt, CancellationToken cancellationToken)
+    {
+        var cues = CaptionSentences.Parse(vtt);
+        if (cues.Count == 0 || !await db.PlatformCourseVideos.AnyAsync(
+                video => video.Id == videoId && video.Provider == SipatProvider, cancellationToken))
+        {
+            return false;
+        }
+
+        var row = await db.PlatformVideoCaptions.SingleOrDefaultAsync(
+            caption => caption.VideoId == videoId && caption.Language == language, cancellationToken);
+        if (row is null)
+        {
+            row = new PlatformVideoCaptionEntity { VideoId = videoId, Language = language };
+            db.PlatformVideoCaptions.Add(row);
+        }
+
+        // written again by us: the file is the player's, whatever the sender's editor did to its lines
+        row.Vtt = CaptionCues.ToVtt(cues);
+        row.Status = row.Status == PlatformVideoCaptionEntity.Disabled ? PlatformVideoCaptionEntity.Disabled : PlatformVideoCaptionEntity.Ready;
+        row.Error = null;
+        row.Attempts = 0;
+        row.Engine = PlatformVideoCaptionEntity.Manual;
+        row.Revised = true;
+        row.UpdatedAt = clock.GetUtcNow();
+        if (language == PlatformVideoCaptionEntity.Portuguese && row.Status == PlatformVideoCaptionEntity.Ready)
+        {
+            // the corrected Portuguese is what the other languages are made from
+            foreach (var other in options.Languages)
+            {
+                await QueueTranslationAsync(videoId, other, keepRevised: true, cancellationToken);
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    private async Task QueueTranslationAsync(Guid videoId, string language, bool keepRevised, CancellationToken cancellationToken)
+    {
+        var row = await db.PlatformVideoCaptions.SingleOrDefaultAsync(
+            caption => caption.VideoId == videoId && caption.Language == language, cancellationToken);
+        if (row is null)
+        {
+            row = new PlatformVideoCaptionEntity { VideoId = videoId, Language = language };
+            db.PlatformVideoCaptions.Add(row);
+        }
+        else if ((keepRevised && row.Revised) || row.Status == PlatformVideoCaptionEntity.Disabled)
+        {
+            return;
+        }
+
+        row.Status = PlatformVideoCaptionEntity.Queued;
+        row.Error = null;
+        row.Attempts = 0;
+        row.Revised = false;
+        row.UpdatedAt = clock.GetUtcNow();
     }
 
     /// <summary>Every video of the library the queue covers, with where its subtitles stand and why they failed.</summary>
@@ -504,9 +668,59 @@ public sealed class VideoCaptionProcessor(
         var asked = await db.PlatformVideoCaptions.AsNoTracking()
             .CountAsync(caption => caption.Language == language && caption.Status == queued, cancellationToken);
 
+        var others = await db.PlatformVideoCaptions.AsNoTracking()
+            .Where(caption => caption.Language != language && videos.Any(video => video.Id == caption.VideoId))
+            .GroupBy(caption => new { caption.Language, caption.Status })
+            .Select(group => new { group.Key.Language, group.Key.Status, Count = group.Count() })
+            .ToListAsync(cancellationToken);
+        var translations = others.Select(item => item.Language).Union(options.Languages).Order(StringComparer.Ordinal)
+            .Select(code =>
+            {
+                int Of(string status) => others.FirstOrDefault(item => item.Language == code && item.Status == status)?.Count ?? 0;
+                return new CaptionTranslationProgress(
+                    code, CaptionLabels.Of(code), Of(PlatformVideoCaptionEntity.Ready) + Of(PlatformVideoCaptionEntity.Disabled),
+                    Of(PlatformVideoCaptionEntity.Queued), Of(PlatformVideoCaptionEntity.Failed));
+            })
+            .ToList();
+
         return new VideoCaptionProgress(
             options.Enabled, options.AutoCaption, await IsPausedAsync(cancellationToken), total, captioned, empty, failed,
-            Math.Max(0, total - captioned - empty - failed), asked, now?.VideoId, title, now?.StartedAt);
+            Math.Max(0, total - captioned - empty - failed), asked, now?.VideoId, title, now?.StartedAt,
+            now is { } job && job.Language != language ? job.Language : null, translations);
+    }
+
+    /// <summary>Makes the subtitles of one video in another language, from its Portuguese ones.</summary>
+    public async Task TranslateAsync(Guid videoId, string language, CancellationToken cancellationToken)
+    {
+        activity.Start(videoId, clock.GetUtcNow(), language);
+        try
+        {
+            var source = await VttAsync(videoId, PlatformVideoCaptionEntity.Portuguese, cancellationToken)
+                ?? throw new InvalidOperationException("O vídeo não tem legenda em português para traduzir.");
+            var sentences = CaptionSentences.Build(CaptionSentences.Parse(source));
+            if (sentences.Count == 0)
+            {
+                throw new InvalidOperationException("A legenda em português está vazia.");
+            }
+
+            var translated = await translator.TranslateAsync(sentences.Select(sentence => sentence.Text).ToList(), language, cancellationToken);
+            await SaveAsync(
+                videoId, PlatformVideoCaptionEntity.Ready, CaptionSentences.ToVtt(sentences, translated), null, cancellationToken, language, translator.Engine);
+            logger.LogInformation("Video {VideoId} got its subtitles in {Language}", videoId, language);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Could not translate the subtitles of video {VideoId} to {Language}", videoId, language);
+            await SaveAsync(videoId, PlatformVideoCaptionEntity.Failed, null, exception.Message, CancellationToken.None, language);
+        }
+        finally
+        {
+            activity.Stop(videoId);
+        }
     }
 
     public async Task CaptionAsync(Guid videoId, CancellationToken cancellationToken)
@@ -517,6 +731,17 @@ public sealed class VideoCaptionProcessor(
         {
             var vtt = await TranscribeAsync(videoId, folder, cancellationToken);
             await SaveAsync(videoId, vtt is null ? PlatformVideoCaptionEntity.Empty : PlatformVideoCaptionEntity.Ready, vtt, null, cancellationToken);
+            if (vtt is not null)
+            {
+                // new Portuguese subtitles: their translations are made again, by themselves (a corrected one stays)
+                foreach (var other in options.Languages)
+                {
+                    await QueueTranslationAsync(videoId, other, keepRevised: true, cancellationToken);
+                }
+
+                await db.SaveChangesAsync(cancellationToken);
+            }
+
             logger.LogInformation(vtt is null ? "Video {VideoId} has no speech to caption" : "Video {VideoId} got its subtitles", videoId);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -577,9 +802,10 @@ public sealed class VideoCaptionProcessor(
         return cues.Count == 0 ? null : CaptionCues.ToVtt(cues);
     }
 
-    private async Task SaveAsync(Guid videoId, string status, string? vtt, string? error, CancellationToken cancellationToken)
+    private async Task SaveAsync(
+        Guid videoId, string status, string? vtt, string? error, CancellationToken cancellationToken,
+        string language = PlatformVideoCaptionEntity.Portuguese, string? engine = null)
     {
-        var language = PlatformVideoCaptionEntity.Portuguese;
         var row = await db.PlatformVideoCaptions.SingleOrDefaultAsync(
             caption => caption.VideoId == videoId && caption.Language == language, cancellationToken);
         if (row is null)
@@ -594,7 +820,13 @@ public sealed class VideoCaptionProcessor(
         }
 
         row.Status = status;
-        if (status != PlatformVideoCaptionEntity.Failed) row.Vtt = vtt; // a failed retry keeps the subtitles it had
+        if (status != PlatformVideoCaptionEntity.Failed)
+        {
+            row.Vtt = vtt; // a failed retry keeps the subtitles it had
+            row.Engine = engine;
+            row.Revised = false;
+        }
+
         row.Error = error is null ? null : error[..Math.Min(error.Length, 500)];
         row.Attempts = status == PlatformVideoCaptionEntity.Failed ? row.Attempts + 1 : row.Attempts;
         row.UpdatedAt = clock.GetUtcNow();
@@ -609,16 +841,16 @@ public sealed class VideoCaptionProcessor(
 public sealed class VideoCaptionActivity
 {
     private readonly Lock gate = new();
-    private (Guid VideoId, DateTimeOffset StartedAt)? current;
+    private (Guid VideoId, DateTimeOffset StartedAt, string Language)? current;
 
-    public (Guid VideoId, DateTimeOffset StartedAt)? Current
+    public (Guid VideoId, DateTimeOffset StartedAt, string Language)? Current
     {
         get { lock (gate) return current; }
     }
 
-    public void Start(Guid videoId, DateTimeOffset at)
+    public void Start(Guid videoId, DateTimeOffset at, string language = PlatformVideoCaptionEntity.Portuguese)
     {
-        lock (gate) current = (videoId, at);
+        lock (gate) current = (videoId, at, language);
     }
 
     public void Stop(Guid videoId)
@@ -634,7 +866,19 @@ public sealed class VideoCaptionActivity
 /// One video: <paramref name="Status"/> is None, Queued, Running, Ready, Disabled (made, turned off), Empty (no speech) or Failed;
 /// <paramref name="HasCaptions"/> says whether there are subtitles to show (old ones stay while new ones are made).
 /// </summary>
-public sealed record VideoCaptionState(string Status, bool HasCaptions, string? Error, DateTimeOffset? UpdatedAt, bool Configured);
+public sealed record VideoCaptionState(
+    string Status, bool HasCaptions, string? Error, DateTimeOffset? UpdatedAt, bool Configured,
+    IReadOnlyList<VideoCaptionTranslation> Translations);
+
+/// <summary>The subtitles of one video in another language; <paramref name="Revised"/>: corrected by a person.</summary>
+public sealed record VideoCaptionTranslation(
+    string Language, string Label, string Status, bool HasCaptions, string? Error, bool Revised, string? Engine);
+
+/// <summary>One thing for the queue to do: the Portuguese subtitles of a video, or their translation to a language.</summary>
+public sealed record CaptionJob(Guid VideoId, string Language);
+
+/// <summary>How far the translations to one language are.</summary>
+public sealed record CaptionTranslationProgress(string Language, string Label, int Ready, int Queued, int Failed);
 
 /// <summary>How far the library is: every video of ours, and how many already have subtitles.</summary>
 /// <paramref name="Waiting"/> counts every video still without subtitles; <paramref name="Asked"/> only those asked for
@@ -661,7 +905,9 @@ public sealed record VideoCaptionProgress(
     int Asked,
     Guid? CurrentVideoId,
     string? CurrentTitle,
-    DateTimeOffset? CurrentSince);
+    DateTimeOffset? CurrentSince,
+    string? CurrentLanguage,
+    IReadOnlyList<CaptionTranslationProgress> Translations);
 
 /// <summary>Gives every ready video its subtitles, one at a time, while the transcription is configured.</summary>
 public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, ILogger<VideoCaptionWorker> logger) : BackgroundService
@@ -669,6 +915,7 @@ public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, ILogger<Vide
     public static readonly TimeSpan IdleInterval = TimeSpan.FromMinutes(1);
     /// <summary>A pause between two videos: the queue goes slowly on purpose, so the machine never feels it.</summary>
     public static readonly TimeSpan BetweenVideos = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan BetweenTranslations = TimeSpan.FromSeconds(3);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -680,10 +927,19 @@ public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, ILogger<Vide
             {
                 await using var scope = scopes.CreateAsyncScope();
                 var processor = scope.ServiceProvider.GetRequiredService<VideoCaptionProcessor>();
-                if (await processor.NextVideoAsync(stoppingToken) is { } videoId)
+                if (await processor.NextAsync(stoppingToken) is { } job)
                 {
-                    await processor.CaptionAsync(videoId, stoppingToken);
-                    wait = BetweenVideos;
+                    if (job.Language == PlatformVideoCaptionEntity.Portuguese)
+                    {
+                        await processor.CaptionAsync(job.VideoId, stoppingToken);
+                        wait = BetweenVideos;
+                    }
+                    else
+                    {
+                        // a translation is one small request: no need to rest between two of them
+                        await processor.TranslateAsync(job.VideoId, job.Language, stoppingToken);
+                        wait = BetweenTranslations;
+                    }
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
