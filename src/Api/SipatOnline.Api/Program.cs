@@ -229,6 +229,8 @@ app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
 app.UseSerilogRequestLogging();
+// right inside the request log: a request the person abandoned is logged as 499 (Information), not as a 500 error
+app.UseMiddleware<ClientAbortMiddleware>();
 app.UseRouting();
 app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseRateLimiter();
