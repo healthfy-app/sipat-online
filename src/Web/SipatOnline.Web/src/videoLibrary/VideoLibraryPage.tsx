@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   acceptCompanyVideoTerms, deleteCompanyVideo, deletePlatformVideo, isExternal, isExtra, listCompanyVideos, listPlatformCompanies, listPlatformLibraryVideos,
   listSubjects, listVideoCompanies, listVideoSubjects, removeVideoThumbnail, renameVideo, requestVideoCaptions, setVideoThumbnail, videoProvider,
-  getVideoCaptionState, getVideoCaptionsFile, requestVideoDub, requestVideoTranslation, setVideoCaptionsDisabled, uploadVideoCaptions, videoCaptionsUrl, videoDubUrl,
+  type DubVoice, getVideoCaptionState, getVideoCaptionsFile, requestVideoDub, requestVideoTranslation, setVideoCaptionsDisabled, uploadVideoCaptions, videoCaptionsUrl, videoDubUrl,
   type VideoCaptionState,
   type PlatformCourseVideo,
 } from '@/api';
@@ -245,12 +245,12 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
   }
 
   /** Puts the Spanish dub of the video in the queue: spoken from its Spanish subtitles; the new state, or null when it failed. */
-  async function dubVideo(item: LibraryItem): Promise<VideoCaptionState | null> {
+  async function dubVideo(item: LibraryItem, voice: DubVoice): Promise<VideoCaptionState | null> {
     setError(''); setNotice('');
     try {
-      const state = await requestVideoDub(item.video.id, 'es');
+      const state = await requestVideoDub(item.video.id, 'es', voice);
       setCaptionsAsked(value => value + 1);
-      setNotice(`"${item.video.title}" foi para a fila de dublagem em espanhol. Leva alguns minutos; depois é só abrir o menu do vídeo e ouvir.`);
+      setNotice(`"${item.video.title}" foi para a fila de dublagem em espanhol, com voz ${voice === 'male' ? 'masculina' : 'feminina'}. Leva alguns minutos; depois é só abrir o menu do vídeo e ouvir.`);
       return state;
     } catch (failure) {
       setError(`"${item.video.title}": ${getErrorMessage(failure)}`);
@@ -384,7 +384,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
         <VideoCard checked={selected.has(item.video.id)} item={item} onCheck={checked => toggle(item.video.id, checked)}
           onAssociate={company ? undefined : () => setAssociating([item.video.id])} onCaption={company ? undefined : () => void caption([item.video.id])}
           onCaptionsOff={company ? undefined : (off: boolean) => captionsOff(item, off)} onDownloadCaptions={company ? undefined : (language?: string) => void downloadCaptions(item, language)}
-          onTranslateCaptions={company ? undefined : (language?: 'es' | 'libras') => translateCaptions(item, language)} onUploadCaptions={company ? undefined : (file: File) => uploadCaptions(item, file)} onDub={company ? undefined : () => dubVideo(item)} onPlay={() => setPlaying(item.video.id)} onRemove={() => void remove(item)}
+          onTranslateCaptions={company ? undefined : (language?: 'es' | 'libras') => translateCaptions(item, language)} onUploadCaptions={company ? undefined : (file: File) => uploadCaptions(item, file)} onDub={company ? undefined : (voice: DubVoice) => dubVideo(item, voice)} onPlay={() => setPlaying(item.video.id)} onRemove={() => void remove(item)}
           onRename={title => void rename(item, title)} onThumbnail={image => void changeThumbnail(item, image)} playing={playing === item.video.id}
           privateTo={(videoCompanies.get(item.video.id) ?? []).map(id => names.companies.get(id) ?? 'empresa removida')}
           subjects={(videoSubjects.get(item.video.id) ?? []).flatMap(id => names.subjects.get(id) ?? [])} />
@@ -509,6 +509,8 @@ function InlinePlayer({ video, withCaptions = false }: { video: PlatformCourseVi
   // the operation sees the subtitles the video already has (asked once, before the player mounts with them)
   const [captions, setCaptions] = useState<{ src: string; language: string; label: string }[] | null>(withCaptions && !isExternal(video) ? null : []);
   const [signs, setSigns] = useState<string | null>(null);
+  // the dub that is ready, to pick in the player as the participant does
+  const [tracks, setTracks] = useState<{ src: string; language: string; label: string }[]>([]);
   useEffect(() => {
     if (captions !== null) return;
     let gone = false;
@@ -519,6 +521,7 @@ function InlinePlayer({ video, withCaptions = false }: { video: PlatformCourseVi
         const portuguese = state.hasCaptions && state.status !== 'Disabled' ? [{ src: videoCaptionsUrl(video.id), language: 'pt-BR', label: 'Português' }] : [];
         // Libras is kept like a language of the subtitles, but it is the avatar that shows it, never the text
         setSigns((state.translations ?? []).some(item => item.language === 'libras' && item.hasCaptions && item.status !== 'Disabled') ? videoCaptionsUrl(video.id, 'libras') : null);
+        setTracks((state.dubs ?? []).filter(item => item.hasAudio).map(item => ({ src: videoDubUrl(video.id, item.language), language: item.language, label: item.language === 'es' ? 'Español' : item.language })));
         const others = (state.translations ?? []).filter(item => item.language !== 'libras' && item.hasCaptions && item.status !== 'Disabled')
           .map(item => ({ src: videoCaptionsUrl(video.id, item.language), language: item.language, label: item.label }));
         setCaptions([...portuguese, ...others]);
@@ -532,7 +535,7 @@ function InlinePlayer({ video, withCaptions = false }: { video: PlatformCourseVi
   return <div className="absolute inset-0 bg-black [&_.video-preview]:size-full [&_video]:size-full [&_video]:object-contain">
     {isExternal(video)
       ? <ExternalVideoFrame title={video.title} video={video} />
-      : captions && <div className="video-preview"><SipatVideoPlayer captions={captions} preload="metadata" signLanguage={signs} sources={videoVersions(video.fileUrl, video)} title={video.title} videoRef={ref} /></div>}
+      : captions && <div className="video-preview"><SipatVideoPlayer audioTracks={tracks} captions={captions} preload="metadata" signLanguage={signs} sources={videoVersions(video.fileUrl, video)} title={video.title} videoRef={ref} /></div>}
   </div>;
 }
 
@@ -551,7 +554,7 @@ function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbn
   /** The Spanish subtitles: asking for the translation, and sending a corrected file. */
   onTranslateCaptions?: (language?: 'es' | 'libras') => Promise<VideoCaptionState | null>; onUploadCaptions?: (file: File) => Promise<VideoCaptionState | null>;
   /** The Spanish dub: asking for it (it is spoken from the Spanish subtitles). */
-  onDub?: () => Promise<VideoCaptionState | null>;
+  onDub?: (voice: DubVoice) => Promise<VideoCaptionState | null>;
 }) {
   const { video, trainings, uses } = item;
   const ready = video.status === 'Ready';
@@ -614,9 +617,10 @@ function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbn
               {spanish?.hasCaptions && onDownloadCaptions && <DropdownMenuItem onSelect={() => onDownloadCaptions('es')}><Download /> Baixar legenda em espanhol</DropdownMenuItem>}
               {onUploadCaptions && <DropdownMenuItem onSelect={() => captionPicker.current?.click()}><CloudUpload /> Enviar legenda corrigida</DropdownMenuItem>}
               {onDub && spanish?.hasCaptions && <>
-                <DropdownMenuLabel>Dublagem{dub?.status === 'Queued' ? ': na fila' : dub?.status === 'Running' ? ': dublando' : dub?.status === 'Failed' ? ': deu erro' : dub?.hasAudio ? ': pronta' : ''}</DropdownMenuLabel>
+                <DropdownMenuLabel>Dublagem{dub?.status === 'Queued' ? ': na fila' : dub?.status === 'Running' ? ': dublando' : dub?.status === 'Failed' ? ': deu erro' : dub?.hasAudio ? (dub.voice === 'male' ? ': pronta, voz masculina' : ': pronta, voz feminina') : ''}</DropdownMenuLabel>
                 {dub?.status === 'Failed' && dub.error && <DropdownMenuItem disabled>{dub.error.slice(0, 90)}</DropdownMenuItem>}
-                <DropdownMenuItem onSelect={() => void onDub().then(state => { if (state) setCaptionState(state); })}><AudioLines /> {dub?.hasAudio ? 'Dublar de novo' : 'Dublar em espanhol'}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void onDub('female').then(state => { if (state) setCaptionState(state); })}><AudioLines /> {dub?.hasAudio ? 'Dublar de novo com voz feminina' : 'Dublar com voz feminina'}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void onDub('male').then(state => { if (state) setCaptionState(state); })}><AudioLines /> {dub?.hasAudio ? 'Dublar de novo com voz masculina' : 'Dublar com voz masculina'}</DropdownMenuItem>
                 {dub?.hasAudio && <DropdownMenuItem onSelect={() => window.open(videoDubUrl(video.id, 'es'), '_blank', 'noopener')}><Headphones /> Ouvir a dublagem</DropdownMenuItem>}
               </>}
               <DropdownMenuSeparator />

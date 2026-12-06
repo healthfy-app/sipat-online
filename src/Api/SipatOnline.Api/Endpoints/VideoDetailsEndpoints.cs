@@ -68,8 +68,8 @@ public static partial class PlatformCourseCatalogEndpoints
             .WithName("DisablePlatformVideoCaptionsIn");
 
         // "Dublar em espanhol": the dub of this video to the queue (again, when it has one); spoken from its subtitles in that language
-        platform.MapPost("/dubs/{language}", async (Guid videoId, string language, VideoDubProcessor dubs, VideoCaptionProcessor captions, CancellationToken token) =>
-                await dubs.RequestAsync(videoId, language, token)
+        platform.MapPost("/dubs/{language}", async (Guid videoId, string language, DubRequest? request, VideoDubProcessor dubs, VideoCaptionProcessor captions, CancellationToken token) =>
+                await dubs.RequestAsync(videoId, language, request?.Voice, token)
                     ? Results.Ok(await captions.StateAsync(videoId, token))
                     : Denied(StatusCodes.Status400BadRequest, "dubs.nothing_to_speak", "Este vídeo ainda não tem legenda neste idioma para dublar. Traduza a legenda primeiro."))
             .WithName("RequestPlatformVideoDub");
@@ -216,5 +216,8 @@ public static partial class PlatformCourseCatalogEndpoints
 public sealed record PauseCaptionsRequest(bool Paused);
 
 public sealed record DisableCaptionsRequest(bool Disabled);
+
+/// <summary>The voice of a dub: "female" (the usual) or "male".</summary>
+public sealed record DubRequest(string? Voice);
 
 public sealed record TranslateCaptionsRequest(string Language);
