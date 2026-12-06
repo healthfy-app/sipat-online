@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.35.0', date: '06/12/2026', title: 'Velocidade das telas medida no aparelho de cada pessoa',
+    changes: [
+      { kind: 'novo', text: 'A plataforma agora mede quanto cada tela demora no celular ou computador de quem usa: tempo para aparecer, resposta ao toque e quanto a página pula enquanto carrega. Os números vão para o painel de acompanhamento da operação, por tela, empresa e tipo de aparelho, sem nome nem dado da pessoa.' },
+    ],
+  },
+  {
     version: '1.34.0', date: '06/12/2026', title: 'Libras mais fluida: o boneco é servido por nós',
     changes: [
       { kind: 'melhoria', text: 'O boneco de Libras passou a ser servido pela própria plataforma, por um serviço separado do site. O navegador baixa o boneco uma vez e guarda.' },
