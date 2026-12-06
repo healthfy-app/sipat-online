@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.34.1', date: '06/12/2026', title: 'A legenda não cobre mais o menu do player',
+    changes: [
+      { kind: 'correcao', text: 'Com a legenda ligada, o texto aparecia por cima do menu da engrenagem e escondia "Qualidade". Agora a legenda sai da frente enquanto um menu do player está aberto e volta quando ele fecha.' },
+    ],
+  },
+  {
     version: '1.34.0', date: '06/12/2026', title: 'Libras mais fluida: o boneco é servido por nós',
     changes: [
       { kind: 'melhoria', text: 'O boneco de Libras passou a ser servido pela própria plataforma, por um serviço separado do site. O navegador baixa o boneco uma vez e guarda.' },
