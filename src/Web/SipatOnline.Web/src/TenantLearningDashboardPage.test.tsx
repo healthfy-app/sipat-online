@@ -57,11 +57,14 @@ describe('tenant learning dashboard', () => {
     render(<MemoryRouter><TenantLearningDashboardPage /></MemoryRouter>);
 
     expect(await screen.findByRole('heading', { name: 'Onde as pessoas estão' })).toBeVisible();
-    expect(screen.getByText('Recebem algum treinamento')).toBeVisible();
+    expect(screen.getByText('2 pessoas recebem')).toBeVisible();
     expect(screen.getByText('1 pessoa com acesso não recebe')).toBeVisible();
     expect(screen.queryByText(/contas no total/)).not.toBeInTheDocument();
-    expect(screen.getByText('Concluíram tudo')).toBeVisible();
-    expect(screen.getByText('1 de 2 · 1 dia concluído')).toBeVisible();
+    // who started and has a day open to finish is what the administrator acts on
+    expect(screen.getByRole('button', { name: /^Pendentes/ })).toHaveTextContent(/^Pendentes1/);
+    const split = within(screen.getByRole('list', { name: 'Pessoas por situação' }));
+    expect(split.getAllByRole('button').map((row) => row.textContent)).toEqual(['Concluíram150%', 'Com dia pendente150%', 'Não começaram00%']);
+    expect(within(screen.getByRole('list', { name: 'Presença em cada dia' })).getByText('1 de 2 · 50%')).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Engajamento' })).toBeVisible();
     // the people come last: the picture of the company first
     const headings = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
@@ -72,6 +75,36 @@ describe('tenant learning dashboard', () => {
     expect(table.getByText('Ana Costa')).toBeVisible();
     expect(table.getByText('1 de 1')).toBeVisible();
     for (const out of ['Carla Nunes', 'Davi Rocha', 'Fora']) expect(table.queryByText(out)).not.toBeInTheDocument();
+  });
+
+  it('shows in the list only the people with a day to finish, from the card of the pending ones', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/admin/users/participants?offset=0&limit=1000') {
+        return Response.json({ offset: 0, limit: 100, totalCount: 3, items: ['Ana', 'Bruno', 'Carla'].map((name, index) => ({ id: `p${index}`, displayName: name, loginIdentifier: `MAT-${index}`, isActive: true })) });
+      }
+      if (url === '/api/admin/learning/participation') {
+        const day = (person: number, position: number, opensOn: string, completed: number) => ({
+          participantId: `p${person}`, displayName: ['Ana', 'Bruno', 'Carla'][person], loginIdentifier: `MAT-${person}`, trackId: `d${position}`, trackTitle: `Dia ${position}`,
+          assignedAt: '2026-01-01T00:00:00Z', lessonCount: 2, completedLessonCount: completed, progressPercentage: completed * 50, isCompleted: completed === 2,
+          dayPosition: position, opensOn,
+        });
+        // the first day is open, the second opens far ahead
+        return Response.json([0, 1, 2].flatMap(person => [day(person, 1, '2026-01-01', [2, 1, 0][person]), day(person, 2, '2099-01-10', 0)]));
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    }));
+    const user = userEvent.setup();
+
+    render(<MemoryRouter><TenantLearningDashboardPage /></MemoryRouter>);
+
+    expect(await screen.findByText('1 de 2 dias abertos')).toBeVisible();
+    expect(screen.getByText('O próximo abre em 10/01')).toBeVisible();
+    expect(screen.getByText('Abre em 10/01')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: /^Pendentes/ }));
+    expect(screen.getByRole('status')).toHaveTextContent('Mostrando só:Com dia pendente');
+    const table = within(screen.getByRole('table', { name: 'Colaboradores da empresa' }));
+    expect(table.getByText('Bruno')).toBeVisible();
+    for (const out of ['Ana', 'Carla']) expect(table.queryByText(out)).not.toBeInTheDocument();
   });
 
   it('says that nobody receives a training yet, instead of counting people nothing was given to', async () => {

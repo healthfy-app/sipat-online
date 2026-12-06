@@ -49,6 +49,9 @@ export interface CompanyLearningOverview {
   }[];
 }
 
+// one for every call: the same order as localeCompare(…, 'pt-BR'), without asking for the locale at each comparison
+const inPortuguese = new Intl.Collator('pt-BR');
+
 export function summarizeParticipants(
   participants: readonly ParticipantAccount[],
   participation: readonly LearningParticipantProgress[],
@@ -83,7 +86,7 @@ export function summarizeParticipants(
 
     return {
       participant,
-      tracks: [...tracks].sort((left, right) => left.trackTitle.localeCompare(right.trackTitle, 'pt-BR')),
+      tracks: [...tracks].sort((left, right) => inPortuguese.compare(left.trackTitle, right.trackTitle)),
       assignedTrackCount: tracks.length,
       completedTrackCount,
       lessonCount,
@@ -91,9 +94,7 @@ export function summarizeParticipants(
       overallProgressPercentage: lessonCount === 0 ? 0 : Math.round(completedLessonCount * 100 / lessonCount),
       status,
     };
-  }).sort((left, right) =>
-    left.participant.displayName.localeCompare(right.participant.displayName, 'pt-BR'),
-  );
+  }).sort((left, right) => inPortuguese.compare(left.participant.displayName, right.participant.displayName));
 }
 
 /**
@@ -131,11 +132,12 @@ export function filterParticipantProgress(
   });
 }
 
+/** `summaries`: what `summarizeParticipants` said of the same people and rows, for a caller that already has it. */
 export function summarizeCompanyProgress(
   participants: readonly ParticipantAccount[],
   participation: readonly LearningParticipantProgress[],
+  summaries: readonly ParticipantProgressSummary[] = summarizeParticipants(participants, participation),
 ): CompanyLearningOverview {
-  const summaries = summarizeParticipants(participants, participation);
   const distribution = participantProgressStatuses.map((status) => ({
     status,
     count: summaries.filter((summary) => summary.status === status).length,
@@ -174,7 +176,7 @@ export function summarizeCompanyProgress(
             / tracks.length,
         ),
       }))
-      .sort((left, right) => left.trackTitle.localeCompare(right.trackTitle, 'pt-BR')),
+      .sort((left, right) => inPortuguese.compare(left.trackTitle, right.trackTitle)),
   };
 }
 

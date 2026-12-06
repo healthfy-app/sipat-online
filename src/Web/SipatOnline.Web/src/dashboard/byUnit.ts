@@ -1,40 +1,53 @@
-import type { ParticipantProgressStatus } from '@/participantProgress';
+/** How a person is in what is on screen: with nothing left to do, with something to finish, or not started. */
+export type UnitGroup = 'ok' | 'behind' | 'not-started';
 
 export interface UnitRow {
   /** null: the people with no unit. */
   unitId: string | null;
   name: string;
   people: number;
-  completed: number;
-  inProgress: number;
+  ok: number;
+  behind: number;
   notStarted: number;
-  completedPercent: number;
+  okPercent: number;
 }
 
+const byName = new Intl.Collator('pt-BR');
+
 /**
- * How each unit is doing in the training on screen: who of it receives it, by where they are in it. Units come in
- * alphabetical order, the people with no unit last; a unit nobody of which receives it is left out.
+ * How each unit is doing in the training on screen: who of it receives it, by how they are in it (`groupOf` says it). The
+ * unit that needs the most attention comes first (the smallest share with nothing left to do), the people with no unit
+ * last; a unit nobody of which receives it is left out.
  */
-export function byUnit(
-  rows: readonly { id: string; status: ParticipantProgressStatus; isActive: boolean }[],
+export function byUnit<Row extends { id: string; isActive: boolean }>(
+  rows: readonly Row[],
   profiles: ReadonlyMap<string, { unitId: string | null }>,
   units: readonly { id: string; name: string }[],
+  groupOf: (row: Row) => UnitGroup,
 ): UnitRow[] {
-  const known = new Set(units.map(unit => unit.id));
-  // someone whose unit is not in the list counts with the people of no unit
-  const unitOf = (personId: string) => { const id = profiles.get(personId)?.unitId ?? null; return id !== null && known.has(id) ? id : null; };
-  const line = (unitId: string | null, name: string): UnitRow[] => {
-    const own = rows.filter(row => row.isActive && unitOf(row.id) === unitId);
-    if (own.length === 0) return [];
-    const completed = own.filter(row => row.status === 'completed').length;
-    const inProgress = own.filter(row => row.status === 'in-progress').length;
-    return [{
-      unitId, name, people: own.length, completed, inProgress, notStarted: own.length - completed - inProgress,
-      completedPercent: Math.round(completed / own.length * 100),
-    }];
-  };
+  const lines = new Map<string | null, UnitRow>();
+  const names = new Map(units.map(unit => [unit.id, unit.name]));
+  for (const row of rows) {
+    if (!row.isActive) continue;
+    const id = profiles.get(row.id)?.unitId ?? null;
+    // someone whose unit is not in the list counts with the people of no unit
+    const unitId = id !== null && names.has(id) ? id : null;
+    let line = lines.get(unitId);
+    if (!line) {
+      line = { unitId, name: unitId === null ? 'Sem unidade' : names.get(unitId)!, people: 0, ok: 0, behind: 0, notStarted: 0, okPercent: 0 };
+      lines.set(unitId, line);
+    }
+    line.people++;
+    const group = groupOf(row);
+    if (group === 'ok') line.ok++;
+    else if (group === 'behind') line.behind++;
+    else line.notStarted++;
+  }
+  for (const line of lines.values()) line.okPercent = Math.round(line.ok / line.people * 100);
+  const none = lines.get(null);
+  lines.delete(null);
   return [
-    ...[...units].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).flatMap(unit => line(unit.id, unit.name)),
-    ...line(null, 'Sem unidade'),
+    ...[...lines.values()].sort((left, right) => left.okPercent - right.okPercent || byName.compare(left.name, right.name)),
+    ...(none ? [none] : []),
   ];
 }
