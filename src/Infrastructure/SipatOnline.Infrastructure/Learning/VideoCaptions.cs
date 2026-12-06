@@ -379,8 +379,9 @@ public sealed class VideoCaptionProcessor(
     private const string ReadyVideo = nameof(PlatformVideoStatus.Ready);
 
     /// <summary>
-    /// The next thing to do: a video asked for by hand first, then a translation waiting (or one whose try failed a
-    /// while ago), then a video without Portuguese subtitles (newest first), or one whose try failed a while ago.
+    /// The next thing to do: a translation waiting (or one whose try failed a while ago) first, then a video asked for
+    /// by hand, then a video without Portuguese subtitles (newest first), or one whose try failed a while ago. A
+    /// translation takes seconds and a transcription minutes: behind a long queue of Portuguese the Spanish never came.
     /// </summary>
     public async Task<CaptionJob?> NextAsync(CancellationToken cancellationToken)
     {
@@ -395,16 +396,6 @@ public sealed class VideoCaptionProcessor(
         var failed = PlatformVideoCaptionEntity.Failed;
         var ready = PlatformVideoCaptionEntity.Ready;
         var maximum = options.MaximumAttempts;
-        var asked = await db.PlatformVideoCaptions.AsNoTracking()
-            .Where(caption => caption.Language == language && caption.Status == queued)
-            .OrderBy(caption => caption.UpdatedAt)
-            .Select(caption => (Guid?)caption.VideoId)
-            .FirstOrDefaultAsync(cancellationToken);
-        if (asked is { } first)
-        {
-            return new CaptionJob(first, language);
-        }
-
         // a translation waits for the Portuguese of its video: it is made from it
         var translation = await db.PlatformVideoCaptions.AsNoTracking()
             .Where(caption => caption.Language != language
@@ -417,6 +408,16 @@ public sealed class VideoCaptionProcessor(
         if (translation is not null)
         {
             return new CaptionJob(translation.VideoId, translation.Language);
+        }
+
+        var asked = await db.PlatformVideoCaptions.AsNoTracking()
+            .Where(caption => caption.Language == language && caption.Status == queued)
+            .OrderBy(caption => caption.UpdatedAt)
+            .Select(caption => (Guid?)caption.VideoId)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (asked is { } first)
+        {
+            return new CaptionJob(first, language);
         }
 
         if (!options.AutoCaption)
