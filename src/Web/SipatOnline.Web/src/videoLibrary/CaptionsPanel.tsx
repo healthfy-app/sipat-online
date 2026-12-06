@@ -57,7 +57,7 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
     : progress.paused
       ? progress.currentVideoId ? `Pausando: termina "${progress.currentTitle ?? 'o vídeo atual'}" e para.` : 'Pausadas. Nenhum vídeo novo é legendado até você retomar.'
       : progress.currentVideoId
-        ? `${progress.currentLanguage ? 'Traduzindo agora' : 'Legendando agora'}: ${progress.currentTitle ?? 'um vídeo'}`
+        ? `${progress.currentLanguage?.startsWith('dub:') ? 'Dublando agora' : progress.currentLanguage ? 'Traduzindo agora' : 'Legendando agora'}: ${progress.currentTitle ?? 'um vídeo'}`
         : progress.asked > 0
           ? `${pluralize(progress.asked, 'vídeo', 'vídeos')} na fila`
           : progress.autoCaption && progress.waiting > 0

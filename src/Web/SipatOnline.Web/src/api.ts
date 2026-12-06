@@ -1116,6 +1116,17 @@ export interface VideoCaptionState {
   configured: boolean;
   /** The same subtitles in other languages, translated from the Portuguese ones. */
   translations: VideoCaptionTranslation[];
+  /** The dubbed sound of the video, one per language. */
+  dubs: VideoDubState[];
+}
+/** The dub of a video in one language. `hasAudio`: there is sound to play (the old one, while a new one is made). */
+export interface VideoDubState {
+  language: string;
+  label: string;
+  status: 'Queued' | 'Running' | 'Ready' | 'Failed';
+  hasAudio: boolean;
+  error: string | null;
+  speaker: string | null;
 }
 /** The subtitles of a video in another language. `revised`: corrected by a person (the automatic translation keeps it). */
 export interface VideoCaptionTranslation {
@@ -1169,6 +1180,12 @@ export async function getVideoCaptionsFile(videoId: string, language = 'pt-BR'):
 /** Puts the translation of the video's subtitles in the queue (again, when it has one). */
 export function requestVideoTranslation(videoId: string, language: string): Promise<VideoCaptionState> {
   return requestJson(`${videoCaptionsUrl(videoId, language)}/translate`, { method: 'POST', body: '{}' });
+}
+/** Where the dubbed sound of a video is, for the operation to listen to. */
+export const videoDubUrl = (videoId: string, language: string) => `${platformCatalog}/videos/${videoId}/dubs/${encodeURIComponent(language)}`;
+/** Puts the dub of the video in the queue (again, when it has one): spoken from its subtitles in that language. */
+export function requestVideoDub(videoId: string, language: string): Promise<VideoCaptionState> {
+  return requestJson(videoDubUrl(videoId, language), { method: 'POST', body: '{}' });
 }
 /** Sends a corrected .vtt in one language: shown as it is, and kept by the automatic translation. */
 export async function uploadVideoCaptions(videoId: string, language: string, file: File): Promise<VideoCaptionState> {

@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.28.0', date: '06/12/2026', title: 'Dublagem em espanhol (primeira etapa)',
+    changes: [
+      { kind: 'novo', text: 'Na biblioteca de vídeos, o menu de cada vídeo com legenda em espanhol ganhou "Dublar em espanhol": uma voz fala cada frase no tempo da fala original, com o som do vídeo baixinho ao fundo.' },
+      { kind: 'novo', text: 'Com a dublagem pronta, "Ouvir a dublagem" toca o áudio em espanhol. A troca de faixa de áudio dentro do player do participante vem na próxima versão.' },
+    ],
+  },
+  {
     version: '1.27.0', date: '06/12/2026', title: 'Legendas em espanhol',
     changes: [
       { kind: 'novo', text: 'Os vídeos ganham legenda em espanhol. No player, é só abrir o menu de legendas e escolher "Español".' },

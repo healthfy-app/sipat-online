@@ -222,6 +222,7 @@ public sealed class FilePlatformCourseVideoStorage(
             {
                 VideoRendition.Sd480 => $"{videoId:N}.480p.video",
                 VideoRendition.Fhd1080 => $"{videoId:N}.1080p.video",
+                VideoRendition.DubEs => $"{videoId:N}.es.audio",
                 _ => $"{videoId:N}.video"
             });
 
