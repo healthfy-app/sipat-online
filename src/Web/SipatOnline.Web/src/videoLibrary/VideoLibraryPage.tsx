@@ -592,7 +592,8 @@ function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbn
       </span>}
     </div>
 
-    <div className="grid flex-1 content-start gap-2 px-4 pt-3.5 pb-3">
+    {/* one bounded column: left to auto, the nowrap assunto line sized the column to its whole text and pushed the title, the menu and "Editar" past the card */}
+    <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-2 px-4 pt-3.5 pb-3">
       <div className="flex items-start gap-1">
         <div className="-ml-1.5 min-w-0 flex-1" ref={nameField}>
           <InlineText className="text-[1.0625rem] font-extrabold tracking-[-0.01em] text-[#12332c]" label={`Nome do vídeo ${video.title}`} onCommit={onRename} value={video.title} />
