@@ -348,6 +348,7 @@
 .sipat-player-settings { min-width: 264px; }
 .sipat-player-settings .sipat-player-menuitem svg { flex: none; width: 18px; height: 18px; }
 .sipat-player-menurow { justify-content: flex-start; }
+.sipat-player-menurow > span { white-space: nowrap; }
 .sipat-player-menuvalue { margin-left: auto; padding-left: 16px; opacity: .7; font-weight: 500; white-space: nowrap; }
 .sipat-player-menuback {
   justify-content: flex-start; margin-bottom: 4px; border-bottom: 1px solid var(--sipat-player-glass-line);
