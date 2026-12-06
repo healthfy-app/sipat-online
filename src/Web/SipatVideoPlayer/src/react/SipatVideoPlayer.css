@@ -334,6 +334,19 @@
   padding: 8px 12px 4px; color: var(--sipat-player-text); opacity: .62;
   font: 700 11px/1.2 var(--sipat-player-display); letter-spacing: .06em; text-transform: uppercase;
 }
+/* the gear, as YouTube lays it out: a line per setting with its value, and a list with the way back on top */
+.sipat-player-settings { min-width: 264px; }
+.sipat-player-settings .sipat-player-menuitem svg { flex: none; width: 18px; height: 18px; }
+.sipat-player-menurow { justify-content: flex-start; }
+.sipat-player-menuvalue { margin-left: auto; padding-left: 16px; opacity: .7; font-weight: 500; white-space: nowrap; }
+.sipat-player-menuback {
+  justify-content: flex-start; margin-bottom: 4px; border-bottom: 1px solid var(--sipat-player-glass-line);
+  border-radius: 10px 10px 0 0;
+}
+.sipat-player-menuchoice { justify-content: flex-start; }
+.sipat-player-menuchoice svg { visibility: hidden; }
+.sipat-player-menuchoice[aria-checked='true'] svg { visibility: visible; }
+.sipat-player-menuchoice[aria-checked='true']::after { content: none; }
 .sipat-player-volume { width: 72px; height: 4px; accent-color: var(--sipat-player-accent); cursor: pointer; }
 @media (max-width: 640px) { .sipat-player-volume { display: none; } }
 

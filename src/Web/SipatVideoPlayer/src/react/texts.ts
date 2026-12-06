@@ -14,6 +14,8 @@ export const texts = {
   retry: 'Tentar de novo',
   quality: 'Qualidade',
   qualityAuto: 'Automática',
+  settings: 'Configurações',
+  settingsBack: 'Voltar às configurações',
   audioTrack: 'Faixa de áudio',
   audioOriginal: 'Português (original)',
   audioDubbed: 'dublado por IA',
