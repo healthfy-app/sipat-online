@@ -309,26 +309,31 @@ public sealed class SipatPlanService(
     }
 
     /// <summary>
-    /// Deletes a training nobody took: the training, its content and the days it had delivered go. One that is over, or
-    /// that a participant has started, stays in the history for everyone (the operation too); it can be ended, not deleted.
+    /// Deletes a training: the training, its content and the days it had delivered go. One that a participant has started,
+    /// or that is over, has to be ended first; deleting it then takes the participants' progress and game results with it.
+    /// The certificates are never deleted: each one keeps its own copy of the training and stays with the person.
     /// </summary>
     public async Task<Result<bool>> DeleteAsync(Guid sipatId, CancellationToken token)
     {
         var found = await FindEventAsync(sipatId, changes: true, token);
         if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
         var sipat = found.Value;
+        var ended = sipat.Status == SipatEventStatus.Cancelled;
         var trackIds = await db.LearningTracks.Where(track => track.SipatEventId == sipatId).Select(track => track.Id).ToListAsync(token);
-        if (trackIds.Count > 0 && sipat.Status == SipatEventStatus.Published && sipat.EndsAt <= clock.GetUtcNow())
-            return Failure<bool>("sipat.delivered", "Este treinamento já foi concluído e fica no histórico. Ele não pode ser excluído.");
+        if (!ended && trackIds.Count > 0 && sipat.Status == SipatEventStatus.Published && sipat.EndsAt <= clock.GetUtcNow())
+            return Failure<bool>("sipat.delivered", "Este treinamento já foi concluído. Use \"Encerrar\" e depois exclua; os certificados continuam com as pessoas.");
         var revisionIds = await db.LearningTrackRevisions.Where(revision => trackIds.Contains(revision.TrackId)).Select(revision => revision.Id).ToListAsync(token);
-        if (await db.LearningProgress.AnyAsync(progress => trackIds.Contains(progress.TrackId), token)
+        if (!ended && (await db.LearningProgress.AnyAsync(progress => trackIds.Contains(progress.TrackId), token)
             || await db.LearningActivityOutcomes.AnyAsync(outcome => revisionIds.Contains(outcome.RevisionId), token)
-            || await db.ParticipationCertificates.AnyAsync(certificate => certificate.SipatEventId == sipatId, token))
-            return Failure<bool>("sipat.delivered", "Algum participante já começou este treinamento, então ele fica no histórico. Use \"Encerrar\" para tirá-lo dos participantes.");
+            || await db.ParticipationCertificates.AnyAsync(certificate => certificate.SipatEventId == sipatId, token)))
+            return Failure<bool>("sipat.delivered", "Algum participante já começou este treinamento. Use \"Encerrar\" para tirá-lo dos participantes e depois exclua; os certificados continuam com as pessoas.");
 
         await using var transaction = await db.Database.BeginTransactionAsync(token);
         if (trackIds.Count > 0)
         {
+            // an ended training takes what its participants did with it (the certificates stay: they carry their own copy)
+            await db.LearningProgress.Where(item => trackIds.Contains(item.TrackId)).ExecuteDeleteAsync(token);
+            await db.LearningActivityOutcomes.Where(item => revisionIds.Contains(item.RevisionId)).ExecuteDeleteAsync(token);
             // the days it delivered, which nobody opened, leave with it
             await db.LearningAssignments.Where(item => trackIds.Contains(item.TrackId)).ExecuteDeleteAsync(token);
             await db.LearningContentSnapshots.Where(item => revisionIds.Contains(item.RevisionId)).ExecuteDeleteAsync(token);
