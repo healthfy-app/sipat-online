@@ -92,3 +92,25 @@ jobs:
 
       - name: Build web image
         run: docker build --file deploy/nginx/Dockerfile --tag sipat-online-web:ci .
+
+      # Libras is a service of its own: built, started, and asked for the avatar and for one sign
+      - name: Build and try the Libras image
+        run: |
+          docker build --tag sipat-online-libras:ci src/Web/SipatLibras
+          # a network of its own: the service looks names up in Docker's resolver, as it does in the compose stack
+          docker network create libras-ci
+          docker run --detach --name libras --network libras-ci --publish 8089:8080 sipat-online-libras:ci
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do curl --fail --silent http://127.0.0.1:8089/health && break; sleep 1; done
+          curl --fail --silent --show-error --head http://127.0.0.1:8089/libras/avatar/index.html
+          curl --fail --silent --show-error --head http://127.0.0.1:8089/libras/avatar/playerweb.data.unityweb | tee /dev/stderr | grep -qi 'immutable'
+          # the dictionary is the government's: when it does not answer, the build still passes and says so
+          if curl --fail --silent --show-error --output /tmp/sign --dump-header /tmp/sign.headers http://127.0.0.1:8089/libras/sinais/2018.3.1/WEBGL/CASA; then
+            test "$(stat --format=%s /tmp/sign)" -gt 1000
+            curl --fail --silent --output /dev/null --dump-header - http://127.0.0.1:8089/libras/sinais/2018.3.1/WEBGL/CASA | grep -i 'x-libras-cache: HIT'
+            # a sign with an accent in its name
+            curl --fail --silent --show-error --output /tmp/sign http://127.0.0.1:8089/libras/sinais/2018.3.1/WEBGL/SEGURAN%C3%87A
+            test "$(stat --format=%s /tmp/sign)" -gt 1000
+          else
+            echo "::warning::The VLibras dictionary did not answer: the sign cache was not tried."
+            docker logs libras | tail -20
+          fi

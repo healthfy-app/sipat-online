@@ -68,6 +68,8 @@ fi
 
 environment="${DEPLOY_ENVIRONMENT:-dev}"
 tag="${IMAGE_TAG:-$(git rev-parse --short=12 HEAD)}"
+# the Libras avatar is an image of its own, named after the files it is made of: the same files, the same name
+libras_tag="$(cat src/Web/SipatLibras/Dockerfile src/Web/SipatLibras/nginx.conf src/Web/SipatLibras/sign.conf src/Web/SipatLibras/avatar.sha256 | sha256sum | cut -c1-12)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -114,6 +116,7 @@ if [ -n "${PLATFORM_OPERATOR_2_LOGIN_IDENTIFIER:-}" ]; then
 fi
 put SIPAT_API_IMAGE "sipat-online-api:$tag"
 put SIPAT_WEB_IMAGE "sipat-online-web:$tag"
+put SIPAT_LIBRAS_IMAGE "sipat-online-libras:$libras_tag"
 put CERTIFICATE_MODE "${CERTIFICATE_MODE:-manual}"
 put ACME_EMAIL "${ACME_EMAIL:-}"
 put VIDEO_STORAGE_PROVIDER "$provider"
@@ -205,7 +208,16 @@ fi
 echo "==> Build images ($platform), version $version"
 docker buildx build --load --platform "$platform" --file Dockerfile --tag "sipat-online-api:$tag" .
 docker buildx build --load --platform "$platform" --file deploy/nginx/Dockerfile --build-arg APP_VERSION="$version" --tag "sipat-online-web:$tag" .
-docker save "sipat-online-api:$tag" "sipat-online-web:$tag" | gzip -1 > "$work/images.tar.gz"
+images=("sipat-online-api:$tag" "sipat-online-web:$tag")
+# Libras goes to the VM once: while the VM has the image of this very avatar, it is neither built nor sent again
+if remote "docker image inspect 'sipat-online-libras:$libras_tag'" > /dev/null 2>&1; then
+  echo "Libras: the VM already has sipat-online-libras:$libras_tag"
+else
+  echo "==> Build the Libras image (sipat-online-libras:$libras_tag)"
+  docker buildx build --load --platform "$platform" --tag "sipat-online-libras:$libras_tag" src/Web/SipatLibras
+  images+=("sipat-online-libras:$libras_tag")
+fi
+docker save "${images[@]}" | gzip -1 > "$work/images.tar.gz"
 echo "images: $(du -h "$work/images.tar.gz" | cut -f1)"
 
 # Signature of the images (Sigstore, keyless): in GitHub Actions the workflow signs the package with its own identity
@@ -280,6 +292,8 @@ else
   "${compose[@]}" rm --stop --force aspire-dashboard
 fi
 "${compose[@]}" up -d --no-build --remove-orphans api web
+# Libras is apart from the site: a trouble with it never stops a deploy (the player then uses the government's avatar)
+"${compose[@]}" up -d --no-build libras || echo "Libras did not start: the site goes on without its own avatar." >&2
 
 # HTTPS by HTTP-01 (no wildcard zone): issue now and keep the company hosts in the certificate
 for unit in sipat-certificates sipat-certbot-renew sipat-backup sipat-video-copy; do
