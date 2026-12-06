@@ -8,6 +8,7 @@ import type { QualityLabel } from '../core/quality';
 import type { PlayerRules } from '../core/rules';
 import PlayerChrome from './PlayerChrome';
 import QualityMenu from './QualityMenu';
+import CaptionLine from './CaptionLine';
 import CaptionsMenu, { readCaptionsPreference, saveCaptionsPreference, type CaptionsPreference, type PlayerCaption } from './CaptionsMenu';
 import { texts } from './texts';
 import { useDubbedAudio, type PlayerAudioTrack } from './useDubbedAudio';
@@ -69,13 +70,13 @@ export default function SipatVideoPlayer({
 }: SipatVideoPlayerProps) {
   const video = useRef<HTMLVideoElement | null>(null);
   const [captionChoice, setCaptionChoice] = useState<CaptionsPreference>(() => readCaptionsPreference(captions));
-  // the browser keeps one text track per <track>: only the chosen language shows
+  // the browser keeps one text track per <track>: only the chosen language is read, and CaptionLine draws it ("hidden")
   useEffect(() => {
     const element = video.current;
     if (!element || captions.length === 0) return;
     const apply = () => {
       for (const track of Array.from(element.textTracks)) {
-        track.mode = track.language === captionChoice ? 'showing' : 'disabled';
+        track.mode = track.language === captionChoice ? 'hidden' : 'disabled';
       }
     };
     apply();
@@ -209,6 +210,7 @@ export default function SipatVideoPlayer({
       <p>{texts.loadFailed}</p>
       <button className="sipat-player-retry" onClick={retry} type="button">{texts.retry}</button>
     </div>}
+    {captionChoice !== 'off' && captions.length > 0 && <CaptionLine language={captionChoice} videoRef={video} />}
     {signLanguage && signing && <SignLanguageBox onClose={() => chooseSigning(false)} src={signLanguage} videoRef={video} />}
     {activity ? <div className="sipat-player-activity">{activity}</div> : null}
   </>;
