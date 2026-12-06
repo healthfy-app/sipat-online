@@ -73,6 +73,18 @@ public static partial class PlatformCourseCatalogEndpoints
                     ? Results.Ok(await captions.StateAsync(videoId, token))
                     : Denied(StatusCodes.Status400BadRequest, "dubs.nothing_to_speak", "Este vídeo ainda não tem legenda neste idioma para dublar. Traduza a legenda primeiro."))
             .WithName("RequestPlatformVideoDub");
+        // "Passar na frente": what this video waits for in the queue (its subtitles, a translation or its dub) goes before everything else
+        platform.MapPost("/queue/front", async (Guid videoId, QueueFrontRequest request, VideoCaptionProcessor captions, VideoDubProcessor dubs, CancellationToken token) =>
+            {
+                var language = string.IsNullOrWhiteSpace(request.Language) ? PlatformVideoCaptionEntity.Portuguese : request.Language.Trim();
+                var moved = request.Dub
+                    ? await dubs.PutInFrontAsync(videoId, language, token)
+                    : await captions.PutInFrontAsync(videoId, language, token);
+                return moved
+                    ? Results.Ok(await captions.StateAsync(videoId, token))
+                    : Denied(StatusCodes.Status400BadRequest, "queue.not_waiting", "Este item não está esperando na fila.");
+            })
+            .WithName("PutPlatformVideoInQueueFront");
         // the dubbed sound, for the operation to listen to
         platform.MapGet("/dubs/{language}", async (Guid videoId, string language, VideoDubProcessor dubs, IPlatformCourseVideoStorage storage, CancellationToken token) =>
             {
@@ -219,5 +231,8 @@ public sealed record DisableCaptionsRequest(bool Disabled);
 
 /// <summary>The voice of a dub: "female" (the usual) or "male".</summary>
 public sealed record DubRequest(string? Voice);
+
+/// <summary>What goes to the front of the queue: the dub (<paramref name="Dub"/>) or the subtitles in <paramref name="Language"/> (Portuguese when empty).</summary>
+public sealed record QueueFrontRequest(string? Language, bool Dub);
 
 public sealed record TranslateCaptionsRequest(string Language);

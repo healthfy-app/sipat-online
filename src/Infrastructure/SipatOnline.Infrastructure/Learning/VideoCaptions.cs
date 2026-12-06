@@ -49,6 +49,12 @@ public sealed class PlatformVideoCaptionEntity
 
     public DateTimeOffset UpdatedAt { get; set; }
 
+    /// <summary>
+    /// When the operation put it at the front of the queue ("Passar na frente"). It counts only while it is not older
+    /// than <see cref="UpdatedAt"/>: asked again or tried, the item goes back to its normal turn.
+    /// </summary>
+    public DateTimeOffset? PrioritizedAt { get; set; }
+
     public const string Manual = "manual";
 
     /// <summary>
@@ -433,6 +439,45 @@ public sealed class VideoCaptionProcessor(
             .Select(video => (Guid?)video.Id)
             .FirstOrDefaultAsync(cancellationToken);
         return next is { } videoId ? new CaptionJob(videoId, language) : null;
+    }
+
+    /// <summary>
+    /// The item the operation put at the front of the queue, the first one put there first: Portuguese subtitles, or a
+    /// translation whose Portuguese is ready. Null when there is none.
+    /// </summary>
+    public async Task<FrontJob?> FrontAsync(CancellationToken cancellationToken)
+    {
+        var language = PlatformVideoCaptionEntity.Portuguese;
+        var queued = PlatformVideoCaptionEntity.Queued;
+        var ready = PlatformVideoCaptionEntity.Ready;
+        var next = await db.PlatformVideoCaptions.AsNoTracking()
+            .Where(caption => caption.Status == queued && caption.PrioritizedAt != null && caption.PrioritizedAt >= caption.UpdatedAt)
+            .Where(caption => caption.Language == language || db.PlatformVideoCaptions.Any(source =>
+                source.VideoId == caption.VideoId && source.Language == language && source.Status == ready && source.Vtt != null))
+            .OrderBy(caption => caption.PrioritizedAt)
+            .Select(caption => new { caption.VideoId, caption.Language, caption.PrioritizedAt })
+            .FirstOrDefaultAsync(cancellationToken);
+        return next is null ? null : new FrontJob(new CaptionJob(next.VideoId, next.Language), next.PrioritizedAt!.Value);
+    }
+
+    /// <summary>
+    /// "Passar na frente": the subtitles or the translation of one video, already waiting in the queue, go before
+    /// everything else (dubs included). False when that item is not waiting.
+    /// </summary>
+    public async Task<bool> PutInFrontAsync(Guid videoId, string language, CancellationToken cancellationToken)
+    {
+        var row = await db.PlatformVideoCaptions.SingleOrDefaultAsync(
+            caption => caption.VideoId == videoId && caption.Language == language && caption.Status == PlatformVideoCaptionEntity.Queued,
+            cancellationToken);
+        if (row is null)
+        {
+            return false;
+        }
+
+        // UpdatedAt stays: it is still when it was asked
+        row.PrioritizedAt = clock.GetUtcNow();
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
     }
 
     public Task<bool> IsPausedAsync(CancellationToken cancellationToken) =>
@@ -932,6 +977,9 @@ public sealed record VideoCaptionTranslation(
 /// <summary>One thing for the queue to do: the Portuguese subtitles of a video, or their translation to a language.</summary>
 public sealed record CaptionJob(Guid VideoId, string Language);
 
+/// <summary>An item put at the front of the queue, and when: the first one put there goes first.</summary>
+public sealed record FrontJob(CaptionJob Job, DateTimeOffset At);
+
 /// <summary>How far the translations to one language are.</summary>
 public sealed record CaptionTranslationProgress(string Language, string Label, int Ready, int Queued, int Failed);
 
@@ -982,7 +1030,17 @@ public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, ILogger<Vide
             {
                 await using var scope = scopes.CreateAsyncScope();
                 var processor = scope.ServiceProvider.GetRequiredService<VideoCaptionProcessor>();
-                if (await processor.NextAsync(stoppingToken) is { } job)
+                var dubs = scope.ServiceProvider.GetRequiredService<VideoDubProcessor>();
+                var paused = await processor.IsPausedAsync(stoppingToken);
+                // "Passar na frente": what the operation put at the front goes before the rest, subtitles or dub alike
+                var frontCaption = paused ? null : await processor.FrontAsync(stoppingToken);
+                var frontDub = paused ? null : await dubs.FrontAsync(stoppingToken);
+                if (frontDub is not null && (frontCaption is null || frontDub.At < frontCaption.At))
+                {
+                    await dubs.DubAsync(frontDub.Job.VideoId, frontDub.Job.Language, stoppingToken);
+                    wait = BetweenVideos;
+                }
+                else if ((frontCaption?.Job ?? await processor.NextAsync(stoppingToken)) is { } job)
                 {
                     if (job.Language == PlatformVideoCaptionEntity.Portuguese)
                     {
@@ -996,10 +1054,9 @@ public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, ILogger<Vide
                         wait = BetweenTranslations;
                     }
                 }
-                else if (!await processor.IsPausedAsync(stoppingToken))
+                else if (!paused)
                 {
                     // nothing to caption or translate: a dub someone asked for
-                    var dubs = scope.ServiceProvider.GetRequiredService<VideoDubProcessor>();
                     if (await dubs.NextAsync(stoppingToken) is { } dub)
                     {
                         await dubs.DubAsync(dub.VideoId, dub.Language, stoppingToken);

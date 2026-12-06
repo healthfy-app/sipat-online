@@ -1195,6 +1195,13 @@ export const videoDubUrl = (videoId: string, language: string) => `${platformCat
 export function requestVideoDub(videoId: string, language: string, voice: DubVoice = 'female'): Promise<VideoCaptionState> {
   return requestJson(videoDubUrl(videoId, language), { method: 'POST', body: JSON.stringify({ voice }) });
 }
+/**
+ * "Passar na frente": what the video waits for in the queue (its subtitles or translation in `language`, or its dub)
+ * goes before everything else, right after the item being made now.
+ */
+export function putVideoInQueueFront(videoId: string, language: string, dub = false): Promise<VideoCaptionState> {
+  return requestJson(`${platformCatalog}/videos/${videoId}/queue/front`, { method: 'POST', body: JSON.stringify({ language, dub }) });
+}
 /** Sends a corrected .vtt in one language: shown as it is, and kept by the automatic translation. */
 export async function uploadVideoCaptions(videoId: string, language: string, file: File): Promise<VideoCaptionState> {
   return requestJson(videoCaptionsUrl(videoId, language), { method: 'PUT', body: await file.text(), headers: { 'Content-Type': 'text/vtt' } });

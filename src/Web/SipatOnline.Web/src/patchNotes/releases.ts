@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.37.0', date: '06/12/2026', title: 'Passar na frente da fila de legendas e dublagem',
+    changes: [
+      { kind: 'novo', text: 'No menu (…) de cada vídeo da biblioteca, o que está esperando na fila (legenda, tradução para espanhol, Libras ou dublagem) ganha "Passar na frente da fila": vira o próximo a ser feito, assim que terminar o que está em andamento.' },
+      { kind: 'correcao', text: 'Na biblioteca de vídeos, um assunto longo não empurra mais o título, o menu e o "Editar" para fora do cartão.' },
+    ],
+  },
+  {
     version: '1.36.0', date: '06/12/2026', title: 'Visão geral: quem está em dia e quem tem dia pendente',
     changes: [
       { kind: 'novo', text: 'Os cartões do alto mostram o que o administrador precisa saber durante a semana: quantos participaram, quantos estão em dia (fizeram todos os dias já abertos), quantos estão pendentes e quantos concluíram. Clicar em Pendentes mostra essas pessoas na lista.' },
