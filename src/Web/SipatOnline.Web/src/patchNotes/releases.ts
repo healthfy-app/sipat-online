@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.30.0', date: '06/12/2026', title: 'Faixa de áudio em espanhol no player',
+    changes: [
+      { kind: 'novo', text: 'Nos vídeos que já foram dublados, a engrenagem do player ganhou "Faixa de áudio": Português (original) ou Español (dublado por IA). A troca é na hora, sem recarregar o vídeo, e a escolha fica guardada no aparelho.' },
+      { kind: 'melhoria', text: 'Com a faixa dublada, o som acompanha o vídeo: pausa, volta e avança junto com a imagem.' },
+    ],
+  },
+  {
     version: '1.29.0', date: '06/12/2026', title: 'O site em espanhol (primeira etapa)',
     changes: [
       { kind: 'novo', text: 'O site pode ser lido em espanhol. Na tela de entrada e no rodapé do menu há um seletor "PT | ES": é só tocar em ES. A escolha fica guardada no aparelho.' },
