@@ -16,6 +16,17 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.35.0', date: '06/12/2026', title: 'Visão geral: quem está em dia e quem tem dia pendente',
+    changes: [
+      { kind: 'novo', text: 'Os cartões do alto mostram o que o administrador precisa saber durante a semana: quantos participaram, quantos estão em dia (fizeram todos os dias já abertos), quantos estão pendentes e quantos concluíram. Clicar em Pendentes mostra essas pessoas na lista.' },
+      { kind: 'novo', text: 'Uma linha acima dos cartões diz onde o treinamento está ("3 de 5 dias abertos · O próximo abre em 10/12") e quantas pessoas recebem. Antes do primeiro dia, a tela diz quando ele abre em vez de mostrar zeros.' },
+      { kind: 'novo', text: 'Dois quadros novos: "Como estão as pessoas" (em dia, com dia pendente, não começaram, cada um filtra a lista) e "Presença por dia" (quantos concluíram e quantos começaram cada dia).' },
+      { kind: 'melhoria', text: 'Por unidade: as colunas seguem a mesma conta (em dia, pendentes, não começaram) e a unidade que mais precisa de atenção vem primeiro.' },
+      { kind: 'melhoria', text: '"Vídeos por pessoa" saiu; no lugar, as horas de treinamento da empresa e a média por pessoa. Engajamento passou a dizer "assistiram", que é o que ele conta.' },
+      { kind: 'melhoria', text: 'A Visão geral ficou mais leve com muita gente: com 715 pessoas as contas da tela caíram de cerca de 0,2 s para 0,01 s, e com 5.000 pessoas de 1,3 s para 0,05 s.' },
+    ],
+  },
+  {
     version: '1.34.0', date: '06/12/2026', title: 'Libras mais fluida: o boneco é servido por nós',
     changes: [
       { kind: 'melhoria', text: 'O boneco de Libras passou a ser servido pela própria plataforma, por um serviço separado do site. O navegador baixa o boneco uma vez e guarda.' },
