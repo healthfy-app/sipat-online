@@ -166,6 +166,25 @@ public sealed class FfmpegVideoTranscoder(VideoConversionOptions options)
         }
     }
 
+    /// <summary>
+    /// The dubbed sound of a video: the original (a file or a signed link) turned down, with every spoken clip laid
+    /// on it at its time, as one AAC file ready to stream. Null when it worked; otherwise why it did not.
+    /// </summary>
+    public async Task<string?> MixDubAsync(
+        string original, IReadOnlyList<DubClip> clips, string output, double originalVolume, CancellationToken cancellationToken)
+    {
+        var arguments = new List<string> { "-hide_banner", "-nostdin", "-y", "-i", original };
+        foreach (var clip in clips)
+        {
+            arguments.Add("-i");
+            arguments.Add(clip.Path);
+        }
+
+        arguments.AddRange(["-filter_complex", DubTiming.Filter(clips, originalVolume), "-map", "[out]", "-vn", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", output]);
+        var run = await RunAsync(options.FfmpegPath, arguments, TimeSpan.FromMinutes(30), lowPriority: true, cancellationToken);
+        return run.ExitCode == 0 && File.Exists(output) ? null : Tail(run.Error, run.TimedOut ? "demorou demais" : "o ffmpeg falhou");
+    }
+
     public async Task<long?> ProbeDurationMillisecondsAsync(string path, CancellationToken cancellationToken)
     {
         try

@@ -145,6 +145,15 @@ public sealed class VideoCaptionOptions
     /// </summary>
     public string TranslateTo { get; set; } = "es";
 
+    /// <summary>The Aura-2 voice of the dub (Spanish: aquila, celeste, carina, diana, selena, estrella, sirio, nestor, alvaro, javier).</summary>
+    public string DubSpeaker { get; set; } = "celeste";
+
+    /// <summary>How loud the original stays under the dubbed voice (1 = as it is).</summary>
+    public double DubOriginalVolume { get; set; } = 0.12;
+
+    /// <summary>The most a spoken sentence is sped up to fit the time of the original one.</summary>
+    public double DubMaximumSpeed { get; set; } = 1.35;
+
     public IReadOnlyList<string> Languages => TranslateTo
         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         .Where(PlatformVideoCaptionEntity.IsTranslation).Distinct().ToList();
@@ -502,7 +511,18 @@ public sealed class VideoCaptionProcessor(
                 now?.VideoId == videoId && now?.Language == item.Language ? "Running" : item.Status,
                 item.HasVtt, item.Error, item.Revised, item.Engine))
             .ToList();
-        return new VideoCaptionState(status, row?.HasVtt ?? false, row?.Error, row?.UpdatedAt, options.Enabled, translations);
+        var spoken = await db.PlatformVideoDubs.AsNoTracking()
+            .Where(dub => dub.VideoId == videoId)
+            .OrderBy(dub => dub.Language)
+            .Select(dub => new { dub.Language, dub.Status, dub.Error, dub.Speaker })
+            .ToListAsync(cancellationToken);
+        var dubs = spoken
+            .Select(item => new VideoDubState(
+                item.Language, CaptionLabels.Of(item.Language),
+                now?.VideoId == videoId && now?.Language == VideoDubProcessor.ActivityOf(item.Language) ? "Running" : item.Status,
+                item.Speaker != null, item.Error, item.Speaker))
+            .ToList();
+        return new VideoCaptionState(status, row?.HasVtt ?? false, row?.Error, row?.UpdatedAt, options.Enabled, translations, dubs);
     }
 
     /// <summary>
@@ -868,7 +888,8 @@ public sealed class VideoCaptionActivity
 /// </summary>
 public sealed record VideoCaptionState(
     string Status, bool HasCaptions, string? Error, DateTimeOffset? UpdatedAt, bool Configured,
-    IReadOnlyList<VideoCaptionTranslation> Translations);
+    IReadOnlyList<VideoCaptionTranslation> Translations,
+    IReadOnlyList<VideoDubState> Dubs);
 
 /// <summary>The subtitles of one video in another language; <paramref name="Revised"/>: corrected by a person.</summary>
 public sealed record VideoCaptionTranslation(
@@ -939,6 +960,16 @@ public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, ILogger<Vide
                         // a translation is one small request: no need to rest between two of them
                         await processor.TranslateAsync(job.VideoId, job.Language, stoppingToken);
                         wait = BetweenTranslations;
+                    }
+                }
+                else if (!await processor.IsPausedAsync(stoppingToken))
+                {
+                    // nothing to caption or translate: a dub someone asked for
+                    var dubs = scope.ServiceProvider.GetRequiredService<VideoDubProcessor>();
+                    if (await dubs.NextAsync(stoppingToken) is { } dub)
+                    {
+                        await dubs.DubAsync(dub.VideoId, dub.Language, stoppingToken);
+                        wait = BetweenVideos;
                     }
                 }
             }

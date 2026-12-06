@@ -9,7 +9,9 @@ public enum VideoRendition
 {
     Hd720,
     Sd480,
-    Fhd1080
+    Fhd1080,
+    /// <summary>Not a picture: the Spanish dub, sound only, kept and served the way the versions are.</summary>
+    DubEs
 }
 
 public static class VideoRenditions

@@ -25,6 +25,7 @@ public sealed class R2PlatformCourseVideoStorage(
     {
         VideoRendition.Sd480 => $"videos/{videoId:N}/480p.mp4",
         VideoRendition.Fhd1080 => $"videos/{videoId:N}/1080p.mp4",
+        VideoRendition.DubEs => $"videos/{videoId:N}/audio/es.m4a",
         _ => $"videos/{videoId:N}/720p.mp4"
     };
 
@@ -198,7 +199,7 @@ public sealed class R2PlatformCourseVideoStorage(
             BucketName = options.Bucket,
             Key = KeyFor(videoId, rendition),
             FilePath = filePath,
-            ContentType = "video/mp4",
+            ContentType = rendition == VideoRendition.DubEs ? "audio/mp4" : "video/mp4",
             DisablePayloadSigning = !UsesHttp
         }, cancellationToken);
         KeepLocalCopy(videoId, rendition, filePath);

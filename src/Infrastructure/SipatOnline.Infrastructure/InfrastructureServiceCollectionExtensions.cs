@@ -404,6 +404,9 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddHttpClient<WorkersAiSpeechClient>(client => client.Timeout = TimeSpan.FromMinutes(5));
         // the translation of the subtitles: an open model on the same Workers AI account
         services.AddHttpClient<ITextTranslator, WorkersAiTextTranslator>(client => client.Timeout = TimeSpan.FromMinutes(3));
+        // the dub: a voice on the same Workers AI account, one sentence per request
+        services.AddHttpClient<ISpeechSynthesizer, WorkersAiSpeechSynthesizer>(client => client.Timeout = TimeSpan.FromMinutes(2));
+        services.AddScoped<VideoDubProcessor>();
         services.AddSingleton<VideoCaptionActivity>();
         services.AddScoped<VideoCaptionProcessor>();
         if (options.Enabled)
