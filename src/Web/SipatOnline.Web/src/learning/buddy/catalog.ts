@@ -7,24 +7,30 @@
 export type BuddyBody = 'homem' | 'mulher' | 'sem-genero' | 'homem-crespo' | 'mulher-crespo-puff';
 export type BuddyOutfit = 'fabrica' | 'escritorio';
 
-export const bodies: { id: BuddyBody; label: string }[] = [
-  { id: 'homem', label: 'Homem' },
-  { id: 'mulher', label: 'Mulher' },
-  { id: 'sem-genero', label: 'Neutro' },
-  // made after the library, each a head alone (scripts/buddy-blender): the faces of the first ones, with coily hair
-  { id: 'homem-crespo', label: 'Crespo curto' },
-  { id: 'mulher-crespo-puff', label: 'Crespo preso' },
+/**
+ * The heads, in the order they are shown. None has a name on the screen: a person picks one by its face (the editor of
+ * the avatar shows each as a small picture), and no word says who or how someone is. The ids are only the names of the
+ * files and of what is kept on the account.
+ */
+export const bodies: { id: BuddyBody }[] = [
+  { id: 'homem' },
+  { id: 'mulher' },
+  { id: 'sem-genero' },
+  // made after the library, each a head alone (scripts/buddy-blender)
+  { id: 'homem-crespo' },
+  { id: 'mulher-crespo-puff' },
 ];
 export const outfits: { id: BuddyOutfit; label: string }[] = [
   { id: 'fabrica', label: 'Fábrica' },
   { id: 'escritorio', label: 'Escritório' },
 ];
+// a tone is chosen by its colour: on the screen it has a number, never a name for a person's skin
 export const tones = [
-  { id: '01-claro', label: 'Claro', color: '#F6D2B4' },
-  { id: '02-claro-moreno', label: 'Claro moreno', color: '#E6AC82' },
-  { id: '03-moreno', label: 'Moreno', color: '#C58A5E' },
-  { id: '04-escuro', label: 'Escuro', color: '#8F5A3C' },
-  { id: '05-retinto', label: 'Retinto', color: '#5E382A' },
+  { id: '01-claro', label: 'Tom 1', color: '#F6D2B4' },
+  { id: '02-claro-moreno', label: 'Tom 2', color: '#E6AC82' },
+  { id: '03-moreno', label: 'Tom 3', color: '#C58A5E' },
+  { id: '04-escuro', label: 'Tom 4', color: '#8F5A3C' },
+  { id: '05-retinto', label: 'Tom 5', color: '#5E382A' },
 ] as const;
 export type BuddyTone = (typeof tones)[number]['id'];
 /**
@@ -51,7 +57,7 @@ export interface BuddyLook {
 }
 
 /**
- * In the order the arrows go through them: by kind, then uniform, then from the lightest skin to the darkest. Each with
+ * Every look, by character, then uniform, then from the lightest skin to the darkest. Each with
  * the hair of its tone: the same looks with another hair are not in the list, they are made from these (lookOf).
  */
 export const looks: BuddyLook[] = bodies.flatMap(body => outfits.flatMap(outfit => tones.map(tone => ({
@@ -59,13 +65,6 @@ export const looks: BuddyLook[] = bodies.flatMap(body => outfits.flatMap(outfit 
 }))));
 
 export const defaultLook = 'mulher-fabrica-03-moreno';
-
-export const labelOf = (look: BuddyLook) => {
-  const tone = tones.find(item => item.id === look.tone)?.label ?? '';
-  const outfit = outfits.find(item => item.id === look.outfit)?.label ?? '';
-  const hair = hairs.find(item => item.id === look.hair)?.label ?? '';
-  return { tone, outfit, hair, body: bodies.find(item => item.id === look.body)?.label ?? '' };
-};
 
 /** One of the looks of the list with another hair. Its name says the hair only when it is not the one of its tone. */
 const withHair = (look: BuddyLook, hair: BuddyHair): BuddyLook => {
@@ -92,18 +91,19 @@ const listedAs = (look: Pick<BuddyLook, 'body' | 'outfit' | 'tone'>) =>
 /** a hair the person chose stays through the other choices; the hair of the tone goes with the tone */
 const hairAfter = (current: BuddyLook, next: BuddyLook) => (current.hair === ownHair(current.tone) ? next.hair : current.hair);
 
-/** The look `by` places away, going around the ends: the arrows never stop. */
-export const stepLook = (slug: string, by: number): BuddyLook => {
-  const current = lookOf(slug);
-  const at = current ? looks.indexOf(listedAs(current)!) : 0;
-  const next = looks[(at + by + looks.length) % looks.length];
-  return current ? withHair(next, hairAfter(current, next)) : next;
-};
-
 /** The look with the same choices as this one, but with one of them changed. */
 export const changeLook = (current: BuddyLook, change: Partial<Pick<BuddyLook, 'body' | 'outfit' | 'tone' | 'hair'>>): BuddyLook => {
   const next = listedAs({ ...current, ...change });
   return next ? withHair(next, change.hair ?? hairAfter(current, next)) : current;
+};
+
+/**
+ * The same look on the character `by` places away, going around the ends: the arrows never stop, and they only go
+ * through the characters. The uniform, the skin and the hair stay as chosen.
+ */
+export const stepBody = (current: BuddyLook, by: number): BuddyLook => {
+  const at = bodies.findIndex(body => body.id === current.body);
+  return changeLook(current, { body: bodies[(at + by + bodies.length) % bodies.length].id });
 };
 
 /**
