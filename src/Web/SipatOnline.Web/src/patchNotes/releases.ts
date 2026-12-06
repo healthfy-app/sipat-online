@@ -27,6 +27,12 @@ export const releases: Release[] = [
     ],
   },
   {
+    version: '1.35.1', date: '06/12/2026', title: 'Painel de acompanhamento só com o que é problema de verdade',
+    changes: [
+      { kind: 'correcao', text: 'Quando alguém saía da tela antes de ela terminar de carregar, o servidor registrava isso como erro. Agora fica registrado como saída da pessoa, e a lista de erros do painel mostra só falhas de verdade.' },
+    ],
+  },
+  {
     version: '1.35.0', date: '06/12/2026', title: 'Velocidade das telas medida no aparelho de cada pessoa',
     changes: [
       { kind: 'novo', text: 'A plataforma agora mede quanto cada tela demora no celular ou computador de quem usa: tempo para aparecer, resposta ao toque e quanto a página pula enquanto carrega. Os números vão para o painel de acompanhamento da operação, por tela, empresa e tipo de aparelho, sem nome nem dado da pessoa.' },
