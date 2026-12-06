@@ -349,8 +349,7 @@ public sealed class WorkersAiSpeechClient(HttpClient http, VideoCaptionOptions o
         if (!response.IsSuccessStatusCode)
         {
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
-            throw new HttpRequestException(
-                $"Workers AI respondeu {(int)response.StatusCode}: {body[..Math.Min(body.Length, 300)]}", null, response.StatusCode);
+            throw WorkersAiError.From(response.StatusCode, body, DateTimeOffset.UtcNow);
         }
 
         var envelope = await response.Content.ReadFromJsonAsync<WhisperEnvelope>(cancellationToken);
@@ -756,6 +755,11 @@ public sealed class VideoCaptionProcessor(
         {
             throw;
         }
+        catch (WorkersAiLimitException)
+        {
+            // not now, not the video's fault: it stays in the queue without spending an attempt (see the worker)
+            throw;
+        }
         catch (Exception exception)
         {
             logger.LogWarning(exception, "Could not translate the subtitles of video {VideoId} to {Language}", videoId, language);
@@ -790,6 +794,11 @@ public sealed class VideoCaptionProcessor(
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            throw;
+        }
+        catch (WorkersAiLimitException)
+        {
+            // not now, not the video's fault: it stays in the queue without spending an attempt (see the worker)
             throw;
         }
         catch (Exception exception)
@@ -1000,6 +1009,17 @@ public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, ILogger<Vide
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
                 return;
+            }
+            catch (WorkersAiLimitException limit)
+            {
+                // one line for the whole queue, not one per video: everything waits and goes on by itself
+                var now = DateTimeOffset.UtcNow;
+                wait = limit.ResumeAt > now ? limit.ResumeAt - now : IdleInterval;
+                logger.LogWarning(
+                    limit.Daily
+                        ? "Workers AI: the free allocation of the day is used up; subtitles, translations and dubs wait until {ResumeAt}"
+                        : "Workers AI: too many requests; subtitles, translations and dubs wait until {ResumeAt}",
+                    limit.ResumeAt);
             }
             catch (Exception exception)
             {

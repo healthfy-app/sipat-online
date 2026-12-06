@@ -20,6 +20,7 @@ export const releases: Release[] = [
     changes: [
       { kind: 'correcao', text: 'Quando alguém saía da tela antes de ela terminar de carregar, o servidor registrava isso como erro. Agora fica registrado como saída da pessoa, e a lista de erros do painel mostra só falhas de verdade.' },
       { kind: 'correcao', text: 'O teste de saúde interno do servidor deixou de gerar um aviso a cada atualização da plataforma.' },
+      { kind: 'correcao', text: 'Quando a cota diária grátis do serviço de legendas acabava, cada vídeo da fila era marcado como "falhou" e perdia uma tentativa. Agora legendas, traduções e dublagens esperam a cota voltar (meia-noite UTC, 21h em Brasília) e seguem sozinhas, sem marcar o vídeo como falha.' },
     ],
   },
   {
