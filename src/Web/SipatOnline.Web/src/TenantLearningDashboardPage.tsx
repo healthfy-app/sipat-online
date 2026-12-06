@@ -1,4 +1,7 @@
-import { Award, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, ExternalLink, FileSpreadsheet, PlayCircle, Search, Users, type LucideIcon } from 'lucide-react';
+import {
+  Award, CalendarClock, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, ExternalLink, FileSpreadsheet, Lock, PlayCircle, Search,
+  TriangleAlert, Users, type LucideIcon,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -32,10 +35,11 @@ import { cn } from '@/lib/utils';
 import UnplacedNotice, { PlaceUnplaced } from './collaborators/UnplacedNotice';
 import FirstCoordinationCard from './coordination/FirstCoordinationCard';
 import { activeParticipantsByDay, totalWatchedMilliseconds } from './dashboard/activity';
-import { byUnit } from './dashboard/byUnit';
+import { byUnit, type UnitGroup } from './dashboard/byUnit';
 import { ColumnChart, type ColumnPoint } from './dashboard/charts';
 import { StepList, TrainingList } from './dashboard/StepPanels';
-import { whereAreThey } from './dashboard/whereAreThey';
+import { standingOf, type DayStanding, type Standing } from './dashboard/whereAreThey';
+import { dayAndMonth } from './trainings/dayOpening';
 import LoadingState from './LoadingState';
 import PlanStrip from './plans/PlanStrip';
 import { TrainingSelect } from './trainings/TrainingSelect';
@@ -56,14 +60,16 @@ const progressBar = cn(
 );
 
 const pluralize = (count: number, one: string, many: string) => `${count.toLocaleString('pt-BR')} ${count === 1 ? one : many}`;
+const percentOf = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 
-/** What each person has finished, on average, of the videos they have: "1,4 de 5". */
-function videosPerPerson(rows: readonly ParticipantRow[]): string {
-  const people = rows.filter(row => row.lessonCount > 0);
-  const average = (videos: (row: ParticipantRow) => number) =>
-    (people.reduce((sum, row) => sum + videos(row), 0) / Math.max(1, people.length)).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-  return `${average(row => row.completedLessonCount)} de ${average(row => row.lessonCount)}`;
-}
+// how a person is today in the training on screen; the three add up to everyone who receives it
+const groupColors: Record<UnitGroup, string> = { ok: statusColors.completed, behind: statusColors['in-progress'], 'not-started': statusColors['not-started'] };
+const groupOrder: readonly UnitGroup[] = ['ok', 'behind', 'not-started'];
+/** While days are still to open, who did every open day is up to date; once all are open, only who finished is. */
+const groupLabels = (standing: Standing): Record<UnitGroup, string> =>
+  ({ ok: standing.phase === 'open' ? 'Concluíram' : 'Em dia', behind: 'Com dia pendente', 'not-started': 'Não começaram' });
+const peopleOf = (standing: Standing, group: UnitGroup) =>
+  (group === 'ok' ? standing.upToDate : group === 'behind' ? standing.behind : standing.notStarted);
 
 const noRows: LearningParticipantProgress[] = [];
 
@@ -112,9 +118,11 @@ export default function TenantLearningDashboardPage({
     if (!loaded) return null;
     const here = inPlace(profiles ?? new Map(), profiles ? place : null);
     const { people, rows: participation, outside } = receiving(loaded.participants.filter(person => here(person.id)), filterByTraining(loaded.participation, training.selectedId));
+    // once for the cards and the table: with thousands of people it is the heaviest count of the page
+    const summaries = summarizeParticipants(people, participation);
     return {
-      overview: summarizeCompanyProgress(people, participation),
-      rows: toParticipantRows(summarizeParticipants(people, participation)),
+      overview: summarizeCompanyProgress(people, participation, summaries),
+      rows: toParticipantRows(summaries),
       participation,
       outside: outside.length,
     };
@@ -147,11 +155,19 @@ export default function TenantLearningDashboardPage({
     for (const list of byPerson.values()) list.sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
     return byPerson;
   }, [certificates, training.selectedId]);
+  // with several trainings on screen there are no days to tell: each training has its own
+  const byTraining = training.selectedId === null && training.trainings.length > 1;
+  // where each person is, who is up to date and how each day goes: one read of the rows for all of it
+  const standing = useMemo(() => (data && !byTraining && data.participation.length > 0 ? standingOf(data.participation) : null), [data, byTraining]);
+  const watched = useMemo(() => (data ? totalWatchedMilliseconds(data.participation) : 0), [data]);
   // how each unit that receives it is doing, while the whole company is on screen; a unit put away is still where its people are
-  const unitRows = useMemo(
-    () => data && profiles && unitScope.active && place === null ? byUnit(data.rows, profiles, registry?.units ?? unitScope.units) : [],
-    [data, profiles, unitScope.active, place, unitScope.units, registry],
-  );
+  const unitRows = useMemo(() => {
+    if (!data || !profiles || !unitScope.active || place !== null) return [];
+    const groupOf = standing
+      ? (row: ParticipantRow): UnitGroup => (standing.upToDate.has(row.id) ? 'ok' : standing.notStarted.has(row.id) ? 'not-started' : 'behind')
+      : (row: ParticipantRow): UnitGroup => (row.status === 'completed' ? 'ok' : row.status === 'in-progress' ? 'behind' : 'not-started');
+    return byUnit(data.rows, profiles, registry?.units ?? unitScope.units, groupOf);
+  }, [data, profiles, unitScope.active, place, unitScope.units, registry, standing]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [exportState, setExportState] = useState<{ busy: boolean; message: string }>({ busy: false, message: '' });
@@ -196,23 +212,42 @@ export default function TenantLearningDashboardPage({
   };
 
   const overview = data?.overview;
-  // with several trainings on screen there are no days to tell: each training has its own
-  const byTraining = training.selectedId === null && training.trainings.length > 1;
-  const steps = useMemo(() => (data && !byTraining ? whereAreThey(data.participation) : []), [data, byTraining]);
-  const [stepKey, setStepKey] = useState<string | null>(null);
+  const steps = standing?.steps ?? [];
+  // what the list of people below shows: a step of "Onde as pessoas estão" or a group ("group:behind")
+  const [filterKey, setFilterKey] = useState<string | null>(null);
   // another training or unit is another list of people
-  useEffect(() => setStepKey(null), [training.selectedId, place]);
-  const step = steps.find(item => item.key === stepKey && item.people.size > 0) ?? null;
+  useEffect(() => setFilterKey(null), [training.selectedId, place]);
+  const filter = (() => {
+    if (!filterKey || !standing) return null;
+    const group = filterKey.startsWith('group:') ? filterKey.slice(6) as UnitGroup : null;
+    const chosen = group ? { label: groupLabels(standing)[group], people: peopleOf(standing, group) } : steps.find(item => item.key === filterKey);
+    return chosen && chosen.people.size > 0 ? { key: filterKey, label: chosen.label, people: chosen.people } : null;
+  })();
   const peopleRef = useRef<HTMLDivElement>(null);
-  const chooseStep = (key: string | null) => {
-    setStepKey(key);
+  const chooseFilter = (key: string | null) => {
+    setFilterKey(key);
     if (key) peopleRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   };
+  const toggleFilter = (key: string) => chooseFilter(filter?.key === key ? null : key);
   const audienceOf = (id: string) => {
     const whom = audiences.get(id);
     return whom && registry && unitScope.units.length > 0 ? forWhom(whom, registry) : null;
   };
-  const completedCount = overview?.participantDistribution.find(({ status }) => status === 'completed')?.count ?? 0;
+  const countOf = (status: string) => overview?.participantDistribution.find(item => item.status === status)?.count ?? 0;
+  const people = overview?.participantCount ?? 0;
+  const openDays = standing ? standing.days.filter(day => !day.closed).length : 0;
+  const nextOpens = standing?.days.find(day => day.closed && day.opensOn)?.opensOn ?? null;
+  // the training on screen in one line: where it is today and whose numbers these are
+  const strip = data ? [
+    unitScope.unit?.name,
+    standing?.phase === 'before' && nextOpens ? `Começa em ${dayAndMonth(nextOpens)}` : null,
+    standing?.phase === 'running' ? `${openDays} de ${standing.days.length} dias abertos` : null,
+    standing?.phase === 'running' && nextOpens ? `O próximo abre em ${dayAndMonth(nextOpens)}` : null,
+    standing?.phase === 'open' && standing.days.length > 1 ? 'Todos os dias estão abertos' : null,
+    training.current || standing ? pluralize(people, 'pessoa recebe', 'pessoas recebem') : pluralize(people, 'pessoa recebe algum treinamento', 'pessoas recebem algum treinamento'),
+    data.outside > 0 ? pluralize(data.outside, 'pessoa com acesso não recebe', 'pessoas com acesso não recebem') : people > 0 ? 'Todos os que têm acesso recebem' : null,
+  ].filter((part): part is string => !!part) : [];
+  const unitLabels = standing ? groupLabels(standing) : { ok: 'Concluíram', behind: 'Em andamento', 'not-started': 'Não começaram' };
 
   return (
     <div className="page-content">
@@ -255,28 +290,51 @@ export default function TenantLearningDashboardPage({
           <LoadingState className="list-state">Carregando o progresso...</LoadingState>
         ) : data && overview && (
           <>
-            <section aria-label="Indicadores de aprendizagem da empresa" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13.5rem),1fr))] gap-4">
-              <SummaryCard icon={Users} label={training.current ? 'Recebem o treinamento' : 'Recebem algum treinamento'}
-                note={[unitScope.unit?.name, data.outside > 0 ? pluralize(data.outside, 'pessoa com acesso não recebe', 'pessoas com acesso não recebem') : 'Todos os que têm acesso'].filter(Boolean).join(' · ')}
-                value={overview.participantCount.toLocaleString('pt-BR')} />
-              <SummaryCard
-                icon={CheckCircle2}
-                label={training.current ? 'Concluíram' : 'Concluíram tudo'}
-                note={`${completedCount.toLocaleString('pt-BR')} de ${overview.participantCount.toLocaleString('pt-BR')} · ${pluralize(overview.completedTrackCount, 'dia concluído', 'dias concluídos')}`}
-                value={`${overview.participantCount > 0 ? Math.round((completedCount / overview.participantCount) * 100) : 0}%`}
-              />
-              <SummaryCard
-                icon={PlayCircle}
-                label="Vídeos por pessoa"
-                note={overview.lessonCount === 0 ? 'Nenhum vídeo entregue' : `Em média, ${overview.overallProgressPercentage}% dos vídeos concluídos`}
-                progress={overview.overallProgressPercentage}
-                value={videosPerPerson(data.rows)}
-              />
-              <SummaryCard icon={Clock3} label="Tempo assistido" note="Somando todos os que recebem" value={formatDuration(totalWatchedMilliseconds(data.participation))} />
+            {strip.length > 0 && <p className="-mt-1 m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+              {strip.map((part, index) => <span className="inline-flex items-center gap-2" key={part}>
+                {index > 0 && <span aria-hidden="true">·</span>}
+                <span className={index === 0 && unitScope.unit ? 'font-semibold text-foreground' : undefined}>{part}</span>
+              </span>)}
+            </p>}
+
+            <section aria-label="Indicadores de aprendizagem da empresa" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13.5rem),1fr))] gap-4 max-sm:grid-cols-2 max-sm:gap-3">
+              {standing?.phase === 'before' ? <>
+                <SummaryCard icon={Users} label="Recebem o treinamento" note="Ninguém tem dia aberto ainda" value={people.toLocaleString('pt-BR')} />
+                {nextOpens && <SummaryCard icon={CalendarClock} label="Primeiro dia" note={`Abre em ${dayAndMonth(nextOpens)}, à meia-noite`} value={dayAndMonth(nextOpens)} />}
+              </> : standing ? <>
+                <SummaryCard icon={PlayCircle} label="Participaram" note={`${percentOf(standing.started, people)}% de quem recebe`} value={standing.started.toLocaleString('pt-BR')} />
+                {standing.phase === 'running' && <SummaryCard icon={CheckCircle2} label="Em dia" note="Fizeram todos os dias já abertos" value={standing.upToDate.size.toLocaleString('pt-BR')} />}
+                <SummaryCard icon={TriangleAlert} label="Pendentes" note="Começaram e têm dia aberto para terminar"
+                  onClick={standing.behind.size > 0 ? () => toggleFilter('group:behind') : undefined} pressed={filter?.key === 'group:behind'}
+                  tone={standing.behind.size > 0 ? 'warning' : undefined} value={standing.behind.size.toLocaleString('pt-BR')} />
+                <SummaryCard icon={standing.phase === 'running' ? CircleDashed : CheckCircle2} label="Concluíram"
+                  note={standing.phase === 'running' && standing.days.at(-1)?.opensOn ? `O último dia abre em ${dayAndMonth(standing.days.at(-1)!.opensOn!)}` : `${percentOf(standing.completed, people)}% de quem recebe`}
+                  value={standing.completed.toLocaleString('pt-BR')} />
+              </> : <>
+                <SummaryCard icon={PlayCircle} label="Participaram" note={`${percentOf(countOf('completed') + countOf('in-progress'), people)}% de quem recebe`}
+                  value={(countOf('completed') + countOf('in-progress')).toLocaleString('pt-BR')} />
+                <SummaryCard icon={CheckCircle2} label={training.current ? 'Concluíram' : 'Concluíram tudo'} note={`${percentOf(countOf('completed'), people)}% de quem recebe`}
+                  value={countOf('completed').toLocaleString('pt-BR')} />
+                <SummaryCard icon={CircleDashed} label="Não começaram" note="Ainda não assistiram nenhum vídeo" value={countOf('not-started').toLocaleString('pt-BR')} />
+              </>}
             </section>
+            {watched > 0 && <p className="-mt-1 m-0 flex flex-wrap items-baseline gap-x-1.5 text-sm text-muted-foreground">
+              <span>Horas de treinamento</span>
+              <strong className="font-semibold tabular-nums text-foreground">{formatDuration(watched)}</strong>
+              {people > 0 && <><span aria-hidden="true">·</span><strong className="font-semibold tabular-nums text-foreground">{formatDuration(watched / people)}</strong><span>por pessoa</span></>}
+            </p>}
+
+            {standing && people > 0 && <section aria-label="Situação das pessoas e presença por dia" className={cn('grid gap-4', standing.phase !== 'before' && 'lg:grid-cols-2')}>
+              {standing.phase !== 'before' && <Panel count={pluralize(people, 'pessoa', 'pessoas')} id="people-split-title" title="Como estão as pessoas">
+                <PeopleSplit onSelect={toggleFilter} selected={filter?.key ?? null} standing={standing} />
+              </Panel>}
+              <Panel count={pluralize(standing.days.length, 'dia', 'dias')} id="day-presence-title" title="Presença por dia">
+                <DayPresence days={standing.days} />
+              </Panel>
+            </section>}
 
             {/* only when someone is in a unit: a company with no unit in use has nothing to compare */}
-            {unitRows.some(row => row.unitId !== null) && <Panel count={pluralize(unitRows.filter(row => row.unitId !== null).length, 'unidade', 'unidades')} id="by-unit-title" title="Por unidade">
+            {standing?.phase !== 'before' && unitRows.some(row => row.unitId !== null) && <Panel count={pluralize(unitRows.filter(row => row.unitId !== null).length, 'unidade', 'unidades')} id="by-unit-title" title="Por unidade">
               <div className="overflow-x-auto">
                 <table aria-labelledby="by-unit-title" className="m-0 w-full min-w-[34rem] border-collapse text-sm">
                   <thead>
@@ -284,10 +342,10 @@ export default function TenantLearningDashboardPage({
                       <th scope="col">Unidade</th>
                       {!unitScope.mine && <th scope="col">Coordenador</th>}
                       <th className="text-right" scope="col">Pessoas</th>
-                      <th className="text-right" scope="col">Concluíram</th>
-                      <th className="text-right" scope="col">Em andamento</th>
-                      <th className="text-right" scope="col">Não iniciaram</th>
-                      <th className="w-40" scope="col">Concluído</th>
+                      <th className="text-right" scope="col">{unitLabels.ok}</th>
+                      <th className="text-right" scope="col">{standing ? 'Pendentes' : unitLabels.behind}</th>
+                      <th className="text-right" scope="col">{unitLabels['not-started']}</th>
+                      <th className="w-40" scope="col">{unitLabels.ok === 'Em dia' ? '% em dia' : '% concluído'}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -306,13 +364,13 @@ export default function TenantLearningDashboardPage({
                             : <Link className="text-warning underline-offset-2 hover:underline" to="/admin/administracao">Sem coordenador</Link>}
                       </td>}
                       <td className="text-right tabular-nums">{row.people}</td>
-                      <td className="text-right tabular-nums">{row.completed}</td>
-                      <td className="text-right tabular-nums">{row.inProgress}</td>
+                      <td className="text-right tabular-nums">{row.ok}</td>
+                      <td className={cn('text-right tabular-nums', row.behind > 0 && 'font-semibold text-warning')}>{row.behind}</td>
                       <td className="text-right tabular-nums">{row.notStarted}</td>
                       <td>
-                        <div aria-label={`${row.completedPercent}% concluído`} aria-valuemax={100} aria-valuemin={0} aria-valuenow={row.completedPercent} className="flex items-center gap-2" role="progressbar">
-                          <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${row.completedPercent}%` }} /></span>
-                          <strong className="w-10 text-right text-xs tabular-nums">{row.completedPercent}%</strong>
+                        <div aria-label={`${row.okPercent}% ${unitLabels.ok === 'Em dia' ? 'em dia' : 'concluído'}`} aria-valuemax={100} aria-valuemin={0} aria-valuenow={row.okPercent} className="flex items-center gap-2" role="progressbar">
+                          <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${row.okPercent}%` }} /></span>
+                          <strong className="w-10 text-right text-xs tabular-nums">{row.okPercent}%</strong>
                         </div>
                       </td>
                     </tr>)}
@@ -332,7 +390,7 @@ export default function TenantLearningDashboardPage({
                 </Panel>
               ) : (
                 <Panel count={pluralize(overview.participantCount, 'pessoa', 'pessoas')} id="where-they-are-title" title="Onde as pessoas estão">
-                  <StepList key={training.selectedId} onSelect={chooseStep} selected={step?.key ?? null} steps={steps} />
+                  <StepList key={training.selectedId} onSelect={chooseFilter} selected={filter?.key ?? null} steps={steps} />
                 </Panel>
               )}
 
@@ -362,12 +420,12 @@ export default function TenantLearningDashboardPage({
                 />
               ) : (
                 <>
-                  {step && <p className="m-0 flex flex-wrap items-center gap-3 rounded-md bg-muted px-3 py-2 text-sm" role="status">
-                    <span>Só quem está nesta etapa: <strong className="font-semibold">{step.label}</strong></span>
-                    <Button onClick={() => setStepKey(null)} size="sm" variant="outline">Ver todos</Button>
+                  {filter && <p className="m-0 flex flex-wrap items-center gap-3 rounded-md bg-muted px-3 py-2 text-sm" role="status">
+                    <span className="inline-flex flex-wrap gap-1"><span>Mostrando só:</span><strong className="font-semibold">{filter.label}</strong></span>
+                    <Button onClick={() => setFilterKey(null)} size="sm" variant="outline">Ver todos</Button>
                   </p>}
-                  <ParticipantsTable certificates={certificatesByPerson} key={step?.key ?? 'all'}
-                    rows={step ? data.rows.filter(row => step.people.has(row.id)) : data.rows} />
+                  <ParticipantsTable certificates={certificatesByPerson} key={filter?.key ?? 'all'}
+                    rows={filter ? data.rows.filter(row => filter.people.has(row.id)) : data.rows} />
                 </>
               )}
             </Panel>
@@ -580,21 +638,21 @@ function CompletionTimeline({ participation }: { participation: readonly Learnin
   );
 }
 
-// ── Engajamento: quem entrou em cada um dos últimos 14 dias ─────────────────
+// ── Engajamento: quem assistiu em cada um dos últimos 14 dias ───────────────
 
 function RecentActivity({ participation }: { participation: readonly LearningParticipantProgress[] }) {
   const series = useMemo(() => activeParticipantsByDay(participation, 14), [participation]);
   const today = series.at(-1)?.count ?? 0;
-  const week = new Set(participation
+  const week = useMemo(() => new Set(participation
     .filter((row) => row.lastAccessedAt && Date.now() - new Date(row.lastAccessedAt).getTime() < 7 * 86_400_000)
-    .map((row) => row.participantId)).size;
+    .map((row) => row.participantId)).size, [participation]);
 
   return (
     <div className="grid gap-4">
       <div className="grid grid-cols-2 gap-4">
         <div className="grid gap-1">
           <strong className="text-4xl font-semibold tracking-tight tabular-nums">{today}</strong>
-          <span className="text-sm text-muted-foreground">{today === 1 ? 'pessoa entrou hoje' : 'pessoas entraram hoje'}</span>
+          <span className="text-sm text-muted-foreground">{today === 1 ? 'pessoa assistiu hoje' : 'pessoas assistiram hoje'}</span>
         </div>
         <div className="grid gap-1">
           <strong className="text-4xl font-semibold tracking-tight tabular-nums">{week}</strong>
@@ -602,35 +660,102 @@ function RecentActivity({ participation }: { participation: readonly LearningPar
         </div>
       </div>
       <ColumnChart
-        ariaLabel={`Pessoas que entraram por dia, últimos 14 dias: ${series.map((point) => `${dateLabel(point.date, { day: '2-digit', month: '2-digit' })} ${point.count}`).join(', ')}`}
+        ariaLabel={`Pessoas que assistiram por dia, últimos 14 dias: ${series.map((point) => `${dateLabel(point.date, { day: '2-digit', month: '2-digit' })} ${point.count}`).join(', ')}`}
         color={ACTIVITY_COLOR}
         height="h-28"
         points={columnPoints(series)}
-        unit={(count) => `${count} ${count === 1 ? 'pessoa entrou' : 'pessoas entraram'}`}
+        unit={(count) => `${count} ${count === 1 ? 'pessoa assistiu' : 'pessoas assistiram'}`}
       />
+      {/* the report keeps each person's last access, not every visit: a day already past loses who came back later */}
+      <small className="text-xs text-muted-foreground">Cada pessoa conta no último dia em que assistiu.</small>
     </div>
   );
 }
 
-function SummaryCard({ icon: Icon, label, value, note, progress }: { icon: LucideIcon; label: string; value: string; note?: string; progress?: number }) {
+// ── Como estão as pessoas: em dia, com dia pendente, não começaram ──────────
+
+function PeopleSplit({ standing, selected, onSelect }: { standing: Standing; selected: string | null; onSelect: (key: string) => void }) {
+  const labels = groupLabels(standing);
+  const parts = groupOrder.map(group => ({ group, key: `group:${group}`, label: labels[group], count: peopleOf(standing, group).size, color: groupColors[group] }));
   return (
-    <article className="grid content-start gap-2 rounded-xl bg-card px-5 py-4 shadow-card">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-[0.8125rem] font-medium text-muted-foreground">{label}</span>
-        <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-muted text-foreground"><Icon className="size-4" /></span>
-      </div>
+    <div className="grid gap-4">
+      <span aria-hidden="true" className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-muted">
+        {parts.filter(part => part.count > 0).map(part => <span className="h-full first:rounded-l-full last:rounded-r-full" key={part.key}
+          style={{ width: `${(part.count / standing.people) * 100}%`, backgroundColor: part.color }} />)}
+      </span>
+      <ul aria-label="Pessoas por situação" className="-mx-2 my-0 grid list-none gap-1 p-0">
+        {parts.map(part => (
+          <li key={part.key}>
+            <button aria-pressed={selected === part.key}
+              className={cn('m-0 flex w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2 py-2 text-left text-sm text-foreground hover:bg-muted/60 disabled:cursor-default disabled:hover:bg-transparent', selected === part.key && 'bg-muted')}
+              disabled={part.count === 0} onClick={() => onSelect(part.key)} type="button">
+              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: part.color }} />
+              <span className="min-w-0 flex-1">{part.label}</span>
+              <strong className="font-semibold tabular-nums">{part.count.toLocaleString('pt-BR')}</strong>
+              <span className="w-10 text-right text-xs tabular-nums text-muted-foreground">{`${percentOf(part.count, standing.people)}%`}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// ── Presença por dia: quem fez cada dia ─────────────────────────────────────
+
+function DayPresence({ days }: { days: readonly DayStanding[] }) {
+  return (
+    <div className="grid gap-3">
+      <ul aria-label="Presença em cada dia" className="m-0 grid list-none gap-3 p-0">
+        {days.map(day => (
+          <li className="grid gap-1.5" key={day.key}>
+            <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+              <span className="min-w-0 break-words">
+                <span className="font-semibold">{day.name}</span>
+                {day.title && <span className="text-muted-foreground">{` · ${day.title}`}</span>}
+              </span>
+              {day.closed
+                ? <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Lock aria-hidden="true" className="size-3" />{`Abre em ${dayAndMonth(day.opensOn!)}`}</span>
+                : <span className="text-xs tabular-nums text-muted-foreground">{`${day.done.toLocaleString('pt-BR')} de ${day.people.toLocaleString('pt-BR')} · ${percentOf(day.done, day.people)}%`}</span>}
+            </span>
+            <span aria-hidden="true" className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted">
+              {!day.closed && day.done > 0 && <span className="h-full rounded-full" style={{ width: `${(day.done / day.people) * 100}%`, backgroundColor: statusColors.completed }} />}
+              {!day.closed && day.started > 0 && <span className="h-full rounded-full" style={{ width: `${(day.started / day.people) * 100}%`, backgroundColor: statusColors['in-progress'] }} />}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: statusColors.completed }} />Concluíram o dia</span>
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: statusColors['in-progress'] }} />Começaram</span>
+      </p>
+    </div>
+  );
+}
+
+function SummaryCard({ icon: Icon, label, value, note, tone, pressed, onClick }: {
+  icon: LucideIcon; label: string; value: string; note?: string;
+  /** warning: something to act on; with `onClick`, the card shows who it is in the list below. */
+  tone?: 'warning'; pressed?: boolean; onClick?: () => void;
+}) {
+  const body = (
+    <>
+      <span className="flex items-center justify-between gap-3">
+        <span className={cn('text-[0.8125rem] font-medium', tone === 'warning' ? 'text-warning' : 'text-muted-foreground')}>{label}</span>
+        <span aria-hidden="true" className={cn('grid size-8 place-items-center rounded-full', tone === 'warning' ? 'bg-card text-warning' : 'bg-muted text-foreground')}><Icon className="size-4" /></span>
+      </span>
       <strong className="text-3xl font-semibold tracking-tight tabular-nums">{value}</strong>
-      {progress !== undefined && (
-        <progress
-          aria-label={`${label}: ${progress}%`}
-          className={progressBar}
-          max={100}
-          style={{ '--meter': COMPLETION_COLOR } as React.CSSProperties}
-          value={progress}
-        />
-      )}
       {note && <small className="text-xs text-muted-foreground">{note}</small>}
-    </article>
+      {onClick && <span className="text-xs font-semibold text-warning underline-offset-2 group-hover:underline">{pressed ? 'Mostrando na lista' : 'Ver quem são'}</span>}
+    </>
+  );
+  const card = cn('grid min-w-0 content-start gap-2 rounded-xl px-5 py-4 shadow-card max-sm:px-4', tone === 'warning' ? 'bg-warning-soft' : 'bg-card');
+  if (!onClick) return <article className={card}>{body}</article>;
+  return (
+    <button aria-pressed={pressed} className={cn(card, 'group m-0 w-full cursor-pointer border-0 text-left font-[inherit] text-foreground hover:ring-2 hover:ring-warning/30 aria-pressed:ring-2 aria-pressed:ring-warning/60')}
+      onClick={onClick} type="button">
+      {body}
+    </button>
   );
 }
 
