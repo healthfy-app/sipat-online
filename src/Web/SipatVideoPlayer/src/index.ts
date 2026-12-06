@@ -1,5 +1,5 @@
 export { default as SipatVideoPlayer } from './react/SipatVideoPlayer';
-export type { SipatVideoPlayerHandle, SipatVideoPlayerProps, PlayerCaption } from './react/SipatVideoPlayer';
+export type { SipatVideoPlayerHandle, SipatVideoPlayerProps, PlayerCaption, PlayerAudioTrack } from './react/SipatVideoPlayer';
 export { default as ExternalVideoPlayer } from './react/ExternalVideoPlayer';
 export type { ExternalVideoPlayerProps } from './react/ExternalVideoPlayer';
 export { default as ExternalVideoLink } from './react/ExternalVideoLink';
