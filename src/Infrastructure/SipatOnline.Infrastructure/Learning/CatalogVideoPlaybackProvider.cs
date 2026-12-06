@@ -92,6 +92,7 @@ public sealed class CatalogVideoPlaybackProvider(
             .Where(caption => caption.VideoId == videoId && caption.Vtt != null && caption.Status != PlatformVideoCaptionEntity.Disabled)
             .Select(caption => caption.Language)
             .ToListAsync(cancellationToken);
+        var signed = languages.Remove(PlatformVideoCaptionEntity.SignLanguage);
         var captions = languages
             .OrderBy(language => language == PlatformVideoCaptionEntity.Portuguese ? 0 : 1).ThenBy(language => language, StringComparer.Ordinal)
             .Select(language => new PlaybackCaption(
@@ -111,7 +112,9 @@ public sealed class CatalogVideoPlaybackProvider(
             .ToList();
 
         return Result<PlaybackSession>.Success(
-            new PlaybackSession(hdUrl, video.ContentType, expiresAt, grant.Id, false, sources, captions, audioTracks));
+            new PlaybackSession(
+                hdUrl, video.ContentType, expiresAt, grant.Id, false, sources, captions, audioTracks,
+                signed ? $"/api/learning/lessons/{lessonId:D}/captions/{PlatformVideoCaptionEntity.SignLanguage}" : null));
     }
 
     /// <summary>

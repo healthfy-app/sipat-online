@@ -1,4 +1,4 @@
-import { AudioLines, Captions, CaptionsOff, CloudUpload, Download, Headphones, ImageMinus, ImagePlus, Languages, Link2, Lock, MoreHorizontal, Pencil, Play, RotateCcw, Search, Tags, Trash2, X } from 'lucide-react';
+import { AudioLines, Hand, Captions, CaptionsOff, CloudUpload, Download, Headphones, ImageMinus, ImagePlus, Languages, Link2, Lock, MoreHorizontal, Pencil, Play, RotateCcw, Search, Tags, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -229,12 +229,14 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
   }
 
   /** Puts the Spanish translation of the video's subtitles in the queue; the new state, or null when it failed. */
-  async function translateCaptions(item: LibraryItem): Promise<VideoCaptionState | null> {
+  async function translateCaptions(item: LibraryItem, language: 'es' | 'libras' = 'es'): Promise<VideoCaptionState | null> {
     setError(''); setNotice('');
     try {
-      const state = await requestVideoTranslation(item.video.id, 'es');
+      const state = await requestVideoTranslation(item.video.id, language);
       setCaptionsAsked(value => value + 1);
-      setNotice(`A legenda de "${item.video.title}" foi para a fila de tradução para espanhol.`);
+      setNotice(language === 'libras'
+        ? `"${item.video.title}" foi para a fila de Libras. Quando ficar pronto, o player ganha o botão de Libras.`
+        : `A legenda de "${item.video.title}" foi para a fila de tradução para espanhol.`);
       return state;
     } catch (failure) {
       setError(`"${item.video.title}": ${getErrorMessage(failure)}`);
@@ -382,7 +384,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
         <VideoCard checked={selected.has(item.video.id)} item={item} onCheck={checked => toggle(item.video.id, checked)}
           onAssociate={company ? undefined : () => setAssociating([item.video.id])} onCaption={company ? undefined : () => void caption([item.video.id])}
           onCaptionsOff={company ? undefined : (off: boolean) => captionsOff(item, off)} onDownloadCaptions={company ? undefined : (language?: string) => void downloadCaptions(item, language)}
-          onTranslateCaptions={company ? undefined : () => translateCaptions(item)} onUploadCaptions={company ? undefined : (file: File) => uploadCaptions(item, file)} onDub={company ? undefined : () => dubVideo(item)} onPlay={() => setPlaying(item.video.id)} onRemove={() => void remove(item)}
+          onTranslateCaptions={company ? undefined : (language?: 'es' | 'libras') => translateCaptions(item, language)} onUploadCaptions={company ? undefined : (file: File) => uploadCaptions(item, file)} onDub={company ? undefined : () => dubVideo(item)} onPlay={() => setPlaying(item.video.id)} onRemove={() => void remove(item)}
           onRename={title => void rename(item, title)} onThumbnail={image => void changeThumbnail(item, image)} playing={playing === item.video.id}
           privateTo={(videoCompanies.get(item.video.id) ?? []).map(id => names.companies.get(id) ?? 'empresa removida')}
           subjects={(videoSubjects.get(item.video.id) ?? []).flatMap(id => names.subjects.get(id) ?? [])} />
@@ -506,6 +508,7 @@ function InlinePlayer({ video, withCaptions = false }: { video: PlatformCourseVi
   const ref = useRef<HTMLVideoElement | null>(null);
   // the operation sees the subtitles the video already has (asked once, before the player mounts with them)
   const [captions, setCaptions] = useState<{ src: string; language: string; label: string }[] | null>(withCaptions && !isExternal(video) ? null : []);
+  const [signs, setSigns] = useState<string | null>(null);
   useEffect(() => {
     if (captions !== null) return;
     let gone = false;
@@ -514,7 +517,9 @@ function InlinePlayer({ video, withCaptions = false }: { video: PlatformCourseVi
         if (gone) return;
         // Portuguese first, then every translation that is ready and not turned off, as the participant's player shows them
         const portuguese = state.hasCaptions && state.status !== 'Disabled' ? [{ src: videoCaptionsUrl(video.id), language: 'pt-BR', label: 'Português' }] : [];
-        const others = (state.translations ?? []).filter(item => item.hasCaptions && item.status !== 'Disabled')
+        // Libras is kept like a language of the subtitles, but it is the avatar that shows it, never the text
+        setSigns((state.translations ?? []).some(item => item.language === 'libras' && item.hasCaptions && item.status !== 'Disabled') ? videoCaptionsUrl(video.id, 'libras') : null);
+        const others = (state.translations ?? []).filter(item => item.language !== 'libras' && item.hasCaptions && item.status !== 'Disabled')
           .map(item => ({ src: videoCaptionsUrl(video.id, item.language), language: item.language, label: item.label }));
         setCaptions([...portuguese, ...others]);
       })
@@ -527,7 +532,7 @@ function InlinePlayer({ video, withCaptions = false }: { video: PlatformCourseVi
   return <div className="absolute inset-0 bg-black [&_.video-preview]:size-full [&_video]:size-full [&_video]:object-contain">
     {isExternal(video)
       ? <ExternalVideoFrame title={video.title} video={video} />
-      : captions && <div className="video-preview"><SipatVideoPlayer captions={captions} preload="metadata" sources={videoVersions(video.fileUrl, video)} title={video.title} videoRef={ref} /></div>}
+      : captions && <div className="video-preview"><SipatVideoPlayer captions={captions} preload="metadata" signLanguage={signs} sources={videoVersions(video.fileUrl, video)} title={video.title} videoRef={ref} /></div>}
   </div>;
 }
 
@@ -544,7 +549,7 @@ function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbn
   /** Turning the subtitles off and on, and downloading them (the operation's, once the video has subtitles). */
   onCaptionsOff?: (off: boolean) => Promise<VideoCaptionState | null>; onDownloadCaptions?: (language?: string) => void;
   /** The Spanish subtitles: asking for the translation, and sending a corrected file. */
-  onTranslateCaptions?: () => Promise<VideoCaptionState | null>; onUploadCaptions?: (file: File) => Promise<VideoCaptionState | null>;
+  onTranslateCaptions?: (language?: 'es' | 'libras') => Promise<VideoCaptionState | null>; onUploadCaptions?: (file: File) => Promise<VideoCaptionState | null>;
   /** The Spanish dub: asking for it (it is spoken from the Spanish subtitles). */
   onDub?: () => Promise<VideoCaptionState | null>;
 }) {
@@ -557,6 +562,7 @@ function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbn
   const captionsOff = captionState?.status === 'Disabled';
   const spanish = captionState?.translations.find(item => item.language === 'es');
   const dub = captionState?.dubs?.find(item => item.language === 'es');
+  const libras = captionState?.translations.find(item => item.language === 'libras');
   const captionPicker = useRef<HTMLInputElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const nameField = useRef<HTMLDivElement>(null);
@@ -613,6 +619,10 @@ function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbn
                 <DropdownMenuItem onSelect={() => void onDub().then(state => { if (state) setCaptionState(state); })}><AudioLines /> {dub?.hasAudio ? 'Dublar de novo' : 'Dublar em espanhol'}</DropdownMenuItem>
                 {dub?.hasAudio && <DropdownMenuItem onSelect={() => window.open(videoDubUrl(video.id, 'es'), '_blank', 'noopener')}><Headphones /> Ouvir a dublagem</DropdownMenuItem>}
               </>}
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Libras{libras?.status === 'Queued' ? ': na fila' : libras?.status === 'Running' ? ': preparando' : libras?.status === 'Failed' ? ': deu erro' : libras?.engine === 'vlibras-word-by-word' ? ': pronta, palavra por palavra' : libras?.hasCaptions ? ': pronta' : ''}</DropdownMenuLabel>
+              {libras?.status === 'Failed' && libras.error && <DropdownMenuItem disabled>{libras.error.slice(0, 90)}</DropdownMenuItem>}
+              <DropdownMenuItem onSelect={() => void onTranslateCaptions('libras').then(state => { if (state) setCaptionState(state); })}><Hand /> {libras?.hasCaptions ? 'Gerar Libras de novo' : 'Gerar Libras (VLibras)'}</DropdownMenuItem>
             </>}
             {trainings.length > 0 && <>
               <DropdownMenuSeparator />

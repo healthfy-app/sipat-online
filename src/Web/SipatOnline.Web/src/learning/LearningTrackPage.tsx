@@ -691,6 +691,7 @@ export default function LearningTrackPage({
               <>
                 <SipatVideoPlayer
                   audioTracks={activeSession.audioTracks?.map(track => ({ src: track.url, language: track.language, label: track.label }))}
+                  signLanguage={activeSession.signLanguageUrl}
                   captions={activeSession.captions?.map(caption => ({ src: caption.url, language: caption.language, label: caption.label }))}
                   checkpoints={markers}
                   // aula já concluída pode ser revista livremente; as demais só andam até onde a pessoa já assistiu
