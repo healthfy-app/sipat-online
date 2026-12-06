@@ -1386,6 +1386,10 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Voice")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.HasKey("VideoId", "Language");
 
                     b.ToTable("PlatformVideoDubs", "learning");

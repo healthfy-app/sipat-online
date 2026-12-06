@@ -164,6 +164,9 @@ public sealed class VideoCaptionOptions
     /// <summary>The Aura-2 voice of the dub (Spanish: aquila, celeste, carina, diana, selena, estrella, sirio, nestor, alvaro, javier).</summary>
     public string DubSpeaker { get; set; } = "celeste";
 
+    /// <summary>The Aura-2 voice of the dub when a man's voice is asked for.</summary>
+    public string DubMaleSpeaker { get; set; } = "javier";
+
     /// <summary>How loud the original stays under the dubbed voice (1 = as it is).</summary>
     public double DubOriginalVolume { get; set; } = 0.12;
 
@@ -531,13 +534,13 @@ public sealed class VideoCaptionProcessor(
         var spoken = await db.PlatformVideoDubs.AsNoTracking()
             .Where(dub => dub.VideoId == videoId)
             .OrderBy(dub => dub.Language)
-            .Select(dub => new { dub.Language, dub.Status, dub.Error, dub.Speaker })
+            .Select(dub => new { dub.Language, dub.Status, dub.Error, dub.Speaker, dub.Voice })
             .ToListAsync(cancellationToken);
         var dubs = spoken
             .Select(item => new VideoDubState(
                 item.Language, CaptionLabels.Of(item.Language),
                 now?.VideoId == videoId && now?.Language == VideoDubProcessor.ActivityOf(item.Language) ? "Running" : item.Status,
-                item.Speaker != null, item.Error, item.Speaker))
+                item.Speaker != null, item.Error, item.Speaker, PlatformVideoDubEntity.VoiceOf(item.Voice)))
             .ToList();
         return new VideoCaptionState(status, row?.HasVtt ?? false, row?.Error, row?.UpdatedAt, options.Enabled, translations, dubs);
     }

@@ -33,6 +33,15 @@ public sealed class PlatformVideoDubEntity
     /// <summary>The voice that spoke it.</summary>
     public string? Speaker { get; set; }
 
+    /// <summary>The voice asked for: "female" or "male" (null: the one of every dub so far, a woman's).</summary>
+    public string? Voice { get; set; }
+
+    public const string Female = "female";
+    public const string Male = "male";
+
+    /// <summary>What was asked, as one of the two voices: anything but "male" is the woman's.</summary>
+    public static string VoiceOf(string? asked) => string.Equals(asked?.Trim(), Male, StringComparison.OrdinalIgnoreCase) ? Male : Female;
+
     /// <summary>How many characters were spoken: what the voice is billed by.</summary>
     public int Characters { get; set; }
 
@@ -52,6 +61,7 @@ public sealed class PlatformVideoDubEntityConfiguration : IEntityTypeConfigurati
         builder.Property(dub => dub.Status).HasMaxLength(16).IsRequired();
         builder.Property(dub => dub.Error).HasMaxLength(500);
         builder.Property(dub => dub.Speaker).HasMaxLength(40);
+        builder.Property(dub => dub.Voice).HasMaxLength(16);
         builder.HasOne<PlatformCourseVideoEntity>()
             .WithMany()
             .HasForeignKey(dub => dub.VideoId)
@@ -112,24 +122,25 @@ public static class DubTiming
 /// <summary>Who speaks a sentence. One voice engine today (Aura-2 on Workers AI); another plugs in here.</summary>
 public interface ISpeechSynthesizer
 {
-    string Speaker { get; }
+    /// <summary>The name of the speaker behind a voice ("female" or "male").</summary>
+    string SpeakerOf(string voice);
 
-    /// <summary>Writes the spoken <paramref name="text"/> to <paramref name="path"/> as mp3.</summary>
-    Task SynthesizeAsync(string text, string language, string path, CancellationToken cancellationToken);
+    /// <summary>Writes the <paramref name="text"/> spoken by <paramref name="speaker"/> to <paramref name="path"/> as mp3.</summary>
+    Task SynthesizeAsync(string text, string language, string speaker, string path, CancellationToken cancellationToken);
 }
 
 /// <summary>Speaks with Deepgram Aura-2 on Cloudflare Workers AI: the account and the token the subtitles already use.</summary>
 public sealed class WorkersAiSpeechSynthesizer(HttpClient http, VideoCaptionOptions options) : ISpeechSynthesizer
 {
-    public string Speaker => options.DubSpeaker;
+    public string SpeakerOf(string voice) => voice == PlatformVideoDubEntity.Male ? options.DubMaleSpeaker : options.DubSpeaker;
 
-    public async Task SynthesizeAsync(string text, string language, string path, CancellationToken cancellationToken)
+    public async Task SynthesizeAsync(string text, string language, string speaker, string path, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
             $"https://api.cloudflare.com/client/v4/accounts/{Uri.EscapeDataString(options.AccountId)}/ai/run/@cf/deepgram/aura-2-{language}")
         {
-            Content = JsonContent.Create(new { text, speaker = options.DubSpeaker, encoding = "mp3" })
+            Content = JsonContent.Create(new { text, speaker, encoding = "mp3" })
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiToken);
         using var response = await http.SendAsync(request, cancellationToken);
@@ -191,7 +202,7 @@ public sealed class VideoDubProcessor(
     /// Puts the dub of one video in the queue (again, when it has one: the old sound stays until the new one).
     /// False when the video has no subtitles in that language to speak, or the language has no voice.
     /// </summary>
-    public async Task<bool> RequestAsync(Guid videoId, string language, CancellationToken cancellationToken)
+    public async Task<bool> RequestAsync(Guid videoId, string language, string? asked, CancellationToken cancellationToken)
     {
         if (PlatformVideoDubEntity.RenditionOf(language) is null || !await db.PlatformVideoCaptions.AnyAsync(
                 caption => caption.VideoId == videoId && caption.Language == language && caption.Vtt != null, cancellationToken))
@@ -207,6 +218,7 @@ public sealed class VideoDubProcessor(
         }
 
         row.Status = PlatformVideoDubEntity.Queued;
+        row.Voice = PlatformVideoDubEntity.VoiceOf(asked);
         row.Error = null;
         row.Attempts = 0;
         row.UpdatedAt = clock.GetUtcNow();
@@ -225,8 +237,13 @@ public sealed class VideoDubProcessor(
         activity.Start(videoId, clock.GetUtcNow(), ActivityOf(language));
         try
         {
-            var characters = await MakeAsync(videoId, language, folder, cancellationToken);
-            await SaveAsync(videoId, language, PlatformVideoDubEntity.Ready, null, characters, cancellationToken);
+            var asked = await db.PlatformVideoDubs.AsNoTracking()
+                .Where(dub => dub.VideoId == videoId && dub.Language == language)
+                .Select(dub => dub.Voice)
+                .SingleOrDefaultAsync(cancellationToken);
+            var speaker = voice.SpeakerOf(PlatformVideoDubEntity.VoiceOf(asked));
+            var characters = await MakeAsync(videoId, language, speaker, folder, cancellationToken);
+            await SaveAsync(videoId, language, PlatformVideoDubEntity.Ready, null, characters, speaker, cancellationToken);
             logger.LogInformation("Video {VideoId} got its dub in {Language} ({Characters} characters)", videoId, language, characters);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -236,7 +253,7 @@ public sealed class VideoDubProcessor(
         catch (Exception exception)
         {
             logger.LogWarning(exception, "Could not dub video {VideoId} in {Language}", videoId, language);
-            await SaveAsync(videoId, language, PlatformVideoDubEntity.Failed, exception.Message, null, CancellationToken.None);
+            await SaveAsync(videoId, language, PlatformVideoDubEntity.Failed, exception.Message, null, null, CancellationToken.None);
         }
         finally
         {
@@ -252,7 +269,7 @@ public sealed class VideoDubProcessor(
     }
 
     /// <summary>Speaks, fits and mixes; the characters spoken.</summary>
-    private async Task<int> MakeAsync(Guid videoId, string language, string folder, CancellationToken cancellationToken)
+    private async Task<int> MakeAsync(Guid videoId, string language, string speaker, string folder, CancellationToken cancellationToken)
     {
         var rendition = PlatformVideoDubEntity.RenditionOf(language) ?? throw new InvalidOperationException("Não há voz para este idioma.");
         var vtt = await db.PlatformVideoCaptions.AsNoTracking()
@@ -269,7 +286,7 @@ public sealed class VideoDubProcessor(
         for (var index = 0; index < sentences.Count; index++)
         {
             var path = Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"s-{index:000}.mp3"));
-            await voice.SynthesizeAsync(sentences[index].Text, language, path, cancellationToken);
+            await voice.SynthesizeAsync(sentences[index].Text, language, speaker, path, cancellationToken);
             var milliseconds = await transcoder.ProbeDurationMillisecondsAsync(path, cancellationToken)
                 ?? throw new InvalidOperationException("Não foi possível ler o áudio de uma das falas.");
             paths.Add(path);
@@ -302,7 +319,7 @@ public sealed class VideoDubProcessor(
         return sentences.Sum(sentence => sentence.Text.Length);
     }
 
-    private async Task SaveAsync(Guid videoId, string language, string status, string? error, int? characters, CancellationToken cancellationToken)
+    private async Task SaveAsync(Guid videoId, string language, string status, string? error, int? characters, string? speaker, CancellationToken cancellationToken)
     {
         var row = await db.PlatformVideoDubs.SingleOrDefaultAsync(dub => dub.VideoId == videoId && dub.Language == language, cancellationToken);
         if (row is null)
@@ -316,7 +333,7 @@ public sealed class VideoDubProcessor(
         if (characters is { } spoken)
         {
             row.Characters = spoken;
-            row.Speaker = voice.Speaker;
+            row.Speaker = speaker;
         }
 
         row.UpdatedAt = clock.GetUtcNow();
@@ -325,4 +342,4 @@ public sealed class VideoDubProcessor(
 }
 
 /// <summary>The dub of one video in one language; <paramref name="HasAudio"/>: there is sound to play (old, while a new one is made).</summary>
-public sealed record VideoDubState(string Language, string Label, string Status, bool HasAudio, string? Error, string? Speaker);
+public sealed record VideoDubState(string Language, string Label, string Status, bool HasAudio, string? Error, string? Speaker, string Voice);
