@@ -138,6 +138,16 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
+    // one report per page left; a whole factory can share one address, so the limit is wider than the errors'
+    options.AddPolicy(WebVitalsEndpoints.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 600,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
     SignupEndpoints.AddPolicies(options);
 });
 builder.Services.AddScoped<LoginAttemptLimiter>();
@@ -235,6 +245,7 @@ app.MapGet("/health/conversion", (SipatOnline.Infrastructure.Learning.VideoConve
     Results.Ok(new { busy = activity.IsBusy }))
     .WithName("GetConversionHealth");
 app.MapClientErrorEndpoints();
+app.MapWebVitalsEndpoints();
 app.MapIdentityEndpoints();
 app.MapSignupEndpoints();
 app.MapPlatformEndpoints();
