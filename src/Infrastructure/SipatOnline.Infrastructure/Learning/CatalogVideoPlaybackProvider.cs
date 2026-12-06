@@ -98,8 +98,20 @@ public sealed class CatalogVideoPlaybackProvider(
                 $"/api/learning/lessons/{lessonId:D}/captions/{Uri.EscapeDataString(language)}", language, CaptionLabels.Of(language)))
             .ToList();
 
+        // a dub counts once it has sound (an old one stays while a new one is made)
+        var dubbed = await db.PlatformVideoDubs.AsNoTracking()
+            .Where(dub => dub.VideoId == videoId && dub.Speaker != null)
+            .OrderBy(dub => dub.Language)
+            .Select(dub => dub.Language)
+            .ToListAsync(cancellationToken);
+        var audioTracks = dubbed
+            .Where(language => PlatformVideoDubEntity.RenditionOf(language) is not null)
+            .Select(language => new PlaybackAudioTrack(
+                $"/api/learning/lessons/{lessonId:D}/audio/{Uri.EscapeDataString(language)}", language, CaptionLabels.Of(language)))
+            .ToList();
+
         return Result<PlaybackSession>.Success(
-            new PlaybackSession(hdUrl, video.ContentType, expiresAt, grant.Id, false, sources, captions));
+            new PlaybackSession(hdUrl, video.ContentType, expiresAt, grant.Id, false, sources, captions, audioTracks));
     }
 
     /// <summary>

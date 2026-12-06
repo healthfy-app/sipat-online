@@ -845,6 +845,8 @@ export interface LearningPlaybackSession {
   sources?: { url: string; quality: '1080p' | '720p' | '480p' | null; fallbackUrl?: string | null }[];
   /** The subtitles the video has, one per language ("pt-BR" first); absent or empty: none yet. */
   captions?: { url: string; language: string; label: string }[];
+  /** The dubbed sound the video has, one audio file per language; absent or empty: only the original. */
+  audioTracks?: { url: string; language: string; label: string }[];
 }
 
 

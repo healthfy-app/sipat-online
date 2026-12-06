@@ -326,3 +326,11 @@
 
 /* standalone use (previews): the player sizes itself to the video's 16:9 frame */
 .video-preview .sipat-player { height: auto; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; }
+
+/* ---------- faixa de áudio: títulos dos grupos do menu da engrenagem e o volume próprio ---------- */
+.sipat-player-menulabel {
+  padding: 8px 12px 4px; color: var(--sipat-player-text); opacity: .62;
+  font: 700 11px/1.2 var(--sipat-player-display); letter-spacing: .06em; text-transform: uppercase;
+}
+.sipat-player-volume { width: 72px; height: 4px; accent-color: var(--sipat-player-accent); cursor: pointer; }
+@media (max-width: 640px) { .sipat-player-volume { display: none; } }
