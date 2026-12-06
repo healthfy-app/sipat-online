@@ -246,6 +246,9 @@ echo "==> Prepare $DEPLOY_HOST"
 # its own SSH session: the docker group it may add only counts from the next login
 remote "sudo bash -s -- '$DEPLOY_APP_PATH' '$DEPLOY_USER'" < deploy/scripts/prepare-vm.sh
 
+# the release that is running is kept before the new one is written over it: deploy/scripts/rollback.sh goes back to it
+remote "bash -s -- '$DEPLOY_APP_PATH' 'sipat-online-api:$tag'" < deploy/scripts/keep-release.sh
+
 echo "==> Copy release to $DEPLOY_HOST"
 remote "mkdir -p '$DEPLOY_APP_PATH/deploy'"
 tar --create --gzip --exclude=deploy/terraform --exclude=deploy/cloudflare --exclude='deploy/.env*' deploy \
@@ -326,7 +329,13 @@ else
   sudo systemctl disable --now sipat-certificates.timer 2>/dev/null || true
 fi
 
-docker image prune --all --force > /dev/null
+# our older images go; the ones of this release and of the release kept to go back to stay (deploy/scripts/rollback.sh)
+keep="$( (cat deploy/.env.production; sudo cat releases/previous/deploy/.env.production 2> /dev/null || true) \
+  | grep -E '^SIPAT_[A-Z]+_IMAGE=' | cut -d= -f2- | sort -u)"
+for image in $(docker image ls --filter 'reference=sipat-online-*' --format '{{.Repository}}:{{.Tag}}' < /dev/null); do
+  grep -qxF "$image" <<< "$keep" || docker image rm "$image" < /dev/null > /dev/null 2>&1 || true
+done
+docker image prune --force < /dev/null > /dev/null
 "${compose[@]}" ps
 echo "REMOTE-DONE"
 REMOTE
@@ -337,7 +346,13 @@ if ! grep -q '^REMOTE-DONE$' "$work/remote.log"; then
 fi
 
 echo "==> Health check"
-curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "https://$PLATFORM_HOST/health"
+if ! curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "https://$PLATFORM_HOST/health"; then
+  # the new release does not answer: the one before it comes back by itself, and the deploy still fails
+  echo "The new release does not answer: going back to the one before it." >&2
+  [ -n "${GITHUB_ACTIONS:-}" ] && echo "::error::The new release did not answer /health; the VM went back to the previous one."
+  remote "bash -s -- '$DEPLOY_APP_PATH'" < deploy/scripts/rollback.sh || echo "Could not go back: the VM needs a look." >&2
+  exit 1
+fi
 echo
 echo "Operation portal: https://$PLATFORM_HOST"
 if [ -n "${GITHUB_OUTPUT:-}" ]; then

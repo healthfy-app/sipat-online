@@ -27,6 +27,11 @@ on:
         required: false
         type: string
         default: ""
+      rollback:
+        description: Go back to the release the VM ran before the current one, instead of deploying.
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: ${{ inputs.environment }}
-      url: ${{ steps.deploy.outputs.url }}
+      url: ${{ steps.deploy.outputs.url || steps.rollback.outputs.url }}
     concurrency:
       group: deploy-${{ inputs.environment }}
       cancel-in-progress: false
@@ -53,20 +58,46 @@ jobs:
 
       # an arm64 VM (DEPLOY_PLATFORM=linux/arm64) needs emulation for the last stage of each image
       - name: Set up QEMU
-        if: vars.DEPLOY_PLATFORM == 'linux/arm64'
+        if: ${{ !inputs.rollback && vars.DEPLOY_PLATFORM == 'linux/arm64' }}
         uses: docker/setup-qemu-action@v3
 
       - name: Set up Buildx
+        if: ${{ !inputs.rollback }}
         uses: docker/setup-buildx-action@v3
 
       # actions pinned by commit, not by tag: a tag can be moved to other code
       - name: Install cosign
+        if: ${{ !inputs.rollback }}
         uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
         with:
           cosign-release: v3.1.4
 
+      # the release kept on the VM comes back with the images it ran: nothing is built (deploy/scripts/rollback-vm.sh)
+      - name: Go back to the previous release
+        id: rollback
+        if: ${{ inputs.rollback }}
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_APP_PATH: ${{ vars.DEPLOY_APP_PATH }}
+          TENANT_BASE_DOMAIN: ${{ vars.TENANT_BASE_DOMAIN }}
+          PLATFORM_HOST: ${{ vars.PLATFORM_HOST }}
+          DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_SSH_PRIVATE_KEY:?Set secret DEPLOY_SSH_PRIVATE_KEY in the ${{ inputs.environment }} environment}"
+          : "${DEPLOY_SSH_KNOWN_HOSTS:?Set secret DEPLOY_SSH_KNOWN_HOSTS in the ${{ inputs.environment }} environment}"
+          export DEPLOY_SSH_KEY_FILE="$RUNNER_TEMP/deploy_key"
+          export DEPLOY_KNOWN_HOSTS_FILE="$RUNNER_TEMP/known_hosts"
+          (umask 077 && printf '%s\n' "$DEPLOY_SSH_PRIVATE_KEY" > "$DEPLOY_SSH_KEY_FILE" \
+            && printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" > "$DEPLOY_KNOWN_HOSTS_FILE")
+          unset DEPLOY_SSH_PRIVATE_KEY
+          bash deploy/scripts/rollback-vm.sh
+
       - name: Deploy
         id: deploy
+        if: ${{ !inputs.rollback }}
         env:
           IMAGES_SIGNATURE: cosign
           # the identity in the signature certificate: this reusable workflow at the branch being deployed
