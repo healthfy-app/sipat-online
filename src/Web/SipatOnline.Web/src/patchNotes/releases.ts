@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.32.0', date: '06/12/2026', title: 'Libras no player',
+    changes: [
+      { kind: 'novo', text: 'Na biblioteca de vídeos, o menu de cada vídeo com legenda ganhou "Gerar Libras (VLibras)": o servidor prepara os sinais de cada frase uma vez só, com o tradutor do governo.' },
+      { kind: 'novo', text: 'No player, os vídeos com Libras pronta têm o botão da mão: ele abre um quadrado pequeno no canto do vídeo, onde o boneco do VLibras sinaliza cada frase na hora em que é falada. Pausa, volta e avança junto com o vídeo, dá para trocar de lado, e a escolha fica guardada no aparelho.' },
+      { kind: 'melhoria', text: 'É Libras automática. Quando o tradutor do governo está fora do ar, o boneco sinaliza palavra por palavra, e o menu do vídeo avisa; "Gerar Libras de novo" refaz quando ele voltar.' },
+    ],
+  },
+  {
     version: '1.31.0', date: '06/12/2026', title: 'O site inteiro em espanhol',
     changes: [
       { kind: 'novo', text: 'Com o idioma em ES, as telas do participante, do administrador, do coordenador e da operação aparecem em espanhol: treinamentos, jogos, ranking, chat, comentários, certificados, cadastro, colaboradores, biblioteca de vídeos e o player.' },
