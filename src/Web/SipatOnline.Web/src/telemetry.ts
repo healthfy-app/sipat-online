@@ -52,6 +52,23 @@ export function reportClientError(report: ClientErrorReport): void {
   }
 }
 
+// the page is being left (closed, reloaded, another address): its requests are cut by the browser itself
+let leaving = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => { leaving = true; });
+  window.addEventListener('pageshow', () => { leaving = false; });
+}
+
+/**
+ * A request that got no answer because of the person's side, not ours: the page is being left, it is in the
+ * background (a phone cuts the network of an app it hides) or the device has no network at all.
+ */
+function cutByTheDevice(): boolean {
+  return leaving
+    || (typeof document !== 'undefined' && document.visibilityState === 'hidden')
+    || (typeof navigator !== 'undefined' && navigator.onLine === false);
+}
+
 /** Failed calls to the API: no answer at all, or a server error (5xx). Normal 4xx answers are not errors. */
 export function reportFailedRequest(method: string, path: string, failure: unknown): void {
   if (path.startsWith(endpoint)) return;
@@ -63,6 +80,8 @@ export function reportFailedRequest(method: string, path: string, failure: unkno
   const message = failure instanceof Error ? failure.message : String(failure);
   // the participant left the page or the request was cancelled on purpose
   if (failure instanceof DOMException && failure.name === 'AbortError') return;
+  // no answer while leaving, hidden or offline: the person's device cut it, the server never saw it
+  if (cutByTheDevice()) return;
   reportClientError({ kind: 'fetch', message: `${method} ${route} falhou: ${message}`, source: route });
 }
 
