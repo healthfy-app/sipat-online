@@ -91,6 +91,10 @@
   font-size: 18px; pointer-events: none; transition: bottom 180ms ease-out;
 }
 .sipat-player:has(.sipat-player-controller[userinactive]) .sipat-player-captions { bottom: 6%; }
+/* a menu of the controls (gear, subtitles) is read over the picture: the subtitle steps aside while one is open,
+   or its letters would cover the menu's lines */
+.sipat-player-captions { transition: bottom 180ms ease-out, opacity 120ms ease-out; }
+.sipat-player:has(.sipat-player-menu) .sipat-player-captions { opacity: 0; }
 .sipat-player-captions p {
   margin: 0; max-width: 100%; padding: .14em .5em .18em; border-radius: .28em;
   color: var(--sipat-player-text); background: var(--sipat-player-caption-shade);
