@@ -16,6 +16,21 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.35.1', date: '06/12/2026', title: 'Painel de acompanhamento só com o que é problema de verdade',
+    changes: [
+      { kind: 'correcao', text: 'Quando alguém saía da tela antes de ela terminar de carregar, o servidor registrava isso como erro. Agora fica registrado como saída da pessoa, e a lista de erros do painel mostra só falhas de verdade.' },
+      { kind: 'correcao', text: 'O teste de saúde interno do servidor deixou de gerar um aviso a cada atualização da plataforma.' },
+      { kind: 'correcao', text: 'Quando a cota diária grátis do serviço de legendas acabava, cada vídeo da fila era marcado como "falhou" e perdia uma tentativa. Agora legendas, traduções e dublagens esperam a cota voltar (meia-noite UTC, 21h em Brasília) e seguem sozinhas, sem marcar o vídeo como falha.' },
+      { kind: 'correcao', text: 'O navegador deixou de avisar como erro as chamadas cortadas porque a pessoa fechou a página, deixou o app em segundo plano ou ficou sem internet. Falha com a pessoa na página e com rede continua sendo avisada.' },
+    ],
+  },
+  {
+    version: '1.35.0', date: '06/12/2026', title: 'Velocidade das telas medida no aparelho de cada pessoa',
+    changes: [
+      { kind: 'novo', text: 'A plataforma agora mede quanto cada tela demora no celular ou computador de quem usa: tempo para aparecer, resposta ao toque e quanto a página pula enquanto carrega. Os números vão para o painel de acompanhamento da operação, por tela, empresa e tipo de aparelho, sem nome nem dado da pessoa.' },
+    ],
+  },
+  {
     version: '1.34.1', date: '06/12/2026', title: 'A legenda não cobre mais o menu do player',
     changes: [
       { kind: 'correcao', text: 'Com a legenda ligada, o texto aparecia por cima do menu da engrenagem e escondia "Qualidade". Agora a legenda sai da frente enquanto um menu do player está aberto e volta quando ele fecha.' },

@@ -138,6 +138,16 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
+    // one report per page left; a whole factory can share one address, so the limit is wider than the errors'
+    options.AddPolicy(WebVitalsEndpoints.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 600,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
     SignupEndpoints.AddPolicies(options);
 });
 builder.Services.AddScoped<LoginAttemptLimiter>();
@@ -217,8 +227,14 @@ if (app.Environment.IsDevelopment())
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
-app.UseHttpsRedirection();
+// /health is asked over plain http inside the machine (the container's health check): it is never sent to https, which
+// only logged "Failed to determine the https port for redirect" once per deploy. nginx already sends people to https.
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase),
+    branch => branch.UseHttpsRedirection());
 app.UseSerilogRequestLogging();
+// right inside the request log: a request the person abandoned is logged as 499 (Information), not as a 500 error
+app.UseMiddleware<ClientAbortMiddleware>();
 app.UseRouting();
 app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseRateLimiter();
@@ -235,6 +251,7 @@ app.MapGet("/health/conversion", (SipatOnline.Infrastructure.Learning.VideoConve
     Results.Ok(new { busy = activity.IsBusy }))
     .WithName("GetConversionHealth");
 app.MapClientErrorEndpoints();
+app.MapWebVitalsEndpoints();
 app.MapIdentityEndpoints();
 app.MapSignupEndpoints();
 app.MapPlatformEndpoints();
