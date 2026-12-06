@@ -1,1 +1,0 @@
-function s(t,c){const o=URL.createObjectURL(t),e=document.createElement("a");e.href=o,e.download=c,e.hidden=!0,(document.querySelector('[role="dialog"]')??document.body).append(e),e.click(),e.remove(),setTimeout(()=>URL.revokeObjectURL(o),6e4)}const a="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";export{a as X,s};

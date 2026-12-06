@@ -1,1 +1,0 @@
-const o=6,e="abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";function r(){const a=crypto.getRandomValues(new Uint32Array(12)),n=Array.from(a,s=>e[s%e.length]);return[0,4,8].map(s=>n.slice(s,s+4).join("")).join("-")}const t="Mínimo de 6 caracteres. Pode usar letras, números ou símbolos, sem outras exigências.";export{o as a,r as g,t as p};
