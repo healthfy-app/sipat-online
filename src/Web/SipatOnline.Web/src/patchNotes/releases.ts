@@ -20,6 +20,7 @@ export const releases: Release[] = [
     changes: [
       { kind: 'melhoria', text: 'O boneco de Libras passou a ser servido pela própria plataforma, por um serviço separado do site. O navegador baixa o boneco uma vez e guarda.' },
       { kind: 'melhoria', text: 'Cada sinal agora sai do nosso servidor, que guarda o que já buscou no dicionário do governo, e o player busca os sinais dos próximos segundos antes de precisar: o boneco não para mais no meio da frase esperando um sinal.' },
+      { kind: 'melhoria', text: 'Na dublagem, o áudio original do vídeo ficou mais baixo sob a voz em espanhol (metade do volume de antes). Vale para as dublagens feitas a partir de agora: nas que já existem, use "Dublar de novo".' },
       { kind: 'melhoria', text: 'Se esse serviço estiver parado, o player usa o boneco do governo, como antes.' },
     ],
   },
