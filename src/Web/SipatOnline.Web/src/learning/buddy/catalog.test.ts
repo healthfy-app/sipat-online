@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeLook, defaultLook, findLook, looks, partsOf, pictureOf, stepLook } from './catalog';
+import { changeLook, defaultLook, findLook, looks, partsOf, pictureOf, stepBody } from './catalog';
 
 describe('the library of characters', () => {
   it('has fifty different looks, each put together from the parts of the library', () => {
@@ -15,10 +15,11 @@ describe('the library of characters', () => {
     expect(partsOf('nao-existe')).toBeNull();
   });
 
-  it('goes around when the arrows pass the first or the last', () => {
-    expect(stepLook(looks[0].slug, -1).slug).toBe(looks[49].slug);
-    expect(stepLook(looks[49].slug, 1).slug).toBe(looks[0].slug);
-    expect(stepLook(looks[4].slug, 1).slug).toBe(looks[5].slug);
+  it('goes through the characters only with the arrows, around the ends, keeping the rest', () => {
+    const chosen = changeLook(findLook('homem-escritorio-04-escuro'), { hair: 'loiro' });
+    expect(stepBody(chosen, 1).slug).toBe('mulher-escritorio-04-escuro-cabelo-loiro');
+    expect(stepBody(chosen, -1).slug).toBe('mulher-crespo-puff-escritorio-04-escuro-cabelo-loiro');
+    expect(stepBody(stepBody(chosen, -1), 1).slug).toBe(chosen.slug);
   });
 
   it('changes one choice and keeps the others', () => {
