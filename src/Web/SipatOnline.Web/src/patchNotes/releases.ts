@@ -19,6 +19,7 @@ export const releases: Release[] = [
     version: '1.35.1', date: '06/12/2026', title: 'Painel de acompanhamento só com o que é problema de verdade',
     changes: [
       { kind: 'correcao', text: 'Quando alguém saía da tela antes de ela terminar de carregar, o servidor registrava isso como erro. Agora fica registrado como saída da pessoa, e a lista de erros do painel mostra só falhas de verdade.' },
+      { kind: 'correcao', text: 'O teste de saúde interno do servidor deixou de gerar um aviso a cada atualização da plataforma.' },
     ],
   },
   {
