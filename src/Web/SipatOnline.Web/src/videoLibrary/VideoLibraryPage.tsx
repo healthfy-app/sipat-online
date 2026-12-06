@@ -378,9 +378,9 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
 
     {(sending.length > 0 || shown.length > 0) && <ul aria-label="Vídeos" className={cn(
       // on a phone the one column is bounded too: left to its content, a card playing its video (1920 px wide by nature) stretched the whole page
-      'm-0 grid list-none grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-8 p-0 sm:grid-cols-2 lg:grid-cols-3', cascade)}>
-      {sending.map(item => <li key={item.id}><SendingCard item={item} /></li>)}
-      {shown.map(item => <li key={item.video.id}>
+      'm-0 grid list-none grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-8 p-0 sm:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(3,minmax(0,1fr))]', cascade)}>
+      {sending.map(item => <li className="min-w-0" key={item.id}><SendingCard item={item} /></li>)}
+      {shown.map(item => <li className="min-w-0" key={item.video.id}>
         <VideoCard checked={selected.has(item.video.id)} item={item} onCheck={checked => toggle(item.video.id, checked)}
           onAssociate={company ? undefined : () => setAssociating([item.video.id])} onCaption={company ? undefined : () => void caption([item.video.id])}
           onCaptionsOff={company ? undefined : (off: boolean) => captionsOff(item, off)} onDownloadCaptions={company ? undefined : (language?: string) => void downloadCaptions(item, language)}
@@ -651,7 +651,7 @@ function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbn
     </div>
 
     <footer className="flex items-center justify-between gap-2 border-t border-[#dfe6e3] px-4 py-2.5">
-      <span className={cn('truncate rounded-full px-2.5 py-0.5 text-xs font-semibold', uses > 0 ? 'bg-accent text-primary' : 'bg-warning-soft text-warning')}>
+      <span className={cn('min-w-0 truncate rounded-full px-2.5 py-0.5 text-xs font-semibold', uses > 0 ? 'bg-accent text-primary' : 'bg-warning-soft text-warning')}>
         {trainings.length === 1 ? `Usado em ${trainings[0]}` : uses > 0 ? `Usado em ${pluralize(uses, 'treinamento', 'treinamentos')}` : 'Ainda não usado em treinamentos'}
       </span>
       <Button aria-label={`Excluir vídeo ${video.title}`} onClick={onRemove} size="icon-sm" title="Excluir vídeo" variant="ghost"><Trash2 /></Button>
