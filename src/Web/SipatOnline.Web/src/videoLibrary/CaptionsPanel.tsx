@@ -1,6 +1,6 @@
-import { Captions, ChevronDown, Pause, Play } from 'lucide-react';
+import { Captions, ChevronDown, Languages, Pause, Play } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { getCaptionProgress, setCaptionsPaused, type CaptionProgress } from '@/api';
+import { getCaptionProgress, setCaptionsPaused, translateMissingCaptions, type CaptionProgress } from '@/api';
 import { Button } from '@/components/ui/button';
 import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
@@ -27,7 +27,7 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
   }, []);
 
   useEffect(() => { void load(); }, [load, refresh]);
-  const working = !!progress && progress.configured && !progress.paused && (!!progress.currentVideoId || progress.asked > 0 || (progress.autoCaption && progress.waiting > 0));
+  const working = !!progress && progress.configured && !progress.paused && (!!progress.currentVideoId || progress.asked > 0 || (progress.autoCaption && progress.waiting > 0) || progress.translations.some(item => item.queued > 0));
   useEffect(() => {
     if (!working) return;
     const timer = window.setInterval(() => { if (!document.hidden) void load(); }, pollMs);
@@ -44,12 +44,20 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
     try { setProgress(await setCaptionsPaused(!progress.paused)); } catch (caught) { setError(getErrorMessage(caught)); } finally { setBusy(false); }
   }
 
+  // Spanish first: the one language the library is translated to for now
+  const spanish = progress.translations.find(item => item.language === 'es');
+  const toTranslate = Math.max(0, progress.captioned - (spanish ? spanish.ready + spanish.queued : 0));
+  async function translate() {
+    setBusy(true);
+    try { setProgress((await translateMissingCaptions('es')).progress); setError(''); } catch (caught) { setError(getErrorMessage(caught)); } finally { setBusy(false); }
+  }
+
   const status = !progress.configured
     ? 'Desligadas: falta configurar a chave do Workers AI da Cloudflare.'
     : progress.paused
       ? progress.currentVideoId ? `Pausando: termina "${progress.currentTitle ?? 'o vídeo atual'}" e para.` : 'Pausadas. Nenhum vídeo novo é legendado até você retomar.'
       : progress.currentVideoId
-        ? `Legendando agora: ${progress.currentTitle ?? 'um vídeo'}`
+        ? `${progress.currentLanguage?.startsWith('dub:') ? 'Dublando agora' : progress.currentLanguage ? 'Traduzindo agora' : 'Legendando agora'}: ${progress.currentTitle ?? 'um vídeo'}`
         : progress.asked > 0
           ? `${pluralize(progress.asked, 'vídeo', 'vídeos')} na fila`
           : progress.autoCaption && progress.waiting > 0
@@ -67,6 +75,8 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
           {done} de {pluralize(progress.total, 'vídeo', 'vídeos')}
           {progress.withoutSpeech > 0 && <span title="Vídeos só com música: não há fala para legendar"> · {progress.withoutSpeech} sem fala</span>}
           {progress.failed > 0 && <span className="text-destructive"> · {progress.failed} com erro</span>}
+          {spanish && (spanish.ready > 0 || spanish.queued > 0) && <span> · {spanish.ready} em espanhol{spanish.queued > 0 && ` (${spanish.queued} na fila)`}</span>}
+          {spanish && spanish.failed > 0 && <span className="text-destructive"> · {spanish.failed} traduções com erro</span>}
         </span>
         <span className="ml-auto text-sm font-semibold tabular-nums text-[#12332c]">{percent}%</span>
       </div>
@@ -87,6 +97,9 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
       <Button aria-expanded={open} className="max-sm:flex-1" onClick={() => setOpen(value => !value)} size="sm" variant="ghost">
         Detalhes <ChevronDown className={cn('transition-transform duration-200', open && 'rotate-180')} />
       </Button>
+      {progress.configured && toTranslate > 0 && <Button className="max-sm:flex-1" disabled={busy} onClick={() => void translate()} size="sm" title="Traduz para espanhol as legendas em português que ainda não têm tradução" variant="outline">
+        <Languages /> Traduzir para espanhol
+      </Button>}
       {progress.configured && <Button className="max-sm:flex-1" disabled={busy} onClick={() => void togglePause()} size="sm" variant="outline">
         {progress.paused ? <><Play /> Retomar</> : <><Pause /> Pausar</>}
       </Button>}

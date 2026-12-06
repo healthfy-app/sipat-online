@@ -17,7 +17,9 @@ const noticeMs = 3600;
  * fullscreen that keeps them. Over the video it also says when a jump ahead was refused and when a double tap went
  * back ten seconds. Used by `SipatVideoPlayer`.
  */
-export default function PlayerChrome({ videoRef, title, locked, unlocked, markers, onSeek, blocked = 0, overlay, controls, children }: {
+export default function PlayerChrome({ videoRef, title, locked, unlocked, markers, onSeek, blocked = 0, overlay, controls, volume, children }: {
+  /** Our own mute and volume, in place of Media Chrome's: used when the sound may be a dubbed track. */
+  volume?: ReactNode;
   videoRef: RefObject<HTMLVideoElement | null>;
   /** The video's name, shown at the top while it fills the screen (the page around it is not there to say it). */
   title?: string;
@@ -104,7 +106,7 @@ export default function PlayerChrome({ videoRef, title, locked, unlocked, marker
 
   const expanded = fullscreen || filling;
   return <div className={`sipat-player${filling ? ' is-filling' : ''}`} onPointerUp={onTap} ref={frame}>
-    <media-controller class="sipat-player-controller" hotkeys="noarrowright nof" lang="pt">
+    <media-controller class="sipat-player-controller" hotkeys="noarrowright nof" lang="pt" nomutedpref="">
       {children}
       {title && <div className="sipat-player-top" slot="top-chrome">{title}</div>}
       <media-loading-indicator noautohide slot="centered-chrome" />
@@ -114,8 +116,10 @@ export default function PlayerChrome({ videoRef, title, locked, unlocked, marker
         <media-control-bar class="sipat-player-bar">
           <media-play-button />
           <media-seek-backward-button seekoffset="10" />
-          <media-mute-button />
-          <media-volume-range />
+          {volume ?? <>
+            <media-mute-button />
+            <media-volume-range />
+          </>}
           <media-time-display showduration />
           <span className="sipat-player-spacer" />
           {markers.length > 0 && <span className="sipat-player-activities">

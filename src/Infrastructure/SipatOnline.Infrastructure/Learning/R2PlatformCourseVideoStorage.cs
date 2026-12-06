@@ -25,6 +25,7 @@ public sealed class R2PlatformCourseVideoStorage(
     {
         VideoRendition.Sd480 => $"videos/{videoId:N}/480p.mp4",
         VideoRendition.Fhd1080 => $"videos/{videoId:N}/1080p.mp4",
+        VideoRendition.DubEs => $"videos/{videoId:N}/audio/es.m4a",
         _ => $"videos/{videoId:N}/720p.mp4"
     };
 
@@ -198,7 +199,7 @@ public sealed class R2PlatformCourseVideoStorage(
             BucketName = options.Bucket,
             Key = KeyFor(videoId, rendition),
             FilePath = filePath,
-            ContentType = "video/mp4",
+            ContentType = rendition == VideoRendition.DubEs ? "audio/mp4" : "video/mp4",
             DisablePayloadSigning = !UsesHttp
         }, cancellationToken);
         KeepLocalCopy(videoId, rendition, filePath);
@@ -247,13 +248,24 @@ public sealed class R2PlatformCourseVideoStorage(
         {
             foreach (var rendition in Enum.GetValues<VideoRendition>())
             {
-                File.Delete(LocalCopyFile(videoId, rendition));
+                // a version in a folder of its own (the dubbed audio) may have no folder at all: deleting it would throw
+                var file = LocalCopyFile(videoId, rendition);
+                if (File.Exists(file))
+                {
+                    File.Delete(file);
+                }
             }
 
             var folder = Path.GetDirectoryName(LocalCopyFile(videoId, VideoRendition.Hd720))!;
-            if (Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
+            RemoveIfEmpty(Path.GetDirectoryName(LocalCopyFile(videoId, VideoRendition.DubEs))!);
+            RemoveIfEmpty(folder);
+
+            static void RemoveIfEmpty(string path)
             {
-                Directory.Delete(folder);
+                if (Directory.Exists(path) && !Directory.EnumerateFileSystemEntries(path).Any())
+                {
+                    Directory.Delete(path);
+                }
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

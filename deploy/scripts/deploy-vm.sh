@@ -68,6 +68,8 @@ fi
 
 environment="${DEPLOY_ENVIRONMENT:-dev}"
 tag="${IMAGE_TAG:-$(git rev-parse --short=12 HEAD)}"
+# the Libras avatar is an image of its own, named after the files it is made of: the same files, the same name
+libras_tag="$(cat src/Web/SipatLibras/Dockerfile src/Web/SipatLibras/nginx.conf src/Web/SipatLibras/sign.conf src/Web/SipatLibras/avatar.sha256 | sha256sum | cut -c1-12)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -114,6 +116,7 @@ if [ -n "${PLATFORM_OPERATOR_2_LOGIN_IDENTIFIER:-}" ]; then
 fi
 put SIPAT_API_IMAGE "sipat-online-api:$tag"
 put SIPAT_WEB_IMAGE "sipat-online-web:$tag"
+put SIPAT_LIBRAS_IMAGE "sipat-online-libras:$libras_tag"
 put CERTIFICATE_MODE "${CERTIFICATE_MODE:-manual}"
 put ACME_EMAIL "${ACME_EMAIL:-}"
 put VIDEO_STORAGE_PROVIDER "$provider"
@@ -205,7 +208,16 @@ fi
 echo "==> Build images ($platform), version $version"
 docker buildx build --load --platform "$platform" --file Dockerfile --tag "sipat-online-api:$tag" .
 docker buildx build --load --platform "$platform" --file deploy/nginx/Dockerfile --build-arg APP_VERSION="$version" --tag "sipat-online-web:$tag" .
-docker save "sipat-online-api:$tag" "sipat-online-web:$tag" | gzip -1 > "$work/images.tar.gz"
+images=("sipat-online-api:$tag" "sipat-online-web:$tag")
+# Libras goes to the VM once: while the VM has the image of this very avatar, it is neither built nor sent again
+if remote "docker image inspect 'sipat-online-libras:$libras_tag'" > /dev/null 2>&1; then
+  echo "Libras: the VM already has sipat-online-libras:$libras_tag"
+else
+  echo "==> Build the Libras image (sipat-online-libras:$libras_tag)"
+  docker buildx build --load --platform "$platform" --tag "sipat-online-libras:$libras_tag" src/Web/SipatLibras
+  images+=("sipat-online-libras:$libras_tag")
+fi
+docker save "${images[@]}" | gzip -1 > "$work/images.tar.gz"
 echo "images: $(du -h "$work/images.tar.gz" | cut -f1)"
 
 # Signature of the images (Sigstore, keyless): in GitHub Actions the workflow signs the package with its own identity
@@ -233,6 +245,9 @@ fi
 echo "==> Prepare $DEPLOY_HOST"
 # its own SSH session: the docker group it may add only counts from the next login
 remote "sudo bash -s -- '$DEPLOY_APP_PATH' '$DEPLOY_USER'" < deploy/scripts/prepare-vm.sh
+
+# the release that is running is kept before the new one is written over it: deploy/scripts/rollback.sh goes back to it
+remote "bash -s -- '$DEPLOY_APP_PATH' 'sipat-online-api:$tag'" < deploy/scripts/keep-release.sh
 
 echo "==> Copy release to $DEPLOY_HOST"
 remote "mkdir -p '$DEPLOY_APP_PATH/deploy'"
@@ -280,6 +295,8 @@ else
   "${compose[@]}" rm --stop --force aspire-dashboard
 fi
 "${compose[@]}" up -d --no-build --remove-orphans api web
+# Libras is apart from the site: a trouble with it never stops a deploy (the player then uses the government's avatar)
+"${compose[@]}" up -d --no-build libras || echo "Libras did not start: the site goes on without its own avatar." >&2
 
 # HTTPS by HTTP-01 (no wildcard zone): issue now and keep the company hosts in the certificate
 for unit in sipat-certificates sipat-certbot-renew sipat-backup sipat-video-copy; do
@@ -312,7 +329,13 @@ else
   sudo systemctl disable --now sipat-certificates.timer 2>/dev/null || true
 fi
 
-docker image prune --all --force > /dev/null
+# our older images go; the ones of this release and of the release kept to go back to stay (deploy/scripts/rollback.sh)
+keep="$( (cat deploy/.env.production; sudo cat releases/previous/deploy/.env.production 2> /dev/null || true) \
+  | grep -E '^SIPAT_[A-Z]+_IMAGE=' | cut -d= -f2- | sort -u)"
+for image in $(docker image ls --filter 'reference=sipat-online-*' --format '{{.Repository}}:{{.Tag}}' < /dev/null); do
+  grep -qxF "$image" <<< "$keep" || docker image rm "$image" < /dev/null > /dev/null 2>&1 || true
+done
+docker image prune --force < /dev/null > /dev/null
 "${compose[@]}" ps
 echo "REMOTE-DONE"
 REMOTE
@@ -323,7 +346,13 @@ if ! grep -q '^REMOTE-DONE$' "$work/remote.log"; then
 fi
 
 echo "==> Health check"
-curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "https://$PLATFORM_HOST/health"
+if ! curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "https://$PLATFORM_HOST/health"; then
+  # the new release does not answer: the one before it comes back by itself, and the deploy still fails
+  echo "The new release does not answer: going back to the one before it." >&2
+  [ -n "${GITHUB_ACTIONS:-}" ] && echo "::error::The new release did not answer /health; the VM went back to the previous one."
+  remote "bash -s -- '$DEPLOY_APP_PATH'" < deploy/scripts/rollback.sh || echo "Could not go back: the VM needs a look." >&2
+  exit 1
+fi
 echo
 echo "Operation portal: https://$PLATFORM_HOST"
 if [ -n "${GITHUB_OUTPUT:-}" ]; then

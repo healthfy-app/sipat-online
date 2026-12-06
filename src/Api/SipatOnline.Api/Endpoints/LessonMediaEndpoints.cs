@@ -50,6 +50,38 @@ public static class LessonMediaEndpoints
             })
             .WithName("GetLessonCaptions");
 
+        // the dubbed sound of the lesson's video in one language, for the participant it is assigned to
+        learning.MapGet("/lessons/{lessonId:guid}/audio/{language}", async (
+                Guid lessonId,
+                string language,
+                LessonMediaAccessService access,
+                SipatOnline.Infrastructure.Learning.VideoDubProcessor dubs,
+                IPlatformCourseVideoStorage storage,
+                CancellationToken cancellationToken) =>
+            {
+                if (SipatOnline.Infrastructure.Learning.PlatformVideoDubEntity.RenditionOf(language) is not { } rendition)
+                {
+                    return Results.NotFound();
+                }
+
+                var result = await access.AuthorizeAsync(lessonId, cancellationToken);
+                if (!result.IsSuccess)
+                {
+                    return ToProblem(result.Error);
+                }
+
+                if (!await dubs.HasAsync(result.Value.VideoId, language, cancellationToken))
+                {
+                    return Results.NotFound();
+                }
+
+                var link = await storage.GetPlaybackUrlAsync(result.Value.VideoId, rendition, TimeSpan.FromMinutes(30), cancellationToken);
+                return link is not null
+                    ? Results.Redirect(link.AbsoluteUri)
+                    : VideoRelay.Serve(storage, result.Value.VideoId, rendition, "audio/mp4", asked: false);
+            })
+            .WithName("GetLessonAudio");
+
         learning.MapGet("/lessons/{lessonId:guid}/media", async (
                 Guid lessonId,
                 string? quality,

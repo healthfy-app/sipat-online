@@ -78,6 +78,15 @@ O workflow `deploy-dev.yml` também precisa da variável `DEPLOY_PLATFORM=linux/
 - dev: `git push origin dev`. Também dá para rodar *Actions → Deploy dev → Run workflow*.
 - produção: merge de um PR na `main` (o release `dev` → `main`). Para subir de novo a mesma `main`, *Actions → Deploy production → Run workflow*.
 
+### Voltar para a versão anterior (rollback)
+
+*Actions → Deploy production* (ou *Deploy dev*) *→ Run workflow → rollback*. Leva segundos: antes de cada deploy a VM guarda a versão que estava no ar (a pasta `deploy` em `releases/previous` e as imagens dela), e o rollback só troca de volta e sobe essas mesmas imagens, sem construir nada. Rodar de novo desfaz a volta.
+
+- O banco não é tocado. As migrações só acrescentam (tabela ou coluna nova), então o código anterior roda no banco mais novo. Uma migração que apague ou renomeie algo quebra isso: ela precisa ir em duas versões (primeiro o código deixa de usar, depois a coluna sai).
+- Se a versão nova não responder em `/health` depois de um deploy, a VM volta sozinha para a anterior e o deploy fica vermelho.
+- A VM guarda uma versão só: a imediatamente anterior. Para ir mais longe, reverta o merge na `main` (deploy normal).
+- Pela linha de comando: `gh workflow run deploy-production.yml -f rollback=true`.
+
 ### Sem o GitHub (da sua máquina)
 
 O mesmo script roda no Git Bash, com Docker Desktop. As variáveis são as mesmas da tabela acima, exportadas num arquivo **fora do repositório**:

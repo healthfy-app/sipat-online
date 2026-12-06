@@ -92,14 +92,29 @@ public sealed class CatalogVideoPlaybackProvider(
             .Where(caption => caption.VideoId == videoId && caption.Vtt != null && caption.Status != PlatformVideoCaptionEntity.Disabled)
             .Select(caption => caption.Language)
             .ToListAsync(cancellationToken);
+        var signed = languages.Remove(PlatformVideoCaptionEntity.SignLanguage);
         var captions = languages
             .OrderBy(language => language == PlatformVideoCaptionEntity.Portuguese ? 0 : 1).ThenBy(language => language, StringComparer.Ordinal)
             .Select(language => new PlaybackCaption(
                 $"/api/learning/lessons/{lessonId:D}/captions/{Uri.EscapeDataString(language)}", language, CaptionLabels.Of(language)))
             .ToList();
 
+        // a dub counts once it has sound (an old one stays while a new one is made)
+        var dubbed = await db.PlatformVideoDubs.AsNoTracking()
+            .Where(dub => dub.VideoId == videoId && dub.Speaker != null)
+            .OrderBy(dub => dub.Language)
+            .Select(dub => dub.Language)
+            .ToListAsync(cancellationToken);
+        var audioTracks = dubbed
+            .Where(language => PlatformVideoDubEntity.RenditionOf(language) is not null)
+            .Select(language => new PlaybackAudioTrack(
+                $"/api/learning/lessons/{lessonId:D}/audio/{Uri.EscapeDataString(language)}", language, CaptionLabels.Of(language)))
+            .ToList();
+
         return Result<PlaybackSession>.Success(
-            new PlaybackSession(hdUrl, video.ContentType, expiresAt, grant.Id, false, sources, captions));
+            new PlaybackSession(
+                hdUrl, video.ContentType, expiresAt, grant.Id, false, sources, captions, audioTracks,
+                signed ? $"/api/learning/lessons/{lessonId:D}/captions/{PlatformVideoCaptionEntity.SignLanguage}" : null));
     }
 
     /// <summary>

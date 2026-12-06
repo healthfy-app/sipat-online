@@ -14,6 +14,7 @@ namespace SipatOnline.Api.Endpoints;
 public static partial class PlatformCourseCatalogEndpoints
 {
     private const long MaximumThumbnailBytes = PlatformCourseCatalogService.MaximumCoverSizeBytes;
+    private const long MaximumCaptionBytes = 1_048_576;
 
     public static IEndpointRouteBuilder MapVideoDetailsEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -43,6 +44,53 @@ public static partial class PlatformCourseCatalogEndpoints
         platform.MapPut("/captions/disabled", async (Guid videoId, DisableCaptionsRequest request, VideoCaptionProcessor captions, CancellationToken token) =>
                 await captions.SetDisabledAsync(videoId, request.Disabled, token) ? Results.Ok(await captions.StateAsync(videoId, token)) : Results.NotFound())
             .WithName("DisablePlatformVideoCaptions");
+
+        // "Traduzir para espanhol": the translation of this video to the queue (again, when it has one)
+        platform.MapPost("/captions/{language}/translate", async (Guid videoId, string language, VideoCaptionProcessor captions, CancellationToken token) =>
+                await captions.RequestTranslationAsync(videoId, language, token)
+                    ? Results.Ok(await captions.StateAsync(videoId, token))
+                    : Denied(StatusCodes.Status400BadRequest, "captions.nothing_to_translate", "Este vídeo ainda não tem legenda em português para traduzir."))
+            .WithName("TranslatePlatformVideoCaptions");
+        // a corrected .vtt sent by the operation, in any language: shown as it is, and kept by the automatic translation
+        platform.MapPut("/captions/{language}", async (Guid videoId, string language, HttpContext context, VideoCaptionProcessor captions, CancellationToken token) =>
+            {
+                if (language != PlatformVideoCaptionEntity.Portuguese && !PlatformVideoCaptionEntity.IsTranslation(language)) return Results.NotFound();
+                using var reader = new StreamReader(context.Request.Body);
+                var vtt = await reader.ReadToEndAsync(token);
+                return await captions.UploadAsync(videoId, language, vtt, token)
+                    ? Results.Ok(await captions.StateAsync(videoId, token))
+                    : Denied(StatusCodes.Status400BadRequest, "captions.file_invalid", "Envie um arquivo de legenda .vtt com pelo menos uma fala.");
+            })
+            .WithMetadata(new RequestSizeLimitAttribute(MaximumCaptionBytes))
+            .WithName("UploadPlatformVideoCaptions");
+        platform.MapPut("/captions/{language}/disabled", async (Guid videoId, string language, DisableCaptionsRequest request, VideoCaptionProcessor captions, CancellationToken token) =>
+                await captions.SetDisabledAsync(videoId, request.Disabled, token, language) ? Results.Ok(await captions.StateAsync(videoId, token)) : Results.NotFound())
+            .WithName("DisablePlatformVideoCaptionsIn");
+
+        // "Dublar em espanhol": the dub of this video to the queue (again, when it has one); spoken from its subtitles in that language
+        platform.MapPost("/dubs/{language}", async (Guid videoId, string language, DubRequest? request, VideoDubProcessor dubs, VideoCaptionProcessor captions, CancellationToken token) =>
+                await dubs.RequestAsync(videoId, language, request?.Voice, token)
+                    ? Results.Ok(await captions.StateAsync(videoId, token))
+                    : Denied(StatusCodes.Status400BadRequest, "dubs.nothing_to_speak", "Este vídeo ainda não tem legenda neste idioma para dublar. Traduza a legenda primeiro."))
+            .WithName("RequestPlatformVideoDub");
+        // the dubbed sound, for the operation to listen to
+        platform.MapGet("/dubs/{language}", async (Guid videoId, string language, VideoDubProcessor dubs, IPlatformCourseVideoStorage storage, CancellationToken token) =>
+            {
+                if (PlatformVideoDubEntity.RenditionOf(language) is not { } rendition || !await dubs.HasAsync(videoId, language, token)) return Results.NotFound();
+                var link = await storage.GetPlaybackUrlAsync(videoId, rendition, TimeSpan.FromMinutes(10), token);
+                return link is not null ? Results.Redirect(link.AbsoluteUri) : VideoRelay.Serve(storage, videoId, rendition, "audio/mp4", asked: false);
+            })
+            .WithName("GetPlatformVideoDub");
+
+        // "Traduzir legendas": every video with Portuguese subtitles and no translation yet goes to the queue
+        endpoints.MapPost("/api/platform/catalog/captions/translate", async (TranslateCaptionsRequest request, VideoCaptionProcessor captions, CancellationToken token) =>
+            {
+                var asked = await captions.RequestMissingTranslationsAsync(request.Language, token);
+                return Results.Ok(new { asked, progress = await captions.ProgressAsync(token) });
+            })
+            .WithTags("Video details")
+            .RequireAuthorization("ManagePlatform")
+            .WithName("TranslatePlatformCaptions");
 
         // every video of the queue with its state and error, for the breakdown of the subtitles panel
         endpoints.MapGet("/api/platform/catalog/captions/videos", (VideoCaptionProcessor captions, CancellationToken token) =>
@@ -168,3 +216,8 @@ public static partial class PlatformCourseCatalogEndpoints
 public sealed record PauseCaptionsRequest(bool Paused);
 
 public sealed record DisableCaptionsRequest(bool Disabled);
+
+/// <summary>The voice of a dub: "female" (the usual) or "male".</summary>
+public sealed record DubRequest(string? Voice);
+
+public sealed record TranslateCaptionsRequest(string Language);

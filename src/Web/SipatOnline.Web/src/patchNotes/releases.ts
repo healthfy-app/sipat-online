@@ -16,6 +16,75 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.34.0', date: '06/12/2026', title: 'Libras mais fluida: o boneco é servido por nós',
+    changes: [
+      { kind: 'melhoria', text: 'O boneco de Libras passou a ser servido pela própria plataforma, por um serviço separado do site. O navegador baixa o boneco uma vez e guarda.' },
+      { kind: 'melhoria', text: 'Cada sinal agora sai do nosso servidor, que guarda o que já buscou no dicionário do governo, e o player busca os sinais dos próximos segundos antes de precisar: o boneco não para mais no meio da frase esperando um sinal.' },
+      { kind: 'melhoria', text: 'Na dublagem, o áudio original do vídeo ficou mais baixo sob a voz em espanhol (metade do volume de antes). Vale para as dublagens feitas a partir de agora: nas que já existem, use "Dublar de novo".' },
+      { kind: 'melhoria', text: 'A legenda ficou com cara de streaming: letras brancas com contorno suave, sem fundo preto, do tamanho certo para cada tela, em linhas equilibradas, e ela sobe um pouco quando os controles aparecem para não ficar atrás deles.' },
+      { kind: 'melhoria', text: 'O boneco de Libras soletra muito menos: quando uma palavra não tem sinal, o player usa a forma que o dicionário tem ("feita" vira o sinal de FAZER, "pessoas" o de PESSOA) e deixa de fora artigos e preposições, que a Libras não sinaliza.' },
+      { kind: 'correcao', text: 'O vídeo voltava mudo depois de alguém ter ouvido a dublagem, com o botão de som dizendo "ligado": o som original agora volta sempre. No menu da engrenagem, "Faixa de áudio" não fica mais com as letras sobrepostas.' },
+      { kind: 'melhoria', text: 'A legenda ganhou um sombreado leve atrás das letras, como no YouTube: dá para ler por cima de qualquer imagem, sem a caixa preta.' },
+      { kind: 'melhoria', text: 'Se esse serviço estiver parado, o player usa o boneco do governo, como antes.' },
+    ],
+  },
+  {
+    version: '1.33.0', date: '06/12/2026', title: 'Dublagem: voz, biblioteca e menu do player',
+    changes: [
+      { kind: 'novo', text: 'Na biblioteca de vídeos, a dublagem em espanhol agora é pedida com a voz escolhida: "Dublar com voz feminina" ou "Dublar com voz masculina". O menu mostra com qual voz a dublagem pronta foi feita.' },
+      { kind: 'melhoria', text: 'A engrenagem do player ficou como a do YouTube: uma linha para "Faixa de áudio" e outra para "Qualidade", cada uma mostrando a escolha atual; ao tocar, abre a lista com a seta de voltar e o visto na opção escolhida.' },
+      { kind: 'correcao', text: 'Ao assistir um vídeo pela biblioteca, a dublagem pronta não aparecia no player. Agora a engrenagem mostra "Faixa de áudio" ali também, como na tela do participante.' },
+      { kind: 'melhoria', text: 'O rodapé do menu lateral foi reorganizado: nome e portal juntos, com o "Sair" pequeno ao lado; depois o idioma; por último o aviso legal e a versão.' },
+      { kind: 'melhoria', text: 'A troca de idioma do site virou uma linha discreta, "Português · Español", com o idioma atual em destaque, no lugar dos dois botões redondos.' },
+      { kind: 'melhoria', text: 'A janela de Libras ficou maior: agora ocupa metade da altura do vídeo, como pede a norma brasileira (ABNT NBR 15290), também em telas grandes.' },
+    ],
+  },
+  {
+    version: '1.32.0', date: '06/12/2026', title: 'Libras no player',
+    changes: [
+      { kind: 'novo', text: 'Na biblioteca de vídeos, o menu de cada vídeo com legenda ganhou "Gerar Libras (VLibras)": o servidor prepara os sinais de cada frase uma vez só, com o tradutor do governo.' },
+      { kind: 'novo', text: 'No player, os vídeos com Libras pronta têm o botão da mão: ele abre um quadrado pequeno no canto do vídeo, onde o boneco do VLibras sinaliza cada frase na hora em que é falada. Pausa, volta e avança junto com o vídeo, dá para trocar de lado, e a escolha fica guardada no aparelho.' },
+      { kind: 'melhoria', text: 'É Libras automática. Quando o tradutor do governo está fora do ar, o boneco sinaliza palavra por palavra, e o menu do vídeo avisa; "Gerar Libras de novo" refaz quando ele voltar.' },
+    ],
+  },
+  {
+    version: '1.31.0', date: '06/12/2026', title: 'O site inteiro em espanhol',
+    changes: [
+      { kind: 'novo', text: 'Com o idioma em ES, as telas do participante, do administrador, do coordenador e da operação aparecem em espanhol: treinamentos, jogos, ranking, chat, comentários, certificados, cadastro, colaboradores, biblioteca de vídeos e o player.' },
+      { kind: 'melhoria', text: 'O histórico de novidades, os nomes dos treinamentos e dos vídeos e os textos que cada empresa escreve continuam como foram escritos.' },
+      { kind: 'correcao', text: 'Ao excluir um vídeo, a cópia guardada no servidor voltou a ser apagada na hora.' },
+    ],
+  },
+  {
+    version: '1.30.0', date: '06/12/2026', title: 'Faixa de áudio em espanhol no player',
+    changes: [
+      { kind: 'novo', text: 'Nos vídeos que já foram dublados, a engrenagem do player ganhou "Faixa de áudio": Português (original) ou Español (dublado por IA). A troca é na hora, sem recarregar o vídeo, e a escolha fica guardada no aparelho.' },
+      { kind: 'melhoria', text: 'Com a faixa dublada, o som acompanha o vídeo: pausa, volta e avança junto com a imagem.' },
+    ],
+  },
+  {
+    version: '1.29.0', date: '06/12/2026', title: 'O site em espanhol (primeira etapa)',
+    changes: [
+      { kind: 'novo', text: 'O site pode ser lido em espanhol. Na tela de entrada e no rodapé do menu há um seletor "PT | ES": é só tocar em ES. A escolha fica guardada no aparelho.' },
+      { kind: 'novo', text: 'Nesta primeira etapa estão em espanhol o menu, a tela de entrada, Meus treinamentos, o player, os certificados e o Meu perfil. As telas de gestão da empresa e da operação entram nas próximas versões.' },
+    ],
+  },
+  {
+    version: '1.28.0', date: '06/12/2026', title: 'Dublagem em espanhol (primeira etapa)',
+    changes: [
+      { kind: 'novo', text: 'Na biblioteca de vídeos, o menu de cada vídeo com legenda em espanhol ganhou "Dublar em espanhol": uma voz fala cada frase no tempo da fala original, com o som do vídeo baixinho ao fundo.' },
+      { kind: 'novo', text: 'Com a dublagem pronta, "Ouvir a dublagem" toca o áudio em espanhol. A troca de faixa de áudio dentro do player do participante vem na próxima versão.' },
+    ],
+  },
+  {
+    version: '1.27.0', date: '06/12/2026', title: 'Legendas em espanhol',
+    changes: [
+      { kind: 'novo', text: 'Os vídeos ganham legenda em espanhol. No player, é só abrir o menu de legendas e escolher "Español".' },
+      { kind: 'novo', text: 'Na biblioteca de vídeos, o botão "Traduzir para espanhol" traduz de uma vez as legendas que já existem. Vídeo novo é traduzido sozinho, logo depois de ganhar a legenda em português.' },
+      { kind: 'novo', text: 'No menu de cada vídeo dá para traduzir de novo, baixar a legenda em espanhol e enviar uma versão corrigida. A corrigida fica marcada como revisada e a tradução automática não mexe mais nela.' },
+    ],
+  },
+  {
     version: '1.26.1', date: '06/12/2026', title: 'Avatar escolhido pelo rosto e Meu perfil novo',
     changes: [
       { kind: 'melhoria', text: 'Em "Editar avatar", os cinco personagens aparecem lado a lado, cada um com o seu rosto: é só tocar no que você quer. Os tons de pele são escolhidos pela cor, sem nomes.' },

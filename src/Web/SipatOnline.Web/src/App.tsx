@@ -1,4 +1,5 @@
-import { ArrowUpCircle, Menu } from 'lucide-react';
+import { LogOut, ArrowUpCircle, Menu } from 'lucide-react';
+import LanguageSwitch from './i18n/LanguageSwitch';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   BrowserRouter,
@@ -634,6 +635,7 @@ function LoginPage({
               ? 'Acesso exclusivo para a equipe de operação.'
               : 'Precisa de ajuda? Fale com o administrador da sua empresa.'}
           </p>
+          <LanguageSwitch className="mx-auto" />
           <p className="m-0 text-center text-[0.6875rem] text-muted-foreground/70">
             <Link className="rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" to="/privacidade">Aviso legal e privacidade (LGPD)</Link>
           </p>
@@ -871,6 +873,7 @@ function ProtectedPortal({
             >
               {isSigningOut ? 'Saindo...' : 'Sair'}
             </button>
+            <LanguageSwitch className="mx-auto mt-3" />
             <Link className="mt-2 rounded-sm text-center text-[0.6875rem] text-muted-foreground underline-offset-4 hover:text-primary hover:underline max-[900px]:hidden" to="/privacidade">Aviso legal e privacidade</Link>
           </aside>
         )}
@@ -897,21 +900,30 @@ function ProtectedPortal({
           >
             <Menu aria-hidden="true" className="size-[1.375rem]" />
           </button>
+          {/* who is in and where, with the way out beside it; then the language; then the small print */}
           <div className="sidebar-account max-[861px]:hidden!">
-            <span className="user-name">{session.displayName}</span>
-            {!isPlatformOperator && <Link className="-mt-2 w-fit rounded-sm text-[0.8125rem] font-semibold text-primary underline-offset-4 hover:underline" to="/perfil">Meu perfil</Link>}
-            <button
-              className="sidebar-signout"
-              disabled={isSigningOut}
-              onClick={handleSignOut}
-              type="button"
-            >
-              {isSigningOut ? 'Saindo...' : 'Sair'}
-            </button>
+            <div className="flex items-center gap-2">
+              <div className="grid min-w-0 flex-1 gap-1">
+                <span className="user-name">{session.displayName}</span>
+                <span className="flex min-w-0 items-center gap-2 pl-1 text-[0.72rem] leading-tight text-muted-foreground">
+                  <span className="tenant-indicator shrink-0" />
+                  <span className="truncate">{tenant.tenantKey === 'platform' ? 'Operação SIPAT Online' : 'Portal da empresa'}</span>
+                </span>
+              </div>
+              <button
+                className="sidebar-signout inline-flex shrink-0 items-center gap-1.5 px-3! text-[0.8125rem]!"
+                disabled={isSigningOut}
+                onClick={handleSignOut}
+                type="button"
+              >
+                <LogOut aria-hidden="true" className="size-3.5" />
+                {isSigningOut ? 'Saindo...' : 'Sair'}
+              </button>
+            </div>
+            {!isPlatformOperator && <Link className="w-fit rounded-sm text-[0.8125rem] font-semibold text-primary underline-offset-4 hover:underline" to="/perfil">Meu perfil</Link>}
           </div>
-          <div className="sidebar-footer flex-wrap gap-y-1 [&>*]:whitespace-nowrap">
-            <span className="tenant-indicator shrink-0" />
-            <span className="basis-[calc(100%-2rem)]">{tenant.tenantKey === 'platform' ? 'Operação SIPAT Online' : 'Portal da empresa'}</span>
+          <div className="sidebar-footer flex-wrap gap-y-2 [&>*]:whitespace-nowrap">
+            <LanguageSwitch className="basis-full" />
             <Link className="rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline" to="/privacidade">Aviso legal</Link>
             <Link className="ml-auto rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline" title="Ver o que mudou em cada versão" to="/novidades">{appVersion ? `v${appVersion}` : 'Novidades'}</Link>
           </div>

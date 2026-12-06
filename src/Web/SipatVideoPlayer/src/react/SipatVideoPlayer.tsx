@@ -8,10 +8,19 @@ import type { QualityLabel } from '../core/quality';
 import type { PlayerRules } from '../core/rules';
 import PlayerChrome from './PlayerChrome';
 import QualityMenu from './QualityMenu';
+import CaptionLine from './CaptionLine';
 import CaptionsMenu, { readCaptionsPreference, saveCaptionsPreference, type CaptionsPreference, type PlayerCaption } from './CaptionsMenu';
 import { texts } from './texts';
+import { useDubbedAudio, type PlayerAudioTrack } from './useDubbedAudio';
+import VolumeControl from './VolumeControl';
+import SignLanguageBox from './SignLanguageBox';
+import { Hand } from 'lucide-react';
 
-export type { VideoSource, PlayerCaption };
+export type { VideoSource, PlayerCaption, PlayerAudioTrack };
+
+const audioKey = 'sipat-player-audio';
+const signsKey = 'sipat-player-libras';
+const noTracks: PlayerAudioTrack[] = [];
 
 export interface SipatVideoPlayerHandle {
   requestSave(reason: SaveReason): Promise<boolean>;
@@ -32,6 +41,10 @@ export interface SipatVideoPlayerProps {
   checkpoints?: Checkpoint[];
   /** Subtitles the video has, one per language; on by default, with a button to turn them off or pick a language. */
   captions?: PlayerCaption[];
+  /** The dubbed sound the video has, one file per language; the gear then chooses between them and the original. */
+  audioTracks?: PlayerAudioTrack[];
+  /** Where the signs of Libras of this video are (a WebVTT); the bar then has a button that opens the avatar's box. */
+  signLanguage?: string | null;
   /** Default true: the video pauses at each checkpoint. */
   pauseAtCheckpoints?: boolean;
   /** Shown over the paused video from the checkpoint until the screen stops passing it; the video then plays on. */
@@ -52,24 +65,46 @@ const sameSet =(a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size === b.
  * The browser still decodes the video.
  */
 export default function SipatVideoPlayer({
-  sources, title, rules, resumeAt, furthest, checkpoints = [], captions = noCaptions, pauseAtCheckpoints = true, activity, onEvent,
+  sources, title, rules, resumeAt, furthest, checkpoints = [], captions = noCaptions, audioTracks = noTracks, signLanguage = null, pauseAtCheckpoints = true, activity, onEvent,
   preload = 'metadata', videoRef, ref,
 }: SipatVideoPlayerProps) {
   const video = useRef<HTMLVideoElement | null>(null);
   const [captionChoice, setCaptionChoice] = useState<CaptionsPreference>(() => readCaptionsPreference(captions));
-  // the browser keeps one text track per <track>: only the chosen language shows
+  // the browser keeps one text track per <track>: only the chosen language is read, and CaptionLine draws it ("hidden")
   useEffect(() => {
     const element = video.current;
     if (!element || captions.length === 0) return;
     const apply = () => {
       for (const track of Array.from(element.textTracks)) {
-        track.mode = track.language === captionChoice ? 'showing' : 'disabled';
+        track.mode = track.language === captionChoice ? 'hidden' : 'disabled';
       }
     };
     apply();
     element.textTracks.addEventListener('addtrack', apply);
     return () => element.textTracks.removeEventListener('addtrack', apply);
   }, [captions, captionChoice]);
+  // the dubbed track chosen last time on this device, when this video has it; otherwise the original sound
+  const [audioChoice, setAudioChoice] = useState<string | null>(() => {
+    let saved: string | null = null;
+    try { saved = window.localStorage.getItem(audioKey); } catch { /* private mode */ }
+    return audioTracks.find(track => track.language === saved)?.language ?? null;
+  });
+  const dubbed = audioTracks.find(track => track.language === audioChoice) ?? null;
+  const sound = useDubbedAudio(video, dubbed?.src ?? null, () => setAudioChoice(null));
+  function chooseAudio(language: string | null) {
+    const track = audioTracks.find(item => item.language === language);
+    if (track) sound.prime(track.src);
+    setAudioChoice(track ? track.language : null);
+    try { window.localStorage.setItem(audioKey, track ? track.language : 'original'); } catch { /* private mode */ }
+  }
+  // Libras stays as the person left it on this device; nothing of the avatar is loaded until it is turned on
+  const [signing, setSigning] = useState(() => {
+    try { return window.localStorage.getItem(signsKey) === 'on'; } catch { return false; }
+  });
+  function chooseSigning(on: boolean) {
+    setSigning(on);
+    try { window.localStorage.setItem(signsKey, on ? 'on' : 'off'); } catch { /* private mode */ }
+  }
   const attached = useRef<AttachedPlayer | null>(null);
   const [failed, setFailed] = useState(false);
   const [fired, setFired] = useState<ReadonlySet<string>>(new Set());
@@ -175,15 +210,25 @@ export default function SipatVideoPlayer({
       <p>{texts.loadFailed}</p>
       <button className="sipat-player-retry" onClick={retry} type="button">{texts.retry}</button>
     </div>}
+    {captionChoice !== 'off' && captions.length > 0 && <CaptionLine language={captionChoice} videoRef={video} />}
+    {signLanguage && signing && <SignLanguageBox onClose={() => chooseSigning(false)} src={signLanguage} videoRef={video} />}
     {activity ? <div className="sipat-player-activity">{activity}</div> : null}
   </>;
 
   return <PlayerChrome
     blocked={blocked} locked={!!watchInOrder} markers={markers} title={title} onSeek={seconds => attached.current?.seekTo(seconds)}
     controls={<>
+      {signLanguage && <button
+        aria-label={texts.signLanguageBox} aria-pressed={signing} className={`sipat-player-button${signing ? ' is-on' : ''}`}
+        onClick={() => chooseSigning(!signing)} title={texts.signLanguageBox} type="button">
+        <Hand aria-hidden="true" />
+      </button>}
       {captions.length > 0 && <CaptionsMenu captions={captions} current={captionChoice} onChoose={chooseCaptions} />}
-      {sources.length > 1 && <QualityMenu available={availableQualities(sources)} current={current.quality} onChoose={chooseQuality} preference={preference} />}
+      {(sources.length > 1 || audioTracks.length > 0) && <QualityMenu
+        audio={audioTracks.length > 0 ? { tracks: audioTracks, current: dubbed?.language ?? null, onChoose: chooseAudio } : undefined}
+        available={sources.length > 1 ? availableQualities(sources) : []} current={current.quality} onChoose={chooseQuality} preference={preference} />}
     </>}
+    volume={audioTracks.length > 0 ? <VolumeControl muted={sound.muted} onMuted={sound.setMuted} onVolume={sound.setVolume} volume={sound.volume} /> : undefined}
     overlay={overlay} unlocked={() => attached.current?.unlocked() ?? 0} videoRef={video}>
     <video
       aria-label={title} className="sipat-player-video" disablePictureInPicture playsInline preload={preload} slot="media"

@@ -17,6 +17,11 @@ on:
         required: false
         type: boolean
         default: false
+      rollback:
+        description: Go back to the version that ran before the current one (seconds, nothing is built). Run it again to undo.
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -45,4 +50,5 @@ jobs:
     with:
       environment: dev
       restore_backup: ${{ inputs.restore_backup || '' }}
+      rollback: ${{ inputs.rollback || false }}
     secrets: inherit

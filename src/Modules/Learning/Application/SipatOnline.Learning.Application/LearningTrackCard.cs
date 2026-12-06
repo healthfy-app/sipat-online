@@ -61,7 +61,12 @@ public sealed record PlaybackSession(
     Guid SessionId,
     bool IsDevelopmentDemo,
     IReadOnlyList<PlaybackSource>? Sources = null,
-    IReadOnlyList<PlaybackCaption>? Captions = null);
+    IReadOnlyList<PlaybackCaption>? Captions = null,
+    IReadOnlyList<PlaybackAudioTrack>? AudioTracks = null,
+    string? SignLanguageUrl = null);
+
+/// <summary>The dubbed sound of the video in one language: one audio file through the API, played in step with the picture.</summary>
+public sealed record PlaybackAudioTrack(string Url, string Language, string Label);
 
 /// <summary>The subtitles of the video in one language (WebVTT through the API); <paramref name="Language"/> as "pt-BR".</summary>
 public sealed record PlaybackCaption(string Url, string Language, string Label);

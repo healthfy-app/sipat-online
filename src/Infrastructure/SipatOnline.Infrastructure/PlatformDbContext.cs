@@ -65,6 +65,7 @@ public sealed class PlatformDbContext(
     public DbSet<PlatformVideoThumbnailEntity> PlatformVideoThumbnails => Set<PlatformVideoThumbnailEntity>();
     public DbSet<PlatformVideoCaptionEntity> PlatformVideoCaptions => Set<PlatformVideoCaptionEntity>();
     public DbSet<CaptionQueueStateEntity> CaptionQueueStates => Set<CaptionQueueStateEntity>();
+    public DbSet<PlatformVideoDubEntity> PlatformVideoDubs => Set<PlatformVideoDubEntity>();
     public DbSet<GameModuleEntity> GameModules => Set<GameModuleEntity>();
     public DbSet<SipatProgramEntity> SipatPrograms => Set<SipatProgramEntity>();
 

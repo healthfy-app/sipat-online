@@ -1328,9 +1328,16 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<int>("Attempts")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Engine")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
                     b.Property<string>("Error")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("Revised")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -1346,6 +1353,46 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.HasKey("VideoId", "Language");
 
                     b.ToTable("PlatformVideoCaptions", "learning");
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformVideoDubEntity", b =>
+                {
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Language")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Characters")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Speaker")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Voice")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("VideoId", "Language");
+
+                    b.ToTable("PlatformVideoDubs", "learning");
                 });
 
             modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlaybackGrantEntity", b =>
@@ -3000,6 +3047,15 @@ namespace SipatOnline.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformVideoCaptionEntity", b =>
+                {
+                    b.HasOne("SipatOnline.Infrastructure.Learning.PlatformCourseVideoEntity", null)
+                        .WithMany()
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.PlatformVideoDubEntity", b =>
                 {
                     b.HasOne("SipatOnline.Infrastructure.Learning.PlatformCourseVideoEntity", null)
                         .WithMany()

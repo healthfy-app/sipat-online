@@ -1,0 +1,43 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { translatePage } from './domTranslator';
+import { createTranslator } from './translate';
+
+const translate = createTranslator({ 'Sair': 'Salir', 'Digite seu login': 'Escribe tu usuario', '{} de {} vídeos': '{} de {} videos', 'Voltar': 'Volver' });
+const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+let stop: (() => void) | undefined;
+
+afterEach(() => { stop?.(); document.body.innerHTML = ''; });
+
+describe('the language laid over the page', () => {
+  it('translates what is on the page, its hints included, and leaves names alone', () => {
+    document.body.innerHTML = '<button>Sair</button><input placeholder="Digite seu login" value="Sair"><p>Rafael Palma</p>';
+    stop = translatePage(translate);
+
+    expect(document.querySelector('button')!.textContent).toBe('Salir');
+    expect(document.querySelector('input')!.placeholder).toBe('Escribe tu usuario');
+    expect(document.querySelector('input')!.value).toBe('Sair');
+    expect(document.querySelector('p')!.textContent).toBe('Rafael Palma');
+  });
+
+  it('translates what the screen writes afterwards, and a text it changes', async () => {
+    document.body.innerHTML = '<p id="count">1 de 10 vídeos</p>';
+    stop = translatePage(translate);
+    const count = document.getElementById('count')!;
+    expect(count.textContent).toBe('1 de 10 videos');
+
+    count.firstChild!.nodeValue = '2 de 10 vídeos';
+    document.body.insertAdjacentHTML('beforeend', '<a>Voltar</a>');
+    await settle();
+
+    expect(count.textContent).toBe('2 de 10 videos');
+    expect(document.querySelector('a')!.textContent).toBe('Volver');
+  });
+
+  it('does not touch what is marked as not to be translated', () => {
+    document.body.innerHTML = '<div data-no-translate><span>Sair</span></div><textarea>Sair</textarea>';
+    stop = translatePage(translate);
+
+    expect(document.querySelector('span')!.textContent).toBe('Sair');
+    expect(document.querySelector('textarea')!.textContent).toBe('Sair');
+  });
+});

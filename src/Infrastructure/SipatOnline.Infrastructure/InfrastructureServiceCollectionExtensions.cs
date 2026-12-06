@@ -402,6 +402,13 @@ public static class InfrastructureServiceCollectionExtensions
         var options = configuration.GetSection(VideoCaptionOptions.SectionName).Get<VideoCaptionOptions>() ?? new VideoCaptionOptions();
         services.AddSingleton(options);
         services.AddHttpClient<WorkersAiSpeechClient>(client => client.Timeout = TimeSpan.FromMinutes(5));
+        // the translation of the subtitles: an open model on the same Workers AI account
+        services.AddHttpClient<ITextTranslator, WorkersAiTextTranslator>(client => client.Timeout = TimeSpan.FromMinutes(3));
+        // Libras: the government's translator gives the signs of each sentence, once per video
+        services.AddHttpClient<VLibrasGlossTranslator>(client => client.Timeout = TimeSpan.FromSeconds(20));
+        // the dub: a voice on the same Workers AI account, one sentence per request
+        services.AddHttpClient<ISpeechSynthesizer, WorkersAiSpeechSynthesizer>(client => client.Timeout = TimeSpan.FromMinutes(2));
+        services.AddScoped<VideoDubProcessor>();
         services.AddSingleton<VideoCaptionActivity>();
         services.AddScoped<VideoCaptionProcessor>();
         if (options.Enabled)

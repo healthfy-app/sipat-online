@@ -42,7 +42,9 @@ internal static class VideoRelay
     /// <param name="asked">The player asked for it (plan B), as opposed to a storage that has no links to give.</param>
     public static IResult Serve(
         IPlatformCourseVideoStorage storage, Guid videoId, VideoRendition rendition, string storedContentType, bool asked) =>
-        new RelayResult(storage, videoId, rendition, rendition == VideoRendition.Hd720 ? storedContentType : "video/mp4", asked);
+        new RelayResult(
+            storage, videoId, rendition,
+            rendition == VideoRendition.Hd720 ? storedContentType : rendition == VideoRendition.DubEs ? "audio/mp4" : "video/mp4", asked);
 
     /// <summary>
     /// The one stretch a player asks for: "bytes=100-" or "bytes=100-199". No header, several stretches or

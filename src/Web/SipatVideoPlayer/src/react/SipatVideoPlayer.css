@@ -32,6 +32,9 @@
   --sipat-player-scrim: rgb(0 0 0 / 72%);
   --sipat-player-caption-edge: rgb(0 0 0 / 85%);
   --sipat-player-caption-shadow: rgb(0 0 0 / 60%);
+  --sipat-player-caption-shade: rgb(0 0 0 / 30%);
+  --sipat-player-libras-paper: #f4f7f6;
+  --sipat-player-libras-ink: #1d2b27;
   --sipat-player-caption-font: 'Helvetica Neue', Helvetica, Arial, 'Segoe UI', system-ui, sans-serif;
   --sipat-player-font: 'Nunito Sans', 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --sipat-player-display: 'Outfit', 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -81,15 +84,26 @@
 .sipat-player .learning-video, .sipat-player .sipat-player-video {
   width: 100%; height: 100%; max-height: none; object-fit: contain; background: var(--sipat-player-surface);
 }
-/* subtitles in the streaming style: white letters with a dark outline and a soft shadow, no band behind them */
-.sipat-player-video::cue {
-  color: var(--sipat-player-text); background: var(--sipat-player-fade-none);
-  font-family: var(--sipat-player-caption-font); font-weight: 600; font-size: 1.1em; line-height: 1.3;
-  text-shadow:
-    -1px -1px 0 var(--sipat-player-caption-edge), 1px -1px 0 var(--sipat-player-caption-edge),
-    -1px 1px 0 var(--sipat-player-caption-edge), 1px 1px 0 var(--sipat-player-caption-edge),
-    0 2px 6px var(--sipat-player-caption-shadow);
+/* Subtitles in the streaming style, drawn by the player (CaptionLine): white letters, a soft dark edge all around
+   and a little shadow below, over a faint shade (as YouTube has it, far lighter than a black box). They sit low in the picture and step up while the controls show. */
+.sipat-player-captions {
+  position: absolute; right: 7%; bottom: 76px; left: 7%; z-index: 1; display: flex; justify-content: center;
+  font-size: 18px; pointer-events: none; transition: bottom 180ms ease-out;
 }
+.sipat-player:has(.sipat-player-controller[userinactive]) .sipat-player-captions { bottom: 6%; }
+.sipat-player-captions p {
+  margin: 0; max-width: 100%; padding: .14em .5em .18em; border-radius: .28em;
+  color: var(--sipat-player-text); background: var(--sipat-player-caption-shade);
+  font-family: var(--sipat-player-caption-font); font-weight: 600; line-height: 1.28; letter-spacing: .005em;
+  text-align: center; text-wrap: balance; white-space: pre-line; overflow-wrap: anywhere;
+  text-shadow:
+    0 0 .09em var(--sipat-player-caption-edge), 0 0 .16em var(--sipat-player-caption-edge),
+    0 0 .3em var(--sipat-player-caption-edge), 0 .07em .2em var(--sipat-player-caption-shadow);
+  -webkit-font-smoothing: antialiased;
+}
+@media (prefers-reduced-motion: reduce) { .sipat-player-captions { transition: none; } }
+/* a browser that draws a cue itself (none should, the track is hidden) keeps the same letters */
+.sipat-player-video::cue { color: var(--sipat-player-text); background: var(--sipat-player-fade-none); font-family: var(--sipat-player-caption-font); }
 .sipat-player-button.is-on { color: var(--sipat-player-accent); }
 
 /* ---------- o nome do vídeo, só enquanto ele ocupa a tela inteira ---------- */
@@ -326,3 +340,48 @@
 
 /* standalone use (previews): the player sizes itself to the video's 16:9 frame */
 .video-preview .sipat-player { height: auto; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; }
+
+/* ---------- faixa de áudio: títulos dos grupos do menu da engrenagem e o volume próprio ---------- */
+.sipat-player-menulabel {
+  padding: 8px 12px 4px; color: var(--sipat-player-text); opacity: .62;
+  font: 700 11px/1.2 var(--sipat-player-display); letter-spacing: .06em; text-transform: uppercase;
+}
+/* the gear, as YouTube lays it out: a line per setting with its value, and a list with the way back on top */
+.sipat-player-settings { min-width: 264px; }
+.sipat-player-settings .sipat-player-menuitem svg { flex: none; width: 18px; height: 18px; }
+.sipat-player-menurow { justify-content: flex-start; }
+.sipat-player-menurow > span { white-space: nowrap; }
+.sipat-player-menuvalue { margin-left: auto; padding-left: 16px; opacity: .7; font-weight: 500; white-space: nowrap; }
+.sipat-player-menuback {
+  justify-content: flex-start; margin-bottom: 4px; border-bottom: 1px solid var(--sipat-player-glass-line);
+  border-radius: 10px 10px 0 0;
+}
+.sipat-player-menuchoice { justify-content: flex-start; }
+.sipat-player-menuchoice svg { visibility: hidden; }
+.sipat-player-menuchoice[aria-checked='true'] svg { visibility: visible; }
+.sipat-player-menuchoice[aria-checked='true']::after { content: none; }
+.sipat-player-volume { width: 72px; height: 4px; accent-color: var(--sipat-player-accent); cursor: pointer; }
+@media (max-width: 640px) { .sipat-player-volume { display: none; } }
+
+/* Libras: the avatar's small square, over a corner of the picture and clear of the subtitles and the controls */
+.sipat-player-libras {
+  position: absolute; top: 12px; right: 12px; z-index: 3; width: max(112px, 28.125%); max-height: calc(100% - 24px); aspect-ratio: 1;
+  overflow: hidden; border-radius: 12px; background: var(--sipat-player-libras-paper); box-shadow: 0 6px 24px var(--sipat-player-shadow);
+}
+.sipat-player-libras.is-left { right: auto; left: 12px; }
+.sipat-player-libras-avatar { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
+.sipat-player-libras-status {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: 8px; font-size: 12px; font-weight: 600; line-height: 1.3; text-align: center; color: var(--sipat-player-libras-ink); background: var(--sipat-player-libras-paper);
+}
+.sipat-player-libras-status button {
+  padding: 4px 10px; border: 0; border-radius: 999px; font: inherit; color: var(--sipat-player-text); background: var(--sipat-player-libras-ink); cursor: pointer;
+}
+.sipat-player-libras-tools { position: absolute; top: 4px; right: 4px; display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
+.sipat-player-libras:hover .sipat-player-libras-tools, .sipat-player-libras-tools:focus-within { opacity: 1; }
+@media (hover: none) { .sipat-player-libras-tools { opacity: 1; } }
+.sipat-player-libras-tools button {
+  display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
+  color: var(--sipat-player-text); background: var(--sipat-player-scrim); cursor: pointer;
+}
+.sipat-player-libras-tools svg { width: 14px; height: 14px; }
