@@ -1,0 +1,59 @@
+/**
+ * Portuguese text to another language, by a dictionary keyed by the Portuguese itself. Three ways, in order: the
+ * whole text; the text with its numbers taken out ("3 de 10 vídeos" finds "{} de {} vídeos"); a text with names in
+ * it ("Capa de Trabalho em altura" finds "Capa de {}"). A text the dictionary does not know stays as it is.
+ */
+export type Dictionary = Record<string, string>;
+
+const slot = '{}';
+const numbers = /\d+(?:[.,]\d+)*/g;
+
+interface Pattern { test: RegExp; translation: string }
+
+export function createTranslator(dictionary: Dictionary): (text: string) => string {
+  const cache = new Map<string, string>();
+  // the texts with a name in them, tried only when nothing simpler matched; the longest (most specific) first
+  const patterns: Pattern[] = Object.keys(dictionary)
+    .filter(source => source.includes(slot) && source.replaceAll(slot, '').trim().length >= 3)
+    .sort((a, b) => b.length - a.length)
+    .map(source => ({
+      test: new RegExp(`^${source.split(slot).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)')}$`, 's'),
+      translation: dictionary[source],
+    }));
+
+  function fill(template: string, values: string[]): string {
+    let index = 0;
+    return template.replaceAll(slot, () => values[index++] ?? '');
+  }
+
+  function lookup(text: string): string | null {
+    const whole = dictionary[text];
+    if (whole !== undefined) return whole;
+    const found: string[] = [];
+    const bare = text.replace(numbers, value => { found.push(value); return slot; });
+    if (found.length > 0 && dictionary[bare] !== undefined) return fill(dictionary[bare], found);
+    for (const pattern of patterns) {
+      const match = pattern.test.exec(text);
+      // a name inside a sentence is itself translated when the dictionary has it ("Sair de {}" with a menu name)
+      if (match) return fill(pattern.translation, match.slice(1).map(value => dictionary[value] ?? value));
+    }
+    return null;
+  }
+
+  return function translate(text: string): string {
+    const cached = cache.get(text);
+    if (cached !== undefined) return cached;
+    const core = text.trim().replace(/\s+/g, ' ');
+    let result = text;
+    if (core.length > 1 && /\p{L}/u.test(core)) {
+      const translated = lookup(core);
+      if (translated !== null) {
+        // the spaces around the text are layout: they stay
+        result = text.slice(0, text.length - text.trimStart().length) + translated + text.slice(text.trimEnd().length);
+      }
+    }
+    if (cache.size > 20000) cache.clear();
+    cache.set(text, result);
+    return result;
+  };
+}

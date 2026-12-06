@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { createTranslator } from './translate';
+
+const translate = createTranslator({
+  'Sair': 'Salir',
+  'Meus treinamentos': 'Mis capacitaciones',
+  '{} de {} vídeos': '{} de {} videos',
+  'Capa de {}': 'Portada de {}',
+  'Abrir {}': 'Abrir {}',
+});
+
+describe('the dictionary of the site', () => {
+  it('translates a whole text and keeps the spaces around it', () => {
+    expect(translate('Sair')).toBe('Salir');
+    expect(translate('  Meus   treinamentos\n')).toBe('  Mis capacitaciones\n');
+  });
+
+  it('leaves alone what it does not know, numbers and names', () => {
+    expect(translate('Rafael Palma')).toBe('Rafael Palma');
+    expect(translate('42')).toBe('42');
+    expect(translate('')).toBe('');
+  });
+
+  it('finds a text by its shape when it has numbers in it', () => {
+    expect(translate('3 de 10 vídeos')).toBe('3 de 10 videos');
+    expect(translate('1.250 de 3.000 vídeos')).toBe('1.250 de 3.000 videos');
+  });
+
+  it('finds a text with a name in it, and translates the name when it knows it', () => {
+    expect(translate('Capa de Trabalho em altura')).toBe('Portada de Trabalho em altura');
+    expect(translate('Abrir Meus treinamentos')).toBe('Abrir Mis capacitaciones');
+  });
+});
