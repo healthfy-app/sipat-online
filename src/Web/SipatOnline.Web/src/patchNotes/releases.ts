@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.35.0', date: '06/12/2026', title: 'Velocidade das telas medida no aparelho de cada pessoa',
+    changes: [
+      { kind: 'novo', text: 'A plataforma agora mede quanto cada tela demora no celular ou computador de quem usa: tempo para aparecer, resposta ao toque e quanto a página pula enquanto carrega. Os números vão para o painel de acompanhamento da operação, por tela, empresa e tipo de aparelho, sem nome nem dado da pessoa.' },
+    ],
+  },
+  {
     version: '1.34.1', date: '06/12/2026', title: 'A legenda não cobre mais o menu do player',
     changes: [
       { kind: 'correcao', text: 'Com a legenda ligada, o texto aparecia por cima do menu da engrenagem e escondia "Qualidade". Agora a legenda sai da frente enquanto um menu do player está aberto e volta quando ele fecha.' },

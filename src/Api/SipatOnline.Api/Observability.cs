@@ -65,7 +65,9 @@ public static class Observability
                 .AddRuntimeInstrumentation()
                 .AddNpgsqlInstrumentation()
                 // how many videos (and bytes) the API passed on itself, for the networks that do not reach the storage
-                .AddMeter(Endpoints.VideoRelay.MeterName))
+                .AddMeter(Endpoints.VideoRelay.MeterName)
+                // how fast the pages are on the people's own devices (Core Web Vitals sent by the browser)
+                .AddMeter(Endpoints.WebVitalsEndpoints.MeterName))
             // reads OTEL_EXPORTER_OTLP_ENDPOINT, _PROTOCOL and _HEADERS (environment or configuration)
             .UseOtlpExporter();
 
