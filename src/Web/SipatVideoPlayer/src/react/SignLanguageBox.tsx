@@ -4,12 +4,12 @@ import { nextSignSpeed, parseSignCues, signCueAt, signsAhead, signSpeed, type Si
 import { texts } from './texts';
 
 /** Where an avatar is: its page (it runs in a frame and takes the signs to make as messages) and the signs it asks for. */
-interface AvatarHome { origin: string; page: string; signs: string; own: boolean }
+interface AvatarHome { origin: string; page: string; signs: string; own: boolean; keepsSigns: boolean }
 
 /** The government's own (VLibras): used while the site has no avatar of its own to serve. */
 const government: AvatarHome = {
   origin: 'https://vlibras.gov.br', page: 'https://vlibras.gov.br/app/unity/index.html',
-  signs: 'https://dicionario2.vlibras.gov.br/2018.3.1/WEBGL/', own: false,
+  signs: 'https://dicionario2.vlibras.gov.br/2018.3.1/WEBGL/', own: false, keepsSigns: false,
 };
 
 /**
@@ -19,12 +19,15 @@ const government: AvatarHome = {
  */
 let home: Promise<AvatarHome> | null = null;
 function findAvatar(): Promise<AvatarHome> {
-  home ??= fetch('/libras/avatar/revision.txt', { credentials: 'omit' })
-    .then(response => response.ok ? response.text() : '')
-    .then(revision => /^[0-9a-f]{40}$/.test(revision.trim())
-      ? { origin: window.location.origin, page: '/libras/avatar/index.html', signs: `${window.location.origin}/libras/sinais/2018.3.1/WEBGL/`, own: true }
-      : government)
-    .catch(() => government);
+  home ??= (async () => {
+    const answer = await fetch('/libras/avatar/revision.txt', { credentials: 'omit' });
+    if (!answer.ok || !/^[0-9a-f]{40}$/.test((await answer.text()).trim())) return government;
+    // The signs are another matter: the dictionary may refuse our server (it does, from some networks). One common
+    // sign is asked for; if it does not come, the avatar is still ours and it asks the dictionary itself, as before.
+    const ownSigns = `${window.location.origin}/libras/sinais/2018.3.1/WEBGL/`;
+    const keepsSigns = await fetch(`${ownSigns}CASA`, { credentials: 'omit' }).then(sign => sign.ok).catch(() => false);
+    return { origin: window.location.origin, page: '/libras/avatar/index.html', signs: keepsSigns ? ownSigns : government.signs, own: true, keepsSigns };
+  })().catch(() => government);
   return home;
 }
 /** How many signs are fetched at a time, ahead of the video. */
@@ -83,7 +86,7 @@ export default function SignLanguageBox({ videoRef, src, onClose }: {
   // avatar needs them, a few at a time, so it never waits for one in the middle of a sentence.
   useEffect(() => {
     const video = videoRef.current;
-    if (!avatar?.own || !cues || !video) return;
+    if (!avatar?.keepsSigns || !cues || !video) return;
     const asked = new Set<string>();
     const queue: string[] = [];
     let flying = 0;
