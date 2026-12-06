@@ -167,8 +167,11 @@ public sealed class VideoCaptionOptions
     /// <summary>The Aura-2 voice of the dub when a man's voice is asked for.</summary>
     public string DubMaleSpeaker { get; set; } = "javier";
 
-    /// <summary>How loud the original stays under the dubbed voice (1 = as it is).</summary>
-    public double DubOriginalVolume { get; set; } = 0.12;
+    /// <summary>
+    /// How loud the original stays under the dubbed voice (1 = as it is). 0.06 is 24 dB down: the original is also a
+    /// voice, and a voice under a voice needs more room than the 20 dB that is enough for music under speech.
+    /// </summary>
+    public double DubOriginalVolume { get; set; } = 0.06;
 
     /// <summary>The most a spoken sentence is sped up to fit the time of the original one.</summary>
     public double DubMaximumSpeed { get; set; } = 1.35;
