@@ -47,6 +47,9 @@ public sealed class PlatformVideoDubEntity
 
     public DateTimeOffset UpdatedAt { get; set; }
 
+    /// <summary>When the operation put it at the front of the queue; counts only while not older than <see cref="UpdatedAt"/>.</summary>
+    public DateTimeOffset? PrioritizedAt { get; set; }
+
     /// <summary>The stored file of a dub; null for a language with none.</summary>
     public static VideoRendition? RenditionOf(string language) => language == "es" ? VideoRendition.DubEs : null;
 }
@@ -195,6 +198,33 @@ public sealed class VideoDubProcessor(
             .Select(dub => new { dub.VideoId, dub.Language })
             .FirstOrDefaultAsync(cancellationToken);
         return next is null ? null : new CaptionJob(next.VideoId, next.Language);
+    }
+
+    /// <summary>The dub the operation put at the front of the queue, the first one put there first; null when there is none.</summary>
+    public async Task<FrontJob?> FrontAsync(CancellationToken cancellationToken)
+    {
+        var queued = PlatformVideoDubEntity.Queued;
+        var next = await db.PlatformVideoDubs.AsNoTracking()
+            .Where(dub => dub.Status == queued && dub.PrioritizedAt != null && dub.PrioritizedAt >= dub.UpdatedAt)
+            .OrderBy(dub => dub.PrioritizedAt)
+            .Select(dub => new { dub.VideoId, dub.Language, dub.PrioritizedAt })
+            .FirstOrDefaultAsync(cancellationToken);
+        return next is null ? null : new FrontJob(new CaptionJob(next.VideoId, next.Language), next.PrioritizedAt!.Value);
+    }
+
+    /// <summary>"Passar na frente": the dub of one video, already waiting in the queue, goes before everything else. False when it is not waiting.</summary>
+    public async Task<bool> PutInFrontAsync(Guid videoId, string language, CancellationToken cancellationToken)
+    {
+        var row = await db.PlatformVideoDubs.SingleOrDefaultAsync(
+            dub => dub.VideoId == videoId && dub.Language == language && dub.Status == PlatformVideoDubEntity.Queued, cancellationToken);
+        if (row is null)
+        {
+            return false;
+        }
+
+        row.PrioritizedAt = clock.GetUtcNow();
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
     }
 
     /// <summary>
