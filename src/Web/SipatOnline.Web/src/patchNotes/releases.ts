@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.31.0', date: '06/12/2026', title: 'O site inteiro em espanhol',
+    changes: [
+      { kind: 'novo', text: 'Com o idioma em ES, as telas do participante, do administrador, do coordenador e da operação aparecem em espanhol: treinamentos, jogos, ranking, chat, comentários, certificados, cadastro, colaboradores, biblioteca de vídeos e o player.' },
+      { kind: 'melhoria', text: 'O histórico de novidades, os nomes dos treinamentos e dos vídeos e os textos que cada empresa escreve continuam como foram escritos.' },
+      { kind: 'correcao', text: 'Ao excluir um vídeo, a cópia guardada no servidor voltou a ser apagada na hora.' },
+    ],
+  },
+  {
     version: '1.30.0', date: '06/12/2026', title: 'Faixa de áudio em espanhol no player',
     changes: [
       { kind: 'novo', text: 'Nos vídeos que já foram dublados, a engrenagem do player ganhou "Faixa de áudio": Português (original) ou Español (dublado por IA). A troca é na hora, sem recarregar o vídeo, e a escolha fica guardada no aparelho.' },
