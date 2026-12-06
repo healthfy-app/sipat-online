@@ -51,8 +51,14 @@ public sealed class PlatformVideoCaptionEntity
 
     public const string Manual = "manual";
 
+    /// <summary>
+    /// Libras, kept like one more language of the subtitles: the same sentences in the same times, each written as the
+    /// signs the avatar makes (the gloss). The player never shows it as text.
+    /// </summary>
+    public const string SignLanguage = "libras";
+
     /// <summary>The languages a video can be translated to.</summary>
-    public static bool IsTranslation(string language) => language is "es" or "en";
+    public static bool IsTranslation(string language) => language is "es" or "en" or SignLanguage;
 }
 
 public sealed class PlatformVideoCaptionEntityConfiguration : IEntityTypeConfiguration<PlatformVideoCaptionEntity>
@@ -102,6 +108,7 @@ public static class CaptionLabels
         "pt-BR" or "pt" => "Português",
         "es" => "Español",
         "en" => "English",
+        PlatformVideoCaptionEntity.SignLanguage => "Libras",
         _ => language
     };
 }
@@ -144,6 +151,15 @@ public sealed class VideoCaptionOptions
     /// Empty: only what is asked for in the library is translated.
     /// </summary>
     public string TranslateTo { get; set; } = "es";
+
+    /// <summary>The government's translator from Portuguese to the signs of Libras (VLibras).</summary>
+    public string LibrasTranslatorUrl { get; set; } = "https://traducao2.vlibras.gov.br/translate";
+
+    /// <summary>
+    /// With the government's translator out, the avatar signs the sentence word by word, as its own site does.
+    /// False: the video waits for the translator.
+    /// </summary>
+    public bool LibrasFallback { get; set; } = true;
 
     /// <summary>The Aura-2 voice of the dub (Spanish: aquila, celeste, carina, diana, selena, estrella, sirio, nestor, alvaro, javier).</summary>
     public string DubSpeaker { get; set; } = "celeste";
@@ -347,6 +363,7 @@ public sealed class VideoCaptionProcessor(
     FfmpegVideoTranscoder transcoder,
     WorkersAiSpeechClient speech,
     ITextTranslator translator,
+    VLibrasGlossTranslator signs,
     VideoCaptionOptions options,
     VideoConversionOptions conversion,
     VideoCaptionActivity activity,
@@ -723,9 +740,10 @@ public sealed class VideoCaptionProcessor(
                 throw new InvalidOperationException("A legenda em português está vazia.");
             }
 
-            var translated = await translator.TranslateAsync(sentences.Select(sentence => sentence.Text).ToList(), language, cancellationToken);
+            ITextTranslator engine = language == PlatformVideoCaptionEntity.SignLanguage ? signs : translator;
+            var translated = await engine.TranslateAsync(sentences.Select(sentence => sentence.Text).ToList(), language, cancellationToken);
             await SaveAsync(
-                videoId, PlatformVideoCaptionEntity.Ready, CaptionSentences.ToVtt(sentences, translated), null, cancellationToken, language, translator.Engine);
+                videoId, PlatformVideoCaptionEntity.Ready, CaptionSentences.ToVtt(sentences, translated), null, cancellationToken, language, engine.Engine);
             logger.LogInformation("Video {VideoId} got its subtitles in {Language}", videoId, language);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
