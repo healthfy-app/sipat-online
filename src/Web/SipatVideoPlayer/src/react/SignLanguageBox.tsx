@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { ArrowLeftRight, X } from 'lucide-react';
 import { nextSignSpeed, parseSignCues, signCueAt, signsAhead, signSpeed, type SignCue } from '../core/signs';
+import { refineGloss } from '../core/gloss';
 import { texts } from './texts';
 
 /** Where an avatar is: its page (it runs in a frame and takes the signs to make as messages) and the signs it asks for. */
@@ -29,6 +30,18 @@ function findAvatar(): Promise<AvatarHome> {
     return { origin: window.location.origin, page: '/libras/avatar/index.html', signs: keepsSigns ? ownSigns : government.signs, own: true, keepsSigns };
   })().catch(() => government);
   return home;
+}
+/**
+ * The names of every sign the dictionary has (it publishes the list: about 24 thousand names, asked once a visit).
+ * With it, a word that has no sign gives way to the form that has one; without it, the sentences go as they came.
+ */
+let names: Promise<Set<string> | null> | null = null;
+function signNames(): Promise<Set<string> | null> {
+  names ??= fetch('https://dicionario2.vlibras.gov.br/bundles', { credentials: 'omit' })
+    .then(response => response.ok ? response.json() : null)
+    .then(list => Array.isArray(list) && list.length > 1000 ? new Set<string>(list) : null)
+    .catch(() => null);
+  return names;
 }
 /** How many signs are fetched at a time, ahead of the video. */
 const fetchesAtOnce = 4;
@@ -63,7 +76,12 @@ export default function SignLanguageBox({ videoRef, src, onClose }: {
     let live = true;
     fetch(src, { credentials: 'same-origin' })
       .then(response => response.ok ? response.text() : Promise.reject(new Error(String(response.status))))
-      .then(text => { if (live) setCues(parseSignCues(text)); })
+      .then(async text => {
+        const known = await signNames();
+        if (!live) return;
+        const sentences = parseSignCues(text);
+        setCues(known ? sentences.map(cue => ({ ...cue, text: refineGloss(cue.text, name => known.has(name)) })) : sentences);
+      })
       .catch(() => { if (live) setState('failed'); });
     return () => { live = false; };
   }, [src, attempt]);
