@@ -1,0 +1,68 @@
+/**
+ * Lays a language over the page: every text the screens write in Portuguese is swapped for its translation as it
+ * appears, and again whenever React writes a new one. The screens themselves are not touched and know nothing of it.
+ * What a person typed or named (a field's value, an editor, anything under `data-no-translate`) is left alone.
+ */
+const attributes = ['placeholder', 'title', 'aria-label', 'alt', 'aria-description', 'aria-valuetext'];
+const skipped = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE', 'NOSCRIPT']);
+
+export function translatePage(translate: (text: string) => string, root: HTMLElement = document.body): () => void {
+  // what we wrote in each node, to tell our own change from a new text of the screen's
+  const written = new WeakMap<Node, string>();
+
+  function off(element: Element | null): boolean {
+    return !!element && (skipped.has(element.tagName) || element.closest('[data-no-translate],[contenteditable="true"]') !== null);
+  }
+
+  function text(node: Text) {
+    const value = node.nodeValue ?? '';
+    if (written.get(node) === value || off(node.parentElement)) return;
+    const translated = translate(value);
+    if (translated !== value) {
+      written.set(node, translated);
+      node.nodeValue = translated;
+    }
+  }
+
+  function element(target: Element) {
+    if (off(target)) return;
+    for (const name of attributes) {
+      const value = target.getAttribute(name);
+      if (!value) continue;
+      const translated = translate(value);
+      if (translated !== value) target.setAttribute(name, translated);
+    }
+  }
+
+  function tree(node: Node) {
+    if (node.nodeType === Node.TEXT_NODE) { text(node as Text); return; }
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    element(node as Element);
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    for (let next = walker.nextNode(); next; next = walker.nextNode()) {
+      if (next.nodeType === Node.TEXT_NODE) text(next as Text);
+      else element(next as Element);
+    }
+  }
+
+  function title() {
+    const translated = translate(document.title);
+    if (translated !== document.title) document.title = translated;
+  }
+
+  const observer = new MutationObserver(changes => {
+    for (const change of changes) {
+      if (change.type === 'characterData') tree(change.target);
+      else if (change.type === 'attributes') element(change.target as Element);
+      else change.addedNodes.forEach(tree);
+    }
+    title();
+  });
+  tree(root);
+  title();
+  observer.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: attributes });
+  const head = new MutationObserver(title);
+  const titleElement = document.querySelector('title');
+  if (titleElement) head.observe(titleElement, { childList: true, characterData: true, subtree: true });
+  return () => { observer.disconnect(); head.disconnect(); };
+}

@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.29.0', date: '06/12/2026', title: 'O site em espanhol (primeira etapa)',
+    changes: [
+      { kind: 'novo', text: 'O site pode ser lido em espanhol. Na tela de entrada e no rodapé do menu há um seletor "PT | ES": é só tocar em ES. A escolha fica guardada no aparelho.' },
+      { kind: 'novo', text: 'Nesta primeira etapa estão em espanhol o menu, a tela de entrada, Meus treinamentos, o player, os certificados e o Meu perfil. As telas de gestão da empresa e da operação entram nas próximas versões.' },
+    ],
+  },
+  {
     version: '1.28.0', date: '06/12/2026', title: 'Dublagem em espanhol (primeira etapa)',
     changes: [
       { kind: 'novo', text: 'Na biblioteca de vídeos, o menu de cada vídeo com legenda em espanhol ganhou "Dublar em espanhol": uma voz fala cada frase no tempo da fala original, com o som do vídeo baixinho ao fundo.' },
