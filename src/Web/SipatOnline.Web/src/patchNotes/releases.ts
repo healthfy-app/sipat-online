@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.27.0', date: '06/12/2026', title: 'Legendas em espanhol',
+    changes: [
+      { kind: 'novo', text: 'Os vídeos ganham legenda em espanhol. No player, é só abrir o menu de legendas e escolher "Español".' },
+      { kind: 'novo', text: 'Na biblioteca de vídeos, o botão "Traduzir para espanhol" traduz de uma vez as legendas que já existem. Vídeo novo é traduzido sozinho, logo depois de ganhar a legenda em português.' },
+      { kind: 'novo', text: 'No menu de cada vídeo dá para traduzir de novo, baixar a legenda em espanhol e enviar uma versão corrigida. A corrigida fica marcada como revisada e a tradução automática não mexe mais nela.' },
+    ],
+  },
+  {
     version: '1.26.1', date: '06/12/2026', title: 'Avatar escolhido pelo rosto e Meu perfil novo',
     changes: [
       { kind: 'melhoria', text: 'Em "Editar avatar", os cinco personagens aparecem lado a lado, cada um com o seu rosto: é só tocar no que você quer. Os tons de pele são escolhidos pela cor, sem nomes.' },

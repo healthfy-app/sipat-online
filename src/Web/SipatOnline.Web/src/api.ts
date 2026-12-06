@@ -1114,7 +1114,21 @@ export interface VideoCaptionState {
   error: string | null;
   updatedAt: string | null;
   configured: boolean;
+  /** The same subtitles in other languages, translated from the Portuguese ones. */
+  translations: VideoCaptionTranslation[];
 }
+/** The subtitles of a video in another language. `revised`: corrected by a person (the automatic translation keeps it). */
+export interface VideoCaptionTranslation {
+  language: string;
+  label: string;
+  status: VideoCaptionState['status'];
+  hasCaptions: boolean;
+  error: string | null;
+  revised: boolean;
+  engine: string | null;
+}
+/** How far the translations to one language are. */
+export interface CaptionTranslationProgress { language: string; label: string; ready: number; queued: number; failed: number }
 
 /** How far the subtitles of the library are. `asked`: videos put in the queue by hand ("Legendar"). */
 export interface CaptionProgress {
@@ -1130,6 +1144,9 @@ export interface CaptionProgress {
   currentVideoId: string | null;
   currentTitle: string | null;
   currentSince: string | null;
+  /** The language being translated to right now; null while the queue makes Portuguese subtitles. */
+  currentLanguage: string | null;
+  translations: CaptionTranslationProgress[];
 }
 
 export const videoCaptionsUrl = (videoId: string, language = 'pt-BR') => `${platformCatalog}/videos/${videoId}/captions/${encodeURIComponent(language)}`;
@@ -1148,6 +1165,18 @@ export function setVideoCaptionsDisabled(videoId: string, disabled: boolean): Pr
 export async function getVideoCaptionsFile(videoId: string, language = 'pt-BR'): Promise<Blob> {
   const response = await request(videoCaptionsUrl(videoId, language));
   return new Blob([await response.text()], { type: 'text/vtt' });
+}
+/** Puts the translation of the video's subtitles in the queue (again, when it has one). */
+export function requestVideoTranslation(videoId: string, language: string): Promise<VideoCaptionState> {
+  return requestJson(`${videoCaptionsUrl(videoId, language)}/translate`, { method: 'POST', body: '{}' });
+}
+/** Sends a corrected .vtt in one language: shown as it is, and kept by the automatic translation. */
+export async function uploadVideoCaptions(videoId: string, language: string, file: File): Promise<VideoCaptionState> {
+  return requestJson(videoCaptionsUrl(videoId, language), { method: 'PUT', body: await file.text(), headers: { 'Content-Type': 'text/vtt' } });
+}
+/** Every video with Portuguese subtitles and no translation yet goes to the queue. */
+export function translateMissingCaptions(language: string): Promise<{ asked: number; progress: CaptionProgress }> {
+  return requestJson(`${platformCatalog}/captions/translate`, { method: 'POST', body: JSON.stringify({ language }) });
 }
 /** One video in the breakdown of the subtitles queue. */
 export interface VideoCaptionItem {
