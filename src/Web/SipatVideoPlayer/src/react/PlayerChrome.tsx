@@ -106,7 +106,7 @@ export default function PlayerChrome({ videoRef, title, locked, unlocked, marker
 
   const expanded = fullscreen || filling;
   return <div className={`sipat-player${filling ? ' is-filling' : ''}`} onPointerUp={onTap} ref={frame}>
-    <media-controller class="sipat-player-controller" hotkeys="noarrowright nof" lang="pt">
+    <media-controller class="sipat-player-controller" hotkeys="noarrowright nof" lang="pt" nomutedpref="">
       {children}
       {title && <div className="sipat-player-top" slot="top-chrome">{title}</div>}
       <media-loading-indicator noautohide slot="centered-chrome" />

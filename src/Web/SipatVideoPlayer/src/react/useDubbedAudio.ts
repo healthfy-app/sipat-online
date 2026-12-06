@@ -38,6 +38,19 @@ export function useDubbedAudio(videoRef: RefObject<HTMLVideoElement | null>, src
       video.muted = muted;
       video.volume = volume;
     }
+    // the video can be silenced or raised from outside our control (a shortcut, a choice the browser kept): with the
+    // original sound we follow it, so the button never says "on" over a silent video; under a dub the video stays silent
+    // and the shortcut turns the dub off and on instead
+    const follow = () => {
+      if (src) {
+        if (!video.muted) { video.muted = true; setMuted(now => !now); }
+        return;
+      }
+      setMuted(video.muted);
+      setVolume(video.volume);
+    };
+    video.addEventListener('volumechange', follow);
+    return () => video.removeEventListener('volumechange', follow);
   }, [videoRef, src, volume, muted]);
 
   useEffect(() => {
