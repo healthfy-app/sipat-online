@@ -496,7 +496,14 @@ function InlinePlayer({ video, withCaptions = false }: { video: PlatformCourseVi
     if (captions !== null) return;
     let gone = false;
     getVideoCaptionState(video.id)
-      .then(state => { if (!gone) setCaptions(state.hasCaptions && state.status !== 'Disabled' ? [{ src: videoCaptionsUrl(video.id), language: 'pt-BR', label: 'Português' }] : []); })
+      .then(state => {
+        if (gone) return;
+        // Portuguese first, then every translation that is ready and not turned off, as the participant's player shows them
+        const portuguese = state.hasCaptions && state.status !== 'Disabled' ? [{ src: videoCaptionsUrl(video.id), language: 'pt-BR', label: 'Português' }] : [];
+        const others = (state.translations ?? []).filter(item => item.hasCaptions && item.status !== 'Disabled')
+          .map(item => ({ src: videoCaptionsUrl(video.id, item.language), language: item.language, label: item.label }));
+        setCaptions([...portuguese, ...others]);
+      })
       .catch(() => { if (!gone) setCaptions([]); });
     return () => { gone = true; };
   }, [captions, video.id]);
