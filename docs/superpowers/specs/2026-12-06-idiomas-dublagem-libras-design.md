@@ -15,6 +15,8 @@
 
 **O que mudou da primeira versão:** o tradutor passa a ser o Claude; a dublagem vira uma **faixa de áudio** trocada na engrenagem do player, como no YouTube (antes era um arquivo de vídeo a mais por idioma); entra a parte 4, o site em três idiomas.
 
+**Tradução pelo mais barato (decisão do dono, 06/12/2026).** O servidor traduz com um modelo aberto no Workers AI, na conta e no token que as legendas já usam; não há chave do Claude no servidor. A revisão (ortografia, sentido, erros do Whisper) é feita pelo Claude na sessão de trabalho, que baixa o `.vtt`, corrige e envia de volta marcado como revisado. Vídeo novo é traduzido sozinho depois da legenda em português (`Captions:TranslateTo`, padrão `es`). A dublagem usa o mesmo Workers AI. Onde este documento fala em API do Claude no servidor, vale este parágrafo.
+
 **Foco: espanhol primeiro.** Decisão do dono: a primeira rodada de tudo (legenda, dublagem, site) é só em espanhol. Onde este documento diz "inglês e espanhol", o inglês entra depois, pela mesma via e sem obra nova: é mais um idioma na lista. O primeiro resultado pedido é um vídeo real dublado em espanhol, para ouvir.
 
 ## 1. Intenção
