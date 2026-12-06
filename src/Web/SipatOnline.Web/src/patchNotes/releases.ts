@@ -16,10 +16,11 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.26.1', date: '05/12/2026', title: 'Avatar escolhido pelo rosto',
+    version: '1.26.1', date: '06/12/2026', title: 'Avatar escolhido pelo rosto e Meu perfil novo',
     changes: [
       { kind: 'melhoria', text: 'Em "Editar avatar", os cinco personagens aparecem lado a lado, cada um com o seu rosto: é só tocar no que você quer. Os tons de pele são escolhidos pela cor, sem nomes.' },
       { kind: 'melhoria', text: 'As setas ao lado do personagem passam só pelos personagens. A roupa, o tom de pele e a cor do cabelo ficam como você escolheu.' },
+      { kind: 'melhoria', text: 'O Meu perfil ficou todo num bloco só, nas cores da empresa: foto, avatar, cadastro e os seus dados juntos, mais fáceis de ler no celular.' },
     ],
   },
   {
