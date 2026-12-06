@@ -1336,6 +1336,9 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<DateTimeOffset?>("PrioritizedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("Revised")
                         .HasColumnType("boolean");
 
@@ -1373,6 +1376,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<string>("Error")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("PrioritizedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Speaker")
                         .HasMaxLength(40)
