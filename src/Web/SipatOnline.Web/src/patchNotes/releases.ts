@@ -24,6 +24,7 @@ export const releases: Release[] = [
       { kind: 'melhoria', text: 'A legenda ficou com cara de streaming: letras brancas com contorno suave, sem fundo preto, do tamanho certo para cada tela, em linhas equilibradas, e ela sobe um pouco quando os controles aparecem para não ficar atrás deles.' },
       { kind: 'melhoria', text: 'O boneco de Libras soletra muito menos: quando uma palavra não tem sinal, o player usa a forma que o dicionário tem ("feita" vira o sinal de FAZER, "pessoas" o de PESSOA) e deixa de fora artigos e preposições, que a Libras não sinaliza.' },
       { kind: 'correcao', text: 'O vídeo voltava mudo depois de alguém ter ouvido a dublagem, com o botão de som dizendo "ligado": o som original agora volta sempre. No menu da engrenagem, "Faixa de áudio" não fica mais com as letras sobrepostas.' },
+      { kind: 'melhoria', text: 'A legenda ganhou um sombreado leve atrás das letras, como no YouTube: dá para ler por cima de qualquer imagem, sem a caixa preta.' },
       { kind: 'melhoria', text: 'Se esse serviço estiver parado, o player usa o boneco do governo, como antes.' },
     ],
   },

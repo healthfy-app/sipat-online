@@ -32,6 +32,7 @@
   --sipat-player-scrim: rgb(0 0 0 / 72%);
   --sipat-player-caption-edge: rgb(0 0 0 / 85%);
   --sipat-player-caption-shadow: rgb(0 0 0 / 60%);
+  --sipat-player-caption-shade: rgb(0 0 0 / 30%);
   --sipat-player-libras-paper: #f4f7f6;
   --sipat-player-libras-ink: #1d2b27;
   --sipat-player-caption-font: 'Helvetica Neue', Helvetica, Arial, 'Segoe UI', system-ui, sans-serif;
@@ -84,14 +85,15 @@
   width: 100%; height: 100%; max-height: none; object-fit: contain; background: var(--sipat-player-surface);
 }
 /* Subtitles in the streaming style, drawn by the player (CaptionLine): white letters, a soft dark edge all around
-   and a little shadow below, nothing behind them. They sit low in the picture and step up while the controls show. */
+   and a little shadow below, over a faint shade (as YouTube has it, far lighter than a black box). They sit low in the picture and step up while the controls show. */
 .sipat-player-captions {
   position: absolute; right: 7%; bottom: 76px; left: 7%; z-index: 1; display: flex; justify-content: center;
   font-size: 18px; pointer-events: none; transition: bottom 180ms ease-out;
 }
 .sipat-player:has(.sipat-player-controller[userinactive]) .sipat-player-captions { bottom: 6%; }
 .sipat-player-captions p {
-  margin: 0; max-width: 100%; color: var(--sipat-player-text); background: var(--sipat-player-fade-none);
+  margin: 0; max-width: 100%; padding: .14em .5em .18em; border-radius: .28em;
+  color: var(--sipat-player-text); background: var(--sipat-player-caption-shade);
   font-family: var(--sipat-player-caption-font); font-weight: 600; line-height: 1.28; letter-spacing: .005em;
   text-align: center; text-wrap: balance; white-space: pre-line; overflow-wrap: anywhere;
   text-shadow:
