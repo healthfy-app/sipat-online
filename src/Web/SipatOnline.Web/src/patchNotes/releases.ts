@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.33.0', date: '06/12/2026', title: 'Dublagem: voz, biblioteca e menu do player',
+    changes: [
+      { kind: 'novo', text: 'Na biblioteca de vídeos, a dublagem em espanhol agora é pedida com a voz escolhida: "Dublar com voz feminina" ou "Dublar com voz masculina". O menu mostra com qual voz a dublagem pronta foi feita.' },
+      { kind: 'melhoria', text: 'A engrenagem do player ficou como a do YouTube: uma linha para "Faixa de áudio" e outra para "Qualidade", cada uma mostrando a escolha atual; ao tocar, abre a lista com a seta de voltar e o visto na opção escolhida.' },
+      { kind: 'correcao', text: 'Ao assistir um vídeo pela biblioteca, a dublagem pronta não aparecia no player. Agora a engrenagem mostra "Faixa de áudio" ali também, como na tela do participante.' },
+    ],
+  },
+  {
     version: '1.32.0', date: '06/12/2026', title: 'Libras no player',
     changes: [
       { kind: 'novo', text: 'Na biblioteca de vídeos, o menu de cada vídeo com legenda ganhou "Gerar Libras (VLibras)": o servidor prepara os sinais de cada frase uma vez só, com o tradutor do governo.' },
