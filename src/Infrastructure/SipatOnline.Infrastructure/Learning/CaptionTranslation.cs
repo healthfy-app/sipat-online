@@ -243,8 +243,7 @@ public sealed class WorkersAiTextTranslator(HttpClient http, VideoCaptionOptions
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
-            throw new HttpRequestException(
-                $"Workers AI respondeu {(int)response.StatusCode}: {body[..Math.Min(body.Length, 300)]}", null, response.StatusCode);
+            throw WorkersAiError.From(response.StatusCode, body, DateTimeOffset.UtcNow);
         }
 
         return JsonSerializer.Deserialize<Envelope>(body)?.Result?.Response;
