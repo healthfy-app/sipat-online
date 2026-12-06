@@ -47,3 +47,25 @@ export function nextSignSpeed(speed: number, cut: boolean, calm: number): number
   if (cut) return Math.min(signSpeed.fastest, speed + signSpeed.step);
   return calm >= 2 ? Math.max(signSpeed.slowest, speed - signSpeed.step) : speed;
 }
+
+/** How far ahead of the video the signs are fetched (s): the avatar then finds each one already in the browser. */
+export const signLookahead = 45;
+
+/**
+ * The signs the avatar will need from `time` to `seconds` later, in the order they come, each once and none of
+ * `known` (the ones already asked for): one name per sign, as the dictionary files are named.
+ */
+export function signsAhead(cues: SignCue[], time: number, known: ReadonlySet<string>, seconds: number = signLookahead): string[] {
+  const names: string[] = [];
+  const seen = new Set<string>();
+  for (const cue of cues) {
+    if (cue.end <= time) continue;
+    if (cue.start > time + seconds) break;
+    for (const name of cue.text.split(' ')) {
+      if (!name || known.has(name) || seen.has(name)) continue;
+      seen.add(name);
+      names.push(name);
+    }
+  }
+  return names;
+}

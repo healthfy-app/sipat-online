@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.34.0', date: '06/12/2026', title: 'Libras mais fluida: o boneco é servido por nós',
+    changes: [
+      { kind: 'melhoria', text: 'O boneco de Libras passou a ser servido pela própria plataforma, por um serviço separado do site. O navegador baixa o boneco uma vez e guarda.' },
+      { kind: 'melhoria', text: 'Cada sinal agora sai do nosso servidor, que guarda o que já buscou no dicionário do governo, e o player busca os sinais dos próximos segundos antes de precisar: o boneco não para mais no meio da frase esperando um sinal.' },
+      { kind: 'melhoria', text: 'Se esse serviço estiver parado, o player usa o boneco do governo, como antes.' },
+    ],
+  },
+  {
     version: '1.33.0', date: '06/12/2026', title: 'Dublagem: voz, biblioteca e menu do player',
     changes: [
       { kind: 'novo', text: 'Na biblioteca de vídeos, a dublagem em espanhol agora é pedida com a voz escolhida: "Dublar com voz feminina" ou "Dublar com voz masculina". O menu mostra com qual voz a dublagem pronta foi feita.' },

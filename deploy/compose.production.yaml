@@ -182,6 +182,24 @@ services:
     networks:
       telemetry:
 
+  # Libras: the VLibras avatar and the signs it asks for (src/Web/SipatLibras). Its image is named after what it is
+  # made of, so a deploy leaves this container alone unless the avatar itself changed. Reached through the web
+  # container at /libras/; the signs already fetched from the government's dictionary stay in the volume.
+  libras:
+    image: ${SIPAT_LIBRAS_IMAGE:-sipat-online-libras:production}
+    logging: *default-logging
+    build:
+      context: ../src/Web/SipatLibras
+    expose:
+      - "8080"
+    volumes:
+      - libras-signs:/var/cache/libras/sinais
+    restart: unless-stopped
+    mem_limit: 96m
+    networks:
+      edge:
+        ipv4_address: 172.28.0.4
+
   web:
     image: ${SIPAT_WEB_IMAGE:-sipat-online-web:production}
     logging: *default-logging
@@ -217,6 +235,7 @@ volumes:
   postgres-data:
   platform-videos:
   video-work:
+  libras-signs:
 
 networks:
   data:

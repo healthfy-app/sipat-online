@@ -1,12 +1,34 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { ArrowLeftRight, X } from 'lucide-react';
-import { nextSignSpeed, parseSignCues, signCueAt, signSpeed, type SignCue } from '../core/signs';
+import { nextSignSpeed, parseSignCues, signCueAt, signsAhead, signSpeed, type SignCue } from '../core/signs';
 import { texts } from './texts';
 
-/** The government's avatar (VLibras): its page runs in a frame and takes the signs to make as messages. */
-const avatarOrigin = 'https://vlibras.gov.br';
-const avatarPage = `${avatarOrigin}/app/unity/index.html`;
-const dictionary = 'https://dicionario2.vlibras.gov.br/2018.3.1/WEBGL/';
+/** Where an avatar is: its page (it runs in a frame and takes the signs to make as messages) and the signs it asks for. */
+interface AvatarHome { origin: string; page: string; signs: string; own: boolean }
+
+/** The government's own (VLibras): used while the site has no avatar of its own to serve. */
+const government: AvatarHome = {
+  origin: 'https://vlibras.gov.br', page: 'https://vlibras.gov.br/app/unity/index.html',
+  signs: 'https://dicionario2.vlibras.gov.br/2018.3.1/WEBGL/', own: false,
+};
+
+/**
+ * The same avatar served by the site itself (the Libras service, at /libras/): its files stay in the browser and each
+ * sign comes from our server instead of the government's dictionary. The service says which avatar it has; a site
+ * without it (a developer's machine, the service stopped) answers something else, and the government's is used.
+ */
+let home: Promise<AvatarHome> | null = null;
+function findAvatar(): Promise<AvatarHome> {
+  home ??= fetch('/libras/avatar/revision.txt', { credentials: 'omit' })
+    .then(response => response.ok ? response.text() : '')
+    .then(revision => /^[0-9a-f]{40}$/.test(revision.trim())
+      ? { origin: window.location.origin, page: '/libras/avatar/index.html', signs: `${window.location.origin}/libras/sinais/2018.3.1/WEBGL/`, own: true }
+      : government)
+    .catch(() => government);
+  return home;
+}
+/** How many signs are fetched at a time, ahead of the video. */
+const fetchesAtOnce = 4;
 /** How long the avatar may take to come up before the box offers to try again (ms). */
 const patienceMs = 25_000;
 
@@ -26,6 +48,13 @@ export default function SignLanguageBox({ videoRef, src, onClose }: {
   const [progress, setProgress] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [left, setLeft] = useState(false);
+  const [avatar, setAvatar] = useState<AvatarHome | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    void findAvatar().then(found => { if (live) setAvatar(found); });
+    return () => { live = false; };
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -48,18 +77,45 @@ export default function SignLanguageBox({ videoRef, src, onClose }: {
     window.addEventListener('message', onMessage);
     const timer = window.setTimeout(() => setState(current => current === 'loading' ? 'failed' : current), patienceMs);
     return () => { window.removeEventListener('message', onMessage); window.clearTimeout(timer); };
-  }, [attempt]);
+  }, [attempt, avatar]);
+
+  // Our own service keeps every sign for a month in the browser: the ones of the next seconds are fetched before the
+  // avatar needs them, a few at a time, so it never waits for one in the middle of a sentence.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!avatar?.own || !cues || !video) return;
+    const asked = new Set<string>();
+    const queue: string[] = [];
+    let flying = 0;
+    let live = true;
+    const next = () => {
+      while (live && flying < fetchesAtOnce && queue.length > 0) {
+        flying++;
+        void fetch(avatar.signs + encodeURIComponent(queue.shift()!), { credentials: 'omit' })
+          .then(response => response.arrayBuffer()).catch(() => undefined)
+          .finally(() => { flying--; next(); });
+      }
+    };
+    const ahead = () => {
+      for (const name of signsAhead(cues, video.currentTime, asked)) { asked.add(name); queue.push(name); }
+      next();
+    };
+    video.addEventListener('timeupdate', ahead);
+    video.addEventListener('seeked', ahead);
+    ahead();
+    return () => { live = false; video.removeEventListener('timeupdate', ahead); video.removeEventListener('seeked', ahead); };
+  }, [avatar, cues, videoRef]);
 
   useEffect(() => {
     const video = videoRef.current;
-    if (state !== 'ready' || !cues || !video) return;
+    if (state !== 'ready' || !cues || !video || !avatar) return;
     const send = (method: string, params?: unknown) =>
-      frame.current?.contentWindow?.postMessage({ type: 'unity', object: 'PlayerManager', method, params }, avatarOrigin);
+      frame.current?.contentWindow?.postMessage({ type: 'unity', object: 'PlayerManager', method, params }, avatar.origin);
     let last = -1;
     let busy = false;
     let calm = 0;
     let speed: number = signSpeed.first;
-    send('setBaseUrl', dictionary);
+    send('setBaseUrl', avatar.signs);
     send('setSubtitlesState', 0);
     send('setSlider', speed);
 
@@ -97,10 +153,10 @@ export default function SignLanguageBox({ videoRef, src, onClose }: {
       video.removeEventListener('seeking', onSeeking);
       send('stopAll');
     };
-  }, [state, cues, videoRef]);
+  }, [state, cues, videoRef, avatar]);
 
   return <div className={`sipat-player-libras${left ? ' is-left' : ''}`} role="region" aria-label={texts.signLanguageBox}>
-    {state !== 'failed' && <iframe allow="autoplay" className="sipat-player-libras-avatar" key={attempt} ref={frame} src={avatarPage} tabIndex={-1} title={texts.signLanguageBox} />}
+    {state !== 'failed' && avatar && <iframe allow="autoplay" className="sipat-player-libras-avatar" key={attempt} ref={frame} src={avatar.page} tabIndex={-1} title={texts.signLanguageBox} />}
     {state === 'loading' && <span className="sipat-player-libras-status" role="status">{texts.signLanguageLoading} {Math.round(progress * 100)}%</span>}
     {state === 'failed' && <span className="sipat-player-libras-status" role="alert">
       {texts.signLanguageFailed}
