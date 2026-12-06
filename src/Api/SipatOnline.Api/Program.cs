@@ -227,7 +227,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
-app.UseHttpsRedirection();
+// /health is asked over plain http inside the machine (the container's health check): it is never sent to https, which
+// only logged "Failed to determine the https port for redirect" once per deploy. nginx already sends people to https.
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase),
+    branch => branch.UseHttpsRedirection());
 app.UseSerilogRequestLogging();
 // right inside the request log: a request the person abandoned is logged as 499 (Information), not as a 500 error
 app.UseMiddleware<ClientAbortMiddleware>();

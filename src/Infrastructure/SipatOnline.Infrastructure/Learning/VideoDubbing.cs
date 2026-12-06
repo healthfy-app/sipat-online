@@ -148,8 +148,7 @@ public sealed class WorkersAiSpeechSynthesizer(HttpClient http, VideoCaptionOpti
         if (!response.IsSuccessStatusCode)
         {
             var body = Encoding.UTF8.GetString(bytes);
-            throw new HttpRequestException(
-                $"Workers AI respondeu {(int)response.StatusCode}: {body[..Math.Min(body.Length, 300)]}", null, response.StatusCode);
+            throw WorkersAiError.From(response.StatusCode, body, DateTimeOffset.UtcNow);
         }
 
         // the sound itself, or (some gateways) a JSON envelope with it in base64
@@ -248,6 +247,11 @@ public sealed class VideoDubProcessor(
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            throw;
+        }
+        catch (WorkersAiLimitException)
+        {
+            // not now, not the video's fault: it stays in the queue without spending an attempt (see the worker)
             throw;
         }
         catch (Exception exception)
