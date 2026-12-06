@@ -37,9 +37,13 @@ public sealed class ApiAntiforgeryMiddleware(RequestDelegate next)
     /// <summary>The browser's error reports: anonymous, log-only and rate-limited, sent even when there is no session.</summary>
     private static readonly PathString ClientErrorsPath = "/api/client-errors";
 
+    /// <summary>The page's speed on the device: anonymous, metrics only, sent by sendBeacon (which carries no header).</summary>
+    private static readonly PathString ClientVitalsPath = "/api/client-vitals";
+
     private static bool RequiresToken(HttpRequest request) =>
         request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase) &&
         !request.Path.Equals(ClientErrorsPath, StringComparison.OrdinalIgnoreCase) &&
+        !request.Path.Equals(ClientVitalsPath, StringComparison.OrdinalIgnoreCase) &&
         !(HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method) ||
           HttpMethods.IsOptions(request.Method) || HttpMethods.IsTrace(request.Method));
 }

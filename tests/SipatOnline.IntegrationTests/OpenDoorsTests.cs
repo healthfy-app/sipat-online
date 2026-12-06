@@ -20,6 +20,8 @@ public sealed class OpenDoorsTests
         "GET /openapi/{documentName}.json",
         // an error of the page goes in, nothing comes out; a link to a training answers only the name in the company's address
         "POST /api/client-errors",
+        // the page's speed on the device goes in as numbers, nothing comes out
+        "POST /api/client-vitals",
         "GET /api/training-links/{sipatId:guid}",
         "GET /api/identity/antiforgery",
         "GET /api/signup/available",
