@@ -37,6 +37,7 @@ export function OrderSummary({ plan, onPlan, people, onPeople, locked, paid }:
       <dl className="flex flex-col gap-2.5 border-t border-hairline pt-4 text-[15px]">
         <div className="flex justify-between gap-3"><dt className="text-muted">Plano {plan}</dt><dd className="font-bold">{priceText(price)}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-muted">Acesso</dt><dd className="font-bold">na hora, por e-mail</dd></div>
+        <div className="flex justify-between gap-3"><dt className="text-muted">Validade</dt><dd className="font-bold">12 meses</dd></div>
         <div className="mt-1 flex items-baseline justify-between gap-3 border-t border-hairline pt-3.5">
           <dt className="text-[17px] font-extrabold">Total</dt>
           <dd key={`${plan}-${priceText(price)}`} className="font-display text-3xl font-extrabold tracking-[-0.02em] motion-safe:animate-caption">{priceText(price)}</dd>

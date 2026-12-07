@@ -51,7 +51,7 @@ function PlanCard({ plan, people, recommended }: { plan: Plan; people: number; r
       <p className="min-h-12 text-base font-semibold leading-snug">{plan.pitch}</p>
       <div>
         <p key={`${plan.name}-${top ?? 'acima'}`} className="font-display text-[40px] font-extrabold leading-none tracking-[-0.02em] motion-safe:animate-caption">{priceText(price)}</p>
-        <p className="mt-1.5 text-sm text-muted">{top ? `para até ${top.toLocaleString('pt-BR')} pessoas` : 'acima de 1.000 pessoas'}</p>
+        <p className="mt-1.5 text-sm text-muted">{top ? `para até ${top.toLocaleString('pt-BR')} pessoas, por 12 meses` : 'acima de 1.000 pessoas'}</p>
       </div>
       <Link to={`/contratar?plano=${plan.name}&pessoas=${people}`} className={button(recommended ? 'signal' : 'dark', 'md', 'w-full')}>{plan.cta}</Link>
       <div className="flex flex-1 flex-col gap-2.5 rounded-[18px] bg-mint-50 p-4">
