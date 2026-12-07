@@ -110,6 +110,17 @@ services:
     ports:
       - "${LOCAL_BIND_ADDRESS:-0.0.0.0}:${WEB_PORT:-5173}:5173"
 
+  # The public site (sipatonline.com): the landing page and the checkout. An image of its own, apart from the
+  # platform's, so that each one changes and ships on its own; built files behind nginx, as they will be served.
+  # .\docker-local.ps1 site builds and starts only this one: http://localhost:5190
+  site:
+    build:
+      context: ./src/Site
+      dockerfile: Dockerfile
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-0.0.0.0}:${SITE_PORT:-5190}:80"
+    restart: unless-stopped
+
 volumes:
   postgres-data:
   platform-course-videos:
