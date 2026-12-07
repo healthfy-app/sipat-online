@@ -1,0 +1,49 @@
+import { useEffect, useState } from 'react';
+import { SiteFooter } from '../components/SiteFooter';
+import { SiteHeader } from '../components/SiteHeader';
+import { Ai } from './Ai';
+import { Audiences } from './Audiences';
+import { Builder } from './Builder';
+import { Closing } from './Closing';
+import { Content } from './Content';
+import { Faq } from './Faq';
+import { Games } from './Games';
+import { Hero } from './Hero';
+import { HowItWorks } from './HowItWorks';
+import { Listening } from './Listening';
+import { Numbers } from './Numbers';
+import { Plans } from './Plans';
+import { Quiz, recommendation, type Answers } from './Quiz';
+import { Showcase } from './Showcase';
+import { Subjects } from './Subjects';
+
+/** The landing page. The number of people is one, shared by the top of the page and the plans. */
+export default function HomePage() {
+  const [people, setPeople] = useState('120');
+  const [answers, setAnswers] = useState<Answers>([null, null, null]);
+  useEffect(() => { document.title = 'SIPAT Online · A SIPAT da sua empresa, no ar hoje'; }, []);
+  return (
+    <>
+      <a href="#conteudo" className="sr-only z-50 rounded-xl bg-signal px-4 py-3 font-bold text-forest-900 focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Pular para o conteúdo</a>
+      <SiteHeader />
+      <main id="conteudo">
+        <Hero people={people} onPeople={setPeople} />
+        <Numbers />
+        <Subjects />
+        <HowItWorks />
+        <Builder />
+        <Content />
+        <Games />
+        <Ai />
+        <Listening />
+        <Audiences />
+        <Showcase />
+        <Plans people={people} onPeople={setPeople} recommended={recommendation(answers)} />
+        <Quiz answers={answers} onAnswer={setAnswers} />
+        <Faq />
+        <Closing />
+      </main>
+      <SiteFooter />
+    </>
+  );
+}
