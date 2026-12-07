@@ -4,8 +4,9 @@ set -eu
 certificate=/etc/letsencrypt/live/sipat-online/fullchain.pem
 private_key=/etc/letsencrypt/live/sipat-online/privkey.pem
 aspire_config=/etc/nginx/conf.d/sipat-online-aspire.conf
+site_config=/etc/nginx/conf.d/sipat-online-site.conf
 
-rm -f "$aspire_config"
+rm -f "$aspire_config" "$site_config"
 if [ -s "$certificate" ] && [ -s "$private_key" ]; then
     cp /etc/nginx/sipat-online-https.conf /etc/nginx/conf.d/default.conf
 
@@ -49,6 +50,40 @@ server {
         proxy_redirect http://\$host/ https://\$host/;
         proxy_read_timeout 1h;
         proxy_buffering off;
+    }
+}
+EOF
+    fi
+
+    # Public site (SITE_HOST, set by deploy-vm.sh): the site container (src/Site) answers for that host, only over
+    # HTTPS. A host that is not a plain DNS name is ignored.
+    site_host="${SITE_HOST:-}"
+    if printf '%s' "$site_host" | grep -Eq '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'; then
+        cat > "$site_config" <<EOF
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name $site_host;
+
+    ssl_certificate $certificate;
+    ssl_certificate_key $private_key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    # still a prototype: no search engine keeps it before the site is launched
+    add_header X-Robots-Tag "noindex, nofollow" always;
+
+    # looked up on each request: nginx starts, and the platform works, while the site container is down
+    resolver 127.0.0.11 valid=30s ipv6=off;
+    set \$site_upstream http://site:80;
+
+    location / {
+        proxy_pass \$site_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header Connection "";
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
     }
 }
 EOF
