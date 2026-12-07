@@ -50,7 +50,8 @@ export function Audiences() {
     <section id="para-quem" className="bg-mint-50 py-24 lg:py-32">
       <div className={container}>
         <Heading eyebrow="Para quem é" parts={[{ text: 'Uma plataforma, ' }, { text: 'quatro jeitos de ganhar.', accent: true }]} />
-        <div className="mt-10 grid items-start gap-6 lg:mt-12 lg:grid-cols-[minmax(0,0.36fr)_minmax(0,1fr)] lg:gap-8">
+        {/* one column no wider than the screen: the row of tabs scrolls inside it instead of widening the page */}
+        <div className="mt-10 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:mt-12 lg:grid-cols-[minmax(0,0.36fr)_minmax(0,1fr)] lg:gap-8">
           <Reveal>
             <div role="tablist" aria-label="Para quem é" aria-orientation="vertical" onKeyDown={move} className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
               {chapters.map((item, index) => (
