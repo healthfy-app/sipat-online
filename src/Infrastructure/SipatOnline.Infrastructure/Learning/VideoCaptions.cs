@@ -771,10 +771,13 @@ public sealed class VideoCaptionProcessor(
             })
             .ToList();
 
+        // Workers AI said "not now": the queue waits for it, and the panel says so and until when
+        var held = activity.Held is { } hold && hold.ResumeAt > clock.GetUtcNow() ? hold : ((DateTimeOffset ResumeAt, bool Daily)?)null;
         return new VideoCaptionProgress(
             options.Enabled, options.AutoCaption, await IsPausedAsync(cancellationToken), total, captioned, empty, failed,
             Math.Max(0, total - captioned - empty - failed), asked, now?.VideoId, title, now?.StartedAt,
-            now is { } job && job.Language != language ? job.Language : null, translations);
+            now is { } job && job.Language != language ? job.Language : null, translations,
+            held?.ResumeAt, held?.Daily ?? false);
     }
 
     /// <summary>Makes the subtitles of one video in another language, from its Portuguese ones.</summary>
@@ -959,6 +962,24 @@ public sealed class VideoCaptionActivity
             if (current?.VideoId == videoId) current = null;
         }
     }
+
+    private (DateTimeOffset ResumeAt, bool Daily)? held;
+
+    /// <summary>Workers AI said "not now": the whole queue waits until <c>ResumeAt</c>; <c>Daily</c>: the free allocation of the day is used up.</summary>
+    public (DateTimeOffset ResumeAt, bool Daily)? Held
+    {
+        get { lock (gate) return held; }
+    }
+
+    public void Hold(DateTimeOffset resumeAt, bool daily)
+    {
+        lock (gate) held = (resumeAt, daily);
+    }
+
+    public void Release()
+    {
+        lock (gate) held = null;
+    }
 }
 
 /// <summary>
@@ -1010,10 +1031,13 @@ public sealed record VideoCaptionProgress(
     string? CurrentTitle,
     DateTimeOffset? CurrentSince,
     string? CurrentLanguage,
-    IReadOnlyList<CaptionTranslationProgress> Translations);
+    IReadOnlyList<CaptionTranslationProgress> Translations,
+    // Workers AI said "not now": the queue waits until then; daily: the free allocation of the day is used up
+    DateTimeOffset? HeldUntil = null,
+    bool HeldDaily = false);
 
 /// <summary>Gives every ready video its subtitles, one at a time, while the transcription is configured.</summary>
-public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, ILogger<VideoCaptionWorker> logger) : BackgroundService
+public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, VideoCaptionActivity activity, ILogger<VideoCaptionWorker> logger) : BackgroundService
 {
     public static readonly TimeSpan IdleInterval = TimeSpan.FromMinutes(1);
     /// <summary>A pause between two videos: the queue goes slowly on purpose, so the machine never feels it.</summary>
@@ -1026,6 +1050,8 @@ public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, ILogger<Vide
         while (!stoppingToken.IsCancellationRequested)
         {
             var wait = IdleInterval;
+            // the wait for Workers AI is over: the panel stops saying so (a new "not now" says it again)
+            activity.Release();
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
@@ -1073,6 +1099,7 @@ public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, ILogger<Vide
                 // one line for the whole queue, not one per video: everything waits and goes on by itself
                 var now = DateTimeOffset.UtcNow;
                 wait = limit.ResumeAt > now ? limit.ResumeAt - now : IdleInterval;
+                activity.Hold(now + wait, limit.Daily);
                 logger.LogWarning(
                     limit.Daily
                         ? "Workers AI: the free allocation of the day is used up; subtitles, translations and dubs wait until {ResumeAt}"

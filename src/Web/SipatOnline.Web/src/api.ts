@@ -1166,6 +1166,10 @@ export interface CaptionProgress {
   /** The language being translated to right now; null while the queue makes Portuguese subtitles. */
   currentLanguage: string | null;
   translations: CaptionTranslationProgress[];
+  /** Workers AI said "not now": the queue waits until then (ISO); null while it works. */
+  heldUntil?: string | null;
+  /** The free allocation of the day is used up (not just a burst of requests). */
+  heldDaily?: boolean;
 }
 
 export const videoCaptionsUrl = (videoId: string, language = 'pt-BR') => `${platformCatalog}/videos/${videoId}/captions/${encodeURIComponent(language)}`;
