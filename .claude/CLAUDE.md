@@ -15,7 +15,7 @@ Duas plataformas, investigadas separadamente, sem presumir que são iguais:
 - Vídeo: Cloudflare R2 + cópia na VM; produção em VM Hostinger (ver memória do projeto).
 - Testes: `tests/SipatOnline.*.UnitTests`, `SipatOnline.ArchitectureTests`, `SipatOnline.IntegrationTests` (Testcontainers, precisa Docker), `tests/carga`. Frontend: Vitest + Testing Library (`npm test`, `npm run lint`, `npm run build`).
 - CI: `.github/workflows/ci.yml` (branches `main` e `dev`). Deploy: `deploy-dev.yml` (push em dev), `deploy-production.yml` (push em main), `deploy-cloudflare.yml`, `deploy-vm.yml`, `aspire-token.yml`.
-- Versão: `VERSION` (atual 1.x.y). Notas de versão em `patchNotes/releases.ts`.
+- Versão: `VERSION` (atual 1.x.y). Notas de versão em `src/Web/SipatOnline.Web/src/patchNotes/releases.ts`.
 - Logs locais: Aspire Dashboard (`http://localhost:18888`) com `.\docker-local.ps1 up -Build` (nunca compose puro; portas 5188/8088/5438).
 
 ## Estrutura de `.claude/`
@@ -32,7 +32,7 @@ Duas plataformas, investigadas separadamente, sem presumir que são iguais:
 | sipat-orchestrator | coordena, delega, consolida | não altera código |
 | production-monitor | saúde de OPS e ASPIRE | somente leitura |
 | company-chat-auditor | chat e feedbacks das empresas | somente leitura |
-| ui-auditor | percorre telas (Playwright) | sem código |
+| ui-auditor | percorre telas (navegador embutido) | sem código |
 | performance-auditor | gargalos e métricas | sem código |
 | logs-investigator | logs no servidor, após acesso autorizado | somente leitura |
 | code-comment-auditor | TODO/FIXME/HACK e dívida | sem código |
