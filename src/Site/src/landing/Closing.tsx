@@ -10,11 +10,16 @@ export function Closing() {
     <section className="relative isolate overflow-hidden bg-forest-900 py-24 text-white lg:py-32">
       <div aria-hidden="true" className="pointer-events-none absolute -right-40 -bottom-64 -z-10 size-[760px] rounded-full bg-[radial-gradient(closest-side,rgba(255,209,102,0.14),transparent)] motion-safe:animate-drift" />
       <div className={cn(container, 'flex flex-col gap-12')}>
-        <div className="flex flex-wrap items-baseline gap-x-10 gap-y-2 font-display font-extrabold leading-[0.9] tracking-[-0.05em] text-signal">
-          <span className="text-[clamp(4.5rem,13vw,10.5rem)]"><CountUp to={300} suffix="+" /></span>
-          <span className="text-[clamp(1.5rem,3vw,2.25rem)] tracking-[-0.02em] text-[#d6e6de]">vídeos</span>
-          <span className="text-[clamp(4.5rem,13vw,10.5rem)]"><CountUp to={200} suffix="+" /></span>
-          <span className="text-[clamp(1.5rem,3vw,2.25rem)] tracking-[-0.02em] text-[#d6e6de]">jogos</span>
+        {/* each number keeps its word: where the line is short the pairs wrap, never a word left alone */}
+        <div className="flex flex-wrap items-baseline gap-x-12 gap-y-2 font-display font-extrabold leading-[0.9] tracking-[-0.05em] text-signal">
+          <span className="flex items-baseline gap-x-4">
+            <span className="text-[clamp(4.5rem,13vw,10.5rem)]"><CountUp to={300} suffix="+" /></span>
+            <span className="text-[clamp(1.5rem,3vw,2.25rem)] tracking-[-0.02em] text-[#d6e6de]">vídeos</span>
+          </span>
+          <span className="flex items-baseline gap-x-4">
+            <span className="text-[clamp(4.5rem,13vw,10.5rem)]"><CountUp to={200} suffix="+" /></span>
+            <span className="text-[clamp(1.5rem,3vw,2.25rem)] tracking-[-0.02em] text-[#d6e6de]">jogos</span>
+          </span>
         </div>
         <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
           <h2 className="max-w-[720px] font-display text-[clamp(2.25rem,4.6vw,3.5rem)] font-extrabold leading-[1.02] tracking-[-0.03em] text-balance">
