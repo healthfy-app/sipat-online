@@ -52,10 +52,17 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
     try { setProgress((await translateMissingCaptions('es')).progress); setError(''); } catch (caught) { setError(getErrorMessage(caught)); } finally { setBusy(false); }
   }
 
+  // Workers AI said "not now": the whole queue waits, and the strip says so and until when
+  const held = progress.heldUntil ? new Date(progress.heldUntil) : null;
+
   const status = !progress.configured
     ? 'Desligadas: falta configurar a chave do Workers AI da Cloudflare.'
     : progress.paused
       ? progress.currentVideoId ? `Pausando: termina "${progress.currentTitle ?? 'o vídeo atual'}" e para.` : 'Pausadas. Nenhum vídeo novo é legendado até você retomar.'
+      : held
+        ? progress.heldDaily
+          ? `Parada: acabou a cota gratuita do dia do Workers AI. Legendas, traduções e dublagens voltam sozinhas ${resumeText(held)}.`
+          : `Parada: o Workers AI pediu um tempo. A fila volta sozinha ${resumeText(held)}.`
       : progress.currentVideoId
         ? `${progress.currentLanguage?.startsWith('dub:') ? 'Dublando agora' : progress.currentLanguage ? 'Traduzindo agora' : 'Legendando agora'}: ${progress.currentTitle ?? 'um vídeo'}`
         : progress.asked > 0
@@ -65,7 +72,7 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
             : 'Selecione vídeos e use "Legendar" para gerar as legendas.';
 
   return <section aria-label="Legendas dos vídeos" className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-[#dfe6e3] bg-card px-4 py-3 shadow-[0_1px_2px_rgb(18_51_44/0.05)]">
-    <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', progress.configured && !progress.paused ? 'bg-accent text-primary' : 'bg-muted text-muted-foreground')}>
+    <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', progress.configured && !progress.paused && !held ? 'bg-accent text-primary' : 'bg-muted text-muted-foreground')}>
       <Captions aria-hidden="true" className="size-5" />
     </span>
     <div className="grid min-w-0 flex-[1_1_16rem] gap-1.5">
@@ -82,7 +89,7 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
       </div>
       <div aria-label={`${percent}% dos vídeos com legenda`} aria-valuemax={100} aria-valuemin={0} aria-valuenow={percent}
         className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar">
-        <div className={cn('h-full rounded-full transition-[width] duration-700 ease-out', progress.paused ? 'bg-warning' : 'bg-primary')}
+        <div className={cn('h-full rounded-full transition-[width] duration-700 ease-out', progress.paused || held ? 'bg-warning' : 'bg-primary')}
           style={{ width: `${Math.max(percent > 0 ? 2 : 0, percent)}%` }} />
       </div>
       <p aria-live="polite" className="m-0 flex min-w-0 items-center gap-2 text-[0.8125rem] text-muted-foreground">
@@ -90,7 +97,7 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
           <span className="absolute inline-flex size-full rounded-full bg-primary/50 motion-safe:animate-ping" />
           <span className="relative inline-flex size-2 rounded-full bg-primary" />
         </span>}
-        <span className="min-w-0 truncate">{status}</span>
+        <span className={cn('min-w-0', held && !progress.paused ? 'font-medium text-warning' : 'truncate')}>{status}</span>
       </p>
     </div>
     <div className="flex gap-2 max-sm:w-full">
@@ -108,4 +115,14 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
       <CaptionsBreakdown onAsked={() => void load()} refresh={loads} />
     </div>}
   </section>;
+}
+
+/** When the queue goes on: "às 21:01" today, "amanhã às 21:01", or the date further away. */
+function resumeText(at: Date): string {
+  const time = at.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const today = new Date();
+  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  if (at.toDateString() === today.toDateString()) return `às ${time}`;
+  if (at.toDateString() === tomorrow.toDateString()) return `amanhã às ${time}`;
+  return `em ${at.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${time}`;
 }
