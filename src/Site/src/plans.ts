@@ -73,14 +73,15 @@ export type Bracket = (typeof brackets)[number];
 export const bracketOf = (people: number): Bracket | null => brackets.find(top => people <= top) ?? null;
 
 /**
- * The price of each plan for each bracket, in reais. The table is the owner's and has not come yet: until it does, every
- * price is null and the screens show "R$ [preço]". Filling these numbers is all the site needs to show real prices.
+ * The price of each plan for each bracket, in whole reais, for 12 months of access: the table the owners approved on
+ * 07/12/2026. Each plan costs a fixed share of Bronze (Prata 1.35, Ouro 1.65, Diamante 2.2), rounded to end in 90.
+ * A bracket without a price (null) shows "R$ [preço]" until it gets one.
  */
 export const prices: Record<PlanName, Record<Bracket, number | null>> = {
-  Bronze: { 50: null, 100: null, 300: null, 600: null, 1000: null },
-  Prata: { 50: null, 100: null, 300: null, 600: null, 1000: null },
-  Ouro: { 50: null, 100: null, 300: null, 600: null, 1000: null },
-  Diamante: { 50: null, 100: null, 300: null, 600: null, 1000: null },
+  Bronze: { 50: 390, 100: 590, 300: 990, 600: 1490, 1000: 1990 },
+  Prata: { 50: 490, 100: 790, 300: 1290, 600: 1990, 1000: 2690 },
+  Ouro: { 50: 590, 100: 990, 300: 1590, 600: 2490, 1000: 3290 },
+  Diamante: { 50: 890, 100: 1290, 300: 2190, 600: 3290, 1000: 4390 },
 };
 
 export type Price = { kind: 'value'; value: number } | { kind: 'pending' } | { kind: 'proposal' };
@@ -92,8 +93,9 @@ export function priceOf(plan: PlanName, people: number): Price {
   return value == null ? { kind: 'pending' } : { kind: 'value', value };
 }
 
+/** "R$ 1.490": the prices are whole reais, so no cents. */
 export const priceText = (price: Price) =>
-  price.kind === 'value' ? price.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+  price.kind === 'value' ? price.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0 })
     : price.kind === 'pending' ? 'R$ [preço]' : 'Sob proposta';
 
 export function bracketText(people: number): string {
