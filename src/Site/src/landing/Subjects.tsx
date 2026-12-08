@@ -6,7 +6,7 @@ export const subjects = ['Ergonomia', 'Saúde mental', 'Comportamento seguro', '
 
 function Subject({ name }: { name: string }) {
   return (
-    <span className="mr-3 inline-flex items-center gap-2.5 whitespace-nowrap rounded-full border border-line bg-white px-5 py-3 text-base font-bold text-ink">
+    <span className="mr-3 inline-flex items-center gap-2.5 whitespace-nowrap rounded-full border border-line bg-surface px-5 py-3 text-base font-bold text-ink">
       <span className="size-2 rounded-full bg-brand" />{name}
     </span>
   );
@@ -21,7 +21,7 @@ export function Subjects() {
   return (
     <section aria-label="Assuntos dos vídeos" className="group flex items-center gap-4 overflow-hidden bg-mint-50 py-5">
       <button type="button" onClick={() => setPaused(value => !value)} aria-label={paused ? 'Continuar a faixa de assuntos' : 'Pausar a faixa de assuntos'}
-        className="ml-5 grid size-11 shrink-0 place-items-center rounded-2xl border-[1.5px] border-ink bg-white text-ink transition-[scale,background-color] duration-150 hover:bg-canvas active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:hidden sm:ml-8">
+        className="ml-5 grid size-11 shrink-0 place-items-center rounded-2xl border-[1.5px] border-ink bg-surface text-ink transition-[scale,background-color] duration-150 hover:bg-canvas active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:hidden sm:ml-8">
         {paused ? <Play aria-hidden="true" className="size-[18px]" /> : <Pause aria-hidden="true" className="size-[18px]" />}
       </button>
       <div className="min-w-0 flex-1 overflow-hidden motion-safe:[mask-image:linear-gradient(90deg,transparent,black_6%,black_94%,transparent)] motion-reduce:px-5">

@@ -3,7 +3,7 @@ import { Words } from '../lib/motion';
 /** A wide photo that settles into place as it scrolls in, with the promise of the product over it. */
 export function Showcase() {
   return (
-    <section className="bg-white px-3 pt-8 pb-24 sm:px-8 lg:pb-32">
+    <section className="bg-surface px-3 pt-8 pb-24 sm:px-8 lg:pb-32">
       <div className="relative mx-auto h-[min(540px,80vh)] min-h-[420px] max-w-[1376px] overflow-hidden rounded-[28px] bg-forest-900">
         <img src="/covers/safety.jpg" alt="Faíscas de uma esmerilhadeira em obra" loading="lazy" className="absolute inset-0 size-full object-cover motion-safe:scroll-settle" />
         <div className="absolute inset-0 bg-linear-to-t from-forest-950/90 via-forest-950/55 to-forest-950/25" />

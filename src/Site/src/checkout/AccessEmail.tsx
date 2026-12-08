@@ -26,22 +26,22 @@ export function AccessEmail({ open, onClose, access }: { open: boolean; onClose:
   const row = 'flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-line py-3.5 last:border-b-0';
 
   return (
-    <dialog ref={ref} aria-labelledby="email-assunto" onClose={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}
+    <dialog ref={ref} data-theme="light" aria-labelledby="email-assunto" onClose={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[720px] overflow-y-auto rounded-[28px] bg-[#e9edeb] p-0 text-ink shadow-[0_40px_100px_-30px_rgba(7,26,22,0.6)] backdrop:bg-forest-950/60 backdrop:backdrop-blur-[2px] open:motion-safe:animate-dialog motion-safe:backdrop:animate-backdrop">
       <div className="flex flex-col gap-5 p-4 sm:p-8">
         <div className="flex items-start gap-3">
-          <dl className="grid min-w-0 flex-1 grid-cols-[64px_minmax(0,1fr)] gap-y-1.5 rounded-2xl bg-white px-5 py-4 text-sm">
+          <dl className="grid min-w-0 flex-1 grid-cols-[64px_minmax(0,1fr)] gap-y-1.5 rounded-2xl bg-surface px-5 py-4 text-sm">
             <dt className="font-semibold text-muted">De</dt><dd className="truncate"><strong>SIPAT Online</strong> &lt;acesso@sipatonline.com&gt;</dd>
             <dt className="font-semibold text-muted">Para</dt><dd className="truncate">{access.email}</dd>
             <dt className="font-semibold text-muted">Assunto</dt><dd id="email-assunto" className="font-bold">Sua SIPAT está no ar: o acesso da {access.company}</dd>
           </dl>
           <button type="button" onClick={onClose} aria-label="Fechar o e-mail"
-            className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-ink transition-[scale,background-color] duration-150 hover:bg-canvas active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-brand">
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-surface text-ink transition-[scale,background-color] duration-150 hover:bg-canvas active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-brand">
             <X aria-hidden="true" className="size-5" />
           </button>
         </div>
 
-        <article className="overflow-hidden rounded-[20px] bg-white">
+        <article className="overflow-hidden rounded-[20px] bg-surface">
           <div className="flex items-center gap-3 bg-forest-900 px-6 py-4 sm:px-10">
             <img src="/favicon.svg" alt="" width={48} height={48} className="size-10 shrink-0" />
             <span className="font-display text-xl font-extrabold text-white">SIPAT Online</span>

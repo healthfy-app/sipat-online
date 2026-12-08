@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, Check, Copy, CreditCard, FileText, Info, LoaderC
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Logo } from '../components/Logo';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { button, errorText, field } from '../components/ui';
 import { isKey, keyFrom, portalAddress, portalDomain, privacyAddress, reservedKeys } from '../lib/address';
 import { cn } from '../lib/cn';
@@ -146,11 +147,12 @@ export default function CheckoutPage() {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="border-b border-hairline bg-white">
+      <header className="border-b border-hairline bg-surface">
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3.5 sm:px-8">
           <Link to="/" aria-label="SIPAT Online, voltar para o início" className="mr-auto rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"><Logo /></Link>
           <span className="inline-flex items-center gap-2 text-sm font-bold text-brand"><ShieldCheck aria-hidden="true" className="size-[18px]" />Compra segura</span>
           <a href={whatsapp('Oi, preciso de ajuda para contratar a SIPAT Online.')} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-brand underline-offset-4 hover:underline">Ajuda no WhatsApp</a>
+          <ThemeToggle className="size-10" />
         </div>
       </header>
       {demonstration && (
@@ -162,7 +164,7 @@ export default function CheckoutPage() {
       )}
 
       <div className="mx-auto grid max-w-[1180px] items-start gap-6 px-5 pt-8 pb-16 sm:px-8 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <main ref={panel} className="flex min-w-0 scroll-mt-4 flex-col gap-7 rounded-[28px] bg-white p-6 sm:p-9">
+        <main ref={panel} className="flex min-w-0 scroll-mt-4 flex-col gap-7 rounded-[28px] bg-surface p-6 sm:p-9">
           {step !== 'done' && (
             <ol aria-label="Etapas da compra" className="flex flex-wrap gap-2.5">
               {stepNames.map((label, index) => {
@@ -171,8 +173,8 @@ export default function CheckoutPage() {
                 const done = number < current;
                 return (
                   <li key={label} aria-current={now ? 'step' : undefined}
-                    className={cn('flex items-center gap-2.5 rounded-full py-2 pr-3.5 pl-2 text-sm font-bold transition-colors duration-300', now ? 'bg-forest-900 text-white' : done ? 'bg-mint-50 text-leaf' : 'bg-canvas text-muted')}>
-                    <span className={cn('grid size-7 place-items-center rounded-full text-[13px] font-extrabold transition-colors duration-300', now ? 'bg-signal text-forest-900' : done ? 'bg-brand text-white' : 'bg-white text-muted')}>
+                    className={cn('flex items-center gap-2.5 rounded-full py-2 pr-3.5 pl-2 text-sm font-bold transition-colors duration-300', now ? 'bg-forest-900 text-white dark:bg-mint-300 dark:text-forest-950' : done ? 'bg-mint-50 text-leaf' : 'bg-canvas text-muted')}>
+                    <span className={cn('grid size-7 place-items-center rounded-full text-[13px] font-extrabold transition-colors duration-300', now ? 'bg-signal text-forest-900' : done ? 'bg-brand text-white dark:text-forest-950' : 'bg-surface text-muted')}>
                       {done ? <Check aria-hidden="true" className="size-4" /> : number}
                     </span>
                     {label}{done && <span className="sr-only"> (feita)</span>}
@@ -198,7 +200,7 @@ export default function CheckoutPage() {
                   autoComplete="organization" aria-invalid={!!errors.company} aria-describedby={described('company')} className={field} />
               </Field>
               <Field id="campo-key" label="Endereço do portal da empresa" error={errors.key} hint="É o link que as pessoas da empresa vão usar para entrar.">
-                <div className={cn('flex h-13 items-center overflow-hidden rounded-[14px] border-[1.5px] bg-white transition-[border-color,box-shadow] duration-150 focus-within:ring-4',
+                <div className={cn('flex h-13 items-center overflow-hidden rounded-[14px] border-[1.5px] bg-surface transition-[border-color,box-shadow] duration-150 focus-within:ring-4',
                   errors.key ? 'border-danger focus-within:ring-danger/15' : 'border-line-strong focus-within:border-brand focus-within:ring-brand/15')}>
                   <input id="campo-key" value={address} onChange={event => { setKey(event.target.value.toLowerCase().replace(/\s/g, '-')); setKeyTyped(true); clear('key'); }}
                     autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="suaempresa" aria-invalid={!!errors.key} aria-describedby={described('key', true)}
@@ -254,7 +256,7 @@ export default function CheckoutPage() {
               <div role="radiogroup" aria-label="Forma de pagamento" className="grid gap-3 sm:grid-cols-3">
                 {methods.map(item => (
                   <button key={item.id} type="button" role="radio" aria-checked={item.id === method} onClick={() => setMethod(item.id)}
-                    className="flex flex-col gap-2 rounded-[20px] bg-white p-4.5 text-left inset-ring inset-ring-line-strong transition-[scale,background-color,box-shadow] duration-200 hover:bg-canvas active:scale-[0.98] aria-checked:bg-mint-50 aria-checked:inset-ring-2 aria-checked:inset-ring-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                    className="flex flex-col gap-2 rounded-[20px] bg-surface p-4.5 text-left inset-ring inset-ring-line-strong transition-[scale,background-color,box-shadow] duration-200 hover:bg-canvas active:scale-[0.98] aria-checked:bg-mint-50 aria-checked:inset-ring-2 aria-checked:inset-ring-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                     <item.icon aria-hidden="true" className="size-6 text-brand" />
                     <span className="text-[17px] font-extrabold">{item.label}</span>
                     <span className="text-sm leading-snug text-muted">{item.note}</span>
@@ -320,7 +322,7 @@ export default function CheckoutPage() {
                       <button type="button" onClick={() => go('done', true)} className={button('dark', 'sm', 'h-12')}>Simular pagamento aprovado</button>
                     </div>
                   )}
-                  <button type="button" onClick={() => { attempt.current++; go(3, false); }} className="self-start rounded-lg text-[15px] font-bold text-brand underline underline-offset-4 hover:text-forest-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
+                  <button type="button" onClick={() => { attempt.current++; go(3, false); }} className="self-start rounded-lg text-[15px] font-bold text-brand underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
                     Trocar a forma de pagamento
                   </button>
                 </>
@@ -386,7 +388,7 @@ function Done({ company, address, email, portal, onRestart, onMail, heading }:
     <div className="flex flex-col gap-6">
       <div className="relative size-[76px]">
         <span className="absolute inset-0 rounded-full border-[3px] border-brand opacity-0 motion-safe:animate-ring" />
-        <span className="absolute inset-0 grid place-items-center rounded-full bg-brand text-white motion-safe:animate-pop"><Check aria-hidden="true" className="size-9" /></span>
+        <span className="absolute inset-0 grid place-items-center rounded-full bg-brand text-white motion-safe:animate-pop dark:text-forest-950"><Check aria-hidden="true" className="size-9" /></span>
       </div>
       <div className="motion-safe:animate-step-next">
         <h1 ref={heading} tabIndex={-1} className="font-display text-[clamp(2rem,4.4vw,2.5rem)] font-extrabold leading-[1.05] tracking-[-0.025em] text-balance outline-none">Pronto! A SIPAT da {company} está no ar.</h1>

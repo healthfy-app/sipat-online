@@ -28,8 +28,8 @@ export function Hero({ people, onPeople }: { people: string; onPeople: (value: s
           <form onSubmit={showPlans} className="flex max-w-[560px] flex-col gap-3 rounded-3xl bg-white/[0.07] p-5 ring-1 ring-white/15 motion-safe:animate-rise" style={{ animationDelay: '520ms' }}>
             <label htmlFor="pessoas-topo" className="text-[15px] font-bold">Quantas pessoas vão participar?</label>
             <div className="flex flex-wrap gap-2.5">
-              <input id="pessoas-topo" type="number" inputMode="numeric" min={1} value={people} onChange={event => onPeople(event.target.value)}
-                className={cn('h-14 min-w-0 flex-[1_1_180px] rounded-[18px] bg-white px-4.5 text-[22px] font-bold text-ink outline-none transition-shadow duration-150 focus:ring-4 focus:ring-signal/60', numberField)} />
+              <input id="pessoas-topo" data-theme="light" type="number" inputMode="numeric" min={1} value={people} onChange={event => onPeople(event.target.value)}
+                className={cn('h-14 min-w-0 flex-[1_1_180px] rounded-[18px] bg-surface px-4.5 text-[22px] font-bold text-ink outline-none transition-shadow duration-150 focus:ring-4 focus:ring-signal/60', numberField)} />
               <button type="submit" className={button('signal')}>Ver o preço <ArrowRight aria-hidden="true" className="size-[18px]" /></button>
             </div>
             <p className="text-sm text-[#b9cfc4]" aria-live="polite">Faixa: {bracketText(peopleFrom(people))}</p>
@@ -67,7 +67,7 @@ function Phone() {
       <div className="motion-safe:animate-rise" style={{ animationDelay: '220ms' }}>
         <div className="mx-auto w-[282px] motion-safe:animate-float sm:w-[300px]">
           <div className="rounded-[46px] bg-forest-700 p-2.5 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.75)] ring-1 ring-white/10">
-            <div className="flex h-[580px] flex-col overflow-hidden rounded-[37px] bg-canvas text-ink sm:h-[610px]">
+            <div data-theme="light" className="flex h-[580px] flex-col overflow-hidden rounded-[37px] bg-canvas text-ink sm:h-[610px]">
               <div className="bg-brand px-5 pt-8 pb-5 text-white">
                 <p className="text-xs text-[#cfe5da]">Boa Safra</p>
                 <p className="mt-1 font-display text-[25px] font-extrabold">Olá, Maria</p>
@@ -77,7 +77,7 @@ function Phone() {
                 </div>
               </div>
               <div className="flex flex-col gap-2.5 p-3.5">
-                <div className="overflow-hidden rounded-[18px] bg-white shadow-[0_4px_14px_-6px_rgba(14,42,34,0.2)]">
+                <div className="overflow-hidden rounded-[18px] bg-surface shadow-[0_4px_14px_-6px_rgba(14,42,34,0.2)]">
                   <img src="/covers/ergonomics.jpg" alt="" className="block h-[118px] w-full object-cover" />
                   <div className="px-3.5 pt-3 pb-3.5">
                     <p className="text-[15px] font-bold">Postura no trabalho</p>
@@ -96,7 +96,7 @@ function Phone() {
         </div>
       </div>
       <Floating className="top-[16%] left-0 max-sm:scale-90" delay={760}>
-        <span className="flex items-center gap-3 rounded-[18px] bg-white px-4 py-3 text-ink shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)]">
+        <span className="flex items-center gap-3 rounded-[18px] bg-surface px-4 py-3 text-ink shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)]">
           <span className="grid size-9 place-items-center rounded-xl bg-mint-100 text-brand"><Award className="size-[18px]" /></span>
           <span><span className="block text-sm font-extrabold">Certificado emitido</span><span className="block text-xs text-muted">Maria Souza · Dia 1</span></span>
         </span>
@@ -119,7 +119,7 @@ function Phone() {
 
 function DayRow({ cover, title, note, done = false }: { cover: string; title: string; note: string; done?: boolean }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-[14px] bg-white p-2">
+    <div className="flex items-center gap-2.5 rounded-[14px] bg-surface p-2">
       <img src={cover} alt="" className="size-[46px] rounded-[10px] object-cover" />
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-bold">{title}</p>

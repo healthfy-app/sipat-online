@@ -10,7 +10,7 @@ export function OrderSummary({ plan, onPlan, people, onPeople, locked, paid }:
   const count = peopleFrom(people);
   const price = priceOf(plan, count);
   return (
-    <aside aria-labelledby="pedido-titulo" className="flex flex-col gap-5 rounded-[28px] bg-white p-6 sm:p-7 lg:sticky lg:top-6">
+    <aside aria-labelledby="pedido-titulo" className="flex flex-col gap-5 rounded-[28px] bg-surface p-6 sm:p-7 lg:sticky lg:top-6">
       <div className="flex items-center justify-between gap-3">
         <h2 id="pedido-titulo" className="text-xl font-extrabold">Seu pedido</h2>
         {paid && <span className="inline-flex items-center gap-1.5 rounded-full bg-mint-100 px-3 py-1.5 text-[13px] font-extrabold text-leaf motion-safe:animate-pop"><Check aria-hidden="true" className="size-4" />Pago</span>}
@@ -19,7 +19,7 @@ export function OrderSummary({ plan, onPlan, people, onPeople, locked, paid }:
         {planNames.map(name => (
           <button key={name} type="button" role="radio" aria-checked={name === plan} disabled={locked} onClick={() => onPlan(name)}
             className={cn('h-12 rounded-[14px] text-[15px] font-extrabold transition-[scale,box-shadow,background-color] duration-200 active:scale-[0.97] disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-              name === plan ? cn(metal[name], 'shadow-[0_8px_18px_-10px_rgba(14,42,34,0.6)]') : 'bg-white text-ink inset-ring inset-ring-line-strong hover:bg-canvas disabled:opacity-50')}>
+              name === plan ? cn(metal[name], 'shadow-[0_8px_18px_-10px_rgba(14,42,34,0.6)]') : 'bg-surface text-ink inset-ring inset-ring-line-strong hover:bg-canvas disabled:opacity-50')}>
             {name}
           </button>
         ))}

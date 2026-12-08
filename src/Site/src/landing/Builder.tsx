@@ -53,7 +53,7 @@ function Board() {
   let index = 0;
   return (
     <div ref={ref} aria-hidden="true" onPointerEnter={() => setPointer(true)} onPointerLeave={() => setPointer(false)}
-      className="@container rounded-[32px] bg-white p-4 shadow-[0_30px_80px_-40px_rgba(14,42,34,0.45)] ring-1 ring-hairline sm:p-6">
+      className="@container rounded-[32px] bg-surface p-4 shadow-[0_30px_80px_-40px_rgba(14,42,34,0.45)] ring-1 ring-hairline sm:p-6">
       <div className="flex flex-wrap items-center gap-3 border-b border-hairline pb-4">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase tracking-[0.06em] text-muted">Treinamento</p>
@@ -98,7 +98,7 @@ function PieceCard({ piece, shown, landed }: { piece: Piece; shown: boolean; lan
       className="relative transition-[opacity,scale,translate] duration-[420ms] ease-out data-[shown=false]:-translate-y-3 data-[shown=false]:scale-[0.96] data-[shown=false]:opacity-0">
       {landed && <span className="pointer-events-none absolute -inset-1 rounded-[14px] border-2 border-brand motion-safe:animate-ring" />}
       {piece.kind === 'video' ? (
-        <div className="overflow-hidden rounded-xl bg-white shadow-[0_2px_8px_-4px_rgba(14,42,34,0.25)] ring-1 ring-hairline">
+        <div className="overflow-hidden rounded-xl bg-surface shadow-[0_2px_8px_-4px_rgba(14,42,34,0.25)] ring-1 ring-hairline">
           <img src={piece.cover} alt="" className="block h-12 w-full object-cover sm:h-14" />
           <div className="p-2">
             <p className="line-clamp-2 text-[11px] font-bold leading-tight">{piece.title}</p>

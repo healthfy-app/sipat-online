@@ -30,7 +30,7 @@ export function EnterDialog({ open, onClose }: { open: boolean; onClose: () => v
   return (
     <dialog ref={ref} aria-labelledby={`${id}-title`} onClose={() => { setWrong(false); onClose(); }}
       onClick={event => { if (event.target === event.currentTarget) onClose(); }}
-      className="m-auto w-[calc(100%-2rem)] max-w-[460px] rounded-[28px] bg-white p-0 text-ink shadow-[0_40px_100px_-30px_rgba(7,26,22,0.6)] backdrop:bg-forest-950/60 backdrop:backdrop-blur-[2px] open:motion-safe:animate-dialog motion-safe:backdrop:animate-backdrop">
+      className="m-auto w-[calc(100%-2rem)] max-w-[460px] rounded-[28px] bg-surface p-0 text-ink shadow-[0_40px_100px_-30px_rgba(7,26,22,0.6)] backdrop:bg-forest-950/60 backdrop:backdrop-blur-[2px] open:motion-safe:animate-dialog motion-safe:backdrop:animate-backdrop">
       <form onSubmit={enter} noValidate className="relative flex flex-col gap-5 p-7 sm:p-8">
         <div className="flex flex-col gap-2 pr-10">
           <h2 id={`${id}-title`} className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.02em]">Entrar na SIPAT Online</h2>
@@ -38,7 +38,7 @@ export function EnterDialog({ open, onClose }: { open: boolean; onClose: () => v
         </div>
         <div className="flex flex-col gap-2">
           <label htmlFor={`${id}-key`} className="sr-only">Endereço da empresa</label>
-          <div className="flex h-13 items-center overflow-hidden rounded-[14px] border-[1.5px] border-line-strong bg-white transition-[border-color,box-shadow] duration-150 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15">
+          <div className="flex h-13 items-center overflow-hidden rounded-[14px] border-[1.5px] border-line-strong bg-surface transition-[border-color,box-shadow] duration-150 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15">
             <input id={`${id}-key`} value={key} onChange={event => { setKey(event.target.value); setWrong(false); }} autoComplete="off" autoCapitalize="none" spellCheck={false}
               placeholder="suaempresa" aria-invalid={wrong} aria-describedby={wrong ? `${id}-error` : `${id}-hint`}
               className="h-full min-w-0 flex-1 bg-transparent pr-1 pl-3.5 text-right text-base font-bold text-brand outline-none placeholder:font-semibold placeholder:text-muted/60" />

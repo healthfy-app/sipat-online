@@ -11,7 +11,7 @@ const figures = [
 
 export function Numbers() {
   return (
-    <section aria-label="A SIPAT Online em números" className="border-b border-hairline bg-white">
+    <section aria-label="A SIPAT Online em números" className="border-b border-hairline bg-surface">
       <div className={cn(container, 'grid grid-cols-2 gap-x-6 gap-y-10 py-14 lg:grid-cols-4 lg:py-16')}>
         {figures.map((figure, index) => (
           <Reveal key={figure.label} delay={index * 90} className="flex flex-col gap-2 border-l-2 border-signal pl-5">

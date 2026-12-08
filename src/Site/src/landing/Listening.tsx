@@ -45,7 +45,7 @@ export function Listening() {
 function Dashboard() {
   const [ref, seen] = useSeen<HTMLDivElement>();
   return (
-    <div ref={ref} aria-hidden="true" className="rounded-[32px] bg-white p-6 shadow-[0_30px_80px_-40px_rgba(14,42,34,0.45)] ring-1 ring-hairline sm:p-7">
+    <div ref={ref} aria-hidden="true" className="rounded-[32px] bg-surface p-6 shadow-[0_30px_80px_-40px_rgba(14,42,34,0.45)] ring-1 ring-hairline sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-display text-lg font-extrabold">Análise de curtidas</p>
         <span className="rounded-full bg-mint-100 px-3 py-1 text-xs font-bold text-leaf">pela equipe SIPAT Online</span>
@@ -92,7 +92,7 @@ function Dashboard() {
 function Thread() {
   return (
     // over the dashboard's corner only: the list of the most liked stays in sight
-    <div aria-hidden="true" className="relative z-10 -mt-5 ml-auto w-[min(400px,calc(100%-1rem))] rounded-3xl bg-white p-5 shadow-[0_30px_60px_-24px_rgba(7,26,22,0.55)] ring-1 ring-hairline sm:-mr-6 lg:-mr-10">
+    <div aria-hidden="true" className="relative z-10 -mt-5 ml-auto w-[min(400px,calc(100%-1rem))] rounded-3xl bg-surface p-5 shadow-[0_30px_60px_-24px_rgba(7,26,22,0.55)] ring-1 ring-hairline sm:-mr-6 lg:-mr-10">
       <div className="flex items-center gap-2 text-xs font-bold text-muted"><MessagesSquare className="size-4" />Comentários · Pausas que protegem</div>
       <div className="mt-3 flex gap-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-mint-100 text-sm font-extrabold text-brand">CM</span>

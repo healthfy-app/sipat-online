@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { cn } from '../lib/cn';
 import { EnterDialog } from './EnterDialog';
 import { Logo } from './Logo';
+import { ThemeToggle } from './ThemeToggle';
 import { button, container } from './ui';
 
 const parts = [
@@ -19,7 +20,7 @@ export function SiteHeader() {
   const [entering, setEntering] = useState(false);
   const [menu, setMenu] = useState(false);
   return (
-    <header className="sticky top-0 z-40 border-b border-hairline bg-white/85 backdrop-blur-lg">
+    <header className="sticky top-0 z-40 border-b border-hairline bg-surface/85 backdrop-blur-lg">
       <div className={cn(container, 'flex h-[72px] items-center gap-3 sm:gap-6 xl:gap-10')}>
         <a href="#topo" aria-label="SIPAT Online, início da página" className="shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
           <Logo />
@@ -33,6 +34,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2.5">
+          <ThemeToggle />
           <button type="button" onClick={() => setEntering(true)} className={button('outline', 'sm', 'max-sm:hidden')}>Entrar</button>
           <Link to="/contratar" className={button('signal', 'sm')}>Contratar</Link>
           <button type="button" onClick={() => setMenu(open => !open)} aria-expanded={menu} aria-controls="menu-do-celular" aria-label={menu ? 'Fechar o menu' : 'Abrir o menu'}
@@ -42,7 +44,7 @@ export function SiteHeader() {
         </div>
       </div>
       {menu && (
-        <nav id="menu-do-celular" aria-label="Partes da página" className="border-t border-hairline bg-white lg:hidden motion-safe:animate-drop">
+        <nav id="menu-do-celular" aria-label="Partes da página" className="border-t border-hairline bg-surface lg:hidden motion-safe:animate-drop">
           <div className={cn(container, 'flex flex-col py-3')}>
             {parts.map(part => (
               <a key={part.href} href={part.href} onClick={() => setMenu(false)} className="rounded-xl px-2 py-3 text-lg font-bold text-ink hover:bg-canvas">{part.label}</a>

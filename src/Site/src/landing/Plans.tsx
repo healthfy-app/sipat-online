@@ -20,7 +20,7 @@ export function Plans({ people, onPeople, recommended }: { people: string; onPeo
           <div role="group" aria-label="Faixas de pessoas" className="flex flex-wrap gap-2">
             {brackets.map(top => (
               <button key={top} type="button" aria-pressed={count === top} onClick={() => onPeople(String(top))}
-                className="h-12 rounded-full border-[1.5px] border-ink bg-white px-4.5 text-[15px] font-bold text-ink transition-[background-color,color,scale] duration-150 hover:bg-mint-50 active:scale-[0.96] aria-pressed:bg-forest-900 aria-pressed:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                className="h-12 rounded-full border-[1.5px] border-ink bg-surface px-4.5 text-[15px] font-bold text-ink transition-[background-color,color,scale] duration-150 hover:bg-mint-50 active:scale-[0.96] aria-pressed:bg-forest-900 aria-pressed:text-white dark:aria-pressed:bg-mint-300 dark:aria-pressed:text-forest-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                 {top.toLocaleString('pt-BR')}
               </button>
             ))}
@@ -35,7 +35,7 @@ export function Plans({ people, onPeople, recommended }: { people: string; onPeo
           ))}
         </div>
         <p className="mt-6 text-sm text-muted">
-          Mais de 1.000 pessoas? <a href={whatsapp('Oi, somos mais de 1.000 pessoas e queremos uma proposta da SIPAT Online.')} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4 hover:text-forest-900">Fale com a gente</a> e montamos a proposta da sua empresa.
+          Mais de 1.000 pessoas? <a href={whatsapp('Oi, somos mais de 1.000 pessoas e queremos uma proposta da SIPAT Online.')} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4 hover:text-ink">Fale com a gente</a> e montamos a proposta da sua empresa.
         </p>
       </div>
     </section>
@@ -46,7 +46,7 @@ function PlanCard({ plan, people, recommended }: { plan: Plan; people: number; r
   const price = priceOf(plan.name, people);
   const top = bracketOf(people);
   const card = (
-    <div className="flex h-full flex-col gap-4 rounded-[26px] bg-white p-6">
+    <div className="flex h-full flex-col gap-4 rounded-[26px] bg-surface p-6">
       <span className={cn('self-start rounded-full px-3.5 py-1.5 text-sm font-extrabold', metal[plan.name])}>{plan.name}</span>
       <p className="min-h-12 text-base font-semibold leading-snug">{plan.pitch}</p>
       <div>
@@ -66,7 +66,7 @@ function PlanCard({ plan, people, recommended }: { plan: Plan; people: number; r
       </div>
     </div>
   );
-  if (!recommended) return <div className="h-full rounded-[28px] bg-white p-[2px] inset-ring inset-ring-line">{card}</div>;
+  if (!recommended) return <div className="h-full rounded-[28px] bg-surface p-[2px] inset-ring inset-ring-line">{card}</div>;
   return (
     <div className="relative h-full">
       <span className="absolute -top-3.5 right-5 z-10 rounded-full bg-signal px-3 py-1.5 text-xs font-extrabold text-forest-900 shadow-[0_8px_20px_-8px_rgba(224,161,0,0.8)] motion-safe:animate-pop">Indicado para vocês</span>

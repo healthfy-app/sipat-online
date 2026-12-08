@@ -57,14 +57,14 @@ export function Audiences() {
               {chapters.map((item, index) => (
                 <button key={item.label} id={`capitulo-${index}`} type="button" role="tab" aria-selected={index === current} aria-controls="capitulo-painel" tabIndex={index === current ? 0 : -1}
                   onClick={() => setCurrent(index)}
-                  className="shrink-0 rounded-[18px] px-5 py-4 text-left text-base font-extrabold text-ink-soft transition-[background-color,color,scale] duration-200 hover:bg-white/70 active:scale-[0.98] aria-selected:bg-forest-900 aria-selected:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:text-xl">
+                  className="shrink-0 rounded-[18px] px-5 py-4 text-left text-base font-extrabold text-ink-soft transition-[background-color,color,scale] duration-200 hover:bg-surface/70 active:scale-[0.98] aria-selected:bg-forest-900 aria-selected:text-white dark:aria-selected:bg-mint-300 dark:aria-selected:text-forest-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:text-xl">
                   {item.label}
                 </button>
               ))}
             </div>
           </Reveal>
           <Reveal delay={120}>
-            <div id="capitulo-painel" role="tabpanel" aria-labelledby={`capitulo-${current}`} className="grid gap-8 rounded-[32px] bg-white p-6 sm:p-8 md:grid-cols-2">
+            <div id="capitulo-painel" role="tabpanel" aria-labelledby={`capitulo-${current}`} className="grid gap-8 rounded-[32px] bg-surface p-6 sm:p-8 md:grid-cols-2">
               <div key={`texto-${current}`} className="flex flex-col gap-4 motion-safe:animate-caption">
                 <h3 className="font-display text-[clamp(1.75rem,3vw,2.125rem)] font-extrabold leading-[1.08] tracking-[-0.02em] text-balance">{chapter.title}</h3>
                 <p className="text-[17px] leading-relaxed text-muted">{chapter.text}</p>
@@ -79,7 +79,7 @@ export function Audiences() {
                   <img key={item.cover} src={item.cover} alt="" loading="lazy"
                     className={cn('absolute inset-0 size-full object-cover transition-[opacity,scale] duration-700 ease-out', index === current ? 'scale-100 opacity-100' : 'scale-[1.04] opacity-0')} />
                 ))}
-                <span key={`chip-${current}`} className="absolute inset-x-4 bottom-4 rounded-2xl bg-white px-4 py-3.5 text-[15px] font-extrabold shadow-[0_18px_40px_-18px_rgba(0,0,0,0.5)] motion-safe:animate-rise">{chapter.chip}</span>
+                <span key={`chip-${current}`} className="absolute inset-x-4 bottom-4 rounded-2xl bg-surface px-4 py-3.5 text-[15px] font-extrabold shadow-[0_18px_40px_-18px_rgba(0,0,0,0.5)] motion-safe:animate-rise">{chapter.chip}</span>
               </div>
             </div>
           </Reveal>

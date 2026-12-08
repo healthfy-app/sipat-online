@@ -20,12 +20,12 @@ const questions = [
 /** The questions, each opening smoothly where the browser can animate to the height of its answer. */
 export function Faq() {
   return (
-    <section id="duvidas" className="bg-white py-24 lg:py-32">
+    <section id="duvidas" className="bg-surface py-24 lg:py-32">
       <div className={cn(container, 'grid gap-12 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.6fr)]')}>
         <div className="flex flex-col gap-4">
           <h2 className={display}><Words parts="Dúvidas" /></h2>
           <Reveal as="p" delay={120} className="text-[17px] leading-relaxed text-muted">
-            Não achou o que queria? <a href={whatsapp()} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4 hover:text-forest-900">Chame no WhatsApp</a>.
+            Não achou o que queria? <a href={whatsapp()} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4 hover:text-ink">Chame no WhatsApp</a>.
           </Reveal>
         </div>
         <Reveal delay={120} className="flex flex-col">

@@ -5,14 +5,14 @@ import { Reveal } from '../lib/motion';
 import { Heading } from './parts';
 
 const steps = [
-  { title: 'Escolha o plano e quantas pessoas', text: 'O preço aparece na hora, pela tabela de faixas. Nada de “sob consulta”.', chip: 'Plano Ouro · até 300 pessoas', chipClass: 'bg-white text-ink' },
+  { title: 'Escolha o plano e quantas pessoas', text: 'O preço aparece na hora, pela tabela de faixas. Nada de “sob consulta”.', chip: 'Plano Ouro · até 300 pessoas', chipClass: 'bg-surface text-ink' },
   { title: 'Pague com Pix, cartão ou boleto', text: 'Pix e cartão liberam na hora. O boleto libera assim que o banco confirmar.', chip: 'Pix aprovado', chipClass: 'bg-mint-100 text-leaf', done: true },
-  { title: 'Receba o acesso por e-mail', text: 'Quem vai administrar recebe o endereço da empresa, o usuário e a senha, e já pode publicar a SIPAT.', chip: 'boa-safra.sipatonline.com', chipClass: 'bg-white text-brand' },
+  { title: 'Receba o acesso por e-mail', text: 'Quem vai administrar recebe o endereço da empresa, o usuário e a senha, e já pode publicar a SIPAT.', chip: 'boa-safra.sipatonline.com', chipClass: 'bg-surface text-brand' },
 ];
 
 export function HowItWorks() {
   return (
-    <section id="como" className="bg-white py-24 lg:py-32">
+    <section id="como" className="bg-surface py-24 lg:py-32">
       <div className={container}>
         <Heading eyebrow="Como funciona" parts={[{ text: 'Do site ao primeiro vídeo, ' }, { text: 'em minutos.', accent: true }]}
           lead="No jeito antigo são formulário, reunião, proposta, contrato e dias de espera. Aqui são três passos, sem precisar falar com ninguém." />

@@ -44,7 +44,7 @@ function Column({ videos, slow = false, paused, className }: { videos: typeof sh
 export function Content() {
   const [paused, setPaused] = useState(false);
   return (
-    <section className="bg-white py-24 lg:py-32">
+    <section className="bg-surface py-24 lg:py-32">
       <div className={container}>
         <Heading eyebrow="Conteúdo" parts={[{ text: 'Conteúdo pronto. ' }, { text: 'E o seu também.', accent: true }]}
           lead="Comece com a biblioteca da SIPAT Online, organizada por assunto, e junte os vídeos e os jogos da sua empresa no mesmo treinamento." />
@@ -77,7 +77,7 @@ export function Content() {
             <h3 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-extrabold leading-[1.08] tracking-[-0.02em] text-balance">Os vídeos da sua empresa, ao lado dos nossos.</h3>
             <p className="text-base leading-relaxed text-muted">Envie o arquivo ou cole o link do YouTube ou do Vimeo. O vídeo entra na montagem como qualquer outro, com jogo, certificado e relatório.</p>
             <div aria-hidden="true" className="flex flex-col gap-3">
-              <div className="flex items-center gap-3 rounded-2xl bg-white p-3.5 ring-1 ring-hairline">
+              <div className="flex items-center gap-3 rounded-2xl bg-surface p-3.5 ring-1 ring-hairline">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-mint-100 text-brand"><FileVideo className="size-5" /></span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">
@@ -90,10 +90,10 @@ export function Content() {
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-[13px] font-bold ring-1 ring-hairline"><Link2 className="size-4 text-brand" />Link do YouTube</span>
-                <span className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-[13px] font-bold ring-1 ring-hairline"><Link2 className="size-4 text-brand" />Link do Vimeo</span>
+                <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3.5 py-2 text-[13px] font-bold ring-1 ring-hairline"><Link2 className="size-4 text-brand" />Link do YouTube</span>
+                <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3.5 py-2 text-[13px] font-bold ring-1 ring-hairline"><Link2 className="size-4 text-brand" />Link do Vimeo</span>
               </div>
-              <div className="rounded-2xl bg-white p-4 ring-1 ring-hairline">
+              <div className="rounded-2xl bg-surface p-4 ring-1 ring-hairline">
                 <p className="text-xs font-bold uppercase tracking-[0.06em] text-muted">Quiz da empresa</p>
                 <p className="mt-1.5 text-[15px] font-bold">Onde fica o ponto de encontro da unidade?</p>
                 <div className="mt-3 flex flex-col gap-2 text-sm font-semibold">
