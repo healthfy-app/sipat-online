@@ -73,8 +73,9 @@ export type Bracket = (typeof brackets)[number];
 export const bracketOf = (people: number): Bracket | null => brackets.find(top => people <= top) ?? null;
 
 /**
- * The price of each plan for each bracket, in whole reais, for 12 months of access: the table the owners approved on
- * 07/12/2026. Each plan costs a fixed share of Bronze (Prata 1.35, Ouro 1.65, Diamante 2.2), rounded to end in 90.
+ * The price of each plan for each bracket, in whole reais, for one SIPAT with 30 days of access: the table the owners
+ * approved on 07/12/2026, sold as 12 months of access until the partner corrected it on 08/12/2026. Each plan costs a
+ * fixed share of Bronze (Prata 1.35, Ouro 1.65, Diamante 2.2), rounded to end in 90.
  * A bracket without a price (null) shows "R$ [preço]" until it gets one.
  */
 export const prices: Record<PlanName, Record<Bracket, number | null>> = {

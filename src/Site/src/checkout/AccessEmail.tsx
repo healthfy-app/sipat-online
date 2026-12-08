@@ -69,7 +69,7 @@ export function AccessEmail({ open, onClose, access }: { open: boolean; onClose:
               </ol>
             </div>
             <div className="flex flex-wrap justify-between gap-2 rounded-2xl border border-line px-4.5 py-3.5 text-sm">
-              <span><strong>Plano {access.plan}</strong> · {bracketText(access.people)} · 12 meses</span>
+              <span><strong>Plano {access.plan}</strong> · {bracketText(access.people)} · uma SIPAT, 30 dias de acesso</span>
               <span className="font-bold text-leaf">{methodName[access.method]} aprovado em {today}</span>
             </div>
             <p className="text-[15px] leading-relaxed text-ink-soft">
