@@ -104,7 +104,7 @@ function Phone() {
       <Floating className="top-[3%] right-0 max-sm:hidden" delay={900} late>
         <span className="flex items-center gap-3 rounded-[18px] bg-forest-950/80 px-4 py-3 text-white shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)] ring-1 ring-white/15 backdrop-blur-md">
           <span className="grid size-9 place-items-center rounded-xl bg-white/10 text-mint-300"><Captions className="size-[18px]" /></span>
-          <span><span className="block text-sm font-extrabold">Legenda em espanhol</span><span className="block text-xs text-[#b9cfc4]">gerada por IA</span></span>
+          <span><span className="block text-sm font-extrabold">Legenda em espanhol</span><span className="block text-xs text-[#b9cfc4]">com IA aplicada</span></span>
         </span>
       </Floating>
       <Floating className="right-0 bottom-[17%] max-sm:scale-90" delay={1040} late>

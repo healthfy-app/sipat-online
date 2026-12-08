@@ -7,7 +7,7 @@ import { Heading, Point } from './parts';
 
 const tracks = [
   { id: 'pt', label: 'Português', note: 'original', line: 'Antes de começar, confira se o seu EPI está completo.' },
-  { id: 'es', label: 'Español', note: 'dublado por IA', line: 'Antes de empezar, verifica que tu EPP esté completo.' },
+  { id: 'es', label: 'Español', note: 'dublado', line: 'Antes de empezar, verifica que tu EPP esté completo.' },
 ] as const;
 
 /** Captions, translation, dubbing and Libras: what the platform does to every video by itself. */
@@ -16,8 +16,8 @@ export function Ai() {
     <section className="overflow-hidden bg-white py-24 lg:py-32">
       <div className={cn(container, 'grid items-center gap-14 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16')}>
         <div className="flex flex-col gap-8">
-          <Heading eyebrow="Inteligência artificial" parts={[{ text: 'Legenda, tradução e dublagem ' }, { text: 'por IA.', accent: true }]}
-            lead="Os vídeos ganham legenda em português feita pela IA, a partir da fala. Ela traduz para o espanhol e dubla com voz feminina ou masculina, e a Libras entra no próprio player." />
+          <Heading eyebrow="IA aplicada" parts={[{ text: 'Português, espanhol e Libras ' }, { text: 'no mesmo vídeo.', accent: true }]}
+            lead="Componentes de IA aplicada fazem a legenda em português a partir da fala e a tradução para o espanhol. O vídeo ganha dublagem em espanhol, com voz feminina ou masculina, e a Libras entra no próprio player." />
           <Reveal as="ul" delay={200} className="flex flex-col gap-5">
             <Point icon={Captions} title="Legenda automática em português">Feita a partir da fala do vídeo, com cara de streaming.</Point>
             <Point icon={Languages} title="Legenda em espanhol">Traduzida sozinha, logo depois da legenda em português.</Point>
@@ -45,7 +45,7 @@ function Player() {
         <img src="/covers/safety.jpg" alt="" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-linear-to-t from-black/75 via-black/10 to-black/20" />
         <span key={`badge-${track.id}`} className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-sm motion-safe:animate-caption">
-          <AudioLines className="size-3.5 text-mint-300" />{track.id === 'es' ? 'ES · dublado por IA' : 'PT · áudio original'}
+          <AudioLines className="size-3.5 text-mint-300" />{track.id === 'es' ? 'ES · dublado' : 'PT · áudio original'}
         </span>
         <div className="absolute top-4 right-4 flex h-1/2 w-[22%] min-w-[84px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-white/90 text-forest-900 shadow-lg backdrop-blur-sm">
           <Hand className="size-7 text-brand" />
