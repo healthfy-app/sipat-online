@@ -8,6 +8,7 @@ import { isKey, keyFrom, portalAddress, portalDomain, privacyAddress, reservedKe
 import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
 import { cnpjKey, displayName, isCnpj, isEmail, isPhone, maskCnpj, maskPhone } from '../lib/forms';
+import { mark } from '../lib/funnel';
 import { isPlanName, peopleFrom, priceOf, type PlanName } from '../plans';
 import { AccessEmail } from './AccessEmail';
 import { OrderSummary } from './OrderSummary';
@@ -25,6 +26,12 @@ const methods: { id: Method; label: string; note: string; action: string; icon: 
 ];
 
 const stepNames = ['Empresa', 'Administrador', 'Pagamento'];
+
+/** The names a field and a way to pay go by in the funnel (lib/funnel.ts). */
+const fieldNames: Record<keyof Errors, string> = {
+  cnpj: 'cnpj', company: 'nome_da_empresa', key: 'endereco_do_portal', name: 'nome', email: 'email', phone: 'celular', terms: 'politica_de_privacidade',
+};
+const methodNames: Record<Method, string> = { pix: 'pix', card: 'cartao', boleto: 'boleto' };
 
 /** The purchase, in three steps and a payment, beside the order. It starts from the plan and people the home page chose. */
 export default function CheckoutPage() {
@@ -62,7 +69,11 @@ export default function CheckoutPage() {
   const proposal = priceOf(plan, count).kind === 'proposal';
   const current = step === 'pay' ? 3 : step === 'done' ? 4 : step;
 
-  useEffect(() => { document.title = 'Contratar · SIPAT Online'; }, []);
+  // the page arrives once: its title, and the purchase counted as opened, with the plan and the people it came with
+  useEffect(() => {
+    document.title = 'Contratar · SIPAT Online';
+    mark('abriu_a_compra', { plano: plan, pessoas: count, veio_dos_planos: isPlanName(fromHome) });
+  }, []);
 
   // The Receita's record of the company, once the CNPJ adds up: its legal name, its situation and a name to start from.
   useEffect(() => {
@@ -111,10 +122,12 @@ export default function CheckoutPage() {
     const found = check();
     if (Object.keys(found).length) {
       setErrors(found);
+      mark('campo_com_erro', { etapa: step === 1 ? 'empresa' : 'administrador', campos: (Object.keys(found) as (keyof Errors)[]).map(item => fieldNames[item]) });
       const first = (['cnpj', 'company', 'key', 'name', 'email', 'phone', 'terms'] as const).find(item => found[item]);
       if (first) document.getElementById(`campo-${first}`)?.focus();
       return;
     }
+    mark(step === 1 ? 'preencheu_a_empresa' : 'preencheu_o_administrador', { plano: plan, pessoas: count });
     go(step === 1 ? 2 : 3, true);
   };
 
@@ -122,9 +135,16 @@ export default function CheckoutPage() {
     const mine = ++attempt.current;
     setCharge(null);
     setCopied(false);
+    mark('gerou_o_pagamento', { plano: plan, pessoas: count, forma: methodNames[method] });
     go('pay', true);
     void startPayment({ plan, people: count, cnpj: cnpjKey(cnpj), company: company.trim(), key: address, name: name.trim(), email: email.trim(), phone, method })
       .then(result => { if (mine === attempt.current) setCharge(result); });
+  };
+
+  // here the visitor approves the payment by hand; once the payment is real, the server counts it when the bank confirms
+  const approve = () => {
+    mark('concluiu_a_compra', { plano: plan, pessoas: count, forma: methodNames[method], demonstracao: demonstration });
+    go('done', true);
   };
 
   const copy = () => {
@@ -271,7 +291,7 @@ export default function CheckoutPage() {
               <div className="flex flex-wrap gap-3">
                 <button type="button" onClick={() => go(2, false)} className={button('outline')}><ArrowLeft aria-hidden="true" className="size-[18px]" />Voltar</button>
                 {proposal
-                  ? <a href={whatsapp(`Oi, somos ${count.toLocaleString('pt-BR')} pessoas e queremos uma proposta do plano ${plan}.`)} target="_blank" rel="noopener noreferrer" className={button('signal')}><MessageCircle aria-hidden="true" className="size-[18px]" />Pedir a proposta</a>
+                  ? <a href={whatsapp(`Oi, somos ${count.toLocaleString('pt-BR')} pessoas e queremos uma proposta do plano ${plan}.`)} target="_blank" rel="noopener noreferrer" onClick={() => mark('pediu_a_proposta', { plano: plan, pessoas: count })} className={button('signal')}><MessageCircle aria-hidden="true" className="size-[18px]" />Pedir a proposta</a>
                   : <button type="button" onClick={pay} className={button('signal')}>{chosen.action} <ArrowRight aria-hidden="true" className="size-[18px]" /></button>}
               </div>
             </div>
@@ -313,13 +333,13 @@ export default function CheckoutPage() {
                   {method === 'boleto' && (
                     <div className="motion-safe:animate-fade">
                       <h1 ref={heading} tabIndex={-1} className={title}>Boleto gerado</h1>
-                      <p className="mt-2 text-base leading-relaxed text-muted">O boleto também vai para <strong className="text-ink">{email.trim()}</strong>. O acesso é criado quando o banco confirmar o pagamento.</p>
+                      <p className="mt-2 text-base leading-relaxed text-muted">O boleto também vai para <strong className="ph-no-capture text-ink">{email.trim()}</strong>. O acesso é criado quando o banco confirmar o pagamento.</p>
                     </div>
                   )}
                   {demonstration && (
                     <div className="flex flex-wrap items-center gap-4 rounded-[20px] border-[1.5px] border-dashed border-line-strong p-4">
                       <p className="flex-[1_1_240px] text-sm text-muted">Demonstração: na compra de verdade, este passo acontece sozinho quando o banco avisa que o pagamento entrou.</p>
-                      <button type="button" onClick={() => go('done', true)} className={button('dark', 'sm', 'h-12')}>Simular pagamento aprovado</button>
+                      <button type="button" onClick={approve} className={button('dark', 'sm', 'h-12')}>Simular pagamento aprovado</button>
                     </div>
                   )}
                   <button type="button" onClick={() => { attempt.current++; go(3, false); }} className="self-start rounded-lg text-[15px] font-bold text-brand underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
@@ -370,7 +390,7 @@ function CompanyRecord({ lookup }: { lookup: Lookup }) {
     <div role="status" className="flex flex-col gap-2 motion-safe:animate-caption">
       <p className="flex items-start gap-2.5 rounded-[14px] bg-mint-50 px-3.5 py-3 text-sm font-semibold text-leaf">
         <Check aria-hidden="true" className="mt-px size-[18px] shrink-0" />
-        <span>Encontramos: {lookup.legal}{lookup.status && ` · situação ${lookup.status.toLowerCase()}`}</span>
+        <span className="ph-no-capture">Encontramos: {lookup.legal}{lookup.status && ` · situação ${lookup.status.toLowerCase()}`}</span>
       </p>
       {!active && lookup.status && (
         <p className="flex items-start gap-2.5 rounded-[14px] bg-signal-soft px-3.5 py-3 text-sm font-semibold text-signal-ink">
@@ -391,10 +411,10 @@ function Done({ company, address, email, portal, onRestart, onMail, heading }:
         <span className="absolute inset-0 grid place-items-center rounded-full bg-brand text-white motion-safe:animate-pop dark:text-forest-950"><Check aria-hidden="true" className="size-9" /></span>
       </div>
       <div className="motion-safe:animate-step-next">
-        <h1 ref={heading} tabIndex={-1} className="font-display text-[clamp(2rem,4.4vw,2.5rem)] font-extrabold leading-[1.05] tracking-[-0.025em] text-balance outline-none">Pronto! A SIPAT da {company} está no ar.</h1>
-        <p className="mt-2.5 text-[17px] leading-relaxed text-muted">Mandamos o acesso para <strong className="text-ink">{email}</strong>. Se não aparecer em alguns minutos, olhe o spam.</p>
+        <h1 ref={heading} tabIndex={-1} className="ph-no-capture font-display text-[clamp(2rem,4.4vw,2.5rem)] font-extrabold leading-[1.05] tracking-[-0.025em] text-balance outline-none">Pronto! A SIPAT da {company} está no ar.</h1>
+        <p className="mt-2.5 text-[17px] leading-relaxed text-muted">Mandamos o acesso para <strong className="ph-no-capture text-ink">{email}</strong>. Se não aparecer em alguns minutos, olhe o spam.</p>
       </div>
-      <div className="rounded-[22px] bg-canvas px-5 py-1.5 motion-safe:animate-step-next" style={{ animationDelay: '80ms' }}>
+      <div className="ph-no-capture rounded-[22px] bg-canvas px-5 py-1.5 motion-safe:animate-step-next" style={{ animationDelay: '80ms' }}>
         <div className={row}><span className="font-semibold text-muted">Endereço</span><strong className="break-all text-brand">{address}</strong></div>
         <div className={row}><span className="font-semibold text-muted">Usuário</span><strong className="break-all">{email}</strong></div>
         <div className={row}><span className="font-semibold text-muted">Senha</span><strong>temporária, no e-mail</strong></div>

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import HomePage from './landing/HomePage';
+import { mark } from './lib/funnel';
 
 /** The checkout is its own piece of the bundle: who only reads the home page does not download it. */
 const CheckoutPage = lazy(() => import('./checkout/CheckoutPage'));
@@ -20,10 +21,18 @@ function ScrollOnPageChange() {
   return null;
 }
 
+/** Each page counts once in the funnel, as it arrives, with its own address; a move to a part of it (/#planos) does not. */
+function CountPage() {
+  const { pathname } = useLocation();
+  useEffect(() => { mark('$pageview', { $current_url: window.location.href, $pathname: pathname }); }, [pathname]);
+  return null;
+}
+
 export default function App() {
   return (
     <>
       <ScrollOnPageChange />
+      <CountPage />
       <Suspense fallback={<div className="min-h-dvh bg-canvas" />}>
         <Routes>
           <Route path="/" element={<HomePage />} />

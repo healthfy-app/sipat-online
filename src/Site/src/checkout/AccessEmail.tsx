@@ -27,7 +27,7 @@ export function AccessEmail({ open, onClose, access }: { open: boolean; onClose:
 
   return (
     <dialog ref={ref} data-theme="light" aria-labelledby="email-assunto" onClose={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[720px] overflow-y-auto rounded-[28px] bg-[#e9edeb] p-0 text-ink shadow-[0_40px_100px_-30px_rgba(7,26,22,0.6)] backdrop:bg-forest-950/60 backdrop:backdrop-blur-[2px] open:motion-safe:animate-dialog motion-safe:backdrop:animate-backdrop">
+      className="ph-no-capture m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[720px] overflow-y-auto rounded-[28px] bg-[#e9edeb] p-0 text-ink shadow-[0_40px_100px_-30px_rgba(7,26,22,0.6)] backdrop:bg-forest-950/60 backdrop:backdrop-blur-[2px] open:motion-safe:animate-dialog motion-safe:backdrop:animate-backdrop">
       <div className="flex flex-col gap-5 p-4 sm:p-8">
         <div className="flex items-start gap-3">
           <dl className="grid min-w-0 flex-1 grid-cols-[64px_minmax(0,1fr)] gap-y-1.5 rounded-2xl bg-surface px-5 py-4 text-sm">
