@@ -13,6 +13,12 @@ using SipatOnline.Infrastructure.Profile;
 
 namespace SipatOnline.Engagement.Infrastructure.Help;
 
-/// <param name="Side">requester, company or operation.</param>
-/// <param name="By">Who of the operation wrote it; only the operation knows.</param>
-public sealed record HelpMessage(long Id, string Side, string Author, string? Picture, bool Mine, string Body, DateTimeOffset SentAt, string? By);
+/// <summary>How the help names what it shows: the status of a request, the side of a message, a person without a name.</summary>
+public static class HelpNames
+{
+    public const string Unknown = "Colaborador";
+
+    public static string Of(HelpStatus status) => status switch { HelpStatus.Waiting => "waiting", HelpStatus.Answered => "answered", _ => "closed" };
+
+    public static string Of(HelpSide side) => side switch { HelpSide.Requester => "requester", HelpSide.Company => "company", _ => "operation" };
+}

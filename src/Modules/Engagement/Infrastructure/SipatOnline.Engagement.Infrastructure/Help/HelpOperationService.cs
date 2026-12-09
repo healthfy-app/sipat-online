@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Application.Help;
 using SipatOnline.Engagement.Infrastructure.Comments;
 using SipatOnline.Engagement.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Help;
@@ -13,7 +14,7 @@ namespace SipatOnline.Engagement.Infrastructure.Help;
 /// The operation's side: it answers the support the companies ask for. What the people of each company ask their
 /// administration it reads, to know what is asked the most and write the frequent questions, and does not answer here.
 /// </summary>
-public sealed class HelpOperationService(PlatformDbContext db, HelpRules rules)
+public sealed class HelpOperationService(PlatformDbContext db, HelpRules rules, HelpReading reading) : IHelpOperation
 {
     public const string Participants = "participants";
 
@@ -31,10 +32,10 @@ public sealed class HelpOperationService(PlatformDbContext db, HelpRules rules)
         int Count(bool toOperation, HelpStatus of) => counted.Where(item => item.ToOperation == toOperation && item.Status == of).Sum(item => item.Count);
 
         var ofPeople = view == Participants;
-        var chosen = HelpRules.StatusOf(ofPeople ? status : view);
+        var chosen = HelpReading.StatusOf(ofPeople ? status : view);
         var listed = reached.Where(item => item.ToOperation == !ofPeople);
         if (chosen is not null) listed = listed.Where(item => item.Status == chosen);
-        var rows = await rules.RowsAsync(HelpRules.Ordered(rules.Matching(listed, subject, search), chosen), offset, companies: true, token);
+        var rows = await reading.RowsAsync(HelpReading.Ordered(reading.Matching(listed, subject, search), chosen), offset, companies: true, token);
         return Result<HelpOperationDesk>.Success(new HelpOperationDesk(
             new HelpOperationCounts(Count(true, HelpStatus.Waiting), Count(true, HelpStatus.Answered), Count(true, HelpStatus.Closed), Count(false, HelpStatus.Waiting)),
             companies, rows.Items, rows.More));
@@ -72,7 +73,7 @@ public sealed class HelpOperationService(PlatformDbContext db, HelpRules rules)
             if (!done.IsSuccess) return Result<HelpThread>.Failure(done.Error);
         }
 
-        return Result<HelpThread>.Success(await rules.ThreadAsync(request,
+        return Result<HelpThread>.Success(await reading.ThreadAsync(request,
             new HelpReader(operation.Value, Asking: false, CanAnswer: request.ToOperation, Operation: true, SeesTies: true), token));
     }
 }

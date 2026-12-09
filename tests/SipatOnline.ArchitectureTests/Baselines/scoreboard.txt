@@ -46,7 +46,6 @@ file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/VideoCaptions.
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/VideoConversionProcessor.cs	484
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/VideoDubbing.cs	379
 file-lines	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/ChatService.cs	482
-file-lines	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/HelpRules.cs	380
 file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/GameModuleService.cs	355
 file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalogService.cs	1211
 file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/LearningService.cs	832
@@ -89,7 +88,6 @@ file-types	src/Api/SipatOnline.Api/Endpoints/CommentEndpoints.cs	5
 file-types	src/Api/SipatOnline.Api/Endpoints/CompanyVideoEndpoints.cs	5
 file-types	src/Api/SipatOnline.Api/Endpoints/CourseCategoryEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/GameExtrasEndpoints.cs	4
-file-types	src/Api/SipatOnline.Api/Endpoints/HelpEndpoints.cs	4
 file-types	src/Api/SipatOnline.Api/Endpoints/LearningEndpoints.cs	14
 file-types	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/LightPicture.cs	2
@@ -250,9 +248,11 @@ tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infr
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/CommentService.cs	1
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/VideoLikeReportService.cs	5
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/VideoLikeService.cs	2
-tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/HelpDeskService.cs	1
+tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/HelpDeskAccess.cs	1
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/HelpOperationService.cs	2
-tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/HelpRules.cs	5
+tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/HelpPlaces.cs	1
+tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/HelpReading.cs	1
+tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/HelpRules.cs	3
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/HelpService.cs	1
 tenant-filters	src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Persistence/EfCompanyAccountStore.cs	2
 tenant-filters	src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Persistence/EfCompanyReach.cs	1

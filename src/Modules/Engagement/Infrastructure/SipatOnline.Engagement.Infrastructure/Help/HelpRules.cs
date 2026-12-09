@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Application.Help;
 using SipatOnline.Engagement.Infrastructure.Comments;
 using SipatOnline.Engagement.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Help;
@@ -125,13 +126,13 @@ public sealed class HelpRules(PlatformDbContext db, ITenantContext tenantContext
             ToOperation = toOperation,
             OriginId = originId,
             Subject = HelpSubjects.Of(ask.Subject, toOperation),
-            Excerpt = ExcerptOf(body),
+            Excerpt = HelpWords.ExcerptOf(body),
             Status = HelpStatus.Waiting,
             OpenedAt = now,
             LastMessageAt = now,
             WaitingSince = now,
-            Page = await PlaceAsync(viewer.Tenant, ask.Page, token),
-            Device = Line(ask.Device)
+            Page = await HelpPlaces.OfAsync(db, viewer.Tenant, ask.Page, token),
+            Device = HelpWords.Line(ask.Device)
         };
         db.HelpRequests.Add(request);
         await db.SaveChangesAsync(token);
@@ -203,66 +204,6 @@ public sealed class HelpRules(PlatformDbContext db, ITenantContext tenantContext
         await db.SaveChangesAsync(token);
     }
 
-    public async Task<HelpThread> ThreadAsync(HelpRequestEntity request, HelpReader reader, CancellationToken token)
-    {
-        var messages = await db.HelpMessages.AsNoTracking().Where(item => item.RequestId == request.Id).OrderBy(item => item.Id).ToListAsync(token);
-        var people = await PeopleAsync(messages.Select(item => item.AuthorId).Append(request.RequesterId), token);
-        var requester = people.GetValueOrDefault(request.RequesterId);
-        var origin = reader.SeesTies && request.OriginId is { } originId
-            ? await ReferenceAsync(db.HelpRequests.AsNoTracking().Where(item => item.Id == originId), token) : null;
-        var support = reader.SeesTies && !request.ToOperation
-            ? await ReferenceAsync(db.HelpRequests.AsNoTracking().Where(item => item.OriginId == request.Id && item.ToOperation).OrderByDescending(item => item.Id).Take(1), token) : null;
-        var company = reader.Operation ? await db.Tenants.AsNoTracking().Where(item => item.Id == request.TenantId).Select(item => item.Name).SingleOrDefaultAsync(token) : null;
-        return new HelpThread(request.Id, request.Subject, Name(request.Status), request.ToOperation, reader.Asking, reader.CanAnswer, request.OpenedAt,
-            request.WaitingSince, requester?.Name ?? Unknown, requester?.Picture, requester?.Unit, requester?.Sector, company, request.TenantId, request.Page, request.Device,
-            origin, support, reader.Operation ? request.ArticleId : null, messages.Select(item =>
-            {
-                var author = people.GetValueOrDefault(item.AuthorId);
-                return item.Side == HelpSide.Operation
-                    ? new HelpMessage(item.Id, Name(item.Side), ChatService.OperationName, null, item.AuthorId == reader.User, item.Body, item.SentAt, reader.Operation ? author?.Name : null)
-                    : new HelpMessage(item.Id, Name(item.Side), author?.Name ?? Unknown, author?.Picture, item.AuthorId == reader.User, item.Body, item.SentAt, null);
-            }).ToArray());
-    }
-
-    /// <summary>The page of a list that starts at <paramref name="offset"/>, as it is read. <paramref name="companies"/>: with the name of each one's company.</summary>
-    public async Task<HelpRows> RowsAsync(IQueryable<HelpRequestEntity> requests, int offset, bool companies, CancellationToken token)
-    {
-        var found = await requests.Skip(Math.Max(0, offset)).Take(PageSize + 1).ToListAsync(token);
-        var page = found.Take(PageSize).ToArray();
-        var people = await PeopleAsync(page.Select(item => item.RequesterId), token);
-        var tenants = page.Select(item => item.TenantId).Distinct().ToArray();
-        var names = companies ? await db.Tenants.AsNoTracking().Where(item => tenants.Contains(item.Id)).ToDictionaryAsync(item => item.Id, item => item.Name, token) : [];
-        return new HelpRows(page.Select(item =>
-        {
-            var requester = people.GetValueOrDefault(item.RequesterId);
-            return new HelpRow(item.Id, item.Subject, Name(item.Status), item.Excerpt, requester?.Name ?? Unknown, requester?.Picture, requester?.Unit,
-                names.GetValueOrDefault(item.TenantId), item.TenantId, item.ToOperation, item.OpenedAt, item.LastMessageAt, item.WaitingSince, item.LastAnswerId > item.RequesterReadId);
-        }).ToArray(), found.Count > PageSize);
-    }
-
-    /// <summary>Only the ones about a subject, and where someone's name or anything said has these words.</summary>
-    public IQueryable<HelpRequestEntity> Matching(IQueryable<HelpRequestEntity> requests, string? subject, string? search)
-    {
-        if (!string.IsNullOrWhiteSpace(subject)) requests = requests.Where(item => item.Subject == subject);
-        if (string.IsNullOrWhiteSpace(search)) return requests;
-        var pattern = $"%{search.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal)}%";
-        return requests.Where(item => db.Users.Any(user => user.Id == item.RequesterId && EF.Functions.ILike(user.DisplayName, pattern, "\\")) ||
-            db.HelpMessages.Any(message => message.RequestId == item.Id && EF.Functions.ILike(message.Body, pattern, "\\")));
-    }
-
-    /// <summary>Who waits comes first by who waits the longest; what does not wait, by what moved last.</summary>
-    public static IQueryable<HelpRequestEntity> Ordered(IQueryable<HelpRequestEntity> requests, HelpStatus? status) => status == HelpStatus.Waiting
-        ? requests.OrderBy(item => item.WaitingSince).ThenBy(item => item.Id)
-        : requests.OrderByDescending(item => item.LastMessageAt).ThenByDescending(item => item.Id);
-
-    public static HelpStatus? StatusOf(string? view) => view switch
-    {
-        "waiting" => HelpStatus.Waiting,
-        "answered" => HelpStatus.Answered,
-        "closed" => HelpStatus.Closed,
-        _ => null
-    };
-
     public Task WriteAsync(Guid by, HelpRequestEntity request, string what, CancellationToken token) =>
         audit.WriteAsync(new AuditRecord(by.ToString("D"), new TenantId(request.TenantId), $"help.{(request.ToOperation ? "support" : "request")}.{what}",
             "help-request", request.Id.ToString(CultureInfo.InvariantCulture), clock.GetUtcNow()), token);
@@ -273,80 +214,6 @@ public sealed class HelpRules(PlatformDbContext db, ITenantContext tenantContext
 
     public static Result<T> Failure<T>(string code, string message) where T : notnull => Result<T>.Failure(new DomainError(code, message));
 
-    private const string Unknown = "Colaborador";
-
-    private sealed record Person(string Name, string? Picture, string? Unit, string? Sector);
-
-    private async Task<Dictionary<Guid, Person>> PeopleAsync(IEnumerable<Guid> ids, CancellationToken token)
-    {
-        var asked = ids.Distinct().ToArray();
-        if (asked.Length == 0) return [];
-        return (await db.Users.AsNoTracking().Where(user => asked.Contains(user.Id)).Select(user => new
-        {
-            user.Id,
-            user.DisplayName,
-            Unit = db.CompanyUnits.Where(unit => unit.Id == user.UnitId).Select(unit => unit.Name).FirstOrDefault(),
-            Sector = db.CompanySectors.Where(sector => sector.Id == user.SectorId).Select(sector => sector.Name).FirstOrDefault(),
-            Picture = db.UserPictures.Where(picture => picture.UserId == user.Id).Select(picture => picture.Version).FirstOrDefault()
-        }).ToListAsync(token)).ToDictionary(user => user.Id,
-            user => new Person(user.DisplayName, user.Picture is null ? null : UserPictureEntity.Link(user.Id, user.Picture), user.Unit, user.Sector));
-    }
-
-    private async Task<HelpReference?> ReferenceAsync(IQueryable<HelpRequestEntity> request, CancellationToken token)
-    {
-        var found = await request.Select(item => new
-        {
-            item.Id,
-            item.Subject,
-            item.Excerpt,
-            item.Status,
-            Requester = db.Users.Where(user => user.Id == item.RequesterId).Select(user => user.DisplayName).FirstOrDefault()
-        }).SingleOrDefaultAsync(token);
-        return found is null ? null : new HelpReference(found.Id, found.Requester ?? Unknown, found.Subject, found.Excerpt, Name(found.Status));
-    }
-
-    /// <summary>
-    /// Where the person was, by its name. The address comes from the browser, so only the ones of our own screens say
-    /// something; a day of a training is said by its name, and only when it is of the company.
-    /// </summary>
-    private async Task<string?> PlaceAsync(Guid tenant, string? address, CancellationToken token)
-    {
-        if (address is not { Length: > 0 and <= 300 } || address[0] != '/') return null;
-        var parts = address.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        if (parts is ["learning", "tracks", var track, ..] && Guid.TryParse(track, out var trackId))
-        {
-            var day = await (from item in db.LearningTracks.AsNoTracking()
-                             join training in db.SipatEvents.AsNoTracking() on item.SipatEventId equals training.Id
-                             where item.Id == trackId && item.TenantId == tenant
-                             select new { Training = training.Title, Day = item.DayTitle ?? item.Title }).SingleOrDefaultAsync(token);
-            return day is null ? null : Line($"{day.Training} › {day.Day}");
-        }
-
-        if (parts is ["admin", "treinamentos", var event_, ..] && Guid.TryParse(event_, out var eventId))
-        {
-            var title = await db.SipatEvents.AsNoTracking().Where(item => item.Id == eventId && item.TenantId == tenant).Select(item => item.Title).SingleOrDefaultAsync(token);
-            return title is null ? null : Line($"Conteúdos › {title}");
-        }
-
-        return parts switch
-        {
-            ["learning"] or ["learning", "treinamentos", ..] => "Meus treinamentos",
-            ["learning", "certificates"] => "Meus certificados",
-            ["learning", "ranking"] or ["admin", "ranking"] => "Ranking dos jogos",
-            ["perfil"] => "Meu perfil",
-            ["admin", "dashboard"] => "Visão geral",
-            ["admin", "treinamentos"] => "Conteúdos",
-            ["admin", "videos"] => "Vídeos da empresa",
-            ["admin", "learning"] => "Colaboradores",
-            ["admin", "administracao"] => "Administração",
-            ["admin", "autocadastro"] => "Autocadastro",
-            ["admin", "comentarios"] => "Comentários",
-            ["admin", "cadastro"] => "Unidades e setores",
-            ["admin", "appearance"] => "Identidade visual",
-            _ => null
-        };
-    }
-
     private static HelpMessageEntity Message(HelpRequestEntity request, Guid author, HelpSide side, string body, DateTimeOffset now) => new()
     {
         RequestId = request.Id,
@@ -356,25 +223,4 @@ public sealed class HelpRules(PlatformDbContext db, ITenantContext tenantContext
         Body = body,
         SentAt = now
     };
-
-    private static string ExcerptOf(string body)
-    {
-        var line = string.Join(' ', body.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        return line.Length <= ExcerptLength ? line : $"{Cut(line, ExcerptLength - 1).TrimEnd()}…";
-    }
-
-    private static string? Line(string? text)
-    {
-        if (text is null or { Length: > ContextLength * 10 }) return null;
-        var line = string.Join(' ', ChatTextGuard.Clean(text).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        return line.Length == 0 ? null : Cut(line, ContextLength);
-    }
-
-    /// <summary>Never in the middle of a character that takes two.</summary>
-    private static string Cut(string text, int length) =>
-        text.Length <= length ? text : text[..(char.IsHighSurrogate(text[length - 1]) ? length - 1 : length)];
-
-    private static string Name(HelpStatus status) => status switch { HelpStatus.Waiting => "waiting", HelpStatus.Answered => "answered", _ => "closed" };
-
-    private static string Name(HelpSide side) => side switch { HelpSide.Requester => "requester", HelpSide.Company => "company", _ => "operation" };
 }

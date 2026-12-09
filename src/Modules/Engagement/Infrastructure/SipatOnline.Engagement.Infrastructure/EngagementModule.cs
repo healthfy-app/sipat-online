@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Application.Help;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Engagement.Infrastructure.Chat;
 using SipatOnline.Engagement.Infrastructure.Comments;
@@ -20,10 +21,14 @@ public static class EngagementModule
         services.AddScoped<VideoLikeReportService>();
         services.AddScoped<CommentModerationService>();
         services.AddScoped<HelpRules>();
+        services.AddScoped<HelpReading>();
+        services.AddScoped<HelpDeskAccess>();
         services.AddScoped<HelpFaqService>();
-        services.AddScoped<HelpService>();
-        services.AddScoped<HelpDeskService>();
-        services.AddScoped<HelpOperationService>();
+        services.AddScoped<IHelpFaq>(provider => provider.GetRequiredService<HelpFaqService>());
+        services.AddScoped<IHelpRequests, HelpService>();
+        services.AddScoped<IHelpDesk, HelpDeskService>();
+        services.AddScoped<IHelpSupport, HelpSupportService>();
+        services.AddScoped<IHelpOperation, HelpOperationService>();
         return services;
     }
 }

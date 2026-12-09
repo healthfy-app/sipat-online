@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Application.Help;
 using SipatOnline.Engagement.Infrastructure.Comments;
 using SipatOnline.Engagement.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Help;
@@ -15,7 +16,7 @@ namespace SipatOnline.Engagement.Infrastructure.Help;
 /// The frequent questions: the operation writes them, often out of what was asked, and they show in the help of every
 /// company, each one to who it is for, before anything is asked again.
 /// </summary>
-public sealed class HelpFaqService(PlatformDbContext db, HelpRules rules, IMemoryCache cache, IAuditTrail audit, TimeProvider clock)
+public sealed class HelpFaqService(PlatformDbContext db, HelpRules rules, IMemoryCache cache, IAuditTrail audit, TimeProvider clock) : IHelpFaq
 {
     public const int QuestionLength = HelpStorage.QuestionLength;
     public const int AnswerLength = HelpStorage.AnswerLength;

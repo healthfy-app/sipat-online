@@ -1,17 +1,4 @@
-using SipatOnline.Engagement.Infrastructure.Comments;
-using SipatOnline.Engagement.Infrastructure.Chat;
-using SipatOnline.Infrastructure.Help;
-using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure;
-using System.Globalization;
-using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure.Chat;
-using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Profile;
-
-namespace SipatOnline.Engagement.Infrastructure.Help;
+namespace SipatOnline.Engagement.Application.Help;
 
 /// <summary>A request with its conversation.</summary>
 /// <param name="Asking">Whoever reads is on the side that asked.</param>
