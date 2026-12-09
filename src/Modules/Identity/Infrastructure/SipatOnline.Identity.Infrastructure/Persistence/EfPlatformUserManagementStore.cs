@@ -1,7 +1,9 @@
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Identity.Application.Users;
 
-namespace SipatOnline.Infrastructure.Identity;
+namespace SipatOnline.Identity.Infrastructure.Persistence;
 
 public sealed class EfPlatformUserManagementStore(PlatformDbContext dbContext) :
     IPlatformUserManagementStore

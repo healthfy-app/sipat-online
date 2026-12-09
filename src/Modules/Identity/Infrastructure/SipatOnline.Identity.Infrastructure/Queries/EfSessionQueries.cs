@@ -1,3 +1,4 @@
+using SipatOnline.Identity.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Sessions;

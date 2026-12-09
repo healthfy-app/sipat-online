@@ -68,6 +68,9 @@ public static class IdentityModule
         services.AddScoped<IPlatformEmployeeQueries, EfPlatformEmployeeQueries>();
         services.AddScoped<IPlatformEmployeeStatusStore, EfPlatformEmployeeStatusStore>();
         services.AddScoped<EmployeeLessonProgress>();
+        services.AddScoped<IPlatformUserManagementStore, EfPlatformUserManagementStore>();
+        services.AddScoped<SipatOnline.Tenancy.Application.Provisioning.IInitialClientAdminProvisioner, EfInitialClientAdminProvisioner>();
+        services.AddScoped<UnitCoordination>();
         services.AddScoped<ISignupDirectory, EfSignupDirectory>();
         services.AddScoped<ISignupRequestQueries, EfSignupRequestQueries>();
         services.AddScoped<ISignupEntryStore, EfSignupEntryStore>();

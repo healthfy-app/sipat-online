@@ -1,3 +1,5 @@
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -7,7 +9,7 @@ using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Tenancy.Application.Provisioning;
 
-namespace SipatOnline.Infrastructure.Identity;
+namespace SipatOnline.Identity.Infrastructure.Adapters;
 
 public sealed class EfInitialClientAdminProvisioner(
     PlatformDbContext dbContext,
@@ -17,9 +19,6 @@ public sealed class EfInitialClientAdminProvisioner(
     TimeProvider timeProvider) : IInitialClientAdminProvisioner
 {
     // the login is taken: a conflict with what exists, not a mistake in what was sent
-    private static readonly DomainError DuplicateLogin =
-        new("identity.login_identifier.duplicate", "Já existe uma conta com esse login nesta empresa.", ErrorKind.Conflict);
-
     public async Task<Result<Guid>> ProvisionAsync(
         TenantId tenantId,
         string? loginIdentifier,
@@ -43,7 +42,7 @@ public sealed class EfInitialClientAdminProvisioner(
 
         if (tenantId.IsEmpty || string.IsNullOrEmpty(initialPassword))
         {
-            return Failure("identity.initial_admin.invalid", "Os dados do administrador inicial são obrigatórios.");
+            return Result<Guid>.Failure(InitialAdminErrors.Missing);
         }
 
         var duplicate = await dbContext.Users.AnyAsync(
@@ -52,7 +51,7 @@ public sealed class EfInitialClientAdminProvisioner(
             cancellationToken);
         if (duplicate)
         {
-            return Result<Guid>.Failure(DuplicateLogin);
+            return Result<Guid>.Failure(InitialAdminErrors.DuplicateLogin);
         }
 
         var account = new PlatformIdentityUser
@@ -74,20 +73,14 @@ public sealed class EfInitialClientAdminProvisioner(
             {
                 var invalidPassword = createResult.Errors.Any(error =>
                     error.Code.StartsWith("Password", StringComparison.Ordinal));
-                return Failure(
-                    invalidPassword ? "identity.password.invalid" : "identity.initial_admin.create_failed",
-                    invalidPassword
-                        ? "A senha não atende aos requisitos de segurança."
-                        : "Não foi possível criar o administrador inicial.");
+                return Result<Guid>.Failure(invalidPassword ? InitialAdminErrors.PasswordInvalid : InitialAdminErrors.CreateFailed);
             }
 
             // the admin also takes the trainings of its company
             var roleResult = await userManager.AddToRolesAsync(account, [PlatformRoles.ClientAdmin, PlatformRoles.Participant]);
             if (!roleResult.Succeeded)
             {
-                return Failure(
-                    "identity.initial_admin.role_failed",
-                    "Não foi possível atribuir o perfil de administrador da empresa.");
+                return Result<Guid>.Failure(InitialAdminErrors.RoleFailed);
             }
         }
         catch (DbUpdateException exception) when (
@@ -98,7 +91,7 @@ public sealed class EfInitialClientAdminProvisioner(
             })
         {
             dbContext.Entry(account).State = EntityState.Detached;
-            return Result<Guid>.Failure(DuplicateLogin);
+            return Result<Guid>.Failure(InitialAdminErrors.DuplicateLogin);
         }
 
         // the history of the company starts with who was given it
@@ -106,7 +99,4 @@ public sealed class EfInitialClientAdminProvisioner(
             account.Id.ToString("D"), timeProvider.GetUtcNow()), cancellationToken);
         return Result<Guid>.Success(account.Id);
     }
-
-    private static Result<Guid> Failure(string code, string message) =>
-        Result<Guid>.Failure(new DomainError(code, message));
 }

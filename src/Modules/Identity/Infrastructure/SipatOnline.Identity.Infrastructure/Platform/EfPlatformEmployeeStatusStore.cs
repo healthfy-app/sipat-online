@@ -4,6 +4,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application;
 using SipatOnline.Identity.Application.Platform;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Infrastructure.Persistence;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
 

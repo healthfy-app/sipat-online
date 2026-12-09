@@ -40,13 +40,13 @@ public sealed class User
         if (tenantId.IsEmpty)
         {
             return Result<User>.Failure(
-                new DomainError("user.tenant.required", "A empresa da conta é obrigatória."));
+                UserErrors.TenantRequired);
         }
 
         if (createdAt == default)
         {
             return Result<User>.Failure(
-                new DomainError("user.created_at.required", "A data de criação da conta é obrigatória."));
+                UserErrors.CreatedAtRequired);
         }
 
         var loginIdentifierResult = LoginIdentifier.Create(loginIdentifier);
@@ -81,19 +81,19 @@ public sealed class User
         if (id.IsEmpty)
         {
             return Result<User>.Failure(
-                new DomainError("user.id.required", "O identificador interno do usuário é obrigatório."));
+                UserErrors.IdRequired);
         }
 
         if (tenantId.IsEmpty)
         {
             return Result<User>.Failure(
-                new DomainError("user.tenant.required", "A empresa da conta é obrigatória."));
+                UserErrors.TenantRequired);
         }
 
         if (createdAt == default)
         {
             return Result<User>.Failure(
-                new DomainError("user.created_at.required", "A data de criação da conta é obrigatória."));
+                UserErrors.CreatedAtRequired);
         }
 
         var loginIdentifierResult = LoginIdentifier.Create(loginIdentifier);
@@ -125,7 +125,7 @@ public sealed class User
         if (!IsActive)
         {
             return Result<User>.Failure(
-                new DomainError("user.inactive", "Não é possível alterar um usuário inativo.", ErrorKind.Conflict));
+                UserErrors.Inactive);
         }
 
         var displayNameResult = DisplayName.Create(displayName);

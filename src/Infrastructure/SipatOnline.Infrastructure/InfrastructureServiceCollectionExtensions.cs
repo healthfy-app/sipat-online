@@ -206,8 +206,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<SipatPlanService>();
         services.AddScoped<TrainingReach>();
         services.AddScoped<TrainingAudienceService>();
-        services.AddScoped<SipatOnline.Infrastructure.Identity.CompanyPeople>();
-        services.AddScoped<SipatOnline.Infrastructure.Identity.UnitCoordination>();
         services.AddScoped<SipatOnline.Infrastructure.Tenancy.TenantPlanService>();
         // the signup by a company's link: the public page, the links, who is waiting and the HR list
         services.AddScoped<SipatOnline.Infrastructure.Signup.SignupAccounts>();
@@ -258,8 +256,6 @@ public static class InfrastructureServiceCollectionExtensions
             GetVideoPlaybackProvider(provider, configuration));
         services.AddScoped<IPlaybackEvidenceVerifier>(provider =>
             GetPlaybackEvidenceVerifier(provider, configuration));
-        services.AddScoped<IInitialClientAdminProvisioner, EfInitialClientAdminProvisioner>();
-        services.AddScoped<IPlatformUserManagementStore, EfPlatformUserManagementStore>();
         services.AddScoped<PlatformUserManagementService>();
         services.AddScoped<IApplicationUnitOfWork, EfApplicationUnitOfWork>();
         services.AddScoped<IAuditTrail, EfAuditTrail>();
