@@ -423,6 +423,12 @@ Como ficou (Fase 3b-9, unidades e setores da empresa):
 - **Campos obrigatórios:** a regra de que nenhum campo é obrigatório virou `ProfileRules.None`. A importação usa esse valor direto, sem passar pelo serviço.
 - **Setores das pessoas:** `LinkPlacedAsync` virou `PlacedSectorLinks`, no Identity.Infrastructure, onde estão os quatro usos.
 
+Como ficou (Fase 3b-10, listas da operação):
+- O `EfPlatformUserDirectoryStore` (408 linhas, no Infrastructure comum) e o `PlatformUserDirectoryService` saíram. A porta única virou quatro, uma por pergunta (empresas, contas, colaboradores de uma empresa, ativar ou desativar), com um adaptador cada em `Identity.Infrastructure/Platform/`.
+- O cálculo do progresso de cada pessoa nos treinamentos ficou em uma classe própria (`EmployeeLessonProgress`), fora da paginação.
+- Os quatro casos de uso estão em `Identity.Application/Platform/`, e a regra "só a operação, fora de qualquer empresa" está em `PlatformOperatorCheck`.
+- As rotas `/api/platform/dashboard`, `/users` (GET) e `/companies/{id}/employees*` foram para o módulo. No Api ficou só a criação de conta (`POST /api/platform/users`).
+
 ### Fase 4 — Host e limpeza geral
 
 - O `Program.cs` só compõe os módulos, e os limites de requisição vão para `Options`.

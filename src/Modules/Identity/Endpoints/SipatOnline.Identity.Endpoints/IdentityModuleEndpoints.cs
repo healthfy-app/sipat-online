@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.Identity.Endpoints.Import;
 using SipatOnline.Identity.Endpoints.Participants;
+using SipatOnline.Identity.Endpoints.Platform;
 using SipatOnline.Identity.Endpoints.Profile;
 using SipatOnline.Identity.Endpoints.Registry;
 using SipatOnline.Identity.Endpoints.Sessions;
@@ -24,5 +25,6 @@ public static class IdentityModuleEndpoints
             .MapSignupLinkEndpoints()
             .MapSignupDeskEndpoints()
             .MapSignupRosterEndpoints()
-            .MapCompanyRegistryEndpoints();
+            .MapCompanyRegistryEndpoints()
+            .MapPlatformDirectoryEndpoints();
 }

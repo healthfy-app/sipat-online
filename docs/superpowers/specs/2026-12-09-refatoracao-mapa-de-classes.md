@@ -488,6 +488,14 @@ A administração do cadastro também foi dividida: a 3b-7 leva os links e a tel
 | `GetRulesAsync` | `ProfileRules.None` | sempre devolvia "nenhum campo obrigatório". Um método assíncrono com serviço só para isso era peso morto |
 | `CompanyRegistryService.LinkPlacedAsync` | `PlacedSectorLinks` (Identity.Infrastructure) | os quatro usos estão no módulo |
 
+### O que a Fase 3b-10 decidiu diferente da tabela
+
+| Tipo | Ficou em | Por quê |
+| --- | --- | --- |
+| `IPlatformUserDirectoryStore` | quatro portas em `Identity.Application/Platform/` | cada tela pergunta uma coisa. Uma porta só obrigava a implementar as quatro juntas |
+| `EfPlatformUserDirectoryStore` | quatro adaptadores mais `EmployeeLessonProgress` e as linhas de consulta, cada um no seu arquivo | tinha 408 linhas e 8 tipos privados |
+| os registros do diretório | continuam no namespace `Identity.Application.Users`, um por arquivo | o JSON e os testes de integração já usam esses nomes |
+
 ## Fase 3c — Engagement (módulo novo: Chat, Comentários, Ajuda)
 
 | Tipo | Espécie | Hoje em | Vai para | O que muda |
