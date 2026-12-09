@@ -429,6 +429,12 @@ Como ficou (Fase 3b-10, listas da operação):
 - Os quatro casos de uso estão em `Identity.Application/Platform/`, e a regra "só a operação, fora de qualquer empresa" está em `PlatformOperatorCheck`.
 - As rotas `/api/platform/dashboard`, `/users` (GET) e `/companies/{id}/employees*` foram para o módulo. No Api ficou só a criação de conta (`POST /api/platform/users`).
 
+Como ficou (Fase 3b-11, fim do Identity):
+- **Saíram do Infrastructure comum para o módulo:** `UnitCoordination`, `EfPlatformUserManagementStore` e o provisionador do primeiro administrador (`EfInitialClientAdminProvisioner`). O `CompanyPeople` foi apagado: estava registrado, mas ninguém o usava mais desde a 3b-7.
+- **Continuam no Infrastructure comum, por decisão:** `CompanyLevels`, `PeopleScopeQueries` (`People`, `Within`, `OnlyAdministrators`), a entidade de conta e as entidades do cadastro. São leituras sobre o contexto compartilhado e são usadas também pelo chat, pelos comentários, pela ajuda e pelos treinamentos. Movê-las para o Identity faria esses módulos dependerem da infraestrutura do Identity.
+- **Erros:** todo erro do Identity está num catálogo: `UserErrors` (domínio), `PlatformUserErrors` e `InitialAdminErrors`.
+- **Regras de módulo:** o Identity entra no `ModulePatternTests` nas regras de namespace e de catálogo. Não entra na regra "sem nada no placar", porque os filtros por empresa escritos à mão continuam. A tabela de contas fica fora do filtro global (o login acha a pessoa antes de saber a empresa), e a operação lê uma empresa sem ter empresa própria. Nesses dois casos o filtro escrito à mão é o único filtro.
+
 ### Fase 4 — Host e limpeza geral
 
 - O `Program.cs` só compõe os módulos, e os limites de requisição vão para `Options`.

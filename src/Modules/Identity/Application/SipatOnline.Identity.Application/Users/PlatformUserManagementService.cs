@@ -23,46 +23,36 @@ public sealed class PlatformUserManagementService(
         if (!currentActor.IsInRole(PlatformRoles.PlatformOperator) ||
             tenantContext.CurrentTenantId is not null)
         {
-            return Failure<PlatformUserSummary>(
-                "identity.platform_user.forbidden",
-                "Você não tem permissão para cadastrar usuários entre empresas.");
+            return Result<PlatformUserSummary>.Failure(PlatformUserErrors.Forbidden);
         }
 
         var validation = await provisionUserValidator.ValidateAsync(request, cancellationToken);
         if (!validation.IsValid)
         {
             var failure = validation.Errors[0];
-            return Failure<PlatformUserSummary>(failure.ErrorCode, failure.ErrorMessage);
+            return Result<PlatformUserSummary>.Failure(PlatformUserErrors.Refused(failure.ErrorCode, failure.ErrorMessage));
         }
 
         if (!Guid.TryParse(currentActor.UserId, out var actorId))
         {
-            return Failure<PlatformUserSummary>(
-                "identity.platform_user.actor_required",
-                "Não foi possível identificar o operador da plataforma.");
+            return Result<PlatformUserSummary>.Failure(PlatformUserErrors.ActorRequired);
         }
 
         var tenantId = new TenantId(tenantGuid);
         if (tenantId.IsEmpty)
         {
-            return Failure<PlatformUserSummary>(
-                "platform.user.tenant_not_found",
-                "A empresa selecionada não foi encontrada.");
+            return Result<PlatformUserSummary>.Failure(PlatformUserErrors.CompanyNotFound);
         }
 
         var tenant = await platformUserStore.FindAsync(tenantGuid, cancellationToken);
         if (tenant is null)
         {
-            return Failure<PlatformUserSummary>(
-                "platform.user.tenant_not_found",
-                "A empresa selecionada não foi encontrada.");
+            return Result<PlatformUserSummary>.Failure(PlatformUserErrors.CompanyNotFound);
         }
 
         if (!tenant.IsActive)
         {
-            return Failure<PlatformUserSummary>(
-                "platform.user.tenant_inactive",
-                "Não é possível cadastrar usuários em uma empresa inativa.");
+            return Result<PlatformUserSummary>.Failure(PlatformUserErrors.CompanyInactive);
         }
 
         var userResult = User.Create(
@@ -123,8 +113,4 @@ public sealed class PlatformUserManagementService(
                 user.IsActive,
                 user.CreatedAt));
     }
-
-    private static Result<T> Failure<T>(string code, string message)
-        where T : notnull =>
-        Result<T>.Failure(new DomainError(code, message));
 }

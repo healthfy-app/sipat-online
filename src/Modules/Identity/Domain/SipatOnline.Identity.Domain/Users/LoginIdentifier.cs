@@ -22,25 +22,21 @@ public sealed record LoginIdentifier
         if (string.IsNullOrWhiteSpace(value))
         {
             return Result<LoginIdentifier>.Failure(
-                new DomainError("user.login_identifier.required", "O login é obrigatório."));
+                UserErrors.LoginRequired);
         }
 
         var trimmedValue = value.Trim();
         if (trimmedValue.Any(char.IsControl))
         {
             return Result<LoginIdentifier>.Failure(
-                new DomainError(
-                    "user.login_identifier.invalid",
-                    "O login contém caracteres inválidos."));
+                UserErrors.LoginInvalid);
         }
 
         var normalizedValue = trimmedValue.Normalize(NormalizationForm.FormKC).ToUpperInvariant();
         if (normalizedValue.Length > MaximumLength)
         {
             return Result<LoginIdentifier>.Failure(
-                new DomainError(
-                    "user.login_identifier.maximum_length",
-                    $"O login deve ter no máximo {MaximumLength} caracteres."));
+                UserErrors.LoginTooLong);
         }
 
         return Result<LoginIdentifier>.Success(

@@ -1,10 +1,12 @@
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Application.Users;
 
-namespace SipatOnline.Infrastructure.Identity;
+namespace SipatOnline.Identity.Infrastructure.Persistence;
 
 /// <summary>
 /// What the services outside the Identity module still need of the coordination: taking it from people who lose the

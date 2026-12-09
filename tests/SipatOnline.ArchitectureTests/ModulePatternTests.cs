@@ -14,10 +14,16 @@ public sealed class ModulePatternTests
 
     private static readonly Regex Namespace = new(@"^namespace ([A-Za-z0-9_.]+);", RegexOptions.Multiline);
 
-    public static TheoryData<string> Modules => ["Tenancy", "Sipats"];
+    public static TheoryData<string> Modules => ["Tenancy", "Sipats", "Identity"];
+
+    /// <summary>
+    /// Identity keeps its company filters written by hand: the accounts table is out of the global filter (a sign-in looks the
+    /// person up before it knows the company) and the operation reads one company with no company of its own.
+    /// </summary>
+    public static TheoryData<string> ModulesWithoutAllowance => ["Tenancy", "Sipats"];
 
     [Theory]
-    [MemberData(nameof(Modules))]
+    [MemberData(nameof(ModulesWithoutAllowance))]
     public void A_module_in_the_pattern_has_no_allowance_on_the_scoreboard(string module)
     {
         var allowances = RepositoryFiles.Read(ScoreboardFile.BaselinePath).Split('\n')
