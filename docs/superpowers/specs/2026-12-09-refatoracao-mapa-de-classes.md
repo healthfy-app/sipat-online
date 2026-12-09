@@ -111,6 +111,26 @@ Dentro de cada módulo a ordem dos PRs é a do roteiro: mover, rotas sem banco, 
 | `TenantKey` | record | `Modules/Tenancy/Domain/SipatOnline.Tenancy.Domain/Tenants/TenantKey.cs` | `Modules/Tenancy/Domain/SipatOnline.Tenancy.Domain/Tenants/TenantKey.cs` | mensagens para o catálogo do módulo (3) |
 | `TenantName` | record | `Modules/Tenancy/Domain/SipatOnline.Tenancy.Domain/Tenants/TenantName.cs` | `Modules/Tenancy/Domain/SipatOnline.Tenancy.Domain/Tenants/TenantName.cs` | mensagens para o catálogo do módulo (2) |
 
+
+### O que a Fase 1 decidiu diferente da tabela
+
+A tabela acima é o plano. Onde a execução mudou o destino, vale o que está aqui (motivos no PR da Fase 1).
+
+| Tipo | Ficou em | Por quê |
+| --- | --- | --- |
+| `CompanyPlan`, `PlanFeature`, `PlanFeatures`, `CompanyCapabilities`, `CompanyVideoQuota` | `BuildingBlocks/Application/SipatOnline.BuildingBlocks.Application/Plans/` | o vocabulário do plano é de todos os módulos; a leitura do plano é a porta `ICompanyPlans` (`EfCompanyPlans` em Tenancy) |
+| `PlatformEndpoints` | só as rotas de empresa saíram, para `Tenancy.Endpoints/Platform/PlatformCompanyEndpoints.cs`; login do operador, funcionários, painel e usuários ficam no Api | são do Identity e saem na Fase 3b, com `CreatePlatformUserRequest` e `ChangeEmployeesStatusRequest` |
+| `TenantEndpoints` | `Tenancy.Endpoints/Branding/TenantBrandingEndpoints.cs` (GET e PUT da identidade) e `Api/Endpoints/TenantImageEndpoints.cs` (logo e banner) | a imagem sai pelo `LightPicture`, que é do Api |
+| `TenantAppearanceEndpoints`, `TenantAppearanceRequest` | `Tenancy.Endpoints/Appearance/` | pasta `Appearance`, a mesma do caso de uso |
+| `PortalBannerValidator`, `TenantBannerReference` | `Tenancy.Application/Appearance/` | são puros; não precisam de adaptador |
+| `PngLogoValidator` | fica em `Infrastructure/Tenancy/`; `Tenancy.Infrastructure/Adapters/PngLogo.cs` implementa `ILogoValidator` com ele | o avatar do Engagement usa o mesmo validador |
+| `PeopleLimit` | fica em `Infrastructure/Tenancy/`; a regra pura (limite, código, mensagem) foi para `Tenancy.Application/Companies/CompanyPeopleLimit.cs` | trava a linha da empresa na transação de quem adiciona pessoas (Identity) |
+| `TenantPlanService` | os quatro `Set*` viraram `ChangeCompanyPlan`, `ChangeCompanyPeopleLimit`, `ChangeCompanyAvatar3d` e `ChangeCompanyStatus` (porta `ICompanySettingsStore`); assuntos e catálogo por plano ficam no serviço | o resto é do catálogo e sai na Fase 3d |
+| `TenantBrandingService` | `Tenancy.Application/Branding/GetCompanyBranding.cs` e `UpdateCompanyBranding.cs` (porta `ICompanyBrandingQueries`) | um caso de uso por ação |
+| `TenantProvisioningService` | `Tenancy.Application/Companies/ListCompanies.cs`, `ProvisionCompany.cs` (com `ProvisionCompanyCommand`) e `CreateCompany.cs` | a criação chama o provisionamento, o plano e o limite como casos de uso |
+| novos | `Tenancy.Application/TenancyErrors.cs`, `Tenancy.Application/Appearance/AppearanceErrors.cs`, `Tenancy.Domain/Tenants/TenantErrors.cs`, `Tenancy.Infrastructure/TenancyOptions.cs`, `BuildingBlocks.Application/IPlatformHost.cs` com `Infrastructure/PlatformHost.cs` | catálogos de erro, prazo do cache em `Options` e o endereço da operação atrás de porta |
+
+
 ## Fase 3a — Sipats
 
 | Tipo | Espécie | Hoje em | Vai para | O que muda |

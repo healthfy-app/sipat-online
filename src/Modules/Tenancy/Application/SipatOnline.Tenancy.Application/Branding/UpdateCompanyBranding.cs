@@ -22,7 +22,7 @@ public sealed class UpdateCompanyBranding(
         if (!validation.IsValid)
         {
             var failure = validation.Errors[0];
-            return Result<TenantBrandingResponse>.Failure(new DomainError(failure.ErrorCode, failure.ErrorMessage));
+            return Result<TenantBrandingResponse>.Failure(TenancyErrors.Invalid(failure.ErrorCode, failure.ErrorMessage));
         }
 
         if (tenantContext.CurrentTenantId is not { IsEmpty: false } companyId)

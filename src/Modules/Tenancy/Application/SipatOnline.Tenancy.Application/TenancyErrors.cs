@@ -50,6 +50,9 @@ public static class TenancyErrors
     public static DomainError PeopleLimitReached(int limit, int room, bool told = true) =>
         new(CompanyPeopleLimit.ErrorCode, CompanyPeopleLimit.Message(limit, room, told), ErrorKind.Conflict);
 
+    /// <summary>A refusal of the request's own checks, under the code and message the check gave it.</summary>
+    public static DomainError Invalid(string code, string message) => new(code, message);
+
     public static DomainError CompanyContextRequired { get; } = new("tenant.context.required", "Não foi possível identificar a empresa.");
 
     public static DomainError BrandingForbidden { get; } =
