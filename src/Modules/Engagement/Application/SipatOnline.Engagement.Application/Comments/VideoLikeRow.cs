@@ -1,14 +1,4 @@
-using SipatOnline.Engagement.Infrastructure.Help;
-using SipatOnline.Engagement.Infrastructure.Chat;
-using SipatOnline.Infrastructure.Help;
-using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
-using SipatOnline.Infrastructure.Chat;
-using SipatOnline.Learning.Application.Catalog;
-
-namespace SipatOnline.Engagement.Infrastructure.Comments;
+namespace SipatOnline.Engagement.Application.Comments;
 
 /// <summary>
 /// A video in the operation's view. <paramref name="Likes"/>: in the period; <paramref name="Rate"/>: the part of who

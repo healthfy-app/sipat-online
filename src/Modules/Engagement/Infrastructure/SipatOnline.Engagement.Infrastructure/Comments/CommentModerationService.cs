@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Infrastructure.Help;
 using SipatOnline.Engagement.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Help;
@@ -17,7 +18,7 @@ namespace SipatOnline.Engagement.Infrastructure.Comments;
 /// about what the people of their units wrote, and reads nobody else's words nor names. Every act goes to the audit
 /// trail, without what a comment said.
 /// </summary>
-public sealed class CommentModerationService(PlatformDbContext db, CommentRules rules, SipatOnline.Infrastructure.Learning.TrainingReach trainingReach, TimeProvider clock)
+public sealed class CommentModerationService(PlatformDbContext db, CommentRules rules, SipatOnline.Infrastructure.Learning.TrainingReach trainingReach, TimeProvider clock) : ICommentModeration, ICommentPeople
 {
     public const string Questions = "questions", Reported = "reported", Removed = "removed";
     private const int PageSize = 20;

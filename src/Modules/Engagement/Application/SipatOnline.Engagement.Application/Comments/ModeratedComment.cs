@@ -1,15 +1,4 @@
-using SipatOnline.Engagement.Infrastructure.Help;
-using SipatOnline.Engagement.Infrastructure.Chat;
-using SipatOnline.Infrastructure.Help;
-using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure;
-using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure.Chat;
-using SipatOnline.Infrastructure.Identity;
-
-namespace SipatOnline.Engagement.Infrastructure.Comments;
+namespace SipatOnline.Engagement.Application.Comments;
 
 /// <summary>A comment as the moderation sees it: who wrote it, where, and what was done or said about it.</summary>
 /// <param name="Reports">What the open reports are about; never who reported.</param>

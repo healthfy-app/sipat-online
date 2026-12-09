@@ -1,14 +1,4 @@
-using SipatOnline.Engagement.Infrastructure.Help;
-using SipatOnline.Engagement.Infrastructure.Chat;
-using SipatOnline.Infrastructure.Help;
-using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
-using SipatOnline.Infrastructure.Chat;
-using SipatOnline.Learning.Application.Catalog;
-
-namespace SipatOnline.Engagement.Infrastructure.Comments;
+namespace SipatOnline.Engagement.Application.Comments;
 
 /// <summary>
 /// The operation's view of the likes. <paramref name="PreviousLikes"/> is the period before, of the same length (null

@@ -84,7 +84,6 @@ file-lines	src/Web/SipatVideoPlayer/src/core/quality.ts	420
 file-types	src/Api/SipatOnline.Api/Endpoints/CertificateTemplateEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/ChatEndpoints.cs	8
 file-types	src/Api/SipatOnline.Api/Endpoints/ClientErrorEndpoints.cs	2
-file-types	src/Api/SipatOnline.Api/Endpoints/CommentEndpoints.cs	5
 file-types	src/Api/SipatOnline.Api/Endpoints/CompanyVideoEndpoints.cs	5
 file-types	src/Api/SipatOnline.Api/Endpoints/CourseCategoryEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/GameExtrasEndpoints.cs	4

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Routing;
+using SipatOnline.Engagement.Endpoints.Comments;
 using SipatOnline.Engagement.Endpoints.Help;
 
 namespace SipatOnline.Engagement.Endpoints;
@@ -8,6 +9,7 @@ public static class EngagementEndpoints
 {
     public static IEndpointRouteBuilder MapEngagementEndpoints(this IEndpointRouteBuilder endpoints)
     {
+        endpoints.MapCommentEndpoints();
         endpoints.MapHelpEndpoints();
         return endpoints;
     }

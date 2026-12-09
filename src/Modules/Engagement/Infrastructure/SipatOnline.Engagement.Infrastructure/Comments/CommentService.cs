@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Infrastructure.Help;
 using SipatOnline.Engagement.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Help;
@@ -14,7 +15,7 @@ namespace SipatOnline.Engagement.Infrastructure.Comments;
 /// The comments under a video, on the participant's side: the people of the company who have the training read them,
 /// write them and answer each other. Nobody of another company, or without the training, reaches them.
 /// </summary>
-public sealed class CommentService(PlatformDbContext db, CommentRules rules, TimeProvider clock)
+public sealed class CommentService(PlatformDbContext db, CommentRules rules, TimeProvider clock) : ICommentThreads
 {
     private const int PageSize = 10;
     private const int FirstReplies = 2;

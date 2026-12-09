@@ -1,14 +1,4 @@
-using SipatOnline.Engagement.Infrastructure.Help;
-using SipatOnline.Engagement.Infrastructure.Chat;
-using SipatOnline.Infrastructure.Help;
-using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
-using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure.Chat;
-
-namespace SipatOnline.Engagement.Infrastructure.Comments;
+namespace SipatOnline.Engagement.Application.Comments;
 
 /// <summary>
 /// A comment as a participant sees it, with its first answers and how many there are, how many liked it and whether
