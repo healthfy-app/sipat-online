@@ -156,7 +156,7 @@ public static class PlatformEndpoints
             SipatOnline.Infrastructure.Tenancy.TenantPlanService planService,
             CancellationToken cancellationToken) =>
         {
-            if (request.Plan is not null && !SipatOnline.Infrastructure.Tenancy.CompanyPlans.TryParse(request.Plan, out _))
+            if (request.Plan is not null && !PlanCatalog.TryParse(request.Plan, out _))
             {
                 return Results.Problem(statusCode: 400, title: "tenant.plan.invalid", detail: "Escolha um plano válido: Bronze, Prata, Ouro ou Diamante.");
             }
@@ -173,7 +173,7 @@ public static class PlatformEndpoints
             }
 
             // a company created without a plan starts on the smallest one
-            SipatOnline.Infrastructure.Tenancy.CompanyPlans.TryParse(request.Plan, out var plan);
+            PlanCatalog.TryParse(request.Plan, out var plan);
             await planService.SetAsync(result.Value.Id, plan, cancellationToken);
             if (request.MaxPeople is { } maxPeople) await planService.SetMaxPeopleAsync(result.Value.Id, maxPeople, cancellationToken);
             return Results.Created($"/api/platform/companies/{result.Value.Id:D}", result.Value);
@@ -187,7 +187,7 @@ public static class PlatformEndpoints
             SipatOnline.Infrastructure.Tenancy.TenantPlanService planService,
             CancellationToken cancellationToken) =>
         {
-            if (!SipatOnline.Infrastructure.Tenancy.CompanyPlans.TryParse(request.Plan, out var plan))
+            if (!PlanCatalog.TryParse(request.Plan, out var plan))
             {
                 return Results.Problem(statusCode: 400, title: "tenant.plan.invalid", detail: "Escolha um plano válido: Bronze, Prata, Ouro ou Diamante.");
             }

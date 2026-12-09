@@ -24,6 +24,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- the plan vocabulary and the HTTP side of the pattern, shared by every route of the host -->
+    <Using Include="SipatOnline.BuildingBlocks.Application.Plans" />
+    <Using Include="SipatOnline.BuildingBlocks.Endpoints" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\Endpoints\SipatOnline.BuildingBlocks.Endpoints\SipatOnline.BuildingBlocks.Endpoints.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Application\SipatOnline.Identity.Application\SipatOnline.Identity.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Learning\Application\SipatOnline.Learning.Application\SipatOnline.Learning.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Sipats\Application\SipatOnline.Sipats.Application\SipatOnline.Sipats.Application.csproj" />

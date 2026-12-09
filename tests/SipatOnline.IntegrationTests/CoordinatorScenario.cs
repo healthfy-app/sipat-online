@@ -5,13 +5,13 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Api.Endpoints;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Comments;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Infrastructure.Profile;
 using SipatOnline.Infrastructure.Signup;
-using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.IntegrationTests;
 

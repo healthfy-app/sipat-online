@@ -5,7 +5,6 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
-using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Tenancy.Application.Provisioning;
 
 namespace SipatOnline.Infrastructure.Identity;

@@ -5,7 +5,6 @@ using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Profile;
-using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Infrastructure.Learning;

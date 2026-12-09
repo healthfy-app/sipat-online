@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Api.Endpoints;
@@ -175,7 +174,7 @@ public static partial class PlatformCourseCatalogEndpoints
         .WithName("SetTrainingEditorCheckpoints");
 
         // the games the company may place: the operation's library and its own, on the plan that has quizzes
-        editor.MapGet("/modules", async (TenantPlanService plans, ITenantContext tenantContext, ICompanyReach companyReach, ICurrentActor actor,
+        editor.MapGet("/modules", async (ICompanyPlans plans, ITenantContext tenantContext, ICompanyReach companyReach, ICurrentActor actor,
             IGameModuleStore modules, CancellationToken token) =>
         {
             var tenant = tenantContext.CurrentTenantId?.Value;
@@ -279,7 +278,7 @@ public static partial class PlatformCourseCatalogEndpoints
         if (sipat is null)
             return (null, null, Denied(StatusCodes.Status404NotFound, "sipat.not_found", "O treinamento não foi encontrado."));
 
-        var plan = await services.GetRequiredService<TenantPlanService>().CurrentAsync(token);
+        var plan = await services.GetRequiredService<ICompanyPlans>().CurrentAsync(token);
         var capabilities = CompanyCapabilities.For(plan);
         // on Bronze the training is the operation's: the company sees it and does not change it. The activities follow the plan for both
         var builds = capabilities.CustomizeGrid || services.GetRequiredService<ICurrentActor>().IsInRole(PlatformRoles.PlatformOperator);
@@ -318,7 +317,7 @@ public static partial class PlatformCourseCatalogEndpoints
         var services = context.RequestServices;
         if (services.GetRequiredService<ITenantContext>().CurrentTenantId is not { IsEmpty: false } tenant)
             return (default, Denied(StatusCodes.Status400BadRequest, "tenant.context.required", "Não foi possível identificar a empresa."));
-        if (!(await services.GetRequiredService<TenantPlanService>().CapabilitiesAsync(token)).Quizzes)
+        if (!(await services.GetRequiredService<ICompanyPlans>().CapabilitiesAsync(token)).Quizzes)
             return (tenant.Value, PlanGate.Refused(PlanFeature.Games));
         if (moduleId is { } id)
         {

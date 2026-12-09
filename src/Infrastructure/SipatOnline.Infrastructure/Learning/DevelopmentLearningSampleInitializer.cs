@@ -9,7 +9,6 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Sipats;
-using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Learning.Domain.Assignments;
 using SipatOnline.Learning.Domain.Tracks;

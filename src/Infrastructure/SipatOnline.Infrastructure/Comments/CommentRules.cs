@@ -5,7 +5,6 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Profile;
-using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Infrastructure.Comments;

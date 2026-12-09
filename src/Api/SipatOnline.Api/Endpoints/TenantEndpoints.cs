@@ -75,7 +75,7 @@ public static class TenantEndpoints
             UpdateTenantBrandingRequest request,
             HttpContext context,
             TenantBrandingService brandingService,
-            TenantPlanService plans,
+            ICompanyPlans plans,
             CancellationToken cancellationToken) =>
         {
             if (!(await plans.CapabilitiesAsync(cancellationToken)).CustomBranding)

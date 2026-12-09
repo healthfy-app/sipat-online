@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Api.Endpoints;
@@ -15,10 +14,10 @@ public static class SipatPlanEndpoints
             .RequireAuthorization("ManageUnits");
 
         group.MapGet("/capabilities", async (
-            SipatOnline.Infrastructure.Tenancy.TenantPlanService plans, CancellationToken token) =>
+            ICompanyPlans plans, CancellationToken token) =>
         {
             var plan = await plans.CurrentAsync(token);
-            var capabilities = SipatOnline.Infrastructure.Tenancy.CompanyCapabilities.For(plan);
+            var capabilities = CompanyCapabilities.For(plan);
             // the company sees its plan (the medal beside its logo) and what it can do
             return Results.Ok(new
             {

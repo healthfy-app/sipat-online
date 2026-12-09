@@ -3,7 +3,6 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Infrastructure.Comments;
 

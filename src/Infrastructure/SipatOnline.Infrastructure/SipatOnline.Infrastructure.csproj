@@ -36,4 +36,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Using Include="SipatOnline.BuildingBlocks.Application.Plans" />
+  </ItemGroup>
+
 </Project>

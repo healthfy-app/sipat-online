@@ -736,7 +736,7 @@ public static partial class PlatformCourseCatalogEndpoints
                 .Select(course => new PlanSubjectCourse(course.Id, course.Title, course.Description, course.Videos.Count, course.CategoryId, owners.TryGetValue(course.Id, out var owner) ? owner : null))
                 .ToArray();
             var excluded = new Dictionary<string, IReadOnlyList<Guid>>();
-            foreach (var plan in Enum.GetValues<SipatOnline.Infrastructure.Tenancy.CompanyPlan>())
+            foreach (var plan in Enum.GetValues<CompanyPlan>())
             {
                 excluded[plan.ToString()] = (await plans.ExcludedSubjectsAsync(plan, cancellationToken)).ToArray();
             }
@@ -752,7 +752,7 @@ public static partial class PlatformCourseCatalogEndpoints
             SipatOnline.Infrastructure.Tenancy.TenantPlanService plans,
             CancellationToken cancellationToken) =>
         {
-            if (!SipatOnline.Infrastructure.Tenancy.CompanyPlans.TryParse(plan, out var parsed))
+            if (!PlanCatalog.TryParse(plan, out var parsed))
             {
                 return Results.Problem(statusCode: 400, title: "tenant.plan.invalid", detail: "Escolha um plano válido: Bronze, Prata, Ouro ou Diamante.");
             }

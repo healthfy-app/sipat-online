@@ -42,7 +42,7 @@ public static class TenantAppearanceEndpoints
         endpoints.MapPut("/api/tenant/branding/appearance", async (
             TenantAppearanceRequest request, HttpContext context,
             ITenantContext tenant, ICurrentActor actor, PlatformDbContext db, IAuditTrail audit,
-            SipatOnline.Infrastructure.Tenancy.TenantPlanService plans,
+            ICompanyPlans plans,
             TimeProvider clock, ILoggerFactory logs, CancellationToken token) =>
         {
             if (!(await plans.CapabilitiesAsync(token)).CustomBranding)

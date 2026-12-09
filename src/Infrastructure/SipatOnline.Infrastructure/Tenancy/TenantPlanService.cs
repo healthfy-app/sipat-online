@@ -4,19 +4,14 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Infrastructure.Tenancy;
 
-public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, IAuditTrail audit, TimeProvider clock)
+public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, IAuditTrail audit, TimeProvider clock, ICompanyPlans plans)
 {
-    public async Task<CompanyPlan> GetAsync(Guid tenantId, CancellationToken token)
-    {
-        var plan = await db.Tenants.AsNoTracking().Where(item => item.Id == tenantId).Select(item => (int?)item.Plan).SingleOrDefaultAsync(token);
-        return plan is { } value && Enum.IsDefined(typeof(CompanyPlan), value) ? (CompanyPlan)value : CompanyPlan.Bronze;
-    }
+    public Task<CompanyPlan> GetAsync(Guid tenantId, CancellationToken token) => plans.GetAsync(tenantId, token);
 
     /// <summary>The plan of the company of the request (the administrator's, or the one the operator is working in).</summary>
-    public async Task<CompanyPlan> CurrentAsync(CancellationToken token) =>
-        tenantContext.CurrentTenantId is { IsEmpty: false } tenant ? await GetAsync(tenant.Value, token) : CompanyPlan.Bronze;
+    public Task<CompanyPlan> CurrentAsync(CancellationToken token) => plans.CurrentAsync(token);
 
-    public async Task<CompanyCapabilities> CapabilitiesAsync(CancellationToken token) => CompanyCapabilities.For(await CurrentAsync(token));
+    public Task<CompanyCapabilities> CapabilitiesAsync(CancellationToken token) => plans.CapabilitiesAsync(token);
 
     /// <summary>The assuntos a plan cannot use. Everything else in the catalog is available to it.</summary>
     public async Task<IReadOnlySet<Guid>> ExcludedSubjectsAsync(CompanyPlan plan, CancellationToken token) =>

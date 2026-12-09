@@ -8,7 +8,7 @@ DELETE /api/admin/registry/units/{id:guid}/sectors/{sectorId:guid} | auth=policy
 DELETE /api/admin/signup/links/{id:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid
 DELETE /api/admin/signup/roster/ | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
 DELETE /api/admin/signup/roster/{id:guid} | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid
-DELETE /api/admin/sipats/{sipatId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=sipatId:Path:Guid
+DELETE /api/admin/sipats/{sipatId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatId:Path:Guid
 DELETE /api/admin/training-editor/courses/{courseId:guid}/cover | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=courseId:Path:Guid
 DELETE /api/admin/training-editor/modules/{moduleId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=moduleId:Path:Guid
 DELETE /api/admin/users/{userId:guid}/administrator | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=userId:Path:Guid
@@ -29,9 +29,9 @@ GET /api/admin/chat/messages | auth=policy:ManagePlatform | rate=- | csrf=- | li
 GET /api/admin/chat/muted | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/admin/chat/reports | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/admin/chat/state | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
-GET /api/admin/comments/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=view:Query:String,trainingId:Query:Guid?,unitId:Query:Guid?,unplaced:Query:Boolean?,q:Query:String,before:Query:Int64?
-GET /api/admin/comments/attention | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
-GET /api/admin/comments/muted | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/admin/comments/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=view:Query:String,trainingId:Query:Guid?,unitId:Query:Guid?,unplaced:Query:Boolean?,q:Query:String,before:Query:Int64?
+GET /api/admin/comments/attention | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=-
+GET /api/admin/comments/muted | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=-
 GET /api/admin/company-videos/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/admin/help/requests | auth=policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=- | in=view:Query:String,subject:Query:String,q:Query:String,offset:Query:Int32?
 GET /api/admin/help/requests/{id:long} | auth=policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64
@@ -44,9 +44,9 @@ GET /api/admin/learning/certificates/zip | auth=policy:ManageUnits | rate=- | cs
 GET /api/admin/learning/participants/{participantId:guid}/outcomes | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=participantId:Path:Guid
 GET /api/admin/learning/participants/{participantId:guid}/report | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=participantId:Path:Guid
 GET /api/admin/learning/participation | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=unitId:Query:Guid?,unplaced:Query:Boolean?
-GET /api/admin/learning/ranking/ | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=unitId:Query:Guid?,unplaced:Query:Boolean?,sectorId:Query:Guid?,period:Query:String,q:Query:String,skip:Query:Int32?,take:Query:Int32?
-GET /api/admin/learning/ranking/games | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=unitId:Query:Guid?,unplaced:Query:Boolean?,sectorId:Query:Guid?
-GET /api/admin/learning/ranking/settings | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/admin/learning/ranking/ | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Games } | in=unitId:Query:Guid?,unplaced:Query:Boolean?,sectorId:Query:Guid?,period:Query:String,q:Query:String,skip:Query:Int32?,take:Query:Int32?
+GET /api/admin/learning/ranking/games | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Games } | in=unitId:Query:Guid?,unplaced:Query:Boolean?,sectorId:Query:Guid?
+GET /api/admin/learning/ranking/settings | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Games } | in=-
 GET /api/admin/learning/tracks | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/admin/learning/tracks/{trackId:guid}/draft | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=trackId:Path:Guid
 GET /api/admin/registry/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
@@ -166,10 +166,10 @@ POST /api/admin/chat/messages/{messageId:long}/remove | auth=policy:ManagePlatfo
 POST /api/admin/chat/messages/{messageId:long}/report | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=messageId:Path:Int64,request:Body:{category:String,reason:String}
 POST /api/admin/chat/read | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{group:String,lastId:Int64}
 POST /api/admin/chat/reports/{reportId:guid}/dismiss | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=reportId:Path:Guid
-POST /api/admin/comments/{commentId:long}/keep | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=commentId:Path:Int64
-POST /api/admin/comments/{commentId:long}/release | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=commentId:Path:Int64
-POST /api/admin/comments/{commentId:long}/remove | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=commentId:Path:Int64
-POST /api/admin/comments/{commentId:long}/replies | auth=policy:ManageUnits | rate=- | csrf=- | limits=body:32768 | meta=- | in=commentId:Path:Int64,request:Body:{parentId:Int64?,text:String}
+POST /api/admin/comments/{commentId:long}/keep | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=commentId:Path:Int64
+POST /api/admin/comments/{commentId:long}/release | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=commentId:Path:Int64
+POST /api/admin/comments/{commentId:long}/remove | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=commentId:Path:Int64
+POST /api/admin/comments/{commentId:long}/replies | auth=policy:ManageUnits | rate=- | csrf=- | limits=body:32768 | meta=RequiresPlan { Feature = Comments } | in=commentId:Path:Int64,request:Body:{parentId:Int64?,text:String}
 POST /api/admin/company-videos/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=body:2148532224,form.multipartBodyLengthLimit:2148532224 | meta=- | in=-
 POST /api/admin/company-videos/external | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{durationMilliseconds:Int64?,provider:String,title:String,url:String}
 POST /api/admin/company-videos/terms | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
@@ -186,10 +186,10 @@ POST /api/admin/help/support/ | auth=policy:ManageCompany,policy:ManageUnits | r
 POST /api/admin/help/support/{id:long}/close | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64
 POST /api/admin/help/support/{id:long}/messages | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64,message:Body:{text:String}
 POST /api/admin/help/support/{id:long}/read | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64,read:Body:{lastId:Int64}
-POST /api/admin/learning/tracks/{trackId:guid}/assignments | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=trackId:Path:Guid,request:Body:{participantId:Guid}
-POST /api/admin/learning/tracks/{trackId:guid}/lessons | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=trackId:Path:Guid,request:Body:{description:String,durationMilliseconds:Int64,providerAssetReference:String,title:String}
-POST /api/admin/learning/tracks/{trackId:guid}/publish | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=trackId:Path:Guid
-POST /api/admin/learning/tracks/{trackId:guid}/revisions | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=trackId:Path:Guid
+POST /api/admin/learning/tracks/{trackId:guid}/assignments | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=trackId:Path:Guid,request:Body:{participantId:Guid}
+POST /api/admin/learning/tracks/{trackId:guid}/lessons | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=trackId:Path:Guid,request:Body:{description:String,durationMilliseconds:Int64,providerAssetReference:String,title:String}
+POST /api/admin/learning/tracks/{trackId:guid}/publish | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=trackId:Path:Guid
+POST /api/admin/learning/tracks/{trackId:guid}/revisions | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=trackId:Path:Guid
 POST /api/admin/registry/audience-count | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{targets:IReadOnlyList<AudienceTarget>}
 POST /api/admin/registry/sectors | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{names:String[]}
 POST /api/admin/registry/units | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{names:String[]}
@@ -201,14 +201,14 @@ POST /api/admin/signup/requests/approve | auth=policy:ManageUnits | rate=- | csr
 POST /api/admin/signup/requests/not-mine | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=decision:Body:{ids:IReadOnlyList<Guid>,withoutPicture:Boolean}
 POST /api/admin/signup/requests/refuse | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=decision:Body:{ids:IReadOnlyList<Guid>,withoutPicture:Boolean}
 POST /api/admin/signup/roster/ | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{dryRun:Boolean,rows:IReadOnlyList<SignupRosterRow>}
-POST /api/admin/sipats/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{audienceFrom:Guid?,description:String,endsAt:DateTimeOffset,startsAt:DateTimeOffset,targets:IReadOnlyList<SipatEventTarget>,title:String}
+POST /api/admin/sipats/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=request:Body:{audienceFrom:Guid?,description:String,endsAt:DateTimeOffset,startsAt:DateTimeOffset,targets:IReadOnlyList<SipatEventTarget>,title:String}
 POST /api/admin/sipats/from-ready | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{courseId:Guid,endsOn:DateOnly?,opensByDay:Boolean?,startsOn:DateOnly,weekdaysOnly:Boolean?}
-POST /api/admin/sipats/{sipatEventId:guid}/cancel | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=sipatEventId:Path:Guid
-POST /api/admin/sipats/{sipatEventId:guid}/publish | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=sipatEventId:Path:Guid
-POST /api/admin/sipats/{sipatEventId:guid}/reactivate | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=sipatEventId:Path:Guid
-POST /api/admin/sipats/{sipatEventId:guid}/tracks | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=sipatEventId:Path:Guid,request:Body:{description:String,title:String}
-POST /api/admin/sipats/{sipatId:guid}/plan/copy-from/{sourceId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=sipatId:Path:Guid,sourceId:Path:Guid
-POST /api/admin/sipats/{sipatId:guid}/plan/launch | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=sipatId:Path:Guid
+POST /api/admin/sipats/{sipatEventId:guid}/cancel | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatEventId:Path:Guid
+POST /api/admin/sipats/{sipatEventId:guid}/publish | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatEventId:Path:Guid
+POST /api/admin/sipats/{sipatEventId:guid}/reactivate | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatEventId:Path:Guid
+POST /api/admin/sipats/{sipatEventId:guid}/tracks | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatEventId:Path:Guid,request:Body:{description:String,title:String}
+POST /api/admin/sipats/{sipatId:guid}/plan/copy-from/{sourceId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatId:Path:Guid,sourceId:Path:Guid
+POST /api/admin/sipats/{sipatId:guid}/plan/launch | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatId:Path:Guid
 POST /api/admin/sipats/{sipatId:guid}/week | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=sipatId:Path:Guid
 POST /api/admin/training-editor/game-images | auth=policy:ManageUnits | rate=- | csrf=- | limits=body:3145728,form.multipartBodyLengthLimit:3145728 | meta=- | in=-
 POST /api/admin/training-editor/modules | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{content:GameContent,countsForRanking:Boolean?,difficulty:String,gameType:String,questions:IReadOnlyList<GameQuestionDto>,title:String}
@@ -276,20 +276,20 @@ POST /api/signup/open | auth=anonymous | rate=signup-open | csrf=- | limits=body
 POST /api/signup/register | auth=anonymous | rate=signup-register | csrf=- | limits=body:700000 | meta=- | in=form:Body:{door:Boolean,email:String,key:String,name:String,password:String,phone:String,pictureBase64:String,receipt:String,registration:String,sectorId:Guid?,unitId:Guid?}
 POST /api/signup/status | auth=anonymous | rate=signup-status | csrf=- | limits=body:4096 | meta=- | in=request:Body:{receipt:String}
 PUT /api/admin/chat/muted/{userId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=userId:Path:Guid,request:Body:{muted:Boolean,reason:String}
-PUT /api/admin/comments/muted/{userId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=userId:Path:Guid,request:Body:{muted:Boolean}
-PUT /api/admin/comments/settings | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{enabled:Boolean}
+PUT /api/admin/comments/muted/{userId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=userId:Path:Guid,request:Body:{muted:Boolean}
+PUT /api/admin/comments/settings | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=request:Body:{enabled:Boolean}
 PUT /api/admin/company-videos/{videoId:guid} | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,request:Body:{title:String}
 PUT /api/admin/company-videos/{videoId:guid}/thumbnail | auth=policy:ManageCompany | rate=- | csrf=- | limits=body:3145728,form.multipartBodyLengthLimit:3145728 | meta=- | in=videoId:Path:Guid
-PUT /api/admin/learning/ranking/settings | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{firstNameOnly:Boolean,prize:String,showGroups:Boolean,visible:Boolean}
+PUT /api/admin/learning/ranking/settings | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Games } | in=request:Body:{firstNameOnly:Boolean,prize:String,showGroups:Boolean,visible:Boolean}
 PUT /api/admin/registry/rules | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=rules:Body:{requireEmail:Boolean,requirePhone:Boolean,requireRegistration:Boolean,requireSector:Boolean,requireUnit:Boolean}
 PUT /api/admin/registry/sectors/{id:guid} | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid,request:Body:{isActive:Boolean?,name:String}
 PUT /api/admin/registry/units/{id:guid} | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid,request:Body:{isActive:Boolean?,name:String}
 PUT /api/admin/signup/door | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=change:Body:{askPlace:Boolean,direct:Boolean,email:String,isOpen:Boolean,phone:String,picture:String,registration:String,rosterOnly:Boolean}
 PUT /api/admin/signup/links/{id:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid,change:Body:{direct:Boolean,email:String,expiresAt:DateTimeOffset,instant:Boolean,isOpen:Boolean,maxPeople:Int32,name:String,phone:String,picture:String,registration:String,rosterOnly:Boolean,sectorId:Guid?,unitId:Guid?}
 PUT /api/admin/signup/requests/{id:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid,correction:Body:{name:String,registration:String,sectorId:Guid?,unitId:Guid?}
-PUT /api/admin/sipats/{sipatEventId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=sipatEventId:Path:Guid,request:Body:{audienceFrom:Guid?,description:String,endsAt:DateTimeOffset,startsAt:DateTimeOffset,targets:IReadOnlyList<SipatEventTarget>,title:String}
-PUT /api/admin/sipats/{sipatId:guid}/audience | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=sipatId:Path:Guid,request:Body:{targets:IReadOnlyList<AudienceTarget>}
-PUT /api/admin/sipats/{sipatId:guid}/plan | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=sipatId:Path:Guid,request:Body:{days:IReadOnlyList<ProgramDayDto>,endsOn:DateOnly?,opensByDay:Boolean?,setLimit:Boolean?}
+PUT /api/admin/sipats/{sipatEventId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatEventId:Path:Guid,request:Body:{audienceFrom:Guid?,description:String,endsAt:DateTimeOffset,startsAt:DateTimeOffset,targets:IReadOnlyList<SipatEventTarget>,title:String}
+PUT /api/admin/sipats/{sipatId:guid}/audience | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatId:Path:Guid,request:Body:{targets:IReadOnlyList<AudienceTarget>}
+PUT /api/admin/sipats/{sipatId:guid}/plan | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Grid } | in=sipatId:Path:Guid,request:Body:{days:IReadOnlyList<ProgramDayDto>,endsOn:DateOnly?,opensByDay:Boolean?,setLimit:Boolean?}
 PUT /api/admin/training-editor/courses/{courseId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=courseId:Path:Guid,request:Body:{description:String,gameType:String,gamificationEnabled:Boolean,status:String,title:String}
 PUT /api/admin/training-editor/courses/{courseId:guid}/cover | auth=policy:ManageUnits | rate=- | csrf=- | limits=body:3145728,form.multipartBodyLengthLimit:3145728 | meta=- | in=courseId:Path:Guid
 PUT /api/admin/training-editor/courses/{courseId:guid}/modules | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=courseId:Path:Guid,request:Body:{items:IReadOnlyList<CourseModulePlacementDto>}

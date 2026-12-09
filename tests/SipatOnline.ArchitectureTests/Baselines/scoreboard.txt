@@ -44,9 +44,9 @@ file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEndpoints.cs	445
 file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	474
 file-lines	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	1237
 file-lines	src/Api/SipatOnline.Api/Endpoints/PlatformEndpoints.cs	339
-file-lines	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	366
+file-lines	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	365
 file-lines	src/Api/SipatOnline.Api/Endpoints/UserManagementEndpoints.cs	325
-file-lines	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatService.cs	506
+file-lines	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatService.cs	505
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/DatabaseInitializer.cs	316
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Help/HelpRules.cs	448
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Identity/CompanyRegistryService.cs	429
@@ -54,7 +54,7 @@ file-lines	src/Infrastructure/SipatOnline.Infrastructure/Identity/EfPlatformUser
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Identity/ParticipantImportService.cs	604
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs	522
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentDemoPresentationInitializer.cs	586
-file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentLearningSampleInitializer.cs	396
+file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentLearningSampleInitializer.cs	395
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	831
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlatformCourseCatalogStore.cs	711
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/FfmpegVideoTranscoder.cs	332
@@ -198,7 +198,6 @@ file-types	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupRosterServ
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupRules.cs	3
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupService.cs	7
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Sipats/SipatEventAudienceEntities.cs	2
-file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/CompanyPlan.cs	6
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/CompanySubjectEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/CompanyVideoEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/PlanSubjectExclusionEntity.cs	2

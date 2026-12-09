@@ -28,7 +28,7 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
         // the games are of a plan: a company that came down from it keeps the days it delivered, without them, and has
         // them back with the plan
         var plan = await db.Tenants.AsNoTracking().Where(item => item.Id == tenantId).Select(item => item.Plan).SingleAsync(token);
-        if (!SipatOnline.Infrastructure.Tenancy.CompanyCapabilities.Of(plan).Quizzes) return new LearningActivities(revisionId, [], track.OpensOn);
+        if (!CompanyCapabilities.Of(plan).Quizzes) return new LearningActivities(revisionId, [], track.OpensOn);
         var snapshot = await db.LearningContentSnapshots.AsNoTracking()
             .SingleOrDefaultAsync(item => item.TenantId == tenantId && item.RevisionId == revisionId, token);
         if (snapshot is null) return new LearningActivities(revisionId, [], track.OpensOn);
@@ -123,8 +123,8 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
             .Select(item => new { item.Name, item.Plan, item.CertificateLogoData, item.CertificateLogoContentType, item.CertificateTemplateId })
             .SingleAsync(token);
         // every plan gets the standard certificate; the company's logo on it (the personalized certificate) is Ouro and above
-        var personalized = Enum.IsDefined(typeof(SipatOnline.Infrastructure.Tenancy.CompanyPlan), tenant.Plan) &&
-            SipatOnline.Infrastructure.Tenancy.CompanyCapabilities.For((SipatOnline.Infrastructure.Tenancy.CompanyPlan)tenant.Plan).CustomCertificate;
+        var personalized = Enum.IsDefined(typeof(CompanyPlan), tenant.Plan) &&
+            CompanyCapabilities.For((CompanyPlan)tenant.Plan).CustomCertificate;
         var companyLogo = personalized &&
             tenant.CertificateLogoData is not null && tenant.CertificateLogoContentType is not null
                 ? new CertificateLogo(tenant.CertificateLogoData, tenant.CertificateLogoContentType)

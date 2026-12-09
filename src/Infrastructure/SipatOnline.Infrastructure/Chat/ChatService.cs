@@ -5,7 +5,6 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Help;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Profile;
-using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Infrastructure.Chat;
 

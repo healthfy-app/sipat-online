@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Api.Endpoints;
@@ -56,7 +55,7 @@ public static class CertificateTemplateEndpoints
         });
 
         // the certificate as it will be issued, with a made-up participant
-        group.MapGet("/preview", async (ITenantContext tenant, PlatformDbContext db, TenantPlanService plans,
+        group.MapGet("/preview", async (ITenantContext tenant, PlatformDbContext db, ICompanyPlans plans,
             ICertificatePdfRenderer renderer, TimeProvider clock, CancellationToken token) =>
         {
             if (tenant.CurrentTenantId is not { } companyId) return Results.Forbid();
@@ -75,7 +74,7 @@ public static class CertificateTemplateEndpoints
         });
 
         group.MapPut("", async (CertificateTemplateRequest request, ITenantContext tenant, ICurrentActor actor,
-            PlatformDbContext db, TenantPlanService plans, IAuditTrail audit, TimeProvider clock, CancellationToken token) =>
+            PlatformDbContext db, ICompanyPlans plans, IAuditTrail audit, TimeProvider clock, CancellationToken token) =>
         {
             if (!(await plans.CapabilitiesAsync(token)).CustomCertificate)
                 return PlanGate.Refused(PlanFeature.Certificate, "O certificado personalizado está disponível a partir do plano Ouro.", "tenant.certificate.unavailable");

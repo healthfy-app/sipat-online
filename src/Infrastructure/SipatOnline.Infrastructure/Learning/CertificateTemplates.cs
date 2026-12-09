@@ -33,8 +33,8 @@ public static class CertificateTemplates
         if (issued is { Cover: not null, Emblem: not null, Footer: not null }) return issued;
         var company = await db.Tenants.AsNoTracking().Where(item => item.Id == tenantId)
             .Select(item => new { item.Plan, item.CertificateTemplateId }).SingleAsync(token);
-        if (!Enum.IsDefined(typeof(Tenancy.CompanyPlan), company.Plan) ||
-            !Tenancy.CompanyCapabilities.For((Tenancy.CompanyPlan)company.Plan).CustomCertificate) return issued;
+        if (!Enum.IsDefined(typeof(CompanyPlan), company.Plan) ||
+            !CompanyCapabilities.For((CompanyPlan)company.Plan).CustomCertificate) return issued;
         var current = await FindAsync(db, tenantId, company.CertificateTemplateId, token);
         if (current is null || issued is null) return current ?? issued;
         return new CertificateTemplate(issued.Cover ?? current.Cover, issued.Emblem ?? current.Emblem, issued.Footer ?? current.Footer);

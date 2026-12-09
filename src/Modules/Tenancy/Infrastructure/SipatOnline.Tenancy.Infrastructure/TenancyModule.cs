@@ -15,6 +15,7 @@ public static class TenancyModule
     {
         services.AddSingleton<TenantHostCache>();
         services.AddScoped<ITenantStore, EfTenantStore>();
+        services.AddScoped<ICompanyPlans, EfCompanyPlans>();
         services.AddScoped<TenantProvisioningService>();
         services.AddScoped<TenantBrandingService>();
         services.AddScoped<IValidator<UpdateTenantBrandingRequest>, UpdateTenantBrandingRequestValidator>();
