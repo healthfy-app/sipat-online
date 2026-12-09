@@ -37,7 +37,7 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
         var people = new SignupPersonCheck(this);
         var receipts = new SignupReceipts(this);
         var screening = new SignupScreening(new SignupFormReader(this), this, people, this, refusals);
-        var enrollment = new SignupEnrollment(this, finder, new SignupEntryWriter(this, this, finder, this, clock), people, this, receipts);
+        var enrollment = new SignupEnrollment(this, finder, new SignupEntryWriter(this, this, finder, new SignupFreeLogins(this), this, clock), people, this, receipts);
         Register = new RegisterSignup(this, receipts, finder, refusals, screening, enrollment);
         Open = new OpenSignup(finder, this);
         Availability = new GetSignupAvailability(this, this, clock);

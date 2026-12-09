@@ -13,6 +13,7 @@ public sealed class SignupEntryWriter(
     IApplicationUnitOfWork unitOfWork,
     ISignupEntryStore store,
     SignupLinkFinder finder,
+    SignupFreeLogins freeLogins,
     IAuditTrail audit,
     TimeProvider clock)
 {
@@ -33,7 +34,7 @@ public sealed class SignupEntryWriter(
         if (link.AtLogin && await store.DoorLineAsync(tenant, link.Id, cancellationToken) is var line && line.Waiting >= SignupDoor.WaitingLimit(line.MaxPeople))
             return Result<SignupEntry>.Failure(SignupErrors.DoorFull);
 
-        var login = candidate.Login ?? await FreeLoginAsync(tenant, person.Name, cancellationToken);
+        var login = candidate.Login ?? await freeLogins.ForAsync(tenant, person.Name, cancellationToken);
 
         // only where the company turned it on: on the list, by a link nobody has been guessing with, with a place in what the
         // company bought, and the line still free: in. Otherwise it waits with the others, for a person to look. By the
@@ -62,13 +63,6 @@ public sealed class SignupEntryWriter(
         if (outcome != SignupSaveOutcome.Saved) return Result<SignupEntry>.Success(new SignupEntry(outcome, null));
         await transaction.CommitAsync(cancellationToken);
         return Result<SignupEntry>.Success(new SignupEntry(SignupSaveOutcome.Saved, userId));
-    }
-
-    /// <summary>A login made from the name that nobody of the company, and nobody waiting, has: maria.souza, maria.souza2.</summary>
-    private async Task<LoginIdentifier> FreeLoginAsync(Guid tenant, string name, CancellationToken cancellationToken)
-    {
-        var prefix = LoginIdentifier.Create(GeneratedLogin.Stem(name)).Value.NormalizedValue;
-        return LoginIdentifier.Create(GeneratedLogin.For(name, await store.LoginsTakenAsync(tenant, prefix, cancellationToken))).Value;
     }
 
     private static SignupWaitingData Waiting(SignupPerson person, LoginIdentifier login, bool generated, string passwordHash) =>

@@ -1,16 +1,12 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Endpoints.Signup;
-using SipatOnline.Infrastructure.Signup;
-using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Api.Endpoints;
 
 /// <summary>
-/// The signup of a company's people, by its links or at its login page. The public part is in the module
-/// (<see cref="PublicSignupEndpoints"/>); here is what is for who administers the company (and the operation inside it).
+/// The signup of a company's people, by its links or at its login page. All its routes are in the module
+/// (<see cref="PublicSignupEndpoints"/>); here are only the flood guards, registered with the host until phase 4.
 /// </summary>
 public static class SignupEndpoints
 {
@@ -28,67 +24,4 @@ public static class SignupEndpoints
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions { PermitLimit = perMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     }
-
-    public static IEndpointRouteBuilder MapSignupEndpoints(this IEndpointRouteBuilder endpoints)
-    {
-        var open = endpoints.MapGroup("/api/signup").WithTags("Signup");
-        // beside the public part, and not under /api/admin, because an <img> cannot send which company the operation is in
-        open.MapGet("/pictures/{id:guid}", async (Guid id, HttpContext context, SignupDeskService desk, CancellationToken token) =>
-        {
-            if (await desk.PictureAsync(id, token) is not { } picture) return Results.NotFound();
-            context.Response.Headers.XContentTypeOptions = "nosniff";
-            context.Response.Headers.CacheControl = "private, no-store";
-            // never part of another site's page, and nothing inside it runs even when opened by itself
-            context.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
-            context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
-            return Results.File(picture, "image/jpeg");
-        }).RequireAuthorization("ManageUnits");
-
-        var admin = endpoints.MapGroup("/api/admin/signup").RequireAuthorization("ManageUnits").WithTags("Signup administration");
-        admin.MapGet("/waiting", async (SignupDeskService desk, CancellationToken token) => Answer(await desk.WaitingAsync(token)));
-
-        admin.MapGet("/requests", async (Guid? unitId, bool? unplaced, Guid? linkId, string? q, int? offset, SignupDeskService desk, CancellationToken token) =>
-            Answer(await desk.ListAsync(PeopleScope.Asked(unitId, unplaced), linkId, q, offset ?? 0, token)));
-        admin.MapGet("/requests/clean", async (Guid? unitId, bool? unplaced, Guid? linkId, SignupDeskService desk, CancellationToken token) =>
-        {
-            var result = await desk.CleanIdsAsync(PeopleScope.Asked(unitId, unplaced), linkId, token);
-            return result.IsSuccess ? Results.Ok(new { ids = result.Value }) : ToProblem(result.Error);
-        });
-        admin.MapPost("/requests/approve", async (SignupDecision decision, SignupDeskService desk, CancellationToken token) => Answer(await desk.ApproveAsync(decision, token)));
-        admin.MapPost("/requests/refuse", async (SignupDecision decision, SignupDeskService desk, CancellationToken token) => Answer(await desk.RefuseAsync(decision, token)));
-        // "não é da minha unidade": it stays with the administration only
-        admin.MapPost("/requests/not-mine", async (SignupDecision decision, SignupDeskService desk, CancellationToken token) => Answer(await desk.NotMineAsync(decision, token)));
-        admin.MapPut("/requests/{id:guid}", async (Guid id, SignupCorrection correction, SignupDeskService desk, CancellationToken token) => Done(await desk.CorrectAsync(id, correction, token)));
-
-        var listed = admin.MapGroup("/roster").RequireAuthorization("ManageCompany");
-        listed.MapGet("", async (string? q, bool? missing, int? offset, SignupRosterService roster, CancellationToken token) =>
-            Answer(await roster.ListAsync(q, missing ?? false, offset ?? 0, token)));
-        listed.MapPost("", async (SignupRosterRequest request, SignupRosterService roster, CancellationToken token) => Answer(await roster.AddAsync(request, token)));
-        listed.MapDelete("/{id:guid}", async (Guid id, SignupRosterService roster, CancellationToken token) => Done(await roster.RemoveAsync(id, token)));
-        listed.MapDelete("", async (SignupRosterService roster, CancellationToken token) =>
-        {
-            var result = await roster.ClearAsync(token);
-            return result.IsSuccess ? Results.Ok(new { removed = result.Value }) : ToProblem(result.Error);
-        });
-
-        return endpoints;
-    }
-
-    private static IResult Answer<T>(Result<T> result) where T : notnull => result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
-
-    private static IResult Done(Result<bool> result) => result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
-
-    private static IResult ToProblem(DomainError error) => Results.Problem(
-        statusCode: error.Code switch
-        {
-            "identity.forbidden" or "signup.forbidden" or "signup.roster.unknown" => StatusCodes.Status403Forbidden,
-            "signup.link.unknown" or "signup.link.not_found" or "signup.request.not_found" or "signup.roster.not_found" => StatusCodes.Status404NotFound,
-            "signup.link.closed" or "signup.link.expired" or "signup.door.closed" => StatusCodes.Status410Gone,
-            "signup.link.full" or "signup.door.full" or "signup.person.exists" or "signup.person.waiting" or "signup.conflict" or PeopleLimit.ErrorCode => StatusCodes.Status409Conflict,
-            "signup.too_many" or "signup.busy" => StatusCodes.Status429TooManyRequests,
-            _ => StatusCodes.Status400BadRequest
-        },
-        title: error.Code,
-        detail: error.Message,
-        extensions: new Dictionary<string, object?> { ["code"] = error.Code });
 }

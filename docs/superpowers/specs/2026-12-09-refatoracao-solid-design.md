@@ -403,6 +403,18 @@ Como ficou (Fase 3b-7, links e tela de login na administração):
 - **Rotas:** a mesa, os links e a tela de login estão em `Identity.Endpoints/Signup/SignupLinkEndpoints.cs`. Os corpos são os mesmos JSON de antes. Os pedidos, a foto e a lista do RH ficam no Api até a 3b-8.
 - **Erros e limites:** estão em `SignupLinkErrors` e `SignupLinkLimits`, com os mesmos códigos, textos e status.
 
+Como ficou (Fase 3b-8, mesa de pedidos e lista do RH):
+- **Casos de uso:**
+  - a mesa tem oito, em `Identity.Application/Signup/Desk/`: `GetSignupPulse`, `ListSignupRequests`, `ListCleanSignups`, `GetSignupPicture`, `ApproveSignups`, `RefuseSignups`, `UnplaceSignups` e `CorrectSignup`;
+  - a lista do RH tem quatro, em `Signup/Roster/`: `ListSignupRoster`, `AddSignupRoster`, `RemoveSignupRosterLine` e `ClearSignupRoster`.
+  O `SignupDeskService` (402 linhas, 9 dependências) e o `SignupRosterService` (224 linhas) saíram.
+- **Regras puras:** os alertas da mesa (`SignupAlerts.For`) e a junção da planilha com a lista (`SignupRosterMerge`) não usam banco e são testados direto.
+- **Banco:** fica atrás de `ISignupQueueQueries`, `ISignupDecisionStore`, `ISignupCorrectionStore`, `ISignupRosterStore` e `ISignupSeats`. A transação é do caso de uso e continua com o mesmo `SELECT … FOR UPDATE` nos pedidos.
+- **Dependências de outros módulos:** quem é aprovado recebe os treinamentos pela porta `ISignupAdmissions`. Ela continua sem engolir erro, como antes.
+- **Rotas:** estão em `SignupDeskEndpoints` e `SignupRosterEndpoints`, com a foto incluída. No Api sobraram só os limites por endereço (`SignupEndpoints.AddPolicies`), até a Fase 4.
+- **Erros:** estão em `SignupDeskErrors` e `SignupRosterErrors`, com os mesmos códigos e textos. O status vem do tipo do erro e bate com o mapa antigo: 404 para pedido decidido e linha sumida, 409 para conflito e limite de pessoas.
+- **Resto:** o `SignupRetention` foi para um arquivo próprio. O login tirado do nome agora é uma classe só (`SignupFreeLogins`), usada pelo cadastro público e pela mesa.
+
 ### Fase 4 — Host e limpeza geral
 
 - O `Program.cs` só compõe os módulos, e os limites de requisição vão para `Options`.

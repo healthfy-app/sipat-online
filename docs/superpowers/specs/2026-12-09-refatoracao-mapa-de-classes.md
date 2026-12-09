@@ -470,6 +470,16 @@ A administração do cadastro também foi dividida: a 3b-7 leva os links e a tel
 | `SignupLinkEntity` para a regra | `SignupLinkRecord`, um record imutável, alterado com `with` | assim o Application não toca na entidade do EF. A store devolve a mesma linha rastreada na hora de gravar |
 | `SignupDeskService.Within` | `SignupRequestScope` (Infrastructure) | a mesa e as consultas novas filtram os pedidos pela mesma regra |
 
+### O que a Fase 3b-8 decidiu diferente da tabela
+
+| Tipo | Ficou em | Por quê |
+| --- | --- | --- |
+| `SignupDeskService` | deixou de existir. Virou oito casos de uso em `Identity.Application/Signup/Desk/`, mais o `SignupApproval` (o laço de aprovação), o `SignupAlerts` e o `SignupDeskHistory` | tinha 402 linhas e 9 dependências. Nenhuma classe nova passa de 6 |
+| `SignupRosterService` | deixou de existir. Virou quatro casos de uso em `Signup/Roster/` e a regra pura `SignupRosterMerge` | tinha 224 linhas e misturava a regra da planilha com o banco |
+| `SignupRetention` | arquivo próprio no Infrastructure comum | é chamado pelo `ChatRetentionWorker`, que ainda não está em módulo (Fase 3c) |
+| `SignupDecision`, `SignupCorrection` e `SignupRosterRequest` | `SignupDecisionRequest`, `SignupCorrectionRequest` e `SignupRosterRequest` no Endpoints | são o corpo das rotas. O JSON não muda |
+| a entrega dos treinamentos depois da aprovação | `ISignupAdmissions` (lote, sem engolir erro), separada do `ISignupArrival` (um por vez, só registra no log) | os dois caminhos já se comportavam diferente, e a refatoração não muda o comportamento |
+
 ## Fase 3c — Engagement (módulo novo: Chat, Comentários, Ajuda)
 
 | Tipo | Espécie | Hoje em | Vai para | O que muda |
