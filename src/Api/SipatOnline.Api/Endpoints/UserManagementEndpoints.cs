@@ -46,45 +46,6 @@ public static class UserManagementEndpoints
         })
         .WithName("ChangeParticipantsPlacement");
 
-        // who takes care of the company and of each unit of it, and what was given and taken
-        endpoints.MapGet("/api/admin/team", async (
-            SipatOnline.Infrastructure.Identity.UnitCoordination coordination,
-            HttpContext context,
-            CancellationToken cancellationToken) =>
-        {
-            context.Response.Headers.CacheControl = "no-store";
-            var result = await coordination.TeamAsync(cancellationToken);
-            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
-        })
-        .WithTags("User management")
-        .RequireAuthorization("ManageCompany")
-        .WithName("GetCompanyTeam");
-
-        // the units one person coordinates, in place of the ones they had; none takes the coordination from them
-        group.MapPut("/{userId:guid}/coordination", async (
-            Guid userId,
-            SetCoordinationRequest request,
-            SipatOnline.Infrastructure.Identity.UnitCoordination coordination,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await coordination.SetAsync(userId, request.UnitIds, cancellationToken);
-            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
-        })
-        .RequireAuthorization("ManageCompany")
-        .WithName("SetCoordination");
-
-        // many at once, on top of what each one already coordinates
-        group.MapPost("/coordination", async (
-            SipatOnline.Infrastructure.Identity.DelegationRequest request,
-            SipatOnline.Infrastructure.Identity.UnitCoordination coordination,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await coordination.DelegateAsync(request, cancellationToken);
-            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
-        })
-        .RequireAuthorization("ManageCompany")
-        .WithName("DelegateCoordination");
-
         group.MapPost("/import", async (
             SipatOnline.Infrastructure.Identity.ImportRequest request,
             SipatOnline.Infrastructure.Identity.ParticipantImportService import,
@@ -116,7 +77,4 @@ public static class UserManagementEndpoints
             detail: error.Message,
             extensions: new Dictionary<string, object?> { ["code"] = error.Code });
     }
-
 }
-
-public sealed record SetCoordinationRequest(IReadOnlyList<Guid>? UnitIds);

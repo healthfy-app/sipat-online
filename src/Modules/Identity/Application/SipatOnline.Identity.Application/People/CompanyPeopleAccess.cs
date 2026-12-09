@@ -21,6 +21,15 @@ public sealed class CompanyPeopleAccess(UserAccess access, ICompanyPeopleStore s
             : Result<CompanyManager>.Failure(company.Error);
     }
 
+    /// <summary>The same, only of the whole company: its administrators and the operation.</summary>
+    public async Task<Result<CompanyManager>> AdministratorAsync(CancellationToken cancellationToken)
+    {
+        var manager = await ManagerAsync(cancellationToken);
+        return !manager.IsSuccess || manager.Value.Reach.WholeCompany
+            ? manager
+            : Result<CompanyManager>.Failure(IdentityErrors.CompanyAdministratorOnly);
+    }
+
     /// <summary>Who chooses the administrators of a company: the operation.</summary>
     public async Task<Result<CompanyManager>> AppointerAsync(CancellationToken cancellationToken)
     {

@@ -169,7 +169,7 @@ public sealed class CompanyRegistryService(
             db.Remove(item);
             // whoever coordinated a unit that is gone does not any more, and the history says it
             foreach (var coordinator in isUnit ? await db.UnitCoordinators.AsNoTracking().Where(row => row.UnitId == id && row.TenantId == tenant).Select(row => row.UserId).ToListAsync(token) : [])
-                await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenantContext.CurrentTenantId, UnitCoordination.Removed, "user", $"{coordinator:D}:{id:D}", clock.GetUtcNow()), token);
+                await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenantContext.CurrentTenantId, SipatOnline.Identity.Application.Users.UserAuditActions.CoordinationRemoved, "user", $"{coordinator:D}:{id:D}", clock.GetUtcNow()), token);
         }
 
         // the audit goes in the same save as the change

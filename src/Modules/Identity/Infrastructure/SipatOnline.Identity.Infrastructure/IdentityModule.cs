@@ -2,10 +2,12 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.Credentials;
+using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Infrastructure.Adapters;
 using SipatOnline.Identity.Infrastructure.Persistence;
+using SipatOnline.Identity.Infrastructure.Queries;
 using SipatOnline.Infrastructure;
 
 namespace SipatOnline.Identity.Infrastructure;
@@ -20,6 +22,8 @@ public static class IdentityModule
         services.AddScoped<ICompanyPeopleStore, EfCompanyPeopleStore>();
         services.AddScoped<ICredentialStore, EfCredentialStore>();
         services.AddScoped<ICompanyAccountStore, EfCompanyAccountStore>();
+        services.AddScoped<ICoordinationStore, EfCoordinationStore>();
+        services.AddScoped<ICompanyTeamQueries, EfCompanyTeamQueries>();
         services.AddScoped<IParticipantArrival, LearningParticipantArrival>();
         services.AddScoped<UserAccess>();
         services.AddScoped<UserJournal>();
