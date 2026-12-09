@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Infrastructure.Help;
 using SipatOnline.Engagement.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Help;
@@ -11,7 +12,7 @@ using SipatOnline.Infrastructure.Chat;
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
 /// <summary>The likes of the videos: who has the training likes a video, takes it back, and may say why in a few words.</summary>
-public sealed class VideoLikeService(PlatformDbContext db, CommentRules rules, TimeProvider clock)
+public sealed class VideoLikeService(PlatformDbContext db, CommentRules rules, TimeProvider clock) : IVideoLikes
 {
     /// <summary>Enough for every video a person may have; the list of videos only marks them.</summary>
     private const int MineLimit = 1000;

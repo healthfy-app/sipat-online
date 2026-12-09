@@ -1,10 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Engagement.Infrastructure.Comments;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using SipatOnline.BuildingBlocks.Endpoints;
+using SipatOnline.Engagement.Application.Comments;
 
-namespace SipatOnline.Api.Endpoints;
+namespace SipatOnline.Engagement.Endpoints.Comments;
 
 /// <summary>
 /// The comments under the videos: what a participant reads and writes while taking a training, and the company's
@@ -19,35 +22,35 @@ public static class CommentEndpoints
     {
         var participant = endpoints.MapGroup("/api/learning").RequireAuthorization("ParticipateInLearning").WithTags("Comments");
         participant.MapGet("/tracks/{trackId:guid}/lessons/{lessonId:guid}/comments", async (Guid trackId, Guid lessonId, long? before,
-            HttpContext context, CommentService service, CancellationToken token) =>
+            HttpContext context, ICommentThreads service, CancellationToken token) =>
             Fresh(context, await service.ListAsync(trackId, lessonId, before, token)));
         participant.MapPost("/tracks/{trackId:guid}/lessons/{lessonId:guid}/comments", async (Guid trackId, Guid lessonId,
-            CommentSendRequest request, CommentService service, CancellationToken token) =>
+            CommentSendRequest request, ICommentThreads service, CancellationToken token) =>
             Answer(await service.SendAsync(trackId, lessonId, request.Text, request.ParentId, token)))
             .WithMetadata(new RequestSizeLimitAttribute(BodyLimit));
         participant.MapGet("/comments/{commentId:long}/replies", async (long commentId, long? after, HttpContext context,
-            CommentService service, CancellationToken token) => Fresh(context, await service.RepliesAsync(commentId, after, token)));
-        participant.MapPost("/comments/{commentId:long}/remove", async (long commentId, CommentService service, CancellationToken token) =>
+            ICommentThreads service, CancellationToken token) => Fresh(context, await service.RepliesAsync(commentId, after, token)));
+        participant.MapPost("/comments/{commentId:long}/remove", async (long commentId, ICommentThreads service, CancellationToken token) =>
             Answer(await service.RemoveAsync(commentId, token)));
-        participant.MapPost("/comments/{commentId:long}/report", async (long commentId, CommentReportRequest request, CommentService service,
+        participant.MapPost("/comments/{commentId:long}/report", async (long commentId, CommentReportRequest request, ICommentThreads service,
             CancellationToken token) => Answer(await service.ReportAsync(commentId, request.Category, token)));
-        participant.MapPut("/comments/{commentId:long}/like", async (long commentId, VideoLikeRequest request, CommentService service,
+        participant.MapPut("/comments/{commentId:long}/like", async (long commentId, VideoLikeRequest request, ICommentThreads service,
             CancellationToken token) => Answer(await service.LikeAsync(commentId, request.Liked, token)));
         // the like under a video (there is no dislike), and the marks of what the person liked or wrote on their list of videos
         participant.MapGet("/tracks/{trackId:guid}/lessons/{lessonId:guid}/like", async (Guid trackId, Guid lessonId, HttpContext context,
-            VideoLikeService service, CancellationToken token) => Fresh(context, await service.GetAsync(trackId, lessonId, token)));
+            IVideoLikes service, CancellationToken token) => Fresh(context, await service.GetAsync(trackId, lessonId, token)));
         participant.MapPut("/tracks/{trackId:guid}/lessons/{lessonId:guid}/like", async (Guid trackId, Guid lessonId, VideoLikeRequest request,
-            VideoLikeService service, CancellationToken token) => Answer(await service.SaveAsync(trackId, lessonId, request.Liked, token)));
+            IVideoLikes service, CancellationToken token) => Answer(await service.SaveAsync(trackId, lessonId, request.Liked, token)));
         // the comment of the like: private to the person and the operation, not one of the comments under the video
         participant.MapPut("/tracks/{trackId:guid}/lessons/{lessonId:guid}/like/comment", async (Guid trackId, Guid lessonId,
-            CommentSendRequest request, VideoLikeService service, CancellationToken token) =>
+            CommentSendRequest request, IVideoLikes service, CancellationToken token) =>
             Answer(await service.CommentAsync(trackId, lessonId, request.Text, token)))
             .WithMetadata(new RequestSizeLimitAttribute(BodyLimit));
-        participant.MapGet("/video-reactions", async (HttpContext context, VideoLikeService service, CancellationToken token) =>
+        participant.MapGet("/video-reactions", async (HttpContext context, IVideoLikes service, CancellationToken token) =>
             Fresh(context, await service.MineAsync(token)));
 
         // the operation sees the likes of every company: which videos are liked, how much, where, and what was said
-        endpoints.MapGet("/api/platform/video-likes", async (string? companyId, string? days, HttpContext context, VideoLikeReportService service,
+        endpoints.MapGet("/api/platform/video-likes", async (string? companyId, string? days, HttpContext context, IVideoLikeReport service,
             CancellationToken token) =>
         {
             context.Response.Headers.CacheControl = "no-store";
@@ -56,7 +59,7 @@ public static class CommentEndpoints
         }).RequireAuthorization("ManagePlatform").WithTags("Video likes");
         // everything said about one video: every feedback of its likes and every comment under it, with the answers
         endpoints.MapGet("/api/platform/video-likes/conversation", async (string? reference, string? companyId, HttpContext context,
-            VideoLikeReportService service, CancellationToken token) =>
+            IVideoLikeReport service, CancellationToken token) =>
         {
             context.Response.Headers.CacheControl = "no-store";
             return Results.Ok(await service.ConversationAsync(reference ?? string.Empty, CompanyOf(companyId), token));
@@ -65,24 +68,24 @@ public static class CommentEndpoints
         var admin = endpoints.MapGroup("/api/admin/comments").RequireAuthorization("ManageUnits").RequirePlan(PlanFeature.Comments).WithTags("Comments moderation");
         // view: all | questions | reported | removed
         admin.MapGet("", async (string? view, Guid? trainingId, Guid? unitId, bool? unplaced, string? q, long? before, HttpContext context,
-            CommentModerationService service, CancellationToken token) =>
+            ICommentModeration service, CancellationToken token) =>
             Fresh(context, await service.ListAsync(view, trainingId, PeopleScope.Asked(unitId, unplaced), q, before, token)));
-        admin.MapGet("/attention", async (HttpContext context, CommentModerationService service, CancellationToken token) =>
+        admin.MapGet("/attention", async (HttpContext context, ICommentModeration service, CancellationToken token) =>
             Fresh(context, await service.AttentionAsync(token)));
-        admin.MapPut("/settings", async (CommentSettings request, CommentModerationService service, CancellationToken token) =>
+        admin.MapPut("/settings", async (CommentSettings request, ICommentPeople service, CancellationToken token) =>
             Answer(await service.SaveSettingsAsync(request, token))).RequireAuthorization("ManageCompany");
-        admin.MapPost("/{commentId:long}/replies", async (long commentId, CommentSendRequest request, CommentModerationService service,
+        admin.MapPost("/{commentId:long}/replies", async (long commentId, CommentSendRequest request, ICommentModeration service,
             CancellationToken token) => Answer(await service.ReplyAsync(commentId, request.Text, token)))
             .WithMetadata(new RequestSizeLimitAttribute(BodyLimit));
-        admin.MapPost("/{commentId:long}/remove", async (long commentId, CommentModerationService service, CancellationToken token) =>
+        admin.MapPost("/{commentId:long}/remove", async (long commentId, ICommentModeration service, CancellationToken token) =>
             Answer(await service.RemoveAsync(commentId, token)));
-        admin.MapPost("/{commentId:long}/keep", async (long commentId, CommentModerationService service, CancellationToken token) =>
+        admin.MapPost("/{commentId:long}/keep", async (long commentId, ICommentModeration service, CancellationToken token) =>
             Answer(await service.KeepAsync(commentId, token)));
-        admin.MapPost("/{commentId:long}/release", async (long commentId, CommentModerationService service, CancellationToken token) =>
+        admin.MapPost("/{commentId:long}/release", async (long commentId, ICommentModeration service, CancellationToken token) =>
             Answer(await service.ReleaseAsync(commentId, token)));
-        admin.MapGet("/muted", async (HttpContext context, CommentModerationService service, CancellationToken token) =>
+        admin.MapGet("/muted", async (HttpContext context, ICommentPeople service, CancellationToken token) =>
             Fresh(context, await service.MutedAsync(token)));
-        admin.MapPut("/muted/{userId:guid}", async (Guid userId, CommentMuteRequest request, CommentModerationService service,
+        admin.MapPut("/muted/{userId:guid}", async (Guid userId, CommentMuteRequest request, ICommentPeople service,
             CancellationToken token) => Answer(await service.MuteAsync(userId, request.Muted, token)));
 
         return endpoints;
@@ -112,11 +115,3 @@ public static class CommentEndpoints
         detail: error.Message,
         extensions: new Dictionary<string, object?> { ["code"] = error.Code });
 }
-
-public sealed record CommentSendRequest(string? Text, long? ParentId = null);
-
-public sealed record CommentReportRequest(string? Category);
-
-public sealed record VideoLikeRequest(bool Liked);
-
-public sealed record CommentMuteRequest(bool Muted);

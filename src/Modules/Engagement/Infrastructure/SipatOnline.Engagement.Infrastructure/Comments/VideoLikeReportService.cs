@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Infrastructure.Help;
 using SipatOnline.Engagement.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Help;
@@ -14,7 +15,7 @@ namespace SipatOnline.Engagement.Infrastructure.Comments;
 /// What the operation sees of the likes in every company: which videos people like, how much, where, the feedbacks
 /// of the likes and the comments under the videos. The likes of a video are counted per video, whatever training it is in.
 /// </summary>
-public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache cache, TimeProvider clock)
+public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache cache, TimeProvider clock) : IVideoLikeReport
 {
     private const int RowLimit = 200;
     private const int CompaniesPerVideo = 5;
