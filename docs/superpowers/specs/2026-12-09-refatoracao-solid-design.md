@@ -393,6 +393,16 @@ Como ficou (Fase 3b-6, cadastro público):
 - **Erros:** as mensagens estão em `SignupErrors`, com os mesmos códigos, textos e status. O 410, o 429 e o 403 vêm dos tipos `Gone`, `TooManyRequests` e `Forbidden`. A única recusa nova (recibo de ninguém) não aparece para ninguém, porque a rota da situação continua respondendo 404 sem corpo.
 - **O que saiu de fora do módulo:** o `SignupService`, o `SignupRules.cs` e o adaptador `SignupWaitingList` deixaram de existir. Os filtros de empresa escritos à mão caíram de 182 para 181, porque o nome da empresa agora é lido pelo id.
 
+Como ficou (Fase 3b-7, links e tela de login na administração):
+- **Casos de uso:** a mesa do cadastro e os links são sete casos de uso em `Identity.Application/Signup/Links/`:
+  - `GetSignupDesk`, `ChangeSignupDoor`;
+  - `CreateSignupLink`, `ChangeSignupLink`, `ChangeSignupLinkKey`, `TrustSignupLink` e `RemoveSignupLink`.
+  O `SignupLinkService` (307 linhas, 8 dependências) saiu. As regras ficam no `SignupLinkEditor`, a chave no `SignupLinkKeys`, a tela do link no `SignupLinkViews`, o histórico no `SignupLinkHistory`, quem acha qual link no `SignupLinkAccess` e a gravação no `SignupLinkSaver`.
+- **Banco:** fica atrás de `ISignupLinkStore`, `ISignupDeskQueries` e `ISignupPlaceChecks`. O selo da chave (Data Protection) fica atrás de `ISignupKeySeal`. Toda gravação de link esquece o cache da tela de login, como antes.
+- **Acesso:** usa o `CompanyPeopleAccess` do módulo, com os mesmos erros e status do serviço antigo.
+- **Rotas:** a mesa, os links e a tela de login estão em `Identity.Endpoints/Signup/SignupLinkEndpoints.cs`. Os corpos são os mesmos JSON de antes. Os pedidos, a foto e a lista do RH ficam no Api até a 3b-8.
+- **Erros e limites:** estão em `SignupLinkErrors` e `SignupLinkLimits`, com os mesmos códigos, textos e status.
+
 ### Fase 4 — Host e limpeza geral
 
 - O `Program.cs` só compõe os módulos, e os limites de requisição vão para `Options`.

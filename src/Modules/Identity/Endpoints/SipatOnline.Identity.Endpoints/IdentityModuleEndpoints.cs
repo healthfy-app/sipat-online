@@ -19,5 +19,6 @@ public static class IdentityModuleEndpoints
             .MapParticipantProfileEndpoints()
             .MapProfileEndpoints()
             .MapImportEndpoints()
-            .MapPublicSignupEndpoints();
+            .MapPublicSignupEndpoints()
+            .MapSignupLinkEndpoints();
 }

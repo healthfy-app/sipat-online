@@ -24,7 +24,7 @@ public sealed class CompanyFilterExceptionsTests
         [Infrastructure + "Learning/SipatPlanService.cs"] = 2,
         ["src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs"] = 1,
         // a signup key is unique on the whole platform
-        [Infrastructure + "Signup/SignupLinkService.cs"] = 1,
+        ["src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Persistence/EfSignupLinkStore.cs"] = 1,
         // a quality report sent with another company's session id is refused, not taken as a new session
         [Infrastructure + "Learning/EfPlaybackQualityStore.cs"] = 1,
         // the operation's game library counts every company, in one cache entry
