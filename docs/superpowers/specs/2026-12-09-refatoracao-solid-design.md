@@ -338,22 +338,23 @@ Saída de cada módulo: as regras P1 a P9 valendo 100% para ele.
 
 ## 10. Placar
 
-| Medida | Hoje | Meta | Zera na |
-| --- | --- | --- | --- |
-| Arquivos de rota que usam o banco | 11 (83 usos) | 0 | Fases 1, 3d e 4 |
-| Serviços com regra e banco misturados | 37 | 0 | Fases 1, 3 e 4 |
-| Filtros de empresa escritos à mão | 183 | 0 | Fases 3 e 4 (o filtro global entra na 2) |
-| Arquivos com mais de um tipo | 127 | 0 | Fases 1, 3 e 4 |
-| Arquivos acima de 300 linhas (C# / TS) | 32 / 32 | 0 / 0 | Fase 3 / F3 |
-| Maior interface | 22 métodos (4 interfaces acima de 8) | até 8 | Fase 3d |
-| Maior construtor | 11 dependências (29 serviços acima de 6) | até 6 | Fases 3 e 4 |
-| Back-end dentro dos módulos | 20% | 90% ou mais | Fase 3 |
-| Prazos fixos fora de `Options` | 66 | 0 | Fases 3 e 4 |
-| Mensagens soltas no C# | 737 | 0 fora dos catálogos | Fase 3 |
-| Cores `#hex` no front (app e player) | 418 | 0 fora do tema | F5 |
-| Nomes de plano escritos à mão (C# e TS, sem testes) | 77 | um lugar só | Fase 1 (C#) e F2 (front) |
-| Dados de demonstração na `Infrastructure` | 1.298 linhas | 0 | Fase 4 |
-| CSS escrito à mão | 10.313 linhas | 0 | F5 |
+| Medida | Início (Fase 0) | Depois da Fase 1 | Meta | Zera na | Trava desde |
+| --- | --- | --- | --- | --- | --- |
+| Arquivos de rota que usam o banco | 11 (83 usos) | 9 (79 usos) | 0 | Fases 1, 3d e 4 | Fase 0 |
+| Serviços com regra e banco misturados | 37 | não medido | 0 | Fases 1, 3 e 4 | — |
+| Filtros de empresa escritos à mão | 183 | não medido | 0 | Fases 3 e 4 (o filtro global entra na 2) | — (relatório) |
+| Arquivos com mais de um tipo | 127 | 122 | 0 | Fases 1, 3 e 4 | Fase 0 |
+| Arquivos acima de 300 linhas (C# / TS) | 32 / 32 | 31 / 32 | 0 / 0 | Fase 3 / F3 | Fase 0 |
+| Maior interface | 22 métodos (4 interfaces acima de 8) | 22 métodos (4 acima de 8) | até 8 | Fase 3d | Fase 0 |
+| Maior construtor | 11 dependências (29 serviços acima de 6) | 11 dependências (28 acima de 6) | até 6 | Fases 3 e 4 | Fase 0 |
+| Back-end dentro dos módulos | 20% | não medido | 90% ou mais | Fase 3 | — |
+| Prazos fixos fora de `Options` | 66 | 65 em 29 arquivos | 0 | Fases 3 e 4 | Fase 1 |
+| Endereços (URLs) no código, fora de `Options` (C# e TS) | não medido | 39 em 21 arquivos | 0 | Fase 4 (C#) e F2 (front) | Fase 1 |
+| Mensagens soltas no C# | 737 | não medido | 0 fora dos catálogos | Fase 3 | — (relatório) |
+| Cores `#hex` no front (app e player) | 418 | não medido | 0 fora do tema | F5 | — (relatório) |
+| Nomes de plano escritos à mão (C# e TS, sem testes) | 77 | C# 0 / TS 75 | um lugar só | Fase 1 (C#) e F2 (front) | Fase 1 (C#) |
+| Dados de demonstração na `Infrastructure` | 1.298 linhas | não medido | 0 | Fase 4 | — |
+| CSS escrito à mão | 10.313 linhas | não medido | 0 | F5 | — |
 
 Desde a Fase 0, os números das travas ficam em `tests/SipatOnline.ArchitectureTests/Baselines/scoreboard.txt`. Os outros, o teste `Prints_what_is_still_hardcoded` imprime a cada rodada.
 
