@@ -49,6 +49,7 @@ public sealed class ModuleDependencyTests
     [Theory]
     [InlineData("Tenancy")]
     [InlineData("Sipats")]
+    [InlineData("Identity")]
     public void Module_layers_point_one_way(string module)
     {
         AssertDoesNotReference($"SipatOnline.{module}.Application",

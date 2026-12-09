@@ -5,7 +5,7 @@ using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Application.UnitTests.Users;
 
-public sealed class UserApplicationServiceTests
+public sealed class UserUseCaseTests
 {
     private static readonly DateTimeOffset CurrentTime =
         new(2026, 10, 21, 12, 0, 0, TimeSpan.Zero);
@@ -28,6 +28,25 @@ public sealed class UserApplicationServiceTests
         Assert.Equal("not-logged", store.LastInitialPassword);
         Assert.Equal(PlatformRoles.Participant, store.LastRole);
         Assert.Equal("identity.user.provisioned", Assert.Single(auditTrail.Records).Action);
+    }
+
+    [Fact]
+    public async Task A_new_account_reaches_the_trainings_already_live_and_a_refused_one_does_not()
+    {
+        var tenantId = TenantId.New();
+        var arrival = new FakeArrival();
+        var service = CreateService(tenantId, PlatformRoles.ClientAdmin, new FakeUserAccountStore(), arrival: arrival);
+
+        var created = await service.ProvisionAsync(
+            new ProvisionUserRequest("Mat-001", "Ana Silva", "password", PlatformRoles.Participant),
+            CancellationToken.None);
+        var refused = await service.ProvisionAsync(
+            new ProvisionUserRequest("Mat-002", "Bia Lima", "password", PlatformRoles.ClientAdmin),
+            CancellationToken.None);
+
+        Assert.Equal(created.Value.Id, Assert.Single(arrival.Arrived));
+        Assert.Equal("identity.role.assignment_forbidden", refused.Error.Code);
+        Assert.Equal(ErrorKind.Forbidden, refused.Error.Kind);
     }
 
     [Fact]
@@ -271,9 +290,9 @@ public sealed class UserApplicationServiceTests
         var (tenantId, unit, store) = (TenantId.New(), Guid.NewGuid(), new FakeUserAccountStore());
         var service = CreateCoordinated(tenantId, store, unit);
 
-        await service.ListParticipantsAsync(new ListUsersRequest(), CancellationToken.None);
+        await service.ListParticipantsAsync(new ListParticipantsRequest(), CancellationToken.None);
         Assert.Equal([unit], store.LastScope!.Units!);
-        await service.ListParticipantsAsync(new ListUsersRequest(UnitId: Guid.NewGuid()), CancellationToken.None);
+        await service.ListParticipantsAsync(new ListParticipantsRequest(UnitId: Guid.NewGuid()), CancellationToken.None);
         Assert.Empty(store.LastScope!.Units!);
     }
 
@@ -351,31 +370,72 @@ public sealed class UserApplicationServiceTests
         Assert.False(signInService.WasCalled);
     }
 
-    private static UserApplicationService CreateService(
+    private static UserUseCases CreateService(
         TenantId? tenantId,
         string role,
         FakeUserAccountStore store,
         FakeSignInService? signInService = null,
         FakeAuditTrail? auditTrail = null,
         string actorId = "00000000-0000-0000-0000-000000000001",
-        CompanyReach? reach = null)
+        CompanyReach? reach = null,
+        FakeArrival? arrival = null)
     {
+        var tenantContext = new FakeTenantContext(tenantId);
         var actor = new FakeCurrentActor(role, actorId);
-        return new UserApplicationService(
-            new FakeTenantContext(tenantId),
-            actor,
-            reach is null ? new FakeCompanyReach(role) : new FakeCompanyReach(reach),
-            store,
-            signInService ?? new FakeSignInService(),
-            new FakeUnitOfWork(),
-            auditTrail ?? new FakeAuditTrail(),
-            new ProvisionUserRequestValidator(),
-            new ListUsersRequestValidator(),
-            new FakeTimeProvider(CurrentTime));
+        var clock = new FakeTimeProvider(CurrentTime);
+        var access = new UserAccess(tenantContext, actor, reach is null ? new FakeCompanyReach(role) : new FakeCompanyReach(reach));
+        var journal = new UserJournal(new FakeUnitOfWork(), auditTrail ?? new FakeAuditTrail(), tenantContext, actor, clock);
+        var users = new ManagedUsers(access, store, journal);
+        return new UserUseCases(
+            new ListUsers(access, new ListUsersRequestValidator(), store),
+            new ListParticipants(access, new ListParticipantsRequestValidator(), store),
+            new ProvisionUser(access, new ProvisionUserRequestValidator(), store, journal, arrival ?? new FakeArrival(), clock),
+            new RenameUser(users, journal),
+            new ChangeUserStatus(users, store, journal),
+            new SignIn(access, signInService ?? new FakeSignInService()));
     }
 
-    private static UserApplicationService CreateCoordinated(TenantId tenantId, FakeUserAccountStore store, Guid unit) =>
+    private static UserUseCases CreateCoordinated(TenantId tenantId, FakeUserAccountStore store, Guid unit) =>
         CreateService(tenantId, PlatformRoles.Participant, store, reach: CompanyReach.Coordinator([unit]));
+
+    /// <summary>The user use cases over the same fakes, called the way these tests read.</summary>
+    private sealed class UserUseCases(
+        ListUsers list,
+        ListParticipants participants,
+        ProvisionUser provision,
+        RenameUser rename,
+        ChangeUserStatus status,
+        SignIn signIn)
+    {
+        public Task<Result<UserAccountPage>> ListAsync(ListUsersRequest request, CancellationToken cancellationToken) =>
+            list.HandleAsync(request, cancellationToken);
+
+        public Task<Result<ParticipantPage>> ListParticipantsAsync(ListParticipantsRequest request, CancellationToken cancellationToken) =>
+            participants.HandleAsync(request, cancellationToken);
+
+        public Task<Result<User>> ProvisionAsync(ProvisionUserRequest request, CancellationToken cancellationToken) =>
+            provision.HandleAsync(request, cancellationToken);
+
+        public Task<Result<User>> RenameAsync(UserId userId, string? displayName, CancellationToken cancellationToken) =>
+            rename.HandleAsync(new RenameUserCommand(userId.Value, displayName), cancellationToken);
+
+        public Task<Result<User>> ChangeActiveStatusAsync(UserId userId, bool isActive, CancellationToken cancellationToken) =>
+            status.HandleAsync(new ChangeUserStatusCommand(userId.Value, isActive), cancellationToken);
+
+        public Task<Result<bool>> SignInAsync(string? loginIdentifier, string? password, CancellationToken cancellationToken) =>
+            signIn.HandleAsync(new SignInCommand(loginIdentifier, password), cancellationToken);
+    }
+
+    private sealed class FakeArrival : IParticipantArrival
+    {
+        public List<UserId> Arrived { get; } = [];
+
+        public Task ArrivedAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken)
+        {
+            Arrived.Add(userId);
+            return Task.CompletedTask;
+        }
+    }
 
     private static User CreateUser(TenantId tenantId, string loginIdentifier, string displayName)
     {

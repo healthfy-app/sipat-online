@@ -101,7 +101,7 @@ public sealed class PlatformUserManagementService(
                 new AuditRecord(
                     actorId.ToString("D"),
                     tenantId,
-                    UserApplicationService.LevelGiven,
+                    UserAuditActions.LevelGiven,
                     "user",
                     createResult.Value.Id.Value.ToString("D"),
                     timeProvider.GetUtcNow()),

@@ -3,10 +3,14 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Tenancy;
 
-namespace SipatOnline.Infrastructure.Identity;
+namespace SipatOnline.Identity.Infrastructure.Persistence;
 
 public sealed class EfUserAccountStore(
     PlatformDbContext dbContext,
@@ -24,7 +28,7 @@ public sealed class EfUserAccountStore(
 
         // one person, one access: whoever administers takes a place too
         if (user.IsActive &&
-            await Tenancy.PeopleLimit.CheckAsync(dbContext, user.TenantId.Value, 1, cancellationToken) is { } full)
+            await PeopleLimit.CheckAsync(dbContext, user.TenantId.Value, 1, cancellationToken) is { } full)
         {
             return Result<User>.Failure(full);
         }
@@ -56,7 +60,7 @@ public sealed class EfUserAccountStore(
             if (!roleResult.Succeeded)
             {
                 return Result<User>.Failure(
-                    new DomainError("identity.role.assignment_failed", "Não foi possível atribuir o perfil."));
+                    IdentityErrors.RoleNotGiven);
             }
         }
         catch (DbUpdateException exception) when (
@@ -68,9 +72,7 @@ public sealed class EfUserAccountStore(
         {
             dbContext.Entry(identityUser).State = EntityState.Detached;
             return Result<User>.Failure(
-                new DomainError(
-                    "identity.login_identifier.duplicate",
-                    "Já existe uma conta com esse login nesta empresa."));
+                IdentityErrors.DuplicateLogin);
         }
 
         return Result<User>.Success(user);
@@ -147,7 +149,7 @@ public sealed class EfUserAccountStore(
         if (identityUser is null)
         {
             return Result<User>.Failure(
-                new DomainError("user.not_found", "O usuário não foi encontrado."));
+                IdentityErrors.UserNotFound);
         }
 
         if (!string.Equals(identityUser.DisplayName, user.DisplayName.Value, StringComparison.Ordinal))
@@ -158,7 +160,7 @@ public sealed class EfUserAccountStore(
 
         // coming back takes a place again
         if (!identityUser.IsActive && user.IsActive &&
-            await Tenancy.PeopleLimit.CheckAsync(dbContext, user.TenantId.Value, 1, cancellationToken,
+            await PeopleLimit.CheckAsync(dbContext, user.TenantId.Value, 1, cancellationToken,
                 (await companyReach.CurrentAsync(cancellationToken)).WholeCompany) is { } full)
         {
             return Result<User>.Failure(full);
@@ -179,7 +181,7 @@ public sealed class EfUserAccountStore(
         return updateResult.Succeeded
             ? Result<User>.Success(user)
             : Result<User>.Failure(
-                new DomainError("identity.user.update_failed", "Não foi possível atualizar o usuário."));
+                IdentityErrors.UpdateFailed);
     }
 
     public async Task<AccountStanding?> StandingAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken)
@@ -201,21 +203,15 @@ public sealed class EfUserAccountStore(
         if (result.Errors.Any(error =>
                 error.Code is "DuplicateUserName" or "DuplicateEmail"))
         {
-            return new DomainError(
-                "identity.login_identifier.duplicate",
-                "Já existe uma conta com esse login nesta empresa.");
+            return IdentityErrors.DuplicateLogin;
         }
 
         if (result.Errors.Any(error => error.Code.StartsWith("Password", StringComparison.Ordinal)))
         {
-            return new DomainError(
-                "identity.password.invalid",
-                "A senha não atende aos requisitos de segurança.");
+            return IdentityErrors.WeakPassword;
         }
 
-        return new DomainError(
-            "identity.user.create_failed",
-            "Não foi possível criar a conta.");
+        return IdentityErrors.CreateFailed;
     }
 
     private static User ToDomain(PlatformIdentityUser identityUser)

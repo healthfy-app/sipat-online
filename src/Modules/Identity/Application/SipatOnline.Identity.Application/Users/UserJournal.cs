@@ -1,0 +1,30 @@
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+
+namespace SipatOnline.Identity.Application.Users;
+
+/// <summary>The transaction a change to accounts runs in, and its line in the company's history.</summary>
+public sealed class UserJournal(
+    IApplicationUnitOfWork unitOfWork,
+    IAuditTrail audit,
+    ITenantContext tenantContext,
+    ICurrentActor actor,
+    TimeProvider clock)
+{
+    private const string Subject = "user";
+
+    public Task<IApplicationTransaction> BeginAsync(CancellationToken cancellationToken) =>
+        unitOfWork.BeginTransactionAsync(cancellationToken);
+
+    /// <summary>What <paramref name="actorId"/> did to the account. It is saved with the next save of the request.</summary>
+    public Task WriteAsync(string actorId, TenantId tenantId, string action, Guid userId, CancellationToken cancellationToken) =>
+        audit.WriteAsync(
+            new AuditRecord(actorId, tenantId, action, Subject, userId.ToString("D"), clock.GetUtcNow()),
+            cancellationToken);
+
+    /// <summary>The same, by whoever is asking (the system, when nobody is), in the company of the request.</summary>
+    public Task WriteAsync(string action, Guid userId, CancellationToken cancellationToken) =>
+        audit.WriteAsync(
+            new AuditRecord(actor.UserId ?? "system", tenantContext.CurrentTenantId, action, Subject, userId.ToString("D"), clock.GetUtcNow()),
+            cancellationToken);
+}

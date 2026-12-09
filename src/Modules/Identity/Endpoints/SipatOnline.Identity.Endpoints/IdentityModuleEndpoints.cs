@@ -1,0 +1,11 @@
+using Microsoft.AspNetCore.Routing;
+using SipatOnline.Identity.Endpoints.UserManagement;
+
+namespace SipatOnline.Identity.Endpoints;
+
+/// <summary>Every route of the people's accounts that already goes through the module's use cases.</summary>
+public static class IdentityModuleEndpoints
+{
+    public static IEndpointRouteBuilder MapIdentityModuleEndpoints(this IEndpointRouteBuilder endpoints) =>
+        endpoints.MapUserAccountEndpoints();
+}

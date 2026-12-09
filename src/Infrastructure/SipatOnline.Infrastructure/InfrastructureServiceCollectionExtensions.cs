@@ -194,8 +194,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IRequestTenantContext>(provider => provider.GetRequiredService<RequestTenantContext>());
         services.AddScoped<ICurrentActor, HttpCurrentActor>();
         services.AddScoped<ICompanyReach, EfCompanyReach>();
-        services.AddScoped<IUserAccountStore, EfUserAccountStore>();
-        services.AddScoped<IUserSignInService, AspNetUserSignInService>();
         services.AddScoped<ILearningStore, EfLearningStore>();
         services.AddScoped<ILearningEngagementStore, EfLearningEngagementStore>();
         services.AddScoped<ILessonMediaStore, EfLessonMediaStore>();
@@ -213,8 +211,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<TrainingAudienceService>();
         services.AddScoped<SipatOnline.Infrastructure.Identity.CompanyPeople>();
         services.AddScoped<SipatOnline.Infrastructure.Identity.UnitCoordination>();
-        services.AddScoped<SipatOnline.Infrastructure.Identity.EmployeeCredentialService>();
-        services.AddScoped<SipatOnline.Infrastructure.Identity.CompanyAccountService>();
         services.AddScoped<SipatOnline.Infrastructure.Identity.ParticipantProfileService>();
         services.AddScoped<SipatOnline.Infrastructure.Identity.CompanyRegistryService>();
         services.AddScoped<SipatOnline.Infrastructure.Identity.ParticipantImportService>();
@@ -285,7 +281,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<PlatformUserManagementService>();
         services.AddScoped<IApplicationUnitOfWork, EfApplicationUnitOfWork>();
         services.AddScoped<IAuditTrail, EfAuditTrail>();
-        services.AddScoped<UserApplicationService>();
         services.AddScoped(provider =>
         {
             var options = provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<LearningProgressOptions>>();
@@ -302,8 +297,6 @@ public static class InfrastructureServiceCollectionExtensions
                 options.Value.CompletionThresholdPercent);
         });
         services.AddScoped<DatabaseInitializer>();
-        services.AddScoped<IValidator<ProvisionUserRequest>, ProvisionUserRequestValidator>();
-        services.AddScoped<IValidator<ListUsersRequest>, ListUsersRequestValidator>();
 
         return services;
     }

@@ -125,7 +125,7 @@ public sealed class User
         if (!IsActive)
         {
             return Result<User>.Failure(
-                new DomainError("user.inactive", "Não é possível alterar um usuário inativo."));
+                new DomainError("user.inactive", "Não é possível alterar um usuário inativo.", ErrorKind.Conflict));
         }
 
         var displayNameResult = DisplayName.Create(displayName);
