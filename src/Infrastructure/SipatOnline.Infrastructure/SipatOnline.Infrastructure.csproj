@@ -4,6 +4,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\..\BuildingBlocks\Application\SipatOnline.BuildingBlocks.Application\SipatOnline.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Domain\SipatOnline.BuildingBlocks.Domain\SipatOnline.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\..\Modules\Engagement\Domain\SipatOnline.Engagement.Domain\SipatOnline.Engagement.Domain.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Application\SipatOnline.Identity.Application\SipatOnline.Identity.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Domain\SipatOnline.Identity.Domain\SipatOnline.Identity.Domain.csproj" />
     <ProjectReference Include="..\..\Modules\Learning\Application\SipatOnline.Learning.Application\SipatOnline.Learning.Application.csproj" />

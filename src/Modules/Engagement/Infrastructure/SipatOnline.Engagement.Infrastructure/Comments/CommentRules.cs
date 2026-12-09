@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Engagement.Infrastructure.Help;
 using SipatOnline.Engagement.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Help;
@@ -72,14 +73,14 @@ public sealed class CommentRules(PlatformDbContext db, ITenantContext tenantCont
         if (!viewer.Enabled) return Failure<string>("comments.unavailable", "Os comentários estão desligados nesta empresa.");
         var tooLong = $"O comentário pode ter até {MaximumLength} caracteres.";
         if (text is { Length: > MaximumLength * 2 }) return Failure<string>("comments.too_long", tooLong);
-        var body = ChatTextGuard.Clean(text);
+        var body = TextGuard.Clean(text);
         if (body.Length == 0) return Failure<string>("comments.empty", "Escreva o comentário antes de publicar.");
         if (body.Length > MaximumLength) return Failure<string>("comments.too_long", tooLong);
         if (viewer.Muted)
             return Failure<string>("comments.muted", "Você pode ler os comentários, mas não pode escrever. Fale com a administração da sua empresa.");
         if (!pulse.MayWrite(viewer.User))
             return Failure<string>("comments.too_fast", "Muitos comentários em pouco tempo. Espere um instante e publique de novo.");
-        if (ChatTextGuard.Refusal(body, "os comentários não aceitam") is { } refusal)
+        if (TextGuard.Refusal(body, "os comentários não aceitam") is { } refusal)
         {
             await RefusedAsync(viewer, "comment.refused", token);
             return Failure<string>("comments.unsafe", refusal);

@@ -19,6 +19,7 @@ public sealed class ModuleDependencyTests
         AssertDoesNotReference("SipatOnline.Tenancy.Domain", forbiddenDependencies);
         AssertDoesNotReference("SipatOnline.Sipats.Domain", forbiddenDependencies);
         AssertDoesNotReference("SipatOnline.Learning.Domain", forbiddenDependencies);
+        AssertDoesNotReference("SipatOnline.Engagement.Domain", forbiddenDependencies);
     }
 
     [Fact]
@@ -34,6 +35,7 @@ public sealed class ModuleDependencyTests
         AssertDoesNotReference("SipatOnline.Tenancy.Application", forbiddenDependencies);
         AssertDoesNotReference("SipatOnline.Sipats.Application", forbiddenDependencies);
         AssertDoesNotReference("SipatOnline.Learning.Application", forbiddenDependencies);
+        AssertDoesNotReference("SipatOnline.Engagement.Application", forbiddenDependencies);
     }
 
     [Fact]
@@ -50,6 +52,7 @@ public sealed class ModuleDependencyTests
     [InlineData("Tenancy")]
     [InlineData("Sipats")]
     [InlineData("Identity")]
+    [InlineData("Engagement")]
     public void Module_layers_point_one_way(string module)
     {
         AssertDoesNotReference($"SipatOnline.{module}.Application",

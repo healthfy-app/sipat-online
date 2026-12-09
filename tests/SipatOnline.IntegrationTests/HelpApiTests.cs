@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Domain.Help;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -315,7 +316,7 @@ public sealed class HelpApiTests
         {
             var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
             var long_ = await db.HelpRequests.Where(item => item.Status == HelpStatus.Waiting).OrderBy(item => item.Id).FirstAsync();
-            db.HelpMessages.AddRange(Enumerable.Range(1, HelpRules.MaximumMessages).Select(number => new HelpMessageEntity
+            db.HelpMessages.AddRange(Enumerable.Range(1, HelpLimits.MaximumMessages).Select(number => new HelpMessageEntity
             {
                 RequestId = long_.Id,
                 TenantId = long_.TenantId,

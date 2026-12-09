@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Infrastructure.Help;
 using SipatOnline.Engagement.Infrastructure.Chat;
@@ -61,10 +62,10 @@ public sealed class VideoLikeService(PlatformDbContext db, CommentRules rules, T
         if (await rules.PlaceAsync(viewer, trackId, lessonId, token) is not { } place) return NoVideo();
         var tooLong = $"O comentário pode ter até {CommentRules.MaximumLength} caracteres.";
         if (text is { Length: > CommentRules.MaximumLength * 2 }) return CommentRules.Failure<VideoLike>("comments.too_long", tooLong);
-        var body = ChatTextGuard.Clean(text);
+        var body = TextGuard.Clean(text);
         if (body.Length == 0) return CommentRules.Failure<VideoLike>("comments.empty", "Escreva o comentário antes de enviar.");
         if (body.Length > CommentRules.MaximumLength) return CommentRules.Failure<VideoLike>("comments.too_long", tooLong);
-        if (ChatTextGuard.Refusal(body, "o comentário não aceita") is { } refusal) return CommentRules.Failure<VideoLike>("comments.unsafe", refusal);
+        if (TextGuard.Refusal(body, "o comentário não aceita") is { } refusal) return CommentRules.Failure<VideoLike>("comments.unsafe", refusal);
 
         var saved = await Likes(viewer, place).Where(item => item.UserId == viewer.User)
             .ExecuteUpdateAsync(set => set.SetProperty(item => item.Comment, body).SetProperty(item => item.CommentedAt, clock.GetUtcNow()), token);

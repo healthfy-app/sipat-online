@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Domain.Help;
 using SipatOnline.Engagement.Application.Help;
 using SipatOnline.Engagement.Infrastructure.Comments;
 using SipatOnline.Engagement.Infrastructure.Chat;
@@ -17,7 +18,7 @@ namespace SipatOnline.Engagement.Infrastructure.Help;
 /// <summary>How the help is read: a request with its conversation, a page of a list, the search and the order of the lists.</summary>
 public sealed class HelpReading(PlatformDbContext db)
 {
-    public async Task<HelpThread> ThreadAsync(HelpRequestEntity request, HelpReader reader, CancellationToken token)
+    public async Task<HelpThread> ThreadAsync(HelpRequest request, HelpReader reader, CancellationToken token)
     {
         var messages = await db.HelpMessages.AsNoTracking().Where(item => item.RequestId == request.Id).OrderBy(item => item.Id).ToListAsync(token);
         var people = await PeopleAsync(messages.Select(item => item.AuthorId).Append(request.RequesterId), token);
@@ -41,8 +42,8 @@ public sealed class HelpReading(PlatformDbContext db)
     /// <summary>The page of a list that starts at <paramref name="offset"/>, as it is read. <paramref name="companies"/>: with the name of each one's company.</summary>
     public async Task<HelpRows> RowsAsync(IQueryable<HelpRequestEntity> requests, int offset, bool companies, CancellationToken token)
     {
-        var found = await requests.Skip(Math.Max(0, offset)).Take(HelpRules.PageSize + 1).ToListAsync(token);
-        var page = found.Take(HelpRules.PageSize).ToArray();
+        var found = await requests.Skip(Math.Max(0, offset)).Take(HelpLimits.PageSize + 1).ToListAsync(token);
+        var page = found.Take(HelpLimits.PageSize).ToArray();
         var people = await PeopleAsync(page.Select(item => item.RequesterId), token);
         var tenants = page.Select(item => item.TenantId).Distinct().ToArray();
         var names = companies ? await db.Tenants.AsNoTracking().Where(item => tenants.Contains(item.Id)).ToDictionaryAsync(item => item.Id, item => item.Name, token) : [];
@@ -51,31 +52,8 @@ public sealed class HelpReading(PlatformDbContext db)
             var requester = people.GetValueOrDefault(item.RequesterId);
             return new HelpRow(item.Id, item.Subject, HelpNames.Of(item.Status), item.Excerpt, requester?.Name ?? HelpNames.Unknown, requester?.Picture, requester?.Unit,
                 names.GetValueOrDefault(item.TenantId), item.TenantId, item.ToOperation, item.OpenedAt, item.LastMessageAt, item.WaitingSince, item.LastAnswerId > item.RequesterReadId);
-        }).ToArray(), found.Count > HelpRules.PageSize);
+        }).ToArray(), found.Count > HelpLimits.PageSize);
     }
-
-    /// <summary>Only the ones about a subject, and where someone's name or anything said has these words.</summary>
-    public IQueryable<HelpRequestEntity> Matching(IQueryable<HelpRequestEntity> requests, string? subject, string? search)
-    {
-        if (!string.IsNullOrWhiteSpace(subject)) requests = requests.Where(item => item.Subject == subject);
-        if (string.IsNullOrWhiteSpace(search)) return requests;
-        var pattern = $"%{search.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal)}%";
-        return requests.Where(item => db.Users.Any(user => user.Id == item.RequesterId && EF.Functions.ILike(user.DisplayName, pattern, "\\")) ||
-            db.HelpMessages.Any(message => message.RequestId == item.Id && EF.Functions.ILike(message.Body, pattern, "\\")));
-    }
-
-    /// <summary>Who waits comes first by who waits the longest; what does not wait, by what moved last.</summary>
-    public static IQueryable<HelpRequestEntity> Ordered(IQueryable<HelpRequestEntity> requests, HelpStatus? status) => status == HelpStatus.Waiting
-        ? requests.OrderBy(item => item.WaitingSince).ThenBy(item => item.Id)
-        : requests.OrderByDescending(item => item.LastMessageAt).ThenByDescending(item => item.Id);
-
-    public static HelpStatus? StatusOf(string? view) => view switch
-    {
-        "waiting" => HelpStatus.Waiting,
-        "answered" => HelpStatus.Answered,
-        "closed" => HelpStatus.Closed,
-        _ => null
-    };
 
     private sealed record Person(string Name, string? Picture, string? Unit, string? Sector);
 

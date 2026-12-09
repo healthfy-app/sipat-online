@@ -1,37 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SipatOnline.Engagement.Domain.Help;
 
 namespace SipatOnline.Infrastructure.Help;
-
-/// <summary>Whose turn it is in a request.</summary>
-public enum HelpStatus
-{
-    /// <summary>Of who answers.</summary>
-    Waiting = 0,
-
-    /// <summary>Of who asked.</summary>
-    Answered = 1,
-
-    Closed = 2
-}
-
-/// <summary>Which side of a request wrote a message.</summary>
-public enum HelpSide
-{
-    Requester = 0,
-    Company = 1,
-
-    /// <summary>The operation (shown as "Equipe SIPAT Online", whoever of it wrote).</summary>
-    Operation = 2
-}
-
-/// <summary>Who a frequent question is for.</summary>
-public enum HelpAudience
-{
-    Everyone = 0,
-    Participants = 1,
-    Administration = 2
-}
 
 /// <summary>
 /// Someone asked for help, and the conversation that came of it. There are two kinds, told apart by
@@ -130,37 +101,6 @@ public sealed class HelpArticleEntity
     public Guid UpdatedBy { get; set; }
 }
 
-/// <summary>What a request or a frequent question is about. Who asks picks one, each side from its own list.</summary>
-public static class HelpSubjects
-{
-    public const string Other = "outro";
-
-    private static readonly string[] OfPeople = ["video", "jogo", "treinamento", "certificado", "cadastro"];
-    private static readonly string[] OfAdministration = ["pessoas", "conteudo", "jogo", "certificado", "relatorio", "aparencia", "plano"];
-
-    /// <summary>The subject as it is kept: one nobody knows, or of the other side, is "another subject".</summary>
-    public static string Of(string? value, bool toOperation) => Pick(value, toOperation ? OfAdministration : OfPeople);
-
-    public static string OfAny(string? value) => Pick(value, [.. OfPeople, .. OfAdministration]);
-
-    public static string NameOf(string subject) => subject switch
-    {
-        "video" => "Vídeo",
-        "jogo" => "Jogos",
-        "treinamento" => "Treinamento",
-        "certificado" => "Certificado",
-        "cadastro" => "Meu cadastro",
-        "pessoas" => "Participantes e acessos",
-        "conteudo" => "Conteúdos e vídeos",
-        "relatorio" => "Acompanhamento e relatórios",
-        "aparencia" => "Identidade visual",
-        "plano" => "Plano e contrato",
-        _ => "Outro assunto"
-    };
-
-    private static string Pick(string? value, string[] known) => value is not null && known.Contains(value) ? value : Other;
-}
-
 public sealed class HelpRequestEntityConfiguration : IEntityTypeConfiguration<HelpRequestEntity>
 {
     public void Configure(EntityTypeBuilder<HelpRequestEntity> builder)
@@ -169,9 +109,9 @@ public sealed class HelpRequestEntityConfiguration : IEntityTypeConfiguration<He
         builder.HasKey(request => request.Id);
         builder.Property(request => request.Id).UseIdentityByDefaultColumn();
         builder.Property(request => request.Subject).HasMaxLength(30).IsRequired();
-        builder.Property(request => request.Excerpt).HasMaxLength(HelpStorage.ExcerptLength).IsRequired();
-        builder.Property(request => request.Page).HasMaxLength(HelpStorage.ContextLength);
-        builder.Property(request => request.Device).HasMaxLength(HelpStorage.ContextLength);
+        builder.Property(request => request.Excerpt).HasMaxLength(HelpLimits.ExcerptLength).IsRequired();
+        builder.Property(request => request.Page).HasMaxLength(HelpLimits.ContextLength);
+        builder.Property(request => request.Device).HasMaxLength(HelpLimits.ContextLength);
         // what a person asked: read whenever they open the portal
         builder.HasIndex(request => new { request.RequesterId, request.ToOperation });
         // the queue of a company and the queue of the operation
@@ -190,7 +130,7 @@ public sealed class HelpMessageEntityConfiguration : IEntityTypeConfiguration<He
         builder.ToTable("HelpMessages", "help");
         builder.HasKey(message => message.Id);
         builder.Property(message => message.Id).UseIdentityByDefaultColumn();
-        builder.Property(message => message.Body).HasMaxLength(HelpStorage.MaximumLength).IsRequired();
+        builder.Property(message => message.Body).HasMaxLength(HelpLimits.MaximumLength).IsRequired();
         builder.HasIndex(message => new { message.RequestId, message.Id });
         builder.HasIndex(message => message.AuthorId);
         builder.HasOne<HelpRequestEntity>().WithMany().HasForeignKey(message => message.RequestId).OnDelete(DeleteBehavior.Cascade);
@@ -204,8 +144,8 @@ public sealed class HelpArticleEntityConfiguration : IEntityTypeConfiguration<He
         builder.ToTable("HelpArticles", "help");
         builder.HasKey(article => article.Id);
         builder.Property(article => article.Id).ValueGeneratedNever();
-        builder.Property(article => article.Question).HasMaxLength(HelpStorage.QuestionLength).IsRequired();
-        builder.Property(article => article.Answer).HasMaxLength(HelpStorage.AnswerLength).IsRequired();
+        builder.Property(article => article.Question).HasMaxLength(HelpLimits.QuestionLength).IsRequired();
+        builder.Property(article => article.Answer).HasMaxLength(HelpLimits.AnswerLength).IsRequired();
         builder.Property(article => article.Subject).HasMaxLength(30).IsRequired();
     }
 }
