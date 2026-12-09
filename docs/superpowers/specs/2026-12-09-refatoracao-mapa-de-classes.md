@@ -128,7 +128,7 @@ A tabela acima é o plano. Onde a execução mudou o destino, vale o que está a
 | `TenantPlanService` | os quatro `Set*` viraram `ChangeCompanyPlan`, `ChangeCompanyPeopleLimit`, `ChangeCompanyAvatar3d` e `ChangeCompanyStatus` (porta `ICompanySettingsStore`); assuntos e catálogo por plano ficam no serviço | o resto é do catálogo e sai na Fase 3d |
 | `TenantBrandingService` | `Tenancy.Application/Branding/GetCompanyBranding.cs` e `UpdateCompanyBranding.cs` (porta `ICompanyBrandingQueries`) | um caso de uso por ação |
 | `TenantProvisioningService` | `Tenancy.Application/Companies/ListCompanies.cs`, `ProvisionCompany.cs` (com `ProvisionCompanyCommand`) e `CreateCompany.cs` | a criação chama o provisionamento, o plano e o limite como casos de uso |
-| novos | `Tenancy.Application/TenancyErrors.cs`, `Tenancy.Application/Appearance/AppearanceErrors.cs`, `Tenancy.Domain/Tenants/TenantErrors.cs`, `Tenancy.Infrastructure/TenancyOptions.cs`, `BuildingBlocks.Application/IPlatformHost.cs` com `Infrastructure/PlatformHost.cs` | catálogos de erro, prazo do cache em `Options` e o endereço da operação atrás de porta |
+| novos | `Tenancy.Application/TenancyErrors.cs`, `Tenancy.Application/Appearance/AppearanceErrors.cs`, `Tenancy.Domain/Tenants/TenantErrors.cs`, `Tenancy.Infrastructure/TenancyOptions.cs`, `BuildingBlocks.Application/IPlatformHost.cs` com `Tenancy.Infrastructure/Adapters/PlatformHost.cs` | catálogos de erro, prazo do cache em `Options` e o endereço da operação atrás de porta |
 | Fase 2 | `Infrastructure/CompanyFilter.cs` (filtro global por empresa e `AcrossCompanies()`) | a regra P5 vale para todo o `PlatformDbContext`; sai da raiz quando houver um `DbContext` por módulo, se houver |
 
 

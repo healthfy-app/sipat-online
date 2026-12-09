@@ -1,7 +1,8 @@
 using Microsoft.Extensions.Options;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Infrastructure;
 
-namespace SipatOnline.Infrastructure;
+namespace SipatOnline.Tenancy.Infrastructure.Adapters;
 
 public sealed class PlatformHost(IOptions<TenantRuntimeOptions> options) : IPlatformHost
 {

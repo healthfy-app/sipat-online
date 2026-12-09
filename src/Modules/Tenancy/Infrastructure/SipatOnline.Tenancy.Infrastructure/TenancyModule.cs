@@ -1,4 +1,5 @@
 using FluentValidation;
+using SipatOnline.BuildingBlocks.Application;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Infrastructure;
@@ -21,6 +22,7 @@ public static class TenancyModule
                 $"{TenancyOptions.SectionName}:{nameof(TenancyOptions.HostCacheLifetime)} must be greater than zero.")
             .ValidateOnStart();
         services.AddSingleton<TenantHostCache>();
+        services.AddSingleton<IPlatformHost, PlatformHost>();
         services.AddScoped<ITenantStore, EfTenantStore>();
         services.AddScoped<ICompanyPlans, EfCompanyPlans>();
         services.AddScoped<ICompanySettingsStore, EfCompanySettingsStore>();

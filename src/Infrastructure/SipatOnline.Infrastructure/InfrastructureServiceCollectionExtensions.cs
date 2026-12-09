@@ -32,7 +32,6 @@ public static class InfrastructureServiceCollectionExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddSingleton<IPlatformHost, PlatformHost>();
         services.AddOptions<TenantRuntimeOptions>()
             .Bind(configuration.GetSection(TenantRuntimeOptions.SectionName))
             // the first company is optional (a production that starts empty has none): its ID, key and name come together or not at all
