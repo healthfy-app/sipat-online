@@ -262,7 +262,6 @@ app.MapGet("/health/conversion", (SipatOnline.Infrastructure.Learning.VideoConve
     .WithName("GetConversionHealth");
 app.MapClientErrorEndpoints();
 app.MapWebVitalsEndpoints();
-app.MapSignupEndpoints();
 app.MapPlatformEndpoints();
 app.MapPlatformCourseCatalogEndpoints();
 app.MapCourseCategoryEndpoints();
