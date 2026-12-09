@@ -42,6 +42,21 @@ public sealed class ModuleDependencyTests
         AssertDoesNotReference("SipatOnline.Infrastructure", "SipatOnline.Api");
     }
 
+    /// <summary>What every module uses knows no module, no database and no host.</summary>
+    [Fact]
+    public void BuildingBlocks_reference_no_module_infrastructure_or_api()
+    {
+        string[] modules = ["Identity", "Tenancy", "Sipats", "Learning"];
+        var forbiddenDependencies = modules
+            .SelectMany(module => new[] { $"SipatOnline.{module}.Domain", $"SipatOnline.{module}.Application" })
+            .Concat(["SipatOnline.Infrastructure", "SipatOnline.Api"])
+            .ToArray();
+
+        AssertDoesNotReference("SipatOnline.BuildingBlocks.Domain", forbiddenDependencies);
+        AssertDoesNotReference("SipatOnline.BuildingBlocks.Application", forbiddenDependencies);
+        AssertDoesNotReference("SipatOnline.BuildingBlocks.Endpoints", forbiddenDependencies);
+    }
+
     private static void AssertDoesNotReference(string assemblyName, params string[] forbiddenDependencies)
     {
         var assembly = Assembly.Load(assemblyName);
