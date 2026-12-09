@@ -169,9 +169,9 @@ public sealed class HelpRequestEntityConfiguration : IEntityTypeConfiguration<He
         builder.HasKey(request => request.Id);
         builder.Property(request => request.Id).UseIdentityByDefaultColumn();
         builder.Property(request => request.Subject).HasMaxLength(30).IsRequired();
-        builder.Property(request => request.Excerpt).HasMaxLength(HelpRules.ExcerptLength).IsRequired();
-        builder.Property(request => request.Page).HasMaxLength(HelpRules.ContextLength);
-        builder.Property(request => request.Device).HasMaxLength(HelpRules.ContextLength);
+        builder.Property(request => request.Excerpt).HasMaxLength(HelpStorage.ExcerptLength).IsRequired();
+        builder.Property(request => request.Page).HasMaxLength(HelpStorage.ContextLength);
+        builder.Property(request => request.Device).HasMaxLength(HelpStorage.ContextLength);
         // what a person asked: read whenever they open the portal
         builder.HasIndex(request => new { request.RequesterId, request.ToOperation });
         // the queue of a company and the queue of the operation
@@ -190,7 +190,7 @@ public sealed class HelpMessageEntityConfiguration : IEntityTypeConfiguration<He
         builder.ToTable("HelpMessages", "help");
         builder.HasKey(message => message.Id);
         builder.Property(message => message.Id).UseIdentityByDefaultColumn();
-        builder.Property(message => message.Body).HasMaxLength(HelpRules.MaximumLength).IsRequired();
+        builder.Property(message => message.Body).HasMaxLength(HelpStorage.MaximumLength).IsRequired();
         builder.HasIndex(message => new { message.RequestId, message.Id });
         builder.HasIndex(message => message.AuthorId);
         builder.HasOne<HelpRequestEntity>().WithMany().HasForeignKey(message => message.RequestId).OnDelete(DeleteBehavior.Cascade);
@@ -204,8 +204,8 @@ public sealed class HelpArticleEntityConfiguration : IEntityTypeConfiguration<He
         builder.ToTable("HelpArticles", "help");
         builder.HasKey(article => article.Id);
         builder.Property(article => article.Id).ValueGeneratedNever();
-        builder.Property(article => article.Question).HasMaxLength(HelpFaqService.QuestionLength).IsRequired();
-        builder.Property(article => article.Answer).HasMaxLength(HelpFaqService.AnswerLength).IsRequired();
+        builder.Property(article => article.Question).HasMaxLength(HelpStorage.QuestionLength).IsRequired();
+        builder.Property(article => article.Answer).HasMaxLength(HelpStorage.AnswerLength).IsRequired();
         builder.Property(article => article.Subject).HasMaxLength(30).IsRequired();
     }
 }

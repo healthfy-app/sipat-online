@@ -12,6 +12,7 @@ using SipatOnline.Identity.Infrastructure;
 using SipatOnline.Identity.Infrastructure.Security;
 using SipatOnline.Sipats.Endpoints;
 using SipatOnline.Sipats.Infrastructure;
+using SipatOnline.Engagement.Infrastructure;
 using SipatOnline.Tenancy.Endpoints;
 using SipatOnline.Tenancy.Infrastructure;
 
@@ -161,6 +162,7 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddSipatInfrastructure(builder.Configuration);
 builder.Services.AddTenancyModule(builder.Configuration);
 builder.Services.AddSipatsModule();
+builder.Services.AddEngagementModule();
 builder.Services.AddIdentityModule();
 builder.Services.AddSingleton<LightPictureConverter>();
 

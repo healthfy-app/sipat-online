@@ -7,6 +7,7 @@ using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Comments;
+using SipatOnline.Engagement.Infrastructure.Comments;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Tenancy.Application.Provisioning;
 

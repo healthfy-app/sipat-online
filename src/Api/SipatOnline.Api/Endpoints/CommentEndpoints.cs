@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Comments;
+using SipatOnline.Engagement.Infrastructure.Comments;
 
 namespace SipatOnline.Api.Endpoints;
 

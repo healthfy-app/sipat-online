@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Chat;
+using SipatOnline.Engagement.Infrastructure.Chat;
 
 namespace SipatOnline.Api.Endpoints;
 
