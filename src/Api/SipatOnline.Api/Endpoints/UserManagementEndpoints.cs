@@ -13,39 +13,6 @@ public static class UserManagementEndpoints
             .WithTags("User management")
             .RequireAuthorization("ManageUnits");
 
-        endpoints.MapGet("/api/admin/users/participants/profiles", async (
-            Guid? unitId,
-            bool? unplaced,
-            SipatOnline.Infrastructure.Identity.ParticipantProfileService profiles,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await profiles.ListAsync(SipatOnline.BuildingBlocks.Application.PeopleScope.Asked(unitId, unplaced), cancellationToken);
-            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
-        })
-        .RequireAuthorization("ManageUnits")
-        .WithName("ListParticipantProfiles");
-
-        group.MapPut("/{userId:guid}/profile", async (
-            Guid userId,
-            SipatOnline.Infrastructure.Identity.ChangeProfileRequest request,
-            SipatOnline.Infrastructure.Identity.ParticipantProfileService profiles,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await profiles.ChangeAsync(userId, request, cancellationToken);
-            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
-        })
-        .WithName("ChangeParticipantProfile");
-
-        group.MapPut("/placement", async (
-            SipatOnline.Infrastructure.Identity.ChangePlacementRequest request,
-            SipatOnline.Infrastructure.Identity.ParticipantProfileService profiles,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await profiles.ChangePlacementAsync(request, cancellationToken);
-            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
-        })
-        .WithName("ChangeParticipantsPlacement");
-
         group.MapPost("/import", async (
             SipatOnline.Infrastructure.Identity.ImportRequest request,
             SipatOnline.Infrastructure.Identity.ParticipantImportService import,

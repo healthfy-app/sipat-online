@@ -1,4 +1,4 @@
-namespace SipatOnline.Infrastructure.Profile;
+namespace SipatOnline.Identity.Application.Profile;
 
 /// <summary>
 /// A profile picture as it is kept: a JPEG with nothing in it but the image. What a camera writes beside the image

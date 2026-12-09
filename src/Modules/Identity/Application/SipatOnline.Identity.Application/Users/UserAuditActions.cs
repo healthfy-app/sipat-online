@@ -22,4 +22,10 @@ public static class UserAuditActions
 
     /// <summary>Taken out of the company, erasing nothing.</summary>
     public const string Deleted = "identity.user.deleted";
+
+    /// <summary>The registration, contact, unit or sector of someone, changed in their form.</summary>
+    public const string ProfileChanged = "identity.user.profile_changed";
+
+    /// <summary>Many people put in a unit or a sector at once. The subject is "unit:count" or "sector:count".</summary>
+    public const string PlacementChanged = "identity.users.placement_changed";
 }

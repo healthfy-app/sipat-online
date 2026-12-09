@@ -22,7 +22,7 @@ internal sealed class CertificateFontResolver : IFontResolver
 /// subset loses the mark and the page shows "a", "o" and a dotless "ı". Drawing the marks once, off the page,
 /// puts them in the subset.
 /// </summary>
-internal static class PdfAccentGlyphs
+public static class PdfAccentGlyphs
 {
     private const string Marks = "\u0131\u02DC\u0303\u0300\u0301\u0302\u0308\u02C6\u00A8\u00B4`\u00AF\u00B8\u02D9\u02DA\u0327\u0307\u02C7\u02DD\u02DB\u0338";
 
