@@ -1,0 +1,13 @@
+# regra	chave	valor — ver docs/superpowers/specs/2026-12-09-refatoracao-solid-design.md
+# Um valor listado pode descer, nunca subir; uma chave fora da lista não passa do limite da regra.
+endpoint-database	src/Api/SipatOnline.Api/Endpoints/CertificateTemplateEndpoints.cs	7
+endpoint-database	src/Api/SipatOnline.Api/Endpoints/ClientErrorEndpoints.cs	1
+endpoint-database	src/Api/SipatOnline.Api/Endpoints/CompanyVideoEndpoints.cs	10
+endpoint-database	src/Api/SipatOnline.Api/Endpoints/CourseCategoryEndpoints.cs	6
+endpoint-database	src/Api/SipatOnline.Api/Endpoints/GameExtrasEndpoints.cs	5
+endpoint-database	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	16
+endpoint-database	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	15
+endpoint-database	src/Api/SipatOnline.Api/Endpoints/TenantAppearanceEndpoints.cs	3
+endpoint-database	src/Api/SipatOnline.Api/Endpoints/TenantEndpoints.cs	1
+endpoint-database	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	7
+endpoint-database	src/Api/SipatOnline.Api/Endpoints/VideoDetailsEndpoints.cs	12
