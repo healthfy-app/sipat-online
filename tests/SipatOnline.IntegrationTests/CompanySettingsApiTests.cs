@@ -97,6 +97,10 @@ public sealed class CompanySettingsApiTests
         await RefusedAsync(operation, HttpMethod.Post, "/api/platform/companies",
             new CreateTenantRequest("plano-ruim", "Plano Ruim", "ruim-admin", "Admin", "AdminPassword123", "Platina"),
             HttpStatusCode.BadRequest, "Escolha um plano válido: Bronze, Prata, Ouro ou Diamante.", "tenant.plan.invalid");
+        await RefusedAsync(operation, HttpMethod.Put, $"/api/platform/companies/{id:D}/plan", new { plan = "Platina" },
+            HttpStatusCode.BadRequest, "Escolha um plano válido: Bronze, Prata, Ouro ou Diamante.", "tenant.plan.invalid");
+        await RefusedAsync(operation, HttpMethod.Put, $"/api/platform/companies/{Guid.NewGuid():D}/plan", new { plan = "Ouro" },
+            HttpStatusCode.NotFound, "A empresa não foi encontrada.", "tenant.plan.not_found");
         Assert.Equal(0, await QueryAsync(factory, db => db.Tenants.CountAsync(item => item.Key == "limite-zero" || item.Key == "plano-ruim")));
     }
 
@@ -265,6 +269,9 @@ public sealed class CompanySettingsApiTests
     {
         var problem = await SendAsync(client, method, path, body, status);
         Assert.Equal(detail, problem.GetProperty("detail").GetString());
-        if (title is not null) Assert.Equal(title, problem.GetProperty("title").GetString());
+        if (title is null) return;
+        Assert.Equal(title, problem.GetProperty("title").GetString());
+        // the code of the refusal comes with it, as with every other error of the platform
+        Assert.Equal(title, problem.TryGetProperty("code", out var code) ? code.GetString() : null);
     }
 }

@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Provisioning;
@@ -30,14 +29,8 @@ public static class PlatformCompanyEndpoints
                 CreateTenantRequest request,
                 IUseCase<CreateTenantRequest, TenantSummary> createCompany,
                 CancellationToken cancellationToken) =>
-            {
-                var result = await createCompany.HandleAsync(request, cancellationToken);
-                if (result.IsSuccess) return Results.Created($"/api/platform/companies/{result.Value.Id:D}", result.Value);
-                // the plan and the limit were refused without their code, unlike the creation itself
-                return result.Error.Code is "tenant.plan.invalid" or "tenant.people_limit.invalid"
-                    ? WithoutCode(result.Error)
-                    : ErrorResults.Problem(result.Error);
-            })
+            (await createCompany.HandleAsync(request, cancellationToken))
+                .ToHttp(company => Results.Created($"/api/platform/companies/{company.Id:D}", company)))
             .WithName("ProvisionCompany");
 
         companies.MapPut("/{tenantId:guid}/plan", async (
@@ -45,10 +38,8 @@ public static class PlatformCompanyEndpoints
                 ChangeCompanyPlanRequest request,
                 IUseCase<ChangeCompanyPlanCommand, CompanyPlan> changePlan,
                 CancellationToken cancellationToken) =>
-            {
-                var result = await changePlan.HandleAsync(new ChangeCompanyPlanCommand(tenantId, request.Plan), cancellationToken);
-                return result.IsSuccess ? Results.Ok(new { plan = result.Value.ToString() }) : WithoutCode(result.Error);
-            })
+            (await changePlan.HandleAsync(new ChangeCompanyPlanCommand(tenantId, request.Plan), cancellationToken))
+                .ToHttp(plan => Results.Ok(new { plan = plan.ToString() })))
             .WithName("ChangeCompanyPlan");
 
         // how many participants the company may have, as it was sold; null takes the limit away
@@ -57,10 +48,8 @@ public static class PlatformCompanyEndpoints
                 ChangePeopleLimitRequest request,
                 IUseCase<ChangeCompanyPeopleLimitCommand, bool> changePeopleLimit,
                 CancellationToken cancellationToken) =>
-            {
-                var result = await changePeopleLimit.HandleAsync(new ChangeCompanyPeopleLimitCommand(tenantId, request.MaxPeople), cancellationToken);
-                return result.IsSuccess ? Results.Ok(new { request.MaxPeople }) : WithoutCode(result.Error);
-            })
+            (await changePeopleLimit.HandleAsync(new ChangeCompanyPeopleLimitCommand(tenantId, request.MaxPeople), cancellationToken))
+                .ToHttp(_ => Results.Ok(new { request.MaxPeople })))
             .WithName("ChangePeopleLimit");
 
         // the 3D character of the company's people: on, as it starts, it is alive where the device draws it; off, it is its picture
@@ -69,10 +58,8 @@ public static class PlatformCompanyEndpoints
                 ChangeAvatar3dRequest request,
                 IUseCase<ChangeCompanyAvatar3dCommand, bool> changeAvatar3d,
                 CancellationToken cancellationToken) =>
-            {
-                var result = await changeAvatar3d.HandleAsync(new ChangeCompanyAvatar3dCommand(tenantId, request.Enabled), cancellationToken);
-                return result.IsSuccess ? Results.Ok(new { avatar3d = result.Value }) : WithoutCode(result.Error);
-            })
+            (await changeAvatar3d.HandleAsync(new ChangeCompanyAvatar3dCommand(tenantId, request.Enabled), cancellationToken))
+                .ToHttp(enabled => Results.Ok(new { avatar3d = enabled })))
             .WithName("ChangeCompanyAvatar3d");
 
         // off: the company's address stops answering at once; on: it answers again (HTTPS returns with the next certificate run)
@@ -81,16 +68,10 @@ public static class PlatformCompanyEndpoints
                 ChangeCompanyStatusRequest request,
                 IUseCase<ChangeCompanyStatusCommand, bool> changeStatus,
                 CancellationToken cancellationToken) =>
-            {
-                var result = await changeStatus.HandleAsync(new ChangeCompanyStatusCommand(tenantId, request.IsActive), cancellationToken);
-                return result.IsSuccess ? Results.Ok(new { isActive = result.Value }) : WithoutCode(result.Error);
-            })
+            (await changeStatus.HandleAsync(new ChangeCompanyStatusCommand(tenantId, request.IsActive), cancellationToken))
+                .ToHttp(isActive => Results.Ok(new { isActive })))
             .WithName("ChangeCompanyStatus");
 
         return endpoints;
     }
-
-    /// <summary>The refusal as these routes gave it so far: the status and the code as its title, without the code itself.</summary>
-    private static IResult WithoutCode(DomainError error) =>
-        Results.Problem(statusCode: ErrorResults.StatusOf(error.Kind), title: error.Code, detail: error.Message);
 }
