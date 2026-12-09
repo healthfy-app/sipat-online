@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Api.Endpoints;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Tenancy.Application.Provisioning;
 using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
@@ -14,18 +15,23 @@ namespace SipatOnline.IntegrationTests;
 internal sealed class TrainingAudienceScenario : IAsyncDisposable
 {
     private readonly PostgreSqlContainer postgres;
+    private readonly bool ownsHost;
     private readonly Dictionary<string, Guid> people = [];
 
-    private TrainingAudienceScenario(PostgreSqlContainer postgres, SipatOnlineApiFactory factory, HttpClient admin)
+    private TrainingAudienceScenario(PostgreSqlContainer postgres, SipatOnlineApiFactory factory, HttpClient admin, Guid tenantId, bool ownsHost)
     {
         this.postgres = postgres;
+        this.ownsHost = ownsHost;
         Factory = factory;
         Admin = admin;
+        TenantId = tenantId;
     }
 
     public SipatOnlineApiFactory Factory { get; }
 
     public HttpClient Admin { get; }
+
+    public Guid TenantId { get; }
 
     public static async Task<TrainingAudienceScenario> StartAsync()
     {
@@ -35,8 +41,19 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
         await using (var scope = factory.Services.CreateAsyncScope())
             await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
         var admin = Client(factory);
-        var scenario = new TrainingAudienceScenario(postgres, factory, admin);
+        var scenario = new TrainingAudienceScenario(postgres, factory, admin, SipatOnlineApiFactory.DefaultTenantId, ownsHost: true);
         await scenario.Send(HttpMethod.Post, "/api/identity/login", new LoginRequest("admin-root", "AdminPassword123"), HttpStatusCode.NoContent);
+        return scenario;
+    }
+
+    /// <summary>A second company on the same server and database, created by the operation, with its administrator signed in.</summary>
+    public async Task<TrainingAudienceScenario> OtherCompanyAsync(string key, string name)
+    {
+        using var operation = await OperationAsync();
+        var company = await SendAs(operation, HttpMethod.Post, "/api/platform/companies",
+            new CreateTenantRequest(key, name, "client-admin", $"{name} Admin", "CompanyAdminPassword123", "Diamante"), HttpStatusCode.Created);
+        var scenario = new TrainingAudienceScenario(postgres, Factory, Client(Factory, $"{key}.localhost"), company.GetProperty("id").GetGuid(), ownsHost: false);
+        await scenario.Send(HttpMethod.Post, "/api/identity/login", new LoginRequest("client-admin", "CompanyAdminPassword123"), HttpStatusCode.NoContent);
         return scenario;
     }
 
@@ -80,14 +97,14 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
         return Send(HttpMethod.Post, "/api/admin/sipats", body, expected);
     }
 
-    public async Task PlanAsync(Guid sipatId, int days)
+    public async Task PlanAsync(Guid sipatId, int days, string dayTitle = "Dia")
     {
         var start = DateTime.UtcNow.Date;
         var plan = new List<object>();
         for (var index = 0; index < days; index++)
         {
             var video = await VideoAsync($"{sipatId:N} dia {index + 1}");
-            plan.Add(new { title = $"Dia {index + 1}", date = start.AddDays(index).ToString("yyyy-MM-dd"), subject = (string?)null, videoIds = new[] { video }, gameIds = Array.Empty<Guid>() });
+            plan.Add(new { title = $"{dayTitle} {index + 1}", date = start.AddDays(index).ToString("yyyy-MM-dd"), subject = (string?)null, videoIds = new[] { video }, gameIds = Array.Empty<Guid>() });
         }
 
         await Send(HttpMethod.Put, $"/api/admin/sipats/{sipatId}/plan", new { days = plan });
@@ -148,6 +165,16 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
         await db.SaveChangesAsync();
     }
 
+    /// <summary>The first day of the training and its first lesson.</summary>
+    public async Task<(Guid Track, Guid Lesson)> FirstLessonAsync(Guid sipatId)
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var track = await db.LearningTracks.Where(item => item.SipatEventId == sipatId).OrderBy(item => item.DayPosition).FirstAsync();
+        var lesson = await db.LearningLessons.FirstAsync(item => item.TrackId == track.Id && item.RevisionId == track.CurrentRevisionId);
+        return (track.Id, lesson.Id);
+    }
+
     /// <summary>Hands the first day of the training to one person, as the administrator can do by hand.</summary>
     public async Task HandFirstDayAsync(string login, Guid sipatId)
     {
@@ -169,12 +196,16 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
         return json.RootElement.Clone();
     }
 
-    public async Task<JsonElement> Send(HttpMethod method, string path, object body, HttpStatusCode expected = HttpStatusCode.OK)
+    public Task<JsonElement> Send(HttpMethod method, string path, object body, HttpStatusCode expected = HttpStatusCode.OK) =>
+        SendAs(Admin, method, path, body, expected);
+
+    /// <summary>A write with the antiforgery token, as the page sends it, by any signed-in client.</summary>
+    public static async Task<JsonElement> SendAs(HttpClient client, HttpMethod method, string path, object body, HttpStatusCode expected = HttpStatusCode.OK)
     {
-        var token = (await Admin.GetFromJsonAsync<AntiforgeryTokenResponse>("/api/identity/antiforgery"))!.RequestToken;
+        var token = (await client.GetFromJsonAsync<AntiforgeryTokenResponse>("/api/identity/antiforgery"))!.RequestToken;
         using var request = new HttpRequestMessage(method, path) { Content = JsonContent.Create(body) };
         request.Headers.Add("X-CSRF-TOKEN", token);
-        using var response = await Admin.SendAsync(request);
+        using var response = await client.SendAsync(request);
         var text = await response.Content.ReadAsStringAsync();
         Assert.True(response.StatusCode == expected, $"{method} {path}: expected {expected}, received {response.StatusCode}: {text}");
         if (text.Length == 0) return default;
@@ -197,9 +228,11 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
         return operation;
     }
 
+    /// <summary>A second company shares the server and the database: only the company that started them stops them.</summary>
     public async ValueTask DisposeAsync()
     {
         Admin.Dispose();
+        if (!ownsHost) return;
         await Factory.DisposeAsync();
         await postgres.DisposeAsync();
     }
@@ -228,10 +261,10 @@ internal sealed class TrainingAudienceScenario : IAsyncDisposable
         return id;
     }
 
-    private static HttpClient Client(SipatOnlineApiFactory factory) =>
+    private static HttpClient Client(SipatOnlineApiFactory factory, string host = "integration-test.localhost") =>
         factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
         {
-            BaseAddress = new Uri("https://integration-test.localhost"),
+            BaseAddress = new Uri($"https://{host}"),
             AllowAutoRedirect = false
         });
 }

@@ -1,0 +1,64 @@
+using System.Text.RegularExpressions;
+
+namespace SipatOnline.ArchitectureTests.Scoreboard;
+
+/// <summary>
+/// The text rules of the scoreboard. Production code is C# outside Migrations and TypeScript outside tests, type
+/// declarations, translations and release notes.
+/// </summary>
+internal static class CodeHygieneRules
+{
+    public const int MaxLines = 300;
+
+    // Every C# file uses a file-scoped namespace, so a top-level type starts at column 0 and a nested one does not.
+    private static readonly Regex TopLevelType = new(
+        @"^(?:public |internal |file )?(?:(?:sealed|static|abstract|partial|readonly|unsafe) )*(?:class|record struct|record class|record|interface|enum|struct) [A-Za-z_]\w*",
+        RegexOptions.Multiline);
+
+    private static readonly Regex TimeSpanLiteral = new(@"TimeSpan\.From(?:Milliseconds|Seconds|Minutes|Hours|Days)\(\s*[0-9][0-9_.]*\s*\)");
+    private static readonly Regex Url = new(@"[""'`]https?://");
+    private static readonly Regex PlanName = new(@"[""'`](?:Bronze|Prata|Ouro|Diamante)[""'`]", RegexOptions.IgnoreCase);
+    private static readonly Regex Color = new(@"\[#[0-9a-fA-F]{3,8}\]|[""'`]#[0-9a-fA-F]{3,8}[""'`]");
+    private static readonly Regex AccentedMessage = new(@"""[^""\n]*[áéíóúâêôãõçÁÉÍÓÚÂÊÔÃÕÇ][^""\n]*""");
+    private static readonly Regex TenantFilter = new(@"Where\([^)\n]*\b(?:TenantId|CompanyId)\b");
+
+    /// <summary>Production files above 300 lines.</summary>
+    public static IReadOnlyDictionary<string, int> FileLines() =>
+        Count(CSharp().Concat(TypeScript()), text => RepositoryFiles.CountLines(text), above: MaxLines);
+
+    /// <summary>C# files with more than one top-level type.</summary>
+    public static IReadOnlyDictionary<string, int> FileTypes() =>
+        Count(CSharp(), text => TopLevelType.Count(text), above: 1);
+
+    /// <summary>Rule → file → occurrences, only files with at least one.</summary>
+    public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>> ReportOnly()
+    {
+        var csharp = CSharp().ToList();
+        var typescript = TypeScript().ToList();
+        var csharpOutsideOptions = csharp.Where(path => !path.EndsWith("Options.cs", StringComparison.Ordinal)).ToList();
+        return new Dictionary<string, IReadOnlyDictionary<string, int>>
+        {
+            ["timespans"] = Count(csharpOutsideOptions, text => TimeSpanLiteral.Count(text), above: 0),
+            ["urls"] = Count(csharpOutsideOptions.Concat(typescript), text => Url.Count(text), above: 0),
+            ["plan-names"] = Count(csharp.Concat(typescript), text => PlanName.Count(text), above: 0),
+            ["colors"] = Count(typescript, text => Color.Count(text), above: 0),
+            ["messages"] = Count(csharp.Where(path => !Path.GetFileName(path).StartsWith("Development", StringComparison.Ordinal)), text => AccentedMessage.Count(text), above: 0),
+            ["tenant-filters"] = Count(csharp, text => TenantFilter.Count(text), above: 0),
+        };
+    }
+
+    private static IEnumerable<string> CSharp() =>
+        RepositoryFiles.Source(".cs").Where(path => !path.Contains("/Migrations/", StringComparison.Ordinal));
+
+    private static IEnumerable<string> TypeScript() =>
+        RepositoryFiles.Source(".ts", ".tsx").Where(path =>
+            !Path.GetFileName(path).Contains(".test.", StringComparison.Ordinal)
+            && !path.EndsWith(".d.ts", StringComparison.Ordinal)
+            && !path.Contains("/i18n/", StringComparison.Ordinal)
+            && !path.Contains("/patchNotes/", StringComparison.Ordinal));
+
+    private static Dictionary<string, int> Count(IEnumerable<string> paths, Func<string, int> measure, int above) =>
+        paths.Select(path => (Path: path, Value: measure(RepositoryFiles.Read(path))))
+            .Where(item => item.Value > above)
+            .ToDictionary(item => item.Path, item => item.Value);
+}
