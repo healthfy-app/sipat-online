@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Api.Endpoints;
+using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Endpoints.UserManagement;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Users;

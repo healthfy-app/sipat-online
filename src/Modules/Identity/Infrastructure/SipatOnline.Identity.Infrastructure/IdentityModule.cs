@@ -1,14 +1,19 @@
 using FluentValidation;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.Credentials;
 using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Application.People;
+using SipatOnline.Identity.Application.Sessions;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Infrastructure.Adapters;
 using SipatOnline.Identity.Infrastructure.Persistence;
 using SipatOnline.Identity.Infrastructure.Queries;
+using SipatOnline.Identity.Infrastructure.Security;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Identity;
 
 namespace SipatOnline.Identity.Infrastructure;
 
@@ -25,6 +30,14 @@ public static class IdentityModule
         services.AddScoped<ICoordinationStore, EfCoordinationStore>();
         services.AddScoped<ICompanyTeamQueries, EfCompanyTeamQueries>();
         services.AddScoped<IParticipantArrival, LearningParticipantArrival>();
+        services.AddScoped<ISessionQueries, EfSessionQueries>();
+        services.AddScoped<ILoginThrottle, LoginAttemptLimiter>();
+        services.AddOptions<LoginRateLimitOptions>().BindConfiguration(LoginRateLimitOptions.SectionName);
+        services.AddScoped<IPendingSignups, SignupWaitingList>();
+        services.AddScoped<IVideoStorageOrigin, LearningVideoStorageOrigin>();
+        services.AddScoped<ICompanyReach, EfCompanyReach>();
+        // the session says which company it is of, and whether there are units (TenantClaimsPrincipalFactory)
+        services.AddScoped<IUserClaimsPrincipalFactory<PlatformIdentityUser>, TenantClaimsPrincipalFactory>();
         services.AddScoped<UserAccess>();
         services.AddScoped<UserJournal>();
         services.AddScoped<ManagedUsers>();

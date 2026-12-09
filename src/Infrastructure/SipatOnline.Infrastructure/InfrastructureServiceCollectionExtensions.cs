@@ -145,7 +145,6 @@ public static class InfrastructureServiceCollectionExtensions
             .AddDefaultTokenProviders();
         // how long a session outlives a deactivated account or a reset password (the framework's own 30 minutes is too long)
         services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(5));
-        services.AddScoped<IUserClaimsPrincipalFactory<PlatformIdentityUser>, TenantClaimsPrincipalFactory>();
         services.AddScoped<ILoginAttemptCounter, EfLoginAttemptCounter>();
 
         services.ConfigureApplicationCookie(options =>
@@ -193,7 +192,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ITenantContext>(provider => provider.GetRequiredService<RequestTenantContext>());
         services.AddScoped<IRequestTenantContext>(provider => provider.GetRequiredService<RequestTenantContext>());
         services.AddScoped<ICurrentActor, HttpCurrentActor>();
-        services.AddScoped<ICompanyReach, EfCompanyReach>();
         services.AddScoped<ILearningStore, EfLearningStore>();
         services.AddScoped<ILearningEngagementStore, EfLearningEngagementStore>();
         services.AddScoped<ILessonMediaStore, EfLessonMediaStore>();
@@ -274,7 +272,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IPlaybackEvidenceVerifier>(provider =>
             GetPlaybackEvidenceVerifier(provider, configuration));
         services.AddScoped<IInitialClientAdminProvisioner, EfInitialClientAdminProvisioner>();
-        services.AddScoped<PlatformOperatorAuthenticationService>();
         services.AddScoped<IPlatformUserDirectoryStore, EfPlatformUserDirectoryStore>();
         services.AddScoped<PlatformUserDirectoryService>();
         services.AddScoped<IPlatformUserManagementStore, EfPlatformUserManagementStore>();

@@ -383,6 +383,22 @@ A 3b-2 cuida da equipe e da coordenação das unidades.
 | novos | `ICoordinationStore` (`EfCoordinationStore`), `ICompanyTeamQueries` (`EfCompanyTeamQueries`, em `Identity.Infrastructure/Queries/`), `CompanyPeopleAccess.AdministratorAsync` e `UserJournal.WriteCoordinationAsync` | banco atrás de uma porta e leitura da tela por uma consulta |
 | `identity.coordination.given` e `identity.coordination.removed` | constantes em `UserAuditActions` | o registro de unidades também escreve a retirada |
 
+### O que a Fase 3b-3 decidiu diferente da tabela
+
+A 3b-3 cuida de entrar, da sessão e de sair, nas duas portas: a da empresa e a da operação.
+
+| Tipo | Ficou em | Por quê |
+| --- | --- | --- |
+| `IdentityEndpoints` | as rotas foram para `Identity.Endpoints/Sessions/SessionEndpoints.cs`. A pasta é `Sessions`, não `Identity` | `Identity.Endpoints.Identity` repetiria o nome do módulo. A pasta tem o mesmo nome no Application |
+| `LoginRequest`, `AntiforgeryTokenResponse`, `IdentitySessionResponse`, `SessionCan` | `Identity.Endpoints/Sessions/`, um por arquivo | as rotas estão lá |
+| as rotas `/api/platform/identity/*` | saíram do `PlatformEndpoints` para `Identity.Endpoints/Sessions/OperatorSessionEndpoints.cs` | usam o mesmo limite, o mesmo pedido e a mesma resposta da porta da empresa |
+| `PlatformOperatorAuthenticationService` e `PlatformOperatorSession` | deixaram de existir: entrar virou `AspNetUserSignInService.SignInOperatorAsync` e o caso de uso `SignInOperator`; a sessão virou `GetOperatorSession`; sair é o mesmo `SignOut` da empresa | a regra foi para casos de uso, como a tabela pedia |
+| `SignIn`, `SignOut`, `IUserSignInService` e os comandos | de `Identity.Application/Users/` para `Identity.Application/Sessions/` | são da sessão, não das contas |
+| `LoginAttemptLimiter` | `Identity.Infrastructure/Security/`, atrás da porta `ILoginThrottle`. Os números estão em `LoginRateLimitOptions` | a tabela o deixava no Api, mas as rotas de login foram para o módulo, que não pode depender do Api |
+| `ILoginAttemptCounter` e `EfLoginAttemptCounter` | continuam em `Infrastructure/Identity/` | o `SignupService` também conta tentativas e só entra no módulo na 3b-5 |
+| `VideoRelay.StorageOrigin` | virou o adaptador `LearningVideoStorageOrigin`, atrás da porta `IVideoStorageOrigin` | a sessão diz de onde vêm os vídeos, e o Identity não depende do Learning |
+| novos | `GetSession`, `GetOperatorSession`, `SignInOperator`, `ISessionQueries` (`EfSessionQueries`), `IPendingSignups` (`SignupWaitingList`), `SignInProblems` e `ErrorKind.Unauthorized` | a sessão lida por uma consulta, a fila de cadastros por uma porta e as recusas do login com as respostas de sempre |
+
 ## Fase 3c — Engagement (módulo novo: Chat, Comentários, Ajuda)
 
 | Tipo | Espécie | Hoje em | Vai para | O que muda |

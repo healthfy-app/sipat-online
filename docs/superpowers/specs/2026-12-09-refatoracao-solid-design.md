@@ -349,6 +349,13 @@ Como ficou (Fase 3b-2, equipe e coordenação):
 - **O que ficou fora do módulo:** o `UnitCoordination` encolheu para o que os serviços de fora ainda usam: tirar a coordenação de quem perde o acesso e listar as unidades de alguém. Os filtros de empresa mudaram de arquivo e o total continua 182.
 - **Erros:** as recusas de coordenação estão em `IdentityErrors`, com os mesmos códigos, textos e status (409 para quem não pode coordenar, 400 para unidade e quantidade).
 
+Como ficou (Fase 3b-3, login e sessão):
+- **Casos de uso:** entrar, a sessão e sair das duas portas (empresa e operação) são casos de uso do módulo: `SignIn`, `SignInOperator`, `GetSession`, `GetOperatorSession` e `SignOut`, em `Identity.Application/Sessions/`. As rotas estão em `Identity.Endpoints/Sessions/` e não mexem mais no banco nem no cookie.
+- **Limite de tentativas:** a contagem por login ficou atrás da porta `ILoginThrottle` (`LoginAttemptLimiter`, no `Identity.Infrastructure`). Os números estão em `LoginRateLimitOptions`, inclusive o prazo que era fixo.
+- **Dependências de outros módulos:** o cadastro que espera liberação e o endereço dos vídeos são lidos por portas (`IPendingSignups`, `IVideoStorageOrigin`), com adaptadores no `Identity.Infrastructure`, até o cadastro e o Learning entrarem no padrão.
+- **O que saiu de fora do módulo:** o `PlatformOperatorAuthenticationService` deixou de existir. O `EfCompanyReach` e o `TenantClaimsPrincipalFactory` foram para o módulo, com o registro.
+- **Respostas:** as recusas do login respondem com o mesmo status, título e texto de antes (`SignInProblems`). O bloco comum ganhou o tipo de erro `Unauthorized` (401).
+
 ### Fase 4 — Host e limpeza geral
 
 - O `Program.cs` só compõe os módulos, e os limites de requisição vão para `Options`.
@@ -374,17 +381,17 @@ Como ficou (Fase 3b-2, equipe e coordenação):
 
 ## 10. Placar
 
-| Medida | Início (Fase 0) | Agora (Fase 3b-2) | Meta | Zera na | Trava desde |
+| Medida | Início (Fase 0) | Agora (Fase 3b-3) | Meta | Zera na | Trava desde |
 | --- | --- | --- | --- | --- | --- |
 | Arquivos de rota que usam o banco | 11 (83 usos) | 9 (79 usos) | 0 | Fases 1, 3d e 4 | Fase 0 |
 | Serviços com regra e banco misturados | 37 | não medido | 0 | Fases 1, 3 e 4 | — |
 | Filtros de empresa escritos à mão | 183 | 182 em 44 arquivos, todos cobertos pelo filtro global | 0 | Fases 3 e 4 | Fase 2 |
-| Arquivos com mais de um tipo | 127 | 116 | 0 | Fases 1, 3 e 4 | Fase 0 |
+| Arquivos com mais de um tipo | 127 | 114 | 0 | Fases 1, 3 e 4 | Fase 0 |
 | Arquivos acima de 300 linhas (C# / TS) | 32 / 32 | 29 / 32 | 0 / 0 | Fase 3 / F3 | Fase 0 |
 | Maior interface | 22 métodos (4 interfaces acima de 8) | 22 métodos (4 acima de 8) | até 8 | Fase 3d | Fase 0 |
 | Maior construtor | 11 dependências (29 serviços acima de 6) | 11 dependências (24 acima de 6) | até 6 | Fases 3 e 4 | Fase 0 |
 | Back-end dentro dos módulos | 20% | não medido | 90% ou mais | Fase 3 | — |
-| Prazos fixos fora de `Options` | 66 | 65 em 29 arquivos | 0 | Fases 3 e 4 | Fase 1 |
+| Prazos fixos fora de `Options` | 66 | 64 em 28 arquivos | 0 | Fases 3 e 4 | Fase 1 |
 | Endereços (URLs) no código, fora de `Options` (C# e TS) | não medido | 39 em 21 arquivos | 0 | Fase 4 (C#) e F2 (front) | Fase 1 |
 | Mensagens soltas no C# | 737 | não medido | 0 fora dos catálogos | Fase 3 | — (relatório) |
 | Cores `#hex` no front (app e player) | 418 | não medido | 0 fora do tema | F5 | — (relatório) |

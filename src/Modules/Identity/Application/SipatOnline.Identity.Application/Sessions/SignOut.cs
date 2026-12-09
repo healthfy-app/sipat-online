@@ -1,7 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 
-namespace SipatOnline.Identity.Application.Users;
+namespace SipatOnline.Identity.Application.Sessions;
 
 /// <summary>Ends the session of whoever asks.</summary>
 public sealed class SignOut(IUserSignInService sessions) : IUseCase<SignOutCommand, bool>
