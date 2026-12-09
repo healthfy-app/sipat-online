@@ -119,11 +119,7 @@ public static class InfrastructureServiceCollectionExtensions
 
             options.UseNpgsql(
                 builder.ConnectionString,
-                npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName))
-                // the tables of a course, a video or a game (lessons, links, captions, checkpoints) have no company column:
-                // they are reached through their parent, which the company filter covers (CompanyFilterTests lists them)
-                .ConfigureWarnings(warnings => warnings.Ignore(
-                    Microsoft.EntityFrameworkCore.Diagnostics.CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
+                npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName));
         });
 
         // Keys live in the database so every instance (and every restart) reads the same ring.
