@@ -64,7 +64,7 @@ public sealed class ModuleDependencyTests
     [Fact]
     public void BuildingBlocks_reference_no_module_infrastructure_or_api()
     {
-        string[] modules = ["Identity", "Tenancy", "Sipats", "Learning"];
+        string[] modules = ["Identity", "Tenancy", "Sipats", "Engagement", "Learning"];
         var forbiddenDependencies = modules
             .SelectMany(module => new[] { $"SipatOnline.{module}.Domain", $"SipatOnline.{module}.Application" })
             .Concat(["SipatOnline.Infrastructure", "SipatOnline.Api"])

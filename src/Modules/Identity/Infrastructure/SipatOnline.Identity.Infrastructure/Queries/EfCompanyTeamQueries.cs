@@ -79,8 +79,8 @@ public sealed class EfCompanyTeamQueries(PlatformDbContext db) : ICompanyTeamQue
         }).ToArray();
         var ids = read.SelectMany(item => new[] { item.By, item.Whose }).OfType<Guid>().Distinct().ToArray();
         var named = await db.Users.AsNoTracking().Where(user => ids.Contains(user.Id)).Select(user => new { user.Id, user.DisplayName, user.TenantId })
-            .ToDictionaryAsync(user => user.Id, user => user.TenantId is null ? ChatService.OperationName : user.DisplayName, cancellationToken);
-        string Name(Guid? id) => id is { } known ? named.GetValueOrDefault(known, "Conta excluída") : ChatService.OperationName;
+            .ToDictionaryAsync(user => user.Id, user => user.TenantId is null ? SipatOnline.Infrastructure.Chat.ChatNames.Operation : user.DisplayName, cancellationToken);
+        string Name(Guid? id) => id is { } known ? named.GetValueOrDefault(known, "Conta excluída") : SipatOnline.Infrastructure.Chat.ChatNames.Operation;
         return read.Select(item => new TeamEvent(item.OccurredAt, item.Action switch
         {
             UserAuditActions.CoordinationGiven => "unit.given",

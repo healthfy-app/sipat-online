@@ -211,22 +211,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<SipatOnline.Infrastructure.Signup.SignupAccounts>();
         // the company's chat: what it keeps in memory is one for the whole API
         services.AddSingleton<SipatOnline.Infrastructure.Chat.ChatPulse>();
-        services.AddScoped<SipatOnline.Infrastructure.Chat.ChatService>();
-        services.AddScoped<SipatOnline.Infrastructure.Chat.ChatAdministrationService>();
-        services.AddScoped<SipatOnline.Infrastructure.Chat.ChatExportService>();
-        services.AddHostedService<SipatOnline.Infrastructure.Chat.ChatRetentionWorker>();
         // the comments under the videos
-        services.AddScoped<SipatOnline.Infrastructure.Comments.CommentRules>();
-        services.AddScoped<SipatOnline.Infrastructure.Comments.CommentService>();
-        services.AddScoped<SipatOnline.Infrastructure.Comments.VideoLikeService>();
-        services.AddScoped<SipatOnline.Infrastructure.Comments.VideoLikeReportService>();
-        services.AddScoped<SipatOnline.Infrastructure.Comments.CommentModerationService>();
         // the help: people ask their administration, the administration asks the operation, and the frequent questions
-        services.AddScoped<SipatOnline.Infrastructure.Help.HelpRules>();
-        services.AddScoped<SipatOnline.Infrastructure.Help.HelpFaqService>();
-        services.AddScoped<SipatOnline.Infrastructure.Help.HelpService>();
-        services.AddScoped<SipatOnline.Infrastructure.Help.HelpDeskService>();
-        services.AddScoped<SipatOnline.Infrastructure.Help.HelpOperationService>();
         services.AddSingleton<ICertificatePdfRenderer, CertificatePdfRenderer>();
         // the PDFs of the certificates in R2 (or the local folder), in the tree company / unit / sector / person / date
         services.AddSingleton<CertificateArchiveSignal>();

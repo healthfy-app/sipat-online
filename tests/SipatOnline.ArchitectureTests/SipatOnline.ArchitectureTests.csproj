@@ -31,6 +31,10 @@
     <ProjectReference Include="..\..\src\Modules\Tenancy\Endpoints\SipatOnline.Tenancy.Endpoints\SipatOnline.Tenancy.Endpoints.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\SipatOnline.Infrastructure\SipatOnline.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Api\SipatOnline.Api\SipatOnline.Api.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Engagement\Domain\SipatOnline.Engagement.Domain\SipatOnline.Engagement.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Engagement\Application\SipatOnline.Engagement.Application\SipatOnline.Engagement.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Engagement\Infrastructure\SipatOnline.Engagement.Infrastructure\SipatOnline.Engagement.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Engagement\Endpoints\SipatOnline.Engagement.Endpoints\SipatOnline.Engagement.Endpoints.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sipats\Domain\SipatOnline.Sipats.Domain\SipatOnline.Sipats.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sipats\Application\SipatOnline.Sipats.Application\SipatOnline.Sipats.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sipats\Infrastructure\SipatOnline.Sipats.Infrastructure\SipatOnline.Sipats.Infrastructure.csproj" />

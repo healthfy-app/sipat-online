@@ -61,7 +61,7 @@ public sealed class EfPersonalDataQueries(PlatformDbContext db) : IPersonalDataQ
             new PersonalTrainings(videos, games, certificates),
             messages,
             comments,
-            await VideoLikeService.OfPersonAsync(db, userId, cancellationToken),
+            await SipatOnline.Infrastructure.Comments.VideoLikeQueries.OfPersonAsync(db, userId, cancellationToken),
             help);
     }
 }

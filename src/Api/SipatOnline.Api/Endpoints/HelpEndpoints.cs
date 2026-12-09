@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Help;
+using SipatOnline.Engagement.Infrastructure.Help;
 
 namespace SipatOnline.Api.Endpoints;
 

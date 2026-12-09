@@ -1,0 +1,16 @@
+using SipatOnline.Engagement.Infrastructure.Help;
+using SipatOnline.Engagement.Infrastructure.Comments;
+using SipatOnline.Infrastructure.Comments;
+using SipatOnline.Infrastructure.Chat;
+using SipatOnline.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure.Help;
+using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Profile;
+
+namespace SipatOnline.Engagement.Infrastructure.Chat;
+
+public sealed record ChatMuted(Guid UserId, string Name, string? Reason, DateTimeOffset MutedAt);

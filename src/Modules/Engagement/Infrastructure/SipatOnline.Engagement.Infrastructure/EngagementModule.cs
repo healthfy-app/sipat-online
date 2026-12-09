@@ -1,0 +1,29 @@
+using Microsoft.Extensions.DependencyInjection;
+using SipatOnline.Engagement.Infrastructure.Chat;
+using SipatOnline.Engagement.Infrastructure.Comments;
+using SipatOnline.Engagement.Infrastructure.Help;
+
+namespace SipatOnline.Engagement.Infrastructure;
+
+/// <summary>Everything the Engagement module (chat, comments and help) needs in the container. The host adds it with one call.</summary>
+public static class EngagementModule
+{
+    public static IServiceCollection AddEngagementModule(this IServiceCollection services)
+    {
+        services.AddScoped<ChatService>();
+        services.AddScoped<ChatAdministrationService>();
+        services.AddScoped<ChatExportService>();
+        services.AddHostedService<ChatRetentionWorker>();
+        services.AddScoped<CommentRules>();
+        services.AddScoped<CommentService>();
+        services.AddScoped<VideoLikeService>();
+        services.AddScoped<VideoLikeReportService>();
+        services.AddScoped<CommentModerationService>();
+        services.AddScoped<HelpRules>();
+        services.AddScoped<HelpFaqService>();
+        services.AddScoped<HelpService>();
+        services.AddScoped<HelpDeskService>();
+        services.AddScoped<HelpOperationService>();
+        return services;
+    }
+}
