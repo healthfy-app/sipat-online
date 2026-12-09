@@ -336,7 +336,7 @@ Hoje nenhum teste cobre `PUT .../people-limit`, `PUT .../avatar-3d` e `PUT .../s
 - [ ] **Step 1: Testes de unidade** (um arquivo por caso de uso). Em cada um:
   - quem não é a operação, ou é a operação dentro de uma empresa → `Forbidden`, com o código de hoje;
   - empresa inexistente → `NotFound`;
-  - sem mudança → sucesso e nenhum registro de auditoria;
+  - sem mudança → sucesso e nenhum registro de auditoria, salvo o plano, que hoje registra sempre (a criação conta com isso);
   - com mudança → um registro, com a ação de hoje, escrito antes do `SaveAsync` (o fake guarda a ordem).
 
   Específicos:
