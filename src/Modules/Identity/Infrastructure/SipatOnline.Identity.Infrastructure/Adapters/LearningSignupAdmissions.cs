@@ -1,4 +1,5 @@
 using SipatOnline.Identity.Application.Signup.Desk;
+using SipatOnline.Identity.Infrastructure.Persistence;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
@@ -13,7 +14,7 @@ public sealed class LearningSignupAdmissions(PlatformDbContext db, LearningDistr
 {
     public async Task AdmittedAsync(Guid tenant, IReadOnlyList<Guid> userIds, CancellationToken cancellationToken)
     {
-        await CompanyRegistryService.LinkPlacedAsync(db, tenant, cancellationToken);
+        await PlacedSectorLinks.LinkPlacedAsync(db, tenant, cancellationToken);
         // people who arrive while a training is live start with its days already there
         await distribution.EnsureAssignmentsAsync(tenant, userIds, cancellationToken);
     }

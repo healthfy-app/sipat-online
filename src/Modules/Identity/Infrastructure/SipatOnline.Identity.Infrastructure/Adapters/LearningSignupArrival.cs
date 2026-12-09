@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Infrastructure.Persistence;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
@@ -16,7 +17,7 @@ public sealed class LearningSignupArrival(PlatformDbContext db, LearningDistribu
     {
         try
         {
-            await CompanyRegistryService.LinkPlacedAsync(db, tenant, cancellationToken);
+            await PlacedSectorLinks.LinkPlacedAsync(db, tenant, cancellationToken);
             // someone who arrives while a training is live starts with its days already there
             await distribution.EnsureAssignmentsAsync(tenant, [userId], cancellationToken);
         }

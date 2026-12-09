@@ -480,6 +480,14 @@ A administração do cadastro também foi dividida: a 3b-7 leva os links e a tel
 | `SignupDecision`, `SignupCorrection` e `SignupRosterRequest` | `SignupDecisionRequest`, `SignupCorrectionRequest` e `SignupRosterRequest` no Endpoints | são o corpo das rotas. O JSON não muda |
 | a entrega dos treinamentos depois da aprovação | `ISignupAdmissions` (lote, sem engolir erro), separada do `ISignupArrival` (um por vez, só registra no log) | os dois caminhos já se comportavam diferente, e a refatoração não muda o comportamento |
 
+### O que a Fase 3b-9 decidiu diferente da tabela
+
+| Tipo | Ficou em | Por quê |
+| --- | --- | --- |
+| `CompanyRegistryService` | deixou de existir: sete casos de uso em `Identity.Application/Registry/`, mais `RegistryAccess` e `RegistryHistory` | tinha 429 linhas e oito tipos num arquivo. Cada tipo agora tem o seu arquivo |
+| `GetRulesAsync` | `ProfileRules.None` | sempre devolvia "nenhum campo obrigatório". Um método assíncrono com serviço só para isso era peso morto |
+| `CompanyRegistryService.LinkPlacedAsync` | `PlacedSectorLinks` (Identity.Infrastructure) | os quatro usos estão no módulo |
+
 ## Fase 3c — Engagement (módulo novo: Chat, Comentários, Ajuda)
 
 | Tipo | Espécie | Hoje em | Vai para | O que muda |

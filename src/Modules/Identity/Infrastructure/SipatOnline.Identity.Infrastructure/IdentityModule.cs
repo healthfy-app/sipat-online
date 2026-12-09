@@ -10,6 +10,7 @@ using SipatOnline.Identity.Application.Passwords;
 using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Profile;
+using SipatOnline.Identity.Application.Registry;
 using SipatOnline.Identity.Application.Sessions;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Signup.Desk;
@@ -56,6 +57,10 @@ public static class IdentityModule
         services.AddScoped<ISignupSeats, EfSignupSeats>();
         services.AddScoped<ISignupAdmissions, LearningSignupAdmissions>();
         services.AddScoped<ISignupRosterStore, EfSignupRosterStore>();
+        services.AddScoped<IRegistryQueries, EfRegistryQueries>();
+        services.AddScoped<IRegistryStore, EfRegistryStore>();
+        services.AddScoped<IUnitSectorStore, EfUnitSectorStore>();
+        services.AddScoped<IProfileRulesStore, EfProfileRulesStore>();
         services.AddScoped<ISignupDirectory, EfSignupDirectory>();
         services.AddScoped<ISignupRequestQueries, EfSignupRequestQueries>();
         services.AddScoped<ISignupEntryStore, EfSignupEntryStore>();
@@ -103,6 +108,8 @@ public static class IdentityModule
         services.AddScoped<SignupAlerts>();
         services.AddScoped<SignupDeskHistory>();
         services.AddScoped<SignupApproval>();
+        services.AddScoped<RegistryAccess>();
+        services.AddScoped<RegistryHistory>();
         services.AddScoped<IValidator<ProvisionUserRequest>, ProvisionUserRequestValidator>();
         services.AddScoped<IValidator<ListUsersRequest>, ListUsersRequestValidator>();
         services.AddScoped<IValidator<ListParticipantsRequest>, ListParticipantsRequestValidator>();

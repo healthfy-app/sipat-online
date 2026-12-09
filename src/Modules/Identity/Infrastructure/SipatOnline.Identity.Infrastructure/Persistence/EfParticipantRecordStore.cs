@@ -77,6 +77,6 @@ public sealed class EfParticipantRecordStore(PlatformDbContext db, UserManager<P
     {
         await db.SaveChangesAsync(cancellationToken);
         // where a person is in a unit and a sector, that sector is one of that unit
-        await CompanyRegistryService.LinkPlacedAsync(db, tenantId.Value, cancellationToken);
+        await PlacedSectorLinks.LinkPlacedAsync(db, tenantId.Value, cancellationToken);
     }
 }

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Registry;
 using SipatOnline.Identity.Application.Import;
 using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Infrastructure;
@@ -16,7 +17,6 @@ namespace SipatOnline.Identity.Infrastructure.Persistence;
 /// </summary>
 public sealed class EfParticipantImportStore(
     PlatformDbContext db,
-    CompanyRegistryService registry,
     UserManager<PlatformIdentityUser> users) : IParticipantImportStore
 {
     private readonly Dictionary<Guid, PlatformIdentityUser> kept = [];
@@ -42,7 +42,7 @@ public sealed class EfParticipantImportStore(
             .Select(item => new CatalogEntry(item.Id, item.NameKey, item.IsActive)).ToListAsync(cancellationToken);
         var sectors = await db.CompanySectors.AsNoTracking().Where(item => item.TenantId == tenant.Value)
             .Select(item => new CatalogEntry(item.Id, item.NameKey, item.IsActive)).ToListAsync(cancellationToken);
-        var rules = await registry.GetRulesAsync(tenant.Value, cancellationToken);
+        var rules = ProfileRules.None;
         var seats = await PeopleLimit.RoomAsync(db, tenant.Value, cancellationToken);
         return new ImportRoster(
             participantRole,
@@ -112,7 +112,7 @@ public sealed class EfParticipantImportStore(
     public async Task LinkPlacedAsync(TenantId tenant, CancellationToken cancellationToken)
     {
         db.ChangeTracker.Clear();
-        await CompanyRegistryService.LinkPlacedAsync(db, tenant.Value, cancellationToken);
+        await PlacedSectorLinks.LinkPlacedAsync(db, tenant.Value, cancellationToken);
     }
 
     private static ImportPerson Person(PlatformIdentityUser user, CompanyLevel level) =>
