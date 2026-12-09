@@ -7,7 +7,9 @@ using SipatOnline.Api;
 using SipatOnline.Api.Endpoints;
 using SipatOnline.Infrastructure;
 using SipatOnline.Identity.Endpoints;
+using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Infrastructure;
+using SipatOnline.Identity.Infrastructure.Security;
 using SipatOnline.Sipats.Endpoints;
 using SipatOnline.Sipats.Infrastructure;
 using SipatOnline.Tenancy.Endpoints;
@@ -123,9 +125,9 @@ builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     // per address only as a flood guard: a whole factory signs in through one NAT address (see LoginAttemptLimiter)
-    var perAddress = builder.Configuration.GetValue(
-        $"{LoginAttemptLimiter.SectionName}:PerAddressPerMinute", LoginAttemptLimiter.DefaultPerAddressPerMinute);
-    options.AddPolicy("identity-auth", context =>
+    var perAddress = (builder.Configuration.GetSection(LoginRateLimitOptions.SectionName).Get<LoginRateLimitOptions>() ?? new LoginRateLimitOptions())
+        .PerAddressPerMinute;
+    options.AddPolicy(SessionEndpoints.SignInPolicy, context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions
@@ -156,7 +158,6 @@ builder.Services.AddRateLimiter(options =>
             }));
     SignupEndpoints.AddPolicies(options);
 });
-builder.Services.AddScoped<LoginAttemptLimiter>();
 builder.Services.AddSipatInfrastructure(builder.Configuration);
 builder.Services.AddTenancyModule(builder.Configuration);
 builder.Services.AddSipatsModule();
@@ -261,7 +262,6 @@ app.MapGet("/health/conversion", (SipatOnline.Infrastructure.Learning.VideoConve
     .WithName("GetConversionHealth");
 app.MapClientErrorEndpoints();
 app.MapWebVitalsEndpoints();
-app.MapIdentityEndpoints();
 app.MapSignupEndpoints();
 app.MapPlatformEndpoints();
 app.MapPlatformCourseCatalogEndpoints();

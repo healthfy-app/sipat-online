@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
-using SipatOnline.Api.Endpoints;
+using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Learning;

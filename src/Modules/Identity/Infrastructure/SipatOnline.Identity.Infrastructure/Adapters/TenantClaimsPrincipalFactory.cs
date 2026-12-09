@@ -3,8 +3,10 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Identity;
 
-namespace SipatOnline.Infrastructure.Identity;
+namespace SipatOnline.Identity.Infrastructure.Adapters;
 
 public sealed class TenantClaimsPrincipalFactory(
     UserManager<PlatformIdentityUser> userManager,

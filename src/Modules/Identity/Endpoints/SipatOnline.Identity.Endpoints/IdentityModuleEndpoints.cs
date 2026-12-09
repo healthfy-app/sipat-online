@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Routing;
+using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Endpoints.UserManagement;
 
 namespace SipatOnline.Identity.Endpoints;
@@ -7,5 +8,5 @@ namespace SipatOnline.Identity.Endpoints;
 public static class IdentityModuleEndpoints
 {
     public static IEndpointRouteBuilder MapIdentityModuleEndpoints(this IEndpointRouteBuilder endpoints) =>
-        endpoints.MapUserAccountEndpoints().MapTeamEndpoints();
+        endpoints.MapSessionEndpoints().MapOperatorSessionEndpoints().MapUserAccountEndpoints().MapTeamEndpoints();
 }

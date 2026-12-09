@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Infrastructure;
 
-namespace SipatOnline.Infrastructure.Identity;
+namespace SipatOnline.Identity.Infrastructure.Persistence;
 
 /// <summary>
 /// How far whoever is asking reaches. The session says who may have something to administrate; which units a coordinator

@@ -357,24 +357,10 @@ public sealed class UserUseCaseTests
         Assert.False(result.IsSuccess);
     }
 
-    [Fact]
-    public async Task SignInAsync_WithMissingTenant_ReturnsGenericFailureWithoutCallingProvider()
-    {
-        var signInService = new FakeSignInService();
-        var service = CreateService(null, PlatformRoles.Participant, new FakeUserAccountStore(), signInService);
-
-        var result = await service.SignInAsync("Mat-001", "password", CancellationToken.None);
-
-        Assert.True(result.IsSuccess);
-        Assert.False(result.Value);
-        Assert.False(signInService.WasCalled);
-    }
-
     private static UserUseCases CreateService(
         TenantId? tenantId,
         string role,
         FakeUserAccountStore store,
-        FakeSignInService? signInService = null,
         FakeAuditTrail? auditTrail = null,
         string actorId = "00000000-0000-0000-0000-000000000001",
         CompanyReach? reach = null,
@@ -391,8 +377,7 @@ public sealed class UserUseCaseTests
             new ListParticipants(access, new ListParticipantsRequestValidator(), store),
             new ProvisionUser(access, new ProvisionUserRequestValidator(), store, journal, arrival ?? new FakeArrival(), clock),
             new RenameUser(users, journal),
-            new ChangeUserStatus(users, store, journal),
-            new SignIn(access, signInService ?? new FakeSignInService()));
+            new ChangeUserStatus(users, store, journal));
     }
 
     private static UserUseCases CreateCoordinated(TenantId tenantId, FakeUserAccountStore store, Guid unit) =>
@@ -404,8 +389,7 @@ public sealed class UserUseCaseTests
         ListParticipants participants,
         ProvisionUser provision,
         RenameUser rename,
-        ChangeUserStatus status,
-        SignIn signIn)
+        ChangeUserStatus status)
     {
         public Task<Result<UserAccountPage>> ListAsync(ListUsersRequest request, CancellationToken cancellationToken) =>
             list.HandleAsync(request, cancellationToken);
@@ -421,9 +405,6 @@ public sealed class UserUseCaseTests
 
         public Task<Result<User>> ChangeActiveStatusAsync(UserId userId, bool isActive, CancellationToken cancellationToken) =>
             status.HandleAsync(new ChangeUserStatusCommand(userId.Value, isActive), cancellationToken);
-
-        public Task<Result<bool>> SignInAsync(string? loginIdentifier, string? password, CancellationToken cancellationToken) =>
-            signIn.HandleAsync(new SignInCommand(loginIdentifier, password), cancellationToken);
     }
 
     private sealed class FakeArrival : IParticipantArrival
@@ -568,22 +549,5 @@ public sealed class UserUseCaseTests
             users.Add(user);
             standings[user.Id] = new AccountStanding(level, unit);
         }
-    }
-
-    private sealed class FakeSignInService : IUserSignInService
-    {
-        public bool WasCalled { get; private set; }
-
-        public Task<Result<bool>> SignInAsync(
-            TenantId tenantId,
-            string loginIdentifier,
-            string password,
-            CancellationToken cancellationToken)
-        {
-            WasCalled = true;
-            return Task.FromResult(Result<bool>.Success(false));
-        }
-
-        public Task SignOutAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

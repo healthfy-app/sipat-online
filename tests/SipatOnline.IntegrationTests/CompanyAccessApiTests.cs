@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Api;
 using SipatOnline.Api.Endpoints;
+using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Endpoints.UserManagement;
 using SipatOnline.Tenancy.Endpoints.Appearance;
 using SipatOnline.BuildingBlocks.Application;

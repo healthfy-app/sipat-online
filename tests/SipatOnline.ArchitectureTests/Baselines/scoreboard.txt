@@ -43,7 +43,7 @@ file-lines	src/Infrastructure/SipatOnline.Infrastructure/Help/HelpRules.cs	448
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Identity/CompanyRegistryService.cs	429
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Identity/EfPlatformUserDirectoryStore.cs	408
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Identity/ParticipantImportService.cs	604
-file-lines	src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs	509
+file-lines	src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs	506
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentDemoPresentationInitializer.cs	586
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentLearningSampleInitializer.cs	395
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	831
@@ -103,7 +103,6 @@ file-types	src/Api/SipatOnline.Api/Endpoints/CompanyVideoEndpoints.cs	5
 file-types	src/Api/SipatOnline.Api/Endpoints/CourseCategoryEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/GameExtrasEndpoints.cs	4
 file-types	src/Api/SipatOnline.Api/Endpoints/HelpEndpoints.cs	4
-file-types	src/Api/SipatOnline.Api/Endpoints/IdentityEndpoints.cs	5
 file-types	src/Api/SipatOnline.Api/Endpoints/LearningEndpoints.cs	14
 file-types	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/LightPicture.cs	2
@@ -140,7 +139,6 @@ file-types	src/Infrastructure/SipatOnline.Infrastructure/Identity/EfLoginAttempt
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Identity/LoginAttemptWindowEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Identity/ParticipantImportService.cs	6
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Identity/ParticipantProfileService.cs	6
-file-types	src/Infrastructure/SipatOnline.Infrastructure/Identity/PlatformOperatorAuthenticationService.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/CaptionTranslation.cs	5
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/CatalogVideoCopier.cs	3
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/CertificateArchive.cs	4
@@ -218,7 +216,6 @@ timespans	src/Api/SipatOnline.Api/Endpoints/LessonMediaEndpoints.cs	2
 timespans	src/Api/SipatOnline.Api/Endpoints/LightPicture.cs	3
 timespans	src/Api/SipatOnline.Api/Endpoints/SignupEndpoints.cs	1
 timespans	src/Api/SipatOnline.Api/Endpoints/VideoDetailsEndpoints.cs	1
-timespans	src/Api/SipatOnline.Api/LoginAttemptLimiter.cs	1
 timespans	src/Api/SipatOnline.Api/Program.cs	3
 timespans	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatAdministrationService.cs	3
 timespans	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatPulse.cs	3
@@ -281,7 +278,6 @@ tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Help/HelpRules.cs	5
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Help/HelpService.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Identity/CompanyLevels.cs	5
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Identity/CompanyRegistryService.cs	9
-tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Identity/EfCompanyReach.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Identity/EfPlatformUserDirectoryStore.cs	3
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Identity/ParticipantImportService.cs	3
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Identity/ParticipantProfileService.cs	2
@@ -305,6 +301,7 @@ tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupRoster
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupService.cs	5
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/TenantPlanService.cs	1
 tenant-filters	src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Persistence/EfCompanyAccountStore.cs	2
+tenant-filters	src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Persistence/EfCompanyReach.cs	1
 tenant-filters	src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Persistence/EfCoordinationStore.cs	3
 tenant-filters	src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Persistence/EfUserAccountStore.cs	1
 tenant-filters	src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Queries/EfCompanyTeamQueries.cs	5

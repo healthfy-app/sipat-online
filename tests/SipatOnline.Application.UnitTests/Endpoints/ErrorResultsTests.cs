@@ -17,6 +17,7 @@ public sealed class ErrorResultsTests
     [InlineData(ErrorKind.Unprocessable, 422)]
     [InlineData(ErrorKind.TooManyRequests, 429)]
     [InlineData(ErrorKind.Unavailable, 503)]
+    [InlineData(ErrorKind.Unauthorized, 401)]
     public void Each_kind_answers_with_its_status(ErrorKind kind, int status) =>
         Assert.Equal(status, ErrorResults.StatusOf(kind));
 

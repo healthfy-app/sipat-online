@@ -29,4 +29,7 @@ public enum ErrorKind
 
     /// <summary>Something it depends on does not answer now.</summary>
     Unavailable,
+
+    /// <summary>Whoever asks is not recognized: not signed in, or the login and password do not match.</summary>
+    Unauthorized,
 }

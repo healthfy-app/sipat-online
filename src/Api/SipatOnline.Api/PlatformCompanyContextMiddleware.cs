@@ -2,7 +2,7 @@ using Microsoft.Extensions.Options;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Identity.Infrastructure.Adapters;
 using SipatOnline.Tenancy.Application.Branding;
 
 namespace SipatOnline.Api;

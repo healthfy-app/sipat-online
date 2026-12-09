@@ -75,6 +75,20 @@ public static class IdentityErrors
     public static DomainError DelegationSize { get; } =
         new("identity.coordination.people", $"Escolha de 1 a {DelegateCoordination.MaximumPeople} pessoas.");
 
+    /// <summary>The login's refusals: too many tries of one login, a signup not let in yet, and the rest, which say no more.</summary>
+    public static DomainError TooManySignIns { get; } =
+        new("identity.signin.attempts", "Espere um minuto e tente de novo.", ErrorKind.TooManyRequests);
+
+    public static DomainError SignupWaiting { get; } = new(
+        "identity.signin.waiting",
+        "Seu cadastro está aguardando a sua empresa liberar. Tente de novo mais tarde.",
+        ErrorKind.Forbidden);
+
+    public static DomainError SignInRefused { get; } = new("identity.signin.refused", "Login ou senha inválidos.", ErrorKind.Unauthorized);
+
+    /// <summary>No session, or one that no longer holds: the account left, stopped, or is not of this door.</summary>
+    public static DomainError NotSignedIn { get; } = new("identity.session.none", "Entre de novo para continuar.", ErrorKind.Unauthorized);
+
     /// <summary>Why someone was left out when units were given to many.</summary>
     public const string KeptWholeCompany = "Já alcança a empresa inteira.";
     public const string KeptWithoutAccess = "Está sem acesso.";

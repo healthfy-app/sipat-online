@@ -1,9 +1,6 @@
-using System.Security.Claims;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
-using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Api.Endpoints;
 
@@ -13,70 +10,6 @@ public static class PlatformEndpoints
     {
         var platform = endpoints.MapGroup("/api/platform")
             .WithTags("Platform operations");
-
-        var identity = platform.MapGroup("/identity")
-            .WithTags("Platform identity");
-
-        identity.MapPost("/login", async (
-            LoginRequest request,
-            HttpContext context,
-            PlatformOperatorAuthenticationService authenticationService,
-            LoginAttemptLimiter limiter,
-            CancellationToken cancellationToken) =>
-        {
-            if (!await limiter.TryAcquireAsync(context, request.LoginIdentifier, cancellationToken))
-            {
-                return LoginAttemptLimiter.TooManyAttempts();
-            }
-
-            var signedIn = await authenticationService.SignInAsync(
-                request.LoginIdentifier,
-                request.Password,
-                cancellationToken);
-            return signedIn
-                ? Results.NoContent()
-                : Results.Problem(
-                    statusCode: StatusCodes.Status401Unauthorized,
-                    title: "Não foi possível autenticar.",
-                    detail: "Login ou senha inválidos.");
-        })
-        .AllowAnonymous()
-        .RequireRateLimiting("identity-auth")
-        .WithName("SignInPlatformOperator");
-
-        identity.MapGet("/session", async (
-            HttpContext context,
-            PlatformOperatorAuthenticationService authenticationService,
-            IPlatformCourseVideoStorage videoStorage,
-            CancellationToken cancellationToken) =>
-        {
-            context.Response.Headers.CacheControl = "no-store";
-            var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!Guid.TryParse(userId, out var id))
-            {
-                return Results.Unauthorized();
-            }
-
-            var session = await authenticationService.GetSessionAsync(id, cancellationToken);
-            return session is null
-                ? Results.Unauthorized()
-                : Results.Ok(new IdentitySessionResponse(
-                    session.Id, session.LoginIdentifier, session.DisplayName, CompanyLevel.Operation, [],
-                    SessionCan.Of(CompanyReach.Operation, learns: false), VideoRelay.StorageOrigin(videoStorage), session.Roles));
-        })
-        .RequireAuthorization("ManagePlatform")
-        .WithName("GetPlatformOperatorSession");
-
-        identity.MapPost("/logout", async (
-            HttpContext context,
-            PlatformOperatorAuthenticationService authenticationService,
-            CancellationToken cancellationToken) =>
-        {
-            await authenticationService.SignOutAsync(cancellationToken);
-            return Results.NoContent();
-        })
-        .RequireAuthorization("ManagePlatform")
-        .WithName("SignOutPlatformOperator");
 
         var companies = platform.MapGroup("/companies")
             .WithTags("Company provisioning")
