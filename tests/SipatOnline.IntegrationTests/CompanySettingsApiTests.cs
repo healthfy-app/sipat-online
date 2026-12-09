@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Api.Endpoints;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Tenancy.Application.Provisioning;
 using Testcontainers.PostgreSql;
 
@@ -119,6 +121,35 @@ public sealed class CompanySettingsApiTests
         Assert.Equal(1, actions.Count(action => action == "tenant.people_limit.changed"));
         Assert.Equal(1, actions.Count(action => action == "tenant.avatar_3d.disabled"));
         Assert.Equal(1, actions.Count(action => action == "tenant.deactivated"));
+    }
+
+    [DockerFact]
+    public async Task Plan_catalog_changes_leave_an_audit_trail()
+    {
+        await using var postgres = await StartAsync();
+        await using var factory = await FactoryAsync(postgres);
+        using var operation = await OperatorAsync(factory);
+        var company = await CreateAsync(operation, "catalogo-auditoria");
+        var course = Guid.NewGuid();
+        await QueryAsync(factory, async db =>
+        {
+            db.PlatformCourses.Add(new PlatformCourseEntity
+            {
+                Id = course,
+                Title = "Assunto da auditoria",
+                CreatedAt = DateTimeOffset.UtcNow,
+                Status = (int)PlatformCourseStatus.Published
+            });
+            return await db.SaveChangesAsync();
+        });
+
+        await SendAsync(operation, HttpMethod.Put, "/api/platform/catalog/plan-subjects/Bronze", new { excludedCourseIds = new[] { course } }, HttpStatusCode.NoContent);
+        await SendAsync(operation, HttpMethod.Put, $"/api/platform/catalog/plan-subjects/courses/{course:D}/company", new { companyId = company }, HttpStatusCode.NoContent);
+
+        var actions = await QueryAsync(factory, db => db.AuditEntries
+            .Where(item => item.SubjectId == "Bronze" || item.SubjectId == course.ToString("D")).Select(item => item.Action).ToListAsync());
+        Assert.Equal(1, actions.Count(action => action == "plan.subjects.changed"));
+        Assert.Equal(1, actions.Count(action => action == "plan.subject.company.changed"));
     }
 
     [DockerFact]

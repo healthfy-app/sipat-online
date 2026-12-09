@@ -73,9 +73,10 @@ public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenan
         if (tenantId is null && current is not null) db.CompanySubjects.Remove(current);
         else if (tenantId is { } owner && current is null) db.CompanySubjects.Add(new CompanySubjectEntity { CourseId = courseId, TenantId = owner });
         else if (tenantId is { } other && current is not null) current.TenantId = other;
-        await db.SaveChangesAsync(token);
+        // written before the save, so that the two go to the database together
         await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenantId is { } id ? new TenantId(id) : null, "plan.subject.company.changed", "course",
             courseId.ToString("D"), clock.GetUtcNow()), token);
+        await db.SaveChangesAsync(token);
         return Result<bool>.Success(true);
     }
 
@@ -90,8 +91,9 @@ public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenan
         var known = current.Select(item => item.CourseId).ToHashSet();
         foreach (var id in wanted.Where(id => !known.Contains(id)))
             db.PlanSubjectExclusions.Add(new PlanSubjectExclusionEntity { Plan = (int)plan, CourseId = id });
-        await db.SaveChangesAsync(token);
+        // written before the save, so that the two go to the database together
         await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", null, "plan.subjects.changed", "plan", plan.ToString(), clock.GetUtcNow()), token);
+        await db.SaveChangesAsync(token);
         return Result<bool>.Success(true);
     }
 
