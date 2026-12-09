@@ -415,6 +415,14 @@ Como ficou (Fase 3b-8, mesa de pedidos e lista do RH):
 - **Erros:** estão em `SignupDeskErrors` e `SignupRosterErrors`, com os mesmos códigos e textos. O status vem do tipo do erro e bate com o mapa antigo: 404 para pedido decidido e linha sumida, 409 para conflito e limite de pessoas.
 - **Resto:** o `SignupRetention` foi para um arquivo próprio. O login tirado do nome agora é uma classe só (`SignupFreeLogins`), usada pelo cadastro público e pela mesa.
 
+Como ficou (Fase 3b-9, unidades e setores da empresa):
+- **Casos de uso:** o `CompanyRegistryService` (429 linhas, 8 tipos num arquivo) virou sete, em `Identity.Application/Registry/`: ver, incluir, alterar e tirar da lista unidades e setores, incluir e tirar setores de uma unidade e gravar os campos obrigatórios.
+- **Banco:** fica atrás de `IRegistryQueries`, `IRegistryStore`, `IUnitSectorStore` e `IProfileRulesStore`.
+- **Acesso e histórico:** quem pode o quê está em `RegistryAccess` (ler; mudar a empresa toda; mudar uma unidade) e o histórico em `RegistryHistory`.
+- **Rotas:** saíram do Api e foram para `Identity.Endpoints/Registry`, com as mesmas rotas, nomes e políticas.
+- **Campos obrigatórios:** a regra de que nenhum campo é obrigatório virou `ProfileRules.None`. A importação usa esse valor direto, sem passar pelo serviço.
+- **Setores das pessoas:** `LinkPlacedAsync` virou `PlacedSectorLinks`, no Identity.Infrastructure, onde estão os quatro usos.
+
 ### Fase 4 — Host e limpeza geral
 
 - O `Program.cs` só compõe os módulos, e os limites de requisição vão para `Options`.

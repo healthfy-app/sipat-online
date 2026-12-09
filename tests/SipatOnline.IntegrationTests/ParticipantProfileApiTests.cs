@@ -14,6 +14,8 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Identity.Application.Registry;
+using SipatOnline.Identity.Endpoints.Registry;
 using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
