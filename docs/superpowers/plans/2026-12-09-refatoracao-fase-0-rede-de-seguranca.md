@@ -93,7 +93,7 @@ O namespace segue a pasta: `SipatOnline.IntegrationTests.Baselines` e `SipatOnli
 
 ---
 
-### Tarefa 1: Contrato das rotas
+### Task 1: Contrato das rotas
 
 **Arquivos:**
 - Criar, em `tests/SipatOnline.IntegrationTests/`: `Baselines/Snapshot.cs`, `RouteContract.cs`, `RouteContractTests.cs` e `Baselines/route-contract.txt`.
@@ -192,7 +192,7 @@ git commit -m "test(routes): every route keeps its method, path, access rules an
 
 ---
 
-### Tarefa 2: Trava de rota com banco, e as peças do placar
+### Task 2: Trava de rota com banco, e as peças do placar
 
 **Arquivos:**
 - Criar, em `tests/SipatOnline.ArchitectureTests/`: `Scoreboard/RepositoryFiles.cs`, `Scoreboard/ScoreboardFile.cs`, `Scoreboard/ScoreboardTests.cs` e `Baselines/scoreboard.txt`.
@@ -352,7 +352,7 @@ git commit -m "test(architecture): endpoint files cannot start or grow their use
 
 ---
 
-### Tarefa 3: Travas de linhas e de tipos, e os números do resto
+### Task 3: Travas de linhas e de tipos, e os números do resto
 
 **Arquivos:**
 - Criar, em `tests/SipatOnline.ArchitectureTests/`: `Scoreboard/CodeHygieneRules.cs` e `CodeHygieneTests.cs`.
@@ -473,7 +473,7 @@ git commit -m "test(architecture): new files stay small and single-type, and big
 
 ---
 
-### Tarefa 4: Inventário de empresa
+### Task 4: Inventário de empresa
 
 **Arquivos:** criar, em `tests/SipatOnline.IntegrationTests/`: `TenantInventory.cs`, `TenantInventoryTests.cs` e `Baselines/tenant-inventory.txt`.
 
@@ -538,7 +538,7 @@ git commit -m "test(tenancy): every entity states which company column it has" -
 
 ---
 
-### Tarefa 5: Sonda entre empresas
+### Task 5: Sonda entre empresas
 
 **Arquivos:**
 - Alterar: `tests/SipatOnline.IntegrationTests/TrainingAudienceScenario.cs`.
@@ -671,7 +671,7 @@ git commit -m "test(tenancy): a company never sees another company's data on any
 
 ---
 
-### Tarefa 6: Interfaces e construtores pequenos
+### Task 6: Interfaces e construtores pequenos
 
 **Arquivos:**
 - Criar, em `tests/SipatOnline.ArchitectureTests/`: `Scoreboard/TypeShape.cs` e `TypeShapeTests.cs`.
