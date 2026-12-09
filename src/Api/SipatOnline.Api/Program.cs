@@ -13,6 +13,7 @@ using SipatOnline.Identity.Infrastructure.Security;
 using SipatOnline.Sipats.Endpoints;
 using SipatOnline.Sipats.Infrastructure;
 using SipatOnline.Engagement.Infrastructure;
+using SipatOnline.Engagement.Endpoints;
 using SipatOnline.Tenancy.Endpoints;
 using SipatOnline.Tenancy.Infrastructure;
 
@@ -285,7 +286,7 @@ app.MapLearningEngagementEndpoints();
 app.MapGameRankingEndpoints();
 app.MapChatEndpoints();
 app.MapCommentEndpoints();
-app.MapHelpEndpoints();
+app.MapEngagementEndpoints();
 app.MapLessonMediaEndpoints();
 app.MapPlaybackQualityDashboardEndpoints();
 

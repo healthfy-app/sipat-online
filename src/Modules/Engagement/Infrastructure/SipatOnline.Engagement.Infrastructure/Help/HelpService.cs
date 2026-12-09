@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Application.Help;
 using SipatOnline.Engagement.Infrastructure.Comments;
 using SipatOnline.Engagement.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Help;
@@ -13,13 +14,13 @@ namespace SipatOnline.Engagement.Infrastructure.Help;
 /// The side of who asks: a participant, or a coordinator, asks the administration of their own company. A person
 /// reaches only their own requests. The administration does not ask itself; it answers (see <see cref="HelpDeskService"/>).
 /// </summary>
-public sealed class HelpService(PlatformDbContext db, HelpRules rules, HelpFaqService faq)
+public sealed class HelpService(PlatformDbContext db, HelpRules rules, HelpReading reading, HelpFaqService faq) : IHelpRequests
 {
     public async Task<Result<HelpHome>> HomeAsync(CancellationToken token)
     {
         var found = await PersonAsync(token);
         if (!found.IsSuccess) return Result<HelpHome>.Failure(found.Error);
-        var rows = await rules.RowsAsync(HelpRules.Ordered(Mine(found.Value).AsNoTracking(), null), 0, companies: false, token);
+        var rows = await reading.RowsAsync(HelpReading.Ordered(Mine(found.Value).AsNoTracking(), null), 0, companies: false, token);
         return Result<HelpHome>.Success(new HelpHome(await faq.ForAsync(HelpAudience.Participants, token), rows.Items));
     }
 
@@ -72,7 +73,7 @@ public sealed class HelpService(PlatformDbContext db, HelpRules rules, HelpFaqSe
 
     private async Task<Result<HelpThread>> ShownAsync(HelpViewer viewer, Result<HelpRequestEntity> request, CancellationToken token) =>
         !request.IsSuccess ? Result<HelpThread>.Failure(request.Error)
-            : Result<HelpThread>.Success(await rules.ThreadAsync(request.Value, new HelpReader(viewer.User, Asking: true, CanAnswer: false, Operation: false, SeesTies: false), token));
+            : Result<HelpThread>.Success(await reading.ThreadAsync(request.Value, new HelpReader(viewer.User, Asking: true, CanAnswer: false, Operation: false, SeesTies: false), token));
 
     private async Task<Result<HelpViewer>> PersonAsync(CancellationToken token)
     {
