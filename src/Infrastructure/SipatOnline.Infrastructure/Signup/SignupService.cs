@@ -6,10 +6,10 @@ using Microsoft.Extensions.Logging;
 using Npgsql;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Profile;
 using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Profile;
 using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Infrastructure.Signup;

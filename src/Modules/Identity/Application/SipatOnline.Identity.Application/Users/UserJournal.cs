@@ -24,8 +24,18 @@ public sealed class UserJournal(
 
     /// <summary>The same, by whoever is asking (the system, when nobody is), in the company of the request.</summary>
     public Task WriteAsync(string action, Guid userId, CancellationToken cancellationToken) =>
+        WriteAsync(action, userId, clock.GetUtcNow(), cancellationToken);
+
+    /// <summary>The same, at the moment the change was made.</summary>
+    public Task WriteAsync(string action, Guid userId, DateTimeOffset at, CancellationToken cancellationToken) =>
         audit.WriteAsync(
-            new AuditRecord(actor.UserId ?? "system", tenantContext.CurrentTenantId, action, Subject, userId.ToString("D"), clock.GetUtcNow()),
+            new AuditRecord(actor.UserId ?? "system", tenantContext.CurrentTenantId, action, Subject, userId.ToString("D"), at),
+            cancellationToken);
+
+    /// <summary>What was done to many accounts at once, by whoever is asking: the subject says what, and to how many.</summary>
+    public Task WriteAsync(string action, string subjectId, CancellationToken cancellationToken) =>
+        audit.WriteAsync(
+            new AuditRecord(actor.UserId ?? "system", tenantContext.CurrentTenantId, action, Subject, subjectId, clock.GetUtcNow()),
             cancellationToken);
 
     /// <summary>A unit given or taken, by whoever is asking: the subject is the person and the unit.</summary>

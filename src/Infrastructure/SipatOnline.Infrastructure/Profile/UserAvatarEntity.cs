@@ -1,15 +1,14 @@
-using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace SipatOnline.Infrastructure.Profile;
 
 /// <summary>
-/// The character a person chose in "Editar avatar": one of the library, by its name (<c>head-uniform-tone</c>, and
-/// <c>-cabelo-hair</c> after it when the hair is not the one of the tone). Apart from the user, as the picture is. It
-/// shows beside their name in the games ranking.
+/// The character a person chose in "Editar avatar": one of the library, by its name
+/// (<see cref="SipatOnline.Identity.Application.Profile.AvatarLooks"/>). Apart from the user, as the picture is. It shows
+/// beside their name in the games ranking.
 /// </summary>
-public sealed partial class UserAvatarEntity
+public sealed class UserAvatarEntity
 {
     public Guid UserId { get; set; }
 
@@ -18,16 +17,6 @@ public sealed partial class UserAvatarEntity
     public string Look { get; set; } = string.Empty;
 
     public DateTimeOffset UpdatedAt { get; set; }
-
-    /// <summary>
-    /// Whether this is one of the characters of the library: five heads, two uniforms, five skin tones and, for who chose
-    /// one, five colours of hair. The names are the ones of the catalog of the web (learning/buddy/catalog.ts): a head
-    /// that enters there enters here.
-    /// </summary>
-    public static bool IsLook(string? look) => look is not null && LookPattern().IsMatch(look);
-
-    [GeneratedRegex("^(homem|mulher|sem-genero|homem-crespo|mulher-crespo-puff)-(fabrica|escritorio)-(01-claro|02-claro-moreno|03-moreno|04-escuro|05-retinto)(-cabelo-(loiro|castanho-claro|castanho|castanho-escuro|preto))?$")]
-    private static partial Regex LookPattern();
 }
 
 public sealed class UserAvatarEntityConfiguration : IEntityTypeConfiguration<UserAvatarEntity>

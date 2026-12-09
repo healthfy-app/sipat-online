@@ -209,7 +209,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<TrainingAudienceService>();
         services.AddScoped<SipatOnline.Infrastructure.Identity.CompanyPeople>();
         services.AddScoped<SipatOnline.Infrastructure.Identity.UnitCoordination>();
-        services.AddScoped<SipatOnline.Infrastructure.Identity.ParticipantProfileService>();
         services.AddScoped<SipatOnline.Infrastructure.Identity.CompanyRegistryService>();
         services.AddScoped<SipatOnline.Infrastructure.Identity.ParticipantImportService>();
         services.AddScoped<SipatOnline.Infrastructure.Tenancy.TenantPlanService>();
@@ -225,11 +224,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<SipatOnline.Infrastructure.Chat.ChatAdministrationService>();
         services.AddScoped<SipatOnline.Infrastructure.Chat.ChatExportService>();
         services.AddHostedService<SipatOnline.Infrastructure.Chat.ChatRetentionWorker>();
-        // each person's own profile: who they are, their picture, and what is kept about them
-        services.AddScoped<SipatOnline.Infrastructure.Profile.ProfileService>();
-        services.AddScoped<SipatOnline.Infrastructure.Profile.ProfilePictureService>();
-        services.AddScoped<SipatOnline.Infrastructure.Profile.ProfileAvatarService>();
-        services.AddScoped<SipatOnline.Infrastructure.Profile.PersonalDataService>();
         // the comments under the videos
         services.AddScoped<SipatOnline.Infrastructure.Comments.CommentRules>();
         services.AddScoped<SipatOnline.Infrastructure.Comments.CommentService>();

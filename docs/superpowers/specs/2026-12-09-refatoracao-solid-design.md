@@ -356,6 +356,15 @@ Como ficou (Fase 3b-3, login e sessão):
 - **O que saiu de fora do módulo:** o `PlatformOperatorAuthenticationService` deixou de existir. O `EfCompanyReach` e o `TenantClaimsPrincipalFactory` foram para o módulo, com o registro.
 - **Respostas:** as recusas do login respondem com o mesmo status, título e texto de antes (`SignInProblems`). O bloco comum ganhou o tipo de erro `Unauthorized` (401).
 
+Como ficou (Fase 3b-4, ficha das pessoas e perfil):
+- **Casos de uso:** a ficha das pessoas está em `Identity.Application/Participants/`: a lista, mudar a ficha de uma pessoa e pôr muitas numa unidade ou num setor. O perfil de cada um está em `Identity.Application/Profile/`: meu perfil, a foto, o avatar e os meus dados, com o PDF.
+- **Rotas:** estão em `Identity.Endpoints/Participants/` e `Identity.Endpoints/Profile/`. O `ProfileEndpoints` do Api deixou de existir, e o `UserManagementEndpoints` ficou só com a importação.
+- **Banco:** fica atrás de cinco portas (`IParticipantRecordStore`, `IParticipantProfileQueries`, `IProfileStore`, `IProfileQueries` e `IPersonalDataQueries`), e o PDF dos meus dados fica atrás de `IPersonalDataDocument`. A ordem das verificações, a auditoria e a entrega dos treinamentos depois de uma mudança são as mesmas de antes.
+- **Dependências de outros módulos:** a entrega dos treinamentos depois de mudar a unidade ou o setor passa pela porta `IPlacementSync`. O limite de trocas da foto e do avatar, que é o mesmo do chat, passa por `IChangePace`. Os adaptadores estão no `Identity.Infrastructure`.
+- **Regras num lugar só:** a limpeza da foto (`JpegPicture`), a lista de personagens do avatar (`AvatarLooks`) e o endereço da foto (`PictureAddress`) estão no Application.
+- **Erros:** as mensagens estão em `ParticipantErrors` e `ProfileErrors`, com os mesmos códigos, textos e status de antes. A única recusa nova (foto não encontrada) não aparece para ninguém, porque a rota da foto continua respondendo 404 sem corpo.
+- **O que saiu de fora do módulo:** o `ParticipantProfileService` e os quatro serviços de `ProfileServices.cs` deixaram de existir. Os filtros de empresa escritos à mão mudaram de arquivo, e o total continua 182.
+
 ### Fase 4 — Host e limpeza geral
 
 - O `Program.cs` só compõe os módulos, e os limites de requisição vão para `Options`.
@@ -381,15 +390,15 @@ Como ficou (Fase 3b-3, login e sessão):
 
 ## 10. Placar
 
-| Medida | Início (Fase 0) | Agora (Fase 3b-3) | Meta | Zera na | Trava desde |
+| Medida | Início (Fase 0) | Agora (Fase 3b-4) | Meta | Zera na | Trava desde |
 | --- | --- | --- | --- | --- | --- |
 | Arquivos de rota que usam o banco | 11 (83 usos) | 9 (79 usos) | 0 | Fases 1, 3d e 4 | Fase 0 |
 | Serviços com regra e banco misturados | 37 | não medido | 0 | Fases 1, 3 e 4 | — |
-| Filtros de empresa escritos à mão | 183 | 182 em 44 arquivos, todos cobertos pelo filtro global | 0 | Fases 3 e 4 | Fase 2 |
-| Arquivos com mais de um tipo | 127 | 114 | 0 | Fases 1, 3 e 4 | Fase 0 |
+| Filtros de empresa escritos à mão | 183 | 182 em 46 arquivos; parte deles é o único filtro (ver abaixo) | 0 | Fases 3 e 4 | Fase 2 |
+| Arquivos com mais de um tipo | 127 | 111 | 0 | Fases 1, 3 e 4 | Fase 0 |
 | Arquivos acima de 300 linhas (C# / TS) | 32 / 32 | 29 / 32 | 0 / 0 | Fase 3 / F3 | Fase 0 |
 | Maior interface | 22 métodos (4 interfaces acima de 8) | 22 métodos (4 acima de 8) | até 8 | Fase 3d | Fase 0 |
-| Maior construtor | 11 dependências (29 serviços acima de 6) | 11 dependências (24 acima de 6) | até 6 | Fases 3 e 4 | Fase 0 |
+| Maior construtor | 11 dependências (29 serviços acima de 6) | 11 dependências (22 acima de 6) | até 6 | Fases 3 e 4 | Fase 0 |
 | Back-end dentro dos módulos | 20% | não medido | 90% ou mais | Fase 3 | — |
 | Prazos fixos fora de `Options` | 66 | 64 em 28 arquivos | 0 | Fases 3 e 4 | Fase 1 |
 | Endereços (URLs) no código, fora de `Options` (C# e TS) | não medido | 39 em 21 arquivos | 0 | Fase 4 (C#) e F2 (front) | Fase 1 |
@@ -400,6 +409,10 @@ Como ficou (Fase 3b-3, login e sessão):
 | CSS escrito à mão | 10.313 linhas | não medido | 0 | F5 | — |
 
 Desde a Fase 0, os números das travas ficam em `tests/SipatOnline.ArchitectureTests/Baselines/scoreboard.txt`. Os outros, o teste `Prints_what_is_still_hardcoded` imprime a cada rodada.
+
+Duas correções da Fase 3b-4:
+- **Filtros à mão:** até a 3b-3, este placar dizia que os 182 estavam todos cobertos pelo filtro global. Não estão. A tabela de pessoas fica fora do filtro global, e a operação, que não tem empresa, lê as linhas de qualquer uma. Nesses casos, o filtro escrito à mão é o único. Por isso eles não podem ser só apagados: antes, a consulta precisa receber a empresa de outro jeito. Isso fica para a limpeza do fim da 3b.
+- **Prazos fixos:** a trava `timespans` não vê números negativos. O fuso de Brasília (`TimeSpan.FromHours(-3)`) está escrito à mão em 5 arquivos e não entra nos 64. Isso fica para a Fase 4.
 
 ## 11. Decisões que tomei (para você conferir)
 

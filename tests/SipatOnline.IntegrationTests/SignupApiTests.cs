@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Profile;
+using SipatOnline.Identity.Application.Profile;
 using SipatOnline.Infrastructure.Signup;
 using SipatOnline.Tenancy.Application.Provisioning;
 

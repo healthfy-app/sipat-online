@@ -3,19 +3,20 @@ using System.Text;
 using PdfSharp.Drawing;
 using PdfSharp.Fonts;
 using PdfSharp.Pdf;
+using SipatOnline.Identity.Application.Profile;
 using SipatOnline.Infrastructure.Learning;
 
-namespace SipatOnline.Infrastructure.Profile;
+namespace SipatOnline.Identity.Infrastructure.Profile;
 
 /// <summary>What the platform keeps about a person, as a document they can read and print. Made for the download and kept nowhere.</summary>
-public static class PersonalDataPdf
+public sealed class PersonalDataPdf : IPersonalDataDocument
 {
     private const double Width = 595, Height = 842, Margin = 48, Bottom = Height - 64, Column = Width - Margin * 2;
     private const string Family = "SipatCertificate";
     // Brasília has had no daylight saving time since 2019
     private static readonly TimeSpan Brasilia = TimeSpan.FromHours(-3);
 
-    public static byte[] Render(PersonalData data)
+    public byte[] Render(PersonalData data)
     {
         // sets the font resolver all the PDFs share
         if (GlobalFontSettings.FontResolver is null) _ = new CertificatePdfRenderer();

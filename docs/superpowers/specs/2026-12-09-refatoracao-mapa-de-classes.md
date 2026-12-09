@@ -395,9 +395,30 @@ A 3b-3 cuida de entrar, da sessão e de sair, nas duas portas: a da empresa e a 
 | `PlatformOperatorAuthenticationService` e `PlatformOperatorSession` | deixaram de existir: entrar virou `AspNetUserSignInService.SignInOperatorAsync` e o caso de uso `SignInOperator`; a sessão virou `GetOperatorSession`; sair é o mesmo `SignOut` da empresa | a regra foi para casos de uso, como a tabela pedia |
 | `SignIn`, `SignOut`, `IUserSignInService` e os comandos | de `Identity.Application/Users/` para `Identity.Application/Sessions/` | são da sessão, não das contas |
 | `LoginAttemptLimiter` | `Identity.Infrastructure/Security/`, atrás da porta `ILoginThrottle`. Os números estão em `LoginRateLimitOptions` | a tabela o deixava no Api, mas as rotas de login foram para o módulo, que não pode depender do Api |
-| `ILoginAttemptCounter` e `EfLoginAttemptCounter` | continuam em `Infrastructure/Identity/` | o `SignupService` também conta tentativas e só entra no módulo na 3b-5 |
+| `ILoginAttemptCounter` e `EfLoginAttemptCounter` | continuam em `Infrastructure/Identity/` | o `SignupService` também conta tentativas e só entra no módulo na 3b-6 |
 | `VideoRelay.StorageOrigin` | virou o adaptador `LearningVideoStorageOrigin`, atrás da porta `IVideoStorageOrigin` | a sessão diz de onde vêm os vídeos, e o Identity não depende do Learning |
 | novos | `GetSession`, `GetOperatorSession`, `SignInOperator`, `ISessionQueries` (`EfSessionQueries`), `IPendingSignups` (`SignupWaitingList`), `SignInProblems` e `ErrorKind.Unauthorized` | a sessão lida por uma consulta, a fila de cadastros por uma porta e as recusas do login com as respostas de sempre |
+
+### O que a Fase 3b-4 decidiu diferente da tabela
+
+A 3b-4 cuida da ficha das pessoas e do perfil de cada um. A importação de pessoas fica para a 3b-5, e o cadastro para a 3b-6.
+
+| Tipo | Ficou em | Por quê |
+| --- | --- | --- |
+| a divisão da 3b | a 3b-4 era "perfil e importação" e a 3b-5 era o cadastro. Agora são três PRs: perfil (3b-4), importação (3b-5) e cadastro (3b-6) | a importação tem 604 linhas, 6 tipos e regras próprias, e o PR do perfil já tem 93 arquivos |
+| `ParticipantProfileService` | deixou de existir: virou `ListParticipantProfiles`, `ChangeParticipantProfile` e `ChangeParticipantsPlacement`, em `Identity.Application/Participants/` | a regra foi para casos de uso, como a tabela pedia |
+| `ParticipantProfile`, `MovedCoordinator` e `PlacementResult` | `Identity.Application/Participants/`, não o `Identity.Infrastructure` | são a resposta dos casos de uso |
+| `ChangeProfileRequest` e `ChangePlacementRequest` | `Identity.Endpoints/Participants/`, não o `Identity.Infrastructure` | são o corpo das rotas. Os casos de uso recebem comandos próprios |
+| `ProfileService`, `ProfilePictureService`, `ProfileAvatarService` e `PersonalDataService` | deixaram de existir: viraram `GetMyProfile`, `ReadProfilePicture`, `SaveProfilePicture`, `RemoveProfilePicture`, `SaveProfileAvatar`, `GetPersonalData` e `GetPersonalDataDocument`, em `Identity.Application/Profile/` | a tabela só os mudava de projeto, mas eles misturavam regra e banco |
+| `PersonalData` e as partes dos meus dados (`PersonalRegistration`, `PersonalTrainings`, `PersonalMessage`, `PersonalComment`, `PersonalHelp`, `PersonalLikes` e `PersonalLikeComment`) | `Identity.Application/Profile/`, não o `Identity.Infrastructure` | são a resposta do caso de uso. Os campos continuam com os nomes em português, porque são o JSON do arquivo que a pessoa baixa |
+| `JpegPicture` | `Identity.Application/Profile/`, não o `Identity.Infrastructure` | é regra pura: lê os bytes da foto sem banco e sem biblioteca de fora |
+| `PersonalDataPdf` | `Identity.Infrastructure/Profile/`, como a tabela dizia, mas como classe atrás da porta `IPersonalDataDocument`. Os textos do PDF ficam nele até a limpeza do fim da 3b | o caso de uso pede o documento sem saber como o PDF é feito |
+| `PdfAccentGlyphs` | continua em `Infrastructure/Learning/CertificateFontResolver.cs`, agora público | o PDF dos meus dados, que saiu desse projeto, também o usa |
+| `UserAvatarEntity` e `UserPictureEntity` | continuam em `Infrastructure/Profile/`. A lista de personagens saiu do avatar para `AvatarLooks`, e o endereço da foto para `PictureAddress` | as entidades mudam de pasta junto com as outras, na divisão dos arquivos do fim da 3b |
+| `VersionedPicture` | continua no Api. O cabeçalho de cache das imagens com versão foi para `VersionedFile`, no `BuildingBlocks.Endpoints` | a rota da foto foi para o módulo, que não pode depender do Api |
+| `UserJournal` | ganhou duas formas de escrever: com o instante da mudança e com um assunto em texto | a foto é auditada no instante gravado com ela, como antes, e a mudança de muitas pessoas é auditada como `unit:3` ou `sector:3` |
+| `VideoLikeService.OfPersonAsync` | continua em `Infrastructure/Comments/` e devolve o `PersonalLikes` do Identity | as curtidas entram no padrão na 3c |
+| novos | `IParticipantRecordStore` (`EfParticipantRecordStore`), `IParticipantProfileQueries` (`EfParticipantProfileQueries`), `IPlacementSync` (`LearningPlacementSync`), `IProfileStore` (`EfProfileStore`), `IProfileQueries` (`EfProfileQueries`), `IPersonalDataQueries` (`EfPersonalDataQueries`), `IChangePace` (`ChatPulseChangePace`), `PersonalDataExport`, `SectorChoice`, `ParticipantErrors`, `ProfileErrors` e `ProfileAuditActions` | o banco e os outros módulos atrás de portas, e os erros e as ações de auditoria em catálogos |
 
 ## Fase 3c — Engagement (módulo novo: Chat, Comentários, Ajuda)
 
