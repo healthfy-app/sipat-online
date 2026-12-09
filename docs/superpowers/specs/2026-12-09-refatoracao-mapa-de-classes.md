@@ -459,6 +459,17 @@ A 3b-6 cuida do lado público do cadastro: o que a tela de login oferece, abrir 
 | filtro de empresa à mão (5) | 4, agora no `EfSignupDirectory` e no `EfSignupRequestQueries` | o nome da empresa é lido pelo id, sem filtro. Os outros saem na limpeza do fim da 3b |
 | novos | as portas `ISignupLinks`, `ISignupDirectory`, `ISignupRequestQueries`, `ISignupEntryStore` e `ISignupArrival` (`EfSignupLinks`, `EfSignupDirectory`, `EfSignupRequestQueries`, `EfSignupEntryStore` e `LearningSignupArrival`), `SignupAuditActions`, `SignupGuard`, `SignupPicture`, `SignupFieldText`, `GeneratedLogin.Stem` e o registro `SignupWaitingData` | o banco e a entrega dos treinamentos atrás de portas, e as ações de auditoria num catálogo. `SignupWaitingData` não se chama `SignupWaiting` porque a mesa já tem um tipo com esse nome, que entra no módulo na 3b-7 |
 
+### O que a Fase 3b-7 decidiu diferente da tabela
+
+A administração do cadastro também foi dividida: a 3b-7 leva os links e a tela de login, e a 3b-8 leva a mesa de pedidos e a lista do RH (`SignupDeskService` e `SignupRosterService`, 626 linhas).
+
+| Tipo | Ficou em | Por quê |
+| --- | --- | --- |
+| `SignupLinkService` | deixou de existir. Virou sete casos de uso em `Identity.Application/Signup/Links/` e seis classes de apoio (`SignupLinkEditor`, `SignupLinkKeys`, `SignupLinkViews`, `SignupLinkHistory`, `SignupLinkAccess` e `SignupLinkSaver`) | tinha 307 linhas e 8 dependências. Nenhuma classe nova passa de 6 |
+| `SignupLinkChange`, `SignupDoorChange` e `SignupKeyChange` | `SignupLinkSettings` e `SignupDoorSettings` no Application; `SignupKeyRequest` no Endpoints | os dois primeiros são o próprio pedido do caso de uso, com os mesmos nomes de campo. O JSON não muda |
+| `SignupLinkEntity` para a regra | `SignupLinkRecord`, um record imutável, alterado com `with` | assim o Application não toca na entidade do EF. A store devolve a mesma linha rastreada na hora de gravar |
+| `SignupDeskService.Within` | `SignupRequestScope` (Infrastructure) | a mesa e as consultas novas filtram os pedidos pela mesma regra |
+
 ## Fase 3c — Engagement (módulo novo: Chat, Comentários, Ajuda)
 
 | Tipo | Espécie | Hoje em | Vai para | O que muda |

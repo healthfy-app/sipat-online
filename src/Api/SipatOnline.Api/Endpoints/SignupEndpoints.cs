@@ -45,17 +45,7 @@ public static class SignupEndpoints
         }).RequireAuthorization("ManageUnits");
 
         var admin = endpoints.MapGroup("/api/admin/signup").RequireAuthorization("ManageUnits").WithTags("Signup administration");
-        admin.MapGet("", async (SignupLinkService links, CancellationToken token) => Answer(await links.DeskAsync(token)));
         admin.MapGet("/waiting", async (SignupDeskService desk, CancellationToken token) => Answer(await desk.WaitingAsync(token)));
-
-        admin.MapPost("/links", async (SignupLinkChange change, SignupLinkService links, CancellationToken token) => Answer(await links.CreateAsync(change, token)));
-        admin.MapPut("/links/{id:guid}", async (Guid id, SignupLinkChange change, SignupLinkService links, CancellationToken token) => Answer(await links.ChangeAsync(id, change, token)));
-        admin.MapPost("/links/{id:guid}/key", async (Guid id, SignupKeyChange? change, SignupLinkService links, CancellationToken token) => Answer(await links.ChangeKeyAsync(id, change?.Key, token)));
-        admin.MapPost("/links/{id:guid}/trust", async (Guid id, SignupLinkService links, CancellationToken token) => Answer(await links.TrustAsync(id, token)));
-        admin.MapDelete("/links/{id:guid}", async (Guid id, SignupLinkService links, CancellationToken token) => Done(await links.RemoveAsync(id, token)));
-        // the door of the login page: there is one, and it is only opened, closed, and told what to ask
-        admin.MapPut("/door", async (SignupDoorChange change, SignupLinkService links, CancellationToken token) => Answer(await links.ChangeDoorAsync(change, token)))
-            .RequireAuthorization("ManageCompany");
 
         admin.MapGet("/requests", async (Guid? unitId, bool? unplaced, Guid? linkId, string? q, int? offset, SignupDeskService desk, CancellationToken token) =>
             Answer(await desk.ListAsync(PeopleScope.Asked(unitId, unplaced), linkId, q, offset ?? 0, token)));

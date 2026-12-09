@@ -124,17 +124,9 @@ public sealed class SignupDeskService(
 
     /// <summary>Who waits, of the units asked for, that is theirs to decide about.</summary>
     private IQueryable<SignupRequestEntity> Pending(CompanyManager manager, PeopleScope asked) =>
-        Within(db.SignupRequests.Where(item => item.TenantId == manager.Tenant && item.Status == SignupStatus.Pending), manager.Reach.Narrow(asked));
+        SignupRequestScope.Within(db.SignupRequests.Where(item => item.TenantId == manager.Tenant && item.Status == SignupStatus.Pending), manager.Reach.Narrow(asked));
 
     /// <summary>The requests of who said they are of the units of the scope (or of none).</summary>
-    internal static IQueryable<SignupRequestEntity> Within(IQueryable<SignupRequestEntity> requests, PeopleScope scope)
-    {
-        if (scope.OnlyUnplaced) return requests.Where(item => item.UnitId == null);
-        if (scope.Units is null) return requests;
-        var units = scope.Units.ToArray();
-        return requests.Where(item => item.UnitId != null && units.Contains(item.UnitId.Value));
-    }
-
     /// <summary>
     /// The picture of someone waiting, only for who decides about them. The operation, which works in every company, reads
     /// it by the request alone: an image cannot say which company it is of.
@@ -145,7 +137,7 @@ public sealed class SignupDeskService(
         var operation = reach.Level == CompanyLevel.Operation;
         var tenant = tenantContext.CurrentTenantId?.Value;
         if (!reach.Manages || (!operation && tenant is null)) return null;
-        return await Within(db.SignupRequests.AsNoTracking()
+        return await SignupRequestScope.Within(db.SignupRequests.AsNoTracking()
             .Where(item => item.Id == id && item.Status == SignupStatus.Pending && (operation || item.TenantId == tenant)), reach.Narrow(PeopleScope.Everyone))
             .Select(item => item.Picture).SingleOrDefaultAsync(token);
     }

@@ -11,6 +11,7 @@ using SipatOnline.Infrastructure;
 using SipatOnline.Identity.Application.Profile;
 using SipatOnline.Infrastructure.Signup;
 using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Application.Signup.Links;
 using SipatOnline.Tenancy.Application.Provisioning;
 
 namespace SipatOnline.IntegrationTests;
@@ -319,7 +320,7 @@ public sealed class SignupApiTests
         // a link cannot be made without an end, without places, or for a place the company does not have
         foreach (var bad in new object[]
         {
-            new { name = " " }, new { maxPeople = 0 }, new { maxPeople = SignupLinkService.MaximumPlaces + 1 }, new { expiresAt = DateTimeOffset.UtcNow.AddMinutes(-5) },
+            new { name = " " }, new { maxPeople = 0 }, new { maxPeople = SignupLinkLimits.MaximumPlaces + 1 }, new { expiresAt = DateTimeOffset.UtcNow.AddMinutes(-5) },
             new { expiresAt = DateTimeOffset.UtcNow.AddDays(400) }, new { unitId = Guid.NewGuid() }, new { registration = "maybe" }
         })
             await scenario.Send(HttpMethod.Post, "/api/admin/signup/links", Link(bad), HttpStatusCode.BadRequest);
