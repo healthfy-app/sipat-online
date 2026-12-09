@@ -328,6 +328,14 @@ Em cada módulo, os PRs vêm nesta ordem:
 
 Saída de cada módulo: as regras P1 a P9 valendo 100% para ele.
 
+Como ficou (Fase 3a, Sipats):
+- **Projetos:** `Sipats.Endpoints` e `Sipats.Infrastructure` são novos. O host liga o módulo com `AddSipatsModule()` e `MapSipatsEndpoints()`.
+- **Casos de uso:** o serviço de 9 dependências virou sete casos de uso, um por ação. O que eles têm em comum está em três classes pequenas: quem pode, salvar com auditoria e achar ou mudar um treinamento.
+- **Erros:** as mensagens estão em `SipatEventErrors` (domínio) e `SipatsErrors` (casos de uso). O status HTTP vem do tipo do erro, pelo tradutor único; o `ToProblem` do arquivo de rotas saiu.
+- **Empresa:** a loja de treinamentos não filtra mais a empresa à mão; quem filtra é o filtro global. Os casos de uso recusam a requisição sem empresa antes de ler.
+- **Fronteira com o Learning:** plano, público e alcance continuam no Learning até a Fase 3d (ADR 0002).
+- **Testes de padrão:** valem para Tenancy e Sipats (`ModulePatternTests`) e para as camadas dos dois (`ModuleDependencyTests`).
+
 ### Fase 4 — Host e limpeza geral
 
 - O `Program.cs` só compõe os módulos, e os limites de requisição vão para `Options`.
@@ -353,15 +361,15 @@ Saída de cada módulo: as regras P1 a P9 valendo 100% para ele.
 
 ## 10. Placar
 
-| Medida | Início (Fase 0) | Agora (Fase 2) | Meta | Zera na | Trava desde |
+| Medida | Início (Fase 0) | Agora (Fase 3a) | Meta | Zera na | Trava desde |
 | --- | --- | --- | --- | --- | --- |
 | Arquivos de rota que usam o banco | 11 (83 usos) | 9 (79 usos) | 0 | Fases 1, 3d e 4 | Fase 0 |
 | Serviços com regra e banco misturados | 37 | não medido | 0 | Fases 1, 3 e 4 | — |
-| Filtros de empresa escritos à mão | 183 | 183 em 43 arquivos, todos cobertos pelo filtro global | 0 | Fases 3 e 4 | Fase 2 |
-| Arquivos com mais de um tipo | 127 | 122 | 0 | Fases 1, 3 e 4 | Fase 0 |
+| Filtros de empresa escritos à mão | 183 | 182 em 42 arquivos, todos cobertos pelo filtro global | 0 | Fases 3 e 4 | Fase 2 |
+| Arquivos com mais de um tipo | 127 | 119 | 0 | Fases 1, 3 e 4 | Fase 0 |
 | Arquivos acima de 300 linhas (C# / TS) | 32 / 32 | 31 / 32 | 0 / 0 | Fase 3 / F3 | Fase 0 |
 | Maior interface | 22 métodos (4 interfaces acima de 8) | 22 métodos (4 acima de 8) | até 8 | Fase 3d | Fase 0 |
-| Maior construtor | 11 dependências (29 serviços acima de 6) | 11 dependências (28 acima de 6) | até 6 | Fases 3 e 4 | Fase 0 |
+| Maior construtor | 11 dependências (29 serviços acima de 6) | 11 dependências (27 acima de 6) | até 6 | Fases 3 e 4 | Fase 0 |
 | Back-end dentro dos módulos | 20% | não medido | 90% ou mais | Fase 3 | — |
 | Prazos fixos fora de `Options` | 66 | 65 em 29 arquivos | 0 | Fases 3 e 4 | Fase 1 |
 | Endereços (URLs) no código, fora de `Options` (C# e TS) | não medido | 39 em 21 arquivos | 0 | Fase 4 (C#) e F2 (front) | Fase 1 |

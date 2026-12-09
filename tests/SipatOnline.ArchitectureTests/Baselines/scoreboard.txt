@@ -27,7 +27,6 @@ constructor-dependencies	SipatOnline.Learning.Application.Catalog.GameModuleServ
 constructor-dependencies	SipatOnline.Learning.Application.Catalog.PlatformCourseCatalogService	10
 constructor-dependencies	SipatOnline.Learning.Application.Catalog.SipatProgramService	8
 constructor-dependencies	SipatOnline.Learning.Application.LearningService	10
-constructor-dependencies	SipatOnline.Sipats.Application.Sipats.SipatEventApplicationService	9
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/CertificateTemplateEndpoints.cs	7
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/ClientErrorEndpoints.cs	1
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/CompanyVideoEndpoints.cs	10
@@ -48,7 +47,7 @@ file-lines	src/Infrastructure/SipatOnline.Infrastructure/Help/HelpRules.cs	448
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Identity/CompanyRegistryService.cs	429
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Identity/EfPlatformUserDirectoryStore.cs	408
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Identity/ParticipantImportService.cs	604
-file-lines	src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs	522
+file-lines	src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs	516
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentDemoPresentationInitializer.cs	586
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentLearningSampleInitializer.cs	395
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	831
@@ -117,7 +116,6 @@ file-types	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	4
 file-types	src/Api/SipatOnline.Api/Endpoints/PlatformEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/ProfileEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/SignupEndpoints.cs	3
-file-types	src/Api/SipatOnline.Api/Endpoints/SipatEventEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/SipatPlanEndpoints.cs	5
 file-types	src/Api/SipatOnline.Api/Endpoints/TrainingAudienceEndpoints.cs	2
 file-types	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	4
@@ -192,7 +190,6 @@ file-types	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupLinkServic
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupRosterService.cs	8
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupRules.cs	3
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupService.cs	7
-file-types	src/Infrastructure/SipatOnline.Infrastructure/Sipats/SipatEventAudienceEntities.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/CompanySubjectEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/CompanyVideoEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/PlanSubjectExclusionEntity.cs	2
@@ -221,7 +218,6 @@ file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/Qua
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/TrainingAudience.cs	2
 file-types	src/Modules/Learning/Domain/SipatOnline.Learning.Domain/Quality/PlaybackQualityReport.cs	3
 file-types	src/Modules/Learning/Domain/SipatOnline.Learning.Domain/Tracks/LearningTrackRevision.cs	2
-file-types	src/Modules/Sipats/Application/SipatOnline.Sipats.Application/Sipats/SipatEventAudience.cs	2
 interface-methods	SipatOnline.Learning.Application.Catalog.IDirectVideoUploadStore	9
 interface-methods	SipatOnline.Learning.Application.Catalog.IGameModuleStore	9
 interface-methods	SipatOnline.Learning.Application.Catalog.IPlatformCourseCatalogStore	20
@@ -317,5 +313,4 @@ tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupDeskSe
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupLinkService.cs	3
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupRosterService.cs	6
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupService.cs	5
-tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Sipats/EfSipatEventStore.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/TenantPlanService.cs	1

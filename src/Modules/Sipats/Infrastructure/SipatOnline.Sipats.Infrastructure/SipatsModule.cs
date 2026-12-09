@@ -1,0 +1,23 @@
+using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
+using SipatOnline.Infrastructure;
+using SipatOnline.Sipats.Application.Sipats;
+using SipatOnline.Sipats.Infrastructure.Persistence;
+
+namespace SipatOnline.Sipats.Infrastructure;
+
+/// <summary>Everything the Sipats module needs in the container. The host adds it with one call.</summary>
+public static class SipatsModule
+{
+    public static IServiceCollection AddSipatsModule(this IServiceCollection services)
+    {
+        services.AddScoped<ISipatEventStore, EfSipatEventStore>();
+        services.AddScoped<SipatEventAccess>();
+        services.AddScoped<SipatEventJournal>();
+        services.AddScoped<ManagedSipatEvents>();
+        services.AddScoped<IValidator<SipatEventDataRequest>, SipatEventDataRequestValidator>();
+        services.AddScoped<IValidator<ListSipatEventsRequest>, ListSipatEventsRequestValidator>();
+        services.AddUseCases(typeof(CreateSipatEvent).Assembly);
+        return services;
+    }
+}

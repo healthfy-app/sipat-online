@@ -9,6 +9,7 @@ using SipatOnline.Tenancy.Endpoints.Appearance;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure;
+using SipatOnline.Sipats.Endpoints.SipatEvents;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Learning.Application;
 using SipatOnline.Sipats.Application.Sipats;

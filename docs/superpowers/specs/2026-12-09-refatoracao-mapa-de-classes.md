@@ -157,6 +157,19 @@ A tabela acima é o plano. Onde a execução mudou o destino, vale o que está a
 | `SipatEventStatus` | enum | `Modules/Sipats/Domain/SipatOnline.Sipats.Domain/Sipats/SipatEventStatus.cs` | `Modules/Sipats/Domain/SipatOnline.Sipats.Domain/Sipats/SipatEventStatus.cs` | fica como está |
 | `SipatEventTitle` | record | `Modules/Sipats/Domain/SipatOnline.Sipats.Domain/Sipats/SipatEventTitle.cs` | `Modules/Sipats/Domain/SipatOnline.Sipats.Domain/Sipats/SipatEventTitle.cs` | mensagens para o catálogo do módulo (2) |
 
+### O que a Fase 3a decidiu diferente da tabela
+
+Onde a execução mudou o destino, vale o que está aqui. A fronteira com o Learning está no [ADR 0002](../../adr/0002-fronteira-sipats-learning.md).
+
+| Tipo | Ficou em | Por quê |
+| --- | --- | --- |
+| `SipatEventApplicationService` | virou sete casos de uso em `Sipats.Application/Sipats/`: `ListSipatEvents`, `GetSipatEvent`, `CreateSipatEvent`, `UpdateSipatEvent`, `PublishSipatEvent`, `CancelSipatEvent` e `ReactivateSipatEvent`. O que todos fazem igual ficou em `SipatEventAccess` (quem pode, em que empresa), `SipatEventJournal` (salvar com a auditoria) e `ManagedSipatEvents` (achar um e mudá-lo) | a tabela dizia "fica", mas P2 (um caso de uso por classe) e P9 (eram 9 dependências) pedem a divisão |
+| `SipatEventEndpoints`, `SipatEventResponse`, `SipatEventListResponse` | `Sipats.Endpoints/SipatEvents/` | a pasta `SipatEvent` daria um namespace com o nome do tipo de domínio `SipatEvent` |
+| `SipatEventEntity`, `SipatEventEntityConfiguration`, `SipatEventTargetEntity`, `SipatEventTargetEntityConfiguration` | ficam em `Infrastructure/Sipats/`, um tipo por arquivo | o snapshot das migrações nomeia as entidades pelo namespace; como as do Tenancy na Fase 1, mudam de pasta junto com a decisão de um `DbContext` por módulo |
+| `EfSipatEventStore` | `Sipats.Infrastructure/Persistence/`, como na tabela; usa `TrainingReach` e `TrainingAudienceService` do Learning até a Fase 3d | ADR 0002 |
+| `ISipatEventStore` | `FindAsync` e `ListAsync` sem o parâmetro da empresa: o filtro global (P5) usa a empresa da requisição | os casos de uso conferem a empresa antes de ler (`SipatEventAccess.Company`) |
+| novos | `Sipats.Domain/Sipats/SipatEventErrors.cs`, `Sipats.Application/SipatsErrors.cs`, `Sipats.Infrastructure/SipatsModule.cs`, `Sipats.Endpoints/SipatsEndpoints.cs` | catálogos de erro (P6) e o módulo entra no host com uma chamada |
+
 ## Fase 3b — Identity (com Cadastro e Perfil)
 
 | Tipo | Espécie | Hoje em | Vai para | O que muda |

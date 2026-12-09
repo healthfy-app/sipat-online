@@ -37,6 +37,8 @@ public sealed class TypeShapeTests
         Assert.Contains("SipatOnline.BuildingBlocks.Endpoints", names);
         Assert.Contains("SipatOnline.Tenancy.Infrastructure", names);
         Assert.Contains("SipatOnline.Tenancy.Endpoints", names);
+        Assert.Contains("SipatOnline.Sipats.Infrastructure", names);
+        Assert.Contains("SipatOnline.Sipats.Endpoints", names);
         Assert.DoesNotContain(names, name => name.EndsWith("Tests", StringComparison.Ordinal));
     }
 }

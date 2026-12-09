@@ -73,13 +73,14 @@ public static class SipatPlanEndpoints
 
         // and one of them taken, whole, with its first day; it is published at once, for the whole company
         group.MapPost("/sipats/from-ready", async (
-            TakeReadyTrainingRequest request, SipatOnline.Sipats.Application.Sipats.SipatEventApplicationService events,
+            TakeReadyTrainingRequest request,
+            SipatOnline.BuildingBlocks.Application.IUseCase<SipatOnline.Sipats.Application.Sipats.SipatEventDataRequest, SipatOnline.Sipats.Domain.Sipats.SipatEvent> createTraining,
             SipatPlanService service, CancellationToken token) =>
         {
             var ready = await service.ReadyFromAsync(request.CourseId, request.StartsOn, request.WeekdaysOnly ?? true, token);
             if (!ready.IsSuccess) return ToProblem(ready.Error);
             var last = ready.Value.Days[^1].Date!.Value;
-            var created = await events.CreateAsync(new SipatOnline.Sipats.Application.Sipats.SipatEventDataRequest(ready.Value.Title, null,
+            var created = await createTraining.HandleAsync(new SipatOnline.Sipats.Application.Sipats.SipatEventDataRequest(ready.Value.Title, null,
                 new DateTimeOffset(ready.Value.Days[0].Date!.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
                 new DateTimeOffset(last.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
                 // one taken ready is the whole company's
