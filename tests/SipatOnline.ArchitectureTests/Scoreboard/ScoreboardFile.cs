@@ -1,12 +1,13 @@
 using System.Globalization;
 using System.Text;
-using Xunit.Abstractions;
 
 namespace SipatOnline.ArchitectureTests.Scoreboard;
 
 /// <summary>
-/// Baselines/scoreboard.txt: one line per rule and key with the value allowed today. A listed value may go down and
-/// never up; a key that is not listed may not pass the rule's limit.
+/// Baselines/scoreboard.txt: one line per rule and key with the value allowed today, and the lines follow the code
+/// exactly. A key that is not listed may not pass the rule's limit, and a listed value may not go up; a value that
+/// went down or a key that left the list fails too until its line follows, or the code could grow back unseen and a
+/// file created where a moved one was would inherit its allowance.
 /// </summary>
 internal sealed class ScoreboardFile
 {
@@ -59,6 +60,38 @@ internal sealed class ScoreboardFile
         return (worse, better);
     }
 
+    /// <summary>Null when the code and the rule's lines agree; otherwise every difference and the lines to write.</summary>
+    public string? Verdict(string rule, IReadOnlyDictionary<string, int> current, int limit)
+    {
+        var (worse, better) = Compare(rule, current, limit);
+        if (worse.Count == 0 && better.Count == 0) return null;
+
+        var listed = entries.Where(entry => entry.Key.Rule == rule).ToDictionary(entry => entry.Key.Key, entry => entry.Value);
+        var changed = current
+            .Where(entry => !listed.TryGetValue(entry.Key, out var allowed) || allowed != entry.Value)
+            .OrderBy(entry => entry.Key, StringComparer.Ordinal)
+            .Select(entry => $"{rule}\t{entry.Key}\t{entry.Value}\n");
+        var text = new StringBuilder($"O placar de {rule} não bate com {BaselinePath}.\n");
+        if (worse.Count > 0)
+        {
+            text.Append("Piorou: separe o código. Se precisar mesmo crescer, escreva a linha no mesmo PR e diga por quê no PR.\n");
+            foreach (var line in worse) text.Append("  ").Append(line).Append('\n');
+        }
+
+        if (better.Count > 0)
+        {
+            text.Append("Melhorou: a linha acompanha no mesmo PR, senão o código volta a crescer sem ninguém ver.\n");
+            foreach (var line in better) text.Append("  ").Append(line).Append('\n');
+        }
+
+        return text
+            .Append("Arquivo ou tipo que mudou de lugar: a linha que saiu e a que entrou são o mesmo código; troque uma pela outra.\n")
+            .Append("Linhas que mudam (as que saíram da lista somem do arquivo):\n")
+            .AppendJoin("", changed)
+            .Append($"A regra inteira, como está hoje, fica em scoreboard.{rule}.received.txt quando o teste roda na sua máquina.")
+            .ToString();
+    }
+
     /// <summary>Writes the rule's current lines to Baselines/scoreboard.&lt;rule&gt;.received.txt, ready to paste.</summary>
     public static void WriteReceived(string rule, IReadOnlyDictionary<string, int> current)
     {
@@ -68,26 +101,18 @@ internal sealed class ScoreboardFile
         File.WriteAllText(path, string.Concat(lines), new UTF8Encoding(false));
     }
 
-    /// <summary>Fails when the rule got worse; when it only got better, says so and writes the lines to lower.</summary>
-    public void Enforce(string rule, IReadOnlyDictionary<string, int> current, int limit, ITestOutputHelper output)
+    /// <summary>Fails on any difference between the code and the rule's lines, and writes the rule's lines of today.</summary>
+    public void Enforce(string rule, IReadOnlyDictionary<string, int> current, int limit)
     {
-        var (worse, better) = Compare(rule, current, limit);
-        if (worse.Count == 0 && better.Count == 0)
+        var verdict = Verdict(rule, current, limit);
+        if (verdict is null)
         {
             File.Delete(ReceivedPath(rule));
             return;
         }
 
         WriteReceived(rule, current);
-        foreach (var line in better)
-            output.WriteLine(line);
-
-        if (worse.Count > 0)
-        {
-            Assert.Fail(string.Join('\n', worse)
-                + $"\nSepare o código. Se precisar mesmo crescer, ajuste a linha em {BaselinePath} no mesmo PR e diga por quê no PR."
-                + $" As linhas atuais estão em scoreboard.{rule}.received.txt.");
-        }
+        Assert.Fail(verdict);
     }
 
     // Each rule writes its own file: xUnit runs the test classes in parallel.

@@ -33,7 +33,7 @@ Isso dificulta a revisão, aumenta a chance de uma empresa ver dado de outra e d
    - Planos e papéis ficam num lugar só.
    - Mensagens ficam num catálogo por módulo.
    - Cores ficam no tema do front.
-6. **Placar que só melhora.** Cada regra tem um teste que falha quando alguém piora e que mostra quanto falta.
+6. **Placar que só melhora.** Cada regra tem um teste que falha quando alguém piora e também quando melhora sem a linha acompanhar, para o número não voltar a subir; a mensagem mostra o que mudou e as linhas a escrever.
 
 **Fora do escopo:**
 - trocar o banco ou o ORM;

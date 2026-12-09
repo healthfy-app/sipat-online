@@ -41,4 +41,23 @@ public sealed class ScoreboardTests
         Assert.Equal(new[] { "rule: a.cs subiu de 10 para 11", "rule: d.cs é novo, com 5 (o limite é 3)" }, worse);
         Assert.Equal(new[] { "rule: b.cs desceu de 10 para 9; baixe a linha", "rule: c.cs saiu da lista; apague a linha" }, better);
     }
+
+    [Fact]
+    public void A_drop_a_move_or_an_empty_scan_fails_until_the_lines_follow()
+    {
+        var board = ScoreboardFile.Parse("rule\ta.cs\t10\nrule\tb.cs\t10\n");
+
+        Assert.Null(board.Verdict("rule", new Dictionary<string, int> { ["a.cs"] = 10, ["b.cs"] = 10 }, limit: 3));
+
+        var dropped = board.Verdict("rule", new Dictionary<string, int> { ["a.cs"] = 9, ["b.cs"] = 10 }, limit: 3);
+        Assert.Contains("a.cs desceu de 10 para 9", dropped);
+        Assert.Contains("rule\ta.cs\t9", dropped);
+
+        var moved = board.Verdict("rule", new Dictionary<string, int> { ["a.cs"] = 10, ["c.cs"] = 10 }, limit: 3);
+        Assert.Contains("b.cs saiu da lista", moved);
+        Assert.Contains("c.cs é novo", moved);
+        Assert.Contains("rule\tc.cs\t10", moved);
+
+        Assert.NotNull(board.Verdict("rule", new Dictionary<string, int>(), limit: 3));
+    }
 }

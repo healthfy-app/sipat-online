@@ -1,5 +1,4 @@
 using SipatOnline.ArchitectureTests.Scoreboard;
-using Xunit.Abstractions;
 
 namespace SipatOnline.ArchitectureTests;
 
@@ -7,15 +6,15 @@ namespace SipatOnline.ArchitectureTests;
 /// Small ports and small classes: an interface keeps to eight methods and a class to six constructor dependencies. The
 /// ones above today are listed in the scoreboard and may only shrink.
 /// </summary>
-public sealed class TypeShapeTests(ITestOutputHelper output)
+public sealed class TypeShapeTests
 {
     [Fact]
     public void Interfaces_do_not_grow_past_eight_methods() =>
-        ScoreboardFile.Load().Enforce("interface-methods", TypeShape.InterfaceMethods(), TypeShape.MaxInterfaceMethods, output);
+        ScoreboardFile.Load().Enforce("interface-methods", TypeShape.InterfaceMethods(), TypeShape.MaxInterfaceMethods);
 
     [Fact]
     public void Classes_do_not_take_more_than_six_dependencies() =>
-        ScoreboardFile.Load().Enforce("constructor-dependencies", TypeShape.ConstructorDependencies(), TypeShape.MaxConstructorDependencies, output);
+        ScoreboardFile.Load().Enforce("constructor-dependencies", TypeShape.ConstructorDependencies(), TypeShape.MaxConstructorDependencies);
 
     [Fact]
     public void Counts_services_and_not_records_of_data()
