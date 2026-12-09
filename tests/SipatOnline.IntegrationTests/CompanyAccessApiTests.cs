@@ -287,8 +287,8 @@ public sealed class CompanyAccessApiTests
 
         // the operator loads the HR sheet of this company from the operation portal
         using var imported = await MutateAsync(owner, HttpMethod.Post, "/api/admin/users/import",
-            new SipatOnline.Infrastructure.Identity.ImportRequest(false,
-                [new SipatOnline.Infrastructure.Identity.ImportRow(2, "Bia Souza", "bia.import", null, null, null, null, null, "ImportPassword123")]));
+            new SipatOnline.Identity.Endpoints.Import.ImportRequest(false,
+                [new SipatOnline.Identity.Application.Import.ImportRow(2, "Bia Souza", "bia.import", null, null, null, null, null, "ImportPassword123")]));
         Assert.Equal(HttpStatusCode.OK, imported.StatusCode);
         Assert.Equal(1, (await imported.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("created").GetInt32());
 

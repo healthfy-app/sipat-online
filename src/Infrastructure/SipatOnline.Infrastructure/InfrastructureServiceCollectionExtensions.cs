@@ -210,7 +210,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<SipatOnline.Infrastructure.Identity.CompanyPeople>();
         services.AddScoped<SipatOnline.Infrastructure.Identity.UnitCoordination>();
         services.AddScoped<SipatOnline.Infrastructure.Identity.CompanyRegistryService>();
-        services.AddScoped<SipatOnline.Infrastructure.Identity.ParticipantImportService>();
         services.AddScoped<SipatOnline.Infrastructure.Tenancy.TenantPlanService>();
         // the signup by a company's link: the public page, the links, who is waiting and the HR list
         services.AddScoped<SipatOnline.Infrastructure.Signup.SignupAccounts>();

@@ -13,4 +13,7 @@ public sealed class LearningParticipantArrival(LearningDistributionService distr
 {
     public async Task ArrivedAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken) =>
         await distribution.EnsureAssignmentsAsync(tenantId.Value, userId.Value, cancellationToken);
+
+    public async Task ArrivedAsync(TenantId tenantId, IReadOnlyCollection<UserId> userIds, CancellationToken cancellationToken) =>
+        await distribution.EnsureAssignmentsAsync(tenantId.Value, userIds.Select(userId => userId.Value).ToArray(), cancellationToken);
 }

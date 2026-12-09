@@ -7,4 +7,7 @@ namespace SipatOnline.Identity.Application.Users;
 public interface IParticipantArrival
 {
     Task ArrivedAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken);
+
+    /// <summary>The same, for many people who joined at once.</summary>
+    Task ArrivedAsync(TenantId tenantId, IReadOnlyCollection<UserId> userIds, CancellationToken cancellationToken);
 }
