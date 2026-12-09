@@ -52,7 +52,7 @@ file-lines	src/Infrastructure/SipatOnline.Infrastructure/Help/HelpRules.cs	448
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Identity/CompanyRegistryService.cs	429
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Identity/EfPlatformUserDirectoryStore.cs	408
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Identity/ParticipantImportService.cs	604
-file-lines	src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs	527
+file-lines	src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs	522
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentDemoPresentationInitializer.cs	586
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentLearningSampleInitializer.cs	396
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	831

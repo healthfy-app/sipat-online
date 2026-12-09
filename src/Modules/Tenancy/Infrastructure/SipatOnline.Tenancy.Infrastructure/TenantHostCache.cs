@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using SipatOnline.BuildingBlocks.Domain;
 
-namespace SipatOnline.Infrastructure.Tenancy;
+namespace SipatOnline.Tenancy.Infrastructure;
 
 /// <summary>
 /// Which company a subdomain belongs to, kept for a few seconds: every request resolves its company by host,

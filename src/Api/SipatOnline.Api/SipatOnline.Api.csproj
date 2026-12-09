@@ -28,6 +28,8 @@
     <ProjectReference Include="..\..\Modules\Learning\Application\SipatOnline.Learning.Application\SipatOnline.Learning.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Sipats\Application\SipatOnline.Sipats.Application\SipatOnline.Sipats.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Tenancy\Application\SipatOnline.Tenancy.Application\SipatOnline.Tenancy.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Tenancy\Infrastructure\SipatOnline.Tenancy.Infrastructure\SipatOnline.Tenancy.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Tenancy\Endpoints\SipatOnline.Tenancy.Endpoints\SipatOnline.Tenancy.Endpoints.csproj" />
     <ProjectReference Include="..\..\Infrastructure\SipatOnline.Infrastructure\SipatOnline.Infrastructure.csproj" />
   </ItemGroup>
 

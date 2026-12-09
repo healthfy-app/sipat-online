@@ -2,10 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Npgsql;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Domain.Tenants;
 
-namespace SipatOnline.Infrastructure.Tenancy;
+namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
 public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache hostCache) : ITenantStore
 {

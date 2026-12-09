@@ -234,7 +234,7 @@ public static class PlatformEndpoints
             Guid tenantId,
             ChangeCompanyStatusRequest request,
             SipatOnline.Infrastructure.Tenancy.TenantPlanService planService,
-            SipatOnline.Infrastructure.Tenancy.TenantHostCache hostCache,
+            SipatOnline.Tenancy.Infrastructure.TenantHostCache hostCache,
             CancellationToken cancellationToken) =>
         {
             var result = await planService.SetActiveAsync(tenantId, request.IsActive, cancellationToken);

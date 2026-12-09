@@ -42,6 +42,21 @@ public sealed class ModuleDependencyTests
         AssertDoesNotReference("SipatOnline.Infrastructure", "SipatOnline.Api");
     }
 
+    /// <summary>
+    /// A module's layers point one way: the routes know the use cases and not the database, the use cases know neither,
+    /// and the database side knows no route and no host.
+    /// </summary>
+    [Fact]
+    public void Module_layers_point_one_way()
+    {
+        AssertDoesNotReference("SipatOnline.Tenancy.Application",
+            "SipatOnline.Tenancy.Infrastructure", "SipatOnline.Tenancy.Endpoints", "SipatOnline.Infrastructure");
+        AssertDoesNotReference("SipatOnline.Tenancy.Endpoints",
+            "SipatOnline.Infrastructure", "SipatOnline.Tenancy.Infrastructure", "SipatOnline.Api");
+        AssertDoesNotReference("SipatOnline.Tenancy.Infrastructure",
+            "SipatOnline.Api", "SipatOnline.Tenancy.Endpoints");
+    }
+
     /// <summary>What every module uses knows no module, no database and no host.</summary>
     [Fact]
     public void BuildingBlocks_reference_no_module_infrastructure_or_api()
