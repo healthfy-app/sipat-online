@@ -1,0 +1,66 @@
+using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+using SipatOnline.Infrastructure.Identity;
+
+namespace SipatOnline.Infrastructure;
+
+/// <summary>
+/// The global company filter. A request that belongs to a company sees, in every table with a company column, only that
+/// company's rows and, where the column is optional, the platform's rows (the ones with no company). The operation and
+/// the work in the background have no company and see every row. The filters written by hand stay until each module
+/// moves (phase 3): filtering twice gives the same rows.
+/// </summary>
+public static class CompanyFilter
+{
+    /// <summary>The filter's name. Only <see cref="AcrossCompanies{T}"/> turns it off.</summary>
+    public const string Name = "Tenant";
+
+    /// <summary>The company columns, in the order they are looked for.</summary>
+    public static IReadOnlyList<string> Columns { get; } = ["TenantId", "OwnerTenantId"];
+
+    /// <summary>Tables with a company column that stay without the filter, and why.</summary>
+    public static IReadOnlyDictionary<Type, string> LeftOut { get; } = new Dictionary<Type, string>
+    {
+        [typeof(PlatformIdentityUser)] = "a sign-in looks the person up before it checks the person's company against the address's",
+    };
+
+    /// <summary>Puts the filter on every table of the model that has a company column, except the ones left out.</summary>
+    public static void Apply(ModelBuilder builder, PlatformDbContext context)
+    {
+        foreach (var entity in builder.Model.GetEntityTypes().Where(item => item.BaseType is null && !item.IsOwned()).ToList())
+        {
+            if (LeftOut.ContainsKey(entity.ClrType) || Column(entity) is not { } column) continue;
+            builder.Entity(entity.ClrType).HasQueryFilter(Name, Filter(entity.ClrType, column, context));
+        }
+    }
+
+    /// <summary>
+    /// The query reads every company. Only for the closed list of queries that need other companies' rows on purpose
+    /// (CompanyFilterExceptionsTests): a list of what is private to the others, a key unique on the whole platform.
+    /// </summary>
+    public static IQueryable<T> AcrossCompanies<T>(this IQueryable<T> query) where T : class =>
+        query.IgnoreQueryFilters([Name]);
+
+    /// <summary>The company column of a table: the first of <see cref="Columns"/> it has, holding a Guid.</summary>
+    public static IReadOnlyProperty? Column(IReadOnlyEntityType entity) =>
+        Columns.Select(entity.FindProperty)
+            .FirstOrDefault(property => property is not null && (property.ClrType == typeof(Guid) || property.ClrType == typeof(Guid?)));
+
+    /// <summary>row => no company || row.column == company, and for an optional column also || row.column == null.</summary>
+    private static LambdaExpression Filter(Type type, IReadOnlyProperty column, PlatformDbContext context)
+    {
+        var row = Expression.Parameter(type, "row");
+        var company = Expression.Property(
+            Expression.Constant(context, typeof(PlatformDbContext)),
+            typeof(PlatformDbContext).GetProperty(nameof(PlatformDbContext.CurrentCompanyId), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!);
+        Expression value = column.PropertyInfo is { } property
+            ? Expression.Property(row, property)
+            : Expression.Call(typeof(EF), nameof(EF.Property), [column.ClrType], row, Expression.Constant(column.Name));
+        if (value.Type != typeof(Guid?)) value = Expression.Convert(value, typeof(Guid?));
+        var none = Expression.Constant(null, typeof(Guid?));
+        Expression body = Expression.OrElse(Expression.Equal(company, none), Expression.Equal(value, company));
+        if (column.IsNullable) body = Expression.OrElse(body, Expression.Equal(value, none));
+        return Expression.Lambda(body, row);
+    }
+}

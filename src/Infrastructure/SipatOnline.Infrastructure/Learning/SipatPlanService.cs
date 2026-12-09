@@ -88,7 +88,7 @@ public sealed class SipatPlanService(
 
     /// <summary>The trainings that belong to a company, kept out of every list of models to pick from.</summary>
     public async Task<IReadOnlySet<Guid>> WeekCourseIdsAsync(CancellationToken token) =>
-        (await db.PlatformCourses.AsNoTracking().Where(course => course.TenantId != null).Select(course => course.Id).ToListAsync(token)).ToHashSet();
+        (await db.PlatformCourses.AsNoTracking().AcrossCompanies().Where(course => course.TenantId != null).Select(course => course.Id).ToListAsync(token)).ToHashSet();
 
     /// <summary>
     /// The days of a training: one per Título, with its name, date and assunto, its videos in order and the activities
@@ -375,7 +375,7 @@ public sealed class SipatPlanService(
 
         // a day takes the operation's games and the company's own, never another company's
         var gameIds = cleaned.Value.SelectMany(day => day.GameIds).Distinct().ToArray();
-        if (gameIds.Length > 0 && await db.GameModules.AnyAsync(module => gameIds.Contains(module.Id) && module.TenantId != null && module.TenantId != sipat.TenantId, token))
+        if (gameIds.Length > 0 && await db.GameModules.AcrossCompanies().AnyAsync(module => gameIds.Contains(module.Id) && module.TenantId != null && module.TenantId != sipat.TenantId, token))
             return Failure<IReadOnlyList<ProgramDay>>("learning.game_module.not_found", "Um dos jogos não foi encontrado.");
 
         // a training holds each video once

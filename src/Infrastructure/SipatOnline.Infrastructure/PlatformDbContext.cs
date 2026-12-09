@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Auditing;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
@@ -11,9 +12,16 @@ using SipatOnline.Infrastructure.Sipats;
 namespace SipatOnline.Infrastructure;
 
 public sealed class PlatformDbContext(
-    DbContextOptions<PlatformDbContext> options)
+    DbContextOptions<PlatformDbContext> options,
+    ITenantContext? tenantContext = null)
     : IdentityDbContext<PlatformIdentityUser, IdentityRole<Guid>, Guid>(options), IDataProtectionKeyContext
 {
+    /// <summary>
+    /// The company of the request, read by the global company filter (<see cref="CompanyFilter"/>) at each query. Null
+    /// for the operation and the work in the background, which see every company.
+    /// </summary>
+    internal Guid? CurrentCompanyId => tenantContext?.CurrentTenantId?.Value;
+
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public DbSet<LoginAttemptWindowEntity> LoginAttemptWindows => Set<LoginAttemptWindowEntity>();
@@ -109,5 +117,6 @@ public sealed class PlatformDbContext(
         builder.HasDefaultSchema("identity");
         base.OnModelCreating(builder);
         builder.ApplyConfigurationsFromAssembly(typeof(PlatformDbContext).Assembly);
+        CompanyFilter.Apply(builder, this);
     }
 }

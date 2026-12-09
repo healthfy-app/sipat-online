@@ -1,0 +1,52 @@
+using System.Text.RegularExpressions;
+using SipatOnline.ArchitectureTests.Scoreboard;
+
+namespace SipatOnline.ArchitectureTests;
+
+/// <summary>
+/// The global company filter is turned off only by AcrossCompanies(), and only in this closed list: the queries that read
+/// the other companies' rows on purpose. A new one is a new line here, at the reviewer's sight.
+/// </summary>
+public sealed class CompanyFilterExceptionsTests
+{
+    private const string Infrastructure = "src/Infrastructure/SipatOnline.Infrastructure/";
+
+    private static readonly Regex Across = new(@"\.AcrossCompanies\(\)");
+
+    private static readonly Regex Ignore = new(@"\bIgnoreQueryFilters\(");
+
+    /// <summary>File → how many of its queries read every company.</summary>
+    private static readonly IReadOnlyDictionary<string, int> Listed = new Dictionary<string, int>(StringComparer.Ordinal)
+    {
+        // what is private to the other companies (their assuntos and videos), so that it stays hidden from this one
+        [Infrastructure + "Tenancy/TenantPlanService.cs"] = 3,
+        // the trainings that belong to some company, kept out of the models; a game of another company is refused
+        [Infrastructure + "Learning/SipatPlanService.cs"] = 2,
+        ["src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs"] = 1,
+        // a signup key is unique on the whole platform
+        [Infrastructure + "Signup/SignupLinkService.cs"] = 1,
+        // a quality report sent with another company's session id is refused, not taken as a new session
+        [Infrastructure + "Learning/EfPlaybackQualityStore.cs"] = 1,
+        // the operation's game library counts every company, in one cache entry
+        [Infrastructure + "Learning/GameRanking.cs"] = 1,
+    };
+
+    [Fact]
+    public void Only_the_listed_queries_read_every_company()
+    {
+        var found = RepositoryFiles.Source(".cs")
+            .Select(path => (Path: path, Count: Across.Count(RepositoryFiles.Read(path))))
+            .Where(item => item.Count > 0)
+            .ToDictionary(item => item.Path, item => item.Count, StringComparer.Ordinal);
+
+        Assert.Equal(
+            Listed.OrderBy(item => item.Key, StringComparer.Ordinal),
+            found.OrderBy(item => item.Key, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void Query_filters_are_turned_off_only_through_AcrossCompanies() =>
+        Assert.Equal(
+            new[] { Infrastructure + "CompanyFilter.cs" },
+            RepositoryFiles.Source(".cs").Where(path => Ignore.IsMatch(RepositoryFiles.Read(path))));
+}

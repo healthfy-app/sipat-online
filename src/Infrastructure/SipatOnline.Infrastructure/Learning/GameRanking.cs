@@ -109,7 +109,7 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
 
     /// <summary>Every game that was played, in all companies: who finished it, the stars and whether it was liked.</summary>
     public Task<IReadOnlyList<LibraryGameMetric>> LibraryAsync(CancellationToken token) =>
-        KeptAsync("game-library-metrics", async () => (IReadOnlyList<LibraryGameMetric>)(await db.LearningActivityOutcomes.AsNoTracking()
+        KeptAsync("game-library-metrics", async () => (IReadOnlyList<LibraryGameMetric>)(await db.LearningActivityOutcomes.AsNoTracking().AcrossCompanies()
             .Where(item => item.Outcome == "completed" && item.GameModuleId != null)
             .GroupBy(item => item.GameModuleId!.Value)
             .Select(group => new

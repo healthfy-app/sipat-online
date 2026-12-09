@@ -39,7 +39,7 @@ public sealed class EfPlaybackQualityStore(PlatformDbContext dbContext, TimeProv
 
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            var existing = await dbContext.PlaybackQualitySessions
+            var existing = await dbContext.PlaybackQualitySessions.AcrossCompanies()
                 .SingleOrDefaultAsync(item => item.Id == report.Id, cancellationToken);
             if (existing is not null && (existing.TenantId != tenantId || existing.ParticipantId != participantId))
             {
