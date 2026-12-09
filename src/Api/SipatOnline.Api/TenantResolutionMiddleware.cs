@@ -13,7 +13,7 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next)
         HttpContext context,
         IRequestTenantContext tenantContext,
         ITenantStore tenantStore,
-        SipatOnline.Infrastructure.Tenancy.TenantHostCache hostCache,
+        SipatOnline.Tenancy.Infrastructure.TenantHostCache hostCache,
         IOptions<TenantRuntimeOptions> tenantOptions,
         IWebHostEnvironment environment)
     {

@@ -48,7 +48,7 @@ public sealed class Tenant
         if (createdAt == default)
         {
             return Result<Tenant>.Failure(
-                new DomainError("tenant.created_at.required", "A data de criação da empresa é obrigatória."));
+                TenantErrors.CreatedAtRequired);
         }
 
         return Result<Tenant>.Success(
@@ -66,13 +66,13 @@ public sealed class Tenant
         if (id.IsEmpty)
         {
             return Result<Tenant>.Failure(
-                new DomainError("tenant.id.required", "O identificador interno da empresa é obrigatório."));
+                TenantErrors.IdRequired);
         }
 
         if (branding is null)
         {
             return Result<Tenant>.Failure(
-                new DomainError("tenant.branding.required", "A configuração visual da empresa é obrigatória."));
+                TenantErrors.BrandingRequired);
         }
 
         var keyResult = TenantKey.Create(key);
@@ -90,7 +90,7 @@ public sealed class Tenant
         if (createdAt == default)
         {
             return Result<Tenant>.Failure(
-                new DomainError("tenant.created_at.required", "A data de criação da empresa é obrigatória."));
+                TenantErrors.CreatedAtRequired);
         }
 
         return Result<Tenant>.Success(
@@ -109,7 +109,7 @@ public sealed class Tenant
         if (!IsActive)
         {
             return Result<Tenant>.Failure(
-                new DomainError("tenant.inactive", "Não é possível alterar uma empresa inativa."));
+                TenantErrors.Inactive);
         }
 
         var brandingResult = TenantBranding.Create(

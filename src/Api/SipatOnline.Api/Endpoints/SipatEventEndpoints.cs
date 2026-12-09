@@ -1,5 +1,4 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Sipats.Application.Sipats;
 using SipatOnline.Sipats.Domain.Sipats;
 

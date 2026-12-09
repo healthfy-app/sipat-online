@@ -4,8 +4,3 @@ public interface IApplicationUnitOfWork
 {
     Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken);
 }
-
-public interface IApplicationTransaction : IAsyncDisposable
-{
-    Task CommitAsync(CancellationToken cancellationToken);
-}

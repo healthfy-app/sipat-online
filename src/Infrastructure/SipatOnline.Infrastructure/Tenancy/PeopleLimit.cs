@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Tenancy.Application;
+using SipatOnline.Tenancy.Application.Companies;
 
 namespace SipatOnline.Infrastructure.Tenancy;
 
@@ -11,8 +13,7 @@ namespace SipatOnline.Infrastructure.Tenancy;
 /// </summary>
 public static class PeopleLimit
 {
-    public const int Maximum = 1_000_000;
-    public const string ErrorCode = "tenant.people_limit.reached";
+    public const string ErrorCode = CompanyPeopleLimit.ErrorCode;
 
     public static Task<int> CountAsync(PlatformDbContext db, Guid tenantId, CancellationToken token) =>
         db.People(tenantId).CountAsync(user => user.IsActive, token);
@@ -36,12 +37,8 @@ public static class PeopleLimit
         if (!await db.Tenants.AnyAsync(item => item.Id == tenantId && item.MaxPeople != null, token)) return null;
         await db.Database.ExecuteSqlInterpolatedAsync($"""SELECT 1 FROM tenancy."Tenants" WHERE "Id" = {tenantId} FOR UPDATE""", token);
         return await RoomAsync(db, tenantId, token) is { } seats && adding > seats.Room
-            ? new DomainError(ErrorCode, Message(seats.Limit, seats.Room, told)) : null;
+            ? TenancyErrors.PeopleLimitReached(seats.Limit, seats.Room, told) : null;
     }
 
-    public static string Message(int limit, int room, bool told = true) => !told ? "A empresa chegou ao limite de acessos. Fale com o administrador." : room == 0
-        ? $"A empresa chegou ao limite de {Text(limit)} acessos contratados. Inative alguém ou fale com a SIPAT Online para aumentar."
-        : $"Só {(room == 1 ? "resta 1 acesso" : $"restam {Text(room)} acessos")} dos {Text(limit)} contratados. Inative alguém ou fale com a SIPAT Online para aumentar.";
-
-    private static string Text(int value) => value.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
+    public static string Message(int limit, int room, bool told = true) => CompanyPeopleLimit.Message(limit, room, told);
 }

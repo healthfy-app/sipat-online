@@ -280,10 +280,7 @@ public static class InfrastructureServiceCollectionExtensions
             GetVideoPlaybackProvider(provider, configuration));
         services.AddScoped<IPlaybackEvidenceVerifier>(provider =>
             GetPlaybackEvidenceVerifier(provider, configuration));
-        services.AddSingleton<TenantHostCache>();
-        services.AddScoped<ITenantStore, EfTenantStore>();
         services.AddScoped<IInitialClientAdminProvisioner, EfInitialClientAdminProvisioner>();
-        services.AddScoped<TenantProvisioningService>();
         services.AddScoped<PlatformOperatorAuthenticationService>();
         services.AddScoped<IPlatformUserDirectoryStore, EfPlatformUserDirectoryStore>();
         services.AddScoped<PlatformUserDirectoryService>();
@@ -308,13 +305,11 @@ public static class InfrastructureServiceCollectionExtensions
                 provider.GetRequiredService<TimeProvider>(),
                 options.Value.CompletionThresholdPercent);
         });
-        services.AddScoped<TenantBrandingService>();
         services.AddScoped<DatabaseInitializer>();
         services.AddScoped<IValidator<ProvisionUserRequest>, ProvisionUserRequestValidator>();
         services.AddScoped<IValidator<ListUsersRequest>, ListUsersRequestValidator>();
         services.AddScoped<IValidator<SipatEventDataRequest>, SipatEventDataRequestValidator>();
         services.AddScoped<IValidator<ListSipatEventsRequest>, ListSipatEventsRequestValidator>();
-        services.AddScoped<IValidator<UpdateTenantBrandingRequest>, UpdateTenantBrandingRequestValidator>();
 
         return services;
     }

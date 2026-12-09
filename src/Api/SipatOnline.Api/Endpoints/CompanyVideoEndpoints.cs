@@ -24,7 +24,7 @@ public static partial class PlatformCourseCatalogEndpoints
             .WithTags("Company videos")
             .RequireAuthorization("ManageUnits");
 
-        videos.MapGet("/", async (ITenantContext tenantContext, TenantPlanService plans, IPlatformCourseCatalogStore catalog, TrainingReach trainings, PlatformDbContext db, CancellationToken token) =>
+        videos.MapGet("/", async (ITenantContext tenantContext, ICompanyPlans plans, IPlatformCourseCatalogStore catalog, TrainingReach trainings, PlatformDbContext db, CancellationToken token) =>
         {
             if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return NoCompany();
             var company = await db.Tenants.AsNoTracking().SingleAsync(item => item.Id == tenant.Value, token);
@@ -228,8 +228,8 @@ public static partial class PlatformCourseCatalogEndpoints
     {
         var services = context.RequestServices;
         if (services.GetRequiredService<ITenantContext>().CurrentTenantId is not { IsEmpty: false } tenant) return (default, NoCompany());
-        if (!(await services.GetRequiredService<TenantPlanService>().CapabilitiesAsync(token)).InternalVideos)
-            return (tenant, PlanGate.Refused(PlanFeature.Videos, "Enviar vídeos da própria empresa está disponível no plano Diamante."));
+        if (!(await services.GetRequiredService<ICompanyPlans>().CapabilitiesAsync(token)).InternalVideos)
+            return (tenant, PlanGate.Refused(PlanFeature.Videos, $"Enviar vídeos da própria empresa está disponível no plano {PlanFeatures.From(PlanFeature.Videos)}."));
         var db = services.GetRequiredService<PlatformDbContext>();
         var company = await db.Tenants.AsNoTracking().SingleAsync(item => item.Id == tenant.Value, token);
         if (company.VideoTermsAcceptedAt is null)

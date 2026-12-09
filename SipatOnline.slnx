@@ -8,6 +8,9 @@
   <Folder Name="/src/BuildingBlocks/Domain/">
     <Project Path="src/BuildingBlocks/Domain/SipatOnline.BuildingBlocks.Domain/SipatOnline.BuildingBlocks.Domain.csproj" />
   </Folder>
+  <Folder Name="/src/BuildingBlocks/Endpoints/">
+    <Project Path="src/BuildingBlocks/Endpoints/SipatOnline.BuildingBlocks.Endpoints/SipatOnline.BuildingBlocks.Endpoints.csproj" />
+  </Folder>
   <Folder Name="/src/Infrastructure/">
     <Project Path="src/Infrastructure/SipatOnline.Infrastructure/SipatOnline.Infrastructure.csproj" />
   </Folder>
@@ -34,6 +37,12 @@
   </Folder>
   <Folder Name="/src/Modules/Tenancy/Domain/">
     <Project Path="src/Modules/Tenancy/Domain/SipatOnline.Tenancy.Domain/SipatOnline.Tenancy.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Tenancy/Endpoints/">
+    <Project Path="src/Modules/Tenancy/Endpoints/SipatOnline.Tenancy.Endpoints/SipatOnline.Tenancy.Endpoints.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Tenancy/Infrastructure/">
+    <Project Path="src/Modules/Tenancy/Infrastructure/SipatOnline.Tenancy.Infrastructure/SipatOnline.Tenancy.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SipatOnline.Application.UnitTests/SipatOnline.Application.UnitTests.csproj" />

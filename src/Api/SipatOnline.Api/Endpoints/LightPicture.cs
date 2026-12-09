@@ -17,9 +17,6 @@ internal sealed class LightPicture(byte[] data, string contentType, int maximumW
 {
     public const int CoverWidth = 1600;
 
-    /// <summary>A logo is shown small; this still prints well on the sign-up poster.</summary>
-    public const int LogoWidth = 640;
-
     public async Task ExecuteAsync(HttpContext context)
     {
         context.Response.Headers.Append(HeaderNames.Vary, HeaderNames.Accept);

@@ -20,10 +20,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BuildingBlocks\Domain\SipatOnline.BuildingBlocks.Domain\SipatOnline.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\Endpoints\SipatOnline.BuildingBlocks.Endpoints\SipatOnline.BuildingBlocks.Endpoints.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\Domain\SipatOnline.Identity.Domain\SipatOnline.Identity.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\Application\SipatOnline.Identity.Application\SipatOnline.Identity.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\Tenancy\Domain\SipatOnline.Tenancy.Domain\SipatOnline.Tenancy.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Tenancy\Application\SipatOnline.Tenancy.Application\SipatOnline.Tenancy.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Tenancy\Infrastructure\SipatOnline.Tenancy.Infrastructure\SipatOnline.Tenancy.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Tenancy\Endpoints\SipatOnline.Tenancy.Endpoints\SipatOnline.Tenancy.Endpoints.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\SipatOnline.Infrastructure\SipatOnline.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Api\SipatOnline.Api\SipatOnline.Api.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sipats\Domain\SipatOnline.Sipats.Domain\SipatOnline.Sipats.Domain.csproj" />

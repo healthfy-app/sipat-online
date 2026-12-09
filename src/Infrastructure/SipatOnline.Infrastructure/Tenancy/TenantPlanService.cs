@@ -4,19 +4,14 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Infrastructure.Tenancy;
 
-public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, IAuditTrail audit, TimeProvider clock)
+public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, IAuditTrail audit, TimeProvider clock, ICompanyPlans plans)
 {
-    public async Task<CompanyPlan> GetAsync(Guid tenantId, CancellationToken token)
-    {
-        var plan = await db.Tenants.AsNoTracking().Where(item => item.Id == tenantId).Select(item => (int?)item.Plan).SingleOrDefaultAsync(token);
-        return plan is { } value && Enum.IsDefined(typeof(CompanyPlan), value) ? (CompanyPlan)value : CompanyPlan.Bronze;
-    }
+    public Task<CompanyPlan> GetAsync(Guid tenantId, CancellationToken token) => plans.GetAsync(tenantId, token);
 
     /// <summary>The plan of the company of the request (the administrator's, or the one the operator is working in).</summary>
-    public async Task<CompanyPlan> CurrentAsync(CancellationToken token) =>
-        tenantContext.CurrentTenantId is { IsEmpty: false } tenant ? await GetAsync(tenant.Value, token) : CompanyPlan.Bronze;
+    public Task<CompanyPlan> CurrentAsync(CancellationToken token) => plans.CurrentAsync(token);
 
-    public async Task<CompanyCapabilities> CapabilitiesAsync(CancellationToken token) => CompanyCapabilities.For(await CurrentAsync(token));
+    public Task<CompanyCapabilities> CapabilitiesAsync(CancellationToken token) => plans.CapabilitiesAsync(token);
 
     /// <summary>The assuntos a plan cannot use. Everything else in the catalog is available to it.</summary>
     public async Task<IReadOnlySet<Guid>> ExcludedSubjectsAsync(CompanyPlan plan, CancellationToken token) =>
@@ -73,9 +68,10 @@ public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenan
         if (tenantId is null && current is not null) db.CompanySubjects.Remove(current);
         else if (tenantId is { } owner && current is null) db.CompanySubjects.Add(new CompanySubjectEntity { CourseId = courseId, TenantId = owner });
         else if (tenantId is { } other && current is not null) current.TenantId = other;
-        await db.SaveChangesAsync(token);
+        // written before the save, so that the two go to the database together
         await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenantId is { } id ? new TenantId(id) : null, "plan.subject.company.changed", "course",
             courseId.ToString("D"), clock.GetUtcNow()), token);
+        await db.SaveChangesAsync(token);
         return Result<bool>.Success(true);
     }
 
@@ -90,86 +86,9 @@ public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenan
         var known = current.Select(item => item.CourseId).ToHashSet();
         foreach (var id in wanted.Where(id => !known.Contains(id)))
             db.PlanSubjectExclusions.Add(new PlanSubjectExclusionEntity { Plan = (int)plan, CourseId = id });
-        await db.SaveChangesAsync(token);
+        // written before the save, so that the two go to the database together
         await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", null, "plan.subjects.changed", "plan", plan.ToString(), clock.GetUtcNow()), token);
-        return Result<bool>.Success(true);
-    }
-
-    public async Task<Result<CompanyPlan>> SetAsync(Guid tenantId, CompanyPlan plan, CancellationToken token)
-    {
-        if (!actor.IsInRole(PlatformRoles.PlatformOperator) || tenantContext.CurrentTenantId is not null)
-            return Result<CompanyPlan>.Failure(new DomainError("tenant.plan.forbidden", "Somente a operação pode alterar o plano de uma empresa."));
-        var tenant = await db.Tenants.SingleOrDefaultAsync(item => item.Id == tenantId, token);
-        if (tenant is null)
-            return Result<CompanyPlan>.Failure(new DomainError("tenant.plan.not_found", "A empresa não foi encontrada."));
-        tenant.Plan = (int)plan;
         await db.SaveChangesAsync(token);
-        await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", new TenantId(tenantId), "tenant.plan.changed", "tenant",
-            tenantId.ToString("D"), clock.GetUtcNow()), token);
-        return Result<CompanyPlan>.Success(plan);
-    }
-
-    /// <summary>The operator sets how many people the company may have (null: no limit). Nobody who is in loses access.</summary>
-    public async Task<Result<bool>> SetMaxPeopleAsync(Guid tenantId, int? maxPeople, CancellationToken token)
-    {
-        if (!actor.IsInRole(PlatformRoles.PlatformOperator) || tenantContext.CurrentTenantId is not null)
-            return Result<bool>.Failure(new DomainError("tenant.people_limit.forbidden", "Somente a operação pode alterar o limite de acessos de uma empresa."));
-        if (maxPeople is < 1 or > PeopleLimit.Maximum)
-            return Result<bool>.Failure(new DomainError("tenant.people_limit.invalid", "O limite de acessos deve ser um número a partir de 1, ou ficar em branco para não ter limite."));
-        var tenant = await db.Tenants.SingleOrDefaultAsync(item => item.Id == tenantId, token);
-        if (tenant is null)
-            return Result<bool>.Failure(new DomainError("tenant.people_limit.not_found", "A empresa não foi encontrada."));
-        if (tenant.MaxPeople == maxPeople) return Result<bool>.Success(true);
-        tenant.MaxPeople = maxPeople;
-        await db.SaveChangesAsync(token);
-        await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", new TenantId(tenantId), "tenant.people_limit.changed", "tenant",
-            tenantId.ToString("D"), clock.GetUtcNow()), token);
         return Result<bool>.Success(true);
-    }
-
-    /// <summary>
-    /// The operator turns the 3D character off or back on for a company. On, as every company starts, each person's
-    /// avatar is alive where the device draws it; off, it is its picture. What each person chose stays as it is.
-    /// </summary>
-    public async Task<Result<bool>> SetAvatar3dAsync(Guid tenantId, bool enabled, CancellationToken token)
-    {
-        if (!actor.IsInRole(PlatformRoles.PlatformOperator) || tenantContext.CurrentTenantId is not null)
-            return Result<bool>.Failure(new DomainError("tenant.avatar_3d.forbidden", "Somente a operação pode ligar ou desligar o personagem 3D de uma empresa."));
-        var tenant = await db.Tenants.SingleOrDefaultAsync(item => item.Id == tenantId, token);
-        if (tenant is null)
-            return Result<bool>.Failure(new DomainError("tenant.avatar_3d.not_found", "A empresa não foi encontrada."));
-        if (tenant.Avatar3dDisabled == enabled)
-        {
-            tenant.Avatar3dDisabled = !enabled;
-            // written before the save, so that the two go to the database together
-            await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", new TenantId(tenantId),
-                enabled ? "tenant.avatar_3d.enabled" : "tenant.avatar_3d.disabled", "tenant", tenantId.ToString("D"), clock.GetUtcNow()), token);
-            await db.SaveChangesAsync(token);
-        }
-
-        return Result<bool>.Success(enabled);
-    }
-
-    /// <summary>
-    /// The operator turns a company off or back on. An inactive company keeps everything it has, but its address stops
-    /// answering: nobody signs in, nobody watches, and the next run of the certificate script takes its host off the
-    /// HTTPS certificate. Turning it back on brings all of it back. The key comes back so the caller forgets the cached host.
-    /// </summary>
-    public async Task<Result<string>> SetActiveAsync(Guid tenantId, bool isActive, CancellationToken token)
-    {
-        if (!actor.IsInRole(PlatformRoles.PlatformOperator) || tenantContext.CurrentTenantId is not null)
-            return Result<string>.Failure(new DomainError("tenant.status.forbidden", "Somente a operação pode inativar ou reativar uma empresa."));
-        var tenant = await db.Tenants.SingleOrDefaultAsync(item => item.Id == tenantId, token);
-        if (tenant is null)
-            return Result<string>.Failure(new DomainError("tenant.status.not_found", "A empresa não foi encontrada."));
-        if (tenant.IsActive != isActive)
-        {
-            tenant.IsActive = isActive;
-            await db.SaveChangesAsync(token);
-            await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", new TenantId(tenantId),
-                isActive ? "tenant.reactivated" : "tenant.deactivated", "tenant", tenantId.ToString("D"), clock.GetUtcNow()), token);
-        }
-
-        return Result<string>.Success(tenant.Key);
     }
 }
