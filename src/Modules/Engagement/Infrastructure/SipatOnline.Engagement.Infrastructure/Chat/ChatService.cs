@@ -1,3 +1,5 @@
+using SipatOnline.Engagement.Application.Help;
+using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Engagement.Infrastructure.Help;
 using SipatOnline.Engagement.Infrastructure.Comments;
 using SipatOnline.Infrastructure.Comments;
@@ -20,7 +22,7 @@ namespace SipatOnline.Engagement.Infrastructure.Chat;
 /// exists when the plan has it and the operation turned it on. Every act of moderation goes to the audit trail.
 /// </summary>
 public sealed class ChatService(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, ICompanyReach companyReach, IAuditTrail audit,
-    ChatPulse pulse, HelpRules help, IMemoryCache cache, TimeProvider clock)
+    ChatPulse pulse, IHelpQueries help, IMemoryCache cache, TimeProvider clock)
 {
     /// <summary>The notice a person confirms before using the chat; raise it when its text changes.</summary>
     public const int NoticeVersion = 2;
@@ -44,7 +46,7 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
         if (!found.IsSuccess) return Result<ChatState>.Failure(found.Error);
         var viewer = found.Value;
         var picture = await PictureOfAsync(viewer.User, token);
-        var channel = await help.ChannelAsync(viewer.Tenant, viewer.User, viewer.Operation, viewer.Reach, viewer.HelpEnabled, token);
+        var channel = await help.ChannelAsync(new HelpViewer(viewer.Tenant, viewer.User, viewer.Operation, viewer.Reach, viewer.HelpEnabled), token);
         if (!viewer.Available)
             return Result<ChatState>.Success(new ChatState(false, false, false, viewer.Moderates, viewer.Operation, viewer.User, viewer.Name,
                 picture, NoticeVersion, 0, [], channel, viewer.Reach.WholeCompany));
@@ -156,7 +158,7 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
         if (!place.IsSuccess) return Result<ChatMessage>.Failure(place.Error);
 
         if (text is { Length: > MaximumLength * 2 }) return Failure<ChatMessage>("chat.message.too_long", $"A mensagem pode ter até {MaximumLength} caracteres.");
-        var body = ChatTextGuard.Clean(text);
+        var body = TextGuard.Clean(text);
         if (body.Length == 0) return Failure<ChatMessage>("chat.message.empty", "Escreva a mensagem antes de enviar.");
         if (body.Length > MaximumLength) return Failure<ChatMessage>("chat.message.too_long", $"A mensagem pode ter até {MaximumLength} caracteres.");
         if (!viewer.Operation)
@@ -169,7 +171,7 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
 
         if (!pulse.MayWrite(viewer.User))
             return Failure<ChatMessage>("chat.too_fast", "Muitas mensagens em pouco tempo. Espere um instante e envie de novo.");
-        if (ChatTextGuard.Refusal(body) is { } refusal)
+        if (TextGuard.Refusal(body) is { } refusal)
         {
             await WriteAsync(viewer, "chat.message.refused", "user", viewer.User.ToString("D"), token);
             await db.SaveChangesAsync(token);
@@ -474,7 +476,7 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
 
     private static string? Short(string? text, int length)
     {
-        var value = ChatTextGuard.Clean(text);
+        var value = TextGuard.Clean(text);
         return string.IsNullOrEmpty(value) ? null : value.Length > length ? value[..length] : value;
     }
 

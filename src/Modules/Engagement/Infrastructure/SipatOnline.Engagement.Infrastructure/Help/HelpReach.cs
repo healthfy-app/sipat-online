@@ -1,0 +1,36 @@
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Engagement.Application.Help;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Help;
+using SipatOnline.Infrastructure.Identity;
+
+namespace SipatOnline.Engagement.Infrastructure.Help;
+
+/// <summary>
+/// The requests of a scope, as a query. The company is the one of the address: the global filter keeps the others out.
+/// The people are not under it, so who a coordinator answers is looked up in the company by hand.
+/// </summary>
+public sealed class HelpReach(PlatformDbContext db)
+{
+    public IQueryable<HelpRequestEntity> Of(HelpScope scope) => scope.Kind switch
+    {
+        HelpScopeKind.Mine => db.HelpRequests.Where(item => item.RequesterId == scope.User && !item.ToOperation),
+        HelpScopeKind.ToAnswer => ToAnswer(scope),
+        HelpScopeKind.Support => db.HelpRequests.Where(item => item.ToOperation),
+        _ => db.HelpRequests
+    };
+
+    /// <summary>
+    /// All of it for the administration; for a coordinator, what the collaborators of their units asked. What a
+    /// coordinator (or an administrator) asks only the administration sees.
+    /// </summary>
+    private IQueryable<HelpRequestEntity> ToAnswer(HelpScope scope)
+    {
+        var asked = db.HelpRequests.Where(item => !item.ToOperation);
+        if (scope.Reach.WholeCompany) return asked;
+        var people = db.People(scope.Tenant).Within(scope.Reach.Narrow(PeopleScope.Everyone));
+        var above = people.OnlyAdministrators(db).Select(user => user.Id);
+        return asked.Where(item => people.Any(user => user.Id == item.RequesterId) && !above.Contains(item.RequesterId) &&
+            !db.UnitCoordinators.Any(row => row.UserId == item.RequesterId));
+    }
+}
