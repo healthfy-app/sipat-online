@@ -64,7 +64,7 @@ public sealed class EfPlatformUserDirectoryStore(PlatformDbContext dbContext, Un
             company.EmployeeCount,
             company.AdministratorCount,
             company.TotalUserCount,
-            Enum.IsDefined(typeof(CompanyPlan), company.Plan) ? ((CompanyPlan)company.Plan).ToString() : "Bronze",
+            Enum.IsDefined(typeof(CompanyPlan), company.Plan) ? ((CompanyPlan)company.Plan).ToString() : nameof(CompanyPlan.Bronze),
             company.LogoReference,
             company.MaxPeople,
             !company.Avatar3dDisabled)).ToArray();

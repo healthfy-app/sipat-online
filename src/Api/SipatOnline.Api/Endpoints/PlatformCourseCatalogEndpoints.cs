@@ -754,7 +754,7 @@ public static partial class PlatformCourseCatalogEndpoints
         {
             if (!PlanCatalog.TryParse(plan, out var parsed))
             {
-                return Results.Problem(statusCode: 400, title: "tenant.plan.invalid", detail: "Escolha um plano válido: Bronze, Prata, Ouro ou Diamante.");
+                return Results.Problem(statusCode: 400, title: "tenant.plan.invalid", detail: $"Escolha um plano válido: {PlanCatalog.Names}.");
             }
 
             var result = await plans.SetExcludedSubjectsAsync(parsed, request.ExcludedCourseIds ?? [], cancellationToken);

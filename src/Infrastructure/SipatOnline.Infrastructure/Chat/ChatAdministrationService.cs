@@ -49,7 +49,7 @@ public sealed class ChatAdministrationService(PlatformDbContext db, ITenantConte
         var company = await db.Tenants.SingleOrDefaultAsync(item => item.Id == companyId, token);
         if (company is null) return Failure("chat.not_found", "A empresa não foi encontrada.");
         if (enabled && !(Enum.IsDefined(typeof(CompanyPlan), company.Plan) && CompanyCapabilities.For((CompanyPlan)company.Plan).Chat))
-            return Failure("chat.plan.required", "O chat faz parte do plano Diamante. Mude o plano da empresa antes de ligar.");
+            return Failure("chat.plan.required", $"O chat faz parte do plano {PlanFeatures.From(PlanFeature.Chat)}. Mude o plano da empresa antes de ligar.");
         if (company.ChatEnabled != enabled)
         {
             company.ChatEnabled = enabled;

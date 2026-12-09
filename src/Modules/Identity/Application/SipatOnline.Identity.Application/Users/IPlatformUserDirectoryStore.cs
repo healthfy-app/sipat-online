@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Identity.Application.Users;
@@ -45,7 +46,7 @@ public sealed record PlatformCompanyOverview(
     int EmployeeCount,
     int AdministratorCount,
     int TotalUserCount,
-    string Plan = "Diamante",
+    string Plan = nameof(CompanyPlan.Diamante),
     // the company's portal logo, so the operator recognizes it in the list; null when it has none
     string? LogoReference = null,
     // how many participants the company may have, as it was sold; null is no limit

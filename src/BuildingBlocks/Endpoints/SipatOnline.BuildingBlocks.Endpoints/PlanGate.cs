@@ -34,7 +34,7 @@ public static class PlanGate
         return Results.Problem(
             statusCode: StatusCodes.Status403Forbidden,
             title: code,
-            detail: detail ?? (plan == CompanyPlan.Diamante ? "Disponível no plano Diamante." : $"Disponível a partir do plano {plan}."),
+            detail: detail ?? (plan == CompanyPlan.Diamante ? $"Disponível no plano {plan}." : $"Disponível a partir do plano {plan}."),
             extensions: new Dictionary<string, object?>
             {
                 ["code"] = code,
