@@ -4,7 +4,6 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Tenancy.Application.Provisioning;
 
 namespace SipatOnline.Api.Endpoints;
 
@@ -83,17 +82,6 @@ public static class PlatformEndpoints
             .WithTags("Company provisioning")
             .RequireAuthorization("ManagePlatform");
 
-        companies.MapGet("/", async (
-            TenantProvisioningService tenantProvisioningService,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await tenantProvisioningService.ListAsync(cancellationToken);
-            return result.IsSuccess
-                ? Results.Ok(result.Value)
-                : ToProblem(result.Error);
-        })
-        .WithName("ListCompanies");
-
         companies.MapGet("/{tenantId:guid}/employees", async (
             Guid tenantId,
             Guid? unitId,
@@ -149,105 +137,6 @@ public static class PlatformEndpoints
         .RequireAuthorization("ManagePlatform")
         .WithName("GetPlatformDashboard");
 
-        companies.MapPost("/", async (
-            CreateTenantRequest request,
-            HttpContext context,
-            TenantProvisioningService tenantProvisioningService,
-            SipatOnline.Infrastructure.Tenancy.TenantPlanService planService,
-            CancellationToken cancellationToken) =>
-        {
-            if (request.Plan is not null && !PlanCatalog.TryParse(request.Plan, out _))
-            {
-                return Results.Problem(statusCode: 400, title: "tenant.plan.invalid", detail: "Escolha um plano válido: Bronze, Prata, Ouro ou Diamante.");
-            }
-
-            if (request.MaxPeople is < 1 or > SipatOnline.Infrastructure.Tenancy.PeopleLimit.Maximum)
-            {
-                return Results.Problem(statusCode: 400, title: "tenant.people_limit.invalid", detail: "O limite de acessos deve ser um número a partir de 1, ou ficar em branco para não ter limite.");
-            }
-
-            var result = await tenantProvisioningService.CreateAsync(request, cancellationToken);
-            if (!result.IsSuccess)
-            {
-                return ToProblem(result.Error);
-            }
-
-            // a company created without a plan starts on the smallest one
-            PlanCatalog.TryParse(request.Plan, out var plan);
-            await planService.SetAsync(result.Value.Id, plan, cancellationToken);
-            if (request.MaxPeople is { } maxPeople) await planService.SetMaxPeopleAsync(result.Value.Id, maxPeople, cancellationToken);
-            return Results.Created($"/api/platform/companies/{result.Value.Id:D}", result.Value);
-        })
-        .WithName("ProvisionCompany");
-
-        companies.MapPut("/{tenantId:guid}/plan", async (
-            Guid tenantId,
-            ChangeCompanyPlanRequest request,
-            HttpContext context,
-            SipatOnline.Infrastructure.Tenancy.TenantPlanService planService,
-            CancellationToken cancellationToken) =>
-        {
-            if (!PlanCatalog.TryParse(request.Plan, out var plan))
-            {
-                return Results.Problem(statusCode: 400, title: "tenant.plan.invalid", detail: "Escolha um plano válido: Bronze, Prata, Ouro ou Diamante.");
-            }
-
-            var result = await planService.SetAsync(tenantId, plan, cancellationToken);
-            return result.IsSuccess
-                ? Results.Ok(new { plan = result.Value.ToString() })
-                : Results.Problem(statusCode: result.Error.Code == "tenant.plan.not_found" ? 404 : 403, title: result.Error.Code, detail: result.Error.Message);
-        })
-        .WithName("ChangeCompanyPlan");
-
-        // how many participants the company may have, as it was sold; null takes the limit away
-        companies.MapPut("/{tenantId:guid}/people-limit", async (
-            Guid tenantId,
-            ChangePeopleLimitRequest request,
-            SipatOnline.Infrastructure.Tenancy.TenantPlanService planService,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await planService.SetMaxPeopleAsync(tenantId, request.MaxPeople, cancellationToken);
-            return result.IsSuccess
-                ? Results.Ok(new { request.MaxPeople })
-                : Results.Problem(
-                    statusCode: result.Error.Code switch { "tenant.people_limit.not_found" => 404, "tenant.people_limit.invalid" => 400, _ => 403 },
-                    title: result.Error.Code, detail: result.Error.Message);
-        })
-        .WithName("ChangePeopleLimit");
-
-        // the 3D character of the company's people: on, as it starts, it is alive where the device draws it; off, it is its picture
-        companies.MapPut("/{tenantId:guid}/avatar-3d", async (
-            Guid tenantId,
-            ChangeAvatar3dRequest request,
-            SipatOnline.Infrastructure.Tenancy.TenantPlanService planService,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await planService.SetAvatar3dAsync(tenantId, request.Enabled, cancellationToken);
-            return result.IsSuccess
-                ? Results.Ok(new { avatar3d = result.Value })
-                : Results.Problem(statusCode: result.Error.Code == "tenant.avatar_3d.not_found" ? 404 : 403, title: result.Error.Code, detail: result.Error.Message);
-        })
-        .WithName("ChangeCompanyAvatar3d");
-
-        // off: the company's address stops answering at once; on: it answers again (HTTPS returns with the next certificate run)
-        companies.MapPut("/{tenantId:guid}/status", async (
-            Guid tenantId,
-            ChangeCompanyStatusRequest request,
-            SipatOnline.Infrastructure.Tenancy.TenantPlanService planService,
-            SipatOnline.Tenancy.Infrastructure.TenantHostCache hostCache,
-            CancellationToken cancellationToken) =>
-        {
-            var result = await planService.SetActiveAsync(tenantId, request.IsActive, cancellationToken);
-            if (!result.IsSuccess)
-            {
-                return Results.Problem(statusCode: result.Error.Code == "tenant.status.not_found" ? 404 : 403, title: result.Error.Code, detail: result.Error.Message);
-            }
-
-            hostCache.Forget(result.Value);
-            return Results.Ok(new { isActive = request.IsActive });
-        })
-        .WithName("ChangeCompanyStatus");
-
         platform.MapGet("/users", async (
             int? offset,
             int? limit,
@@ -299,15 +188,14 @@ public static class PlatformEndpoints
     {
         var statusCode = error.Code switch
         {
-            "tenant.provisioning.forbidden" or
-                "identity.platform_directory.forbidden" or
+            "identity.platform_directory.forbidden" or
                 "identity.platform_user.forbidden" => StatusCodes.Status403Forbidden,
             "identity.platform_directory.pagination_invalid" => StatusCodes.Status400BadRequest,
             "identity.platform_directory.tenant_not_found" or
                 "platform.user.tenant_not_found" => StatusCodes.Status404NotFound,
             "identity.platform_user.actor_required" => StatusCodes.Status400BadRequest,
             "platform.user.tenant_inactive" => StatusCodes.Status409Conflict,
-            "tenant.key.duplicate" or "identity.login_identifier.duplicate" or "identity.admin.last" or
+            "identity.login_identifier.duplicate" or "identity.admin.last" or
                 SipatOnline.Infrastructure.Tenancy.PeopleLimit.ErrorCode => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status400BadRequest
         };
@@ -327,13 +215,5 @@ public sealed record CreatePlatformUserRequest(
     string DisplayName,
     string InitialPassword,
     string Role);
-
-public sealed record ChangeCompanyPlanRequest(string? Plan);
-
-public sealed record ChangePeopleLimitRequest(int? MaxPeople);
-
-public sealed record ChangeAvatar3dRequest(bool Enabled);
-
-public sealed record ChangeCompanyStatusRequest(bool IsActive);
 
 public sealed record ChangeEmployeesStatusRequest(IReadOnlyList<Guid>? UserIds, bool IsActive);

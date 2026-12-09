@@ -43,7 +43,6 @@ endpoint-database	src/Api/SipatOnline.Api/Endpoints/VideoDetailsEndpoints.cs	12
 file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEndpoints.cs	445
 file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	474
 file-lines	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	1237
-file-lines	src/Api/SipatOnline.Api/Endpoints/PlatformEndpoints.cs	339
 file-lines	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	365
 file-lines	src/Api/SipatOnline.Api/Endpoints/UserManagementEndpoints.cs	325
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatService.cs	505
@@ -118,7 +117,7 @@ file-types	src/Api/SipatOnline.Api/Endpoints/LearningEndpoints.cs	14
 file-types	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/LightPicture.cs	2
 file-types	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	48
-file-types	src/Api/SipatOnline.Api/Endpoints/PlatformEndpoints.cs	7
+file-types	src/Api/SipatOnline.Api/Endpoints/PlatformEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/ProfileEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/SignupEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/SipatEventEndpoints.cs	3

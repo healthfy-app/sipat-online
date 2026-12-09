@@ -1,0 +1,52 @@
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application.Companies;
+
+namespace SipatOnline.Tenancy.Application;
+
+/// <summary>Every refusal of the operator's company actions: its code, its message and the kind of answer it gets.</summary>
+public static class TenancyErrors
+{
+    private const string CompanyNotFound = "A empresa não foi encontrada.";
+
+    public static DomainError ListForbidden { get; } =
+        new("tenant.provisioning.forbidden", "Você não tem permissão para consultar as empresas.", ErrorKind.Forbidden);
+
+    public static DomainError ProvisionForbidden { get; } =
+        new("tenant.provisioning.forbidden", "Você não tem permissão para cadastrar empresas.", ErrorKind.Forbidden);
+
+    public static DomainError ActorRequired { get; } =
+        new("tenant.provisioning.actor_required", "Não foi possível identificar o operador da plataforma.");
+
+    public static DomainError KeyDuplicate { get; } =
+        new("tenant.key.duplicate", "Já existe uma empresa com esse identificador.", ErrorKind.Conflict);
+
+    public static DomainError PlanInvalid { get; } = new("tenant.plan.invalid", $"Escolha um plano válido: {PlanCatalog.Names}.");
+
+    public static DomainError PlanForbidden { get; } =
+        new("tenant.plan.forbidden", "Somente a operação pode alterar o plano de uma empresa.", ErrorKind.Forbidden);
+
+    public static DomainError PlanNotFound { get; } = new("tenant.plan.not_found", CompanyNotFound, ErrorKind.NotFound);
+
+    public static DomainError PeopleLimitInvalid { get; } = new("tenant.people_limit.invalid",
+        "O limite de acessos deve ser um número a partir de 1, ou ficar em branco para não ter limite.");
+
+    public static DomainError PeopleLimitForbidden { get; } =
+        new("tenant.people_limit.forbidden", "Somente a operação pode alterar o limite de acessos de uma empresa.", ErrorKind.Forbidden);
+
+    public static DomainError PeopleLimitNotFound { get; } = new("tenant.people_limit.not_found", CompanyNotFound, ErrorKind.NotFound);
+
+    public static DomainError Avatar3dForbidden { get; } =
+        new("tenant.avatar_3d.forbidden", "Somente a operação pode ligar ou desligar o personagem 3D de uma empresa.", ErrorKind.Forbidden);
+
+    public static DomainError Avatar3dNotFound { get; } = new("tenant.avatar_3d.not_found", CompanyNotFound, ErrorKind.NotFound);
+
+    public static DomainError StatusForbidden { get; } =
+        new("tenant.status.forbidden", "Somente a operação pode inativar ou reativar uma empresa.", ErrorKind.Forbidden);
+
+    public static DomainError StatusNotFound { get; } = new("tenant.status.not_found", CompanyNotFound, ErrorKind.NotFound);
+
+    /// <summary>The company has no room for the people being added.</summary>
+    /// <param name="told">Whether who is adding may know the numbers: they are the company's, not a unit's.</param>
+    public static DomainError PeopleLimitReached(int limit, int room, bool told = true) =>
+        new(CompanyPeopleLimit.ErrorCode, CompanyPeopleLimit.Message(limit, room, told), ErrorKind.Conflict);
+}

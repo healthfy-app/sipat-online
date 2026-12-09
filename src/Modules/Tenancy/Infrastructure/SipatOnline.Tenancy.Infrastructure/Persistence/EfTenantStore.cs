@@ -4,6 +4,7 @@ using Npgsql;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Domain.Tenants;
 
@@ -59,8 +60,7 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
             })
         {
             dbContext.Entry(entity).State = EntityState.Detached;
-            return Result<Tenant>.Failure(
-                new DomainError("tenant.key.duplicate", "Já existe uma empresa com esse identificador."));
+            return Result<Tenant>.Failure(TenancyErrors.KeyDuplicate);
         }
     }
 

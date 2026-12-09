@@ -16,6 +16,10 @@ public sealed class EfInitialClientAdminProvisioner(
     IAuditTrail audit,
     TimeProvider timeProvider) : IInitialClientAdminProvisioner
 {
+    // the login is taken: a conflict with what exists, not a mistake in what was sent
+    private static readonly DomainError DuplicateLogin =
+        new("identity.login_identifier.duplicate", "Já existe uma conta com esse login nesta empresa.", ErrorKind.Conflict);
+
     public async Task<Result<Guid>> ProvisionAsync(
         TenantId tenantId,
         string? loginIdentifier,
@@ -48,9 +52,7 @@ public sealed class EfInitialClientAdminProvisioner(
             cancellationToken);
         if (duplicate)
         {
-            return Failure(
-                "identity.login_identifier.duplicate",
-                "Já existe uma conta com esse login nesta empresa.");
+            return Result<Guid>.Failure(DuplicateLogin);
         }
 
         var account = new PlatformIdentityUser
@@ -96,9 +98,7 @@ public sealed class EfInitialClientAdminProvisioner(
             })
         {
             dbContext.Entry(account).State = EntityState.Detached;
-            return Failure(
-                "identity.login_identifier.duplicate",
-                "Já existe uma conta com esse login nesta empresa.");
+            return Result<Guid>.Failure(DuplicateLogin);
         }
 
         // the history of the company starts with who was given it
