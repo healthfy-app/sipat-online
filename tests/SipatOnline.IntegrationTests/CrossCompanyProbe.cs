@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.Routing;
@@ -11,7 +12,13 @@ namespace SipatOnline.IntegrationTests;
 /// </summary>
 internal static class CrossCompanyProbe
 {
-    public static IReadOnlyList<string> GetRoutes(IServiceProvider services)
+    public static IReadOnlyList<string> GetRoutes(IServiceProvider services) => Routes(services, _ => true);
+
+    /// <summary>The routes that answer without sign-in: public on purpose, as OpenDoorsTests lists them.</summary>
+    public static IReadOnlyList<string> OpenRoutes(IServiceProvider services) =>
+        Routes(services, endpoint => endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null);
+
+    private static List<string> Routes(IServiceProvider services, Func<RouteEndpoint, bool> include)
     {
         var queries = services.GetRequiredService<IApiDescriptionGroupCollectionProvider>().ApiDescriptionGroups.Items
             .SelectMany(group => group.Items)
@@ -27,7 +34,7 @@ internal static class CrossCompanyProbe
 
         return services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
-            .Where(endpoint => endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods.Contains("GET") == true)
+            .Where(endpoint => endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods.Contains("GET") == true && include(endpoint))
             .Select(endpoint => "/" + (endpoint.RoutePattern.RawText ?? "").TrimStart('/'))
             .Where(path => path.StartsWith("/api/", StringComparison.Ordinal) && !path.StartsWith("/api/platform/", StringComparison.Ordinal))
             .Distinct(StringComparer.Ordinal)

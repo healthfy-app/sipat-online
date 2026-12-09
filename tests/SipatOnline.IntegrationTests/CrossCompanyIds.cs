@@ -4,7 +4,7 @@ namespace SipatOnline.IntegrationTests;
 
 /// <summary>
 /// Company B's ids and how they fill a route: a parameter takes the id its name asks for, {id:guid} takes each of them,
-/// any other guid a fixed one B does not have, a number 1 and text "sonda".
+/// any other guid a fixed one no company has, a number 1 and text "sonda".
 /// </summary>
 internal sealed record CrossCompanyIds(Guid Company, Guid Unit, Guid Sector, Guid Person, Guid Training, Guid Track, Guid Lesson)
 {
@@ -30,6 +30,20 @@ internal sealed record CrossCompanyIds(Guid Company, Guid Unit, Guid Sector, Gui
 
     /// <summary>Whether a query parameter with this name takes one of B's ids.</summary>
     public static bool Knows(string name) => ByName.ContainsKey(name);
+
+    /// <summary>Whether the path carries any of B's ids.</summary>
+    public bool Carries(string path) => All().Any(item => path.Contains(Text(item.Id), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The path with each of B's ids written as its name, the same in every run: a line of the baseline.</summary>
+    public string Named(string path) =>
+        All().Aggregate(path, (text, item) => text.Replace(Text(item.Id), "{" + item.Name + "}", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The path with each of B's ids swapped for one that no company has.</summary>
+    public string Absent(string path) =>
+        All().Aggregate(path, (text, item) => text.Replace(Text(item.Id), OtherGuid, StringComparison.OrdinalIgnoreCase));
+
+    private (Guid Id, string Name)[] All() =>
+        [(Company, "company"), (Unit, "unit"), (Sector, "sector"), (Person, "person"), (Training, "training"), (Track, "track"), (Lesson, "lesson")];
 
     /// <summary>One path per combination of values; only {id:guid} has more than one.</summary>
     public IEnumerable<string> Expand(string route)
