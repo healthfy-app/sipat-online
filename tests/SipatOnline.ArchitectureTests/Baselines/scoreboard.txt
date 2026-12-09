@@ -1,5 +1,34 @@
 # regra	chave	valor — ver docs/superpowers/specs/2026-12-09-refatoracao-solid-design.md
 # Um valor listado pode descer, nunca subir; uma chave fora da lista não passa do limite da regra.
+constructor-dependencies	SipatOnline.Identity.Application.Users.PlatformUserManagementService	8
+constructor-dependencies	SipatOnline.Identity.Application.Users.UserApplicationService	10
+constructor-dependencies	SipatOnline.Infrastructure.Chat.ChatService	9
+constructor-dependencies	SipatOnline.Infrastructure.Comments.CommentRules	8
+constructor-dependencies	SipatOnline.Infrastructure.DatabaseInitializer	11
+constructor-dependencies	SipatOnline.Infrastructure.Help.HelpRules	7
+constructor-dependencies	SipatOnline.Infrastructure.Identity.CompanyAccountService	8
+constructor-dependencies	SipatOnline.Infrastructure.Identity.EmployeeCredentialService	7
+constructor-dependencies	SipatOnline.Infrastructure.Identity.ParticipantImportService	8
+constructor-dependencies	SipatOnline.Infrastructure.Identity.ParticipantProfileService	9
+constructor-dependencies	SipatOnline.Infrastructure.Learning.DevelopmentDemoPresentationInitializer	7
+constructor-dependencies	SipatOnline.Infrastructure.Learning.DevelopmentEngagementInitializer	8
+constructor-dependencies	SipatOnline.Infrastructure.Learning.DevelopmentLearningSampleInitializer	8
+constructor-dependencies	SipatOnline.Infrastructure.Learning.LearningDistributionService	9
+constructor-dependencies	SipatOnline.Infrastructure.Learning.SipatPlanService	11
+constructor-dependencies	SipatOnline.Infrastructure.Learning.TrainingAudienceService	7
+constructor-dependencies	SipatOnline.Infrastructure.Learning.VideoCaptionProcessor	11
+constructor-dependencies	SipatOnline.Infrastructure.Learning.VideoConversionProcessor	10
+constructor-dependencies	SipatOnline.Infrastructure.Learning.VideoDubProcessor	9
+constructor-dependencies	SipatOnline.Infrastructure.Profile.ProfilePictureService	7
+constructor-dependencies	SipatOnline.Infrastructure.Signup.SignupDeskService	9
+constructor-dependencies	SipatOnline.Infrastructure.Signup.SignupLinkService	8
+constructor-dependencies	SipatOnline.Infrastructure.Signup.SignupService	9
+constructor-dependencies	SipatOnline.Learning.Application.Catalog.GameModuleService	8
+constructor-dependencies	SipatOnline.Learning.Application.Catalog.PlatformCourseCatalogService	10
+constructor-dependencies	SipatOnline.Learning.Application.Catalog.SipatProgramService	8
+constructor-dependencies	SipatOnline.Learning.Application.LearningService	10
+constructor-dependencies	SipatOnline.Sipats.Application.Sipats.SipatEventApplicationService	9
+constructor-dependencies	SipatOnline.Tenancy.Application.Branding.TenantBrandingService	7
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/CertificateTemplateEndpoints.cs	7
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/ClientErrorEndpoints.cs	1
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/CompanyVideoEndpoints.cs	10
@@ -202,3 +231,7 @@ file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/Tra
 file-types	src/Modules/Learning/Domain/SipatOnline.Learning.Domain/Quality/PlaybackQualityReport.cs	3
 file-types	src/Modules/Learning/Domain/SipatOnline.Learning.Domain/Tracks/LearningTrackRevision.cs	2
 file-types	src/Modules/Sipats/Application/SipatOnline.Sipats.Application/Sipats/SipatEventAudience.cs	2
+interface-methods	SipatOnline.Learning.Application.Catalog.IDirectVideoUploadStore	9
+interface-methods	SipatOnline.Learning.Application.Catalog.IGameModuleStore	9
+interface-methods	SipatOnline.Learning.Application.Catalog.IPlatformCourseCatalogStore	20
+interface-methods	SipatOnline.Learning.Application.ILearningStore	22
