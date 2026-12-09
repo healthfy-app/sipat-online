@@ -134,7 +134,7 @@ Hoje nenhum teste cobre `PUT .../people-limit`, `PUT .../avatar-3d` e `PUT .../s
     | banner com 1.500.001 bytes | 413 | "Envie um banner de até 1,5 MB." |
     | banner que não é imagem | 400 | "Envie um banner em PNG, JPEG ou WebP de até 1,5 MB." |
     | cor `"azul"` | 400 | a mensagem de `TenantBranding.Create` para cor inválida |
-  - Os testes não conferem o `title` nem a ausência de `code` no corpo: são as duas coisas que mudam (Tarefas 7 e 8).
+  - Os testes não conferem a ausência de `code`, que muda nas Tarefas 7 e 8. Nas recusas da aparência também não conferem o `title`, que hoje é o padrão do status e passa a ser o código (Tarefa 8); nas rotas da operação o `title` já é o código e fica.
 - [ ] **Step 2: Rodar.** `dotnet test tests/SipatOnline.IntegrationTests --filter "FullyQualifiedName~CompanySettingsApiTests"`. Expected: 5 passam (caracterização: fixa o que existe).
 - [ ] **Step 3: Morder.** Troque um status esperado (por exemplo 404 → 403), rode, veja falhar e desfaça.
 - [ ] **Step 4: Formatar e commitar.** `test(tenancy): the operator's company settings keep what they answer today`.
