@@ -30,11 +30,15 @@ public sealed class CodeHygieneTests(ITestOutputHelper output)
         ScoreboardFile.Load().Enforce("plan-names", CodeHygieneRules.PlanNamesInCSharp(), limit: 0);
 
     [Fact]
+    public void Company_filters_written_by_hand_do_not_grow() =>
+        ScoreboardFile.Load().Enforce("tenant-filters", CodeHygieneRules.TenantFilters(), limit: 0);
+
+    [Fact]
     public void Prints_what_is_still_hardcoded()
     {
         var report = CodeHygieneRules.ReportOnly();
 
-        Assert.Equal(new[] { "colors", "messages", "plan-names-ts", "tenant-filters" }, report.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(new[] { "colors", "messages", "plan-names-ts" }, report.Keys.Order(StringComparer.Ordinal));
         foreach (var (rule, files) in report.OrderBy(item => item.Key, StringComparer.Ordinal))
             output.WriteLine($"{rule}: {files.Values.Sum()} em {files.Count} arquivos");
     }

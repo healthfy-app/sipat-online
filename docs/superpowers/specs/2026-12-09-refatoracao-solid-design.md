@@ -296,6 +296,21 @@ Saída: CI verde e o placar inicial gravado. Se a sonda achar vazamento, tudo pa
 
 Saída: um teste que prova, entidade por entidade, que o filtro existe; sonda verde; nenhuma tela diferente.
 
+Como ficou (Fase 2):
+
+- **O filtro:** `CompanyFilter` (na raiz da `Infrastructure`) põe o filtro `Tenant` em toda tabela com coluna de empresa (`TenantId` ou `OwnerTenantId`). O `PlatformDbContext` recebe o `ITenantContext` e lê a empresa a cada consulta.
+- **Identity:** fica de fora só a tabela de pessoas (`PlatformIdentityUser`), porque o login procura a pessoa antes de conferir a empresa dela com a do endereço. Unidades, setores, coordenadores e regras de perfil têm coluna de empresa e ganham o filtro.
+- **Sem coluna:** as tabelas de curso, vídeo e jogo (aulas, ligações, legendas, marcos, capas) são alcançadas pelo pai, que tem o filtro. As outras são dado da plataforma. `CompanyFilterTests` lista cada uma com o motivo.
+- **Lista fechada:** `AcrossCompanies()` desliga o filtro. Ela entra em 9 consultas de 7 arquivos, todas de propósito:
+  - o que é privado das outras empresas (assuntos e vídeos);
+  - os treinamentos de alguma empresa, fora dos modelos;
+  - a recusa de jogo de outra empresa;
+  - a chave de autocadastro, única na plataforma;
+  - a sessão de qualidade com id de outra empresa;
+  - a biblioteca de jogos da operação.
+
+  `CompanyFilterExceptionsTests` trava essa lista.
+
 ### Fase 3 — Os outros módulos no padrão
 
 Ordem:
@@ -338,11 +353,11 @@ Saída de cada módulo: as regras P1 a P9 valendo 100% para ele.
 
 ## 10. Placar
 
-| Medida | Início (Fase 0) | Depois da Fase 1 | Meta | Zera na | Trava desde |
+| Medida | Início (Fase 0) | Agora (Fase 2) | Meta | Zera na | Trava desde |
 | --- | --- | --- | --- | --- | --- |
 | Arquivos de rota que usam o banco | 11 (83 usos) | 9 (79 usos) | 0 | Fases 1, 3d e 4 | Fase 0 |
 | Serviços com regra e banco misturados | 37 | não medido | 0 | Fases 1, 3 e 4 | — |
-| Filtros de empresa escritos à mão | 183 | não medido | 0 | Fases 3 e 4 (o filtro global entra na 2) | — (relatório) |
+| Filtros de empresa escritos à mão | 183 | 183 em 43 arquivos, todos cobertos pelo filtro global | 0 | Fases 3 e 4 | Fase 2 |
 | Arquivos com mais de um tipo | 127 | 122 | 0 | Fases 1, 3 e 4 | Fase 0 |
 | Arquivos acima de 300 linhas (C# / TS) | 32 / 32 | 31 / 32 | 0 / 0 | Fase 3 / F3 | Fase 0 |
 | Maior interface | 22 métodos (4 interfaces acima de 8) | 22 métodos (4 acima de 8) | até 8 | Fase 3d | Fase 0 |

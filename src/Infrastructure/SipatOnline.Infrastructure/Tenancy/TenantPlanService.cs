@@ -19,7 +19,7 @@ public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenan
 
     /// <summary>The assuntos that belong to one company (its internal videos), with the company of each.</summary>
     public async Task<IReadOnlyDictionary<Guid, Guid>> CompanySubjectsAsync(CancellationToken token) =>
-        await db.CompanySubjects.AsNoTracking().ToDictionaryAsync(item => item.CourseId, item => item.TenantId, token);
+        await db.CompanySubjects.AsNoTracking().AcrossCompanies().ToDictionaryAsync(item => item.CourseId, item => item.TenantId, token);
 
     /// <summary>
     /// The assuntos a company cannot use: the ones its plan leaves out, the ones of other companies, and its own when its
@@ -45,11 +45,11 @@ public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenan
     public async Task<IReadOnlySet<Guid>> HiddenVideosAsync(CancellationToken token)
     {
         if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return new HashSet<Guid>();
-        var rows = await db.CompanyVideos.AsNoTracking().ToListAsync(token);
+        var rows = await db.CompanyVideos.AsNoTracking().AcrossCompanies().ToListAsync(token);
         var hidden = rows.GroupBy(row => row.VideoId).Where(group => group.All(row => row.TenantId != tenant.Value)).Select(group => group.Key).ToHashSet();
         // a video a company sent is its own: nobody else's, and the company's only while its plan has internal videos
         var ownVideos = CompanyCapabilities.For(await GetAsync(tenant.Value, token)).InternalVideos;
-        hidden.UnionWith(await db.PlatformCourseVideos.AsNoTracking()
+        hidden.UnionWith(await db.PlatformCourseVideos.AsNoTracking().AcrossCompanies()
             .Where(video => video.OwnerTenantId != null && (video.OwnerTenantId != tenant.Value || !ownVideos))
             .Select(video => video.Id).ToListAsync(token));
         return hidden;

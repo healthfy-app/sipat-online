@@ -158,7 +158,7 @@ public sealed class SignupLinkService(
             if (chosen is null)
                 return Failure("signup.key.invalid", $"A chave precisa ter de {SignupKey.MinimumLength} a {SignupKey.MaximumLength} letras (sem acento) e números. Pode usar traço.");
             var hash = SignupKey.Hash(SignupKey.Normalize(chosen)!);
-            if (await db.SignupLinks.AnyAsync(item => item.KeyHash == hash && item.Id != id, token)) return Taken;
+            if (await db.SignupLinks.AcrossCompanies().AnyAsync(item => item.KeyHash == hash && item.Id != id, token)) return Taken;
         }
 
         SetKey(found.Value, chosen);

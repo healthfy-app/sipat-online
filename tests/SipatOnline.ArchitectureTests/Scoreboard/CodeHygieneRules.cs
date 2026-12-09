@@ -42,6 +42,10 @@ internal static class CodeHygieneRules
     public static IReadOnlyDictionary<string, int> PlanNamesInCSharp() =>
         Count(CSharp(), text => PlanName.Count(text), above: 0);
 
+    /// <summary>Company filters written by hand in a Where; the global company filter covers them now (phase 2).</summary>
+    public static IReadOnlyDictionary<string, int> TenantFilters() =>
+        Count(CSharp(), text => TenantFilter.Count(text), above: 0);
+
     /// <summary>Rule → file → occurrences, only files with at least one.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>> ReportOnly()
     {
@@ -52,7 +56,6 @@ internal static class CodeHygieneRules
             ["plan-names-ts"] = Count(typescript, text => PlanName.Count(text), above: 0),
             ["colors"] = Count(typescript, text => Color.Count(text), above: 0),
             ["messages"] = Count(csharp.Where(path => !Path.GetFileName(path).StartsWith("Development", StringComparison.Ordinal)), text => AccentedMessage.Count(text), above: 0),
-            ["tenant-filters"] = Count(csharp, text => TenantFilter.Count(text), above: 0),
         };
     }
 

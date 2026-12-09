@@ -353,7 +353,7 @@ public static partial class PlatformCourseCatalogEndpoints
         var ids = moduleIds.Distinct().ToArray();
         if (ids.Length == 0) return true;
         var tenant = context.RequestServices.GetRequiredService<ITenantContext>().CurrentTenantId?.Value;
-        return !await context.RequestServices.GetRequiredService<PlatformDbContext>().GameModules.AsNoTracking()
+        return !await context.RequestServices.GetRequiredService<PlatformDbContext>().GameModules.AsNoTracking().AcrossCompanies()
             .AnyAsync(module => ids.Contains(module.Id) && module.TenantId != null && module.TenantId != tenant, token);
     }
 
