@@ -3,6 +3,7 @@ using SipatOnline.Identity.Endpoints.Import;
 using SipatOnline.Identity.Endpoints.Participants;
 using SipatOnline.Identity.Endpoints.Profile;
 using SipatOnline.Identity.Endpoints.Sessions;
+using SipatOnline.Identity.Endpoints.Signup;
 using SipatOnline.Identity.Endpoints.UserManagement;
 
 namespace SipatOnline.Identity.Endpoints;
@@ -17,5 +18,6 @@ public static class IdentityModuleEndpoints
             .MapTeamEndpoints()
             .MapParticipantProfileEndpoints()
             .MapProfileEndpoints()
-            .MapImportEndpoints();
+            .MapImportEndpoints()
+            .MapPublicSignupEndpoints();
 }

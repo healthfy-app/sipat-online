@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
@@ -27,14 +28,10 @@ public sealed record SignupQueue(IReadOnlyList<SignupWaiting> Items, int Total, 
 /// <summary>How many wait and when the last one came: when this changes, the screens of the company read everything again.</summary>
 public sealed record SignupPulse(int Waiting, DateTimeOffset? Latest);
 
-public sealed record SignupDecision(IReadOnlyList<Guid>? Ids, bool WithoutPicture = false);
-
 /// <summary>Who could not be let in, and why (the registration went to someone else meanwhile).</summary>
 public sealed record SignupLeftOut(Guid Id, string Name, string Reason);
 
 public sealed record SignupOutcome(int Done, IReadOnlyList<SignupLeftOut> Left);
-
-public sealed record SignupCorrection(string? Name, string? Registration, Guid? UnitId, Guid? SectorId);
 
 /// <summary>
 /// The people waiting to be let in, for the administration of the company (or the operation inside it) to decide. A

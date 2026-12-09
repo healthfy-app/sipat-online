@@ -11,4 +11,10 @@ public interface IPasswordRules
 
     /// <summary>Whether each password is not the one kept; with none kept, it is not. All at once, for the same reason.</summary>
     IReadOnlyList<bool> Differ(IReadOnlyList<PasswordCheck> checks);
+
+    /// <summary>How one password is kept. One at a time, leaving a processor for who is watching the videos when a whole auditorium signs up at once.</summary>
+    Task<string> HashAsync(string password, CancellationToken cancellationToken);
+
+    /// <summary>Whether the password is the one kept, under the same limit.</summary>
+    Task<bool> MatchesAsync(string hash, string password, CancellationToken cancellationToken);
 }

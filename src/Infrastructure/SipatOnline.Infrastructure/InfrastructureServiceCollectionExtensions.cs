@@ -145,7 +145,6 @@ public static class InfrastructureServiceCollectionExtensions
             .AddDefaultTokenProviders();
         // how long a session outlives a deactivated account or a reset password (the framework's own 30 minutes is too long)
         services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(5));
-        services.AddScoped<ILoginAttemptCounter, EfLoginAttemptCounter>();
 
         services.ConfigureApplicationCookie(options =>
         {
@@ -213,7 +212,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<SipatOnline.Infrastructure.Tenancy.TenantPlanService>();
         // the signup by a company's link: the public page, the links, who is waiting and the HR list
         services.AddScoped<SipatOnline.Infrastructure.Signup.SignupAccounts>();
-        services.AddScoped<SipatOnline.Infrastructure.Signup.SignupService>();
         services.AddScoped<SipatOnline.Infrastructure.Signup.SignupLinkService>();
         services.AddScoped<SipatOnline.Infrastructure.Signup.SignupDeskService>();
         services.AddScoped<SipatOnline.Infrastructure.Signup.SignupRosterService>();

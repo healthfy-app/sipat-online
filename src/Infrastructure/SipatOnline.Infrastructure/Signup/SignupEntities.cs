@@ -1,36 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Infrastructure.Identity;
 
 namespace SipatOnline.Infrastructure.Signup;
-
-/// <summary>What a link asks of who signs up: nothing, something they may leave empty, or something they must give.</summary>
-public enum SignupField
-{
-    None = 0,
-    Optional = 1,
-    Required = 2
-}
-
-/// <summary>
-/// Who may ask to come in by a link: anyone who has it (<see cref="Approval"/>), or only who is on the HR list
-/// (<see cref="RosterOnly"/>). Asking is not coming in: see <see cref="SignupLinkEntity.Instant"/>.
-/// </summary>
-public enum SignupGate
-{
-    Approval = 0,
-    RosterOnly = 1,
-
-    /// <summary>Whoever has the link (or opens the login page, for its door) is in at once, with the name, login and password they give: nobody looks. Only the company's administration sets it.</summary>
-    Direct = 2
-}
-
-public enum SignupStatus
-{
-    Pending = 0,
-    Approved = 1,
-    Refused = 2
-}
 
 /// <summary>
 /// An address the company hands out for its people to sign up by themselves. One link serves many people, until its
@@ -78,7 +51,7 @@ public sealed class SignupLinkEntity
     public int Misses { get; set; }
 
     /// <summary>Enough for the slips of who really works there, few enough for nobody to guess their way in.</summary>
-    public static int MissLimit(int maxPeople) => Math.Clamp(maxPeople / 4, 40, 200);
+    public static int MissLimit(int maxPeople) => SignupGuard.MissLimit(maxPeople);
 
     public DateTimeOffset ExpiresAt { get; set; }
 

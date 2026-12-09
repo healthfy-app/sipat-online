@@ -11,12 +11,14 @@ using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Application.People;
 using SipatOnline.Identity.Application.Profile;
 using SipatOnline.Identity.Application.Sessions;
+using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Infrastructure.Adapters;
 using SipatOnline.Identity.Infrastructure.Persistence;
 using SipatOnline.Identity.Infrastructure.Profile;
 using SipatOnline.Identity.Infrastructure.Queries;
 using SipatOnline.Identity.Infrastructure.Security;
+using SipatOnline.Identity.Infrastructure.Signup;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
 
@@ -38,7 +40,14 @@ public static class IdentityModule
         services.AddScoped<ISessionQueries, EfSessionQueries>();
         services.AddScoped<ILoginThrottle, LoginAttemptLimiter>();
         services.AddOptions<LoginRateLimitOptions>().BindConfiguration(LoginRateLimitOptions.SectionName);
-        services.AddScoped<IPendingSignups, SignupWaitingList>();
+        services.AddScoped<ILoginAttemptCounter, EfLoginAttemptCounter>();
+        services.AddScoped<IPendingSignups, PendingSignups>();
+        services.AddScoped<ISignupLinks, EfSignupLinks>();
+        services.AddScoped<ISignupDirectory, EfSignupDirectory>();
+        services.AddScoped<ISignupRequestQueries, EfSignupRequestQueries>();
+        services.AddScoped<ISignupEntryStore, EfSignupEntryStore>();
+        services.AddScoped<ISignupArrival, LearningSignupArrival>();
+        services.AddOptions<SignupOptions>().BindConfiguration(SignupOptions.SectionName);
         services.AddScoped<IVideoStorageOrigin, LearningVideoStorageOrigin>();
         services.AddScoped<ICompanyReach, EfCompanyReach>();
         // the session says which company it is of, and whether there are units (TenantClaimsPrincipalFactory)
@@ -63,6 +72,14 @@ public static class IdentityModule
         services.AddScoped<ImportLineJudge>();
         services.AddScoped<ImportPlanner>();
         services.AddScoped<ImportWriter>();
+        services.AddScoped<SignupLinkFinder>();
+        services.AddScoped<SignupRefusalCounter>();
+        services.AddScoped<SignupFormReader>();
+        services.AddScoped<SignupPersonCheck>();
+        services.AddScoped<SignupScreening>();
+        services.AddScoped<SignupReceipts>();
+        services.AddScoped<SignupEntryWriter>();
+        services.AddScoped<SignupEnrollment>();
         services.AddScoped<IValidator<ProvisionUserRequest>, ProvisionUserRequestValidator>();
         services.AddScoped<IValidator<ListUsersRequest>, ListUsersRequestValidator>();
         services.AddScoped<IValidator<ListParticipantsRequest>, ListParticipantsRequestValidator>();
