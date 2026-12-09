@@ -30,17 +30,26 @@ internal static class CodeHygieneRules
     public static IReadOnlyDictionary<string, int> FileTypes() =>
         Count(CSharp(), text => TopLevelType.Count(text), above: 1);
 
+    /// <summary>Fixed durations outside the Options classes.</summary>
+    public static IReadOnlyDictionary<string, int> Timespans() =>
+        Count(CSharpOutsideOptions(), text => TimeSpanLiteral.Count(text), above: 0);
+
+    /// <summary>Addresses written in the code: C# outside the Options classes, and TypeScript.</summary>
+    public static IReadOnlyDictionary<string, int> Urls() =>
+        Count(CSharpOutsideOptions().Concat(TypeScript()), text => Url.Count(text), above: 0);
+
+    /// <summary>Plan names written by hand in C#; they have one place now, the plan catalog.</summary>
+    public static IReadOnlyDictionary<string, int> PlanNamesInCSharp() =>
+        Count(CSharp(), text => PlanName.Count(text), above: 0);
+
     /// <summary>Rule → file → occurrences, only files with at least one.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>> ReportOnly()
     {
         var csharp = CSharp().ToList();
         var typescript = TypeScript().ToList();
-        var csharpOutsideOptions = csharp.Where(path => !path.EndsWith("Options.cs", StringComparison.Ordinal)).ToList();
         return new Dictionary<string, IReadOnlyDictionary<string, int>>
         {
-            ["timespans"] = Count(csharpOutsideOptions, text => TimeSpanLiteral.Count(text), above: 0),
-            ["urls"] = Count(csharpOutsideOptions.Concat(typescript), text => Url.Count(text), above: 0),
-            ["plan-names"] = Count(csharp.Concat(typescript), text => PlanName.Count(text), above: 0),
+            ["plan-names-ts"] = Count(typescript, text => PlanName.Count(text), above: 0),
             ["colors"] = Count(typescript, text => Color.Count(text), above: 0),
             ["messages"] = Count(csharp.Where(path => !Path.GetFileName(path).StartsWith("Development", StringComparison.Ordinal)), text => AccentedMessage.Count(text), above: 0),
             ["tenant-filters"] = Count(csharp, text => TenantFilter.Count(text), above: 0),
@@ -49,6 +58,9 @@ internal static class CodeHygieneRules
 
     private static IEnumerable<string> CSharp() =>
         RepositoryFiles.Source(".cs").Where(path => !path.Contains("/Migrations/", StringComparison.Ordinal));
+
+    private static IEnumerable<string> CSharpOutsideOptions() =>
+        CSharp().Where(path => !path.EndsWith("Options.cs", StringComparison.Ordinal));
 
     private static IEnumerable<string> TypeScript() =>
         RepositoryFiles.Source(".ts", ".tsx").Where(path =>

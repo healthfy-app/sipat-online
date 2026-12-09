@@ -15,6 +15,11 @@ public static class TenancyModule
 {
     public static IServiceCollection AddTenancyModule(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddOptions<TenancyOptions>()
+            .Bind(configuration.GetSection(TenancyOptions.SectionName))
+            .Validate(options => options.HostCacheLifetime > TimeSpan.Zero,
+                $"{TenancyOptions.SectionName}:{nameof(TenancyOptions.HostCacheLifetime)} must be greater than zero.")
+            .ValidateOnStart();
         services.AddSingleton<TenantHostCache>();
         services.AddScoped<ITenantStore, EfTenantStore>();
         services.AddScoped<ICompanyPlans, EfCompanyPlans>();

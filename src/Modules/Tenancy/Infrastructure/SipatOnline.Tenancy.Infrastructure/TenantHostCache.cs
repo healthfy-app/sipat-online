@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Microsoft.Extensions.Options;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Tenancy.Infrastructure;
@@ -6,12 +7,10 @@ namespace SipatOnline.Tenancy.Infrastructure;
 /// <summary>
 /// Which company a subdomain belongs to, kept for a few seconds: every request resolves its company by host,
 /// and the answer almost never changes. Saving or creating a company forgets its entry on this instance;
-/// another instance sees the change after <see cref="Lifetime"/> at most.
+/// another instance sees the change after <see cref="TenancyOptions.HostCacheLifetime"/> at most.
 /// </summary>
-public sealed class TenantHostCache(TimeProvider clock)
+public sealed class TenantHostCache(TimeProvider clock, IOptions<TenancyOptions> options)
 {
-    public static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(30);
-
     private readonly ConcurrentDictionary<string, Entry> entries = new(StringComparer.Ordinal);
 
     /// <summary>The active company for that key, or null when there is none (unknown or deactivated).</summary>
@@ -27,7 +26,7 @@ public sealed class TenantHostCache(TimeProvider clock)
         }
 
         var tenantId = await load(cancellationToken);
-        entries[key] = new Entry(tenantId, now.Add(Lifetime));
+        entries[key] = new Entry(tenantId, now.Add(options.Value.HostCacheLifetime));
         return tenantId;
     }
 
