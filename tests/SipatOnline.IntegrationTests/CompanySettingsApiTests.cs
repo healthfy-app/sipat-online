@@ -114,11 +114,11 @@ public sealed class CompanySettingsApiTests
 
         var subject = company.ToString("D");
         var actions = await QueryAsync(factory, db => db.AuditEntries.Where(item => item.SubjectId == subject).Select(item => item.Action).ToListAsync());
-        // today the plan, the limit and the status are audited after the save, and nothing saves them afterwards
-        Assert.Equal(0, actions.Count(action => action == "tenant.plan.changed"));
-        Assert.Equal(0, actions.Count(action => action == "tenant.people_limit.changed"));
+        // the plan twice: the company is created with its first plan, and then it changes
+        Assert.Equal(2, actions.Count(action => action == "tenant.plan.changed"));
+        Assert.Equal(1, actions.Count(action => action == "tenant.people_limit.changed"));
         Assert.Equal(1, actions.Count(action => action == "tenant.avatar_3d.disabled"));
-        Assert.Equal(0, actions.Count(action => action == "tenant.deactivated"));
+        Assert.Equal(1, actions.Count(action => action == "tenant.deactivated"));
     }
 
     [DockerFact]

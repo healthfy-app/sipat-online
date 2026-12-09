@@ -103,9 +103,10 @@ public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenan
         if (tenant is null)
             return Result<CompanyPlan>.Failure(new DomainError("tenant.plan.not_found", "A empresa não foi encontrada."));
         tenant.Plan = (int)plan;
-        await db.SaveChangesAsync(token);
+        // written before the save, so that the two go to the database together
         await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", new TenantId(tenantId), "tenant.plan.changed", "tenant",
             tenantId.ToString("D"), clock.GetUtcNow()), token);
+        await db.SaveChangesAsync(token);
         return Result<CompanyPlan>.Success(plan);
     }
 
@@ -121,9 +122,10 @@ public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenan
             return Result<bool>.Failure(new DomainError("tenant.people_limit.not_found", "A empresa não foi encontrada."));
         if (tenant.MaxPeople == maxPeople) return Result<bool>.Success(true);
         tenant.MaxPeople = maxPeople;
-        await db.SaveChangesAsync(token);
+        // written before the save, so that the two go to the database together
         await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", new TenantId(tenantId), "tenant.people_limit.changed", "tenant",
             tenantId.ToString("D"), clock.GetUtcNow()), token);
+        await db.SaveChangesAsync(token);
         return Result<bool>.Success(true);
     }
 
@@ -165,9 +167,10 @@ public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenan
         if (tenant.IsActive != isActive)
         {
             tenant.IsActive = isActive;
-            await db.SaveChangesAsync(token);
+            // written before the save, so that the two go to the database together
             await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", new TenantId(tenantId),
                 isActive ? "tenant.reactivated" : "tenant.deactivated", "tenant", tenantId.ToString("D"), clock.GetUtcNow()), token);
+            await db.SaveChangesAsync(token);
         }
 
         return Result<string>.Success(tenant.Key);
