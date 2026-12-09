@@ -276,12 +276,13 @@ Saída: CI verde e o placar inicial gravado. Se a sonda achar vazamento, tudo pa
 1. ADR 0001 "Padrão de acesso a dados" em `docs/adr/`, com o conteúdo da seção 6.
 2. `BuildingBlocks`:
    - `IUseCase` e registro por convenção;
-   - o projeto `BuildingBlocks.Endpoints`, com o tradutor único de `Result` para HTTP, que substitui os 16 `ToProblem`.
+   - o projeto `BuildingBlocks.Endpoints`, com o tradutor único de `Result` para HTTP, que substitui os 16 `ToProblem`;
+   - o `PlanGate` muda para lá, e o `RequirePlan` passa a gravar o recurso do plano como metadado da rota. Hoje ele é só um filtro, que o contrato das rotas não enxerga. Com o metadado, o contrato mostra o plano na coluna `meta=` das 17 chamadas, antes que a Fase 3 mova essas rotas.
 3. Projetos `Tenancy.Infrastructure` e `Tenancy.Endpoints`; mover tudo de Tenancy, um tipo por arquivo.
 4. Rotas de Tenancy sem banco (`TenantAppearanceEndpoints` e `TenantEndpoints`), com teste de caracterização antes. `/api/tenant/appearance` não tem nenhum teste hoje.
 5. `TenantPlanService` e `PeopleLimit` viram casos de uso com porta.
 6. Valores fixos de Tenancy vão para `Options` e `TenancyErrors`; nasce o `PlanCatalog` com os nomes dos planos. As travas `timespans`, `urls` e `plan-names` (C#) passam a valer.
-7. As regras P1 a P9 valem 100% para Tenancy, sem lista de exceção. A exceção é P5, que depende do filtro global da Fase 2.
+7. As regras P1 a P9 valem para Tenancy sem lista de exceção, salvo a P5, que depende do filtro global da Fase 2.
 
 **Ponto de decisão:** você revisa o piloto e aprova ou corrige o padrão antes de ele ir para os outros módulos.
 
