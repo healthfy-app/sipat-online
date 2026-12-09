@@ -29,7 +29,7 @@ public static class HelpEndpoints
             HelpHttp.Fresh(context, await home.HandleAsync(new HelpHomeQuery(), token)));
         person.MapPost("/requests", async (HelpAsk ask, IUseCase<OpenHelpCommand, HelpThread> open, CancellationToken token) =>
             HelpHttp.Shown(await open.HandleAsync(new OpenHelpCommand(ask), token)));
-        person.MapHelpThread("/requests/{id:long}", HelpCounter.Person, read: true);
+        person.MapHelpThread("/requests/{id:long}", HelpCounter.Person, marksRead: true);
 
         var desk = endpoints.MapGroup("/api/admin/help").RequireAuthorization("ManageUnits").WithTags("Help desk").WithMetadata(new RequestSizeLimitAttribute(BodyLimit));
         // view: waiting | answered | closed | all
@@ -42,7 +42,7 @@ public static class HelpEndpoints
             HelpHttp.Fresh(context, await list.HandleAsync(new HelpSupportQuery(view, offset ?? 0), token)));
         support.MapPost("", async (HelpAsk ask, IUseCase<AskSupportCommand, HelpThread> asking, CancellationToken token) =>
             HelpHttp.Shown(await asking.HandleAsync(new AskSupportCommand(ask), token)));
-        support.MapHelpThread("/{id:long}", HelpCounter.Support, read: true);
+        support.MapHelpThread("/{id:long}", HelpCounter.Support, marksRead: true);
 
         var platform = endpoints.MapGroup("/api/platform/help").RequireAuthorization("ManagePlatform").WithTags("Help of the platform").WithMetadata(new RequestSizeLimitAttribute(BodyLimit));
         // view: waiting | answered | closed (what the companies asked) | participants (what their people asked them; status: one of those)

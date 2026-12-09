@@ -12,7 +12,7 @@ namespace SipatOnline.Engagement.Endpoints.Help;
 public static class HelpThreadEndpoints
 {
     /// <param name="path">Where a request is, with its <c>{id:long}</c>.</param>
-    public static void MapHelpThread(this IEndpointRouteBuilder group, string path, HelpCounter counter, bool read = false)
+    public static void MapHelpThread(this IEndpointRouteBuilder group, string path, HelpCounter counter, bool marksRead = false)
     {
         group.MapGet(path, async (long id, HttpContext context, IUseCase<HelpRequestQuery, HelpThread> show, CancellationToken token) =>
             HelpHttp.Fresh(context, await show.HandleAsync(new HelpRequestQuery(counter, id), token)));
@@ -20,8 +20,8 @@ public static class HelpThreadEndpoints
             HelpHttp.Shown(await write.HandleAsync(new WriteHelpCommand(counter, id, message.Text), token)));
         group.MapPost($"{path}/close", async (long id, IUseCase<CloseHelpCommand, HelpThread> close, CancellationToken token) =>
             HelpHttp.Shown(await close.HandleAsync(new CloseHelpCommand(counter, id), token)));
-        if (!read) return;
-        group.MapPost($"{path}/read", async (long id, HelpRead seen, IUseCase<ReadHelpCommand, bool> mark, CancellationToken token) =>
-            HelpHttp.Done(await mark.HandleAsync(new ReadHelpCommand(counter, id, seen.LastId), token)));
+        if (!marksRead) return;
+        group.MapPost($"{path}/read", async (long id, HelpRead read, IUseCase<ReadHelpCommand, bool> mark, CancellationToken token) =>
+            HelpHttp.Done(await mark.HandleAsync(new ReadHelpCommand(counter, id, read.LastId), token)));
     }
 }
