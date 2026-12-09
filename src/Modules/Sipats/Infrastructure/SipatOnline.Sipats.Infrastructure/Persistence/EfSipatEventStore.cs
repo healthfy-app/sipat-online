@@ -1,12 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Sipats;
 using SipatOnline.Learning.Application;
+using SipatOnline.Sipats.Application;
 using SipatOnline.Sipats.Application.Sipats;
 using SipatOnline.Sipats.Domain.Sipats;
 
-namespace SipatOnline.Infrastructure.Sipats;
+namespace SipatOnline.Sipats.Infrastructure.Persistence;
 
 public sealed class EfSipatEventStore(PlatformDbContext dbContext, TrainingReach trainings, ICompanyReach companyReach) : ISipatEventStore
 {
@@ -17,7 +20,7 @@ public sealed class EfSipatEventStore(PlatformDbContext dbContext, TrainingReach
         if (!targets.IsSuccess) return Result<bool>.Failure(targets.Error);
         // a coordinator makes it for their own units: the whole company (no group at all) is not theirs to choose
         if (!(await companyReach.CurrentAsync(cancellationToken)).Owns(new TrainingAudience(targets.Value)))
-            return Result<bool>.Failure(new DomainError("sipat.audience.reach", "Escolha só as unidades que você coordena."));
+            return Result<bool>.Failure(SipatsErrors.AudienceOutOfReach);
 
         // a training is born with its content: a training of its own, the company's, where its days (Títulos), videos and cover live
         var course = new PlatformCourseEntity
@@ -55,38 +58,29 @@ public sealed class EfSipatEventStore(PlatformDbContext dbContext, TrainingReach
             return Result<IReadOnlyList<AudienceTarget>>.Success((await TrainingAudienceService.OfAsync(dbContext, tenant, [source], cancellationToken))[source].Targets);
         }
 
-        return await dbContext.CompanyUnits.AnyAsync(unit => unit.TenantId == tenant && unit.IsActive, cancellationToken)
+        // the company filter keeps the units to the training's company, the one of the request
+        return await dbContext.CompanyUnits.AnyAsync(unit => unit.IsActive, cancellationToken)
             ? NotSaid
             : Result<IReadOnlyList<AudienceTarget>>.Success([]);
     }
 
-    private static Result<IReadOnlyList<AudienceTarget>> NotSaid => Result<IReadOnlyList<AudienceTarget>>.Failure(
-        new DomainError("sipat.audience.required", "Diga para quem é o treinamento: a empresa inteira ou as unidades."));
+    private static Result<IReadOnlyList<AudienceTarget>> NotSaid => Result<IReadOnlyList<AudienceTarget>>.Failure(SipatsErrors.AudienceRequired);
 
-    public async Task<SipatEvent?> FindAsync(
-        TenantId tenantId,
-        Guid id,
-        CancellationToken cancellationToken)
+    public async Task<SipatEvent?> FindAsync(Guid id, CancellationToken cancellationToken)
     {
+        // the company filter keeps it to the company of the request
         var visible = await trainings.VisibleAsync(dbContext.SipatEvents.AsNoTracking(), cancellationToken);
-        var entity = await visible
-            .SingleOrDefaultAsync(
-                sipatEvent => sipatEvent.TenantId == tenantId.Value && sipatEvent.Id == id,
-                cancellationToken);
+        var entity = await visible.SingleOrDefaultAsync(sipatEvent => sipatEvent.Id == id, cancellationToken);
         return entity is null ? null : ToDomain(entity);
     }
 
     public async Task<Result<bool>> CheckOwnedAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken) =>
         await trainings.OwnsAsync(tenantId.Value, id, cancellationToken) ? Result<bool>.Success(true) : Result<bool>.Failure(TrainingReach.NotTheirs);
 
-    public async Task<SipatEventPage> ListAsync(
-        TenantId tenantId,
-        int offset,
-        int limit,
-        CancellationToken cancellationToken)
+    public async Task<SipatEventPage> ListAsync(int offset, int limit, CancellationToken cancellationToken)
     {
-        var tenantEvents = await trainings.VisibleAsync(dbContext.SipatEvents.AsNoTracking()
-            .Where(sipatEvent => sipatEvent.TenantId == tenantId.Value), cancellationToken);
+        // the company filter keeps it to the company of the request
+        var tenantEvents = await trainings.VisibleAsync(dbContext.SipatEvents.AsNoTracking(), cancellationToken);
         var totalCount = await tenantEvents.CountAsync(cancellationToken);
         var entities = await tenantEvents
             .OrderBy(sipatEvent => sipatEvent.StartsAt)
@@ -103,9 +97,7 @@ public sealed class EfSipatEventStore(PlatformDbContext dbContext, TrainingReach
 
     public async Task SaveAsync(SipatEvent sipatEvent, CancellationToken cancellationToken)
     {
-        var entity = await dbContext.SipatEvents.SingleOrDefaultAsync(
-            existing => existing.TenantId == sipatEvent.TenantId.Value && existing.Id == sipatEvent.Id,
-            cancellationToken);
+        var entity = await dbContext.SipatEvents.SingleOrDefaultAsync(existing => existing.Id == sipatEvent.Id, cancellationToken);
         if (entity is null)
         {
             throw new InvalidOperationException(

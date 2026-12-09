@@ -15,12 +15,10 @@ using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure.Auditing;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Sipats;
 using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Tenancy.Application.Provisioning;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Domain.Tenants;
-using SipatOnline.Sipats.Application.Sipats;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Catalog;
 
@@ -198,7 +196,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ICompanyReach, EfCompanyReach>();
         services.AddScoped<IUserAccountStore, EfUserAccountStore>();
         services.AddScoped<IUserSignInService, AspNetUserSignInService>();
-        services.AddScoped<ISipatEventStore, EfSipatEventStore>();
         services.AddScoped<ILearningStore, EfLearningStore>();
         services.AddScoped<ILearningEngagementStore, EfLearningEngagementStore>();
         services.AddScoped<ILessonMediaStore, EfLessonMediaStore>();
@@ -289,7 +286,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IApplicationUnitOfWork, EfApplicationUnitOfWork>();
         services.AddScoped<IAuditTrail, EfAuditTrail>();
         services.AddScoped<UserApplicationService>();
-        services.AddScoped<SipatEventApplicationService>();
         services.AddScoped(provider =>
         {
             var options = provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<LearningProgressOptions>>();
@@ -308,8 +304,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<DatabaseInitializer>();
         services.AddScoped<IValidator<ProvisionUserRequest>, ProvisionUserRequestValidator>();
         services.AddScoped<IValidator<ListUsersRequest>, ListUsersRequestValidator>();
-        services.AddScoped<IValidator<SipatEventDataRequest>, SipatEventDataRequestValidator>();
-        services.AddScoped<IValidator<ListSipatEventsRequest>, ListSipatEventsRequestValidator>();
 
         return services;
     }

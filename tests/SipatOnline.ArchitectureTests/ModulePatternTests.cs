@@ -5,32 +5,36 @@ using SipatOnline.ArchitectureTests.Scoreboard;
 namespace SipatOnline.ArchitectureTests;
 
 /// <summary>
-/// The pilot module keeps the pattern: no allowance on the scoreboard, namespaces that follow the folders, errors in
-/// their catalogs, and use cases that are sealed and do one thing.
+/// A module in the pattern keeps it: no allowance on the scoreboard, namespaces that follow the folders, errors in their
+/// catalogs, and use cases that are sealed and do one thing. A module joins the list when its phase ends.
 /// </summary>
-public sealed class TenancyPatternTests
+public sealed class ModulePatternTests
 {
-    private const string Module = "src/Modules/Tenancy/";
     private const string UseCaseContract = "SipatOnline.BuildingBlocks.Application.IUseCase`2";
 
     private static readonly Regex Namespace = new(@"^namespace ([A-Za-z0-9_.]+);", RegexOptions.Multiline);
 
-    [Fact]
-    public void Tenancy_has_no_allowance_on_the_scoreboard()
+    public static TheoryData<string> Modules => ["Tenancy", "Sipats"];
+
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void A_module_in_the_pattern_has_no_allowance_on_the_scoreboard(string module)
     {
         var allowances = RepositoryFiles.Read(ScoreboardFile.BaselinePath).Split('\n')
             .Select(line => line.TrimEnd('\r').Split('\t'))
             .Where(fields => fields.Length == 3 &&
-                (fields[1].StartsWith(Module, StringComparison.Ordinal) || fields[1].StartsWith("SipatOnline.Tenancy.", StringComparison.Ordinal)))
+                (fields[1].StartsWith(Folder(module), StringComparison.Ordinal) ||
+                    fields[1].StartsWith($"SipatOnline.{module}.", StringComparison.Ordinal)))
             .Select(fields => string.Join(' ', fields));
 
         Assert.Empty(allowances);
     }
 
-    [Fact]
-    public void Tenancy_namespaces_follow_the_folders()
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void A_module_s_namespaces_follow_the_folders(string module)
     {
-        var wrong = TenancyFiles()
+        var wrong = Files(module)
             .Select(path => (Path: path, Expected: ExpectedNamespace(path), Actual: Namespace.Match(RepositoryFiles.Read(path)).Groups[1].Value))
             .Where(file => file.Expected != file.Actual)
             .Select(file => $"{file.Path}: {file.Actual}, devia ser {file.Expected}");
@@ -38,10 +42,11 @@ public sealed class TenancyPatternTests
         Assert.Empty(wrong);
     }
 
-    [Fact]
-    public void Tenancy_errors_live_in_their_catalogs()
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void A_module_s_errors_live_in_its_catalogs(string module)
     {
-        var loose = TenancyFiles()
+        var loose = Files(module)
             .Where(path => !Path.GetFileName(path).EndsWith("Errors.cs", StringComparison.Ordinal))
             .Where(path => RepositoryFiles.Read(path).Contains("new DomainError(", StringComparison.Ordinal));
 
@@ -61,10 +66,12 @@ public sealed class TenancyPatternTests
             .Select(type => $"{type.FullName}: {(type.IsSealed ? "sealed" : "não é sealed")}, métodos públicos {string.Join(", ", PublicMethods(type))}"));
     }
 
-    private static IEnumerable<string> TenancyFiles() =>
-        RepositoryFiles.Source(".cs").Where(path => path.StartsWith(Module, StringComparison.Ordinal));
+    private static string Folder(string module) => $"src/Modules/{module}/";
 
-    // src/Modules/Tenancy/<layer>/<project>/<folders>/<file>.cs → <project>.<folders>
+    private static IEnumerable<string> Files(string module) =>
+        RepositoryFiles.Source(".cs").Where(path => path.StartsWith(Folder(module), StringComparison.Ordinal));
+
+    // src/Modules/<module>/<layer>/<project>/<folders>/<file>.cs → <project>.<folders>
     private static string ExpectedNamespace(string path)
     {
         var parts = path.Split('/');

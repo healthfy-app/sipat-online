@@ -32,6 +32,12 @@
   <Folder Name="/src/Modules/Sipats/Domain/">
     <Project Path="src/Modules/Sipats/Domain/SipatOnline.Sipats.Domain/SipatOnline.Sipats.Domain.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Sipats/Endpoints/">
+    <Project Path="src/Modules/Sipats/Endpoints/SipatOnline.Sipats.Endpoints/SipatOnline.Sipats.Endpoints.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Sipats/Infrastructure/">
+    <Project Path="src/Modules/Sipats/Infrastructure/SipatOnline.Sipats.Infrastructure/SipatOnline.Sipats.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Tenancy/Application/">
     <Project Path="src/Modules/Tenancy/Application/SipatOnline.Tenancy.Application/SipatOnline.Tenancy.Application.csproj" />
   </Folder>

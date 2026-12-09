@@ -6,6 +6,8 @@ using Serilog;
 using SipatOnline.Api;
 using SipatOnline.Api.Endpoints;
 using SipatOnline.Infrastructure;
+using SipatOnline.Sipats.Endpoints;
+using SipatOnline.Sipats.Infrastructure;
 using SipatOnline.Tenancy.Endpoints;
 using SipatOnline.Tenancy.Infrastructure;
 
@@ -155,6 +157,7 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddScoped<LoginAttemptLimiter>();
 builder.Services.AddSipatInfrastructure(builder.Configuration);
 builder.Services.AddTenancyModule(builder.Configuration);
+builder.Services.AddSipatsModule();
 builder.Services.AddSingleton<LightPictureConverter>();
 
 var app = builder.Build();
@@ -266,7 +269,7 @@ app.MapTrainingAudienceEndpoints();
 app.MapTenantImageEndpoints();
 app.MapTenancyEndpoints();
 app.MapCertificateTemplateEndpoints();
-app.MapSipatEventEndpoints();
+app.MapSipatsEndpoints();
 app.MapSipatPlanEndpoints();
 app.MapSipatCatalogEndpoints();
 app.MapTrainingEditorEndpoints();

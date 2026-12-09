@@ -6,6 +6,7 @@ using SipatOnline.Api.Endpoints;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure;
+using SipatOnline.Sipats.Endpoints.SipatEvents;
 using SipatOnline.Infrastructure.Sipats;
 using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Sipats.Application.Sipats;

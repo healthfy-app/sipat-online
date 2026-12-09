@@ -46,15 +46,17 @@ public sealed class ModuleDependencyTests
     /// A module's layers point one way: the routes know the use cases and not the database, the use cases know neither,
     /// and the database side knows no route and no host.
     /// </summary>
-    [Fact]
-    public void Module_layers_point_one_way()
+    [Theory]
+    [InlineData("Tenancy")]
+    [InlineData("Sipats")]
+    public void Module_layers_point_one_way(string module)
     {
-        AssertDoesNotReference("SipatOnline.Tenancy.Application",
-            "SipatOnline.Tenancy.Infrastructure", "SipatOnline.Tenancy.Endpoints", "SipatOnline.Infrastructure");
-        AssertDoesNotReference("SipatOnline.Tenancy.Endpoints",
-            "SipatOnline.Infrastructure", "SipatOnline.Tenancy.Infrastructure", "SipatOnline.Api");
-        AssertDoesNotReference("SipatOnline.Tenancy.Infrastructure",
-            "SipatOnline.Api", "SipatOnline.Tenancy.Endpoints");
+        AssertDoesNotReference($"SipatOnline.{module}.Application",
+            $"SipatOnline.{module}.Infrastructure", $"SipatOnline.{module}.Endpoints", "SipatOnline.Infrastructure");
+        AssertDoesNotReference($"SipatOnline.{module}.Endpoints",
+            "SipatOnline.Infrastructure", $"SipatOnline.{module}.Infrastructure", "SipatOnline.Api");
+        AssertDoesNotReference($"SipatOnline.{module}.Infrastructure",
+            "SipatOnline.Api", $"SipatOnline.{module}.Endpoints");
     }
 
     /// <summary>What every module uses knows no module, no database and no host.</summary>

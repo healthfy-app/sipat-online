@@ -54,9 +54,10 @@ public sealed class TrainingReach(PlatformDbContext db, ICompanyReach companyRea
         return reach.WholeCompany || reach.Owns((await TrainingAudienceService.OfAsync(db, tenant, [trainingId], token))[trainingId]);
     }
 
-    public static DomainError NotFound { get; } = new("sipat.not_found", "O treinamento não foi encontrado.");
+    public static DomainError NotFound { get; } = new("sipat.not_found", "O treinamento não foi encontrado.", ErrorKind.NotFound);
 
-    public static DomainError NotTheirs { get; } = new("sipat.forbidden", "Este treinamento também é de outras unidades: quem o altera é o administrador da empresa.");
+    public static DomainError NotTheirs { get; } =
+        new("sipat.forbidden", "Este treinamento também é de outras unidades: quem o altera é o administrador da empresa.", ErrorKind.Forbidden);
 }
 
 public static class AudienceReach
