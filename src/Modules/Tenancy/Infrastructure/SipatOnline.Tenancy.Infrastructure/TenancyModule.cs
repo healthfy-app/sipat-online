@@ -2,8 +2,10 @@ using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Infrastructure;
+using SipatOnline.Tenancy.Application.Appearance;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Application.Companies;
+using SipatOnline.Tenancy.Infrastructure.Adapters;
 using SipatOnline.Tenancy.Infrastructure.Persistence;
 
 namespace SipatOnline.Tenancy.Infrastructure;
@@ -17,7 +19,10 @@ public static class TenancyModule
         services.AddScoped<ITenantStore, EfTenantStore>();
         services.AddScoped<ICompanyPlans, EfCompanyPlans>();
         services.AddScoped<ICompanySettingsStore, EfCompanySettingsStore>();
-        services.AddScoped<TenantBrandingService>();
+        services.AddScoped<ICompanyBrandingQueries, EfCompanyBrandingQueries>();
+        services.AddScoped<ICompanyAppearanceStore, EfCompanyAppearanceStore>();
+        services.AddScoped<ICompanyImages, EfCompanyImages>();
+        services.AddScoped<ILogoValidator, PngLogo>();
         services.AddScoped<IValidator<UpdateTenantBrandingRequest>, UpdateTenantBrandingRequestValidator>();
         services.AddUseCases(typeof(ListCompanies).Assembly);
         return services;

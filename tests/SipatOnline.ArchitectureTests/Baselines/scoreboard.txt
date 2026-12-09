@@ -28,7 +28,6 @@ constructor-dependencies	SipatOnline.Learning.Application.Catalog.PlatformCourse
 constructor-dependencies	SipatOnline.Learning.Application.Catalog.SipatProgramService	8
 constructor-dependencies	SipatOnline.Learning.Application.LearningService	10
 constructor-dependencies	SipatOnline.Sipats.Application.Sipats.SipatEventApplicationService	9
-constructor-dependencies	SipatOnline.Tenancy.Application.Branding.TenantBrandingService	7
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/CertificateTemplateEndpoints.cs	7
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/ClientErrorEndpoints.cs	1
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/CompanyVideoEndpoints.cs	10
@@ -36,8 +35,6 @@ endpoint-database	src/Api/SipatOnline.Api/Endpoints/CourseCategoryEndpoints.cs	6
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/GameExtrasEndpoints.cs	5
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	16
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	15
-endpoint-database	src/Api/SipatOnline.Api/Endpoints/TenantAppearanceEndpoints.cs	3
-endpoint-database	src/Api/SipatOnline.Api/Endpoints/TenantEndpoints.cs	1
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	7
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/VideoDetailsEndpoints.cs	12
 file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEndpoints.cs	445
@@ -122,7 +119,6 @@ file-types	src/Api/SipatOnline.Api/Endpoints/ProfileEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/SignupEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/SipatEventEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/SipatPlanEndpoints.cs	5
-file-types	src/Api/SipatOnline.Api/Endpoints/TenantAppearanceEndpoints.cs	2
 file-types	src/Api/SipatOnline.Api/Endpoints/TrainingAudienceEndpoints.cs	2
 file-types	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	4
 file-types	src/Api/SipatOnline.Api/Endpoints/UserManagementEndpoints.cs	7
@@ -200,7 +196,6 @@ file-types	src/Infrastructure/SipatOnline.Infrastructure/Sipats/SipatEventAudien
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/CompanySubjectEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/CompanyVideoEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/PlanSubjectExclusionEntity.cs	2
-file-types	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/PortalBannerValidator.cs	2
 file-types	src/Modules/Identity/Application/SipatOnline.Identity.Application/Users/IPlatformUserDirectoryStore.cs	5
 file-types	src/Modules/Identity/Application/SipatOnline.Identity.Application/Users/IPlatformUserManagementStore.cs	2
 file-types	src/Modules/Identity/Application/SipatOnline.Identity.Application/Users/PlatformUserDirectory.cs	2
