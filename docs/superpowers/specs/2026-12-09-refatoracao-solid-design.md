@@ -378,6 +378,21 @@ Como ficou (Fase 3b-5, importação da planilha):
 - **Erros:** as recusas da planilha inteira estão em `ImportErrors`, e as de uma linha, em `ImportLineErrors`. Os códigos, os textos e os status são os mesmos de antes: a falha de gravação continua 400, e a falta de vagas, 409.
 - **O que saiu de fora do módulo:** os 3 filtros de empresa escritos à mão mudaram de arquivo, e o total continua 182.
 
+Como ficou (Fase 3b-6, cadastro público):
+- **Casos de uso:** as quatro rotas públicas do cadastro são casos de uso em `Identity.Application/Signup/`: o que a tela de login oferece (`GetSignupAvailability`), abrir o formulário (`OpenSignup`), mandar o formulário (`RegisterSignup`) e a situação do pedido (`GetSignupStatus`). O `IPendingSignups` do login agora é o `PendingSignups`. O serviço de 472 linhas e 9 dependências virou classes pequenas, uma por parte do trabalho:
+  - achar o link ou a tela de login e dizer por que não recebem (`SignupLinkFinder`);
+  - contar as recusas e os formulários de cada endereço (`SignupRefusalCounter`);
+  - ler o formulário (`SignupFormReader`) e recusar quem já existe ou já espera (`SignupPersonCheck`);
+  - conferir com a lista do RH e a senha (`SignupScreening`);
+  - gravar numa transação só (`SignupEntryWriter`) e tentar de novo quando o login é tomado no meio (`SignupEnrollment`);
+  - responder pelo recibo do aparelho (`SignupReceipts`).
+- **Rotas:** estão em `Identity.Endpoints/Signup/PublicSignupEndpoints.cs`. A rota da foto e as de administração continuam no `SignupEndpoints` do Api até a 3b-7. Os limites por endereço continuam registrados no Api, com os nomes vindos do módulo, até a Fase 4.
+- **Banco:** fica atrás de quatro portas: `ISignupLinks`, `ISignupDirectory`, `ISignupRequestQueries` e `ISignupEntryStore`. A transação é do caso de uso. A vaga no link é tomada primeiro, e o login tirado do nome é sorteado com a linha do link travada, como antes. As tentativas ficam atrás de `ILoginAttemptCounter`, que entrou no módulo. O hash de uma senha passou para `IPasswordRules`, com o mesmo limite de processadores.
+- **Dependências de outros módulos:** quem entra recebe os treinamentos pela porta `ISignupArrival`. Quando a entrega falha, o adaptador só registra no log, como antes.
+- **Regras num lugar só:** a chave, o nome, a senha, a tela de login, a guarda contra chutes, a foto e os campos do formulário estão no Application (`SignupKey`, `SignupName`, `SignupPassword`, `SignupDoor`, `SignupGuard`, `SignupPicture` e `SignupFieldText`). Os três enums também, sem migração. O cache de 30 s virou `SignupOptions.AvailabilityKept`.
+- **Erros:** as mensagens estão em `SignupErrors`, com os mesmos códigos, textos e status. O 410, o 429 e o 403 vêm dos tipos `Gone`, `TooManyRequests` e `Forbidden`. A única recusa nova (recibo de ninguém) não aparece para ninguém, porque a rota da situação continua respondendo 404 sem corpo.
+- **O que saiu de fora do módulo:** o `SignupService`, o `SignupRules.cs` e o adaptador `SignupWaitingList` deixaram de existir. Os filtros de empresa escritos à mão caíram de 182 para 181, porque o nome da empresa agora é lido pelo id.
+
 ### Fase 4 — Host e limpeza geral
 
 - O `Program.cs` só compõe os módulos, e os limites de requisição vão para `Options`.
@@ -403,17 +418,17 @@ Como ficou (Fase 3b-5, importação da planilha):
 
 ## 10. Placar
 
-| Medida | Início (Fase 0) | Agora (Fase 3b-5) | Meta | Zera na | Trava desde |
+| Medida | Início (Fase 0) | Agora (Fase 3b-6) | Meta | Zera na | Trava desde |
 | --- | --- | --- | --- | --- | --- |
 | Arquivos de rota que usam o banco | 11 (83 usos) | 9 (79 usos) | 0 | Fases 1, 3d e 4 | Fase 0 |
 | Serviços com regra e banco misturados | 37 | não medido | 0 | Fases 1, 3 e 4 | — |
-| Filtros de empresa escritos à mão | 183 | 182 em 46 arquivos; parte deles é o único filtro (ver abaixo) | 0 | Fases 3 e 4 | Fase 2 |
-| Arquivos com mais de um tipo | 127 | 110 | 0 | Fases 1, 3 e 4 | Fase 0 |
-| Arquivos acima de 300 linhas (C# / TS) | 32 / 32 | 28 / 32 | 0 / 0 | Fase 3 / F3 | Fase 0 |
+| Filtros de empresa escritos à mão | 183 | 181 em 47 arquivos; parte deles é o único filtro (ver abaixo) | 0 | Fases 3 e 4 | Fase 2 |
+| Arquivos com mais de um tipo | 127 | 106 | 0 | Fases 1, 3 e 4 | Fase 0 |
+| Arquivos acima de 300 linhas (C# / TS) | 32 / 32 | 27 / 32 | 0 / 0 | Fase 3 / F3 | Fase 0 |
 | Maior interface | 22 métodos (4 interfaces acima de 8) | 22 métodos (4 acima de 8) | até 8 | Fase 3d | Fase 0 |
-| Maior construtor | 11 dependências (29 serviços acima de 6) | 11 dependências (21 acima de 6) | até 6 | Fases 3 e 4 | Fase 0 |
+| Maior construtor | 11 dependências (29 serviços acima de 6) | 11 dependências (20 acima de 6) | até 6 | Fases 3 e 4 | Fase 0 |
 | Back-end dentro dos módulos | 20% | não medido | 90% ou mais | Fase 3 | — |
-| Prazos fixos fora de `Options` | 66 | 64 em 28 arquivos | 0 | Fases 3 e 4 | Fase 1 |
+| Prazos fixos fora de `Options` | 66 | 63 em 27 arquivos | 0 | Fases 3 e 4 | Fase 1 |
 | Endereços (URLs) no código, fora de `Options` (C# e TS) | não medido | 39 em 21 arquivos | 0 | Fase 4 (C#) e F2 (front) | Fase 1 |
 | Mensagens soltas no C# | 737 | não medido | 0 fora dos catálogos | Fase 3 | — (relatório) |
 | Cores `#hex` no front (app e player) | 418 | não medido | 0 fora do tema | F5 | — (relatório) |
@@ -425,7 +440,7 @@ Desde a Fase 0, os números das travas ficam em `tests/SipatOnline.ArchitectureT
 
 Duas correções da Fase 3b-4:
 - **Filtros à mão:** até a 3b-3, este placar dizia que os 182 estavam todos cobertos pelo filtro global. Não estão. A tabela de pessoas fica fora do filtro global, e a operação, que não tem empresa, lê as linhas de qualquer uma. Nesses casos, o filtro escrito à mão é o único. Por isso eles não podem ser só apagados: antes, a consulta precisa receber a empresa de outro jeito. Isso fica para a limpeza do fim da 3b.
-- **Prazos fixos:** a trava `timespans` não vê números negativos. O fuso de Brasília (`TimeSpan.FromHours(-3)`) está escrito à mão em 5 arquivos e não entra nos 64. Isso fica para a Fase 4.
+- **Prazos fixos:** a trava `timespans` não vê números negativos. O fuso de Brasília (`TimeSpan.FromHours(-3)`) está escrito à mão em 5 arquivos e não entra nos 63. Isso fica para a Fase 4.
 
 ## 11. Decisões que tomei (para você conferir)
 

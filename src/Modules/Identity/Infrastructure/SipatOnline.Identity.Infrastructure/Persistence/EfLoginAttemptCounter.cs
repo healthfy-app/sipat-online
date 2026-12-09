@@ -1,20 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.Identity.Application.Sessions;
+using SipatOnline.Infrastructure;
 
-namespace SipatOnline.Infrastructure.Identity;
+namespace SipatOnline.Identity.Infrastructure.Persistence;
 
-/// <summary>Counts login attempts per account and window in the database, so every API instance sees the same total.</summary>
-public interface ILoginAttemptCounter
-{
-    /// <summary>Atomically adds one attempt to the window and returns the new total.</summary>
-    Task<int> IncrementAsync(string key, DateTimeOffset windowStart, CancellationToken cancellationToken);
-
-    /// <summary>How many attempts the window has, without adding one.</summary>
-    Task<int> CountAsync(string key, DateTimeOffset windowStart, CancellationToken cancellationToken);
-
-    /// <summary>Deletes the windows that started before the cutoff and returns how many were removed.</summary>
-    Task<int> PurgeBeforeAsync(DateTimeOffset cutoff, CancellationToken cancellationToken);
-}
-
+/// <summary>The attempts in the database, so every API instance sees the same total.</summary>
 public sealed class EfLoginAttemptCounter(PlatformDbContext dbContext) : ILoginAttemptCounter
 {
     public async Task<int> IncrementAsync(string key, DateTimeOffset windowStart, CancellationToken cancellationToken)

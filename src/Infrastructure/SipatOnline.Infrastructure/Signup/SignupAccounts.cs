@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Profile;
@@ -13,40 +14,29 @@ public sealed class SignupAccounts(PlatformDbContext db, UserManager<PlatformIde
 {
     private const string LoginFallback = "participante";
 
-    // hashing a password takes a good piece of a processor: when a whole auditorium signs up at once, it must leave some
-    // for who is watching the videos
-    private static readonly SemaphoreSlim Hashing = new(Math.Max(1, Environment.ProcessorCount - 1));
-
-    public async Task<string> HashAsync(string password, CancellationToken token)
-    {
-        await Hashing.WaitAsync(token);
-        try { return users.PasswordHasher.HashPassword(new PlatformIdentityUser(), password); }
-        finally { Hashing.Release(); }
-    }
-
-    public async Task<bool> MatchesAsync(string hash, string password, CancellationToken token)
-    {
-        await Hashing.WaitAsync(token);
-        try { return users.PasswordHasher.VerifyHashedPassword(new PlatformIdentityUser(), hash, password) != PasswordVerificationResult.Failed; }
-        finally { Hashing.Release(); }
-    }
-
     /// <summary>A login made from the name that nobody of the company, and nobody waiting, has: maria.souza, maria.souza2.</summary>
     public async Task<LoginIdentifier> FreeLoginAsync(Guid tenant, string name, CancellationToken token)
     {
         var candidate = ProfileText.LoginCandidate(name);
         var stem = candidate.Length == 0 ? LoginFallback : candidate;
         var prefix = LoginIdentifier.Create(stem).Value.NormalizedValue;
-        var taken = (await db.Users.AsNoTracking().Where(user => user.TenantId == tenant && user.NormalizedEmployeeIdentifier.StartsWith(prefix))
-            .Select(user => user.NormalizedEmployeeIdentifier).ToListAsync(token)).ToHashSet(StringComparer.Ordinal);
-        taken.UnionWith(await db.SignupRequests.AsNoTracking()
-            .Where(request => request.TenantId == tenant && request.Status == SignupStatus.Pending && request.NormalizedLogin.StartsWith(prefix))
-            .Select(request => request.NormalizedLogin).ToListAsync(token));
+        var taken = await LoginsTakenAsync(tenant, prefix, token);
         for (var suffix = 1; ; suffix++)
         {
             var login = LoginIdentifier.Create(suffix == 1 ? stem : stem + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture)).Value;
             if (!taken.Contains(login.NormalizedValue)) return login;
         }
+    }
+
+    /// <summary>The logins that start so, of the people of the company and of who waits for it.</summary>
+    public async Task<ISet<string>> LoginsTakenAsync(Guid tenant, string prefix, CancellationToken token)
+    {
+        var taken = (await db.Users.AsNoTracking().Where(user => user.TenantId == tenant && user.NormalizedEmployeeIdentifier.StartsWith(prefix))
+            .Select(user => user.NormalizedEmployeeIdentifier).ToListAsync(token)).ToHashSet(StringComparer.Ordinal);
+        taken.UnionWith(await db.SignupRequests.AsNoTracking()
+            .Where(request => request.TenantId == tenant && request.Status == SignupStatus.Pending && request.NormalizedLogin.StartsWith(prefix))
+            .Select(request => request.NormalizedLogin).ToListAsync(token));
+        return taken;
     }
 
     public Task<Guid> ParticipantRoleAsync(CancellationToken token) =>
@@ -87,5 +77,5 @@ public sealed class SignupAccounts(PlatformDbContext db, UserManager<PlatformIde
     public void AddPicture(PlatformIdentityUser account, byte[] picture, string version, DateTimeOffset now) =>
         db.UserPictures.Add(new UserPictureEntity { UserId = account.Id, TenantId = account.TenantId, Data = picture, Version = version, UpdatedAt = now });
 
-    public static string PictureVersion(byte[] picture) => Convert.ToHexString(SHA256.HashData(picture)).ToLowerInvariant()[..16];
+    public static string PictureVersion(byte[] picture) => SignupPicture.Version(picture);
 }

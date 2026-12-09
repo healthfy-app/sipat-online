@@ -12,6 +12,7 @@ using SipatOnline.Infrastructure.Comments;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Infrastructure.Profile;
 using SipatOnline.Infrastructure.Signup;
+using SipatOnline.Identity.Application.Signup;
 
 namespace SipatOnline.IntegrationTests;
 

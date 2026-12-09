@@ -8,11 +8,17 @@ public static class GeneratedLogin
 {
     private const string Fallback = "participante";
 
-    public static string For(string name, ISet<string> takenLogins)
+    /// <summary>What the login of a name starts with: the name as a login, or a word that stands for anyone when the name gives none.</summary>
+    public static string Stem(string name)
     {
         var candidate = ProfileText.LoginCandidate(name);
-        var stem = candidate.Length == 0 ? Fallback : candidate;
-        candidate = stem;
+        return candidate.Length == 0 ? Fallback : candidate;
+    }
+
+    public static string For(string name, ISet<string> takenLogins)
+    {
+        var stem = Stem(name);
+        var candidate = stem;
         for (var suffix = 2; takenLogins.Contains(Normalized(candidate)); suffix++)
             candidate = stem + suffix.ToString(CultureInfo.InvariantCulture);
         return candidate;

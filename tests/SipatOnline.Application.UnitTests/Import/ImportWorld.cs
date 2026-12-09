@@ -158,6 +158,10 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
     public IReadOnlyList<bool> Differ(IReadOnlyList<PasswordCheck> checks) =>
         checks.Select(check => check.Hash != "hash:" + check.Password).ToArray();
 
+    public Task<string> HashAsync(string password, CancellationToken cancellationToken) => Task.FromResult("hash:" + password);
+
+    public Task<bool> MatchesAsync(string hash, string password, CancellationToken cancellationToken) => Task.FromResult(hash == "hash:" + password);
+
     public Task ArrivedAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken) =>
         throw new InvalidOperationException("The sheet tells the trainings of everyone who arrived at once.");
 

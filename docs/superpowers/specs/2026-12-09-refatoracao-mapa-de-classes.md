@@ -436,6 +436,29 @@ A 3b-5 cuida da importação da planilha do RH. O cadastro fica para a 3b-6.
 | `IParticipantArrival` | ganhou a forma para muitas pessoas de uma vez | a planilha entrega os treinamentos de todos os que chegaram numa chamada só, como antes |
 | novos | `IParticipantImportStore` (`EfParticipantImportStore`), `IPasswordRules` com `PasswordCheck` (`IdentityPasswordRules`, em `Identity.Infrastructure/Security/`), `ImportErrors`, `ImportLineErrors` e a ação `UserAuditActions.Imported` | o banco e as senhas do ASP.NET Identity atrás de portas, e os erros e a ação de auditoria em catálogos. A porta das senhas serve também ao cadastro da 3b-6 |
 
+### O que a Fase 3b-6 decidiu diferente da tabela
+
+A 3b-6 cuida do lado público do cadastro: o que a tela de login oferece, abrir e mandar o formulário, e a situação do pedido. A administração (links, mesa e lista do RH) fica para a 3b-7.
+
+| Tipo | Ficou em | Por quê |
+| --- | --- | --- |
+| a divisão da 3b | o cadastro virou dois PRs: o lado público (3b-6) e a administração (3b-7) | são 4 serviços com 1.417 linhas. O lado público tem as regras de concorrência, e a administração usa as mesmas entidades por outro caminho |
+| `SignupService` | deixou de existir: virou os casos de uso `GetSignupAvailability`, `OpenSignup`, `RegisterSignup`, `GetSignupStatus` e `PendingSignups`, e as classes que fazem cada parte (`SignupLinkFinder`, `SignupRefusalCounter`, `SignupFormReader`, `SignupPersonCheck`, `SignupScreening`, `SignupEntryWriter`, `SignupEnrollment` e `SignupReceipts`), em `Identity.Application/Signup/` | a tabela mandava mover a classe inteira (472 linhas, 9 dependências). A maior classe nova tem 77 linhas, e nenhuma passa de 6 dependências |
+| `SignupAvailability`, `SignupOpening`, `SignupPlace`, `SignupReceipt` e `SignupUnit` | `Identity.Application/Signup/`, não o `Identity.Infrastructure` | são a resposta dos casos de uso. O JSON não muda |
+| `SignupForm`, `SignupOpenRequest` e `SignupStatusRequest` | `Identity.Endpoints/Signup/`, não o `Identity.Infrastructure` | são o corpo das rotas. Os casos de uso recebem `RegisterSignupCommand`, `OpenSignupQuery` e `GetSignupStatusQuery` |
+| `SignupKey`, `SignupName` e `SignupPassword` | `Identity.Application/Signup/`, não o `Identity.Infrastructure` | são regras sem banco, e os casos de uso dependem delas |
+| `SignupField`, `SignupGate` e `SignupStatus` | `Identity.Application/Signup/`, não o `Identity.Infrastructure` | as regras decidem por eles, e as entidades continuam usando. O banco guarda os mesmos números, então não há migração |
+| `SignupDoor` | dividido: as regras ficam no `SignupDoor` (Application), e ler e guardar a linha da tela de login fica no `SignupDoorRows` (Infrastructure) até a 3b-7 | o link e a mesa ainda leem a linha da tela de login pelo banco |
+| `SignupEndpoints` (Api) | as 4 rotas públicas foram para `Identity.Endpoints/Signup/PublicSignupEndpoints.cs`. A rota da foto e as de administração ficam no Api até a 3b-7 | o resto ainda chama os serviços antigos. As políticas de limite continuam registradas no Api, com os nomes do módulo, até a Fase 4 |
+| `ILoginAttemptCounter` e `EfLoginAttemptCounter` | `Identity.Application/Sessions/` e `Identity.Infrastructure/Persistence/` | o login e o cadastro, que contam tentativas, já estão no módulo |
+| `SignupAccounts` | continua no `Infrastructure` até a 3b-7. O hash das senhas saiu dele, e ele ganhou `LoginsTakenAsync` | a mesa ainda cria contas por ele. O hash passou para `IPasswordRules.HashAsync` e `MatchesAsync`, com o mesmo limite de processadores |
+| `SignupDecision` e `SignupCorrection` | arquivos próprios em `Infrastructure/Signup/` já agora | o arquivo da mesa passava das 413 linhas da trava ao ganhar um `using` |
+| `SignupWaitingList` (adaptador da 3b-3) | deixou de existir | o `PendingSignups` é o caso de uso que ele esperava |
+| as mensagens | `SignupErrors`, com os tipos `Gone`, `TooManyRequests` e `Forbidden` | os mesmos códigos, textos e status de antes. O recibo de ninguém é um erro novo que não aparece: a rota da situação responde 404 sem corpo |
+| o cache de 30 s da tela de login | continua no armazenamento (`EfSignupLinks`), com a chave em `SignupCache` e o prazo em `SignupOptions.AvailabilityKept` | o link e a mesa limpam o cache quando mudam. A chave fica num lugar só até a 3b-7 |
+| filtro de empresa à mão (5) | 4, agora no `EfSignupDirectory` e no `EfSignupRequestQueries` | o nome da empresa é lido pelo id, sem filtro. Os outros saem na limpeza do fim da 3b |
+| novos | as portas `ISignupLinks`, `ISignupDirectory`, `ISignupRequestQueries`, `ISignupEntryStore` e `ISignupArrival` (`EfSignupLinks`, `EfSignupDirectory`, `EfSignupRequestQueries`, `EfSignupEntryStore` e `LearningSignupArrival`), `SignupAuditActions`, `SignupGuard`, `SignupPicture`, `SignupFieldText`, `GeneratedLogin.Stem` e o registro `SignupWaitingData` | o banco e a entrega dos treinamentos atrás de portas, e as ações de auditoria num catálogo. `SignupWaitingData` não se chama `SignupWaiting` porque a mesa já tem um tipo com esse nome, que entra no módulo na 3b-7 |
+
 ## Fase 3c — Engagement (módulo novo: Chat, Comentários, Ajuda)
 
 | Tipo | Espécie | Hoje em | Vai para | O que muda |

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Npgsql;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Tenancy;
 
@@ -79,7 +80,7 @@ public sealed class SignupLinkService(
                 asking.Sum(item => item.Count), 0, 0, 0, null, null));
         }
 
-        var door = await SignupDoor.ReadAsync(db, tenant, clock.GetUtcNow(), token);
+        var door = await SignupDoorRows.ReadAsync(db, tenant, clock.GetUtcNow(), token);
         var waiting = await db.SignupRequests.AsNoTracking().Where(item => item.TenantId == tenant && item.Status == SignupStatus.Pending)
             .GroupBy(item => item.LinkId).Select(group => new { LinkId = group.Key, Count = group.Count() }).ToListAsync(token);
         var byLink = waiting.Where(item => item.LinkId != null).ToDictionary(item => item.LinkId!.Value, item => item.Count);
@@ -102,7 +103,7 @@ public sealed class SignupLinkService(
         if (change.RosterOnly && registration != SignupField.Required)
             return Result<SignupDoorView>.Failure(new DomainError("signup.link.fields", "Para conferir pela lista do RH, o login (matrícula) precisa ser obrigatório."));
 
-        await SignupDoor.KeepAsync(db, tenant, clock.GetUtcNow(), token);
+        await SignupDoorRows.KeepAsync(db, tenant, clock.GetUtcNow(), token);
         var door = await db.SignupLinks.SingleAsync(item => item.TenantId == tenant && item.AtLogin, token);
         door.IsOpen = change.IsOpen;
         door.Gate = change.Direct ? SignupGate.Direct : change.RosterOnly ? SignupGate.RosterOnly : SignupGate.Approval;
@@ -113,7 +114,7 @@ public sealed class SignupLinkService(
         door.Picture = picture;
         await WriteAsync(door, "signup.door.changed", token);
         await db.SaveChangesAsync(token);
-        cache.Remove(SignupService.AvailabilityKey(tenant));
+        cache.Remove(SignupCache.AvailabilityKey(tenant));
         return Result<SignupDoorView>.Success(View(door, await db.SignupRequests.CountAsync(item => item.LinkId == door.Id && item.Status == SignupStatus.Pending, token),
             await db.Tenants.Where(item => item.Id == tenant).Select(item => item.MaxPeople).SingleAsync(token)));
     }
@@ -190,7 +191,7 @@ public sealed class SignupLinkService(
         db.SignupLinks.Remove(found.Value);
         await WriteAsync(found.Value, "signup.link.removed", token);
         await db.SaveChangesAsync(token);
-        cache.Remove(SignupService.AvailabilityKey(found.Value.TenantId));
+        cache.Remove(SignupCache.AvailabilityKey(found.Value.TenantId));
         return Result<bool>.Success(true);
     }
 
@@ -254,8 +255,6 @@ public sealed class SignupLinkService(
         return known;
     }
 
-    private static string Text(SignupField field) => field switch { SignupField.Required => "required", SignupField.Optional => "optional", _ => "none" };
-
     private async Task<Result<SignupLinkEntity>> FindAsync(Guid id, CancellationToken token)
     {
         var guard = await managers.ManagerAsync(token);
@@ -271,7 +270,7 @@ public sealed class SignupLinkService(
     {
         await WriteAsync(link, action, token);
         await db.SaveChangesAsync(token);
-        cache.Remove(SignupService.AvailabilityKey(link.TenantId));
+        cache.Remove(SignupCache.AvailabilityKey(link.TenantId));
         return Result<SignupLinkView>.Success(View(link, await db.SignupRequests.CountAsync(item => item.LinkId == link.Id && item.Status == SignupStatus.Pending, token)));
     }
 
@@ -298,10 +297,10 @@ public sealed class SignupLinkService(
     private SignupLinkView View(SignupLinkEntity link, int waiting) => new(link.Id, link.Name, Shown(link),
         !link.IsOpen ? "closed" : link.ExpiresAt <= clock.GetUtcNow() ? "expired" : link.UsedCount >= link.MaxPeople ? "full" : "open",
         link.UnitId, link.SectorId, link.Gate == SignupGate.RosterOnly, link.MaxPeople, link.UsedCount, waiting, link.ExpiresAt, link.IsOpen,
-        Text(link.Registration), Text(link.Email), Text(link.Phone), Text(link.Picture), link.CreatedAt, link.Misses, link.Misses >= SignupLinkEntity.MissLimit(link.MaxPeople), link.Instant, link.Gate == SignupGate.Direct);
+        SignupFieldText.Of(link.Registration), SignupFieldText.Of(link.Email), SignupFieldText.Of(link.Phone), SignupFieldText.Of(link.Picture), link.CreatedAt, link.Misses, link.Misses >= SignupLinkEntity.MissLimit(link.MaxPeople), link.Instant, link.Gate == SignupGate.Direct);
 
     private static SignupDoorView View(SignupLinkEntity door, int waiting, int? maxPeople) => new(door.Id == Guid.Empty ? null : door.Id,
-        door.IsOpen, door.Gate == SignupGate.RosterOnly, door.AskPlace, Text(door.Registration), Text(door.Email), Text(door.Phone), Text(door.Picture), waiting, door.UsedCount, waiting >= SignupDoor.WaitingLimit(maxPeople),
+        door.IsOpen, door.Gate == SignupGate.RosterOnly, door.AskPlace, SignupFieldText.Of(door.Registration), SignupFieldText.Of(door.Email), SignupFieldText.Of(door.Phone), SignupFieldText.Of(door.Picture), waiting, door.UsedCount, waiting >= SignupDoor.WaitingLimit(maxPeople),
         door.Gate == SignupGate.Direct);
 
     private static Result<SignupLinkView> Failure(string code, string message) => Result<SignupLinkView>.Failure(new DomainError(code, message));

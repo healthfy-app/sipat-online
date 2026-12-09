@@ -10,6 +10,7 @@ using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.Identity.Application.Profile;
 using SipatOnline.Infrastructure.Signup;
+using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Tenancy.Application.Provisioning;
 
 namespace SipatOnline.IntegrationTests;
@@ -195,7 +196,7 @@ public sealed class SignupApiTests
         Assert.Equal(1, (await scenario.Get("/api/admin/signup/requests")).GetProperty("total").GetInt32());
         Assert.Equal("approved", (await SendAsync(visitor, "/api/signup/register", Worker(strict, "Ana Lima", "999"))).GetProperty("status").GetString());
         var answers = new List<HttpStatusCode>();
-        for (var attempt = 0; attempt < SignupService.RefusalsPerMinute + 5; attempt++)
+        for (var attempt = 0; attempt < SignupRefusalCounter.RefusalsPerMinute + 5; attempt++)
             answers.Add(await StatusOfAsync(visitor, "/api/signup/register", Worker(strict, "Outra Pessoa", $"4{attempt:000}")));
         Assert.Contains(HttpStatusCode.TooManyRequests, answers);
 
@@ -249,10 +250,10 @@ public sealed class SignupApiTests
         key = (await DeskAsync()).GetProperty("key").GetString()!;
         foreach (var ahead in new[] { 0, 1 })
         {
-            var (window, minute) = SignupService.Refusals(SipatOnlineApiFactory.DefaultTenantId, "unknown", DateTime.UtcNow.AddMinutes(ahead));
+            var (window, minute) = SignupRefusalCounter.Refusals(SipatOnlineApiFactory.DefaultTenantId, "unknown", DateTime.UtcNow.AddMinutes(ahead));
             await WriteAsync(factory, db => db.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                INSERT INTO identity."LoginAttemptWindows" ("Key", "WindowStart", "Count") VALUES ({window}, {minute}, {SignupService.RefusalsPerMinute})
+                INSERT INTO identity."LoginAttemptWindows" ("Key", "WindowStart", "Count") VALUES ({window}, {minute}, {SignupRefusalCounter.RefusalsPerMinute})
                 ON CONFLICT ("Key", "WindowStart") DO UPDATE SET "Count" = EXCLUDED."Count"
                 """));
         }

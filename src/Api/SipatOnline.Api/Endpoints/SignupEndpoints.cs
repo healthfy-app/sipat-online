@@ -1,34 +1,28 @@
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Endpoints.Signup;
 using SipatOnline.Infrastructure.Signup;
 using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Api.Endpoints;
 
 /// <summary>
-/// The signup of a company's people, by its links or at its login page. The public part answers only at the company's own
-/// address, to who has a key (it travels in the body, never in the address of a request, so it is in no log) or, while the
-/// company keeps that door open, to who asks at the login page. The rest is for who administers the company (and the
-/// operation inside it).
+/// The signup of a company's people, by its links or at its login page. The public part is in the module
+/// (<see cref="PublicSignupEndpoints"/>); here is what is for who administers the company (and the operation inside it).
 /// </summary>
 public static class SignupEndpoints
 {
-    public const string OpenPolicy = "signup-open";
-    public const string RegisterPolicy = "signup-register";
-    public const string StatusPolicy = "signup-status";
-
     /// <summary>
     /// Flood guards per address, high on purpose and apart from the login's: a whole factory signs up, and then waits,
     /// behind one address. What keeps people out is not here: it is the key, the list and who approves.
     /// </summary>
     public static void AddPolicies(RateLimiterOptions options)
     {
-        Add(OpenPolicy, 3_000);
-        Add(RegisterPolicy, 1_200);
-        Add(StatusPolicy, 15_000);
+        Add(PublicSignupEndpoints.OpenPolicy, 3_000);
+        Add(PublicSignupEndpoints.RegisterPolicy, 1_200);
+        Add(PublicSignupEndpoints.StatusPolicy, 15_000);
 
         void Add(string policy, int perMinute) => options.AddPolicy(policy, context => RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -38,33 +32,6 @@ public static class SignupEndpoints
     public static IEndpointRouteBuilder MapSignupEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var open = endpoints.MapGroup("/api/signup").WithTags("Signup");
-        open.MapGet("/available", async (HttpContext context, SignupService signup, CancellationToken token) =>
-        {
-            context.Response.Headers.CacheControl = "no-store";
-            return Results.Ok(await signup.AvailableAsync(token));
-        }).AllowAnonymous().RequireRateLimiting(OpenPolicy);
-
-        open.MapPost("/open", async (SignupOpenRequest request, HttpContext context, SignupService signup, CancellationToken token) =>
-        {
-            context.Response.Headers.CacheControl = "no-store";
-            var result = await signup.OpenAsync(request.Key, request.Door, token);
-            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
-        }).AllowAnonymous().RequireRateLimiting(OpenPolicy).WithMetadata(new RequestSizeLimitAttribute(4_096));
-
-        open.MapPost("/register", async (SignupForm form, HttpContext context, SignupService signup, CancellationToken token) =>
-        {
-            context.Response.Headers.CacheControl = "no-store";
-            var result = await signup.RegisterAsync(form, context.Connection.RemoteIpAddress?.ToString() ?? "unknown", token);
-            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
-        }).AllowAnonymous().RequireRateLimiting(RegisterPolicy).WithMetadata(new RequestSizeLimitAttribute(700_000));
-
-        // the waiting screen asks with the receipt its own device drew; nothing else says who it is
-        open.MapPost("/status", async (SignupStatusRequest request, HttpContext context, SignupService signup, CancellationToken token) =>
-        {
-            context.Response.Headers.CacheControl = "no-store";
-            return await signup.StatusAsync(request.Receipt, token) is { } receipt ? Results.Ok(receipt) : Results.NotFound();
-        }).AllowAnonymous().RequireRateLimiting(StatusPolicy).WithMetadata(new RequestSizeLimitAttribute(4_096));
-
         // beside the public part, and not under /api/admin, because an <img> cannot send which company the operation is in
         open.MapGet("/pictures/{id:guid}", async (Guid id, HttpContext context, SignupDeskService desk, CancellationToken token) =>
         {
@@ -135,7 +102,3 @@ public static class SignupEndpoints
         detail: error.Message,
         extensions: new Dictionary<string, object?> { ["code"] = error.Code });
 }
-
-public sealed record SignupOpenRequest(string? Key, bool Door = false);
-
-public sealed record SignupStatusRequest(string? Receipt);
