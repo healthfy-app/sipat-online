@@ -168,21 +168,21 @@ public sealed class CompanySettingsApiTests
 
         var png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
         var text = Convert.ToBase64String("isto não é uma imagem, é só texto comprido"u8.ToArray());
-        var refusals = new (object Body, HttpStatusCode Status, string Detail)[]
+        var refusals = new (object Body, HttpStatusCode Status, string Detail, string Code)[]
         {
-            (Appearance(logo: png, removeLogo: true), HttpStatusCode.BadRequest, "Escolha entre enviar uma logo ou remover a atual."),
-            (Appearance(logo: new string('A', 349_529)), HttpStatusCode.RequestEntityTooLarge, "Envie uma logo PNG de até 256 KB."),
-            (Appearance(logo: "não é base64!"), HttpStatusCode.BadRequest, "O arquivo da logo não é válido."),
-            (Appearance(logo: new string('A', 349_528)), HttpStatusCode.RequestEntityTooLarge, "Envie uma logo PNG de até 256 KB."),
-            (Appearance(logo: text), HttpStatusCode.BadRequest, "Envie um PNG válido de até 256 KB e 2000 × 2000 pixels."),
-            (Appearance(banner: png, removeBanner: true), HttpStatusCode.BadRequest, "Escolha entre enviar um banner ou remover o atual."),
-            (Appearance(banner: "não é base64!"), HttpStatusCode.BadRequest, "O arquivo do banner não é válido."),
-            (Appearance(banner: Convert.ToBase64String(new byte[1_500_001])), HttpStatusCode.RequestEntityTooLarge, "Envie um banner de até 1,5 MB."),
-            (Appearance(banner: text), HttpStatusCode.BadRequest, "Envie um banner em PNG, JPEG ou WebP de até 1,5 MB."),
-            (Appearance(primaryColor: "azul"), HttpStatusCode.BadRequest, "A cor deve estar no formato hexadecimal #RRGGBB.")
+            (Appearance(logo: png, removeLogo: true), HttpStatusCode.BadRequest, "Escolha entre enviar uma logo ou remover a atual.", "tenant.appearance.logo_conflict"),
+            (Appearance(logo: new string('A', 349_529)), HttpStatusCode.RequestEntityTooLarge, "Envie uma logo PNG de até 256 KB.", "tenant.appearance.logo_too_large"),
+            (Appearance(logo: "não é base64!"), HttpStatusCode.BadRequest, "O arquivo da logo não é válido.", "tenant.appearance.logo_unreadable"),
+            (Appearance(logo: new string('A', 349_528)), HttpStatusCode.RequestEntityTooLarge, "Envie uma logo PNG de até 256 KB.", "tenant.appearance.logo_too_large"),
+            (Appearance(logo: text), HttpStatusCode.BadRequest, "Envie um PNG válido de até 256 KB e 2000 × 2000 pixels.", "tenant.appearance.logo_invalid"),
+            (Appearance(banner: png, removeBanner: true), HttpStatusCode.BadRequest, "Escolha entre enviar um banner ou remover o atual.", "tenant.appearance.banner_conflict"),
+            (Appearance(banner: "não é base64!"), HttpStatusCode.BadRequest, "O arquivo do banner não é válido.", "tenant.appearance.banner_unreadable"),
+            (Appearance(banner: Convert.ToBase64String(new byte[1_500_001])), HttpStatusCode.RequestEntityTooLarge, "Envie um banner de até 1,5 MB.", "tenant.appearance.banner_too_large"),
+            (Appearance(banner: text), HttpStatusCode.BadRequest, "Envie um banner em PNG, JPEG ou WebP de até 1,5 MB.", "tenant.appearance.banner_invalid"),
+            (Appearance(primaryColor: "azul"), HttpStatusCode.BadRequest, "A cor deve estar no formato hexadecimal #RRGGBB.", "tenant.brand_color.invalid")
         };
-        foreach (var (body, status, detail) in refusals)
-            await RefusedAsync(admin, HttpMethod.Put, "/api/tenant/branding/appearance", body, status, detail);
+        foreach (var (body, status, detail, code) in refusals)
+            await RefusedAsync(admin, HttpMethod.Put, "/api/tenant/branding/appearance", body, status, detail, code);
     }
 
     private static object Appearance(string primaryColor = "#123456", string? logo = null, bool removeLogo = false, string? banner = null, bool removeBanner = false) =>
