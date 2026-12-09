@@ -420,6 +420,22 @@ A 3b-4 cuida da ficha das pessoas e do perfil de cada um. A importação de pess
 | `VideoLikeService.OfPersonAsync` | continua em `Infrastructure/Comments/` e devolve o `PersonalLikes` do Identity | as curtidas entram no padrão na 3c |
 | novos | `IParticipantRecordStore` (`EfParticipantRecordStore`), `IParticipantProfileQueries` (`EfParticipantProfileQueries`), `IPlacementSync` (`LearningPlacementSync`), `IProfileStore` (`EfProfileStore`), `IProfileQueries` (`EfProfileQueries`), `IPersonalDataQueries` (`EfPersonalDataQueries`), `IChangePace` (`ChatPulseChangePace`), `PersonalDataExport`, `SectorChoice`, `ParticipantErrors`, `ProfileErrors` e `ProfileAuditActions` | o banco e os outros módulos atrás de portas, e os erros e as ações de auditoria em catálogos |
 
+### O que a Fase 3b-5 decidiu diferente da tabela
+
+A 3b-5 cuida da importação da planilha do RH. O cadastro fica para a 3b-6.
+
+| Tipo | Ficou em | Por quê |
+| --- | --- | --- |
+| `ParticipantImportService` | deixou de existir: virou o caso de uso `ImportParticipants` e as classes que fazem cada parte (`SheetLine`, `LinePlace`, `ImportCatalog`, `ImportLineJudge`, `ImportLineUpdate`, `ImportLineCreation`, `ImportPlanner`, `ImportPlan`, `ImportReport` e `ImportWriter`), em `Identity.Application/Import/` | a tabela mandava dividir as 604 linhas. A maior classe tem 77 linhas, e cada regra da planilha mora num lugar só |
+| `ImportRow`, `ImportRejection`, `ImportCredential` e `ImportResult` | `Identity.Application/Import/`, não o `Identity.Infrastructure` | são a entrada e a resposta do caso de uso. O JSON não muda |
+| `ImportRequest` | `Identity.Endpoints/Import/`, não o `Identity.Infrastructure` | é o corpo da rota. O caso de uso recebe o comando `ImportParticipantsCommand` |
+| os tipos internos do serviço (`Person`, `Company`, `Catalog`, `Plan` e os resultados de cada linha) | viraram tipos públicos do Application, um por arquivo: `ImportPerson`, `ImportCompany`, `ImportCatalog`, `ImportPlan`, `LineOutcome`, `LineRefused`, `LineUpdated` e `LineCreated` | o planejamento é regra, sem banco: a pessoa que a planilha muda é uma cópia, e o armazenamento grava o que mudou |
+| as 26 mensagens | `ImportErrors` (a planilha inteira) e `ImportLineErrors` (uma linha) | as recusas de uma linha não têm status: aparecem na lista da resposta, e o código delas não é mostrado |
+| filtro de empresa à mão (3) | continua, agora no `EfParticipantImportStore` | a tabela de pessoas fica fora do filtro global (correção da 3b-4). Esses filtros são o único, e saem na limpeza do fim da 3b |
+| `UserManagementEndpoints` | deixou de existir. A rota da importação está em `Identity.Endpoints/Import/ImportEndpoints.cs` | era a última rota que ficava no arquivo |
+| `IParticipantArrival` | ganhou a forma para muitas pessoas de uma vez | a planilha entrega os treinamentos de todos os que chegaram numa chamada só, como antes |
+| novos | `IParticipantImportStore` (`EfParticipantImportStore`), `IPasswordRules` com `PasswordCheck` (`IdentityPasswordRules`, em `Identity.Infrastructure/Security/`), `ImportErrors`, `ImportLineErrors` e a ação `UserAuditActions.Imported` | o banco e as senhas do ASP.NET Identity atrás de portas, e os erros e a ação de auditoria em catálogos. A porta das senhas serve também ao cadastro da 3b-6 |
+
 ## Fase 3c — Engagement (módulo novo: Chat, Comentários, Ajuda)
 
 | Tipo | Espécie | Hoje em | Vai para | O que muda |

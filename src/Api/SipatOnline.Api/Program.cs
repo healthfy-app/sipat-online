@@ -267,7 +267,6 @@ app.MapPlatformEndpoints();
 app.MapPlatformCourseCatalogEndpoints();
 app.MapCourseCategoryEndpoints();
 app.MapIdentityModuleEndpoints();
-app.MapUserManagementEndpoints();
 app.MapCompanyRegistryEndpoints();
 app.MapTrainingAudienceEndpoints();
 app.MapTenantImageEndpoints();

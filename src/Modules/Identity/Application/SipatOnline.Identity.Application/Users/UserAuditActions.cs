@@ -28,4 +28,7 @@ public static class UserAuditActions
 
     /// <summary>Many people put in a unit or a sector at once. The subject is "unit:count" or "sector:count".</summary>
     public const string PlacementChanged = "identity.users.placement_changed";
+
+    /// <summary>The HR sheet saved. The subject is "created=X;updated=Y", with ";passwords=Z" when it changed passwords.</summary>
+    public const string Imported = "identity.users.imported";
 }

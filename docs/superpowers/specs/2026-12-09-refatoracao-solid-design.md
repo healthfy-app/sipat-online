@@ -365,6 +365,19 @@ Como ficou (Fase 3b-4, ficha das pessoas e perfil):
 - **Erros:** as mensagens estão em `ParticipantErrors` e `ProfileErrors`, com os mesmos códigos, textos e status de antes. A única recusa nova (foto não encontrada) não aparece para ninguém, porque a rota da foto continua respondendo 404 sem corpo.
 - **O que saiu de fora do módulo:** o `ParticipantProfileService` e os quatro serviços de `ProfileServices.cs` deixaram de existir. Os filtros de empresa escritos à mão mudaram de arquivo, e o total continua 182.
 
+Como ficou (Fase 3b-5, importação da planilha):
+- **Caso de uso:** a planilha do RH é o caso de uso `ImportParticipants`, em `Identity.Application/Import/`. O serviço de 604 linhas e 8 dependências virou classes pequenas, uma por parte do trabalho:
+  - ler a linha (`SheetLine`) e achar o lugar dela na empresa (`LinePlace`, com as listas em `ImportCatalog`);
+  - achar a pessoa e recusar o que não pode (`ImportLineJudge`);
+  - atualizar quem existe (`ImportLineUpdate`) ou criar alguém (`ImportLineCreation`);
+  - ler a planilha inteira, linha a linha (`ImportPlanner`, `ImportPlan`), e montar a resposta (`ImportReport`);
+  - gravar (`ImportWriter`).
+- **Rota:** está em `Identity.Endpoints/Import/`. O `UserManagementEndpoints` do Api e o `ParticipantImportService` deixaram de existir.
+- **Banco:** fica atrás da porta `IParticipantImportStore`. As senhas (aceitar, guardar e comparar) ficam atrás de `IPasswordRules`, que continua calculando em paralelo. A prévia não grava nada. A gravação é uma transação só, na mesma ordem de antes: vagas, histórico, gravação e confirmação. Depois vêm os setores das unidades e os treinamentos de quem chegou e de quem mudou de lugar.
+- **Dependências de outros módulos:** quem chega recebe os treinamentos pela porta `IParticipantArrival`, que ganhou a forma para muitas pessoas de uma vez. Quem muda de unidade ou de setor passa por `IPlacementSync`, a mesma da 3b-4. O texto da recusa por falta de vagas continua sendo do Tenancy: o armazenamento monta, e o caso de uso só repassa.
+- **Erros:** as recusas da planilha inteira estão em `ImportErrors`, e as de uma linha, em `ImportLineErrors`. Os códigos, os textos e os status são os mesmos de antes: a falha de gravação continua 400, e a falta de vagas, 409.
+- **O que saiu de fora do módulo:** os 3 filtros de empresa escritos à mão mudaram de arquivo, e o total continua 182.
+
 ### Fase 4 — Host e limpeza geral
 
 - O `Program.cs` só compõe os módulos, e os limites de requisição vão para `Options`.
@@ -390,15 +403,15 @@ Como ficou (Fase 3b-4, ficha das pessoas e perfil):
 
 ## 10. Placar
 
-| Medida | Início (Fase 0) | Agora (Fase 3b-4) | Meta | Zera na | Trava desde |
+| Medida | Início (Fase 0) | Agora (Fase 3b-5) | Meta | Zera na | Trava desde |
 | --- | --- | --- | --- | --- | --- |
 | Arquivos de rota que usam o banco | 11 (83 usos) | 9 (79 usos) | 0 | Fases 1, 3d e 4 | Fase 0 |
 | Serviços com regra e banco misturados | 37 | não medido | 0 | Fases 1, 3 e 4 | — |
 | Filtros de empresa escritos à mão | 183 | 182 em 46 arquivos; parte deles é o único filtro (ver abaixo) | 0 | Fases 3 e 4 | Fase 2 |
-| Arquivos com mais de um tipo | 127 | 111 | 0 | Fases 1, 3 e 4 | Fase 0 |
-| Arquivos acima de 300 linhas (C# / TS) | 32 / 32 | 29 / 32 | 0 / 0 | Fase 3 / F3 | Fase 0 |
+| Arquivos com mais de um tipo | 127 | 110 | 0 | Fases 1, 3 e 4 | Fase 0 |
+| Arquivos acima de 300 linhas (C# / TS) | 32 / 32 | 28 / 32 | 0 / 0 | Fase 3 / F3 | Fase 0 |
 | Maior interface | 22 métodos (4 interfaces acima de 8) | 22 métodos (4 acima de 8) | até 8 | Fase 3d | Fase 0 |
-| Maior construtor | 11 dependências (29 serviços acima de 6) | 11 dependências (22 acima de 6) | até 6 | Fases 3 e 4 | Fase 0 |
+| Maior construtor | 11 dependências (29 serviços acima de 6) | 11 dependências (21 acima de 6) | até 6 | Fases 3 e 4 | Fase 0 |
 | Back-end dentro dos módulos | 20% | não medido | 90% ou mais | Fase 3 | — |
 | Prazos fixos fora de `Options` | 66 | 64 em 28 arquivos | 0 | Fases 3 e 4 | Fase 1 |
 | Endereços (URLs) no código, fora de `Options` (C# e TS) | não medido | 39 em 21 arquivos | 0 | Fase 4 (C#) e F2 (front) | Fase 1 |

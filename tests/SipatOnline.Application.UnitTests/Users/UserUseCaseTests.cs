@@ -416,6 +416,12 @@ public sealed class UserUseCaseTests
             Arrived.Add(userId);
             return Task.CompletedTask;
         }
+
+        public Task ArrivedAsync(TenantId tenantId, IReadOnlyCollection<UserId> userIds, CancellationToken cancellationToken)
+        {
+            Arrived.AddRange(userIds);
+            return Task.CompletedTask;
+        }
     }
 
     private static User CreateUser(TenantId tenantId, string loginIdentifier, string displayName)
