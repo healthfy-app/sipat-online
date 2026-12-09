@@ -76,6 +76,8 @@ Duas plataformas, investigadas separadamente, sem presumir que são iguais:
 - Frontend (`src/Web/SipatOnline.Web`): `npm ci`, `npm run lint`, `npm test`, `npm run build`.
 - Em máquina com pouca memória, não rodar a suíte .NET inteira localmente: deixar o CI validar.
 - Teste obrigatório não executado = reprovado ou pendente, nunca aprovado.
+- Placar (`tests/SipatOnline.ArchitectureTests/Baselines/scoreboard.txt`): arquivo de rota não passa a usar o `PlatformDbContext`; arquivo novo tem até 300 linhas e um tipo; os arquivos grandes de hoje não crescem. Se a trava falhar, separe o código; se precisar mesmo crescer, ajuste a linha no mesmo PR e diga por quê. Quando um número desce, copie a linha nova do `scoreboard.<regra>.received.txt`.
+- Contratos (`tests/SipatOnline.IntegrationTests/Baselines/*.txt`): mudou uma rota ou uma entidade de propósito, confira o `.received.txt` que o teste grava ao lado e copie-o sobre o `.txt` no mesmo PR.
 
 ## Como consultar os agentes e skills
 - Agentes: `.claude/agents/<nome>.md`. Skills: `.claude/skills/<nome>/SKILL.md`, invocadas quando o procedimento se aplica.
