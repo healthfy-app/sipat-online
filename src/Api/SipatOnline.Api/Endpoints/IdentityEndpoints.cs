@@ -79,7 +79,7 @@ public static class IdentityEndpoints
         group.MapPost("/login", async (
             LoginRequest request,
             HttpContext context,
-            UserApplicationService userService,
+            IUseCase<SignInCommand, bool> signIn,
             LoginAttemptLimiter limiter,
             SipatOnline.Infrastructure.Signup.SignupService signup,
             CancellationToken cancellationToken) =>
@@ -89,9 +89,8 @@ public static class IdentityEndpoints
                 return LoginAttemptLimiter.TooManyAttempts();
             }
 
-            var result = await userService.SignInAsync(
-                request.LoginIdentifier,
-                request.Password,
+            var result = await signIn.HandleAsync(
+                new SignInCommand(request.LoginIdentifier, request.Password),
                 cancellationToken);
             if (!result.IsSuccess || !result.Value)
             {
@@ -118,10 +117,10 @@ public static class IdentityEndpoints
 
         group.MapPost("/logout", async (
             HttpContext context,
-            UserApplicationService userService,
+            IUseCase<SignOutCommand, bool> signOut,
             CancellationToken cancellationToken) =>
         {
-            await userService.SignOutAsync(cancellationToken);
+            await signOut.HandleAsync(new SignOutCommand(), cancellationToken);
             return Results.NoContent();
         })
         .RequireAuthorization()
@@ -160,14 +159,3 @@ public sealed record SessionCan(bool Learn, bool Manage, bool WholeCompany, bool
     public static SessionCan Of(CompanyReach reach, bool learns) =>
         new(learns, reach.Manages, reach.WholeCompany, reach.WholeCompany, reach.Level == CompanyLevel.Operation);
 }
-
-/// <summary><c>Level</c> and <c>Power</c> (what whoever asked may do about them) come in the lists; null in the answer of a change.</summary>
-public sealed record UserResponse(
-    Guid Id,
-    string LoginIdentifier,
-    string DisplayName,
-    bool IsActive,
-    CompanyLevel? Level = null,
-    AccountPower? Power = null);
-
-public sealed record ChangeUserStatusRequest(bool IsActive);

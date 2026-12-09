@@ -1,0 +1,20 @@
+namespace SipatOnline.Identity.Application.Users;
+
+/// <summary>How the history of a company writes what was done to an account.</summary>
+public static class UserAuditActions
+{
+    public const string Provisioned = "identity.user.provisioned";
+
+    /// <summary>Someone started administrating the company.</summary>
+    public const string LevelGiven = "identity.user.promoted_to_admin";
+
+    public const string AdministratorRemoved = "identity.user.admin_removed";
+    public const string Renamed = "identity.user.renamed";
+    public const string Activated = "identity.user.activated";
+    public const string Deactivated = "identity.user.deactivated";
+    public const string LoginChanged = "identity.user.login_changed";
+    public const string PasswordReset = "identity.user.password_reset";
+
+    /// <summary>Taken out of the company, erasing nothing.</summary>
+    public const string Deleted = "identity.user.deleted";
+}

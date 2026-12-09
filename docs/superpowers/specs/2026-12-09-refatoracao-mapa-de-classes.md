@@ -350,6 +350,26 @@ Onde a execução mudou o destino, vale o que está aqui. A fronteira com o Lear
 | `User` | class | `Modules/Identity/Domain/SipatOnline.Identity.Domain/Users/User.cs` | `Modules/Identity/Domain/SipatOnline.Identity.Domain/Users/User.cs` | mensagens para o catálogo do módulo (6) |
 | `UserId` | record struct | `Modules/Identity/Domain/SipatOnline.Identity.Domain/Users/UserId.cs` | `Modules/Identity/Domain/SipatOnline.Identity.Domain/Users/UserId.cs` | fica como está |
 
+### O que a Fase 3b-1 decidiu diferente da tabela
+
+A Fase 3b sai em PRs menores. A 3b-1 cuida das contas de usuário: listas, conta nova, nome, acesso, login, senha, administradores, exclusão, entrar e sair. Onde a execução mudou o destino, vale o que está aqui.
+
+| Tipo | Ficou em | Por quê |
+| --- | --- | --- |
+| `UserApplicationService` | virou sete casos de uso em `Identity.Application/Users/`: `ListUsers`, `ListParticipants`, `ProvisionUser`, `RenameUser`, `ChangeUserStatus`, `SignIn` e `SignOut`. O que eles têm em comum ficou em `UserAccess` (empresa, quem pede e alcance), `ManagedUsers` (achar a conta que quem pede pode mudar e salvá-la) e `UserJournal` (transação e auditoria) | P2: uma classe por ação |
+| `EmployeeCredentialService` | `ChangeEmployeeLogin` e `ResetEmployeePassword` em `Identity.Application/Credentials/`, sobre a porta `ICredentialStore` (`EfCredentialStore`) | a regra sai da Infrastructure; o banco fica atrás de uma porta |
+| `CompanyAccountService` | `PromoteToAdministrator`, `RemoveAdministrator` e `DeleteUsers` em `Identity.Application/Accounts/`, sobre `ICompanyAccountStore` (`EfCompanyAccountStore`) e `ICompanyPeopleStore` (`EfCompanyPeopleStore`) | idem |
+| `DeletedAccounts`, `KeptAccount` | `Identity.Application/Accounts/`, não na Infrastructure | são a resposta de um caso de uso; `UnitCoordination` usa `KeptAccount` de lá |
+| `CompanyPeople`, `CompanyManager` | continuam em `Infrastructure/Identity/` até a 3b-2, com as mensagens do catálogo `IdentityErrors`. `CompanyPeopleAccess` faz o mesmo papel no Application | coordenação, perfil e importação ainda mudam a conta rastreada |
+| `CompanyLevels` | continua em `Infrastructure/Identity/`, agora `public` | as lojas do módulo usam `People`, `OnlyAdministrators` e `LockCompanyAsync`; vira porta de leitura na 3b-2 |
+| `UserManagementEndpoints` | dividido por área. As rotas das contas foram para `Identity.Endpoints/UserManagement/UserAccountEndpoints.cs`; as de equipe, perfis e importação ficam no Api até os próximos PRs | um arquivo de rotas por área, cada um abaixo de 300 linhas |
+| `UserResponse`, `ChangeUserStatusRequest`, `UserListResponse`, `ChangeDisplayNameRequest`, `ChangeLoginRequest`, `ResetPasswordRequest`, `DeleteUsersRequest` | `Identity.Endpoints/UserManagement/`, um por arquivo | as rotas que os usam estão lá. `UserResponse` e `ChangeUserStatusRequest` estavam no arquivo do login |
+| `IdentityEndpoints` | fica no Api até a 3b-3; entrar e sair chamam os casos de uso `SignIn` e `SignOut` | o login ainda usa `LoginAttemptLimiter` e `SignupService` |
+| `EfUserAccountStore`, `AspNetUserSignInService` | `Identity.Infrastructure/Persistence/` e `Identity.Infrastructure/Adapters/`, como na tabela | erros do catálogo |
+| `ListUsersRequest` | perdeu `UnitId` e `Unplaced`; a lista de participantes tem o próprio pedido, `ListParticipantsRequest`, com o validador e a mesma mensagem de página inválida | cada caso de uso tem um tipo de pedido |
+| `User.Rename` | o erro de conta inativa é `ErrorKind.Conflict` | o status vem do tipo do erro; a rota sempre respondeu 409 |
+| novos | `Identity.Application/IdentityErrors.cs`, `Users/UserAuditActions.cs`, `Users/IParticipantArrival.cs` (com `LearningParticipantArrival` no Infrastructure do módulo até a 3d), `Identity.Infrastructure/IdentityModule.cs` e `Identity.Endpoints/IdentityModuleEndpoints.cs` | catálogo de erros (P6), nomes das ações de auditoria, e o módulo entra no host com uma chamada |
+
 ## Fase 3c — Engagement (módulo novo: Chat, Comentários, Ajuda)
 
 | Tipo | Espécie | Hoje em | Vai para | O que muda |

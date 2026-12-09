@@ -4,7 +4,7 @@ using SipatOnline.BuildingBlocks.Application;
 namespace SipatOnline.Infrastructure.Identity;
 
 /// <summary>What each account of a company is: an administrator by its profile, a coordinator by the units it has.</summary>
-internal static class CompanyLevels
+public static class CompanyLevels
 {
     private static readonly string Administrator = PlatformRoles.ClientAdmin.ToUpperInvariant();
     private static readonly string Participant = PlatformRoles.Participant.ToUpperInvariant();

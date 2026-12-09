@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application;
 
 namespace SipatOnline.Infrastructure.Identity;
 
@@ -9,7 +10,8 @@ public sealed record CompanyManager(Guid Tenant, CompanyReach Reach, Guid? User)
 
 /// <summary>
 /// The people of a company to whoever administrates some of it: who may be found, and what may be done about them. Who
-/// is out of reach is not found; who is above is refused, with the reason.
+/// is out of reach is not found; who is above is refused, with the reason. The rules and their messages are Identity's
+/// (<see cref="IdentityErrors"/>); this keeps them for the services that still change the tracked account (phase 3b).
 /// </summary>
 public sealed class CompanyPeople(PlatformDbContext db, ITenantContext tenantContext, ICurrentActor actor, ICompanyReach reach)
 {
@@ -17,10 +19,10 @@ public sealed class CompanyPeople(PlatformDbContext db, ITenantContext tenantCon
     public async Task<Result<CompanyManager>> ManagerAsync(CancellationToken token)
     {
         var current = await reach.CurrentAsync(token);
-        if (!current.Manages) return Failure<CompanyManager>("identity.forbidden", "Você não tem permissão para alterar usuários.");
+        if (!current.Manages) return Result<CompanyManager>.Failure(IdentityErrors.CannotChangeUsers);
         return tenantContext.CurrentTenantId is { IsEmpty: false } tenant
             ? Result<CompanyManager>.Success(new CompanyManager(tenant.Value, current, Guid.TryParse(actor.UserId, out var user) ? user : null))
-            : Failure<CompanyManager>("tenant.context.required", "Não foi possível identificar a empresa.");
+            : Result<CompanyManager>.Failure(IdentityErrors.CompanyRequired);
     }
 
     /// <summary>The same, only of the whole company: its administrators and the operation.</summary>
@@ -28,7 +30,7 @@ public sealed class CompanyPeople(PlatformDbContext db, ITenantContext tenantCon
     {
         var manager = await ManagerAsync(token);
         return !manager.IsSuccess || manager.Value.Reach.WholeCompany ? manager
-            : Failure<CompanyManager>("identity.forbidden", "Isso é do administrador da empresa.");
+            : Result<CompanyManager>.Failure(IdentityErrors.CompanyAdministratorOnly);
     }
 
     /// <summary>Someone of the company, tracked for update, when whoever asks may do what they need about them.</summary>
@@ -43,21 +45,8 @@ public sealed class CompanyPeople(PlatformDbContext db, ITenantContext tenantCon
         var power = current.Over(level, user.UnitId, me == userId);
         return power >= need ? Result<PlatformIdentityUser>.Success(user)
             : power == AccountPower.None ? NotFound
-            : Result<PlatformIdentityUser>.Failure(Refusal(current, level, me == userId));
+            : Result<PlatformIdentityUser>.Failure(IdentityErrors.Refusal(current, level, me == userId));
     }
 
-    /// <summary>Why someone who was found is not theirs to change.</summary>
-    public static DomainError Refusal(CompanyReach reach, CompanyLevel other, bool self) =>
-        self ? new DomainError("identity.self", reach.WholeCompany
-                ? "A sua própria conta é a SIPAT Online que muda."
-                : "A sua própria conta é o administrador da empresa que muda.")
-            : reach.Level == CompanyLevel.Coordinator
-                ? new DomainError("identity.forbidden", other == CompanyLevel.Coordinator
-                    ? "Quem cuida de um coordenador é o administrador da empresa."
-                    : "Quem cuida da conta de um administrador é a SIPAT Online.")
-                : new DomainError("identity.forbidden", "Só a SIPAT Online muda a conta de um administrador da empresa.");
-
-    private static Result<PlatformIdentityUser> NotFound => Failure<PlatformIdentityUser>("user.not_found", "O colaborador não foi encontrado.");
-
-    private static Result<T> Failure<T>(string code, string message) where T : notnull => Result<T>.Failure(new DomainError(code, message));
+    private static Result<PlatformIdentityUser> NotFound => Result<PlatformIdentityUser>.Failure(IdentityErrors.CollaboratorNotFound);
 }

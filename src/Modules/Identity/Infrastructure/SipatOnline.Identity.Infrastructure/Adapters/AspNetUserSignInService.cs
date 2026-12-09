@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Identity;
 
-namespace SipatOnline.Infrastructure.Identity;
+namespace SipatOnline.Identity.Infrastructure.Adapters;
 
 public sealed class AspNetUserSignInService(
     PlatformDbContext dbContext,

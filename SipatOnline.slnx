@@ -20,6 +20,12 @@
   <Folder Name="/src/Modules/Identity/Domain/">
     <Project Path="src/Modules/Identity/Domain/SipatOnline.Identity.Domain/SipatOnline.Identity.Domain.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Identity/Endpoints/">
+    <Project Path="src/Modules/Identity/Endpoints/SipatOnline.Identity.Endpoints/SipatOnline.Identity.Endpoints.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Identity/Infrastructure/">
+    <Project Path="src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/SipatOnline.Identity.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Learning/Application/">
     <Project Path="src/Modules/Learning/Application/SipatOnline.Learning.Application/SipatOnline.Learning.Application.csproj" />
   </Folder>

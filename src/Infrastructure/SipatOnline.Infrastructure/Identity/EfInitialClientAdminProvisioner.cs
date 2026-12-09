@@ -102,7 +102,7 @@ public sealed class EfInitialClientAdminProvisioner(
         }
 
         // the history of the company starts with who was given it
-        await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenantId, UserApplicationService.LevelGiven, "user",
+        await audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenantId, UserAuditActions.LevelGiven, "user",
             account.Id.ToString("D"), timeProvider.GetUtcNow()), cancellationToken);
         return Result<Guid>.Success(account.Id);
     }
