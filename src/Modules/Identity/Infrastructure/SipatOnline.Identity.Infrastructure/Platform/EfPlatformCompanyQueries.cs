@@ -1,0 +1,71 @@
+using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.Identity.Application.Platform;
+using SipatOnline.Identity.Application.Users;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Identity;
+
+namespace SipatOnline.Identity.Infrastructure.Platform;
+
+public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPlatformCompanyQueries
+{
+    public async Task<IReadOnlyList<PlatformCompanyOverview>> ByEmployeeCountAsync(CancellationToken cancellationToken)
+    {
+        var participantRoleId = await dbContext.Roles.AsNoTracking()
+            .Where(role => role.NormalizedName == PlatformRoles.Participant.ToUpperInvariant())
+            .Select(role => (Guid?)role.Id)
+            .SingleOrDefaultAsync(cancellationToken);
+        var administratorRoleIds = await dbContext.Roles.AsNoTracking()
+            .Where(role => role.NormalizedName == PlatformRoles.ClientAdmin.ToUpperInvariant())
+            .Select(role => role.Id)
+            .ToArrayAsync(cancellationToken);
+
+        var companies = await dbContext.Tenants.AsNoTracking()
+            .Select(tenant => new
+            {
+                tenant.Id,
+                tenant.Key,
+                tenant.Name,
+                tenant.IsActive,
+                tenant.CreatedAt,
+                EmployeeCount = participantRoleId == null
+                    ? 0
+                    : dbContext.Users.Count(user =>
+                        user.TenantId == tenant.Id &&
+                        user.IsActive &&
+                        dbContext.UserRoles.Any(userRole =>
+                            userRole.UserId == user.Id &&
+                            userRole.RoleId == participantRoleId)),
+                AdministratorCount = dbContext.Users.Count(user =>
+                    user.TenantId == tenant.Id &&
+                    user.IsActive &&
+                    dbContext.UserRoles.Any(userRole =>
+                        userRole.UserId == user.Id &&
+                        administratorRoleIds.Contains(userRole.RoleId))),
+                TotalUserCount = dbContext.Users.Count(user => user.TenantId == tenant.Id),
+                tenant.Plan,
+                tenant.LogoReference,
+                tenant.MaxPeople,
+                tenant.Avatar3dDisabled
+            })
+            .OrderByDescending(company => company.EmployeeCount)
+            .ThenBy(company => company.Name)
+            .ThenBy(company => company.Id)
+            .ToListAsync(cancellationToken);
+
+        return companies.Select(company => new PlatformCompanyOverview(
+            company.Id,
+            company.Key,
+            company.Name,
+            company.IsActive,
+            company.CreatedAt,
+            company.EmployeeCount,
+            company.AdministratorCount,
+            company.TotalUserCount,
+            Enum.IsDefined(typeof(CompanyPlan), company.Plan) ? ((CompanyPlan)company.Plan).ToString() : nameof(CompanyPlan.Bronze),
+            company.LogoReference,
+            company.MaxPeople,
+            !company.Avatar3dDisabled)).ToArray();
+    }
+}

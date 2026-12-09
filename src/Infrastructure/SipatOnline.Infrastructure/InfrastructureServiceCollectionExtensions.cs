@@ -259,8 +259,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IPlaybackEvidenceVerifier>(provider =>
             GetPlaybackEvidenceVerifier(provider, configuration));
         services.AddScoped<IInitialClientAdminProvisioner, EfInitialClientAdminProvisioner>();
-        services.AddScoped<IPlatformUserDirectoryStore, EfPlatformUserDirectoryStore>();
-        services.AddScoped<PlatformUserDirectoryService>();
         services.AddScoped<IPlatformUserManagementStore, EfPlatformUserManagementStore>();
         services.AddScoped<PlatformUserManagementService>();
         services.AddScoped<IApplicationUnitOfWork, EfApplicationUnitOfWork>();

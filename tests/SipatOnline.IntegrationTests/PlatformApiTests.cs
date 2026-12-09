@@ -6,6 +6,7 @@ using SipatOnline.Api.Endpoints;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure.Auditing;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Endpoints.Platform;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
