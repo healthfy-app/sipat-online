@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using System.Security.Claims;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
+using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Domain.Users;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Identity;

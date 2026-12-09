@@ -15,6 +15,11 @@ public static class UserAuditActions
     public const string LoginChanged = "identity.user.login_changed";
     public const string PasswordReset = "identity.user.password_reset";
 
+    /// <summary>A unit given to someone to coordinate, or taken from them. The subject is "person:unit".</summary>
+    public const string CoordinationGiven = "identity.coordination.given";
+
+    public const string CoordinationRemoved = "identity.coordination.removed";
+
     /// <summary>Taken out of the company, erasing nothing.</summary>
     public const string Deleted = "identity.user.deleted";
 }

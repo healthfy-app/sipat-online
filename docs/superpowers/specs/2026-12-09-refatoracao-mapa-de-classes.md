@@ -370,6 +370,19 @@ A Fase 3b sai em PRs menores. A 3b-1 cuida das contas de usuário: listas, conta
 | `User.Rename` | o erro de conta inativa é `ErrorKind.Conflict` | o status vem do tipo do erro; a rota sempre respondeu 409 |
 | novos | `Identity.Application/IdentityErrors.cs`, `Users/UserAuditActions.cs`, `Users/IParticipantArrival.cs` (com `LearningParticipantArrival` no Infrastructure do módulo até a 3d), `Identity.Infrastructure/IdentityModule.cs` e `Identity.Endpoints/IdentityModuleEndpoints.cs` | catálogo de erros (P6), nomes das ações de auditoria, e o módulo entra no host com uma chamada |
 
+### O que a Fase 3b-2 decidiu diferente da tabela
+
+A 3b-2 cuida da equipe e da coordenação das unidades.
+
+| Tipo | Ficou em | Por quê |
+| --- | --- | --- |
+| `UnitCoordination` | `SetAsync`, `DelegateAsync` e `TeamAsync` viraram os casos de uso `SetCoordination`, `DelegateCoordination` e `GetCompanyTeam` em `Identity.Application/Team/`. A classe continua em `Infrastructure/Identity/` só com `RevokeAsync` e `UnitsOfAsync` | o registro de unidades, a lista de operadores, o login e as lojas de contas ainda tiram a coordenação ou leem as unidades de alguém de fora do módulo |
+| `CoordinatedUnit`, `TeamMember`, `TeamUnit`, `TeamEvent`, `CompanyTeam`, `Coordination`, `DelegationRequest`, `Delegation` | `Identity.Application/Team/`, um por arquivo | são o pedido e a resposta dos casos de uso. A pasta é `Team` porque `Coordination` daria um namespace com o nome de um tipo |
+| `SetCoordinationRequest` | `Identity.Endpoints/UserManagement/` | a rota está lá |
+| as rotas da equipe | `Identity.Endpoints/UserManagement/TeamEndpoints.cs` | um arquivo de rotas por área |
+| novos | `ICoordinationStore` (`EfCoordinationStore`), `ICompanyTeamQueries` (`EfCompanyTeamQueries`, em `Identity.Infrastructure/Queries/`), `CompanyPeopleAccess.AdministratorAsync` e `UserJournal.WriteCoordinationAsync` | banco atrás de uma porta e leitura da tela por uma consulta |
+| `identity.coordination.given` e `identity.coordination.removed` | constantes em `UserAuditActions` | o registro de unidades também escreve a retirada |
+
 ## Fase 3c — Engagement (módulo novo: Chat, Comentários, Ajuda)
 
 | Tipo | Espécie | Hoje em | Vai para | O que muda |

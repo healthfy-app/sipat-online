@@ -7,5 +7,5 @@ namespace SipatOnline.Identity.Endpoints;
 public static class IdentityModuleEndpoints
 {
     public static IEndpointRouteBuilder MapIdentityModuleEndpoints(this IEndpointRouteBuilder endpoints) =>
-        endpoints.MapUserAccountEndpoints();
+        endpoints.MapUserAccountEndpoints().MapTeamEndpoints();
 }

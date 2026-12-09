@@ -2,6 +2,7 @@ using FluentValidation.Results;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Accounts;
+using SipatOnline.Identity.Application.Team;
 using SipatOnline.Identity.Application.Users;
 
 namespace SipatOnline.Identity.Application;
@@ -61,6 +62,23 @@ public static class IdentityErrors
     public static DomainError InvalidParticipantPage { get; } = new(
         "identity.invalid_page",
         $"A paginação deve ter deslocamento não negativo e limite entre 1 e {ListParticipantsRequestValidator.MaximumLimit}.");
+
+    public static DomainError CoordinatorInactive { get; } = new(
+        "identity.coordination.refused", "Esta pessoa está sem acesso. Reative antes de delegar.", ErrorKind.Conflict);
+
+    public static DomainError CoordinatorAdministrator { get; } = new(
+        "identity.coordination.refused", "Um administrador já alcança a empresa inteira.", ErrorKind.Conflict);
+
+    public static DomainError UnitNotListed { get; } = new("identity.coordination.unit", "A unidade não está na lista da empresa.");
+    public static DomainError UnitsRequired { get; } = new("identity.coordination.unit", "Escolha as unidades que elas vão coordenar.");
+
+    public static DomainError DelegationSize { get; } =
+        new("identity.coordination.people", $"Escolha de 1 a {DelegateCoordination.MaximumPeople} pessoas.");
+
+    /// <summary>Why someone was left out when units were given to many.</summary>
+    public const string KeptWholeCompany = "Já alcança a empresa inteira.";
+    public const string KeptWithoutAccess = "Está sem acesso.";
+    public const string KeptWithoutUnit = "Está sem unidade.";
 
     /// <summary>Why someone kept their account when many were taken out.</summary>
     public const string KeptOwnAccount = "É a sua própria conta.";

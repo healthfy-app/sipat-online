@@ -344,6 +344,11 @@ Como ficou (Fase 3b-1, contas de usuário):
 - **Learning:** a conta nova recebe os treinamentos já no ar pela porta `IParticipantArrival`. A rota não chama mais o Learning direto.
 - **Testes de padrão:** as camadas do Identity entram em `ModuleDependencyTests`. O módulo entra em `ModulePatternTests` quando a 3b terminar.
 
+Como ficou (Fase 3b-2, equipe e coordenação):
+- **Casos de uso:** `GetCompanyTeam`, `SetCoordination` e `DelegateCoordination` substituem três métodos do `UnitCoordination`. O banco fica atrás da porta `ICoordinationStore`, e a tela da equipe é lida por `ICompanyTeamQueries`.
+- **O que ficou fora do módulo:** o `UnitCoordination` encolheu para o que os serviços de fora ainda usam: tirar a coordenação de quem perde o acesso e listar as unidades de alguém. Os filtros de empresa mudaram de arquivo e o total continua 182.
+- **Erros:** as recusas de coordenação estão em `IdentityErrors`, com os mesmos códigos, textos e status (409 para quem não pode coordenar, 400 para unidade e quantidade).
+
 ### Fase 4 — Host e limpeza geral
 
 - O `Program.cs` só compõe os módulos, e os limites de requisição vão para `Options`.
@@ -369,12 +374,12 @@ Como ficou (Fase 3b-1, contas de usuário):
 
 ## 10. Placar
 
-| Medida | Início (Fase 0) | Agora (Fase 3b-1) | Meta | Zera na | Trava desde |
+| Medida | Início (Fase 0) | Agora (Fase 3b-2) | Meta | Zera na | Trava desde |
 | --- | --- | --- | --- | --- | --- |
 | Arquivos de rota que usam o banco | 11 (83 usos) | 9 (79 usos) | 0 | Fases 1, 3d e 4 | Fase 0 |
 | Serviços com regra e banco misturados | 37 | não medido | 0 | Fases 1, 3 e 4 | — |
-| Filtros de empresa escritos à mão | 183 | 182 em 42 arquivos, todos cobertos pelo filtro global | 0 | Fases 3 e 4 | Fase 2 |
-| Arquivos com mais de um tipo | 127 | 118 | 0 | Fases 1, 3 e 4 | Fase 0 |
+| Filtros de empresa escritos à mão | 183 | 182 em 44 arquivos, todos cobertos pelo filtro global | 0 | Fases 3 e 4 | Fase 2 |
+| Arquivos com mais de um tipo | 127 | 116 | 0 | Fases 1, 3 e 4 | Fase 0 |
 | Arquivos acima de 300 linhas (C# / TS) | 32 / 32 | 29 / 32 | 0 / 0 | Fase 3 / F3 | Fase 0 |
 | Maior interface | 22 métodos (4 interfaces acima de 8) | 22 métodos (4 acima de 8) | até 8 | Fase 3d | Fase 0 |
 | Maior construtor | 11 dependências (29 serviços acima de 6) | 11 dependências (24 acima de 6) | até 6 | Fases 3 e 4 | Fase 0 |
