@@ -345,15 +345,17 @@ Saída de cada módulo: as regras P1 a P9 valendo 100% para ele.
 | Filtros de empresa escritos à mão | 183 | 0 | Fases 3 e 4 (o filtro global entra na 2) |
 | Arquivos com mais de um tipo | 127 | 0 | Fases 1, 3 e 4 |
 | Arquivos acima de 300 linhas (C# / TS) | 32 / 32 | 0 / 0 | Fase 3 / F3 |
-| Maior interface | 22 métodos | até 8 | Fase 3d |
-| Maior construtor | 11 dependências | até 6 | Fase 3d |
+| Maior interface | 22 métodos (4 interfaces acima de 8) | até 8 | Fase 3d |
+| Maior construtor | 11 dependências (29 serviços acima de 6) | até 6 | Fases 3 e 4 |
 | Back-end dentro dos módulos | 20% | 90% ou mais | Fase 3 |
 | Prazos fixos fora de `Options` | 66 | 0 | Fases 3 e 4 |
 | Mensagens soltas no C# | 737 | 0 fora dos catálogos | Fase 3 |
-| Cores `#hex` no front | 417 | 0 fora do tema | F5 |
-| Planos escritos à mão no front | 78 | um lugar só | F2 |
+| Cores `#hex` no front (app e player) | 418 | 0 fora do tema | F5 |
+| Nomes de plano escritos à mão (C# e TS, sem testes) | 77 | um lugar só | Fase 1 (C#) e F2 (front) |
 | Dados de demonstração na `Infrastructure` | 1.298 linhas | 0 | Fase 4 |
 | CSS escrito à mão | 10.313 linhas | 0 | F5 |
+
+Desde a Fase 0, os números das travas ficam em `tests/SipatOnline.ArchitectureTests/Baselines/scoreboard.txt`. Os outros, o teste `Prints_what_is_still_hardcoded` imprime a cada rodada.
 
 ## 11. Decisões que tomei (para você conferir)
 
