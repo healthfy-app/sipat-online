@@ -130,8 +130,6 @@ file-types	src/Api/SipatOnline.Api/Endpoints/UserManagementEndpoints.cs	7
 file-types	src/Api/SipatOnline.Api/Endpoints/VideoDetailsEndpoints.cs	6
 file-types	src/Api/SipatOnline.Api/Endpoints/WebVitalsEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Observability.cs	3
-file-types	src/BuildingBlocks/Application/SipatOnline.BuildingBlocks.Application/CompanyReach.cs	4
-file-types	src/BuildingBlocks/Application/SipatOnline.BuildingBlocks.Application/IApplicationUnitOfWork.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatAdministrationService.cs	5
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatEntities.cs	13
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatExport.cs	6
