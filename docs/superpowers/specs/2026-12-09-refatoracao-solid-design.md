@@ -1,0 +1,418 @@
+# Roteiro de refatoração do SIPAT Online
+
+**Data:** 09/12/2026 · **Base:** `origin/dev` `01c45636` (versão 1.37.0) · **Situação:** proposta para revisão
+
+**Anexos:**
+- [Mapa de classes](2026-12-09-refatoracao-mapa-de-classes.md): os 821 tipos do back-end e os 321 arquivos do front, um por linha, com destino e o que muda.
+- [Plano da Fase 0](../plans/2026-12-09-refatoracao-fase-0-rede-de-seguranca.md)
+
+## 1. O pedido e o porquê
+
+O que você pediu:
+- um plano de mudança no código "sem quebrar nada", seguindo SOLID;
+- "tudo organizadinho classe a classe" e "não quero classes gigantes";
+- projetos `.csproj` novos, se for preciso;
+- tirar tudo que é fixo no código e tudo que está sujando;
+- acima de tudo, resolver as consultas direto no banco com **um padrão**.
+
+**Por que agora:** o SIPAT Online funciona e tem uma boa rede de testes, mas o código cresceu concentrado. Hoje:
+- uma rota pode abrir o banco e montar a consulta ali mesmo;
+- cada arquivo de rota repete o próprio jeito de filtrar a empresa e de devolver erro;
+- poucos arquivos gigantes concentram a maior parte das mudanças.
+
+Isso dificulta a revisão, aumenta a chance de uma empresa ver dado de outra e deixa cada mudança mais lenta.
+
+## 2. Objetivos
+
+1. **Um padrão único de acesso ao banco.** Onde der, o compilador garante: a rota não enxerga o banco e a regra de negócio não enxerga o EF.
+2. **Empresa isolada por padrão.** Um filtro global por empresa no `PlatformDbContext` substitui os 183 filtros escritos à mão.
+3. **Organizado classe a classe.** Um tipo por arquivo, cada arquivo no projeto e na pasta do seu módulo, namespace igual à pasta.
+4. **Nada gigante.** No máximo 300 linhas por arquivo, 8 métodos por interface e 6 dependências por construtor.
+5. **Nada fixo no código.**
+   - Prazos, limites e endereços ficam em `Options` validadas na subida.
+   - Planos e papéis ficam num lugar só.
+   - Mensagens ficam num catálogo por módulo.
+   - Cores ficam no tema do front.
+6. **Placar que só melhora.** Cada regra tem um teste que falha quando alguém piora e que mostra quanto falta.
+
+**Fora do escopo:**
+- trocar o banco ou o ORM;
+- microsserviços;
+- um `DbContext` por módulo (ver 5.C);
+- redesenhar telas;
+- traduzir as mensagens do back-end. O catálogo deixa isso pronto; a tradução fica para depois.
+
+**Seria fracasso, mesmo que "funcione":**
+- qualquer mudança que empresa, coordenador ou participante perceba;
+- deploy em horário de treinamento;
+- PR grande demais para revisar;
+- o padrão novo convivendo com o velho sem data para acabar;
+- travar o trabalho das sessões Código e Dev.
+
+## 3. Restrições
+
+- **Continuidade em primeiro lugar.** Há treinamentos no ar desde 07/12/2026 (Dônima, Triwatt e Damare).
+- **Produção só com autorização.** Deploy antes das 06:00 ou depois das 22:00 (Brasília), e nunca no primeiro dia de SIPAT de uma empresa.
+- **Fluxo de branches:** `dev` → branch → PR para `dev` → validação na dev → PR de `dev` para `main`. Nada direto em `main` ou `dev`.
+- **Outras sessões no mesmo repositório.** As sessões Código e Dev mexem nos mesmos arquivos, então:
+  - PRs pequenos, um módulo por vez;
+  - mover arquivo quente (`api.ts`, `App.tsx`, `PlatformCourseCatalogEndpoints.cs`) só com janela combinada.
+- **PC com pouca memória.** A suíte .NET inteira roda no CI; localmente, só os testes do PR, com `--filter`.
+- **Nenhuma migration** neste programa. `HasPendingModelChanges` continua falso (já testado em `LearningEngagementApiTests`).
+- **Front:**
+  - só Tailwind, sem CSS novo;
+  - `/learning` visualmente idêntico;
+  - antes de tarefa de tela, aviso para trocar para o Sonnet.
+
+## 4. Como está hoje
+
+Os números foram medidos em `origin/dev` `01c45636`. O mapa de classes tem o detalhe, classe por classe.
+
+| O que | Hoje |
+| --- | --- |
+| Back-end (C#, sem migrations) | 39.684 linhas, 275 arquivos, 821 tipos |
+| Arquivos com mais de um tipo | 127 de 275 (o pior tem 48) |
+| Código dentro dos módulos | 20% (8.026 linhas). A `Infrastructure` tem 23.975 e a `Api` tem 7.407 |
+| Arquivos de rota que usam o `PlatformDbContext` | 11, com 83 usos; somam 142 das cerca de 340 rotas |
+| Serviços da `Infrastructure` que usam o banco direto | 41: 37 misturam regra e banco, 4 são só consultas |
+| Filtros de empresa escritos à mão | 183 em 43 arquivos. Nenhum filtro global, sem RLS |
+| Cópias do tradutor de erro para HTTP (`ToProblem`) | 16, uma em cada arquivo de rota |
+| Maiores interfaces | `ILearningStore` com 22 métodos, `IPlatformCourseCatalogStore` com 20 |
+| Maior número de dependências num construtor | `SipatPlanService`, 11 |
+| Arquivos acima de 300 linhas | 32 em C# e 32 em TS. O maior é o `api.ts`, com 2.865 |
+| Prazos fixos (`TimeSpan.From…(número)`) | 66 em 30 arquivos |
+| Mensagens em português soltas no C# | 737 em 117 arquivos |
+| Front: cores `#hex` fixas | 417 em 75 arquivos |
+| Front: nomes de plano escritos à mão | 78 em 20 arquivos |
+| Dados de demonstração dentro da `Infrastructure` | 1.298 linhas em 6 arquivos |
+
+**O que já está bom, e o plano aproveita:**
+- `Result<T>` e `DomainError(Code, Message)` no `BuildingBlocks.Domain`, FluentValidation e testes de dependência entre projetos.
+- Portas `I*Store` que já existem em Sipats, Tenancy, Identity e Learning.
+- Nenhum `TODO`, `catch` vazio, `#pragma`, `.Wait()` ou `!.` no código de produção.
+- 448 testes .NET, sendo 264 com banco de verdade, e 821 casos de teste no front.
+- **O fluxo de Treinamentos já segue o padrão:** `SipatEventEndpoints` (171 linhas) → `SipatEventApplicationService` (298) → `ISipatEventStore` (5 métodos) → `EfSipatEventStore` (157). O plano não inventa um estilo novo: leva este para o sistema inteiro e o deixa mais fino.
+
+## 5. Caminhos considerados
+
+**A. Só pastas e testes de arquitetura.**
+- Mantém os projetos de hoje e organiza as pastas; quem garante as regras são os testes.
+- É barato, mas a rota continua *podendo* abrir o banco, e um teste esquecido deixa passar.
+
+**B. Projetos por módulo para rotas e infraestrutura, com persistência comum (o escolhido).**
+- Cada módulo ganha dois projetos: `SipatOnline.<Módulo>.Endpoints` e `SipatOnline.<Módulo>.Infrastructure`.
+- O `PlatformDbContext`, as entidades (numa pasta por módulo) e as migrations ficam no projeto comum `SipatOnline.Infrastructure`.
+- O compilador impede a rota de ver o banco e a regra de ver o EF.
+- Não mexe no esquema do banco e não precisa de migration.
+- Os relatórios que cruzam módulos (pessoas × unidades × progresso) continuam possíveis no lado de leitura.
+
+**C. Um `DbContext` por módulo**, como no [modular-monolith-with-ddd](https://github.com/kgrzybek/modular-monolith-with-ddd).
+- É a fronteira mais forte.
+- Mas divide 64 tabelas e 74 migrations, quebra os relatórios que juntam módulos e exige migration em produção.
+- Fica como passo futuro, só se B não bastar.
+
+**Por que B:** você pediu separação forte e liberou projetos novos. B dá a garantia do compilador justamente no que mais te importa, o acesso ao banco, sem tocar no banco de produção.
+
+## 6. O padrão de acesso ao banco
+
+### 6.1 Caminho de toda requisição
+
+```
+HTTP
+ └─ Rota ............. SipatOnline.<Módulo>.Endpoints
+      lê o pedido, chama UM caso de uso, devolve o Result como HTTP
+ └─ Caso de uso ...... SipatOnline.<Módulo>.Application/<Área>/
+      valida (FluentValidation), aplica a regra (Domain), devolve Result<T>
+ └─ Porta ............ interface no Application
+      I<Agregado>Store    escrita: carrega e salva um agregado
+      I<Assunto>Queries   leitura: devolve DTO pronto, nunca entidade
+ └─ Implementação .... SipatOnline.<Módulo>.Infrastructure/Persistence
+      Ef<Agregado>Store, Ef<Assunto>Queries (AsNoTracking + Select)
+ └─ PlatformDbContext . SipatOnline.Infrastructure, com o filtro global por empresa
+```
+
+### 6.2 Regras e como cada uma fica garantida
+
+As travas citadas na coluna da direita são testes do placar. A Fase 0 cria as primeiras; as outras ligam quando a alternativa existir (seção 11, item 8).
+
+| # | Regra | Garantia |
+| --- | --- | --- |
+| P1 | A rota não usa `PlatformDbContext`, entidade nem `IQueryable`: só chama um caso de uso | O projeto `<Módulo>.Endpoints` não referencia a `Infrastructure`, então o compilador barra. Até a mudança de projeto, vale a trava `endpoint-database` |
+| P2 | Um caso de uso por classe, com nome de ação (`PublishTraining`) e método `HandleAsync(pedido, ct)` que devolve `Result<T>` | Travas `file-lines` e `constructor-dependencies`, mais revisão |
+| P3 | Escrita só por `I<Agregado>Store`: um por agregado, até 8 métodos | Trava `interface-methods` |
+| P4 | Leitura por `I<Assunto>Queries`, que devolve DTO; entidade nunca sai da `Infrastructure` | O Application não referencia a `Infrastructure` (já testado) |
+| P5 | A empresa é filtrada pelo filtro global `Tenant`. `IgnoreQueryFilters(["Tenant"])` só nas consultas da operação, numa lista fechada | Trava `tenant-filters` a partir da Fase 2, mais a sonda entre empresas da Fase 0 |
+| P6 | Erro de regra é `Result` com um `DomainError` do catálogo do módulo (`<Módulo>Errors`). Exceção só para falha de verdade. Um tradutor só de `Result` para HTTP | Trava `messages` por módulo na Fase 3; os 16 `ToProblem` viram um |
+| P7 | Valor ajustável (prazo, limite, endereço) fica em `Options` com `ValidateOnStart`. Constante de negócio fica num tipo só (`PlatformRoles` já existe; `PlanCatalog` é novo) | Travas `timespans`, `urls` e `plan-names` |
+| P8 | Um módulo não usa o interior de outro. Quando precisar, usa o projeto `<Outro>.Contracts` | `ModuleDependencyTests` ampliado |
+| P9 | Arquivo com até 300 linhas, um tipo por arquivo, namespace igual à pasta, construtor com até 6 dependências | Travas `file-lines`, `file-types` e `constructor-dependencies`, mais a regra IDE0130 |
+
+### 6.3 Exemplo: aparência da empresa (módulo piloto)
+
+Os nomes são ilustrativos; os reais saem do código na Fase 1.
+
+```
+Modules/Tenancy/
+  Application/SipatOnline.Tenancy.Application/
+    Appearance/GetAppearance.cs            caso de uso de leitura
+    Appearance/SaveAppearance.cs           caso de uso de escrita
+    Appearance/SaveAppearanceRequest.cs
+    Appearance/SaveAppearanceValidator.cs
+    Appearance/IAppearanceQueries.cs       porta de leitura
+    TenancyErrors.cs                       catálogo de erros do módulo
+  Infrastructure/SipatOnline.Tenancy.Infrastructure/
+    Persistence/EfAppearanceQueries.cs
+    Persistence/EfTenantStore.cs           a porta ITenantStore já existe
+    TenancyModule.cs                       registra casos de uso, portas e Options
+  Endpoints/SipatOnline.Tenancy.Endpoints/
+    Appearance/AppearanceEndpoints.cs
+```
+
+```csharp
+// Caso de uso: uma ação, uma classe
+public sealed class SaveAppearance(
+    ITenantContext tenant,
+    ITenantStore tenants,
+    IValidator<SaveAppearanceRequest> validator,
+    IApplicationUnitOfWork unitOfWork) : IUseCase
+{
+    public async Task<Result<AppearanceView>> HandleAsync(SaveAppearanceRequest request, CancellationToken cancellationToken) { … }
+}
+
+// Rota: só HTTP
+group.MapPut("/", async (SaveAppearance useCase, SaveAppearanceRequest request, CancellationToken cancellationToken) =>
+    (await useCase.HandleAsync(request, cancellationToken)).ToHttp());
+```
+
+### 6.4 Por que este padrão
+
+- **Escrita por repositório, um por agregado.** O guia de arquitetura .NET da Microsoft recomenda um repositório por agregado e que só os repositórios atualizem o banco ([desenho da persistência](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/infrastructure-persistence-layer-design), [com EF Core](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/infrastructure-persistence-layer-implementation-entity-framework-core)).
+- **Leitura separada do modelo de escrita, no mesmo banco** (CQRS simplificado). É o que o serviço de pedidos do exemplo da Microsoft faz, com `IOrderRepository` para escrever e `IOrderQueries` para ler ([leituras](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/cqrs-microservice-reads), [CQRS simplificado](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/apply-simplified-microservice-cqrs-ddd-patterns)).
+- **Host fino e rotas por módulo.**
+  - O host só compõe os módulos, como no [modular-monolith-with-ddd](https://github.com/kgrzybek/modular-monolith-with-ddd).
+  - Cada módulo tem um projeto `<Módulo>.Endpoints` com Minimal APIs, como no [Wolfix.Server](https://www.mintlify.com/Dmytro-Butnyk/Wolfix.Server/architecture).
+  - A camada de apresentação fica dentro do módulo, como no [PMart.Modular.Api.Template](https://www.nuget.org/packages/PMart.Modular.Api.Template).
+- **Sem MediatR.** Ele virou comercial em 02/07/2025 ([anúncio](https://www.jimmybogard.com/automapper-and-mediatr-commercial-editions-launch-today/)). Um caso de uso como classe simples, resolvida pelo DI, faz o mesmo sem custo.
+- **Filtro por empresa.**
+  - Os filtros nomeados do EF Core 10 permitem desligar só o filtro de empresa quando a operação precisa ([filtros globais](https://learn.microsoft.com/en-us/ef/core/querying/filters), [multiempresa](https://learn.microsoft.com/en-us/ef/core/miscellaneous/multitenancy)).
+  - "Empresa nula é dado da plataforma, e a operação não tem filtro" é o modelo do [ABP](https://abp.io/docs/latest/framework/architecture/multi-tenancy).
+- **Options validadas na subida:** [padrão de Options](https://learn.microsoft.com/aspnet/core/fundamentals/configuration/options).
+- **Exceção não é fluxo normal:** [boas práticas de exceções](https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions).
+
+## 7. Estrutura final dos projetos
+
+**Resposta à sua pergunta sobre `.csproj`: sim, vale criar.** São 14 projetos novos, porque é o projeto que deixa o compilador barrar a rota que tenta abrir o banco.
+
+```
+src/
+  Api/SipatOnline.Api                     host: Program, middlewares, telemetria e imagens; só compõe os módulos
+  BuildingBlocks/
+    Domain/SipatOnline.BuildingBlocks.Domain              Result, DomainError, TenantId (já existe)
+    Application/SipatOnline.BuildingBlocks.Application    IUseCase (novo), IApplicationUnitOfWork, ITenantContext
+    Endpoints/SipatOnline.BuildingBlocks.Endpoints        NOVO: Result → HTTP, PlanGate, peças comuns das rotas
+  Infrastructure/
+    SipatOnline.Infrastructure            persistência comum: PlatformDbContext, entidades por módulo,
+                                          migrations, unidade de trabalho, contexto da empresa
+    SipatOnline.DevelopmentData           NOVO: dados de demonstração, só em Development
+  Modules/
+    Tenancy/     Domain · Application · Infrastructure (NOVO) · Endpoints (NOVO)
+    Sipats/      Domain · Application · Infrastructure (NOVO) · Endpoints (NOVO)
+    Identity/    Domain · Application · Infrastructure (NOVO) · Endpoints (NOVO)   inclui Cadastro e Perfil
+    Engagement/  Domain · Application · Infrastructure · Endpoints (todos NOVOS)  Chat, Comentários, Ajuda
+    Learning/    Domain · Application · Infrastructure (NOVO) · Endpoints (NOVO)
+```
+
+O projeto `<Módulo>.Contracts` só nasce quando um módulo precisar de outro.
+
+| Projeto | Pode referenciar |
+| --- | --- |
+| `<Módulo>.Domain` | `BuildingBlocks.Domain` |
+| `<Módulo>.Application` | `<Módulo>.Domain`, `BuildingBlocks.Domain`, `BuildingBlocks.Application`, `<Outro>.Contracts` |
+| `<Módulo>.Infrastructure` | `<Módulo>.Application`, `SipatOnline.Infrastructure` |
+| `<Módulo>.Endpoints` | `<Módulo>.Application`, `BuildingBlocks.Endpoints` |
+| `SipatOnline.Infrastructure` | `BuildingBlocks.*`; `<Módulo>.Domain` só quando uma entidade usa um tipo do domínio |
+| `SipatOnline.Api` | todos (é ele que compõe) |
+
+Cada módulo expõe só duas entradas:
+- `services.Add<Módulo>Module(configuration)`, no `<Módulo>.Infrastructure`;
+- `app.Map<Módulo>Endpoints()`, no `<Módulo>.Endpoints`.
+
+O `Program.cs` só chama essas duas.
+
+## 8. Regras de todo PR
+
+1. É refatoração **ou** mudança de comportamento, nunca as duas.
+2. O contrato das rotas (Fase 0) não muda. Se mudar, o PR explica e atualiza o arquivo à vista.
+3. Nenhuma migration; `HasPendingModelChanges` continua falso.
+4. Uma mudança por PR (mover; ou uma rota sem banco; ou dividir uma classe), um commit por melhoria.
+5. Os testes que já existem passam sem mudar o que verificam; só `using` e namespace podem mudar.
+6. Rota sem teste ganha teste de caracterização antes de mexer, para fixar o que ela faz hoje ([Feathers](https://en.wikipedia.org/wiki/Characterization_test)).
+7. O placar só melhora.
+8. Caminho: CI verde → merge na `dev` → deploy da dev → conferir as telas afetadas → produção só com autorização, fora do horário de treino.
+9. Desfazer é reverter o PR. Nenhum PR deixa algo que impeça o revert.
+
+**Sobre testes novos:** a regra "sem testes novos" vale para correção rápida e não serve aqui. Sem teste de proteção não dá para prometer "sem quebrar nada". Só entram testes de proteção (contrato, caracterização, arquitetura, placar), nada de cobertura por cobertura. Se você discordar, é aqui que o plano muda.
+
+## 9. Fases
+
+Cada fase ganha um plano detalhado quando começar. Por enquanto, só a Fase 0 tem plano; para as outras, a referência é este roteiro, mais o mapa de classes.
+
+### Fase 0 — Rede de segurança (só testes; nada muda no ar)
+
+Seis testes, um PR e um commit por teste ([plano detalhado](../plans/2026-12-09-refatoracao-fase-0-rede-de-seguranca.md)):
+1. **Contrato das rotas:** método, caminho, autorização, limite de requisições, antiforgery e parâmetros de cada uma das cerca de 340 rotas.
+2. **Trava `endpoint-database`:** só os 11 arquivos de rota de hoje podem usar o `PlatformDbContext`, e o número de usos só pode diminuir.
+3. **Travas `file-lines` e `file-types`:** arquivo novo tem até 300 linhas e um tipo; os grandes de hoje não crescem. Os outros números (prazos, URLs, planos, cores, mensagens, filtros à mão) só são mostrados.
+4. **Inventário de empresa:** toda entidade aparece com a sua coluna de empresa (obrigatória, opcional ou nenhuma).
+5. **Sonda entre empresas:**
+   - a empresa A pede todas as suas rotas GET com os ids da empresa B, e nada da B pode aparecer;
+   - o mesmo vale para a operação agindo dentro da A.
+6. **Travas `interface-methods` (8) e `constructor-dependencies` (6).**
+
+Saída: CI verde e o placar inicial gravado. Se a sonda achar vazamento, tudo para: vira incidente e correção própria antes de seguir.
+
+### Fase 1 — O padrão e o módulo piloto (Tenancy)
+
+1. ADR 0001 "Padrão de acesso a dados" em `docs/adr/`, com o conteúdo da seção 6.
+2. `BuildingBlocks`:
+   - `IUseCase` e registro por convenção;
+   - o projeto `BuildingBlocks.Endpoints`, com o tradutor único de `Result` para HTTP, que substitui os 16 `ToProblem`.
+3. Projetos `Tenancy.Infrastructure` e `Tenancy.Endpoints`; mover tudo de Tenancy, um tipo por arquivo.
+4. Rotas de Tenancy sem banco (`TenantAppearanceEndpoints` e `TenantEndpoints`), com teste de caracterização antes. `/api/tenant/appearance` não tem nenhum teste hoje.
+5. `TenantPlanService` e `PeopleLimit` viram casos de uso com porta.
+6. Valores fixos de Tenancy vão para `Options` e `TenancyErrors`; nasce o `PlanCatalog` com os nomes dos planos. As travas `timespans`, `urls` e `plan-names` (C#) passam a valer.
+7. As regras P1 a P9 valem 100% para Tenancy, sem lista de exceção. A exceção é P5, que depende do filtro global da Fase 2.
+
+**Ponto de decisão:** você revisa o piloto e aprova ou corrige o padrão antes de ele ir para os outros módulos.
+
+### Fase 2 — Empresa isolada por padrão
+
+- **O filtro:** o filtro nomeado `Tenant` entra no `PlatformDbContext` para toda entidade do inventário com coluna de empresa. A regra é: empresa atual nula (operação, tarefas em segundo plano) **ou** `TenantId` igual à empresa atual.
+- **Dado da plataforma:** nas entidades com empresa opcional, `TenantId` nulo também aparece.
+- **Entidades sem coluna de empresa que pertencem a uma** (por exemplo, a ligação vídeo–assunto) ganham filtro pelo pai, ou ficam documentadas como dado da plataforma.
+- **Identity:** as tabelas ficam de fora no começo, porque o login passa por elas.
+- **Filtros à mão:** continuam por enquanto (filtrar duas vezes não muda o resultado) e saem módulo a módulo na Fase 3. A trava `tenant-filters` liga aqui.
+
+Saída: um teste que prova, entidade por entidade, que o filtro existe; sonda verde; nenhuma tela diferente.
+
+### Fase 3 — Os outros módulos no padrão
+
+Ordem:
+- **3a Sipats:** pequeno e quase no padrão. Aqui se decide a fronteira entre Sipats e Learning, porque o plano e o público do treinamento hoje moram em Learning.
+- **3b Identity**, com Cadastro e Perfil.
+- **3c Engagement:** módulo novo, com Chat, Comentários e Ajuda.
+- **3d Learning:** o maior, com um PR por área (catálogo, vídeos, legendas, jogos, progresso, certificados, distribuição).
+
+Em cada módulo, os PRs vêm nesta ordem:
+1. Mover para os projetos novos, um tipo por arquivo (mecânico).
+2. Rotas sem banco, um arquivo de rota por PR.
+3. Regras para casos de uso, um serviço por PR.
+4. Dividir classes e interfaces grandes.
+5. Valores fixos e mensagens para `Options` e o catálogo; tirar os filtros de empresa à mão.
+
+Saída de cada módulo: as regras P1 a P9 valendo 100% para ele.
+
+### Fase 4 — Host e limpeza geral
+
+- O `Program.cs` só compõe os módulos, e os limites de requisição vão para `Options`.
+- `InfrastructureServiceCollectionExtensions` some: cada módulo registra o seu.
+- Os dados de demonstração vão para `SipatOnline.DevelopmentData`.
+- `dist/` sai do Git, depois de confirmar que nenhum projeto do Cloudflare Pages lê essa pasta.
+- As listas de exceção do placar zeram e as travas viram limite fixo. Onde houver regra do compilador, ela assume: IDE0130 (namespace igual à pasta) e, se adotarmos o StyleCop, SA1402 (um tipo por arquivo).
+
+### Trilha do front (em paralelo; antes de cada tarefa de tela, aviso para trocar para o Sonnet)
+
+- **F1:**
+  - `api.ts` dividido por área (`api/<área>.ts`, com `api/index.ts` reexportando tudo);
+  - `App.tsx` dividido em `app/`;
+  - `fetch` só dentro de `api/`. É o "consulta direto" do front, hoje em 5 arquivos.
+- **F2:** pastas por área, um componente exportado por arquivo e nomes de plano num catálogo único.
+- **F3:** telas grandes viram componentes e hooks de dados (`use<Coisa>`), com até 300 linhas.
+- **F4:** ESLint (typescript-eslint e react-hooks), com placar.
+- **F5:**
+  - CSS escrito à mão vira Tailwind;
+  - cores `#hex` viram tokens do tema;
+  - a impressão digital de estilos é conferida antes e depois, e `/learning` fica idêntico.
+  - A trava `colors` liga aqui.
+
+## 10. Placar
+
+| Medida | Hoje | Meta | Zera na |
+| --- | --- | --- | --- |
+| Arquivos de rota que usam o banco | 11 (83 usos) | 0 | Fases 1, 3d e 4 |
+| Serviços com regra e banco misturados | 37 | 0 | Fases 1, 3 e 4 |
+| Filtros de empresa escritos à mão | 183 | 0 | Fases 3 e 4 (o filtro global entra na 2) |
+| Arquivos com mais de um tipo | 127 | 0 | Fases 1, 3 e 4 |
+| Arquivos acima de 300 linhas (C# / TS) | 32 / 32 | 0 / 0 | Fase 3 / F3 |
+| Maior interface | 22 métodos | até 8 | Fase 3d |
+| Maior construtor | 11 dependências | até 6 | Fase 3d |
+| Back-end dentro dos módulos | 20% | 90% ou mais | Fase 3 |
+| Prazos fixos fora de `Options` | 66 | 0 | Fases 3 e 4 |
+| Mensagens soltas no C# | 737 | 0 fora dos catálogos | Fase 3 |
+| Cores `#hex` no front | 417 | 0 fora do tema | F5 |
+| Planos escritos à mão no front | 78 | um lugar só | F2 |
+| Dados de demonstração na `Infrastructure` | 1.298 linhas | 0 | Fase 4 |
+| CSS escrito à mão | 10.313 linhas | 0 | F5 |
+
+## 11. Decisões que tomei (para você conferir)
+
+1. **Caminho B** (projetos por módulo, persistência comum), não o C.
+2. **Tenancy é o piloto.** É pequeno, tem rota sem teste e serviço que mistura regra e banco, então mostra o padrão inteiro.
+3. **Engagement é um módulo novo** (Chat, Comentários e Ajuda). Cadastro e Perfil entram em Identity.
+4. **Nomes:** `Store` continua para escrita, porque é o nome que o projeto já usa; `Queries` fica para leitura.
+5. **Sem MediatR:** caso de uso é uma classe simples.
+6. **Limites:** 300 linhas por arquivo, 8 métodos por interface e 6 dependências por construtor.
+7. **Testes de proteção entram**, apesar da regra "sem testes novos" (seção 8).
+8. **As travas de valores fixos só ligam quando a alternativa existe.** Isso vale para `timespans`, `urls`, `plan-names`, `colors`, `messages` e `tenant-filters`:
+   - Options e catálogos na Fase 1;
+   - filtro global na Fase 2;
+   - tema no F5.
+
+   Até lá, o teste só mostra os números. Assim as sessões Código e Dev não travam no meio do go-live.
+
+## 12. Fica para decidir na fase
+
+- A fronteira entre Sipats e Learning (Fase 3a, com ADR).
+- `dist/` e o Cloudflare Pages (Fase 4).
+- O primeiro `<Módulo>.Contracts`, quando o `SipatPlanService` deixar de chamar `LearningDistributionService` e `TenantPlanService` direto.
+- Um `DbContext` por módulo, só se o caminho B não bastar.
+
+## 13. Riscos
+
+| Risco | Como evito |
+| --- | --- |
+| Conflito com o trabalho das outras sessões | Um módulo por vez. PR de mover é mecânico, revisado e mergeado no mesmo dia. Arquivo quente só com janela combinada |
+| O filtro global esconder algo de que alguém precisa (operação, tarefas em segundo plano) | Sem empresa no contexto, não há filtro. Lista fechada de exceções, sonda e testes de integração. Deploy fora do horário |
+| Renomear tabela sem querer ao mover uma entidade | `HasPendingModelChanges` falso em teste |
+| Mudar a API sem querer | Contrato das rotas |
+| O programa parar no meio, com dois padrões | Cada módulo termina inteiro antes do próximo; o placar mostra onde parou |
+| O placar travar um PR de funcionalidade | A mensagem do teste diz o que fazer. Crescer um arquivo grande exige mudar uma linha do placar no mesmo PR, à vista do revisor |
+
+## 14. Fontes
+
+- Martin Fowler: [Definition of Refactoring](https://martinfowler.com/bliki/DefinitionOfRefactoring.html) e [Strangler Fig](https://martinfowler.com/bliki/StranglerFigApplication.html).
+- Google: [Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html).
+- Microsoft, guia de arquitetura .NET:
+  - [desenho da persistência](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/infrastructure-persistence-layer-design);
+  - [persistência com EF Core](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/infrastructure-persistence-layer-implementation-entity-framework-core);
+  - [leituras](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/cqrs-microservice-reads);
+  - [CQRS simplificado](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/apply-simplified-microservice-cqrs-ddd-patterns).
+- Microsoft, EF Core: [filtros globais](https://learn.microsoft.com/en-us/ef/core/querying/filters) e [multiempresa](https://learn.microsoft.com/en-us/ef/core/miscellaneous/multitenancy).
+- Microsoft, outros:
+  - [Options](https://learn.microsoft.com/aspnet/core/fundamentals/configuration/options);
+  - [exceções](https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions);
+  - [IDE0130, namespace igual à pasta](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/style-rules/ide0130).
+- Projetos reais:
+  - [kgrzybek/modular-monolith-with-ddd](https://github.com/kgrzybek/modular-monolith-with-ddd);
+  - [dotnet/eShop](https://github.com/dotnet/eShop);
+  - [Wolfix.Server](https://www.mintlify.com/Dmytro-Butnyk/Wolfix.Server/architecture);
+  - [PMart.Modular.Api.Template](https://www.nuget.org/packages/PMart.Modular.Api.Template);
+  - [ABP, multiempresa](https://abp.io/docs/latest/framework/architecture/multi-tenancy);
+  - [bulletproof-react](https://github.com/alan2207/bulletproof-react).
+- Listas de exceção que só diminuem:
+  - Shopify Packwerk ([uso](https://github.com/Shopify/packwerk/blob/main/USAGE.md), [retrospectiva](https://shopify.engineering/a-packwerk-retrospective));
+  - [Betterer](https://phenomnomnominal.github.io/betterer/docs/introduction).
+- Onde mexer primeiro: [CodeScene, hotspots](https://codescene.io/docs/guides/technical/hotspots.html).
+- Testes de caracterização: [Feathers](https://en.wikipedia.org/wiki/Characterization_test).
+- Um tipo por arquivo: [StyleCop SA1402](https://documentation.help/StyleCop/SA1402.html).
+- MediatR comercial: [anúncio de 02/07/2025](https://www.jimmybogard.com/automapper-and-mediatr-commercial-editions-launch-today/).
