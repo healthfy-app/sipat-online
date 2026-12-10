@@ -6,4 +6,6 @@ namespace SipatOnline.BuildingBlocks.Domain;
 /// </summary>
 public static class Brasilia
 {
-    public static TimeSpan Offset { get; } = TimeSpan.FromHours(-3);}
+    public static TimeSpan Offset { get; } = TimeSpan.FromHours(-3);
+}
+
