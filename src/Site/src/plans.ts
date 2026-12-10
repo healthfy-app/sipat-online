@@ -86,6 +86,14 @@ export const shortcuts: Bracket[] = [100, 300, 500, 1000, 2000, 5000];
 
 export const bracketOf = (people: number): Bracket | null => brackets.find(top => people <= top) ?? null;
 
+/** Where a number of people falls, as the field under it says: "de 101 a 150 pessoas", "até 100 pessoas", or null above the last bracket. */
+export function rangeText(people: number): string | null {
+  const index = brackets.findIndex(top => people <= top);
+  if (index < 0) return null;
+  const top = brackets[index].toLocaleString('pt-BR');
+  return index === 0 ? `até ${top} pessoas` : `de ${(brackets[index - 1] + 1).toLocaleString('pt-BR')} a ${top} pessoas`;
+}
+
 /**
  * The price of each plan for each bracket, in whole reais, for one SIPAT with 30 days of access: "Projeção 1" of the
  * owners' sheet "Tabela de Preços SIPAT Online", chosen on 10/12/2026. Each plan has a price per person that falls from

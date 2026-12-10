@@ -1,32 +1,29 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Signature } from '../components/Signature';
 import { display, eyebrow as eyebrowClass, lead as leadClass } from '../components/ui';
 import { cn } from '../lib/cn';
-import { Reveal, Words, type Phrase } from '../lib/motion';
+import { Words, type Phrase } from '../lib/motion';
 import { metal, type PlanName } from '../plans';
 
-/** The top of a part of the page: a small label, a heading whose words rise into place, and a line that explains. */
+/** The top of a part of the page: the platform's line with a small label, a heading in one colour, and a line that explains. */
 export function Heading({ eyebrow, parts, lead, light = false, center = false, className }:
   { eyebrow: string; parts: Phrase[]; lead?: ReactNode; light?: boolean; center?: boolean; className?: string }) {
   return (
-    <div className={cn('flex max-w-[820px] flex-col gap-4', center && 'mx-auto items-center text-center', className)}>
-      <Reveal as="p" className={cn(eyebrowClass, light && 'text-mint-300')}>{eyebrow}</Reveal>
-      <h2 className={cn(display, light && 'text-white')}>
-        <Words parts={parts} accentClassName={light ? 'text-signal' : 'text-brand'} />
-      </h2>
-      {lead && <Reveal as="p" delay={140} className={cn(leadClass, 'max-w-[680px]', light && 'text-[#c9dbd2]')}>{lead}</Reveal>}
+    <div className={cn('flex max-w-[760px] flex-col gap-4', center && 'mx-auto items-center text-center', className)}>
+      <p className={cn(eyebrowClass, light ? 'text-[#cfe0d7]' : 'text-ink-soft')}><Signature onDark={light} />{eyebrow}</p>
+      <h2 className={cn(display, 'mt-1', light && 'text-white')}><Words parts={parts} /></h2>
+      {lead && <p className={cn(leadClass, 'max-w-[640px]', light ? 'text-[#c3d6cb]' : 'text-muted')}>{lead}</p>}
     </div>
   );
 }
 
-/** One thing a feature does: an icon on a soft tile, a short title and, if needed, a line under it. */
+/** One thing a feature does: a line icon, a short title and, if needed, a line under it. */
 export function Point({ icon: Icon, title, children, light = false }: { icon: LucideIcon; title: string; children?: ReactNode; light?: boolean }) {
   return (
     <li className="flex gap-3.5">
-      <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', light ? 'bg-white/10 text-mint-300' : 'bg-mint-100 text-brand')}>
-        <Icon aria-hidden="true" className="size-5" />
-      </span>
-      <span className="flex flex-col gap-0.5 pt-0.5">
+      <Icon aria-hidden="true" className={cn('mt-0.5 size-5 shrink-0', light ? 'text-mint-300' : 'text-brand')} />
+      <span className="flex flex-col gap-0.5">
         <span className={cn('text-base font-bold', light ? 'text-white' : 'text-ink')}>{title}</span>
         {children && <span className={cn('text-[15px] leading-relaxed', light ? 'text-[#b9cfc4]' : 'text-muted')}>{children}</span>}
       </span>
@@ -34,13 +31,12 @@ export function Point({ icon: Icon, title, children, light = false }: { icon: Lu
   );
 }
 
-/** "Do plano Prata em diante": the plan a feature starts at, in the metal of that plan. */
+/** "Do plano Prata em diante": the plan a feature starts at, with a dot in the metal of that plan. */
 export function FromPlan({ plan, light = false }: { plan: PlanName; light?: boolean }) {
   return (
     <span className={cn('inline-flex items-center gap-2 text-sm font-semibold', light ? 'text-[#b9cfc4]' : 'text-muted')}>
-      {plan === 'Diamante' ? 'No plano' : 'Do plano'}
-      <span className={cn('rounded-full px-3 py-1 text-[13px] font-extrabold', metal[plan])}>{plan}</span>
-      {plan === 'Diamante' ? '' : 'em diante'}
+      <span aria-hidden="true" className={cn('size-2.5 rounded-full', metal[plan])} />
+      <span>{plan === 'Diamante' ? 'No plano ' : 'Do plano '}<strong className={light ? 'text-white' : 'text-ink'}>{plan}</strong>{plan === 'Diamante' ? '' : ' em diante'}</span>
     </span>
   );
 }
