@@ -79,9 +79,9 @@ public static class CommentEndpoints
         admin.MapPost("/{commentId:long}/replies", async (long commentId, CommentSendRequest request, IUseCase<ReplyCommentCommand, ModeratedComment> reply,
             CancellationToken token) => EngagementHttp.Shown(await reply.HandleAsync(new ReplyCommentCommand(commentId, request.Text), token)))
             .WithMetadata(new RequestSizeLimitAttribute(BodyLimit));
-        admin.MapModeration<RemoveModeratedComment>("remove");
-        admin.MapModeration<KeepComment>("keep");
-        admin.MapModeration<ReleaseComment>("release");
+        admin.MapModeration("remove", id => new RemoveModeratedCommentCommand(id));
+        admin.MapModeration("keep", id => new KeepCommentCommand(id));
+        admin.MapModeration("release", id => new ReleaseCommentCommand(id));
         admin.MapGet("/muted", async (HttpContext context, IUseCase<MutedPeopleQuery, IReadOnlyList<CommentMuted>> muted, CancellationToken token) =>
             EngagementHttp.Fresh(context, await muted.HandleAsync(new MutedPeopleQuery(), token)));
         admin.MapPut("/muted/{userId:guid}", async (Guid userId, CommentMuteRequest request, IUseCase<MutePersonCommand, bool> mute, CancellationToken token) =>
@@ -90,10 +90,10 @@ public static class CommentEndpoints
         return endpoints;
     }
 
-    /// <summary>One thing the moderation does to one comment, by the use case that does it.</summary>
-    private static void MapModeration<TUseCase>(this RouteGroupBuilder admin, string action) where TUseCase : IUseCase<ModerateCommentCommand, bool> =>
-        admin.MapPost($"/{{commentId:long}}/{action}", async (long commentId, TUseCase moderate, CancellationToken token) =>
-            EngagementHttp.Done(await moderate.HandleAsync(new ModerateCommentCommand(commentId), token)));
+    /// <summary>One thing the moderation does to one comment.</summary>
+    private static void MapModeration<TCommand>(this RouteGroupBuilder admin, string action, Func<long, TCommand> command) =>
+        admin.MapPost($"/{{commentId:long}}/{action}", async (long commentId, IUseCase<TCommand, bool> moderate, CancellationToken token) =>
+            EngagementHttp.Done(await moderate.HandleAsync(command(commentId), token)));
 
     private static Guid? CompanyOf(string? value) => Guid.TryParse(value, out var id) ? id : null;
 }

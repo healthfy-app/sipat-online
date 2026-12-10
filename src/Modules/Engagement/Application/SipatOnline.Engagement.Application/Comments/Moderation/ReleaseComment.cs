@@ -5,9 +5,9 @@ using SipatOnline.Engagement.Domain.Comments;
 namespace SipatOnline.Engagement.Application.Comments.Moderation;
 
 /// <summary>The case is over: the comment goes back to the normal time and is then deleted. Only the operation says it.</summary>
-public sealed class ReleaseComment(CommentAccess access, ICommentStore comments, CommentAudit audit) : IUseCase<ModerateCommentCommand, bool>
+public sealed class ReleaseComment(CommentAccess access, ICommentStore comments, CommentAudit audit) : IUseCase<ReleaseCommentCommand, bool>
 {
-    public async Task<Result<bool>> HandleAsync(ModerateCommentCommand command, CancellationToken cancellationToken)
+    public async Task<Result<bool>> HandleAsync(ReleaseCommentCommand command, CancellationToken cancellationToken)
     {
         var found = await access.ModeratedAsync(command.CommentId, cancellationToken);
         if (!found.IsSuccess) return Result<bool>.Failure(found.Error);

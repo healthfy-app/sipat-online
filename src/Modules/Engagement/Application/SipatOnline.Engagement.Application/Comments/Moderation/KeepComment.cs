@@ -6,9 +6,9 @@ namespace SipatOnline.Engagement.Application.Comments.Moderation;
 
 /// <summary>The moderation looked at what was reported and left the comment: it is back in sight, and the reports are over.</summary>
 public sealed class KeepComment(CommentAccess access, ICommentStore comments, ICommentReports reports, ICommentTotals totals, CommentAudit audit, TimeProvider clock)
-    : IUseCase<ModerateCommentCommand, bool>
+    : IUseCase<KeepCommentCommand, bool>
 {
-    public async Task<Result<bool>> HandleAsync(ModerateCommentCommand command, CancellationToken cancellationToken)
+    public async Task<Result<bool>> HandleAsync(KeepCommentCommand command, CancellationToken cancellationToken)
     {
         var found = await access.ModeratedAsync(command.CommentId, cancellationToken);
         if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
