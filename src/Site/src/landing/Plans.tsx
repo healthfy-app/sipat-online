@@ -37,6 +37,9 @@ export function Plans({ people, onPeople, recommended }: { people: string; onPeo
           ))}
         </div>
         <p className="mt-6 text-sm text-muted">
+          O preço é o da faixa contratada: se vierem menos pessoas, o valor não muda.
+        </p>
+        <p className="mt-2 text-sm text-muted">
           Mais de {largest} pessoas? <a href={whatsapp(`Oi, somos mais de ${largest} pessoas e queremos uma proposta da SIPAT Online.`)} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4 hover:text-ink">Fale com a gente</a> e montamos a proposta da sua empresa.
         </p>
       </div>
