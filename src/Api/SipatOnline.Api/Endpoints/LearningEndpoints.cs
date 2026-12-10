@@ -1,3 +1,7 @@
+using SipatOnline.BuildingBlocks.Endpoints;
+using SipatOnline.Learning.Application.Participation;
+using SipatOnline.Learning.Application.Reports;
+using SipatOnline.Learning.Application.Tracks;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
@@ -21,11 +25,11 @@ public static class LearningEndpoints
             .RequireAuthorization("ManageUnits");
 
         reports.MapGet("/learning/tracks", async (
-            LearningService learningService,
+            IUseCase<CompanyTracksQuery, IReadOnlyList<LearningTrackSummary>> listTracks,
             CancellationToken cancellationToken) =>
         {
-            var result = await learningService.ListTenantTracksAsync(cancellationToken);
-            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
+            var result = await listTracks.HandleAsync(new CompanyTracksQuery(), cancellationToken);
+            return result.IsSuccess ? Results.Ok(result.Value) : ErrorResults.Problem(result.Error);
         })
         .RequireAuthorization("ManageCompany")
         .WithName("ListTenantLearningTracks");
@@ -33,34 +37,34 @@ public static class LearningEndpoints
         reports.MapGet("/learning/participation", async (
             Guid? unitId,
             bool? unplaced,
-            LearningService learningService,
+            IUseCase<ParticipationQuery, IReadOnlyList<LearningParticipantProgress>> listParticipation,
             CancellationToken cancellationToken) =>
         {
-            var result = await learningService.ListParticipantProgressAsync(
-                SipatOnline.BuildingBlocks.Application.PeopleScope.Asked(unitId, unplaced), cancellationToken);
-            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
+            var result = await listParticipation.HandleAsync(
+                new ParticipationQuery(SipatOnline.BuildingBlocks.Application.PeopleScope.Asked(unitId, unplaced)), cancellationToken);
+            return result.IsSuccess ? Results.Ok(result.Value) : ErrorResults.Problem(result.Error);
         })
         .WithName("ListLearningParticipation");
 
         reports.MapGet("/learning/participants/{participantId:guid}/report", async (
             Guid participantId,
-            LearningService learningService,
+            IUseCase<ParticipantReportQuery, LearningParticipantReport> getReport,
             CancellationToken cancellationToken) =>
         {
-            var result = await learningService.GetParticipantReportAsync(participantId, cancellationToken);
-            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
+            var result = await getReport.HandleAsync(new ParticipantReportQuery(participantId), cancellationToken);
+            return result.IsSuccess ? Results.Ok(result.Value) : ErrorResults.Problem(result.Error);
         })
         .WithName("GetLearningParticipantReport");
 
         admin.MapGet("/learning/tracks/{trackId:guid}/draft", async (
             Guid trackId,
-            LearningService learningService,
+            IUseCase<TrackDraftQuery, LearningTrackDraft> getDraft,
             CancellationToken cancellationToken) =>
         {
-            var result = await learningService.GetDraftAsync(trackId, cancellationToken);
+            var result = await getDraft.HandleAsync(new TrackDraftQuery(trackId), cancellationToken);
             return result.IsSuccess
                 ? Results.Ok(ToResponse(result.Value))
-                : ToProblem(result.Error);
+                : ErrorResults.Problem(result.Error);
         })
         .WithName("GetLearningTrackDraft");
 
@@ -68,19 +72,16 @@ public static class LearningEndpoints
             Guid sipatEventId,
             CreateLearningTrackRequest request,
             HttpContext context,
-            LearningService learningService,
+            IUseCase<CreateTrackCommand, LearningTrack> createTrack,
             CancellationToken cancellationToken) =>
         {
-            var result = await learningService.CreateTrackAsync(
-                sipatEventId,
-                request.Title,
-                request.Description,
-                cancellationToken);
+            var result = await createTrack.HandleAsync(
+                new CreateTrackCommand(sipatEventId, request.Title, request.Description), cancellationToken);
             return result.IsSuccess
                 ? Results.Created(
                     $"/api/admin/learning/tracks/{result.Value.Id:D}",
                     ToResponse(result.Value))
-                : ToProblem(result.Error);
+                : ErrorResults.Problem(result.Error);
         })
         .RequirePlan(PlanFeature.Grid)
         .WithName("CreateLearningTrack");
@@ -89,21 +90,17 @@ public static class LearningEndpoints
             Guid trackId,
             CreateLearningLessonRequest request,
             HttpContext context,
-            LearningService learningService,
+            IUseCase<AddLessonCommand, LearningLesson> addLesson,
             CancellationToken cancellationToken) =>
         {
-            var result = await learningService.AddLessonAsync(
-                trackId,
-                request.Title,
-                request.Description,
-                request.ProviderAssetReference,
-                request.DurationMilliseconds,
+            var result = await addLesson.HandleAsync(
+                new AddLessonCommand(trackId, request.Title, request.Description, request.ProviderAssetReference, request.DurationMilliseconds),
                 cancellationToken);
             return result.IsSuccess
                 ? Results.Created(
                     $"/api/admin/learning/lessons/{result.Value.Id:D}",
                     ToResponse(result.Value))
-                : ToProblem(result.Error);
+                : ErrorResults.Problem(result.Error);
         })
         .RequirePlan(PlanFeature.Grid)
         .WithName("AddLearningLesson");
@@ -111,15 +108,15 @@ public static class LearningEndpoints
         admin.MapPost("/learning/tracks/{trackId:guid}/revisions", async (
             Guid trackId,
             HttpContext context,
-            LearningService learningService,
+            IUseCase<CreateTrackRevisionCommand, LearningTrackRevision> createRevision,
             CancellationToken cancellationToken) =>
         {
-            var result = await learningService.CreateNextRevisionAsync(trackId, cancellationToken);
+            var result = await createRevision.HandleAsync(new CreateTrackRevisionCommand(trackId), cancellationToken);
             return result.IsSuccess
                 ? Results.Created(
                     $"/api/admin/learning/revisions/{result.Value.Id:D}",
                     ToResponse(result.Value))
-                : ToProblem(result.Error);
+                : ErrorResults.Problem(result.Error);
         })
         .RequirePlan(PlanFeature.Grid)
         .WithName("CreateLearningRevision");
@@ -127,13 +124,13 @@ public static class LearningEndpoints
         admin.MapPost("/learning/tracks/{trackId:guid}/publish", async (
             Guid trackId,
             HttpContext context,
-            LearningService learningService,
+            IUseCase<PublishTrackCommand, LearningTrackRevision> publish,
             CancellationToken cancellationToken) =>
         {
-            var result = await learningService.PublishAsync(trackId, cancellationToken);
+            var result = await publish.HandleAsync(new PublishTrackCommand(trackId), cancellationToken);
             return result.IsSuccess
                 ? Results.Ok(ToResponse(result.Value))
-                : ToProblem(result.Error);
+                : ErrorResults.Problem(result.Error);
         })
         .RequirePlan(PlanFeature.Grid)
         .WithName("PublishLearningTrack");
@@ -142,15 +139,15 @@ public static class LearningEndpoints
             Guid trackId,
             AssignLearningTrackRequest request,
             HttpContext context,
-            LearningService learningService,
+            IUseCase<AssignTrackCommand, LearningAssignment> assign,
             CancellationToken cancellationToken) =>
         {
-            var result = await learningService.AssignAsync(trackId, request.ParticipantId, cancellationToken);
+            var result = await assign.HandleAsync(new AssignTrackCommand(trackId, request.ParticipantId), cancellationToken);
             return result.IsSuccess
                 ? Results.Created(
                     $"/api/admin/learning/assignments/{result.Value.Id:D}",
                     ToResponse(result.Value))
-                : ToProblem(result.Error);
+                : ErrorResults.Problem(result.Error);
         })
         .RequirePlan(PlanFeature.Grid)
         .WithName("AssignLearningTrack");
@@ -160,7 +157,7 @@ public static class LearningEndpoints
             .RequireAuthorization("ParticipateInLearning");
 
         participant.MapGet("/tracks", async (
-            LearningService learningService,
+            IUseCase<AssignedTracksQuery, IReadOnlyList<LearningTrackCard>> listTracks,
             SipatOnline.Infrastructure.Learning.LearningDistributionService distribution,
             ITenantContext tenantContext,
             ICurrentActor actor,
@@ -172,15 +169,16 @@ public static class LearningEndpoints
                 await distribution.EnsureAssignmentsAsync(tenant.Value, [participantId], cancellationToken);
             }
 
-            var result = await learningService.ListAssignedAsync(cancellationToken);
-            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
+            var result = await listTracks.HandleAsync(new AssignedTracksQuery(), cancellationToken);
+            return result.IsSuccess ? Results.Ok(result.Value) : ErrorResults.Problem(result.Error);
         })
         .WithName("ListAssignedLearningTracks");
 
         // the participant's home in one answer: the days of every training and the videos of each, so the page asks once
         // instead of once for the list and once more for every day
         participant.MapGet("/home", async (
-            LearningService learningService,
+            IUseCase<AssignedTracksQuery, IReadOnlyList<LearningTrackCard>> listTracks,
+            IUseCase<AssignedTrackQuery, LearningExperience> getTrack,
             SipatOnline.Infrastructure.Learning.LearningDistributionService distribution,
             ITenantContext tenantContext,
             ICurrentActor actor,
@@ -191,12 +189,12 @@ public static class LearningEndpoints
                 await distribution.EnsureAssignmentsAsync(tenant.Value, [participantId], cancellationToken);
             }
 
-            var tracks = await learningService.ListAssignedAsync(cancellationToken);
-            if (!tracks.IsSuccess) return ToProblem(tracks.Error);
+            var tracks = await listTracks.HandleAsync(new AssignedTracksQuery(), cancellationToken);
+            if (!tracks.IsSuccess) return ErrorResults.Problem(tracks.Error);
             var experiences = new List<LearningExperience>(tracks.Value.Count);
             foreach (var track in tracks.Value.Take(100))
             {
-                var experience = await learningService.GetAssignedAsync(track.Id, cancellationToken);
+                var experience = await getTrack.HandleAsync(new AssignedTrackQuery(track.Id), cancellationToken);
                 if (experience.IsSuccess) experiences.Add(experience.Value);
             }
 
@@ -206,11 +204,11 @@ public static class LearningEndpoints
 
         participant.MapGet("/tracks/{trackId:guid}", async (
             Guid trackId,
-            LearningService learningService,
+            IUseCase<AssignedTrackQuery, LearningExperience> getTrack,
             CancellationToken cancellationToken) =>
         {
-            var result = await learningService.GetAssignedAsync(trackId, cancellationToken);
-            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
+            var result = await getTrack.HandleAsync(new AssignedTrackQuery(trackId), cancellationToken);
+            return result.IsSuccess ? Results.Ok(result.Value) : ErrorResults.Problem(result.Error);
         })
         .WithName("GetAssignedLearningTrack");
 
@@ -218,11 +216,11 @@ public static class LearningEndpoints
             Guid trackId,
             Guid lessonId,
             HttpContext context,
-            LearningService learningService,
+            IUseCase<StartPlaybackCommand, PlaybackSession> startPlayback,
             CancellationToken cancellationToken) =>
         {
-            var result = await learningService.StartPlaybackAsync(trackId, lessonId, cancellationToken);
-            return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
+            var result = await startPlayback.HandleAsync(new StartPlaybackCommand(trackId, lessonId), cancellationToken);
+            return result.IsSuccess ? Results.Ok(result.Value) : ErrorResults.Problem(result.Error);
         })
         .WithName("StartLearningPlayback");
 
@@ -231,15 +229,12 @@ public static class LearningEndpoints
             Guid lessonId,
             SavePlaybackPositionRequest request,
             HttpContext context,
-            LearningService learningService,
+            IUseCase<SavePlaybackPositionCommand, LearningProgress> savePosition,
             CancellationToken cancellationToken) =>
         {
-            var result = await learningService.SavePositionAsync(
-                trackId,
-                lessonId,
-                request.PositionMilliseconds,
-                cancellationToken);
-            return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
+            var result = await savePosition.HandleAsync(
+                new SavePlaybackPositionCommand(trackId, lessonId, request.PositionMilliseconds), cancellationToken);
+            return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ErrorResults.Problem(result.Error);
         })
         .WithName("SaveLearningPlaybackPosition");
 
@@ -248,18 +243,19 @@ public static class LearningEndpoints
             Guid lessonId,
             RecordPlaybackRangeRequest request,
             HttpContext context,
-            LearningService learningService,
+            IUseCase<RecordPlaybackRangeCommand, LearningProgress> recordRange,
             CancellationToken cancellationToken) =>
         {
-            var result = await learningService.RecordPlaybackRangeAsync(
-                trackId,
-                lessonId,
-                request.SessionId,
-                request.StartMilliseconds,
-                request.EndMilliseconds,
-                request.PositionMilliseconds,
+            var result = await recordRange.HandleAsync(
+                new RecordPlaybackRangeCommand(
+                    trackId,
+                    lessonId,
+                    request.SessionId,
+                    request.StartMilliseconds,
+                    request.EndMilliseconds,
+                    request.PositionMilliseconds),
                 cancellationToken);
-            return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
+            return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ErrorResults.Problem(result.Error);
         })
         .WithName("RecordLearningPlaybackRange");
 

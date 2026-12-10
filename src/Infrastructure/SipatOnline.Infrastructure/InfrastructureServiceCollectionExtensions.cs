@@ -240,21 +240,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<PlatformUserManagementService>();
         services.AddScoped<IApplicationUnitOfWork, EfApplicationUnitOfWork>();
         services.AddScoped<IAuditTrail, EfAuditTrail>();
-        services.AddScoped(provider =>
-        {
-            var options = provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<LearningProgressOptions>>();
-            return new LearningService(
-                provider.GetRequiredService<ITenantContext>(),
-                provider.GetRequiredService<ICurrentActor>(),
-                provider.GetRequiredService<ICompanyReach>(),
-                provider.GetRequiredService<ILearningStore>(),
-                provider.GetRequiredService<IVideoPlaybackProvider>(),
-                provider.GetRequiredService<IPlaybackEvidenceVerifier>(),
-                provider.GetRequiredService<IApplicationUnitOfWork>(),
-                provider.GetRequiredService<IAuditTrail>(),
-                provider.GetRequiredService<TimeProvider>(),
-                options.Value.CompletionThresholdPercent);
-        });
         services.AddScoped<DatabaseInitializer>();
 
         return services;

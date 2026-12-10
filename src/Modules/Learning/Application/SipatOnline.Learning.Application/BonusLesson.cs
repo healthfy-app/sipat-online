@@ -8,5 +8,5 @@ public static class BonusLesson
     public const string RefusedCode = "learning.lesson.bonus";
 
     public static DomainError Refused { get; } =
-        new(RefusedCode, "Este vídeo é um extra e não registra progresso.");
+        new(RefusedCode, "Este vídeo é um extra e não registra progresso.", ErrorKind.Conflict);
 }

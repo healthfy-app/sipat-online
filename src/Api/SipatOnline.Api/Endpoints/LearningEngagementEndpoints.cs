@@ -87,10 +87,10 @@ public static class LearningEngagementEndpoints
             var result = await service.FindCertificateAsync(certificateId, token);
             return result.IsSuccess ? await PdfAsync(context, archiver, result.Value, inline == true, token) : Problem(result.Error);
         }).RequireAuthorization();
-        learning.MapGet("/tracks/{trackId:guid}/cover", async (Guid trackId, string? v, HttpContext context, LearningService service,
+        learning.MapGet("/tracks/{trackId:guid}/cover", async (Guid trackId, string? v, HttpContext context, IUseCase<SipatOnline.Learning.Application.Participation.AssignedTrackQuery, LearningExperience> service,
             PlatformDbContext db, ITenantContext tenant, CancellationToken token) =>
         {
-            var access = await service.GetAssignedAsync(trackId, token);
+            var access = await service.HandleAsync(new SipatOnline.Learning.Application.Participation.AssignedTrackQuery(trackId), token);
             if (!access.IsSuccess) return Problem(access.Error);
             // the address carries the version of the day (a new picture comes with a new one): the browser keeps it,
             // so the covers do not travel again on every visit. Without the version it is kept for an hour.
@@ -105,9 +105,9 @@ public static class LearningEngagementEndpoints
         // the one the training had when the day was delivered). Anyone with the day may see it; the address carries the
         // version, so each person fetches it once.
         learning.MapGet("/tracks/{trackId:guid}/training-cover", async (Guid trackId, string? v, HttpContext context,
-            LearningService service, PlatformDbContext db, ITenantContext tenant, IPlatformCourseCatalogStore courses, CancellationToken token) =>
+            IUseCase<SipatOnline.Learning.Application.Participation.AssignedTrackQuery, LearningExperience> service, PlatformDbContext db, ITenantContext tenant, IPlatformCourseCatalogStore courses, CancellationToken token) =>
         {
-            var access = await service.GetAssignedAsync(trackId, token);
+            var access = await service.HandleAsync(new SipatOnline.Learning.Application.Participation.AssignedTrackQuery(trackId), token);
             if (!access.IsSuccess) return Problem(access.Error);
             var tenantId = tenant.CurrentTenantId!.Value.Value;
             var sipatId = access.Value.Track.SipatEventId;
