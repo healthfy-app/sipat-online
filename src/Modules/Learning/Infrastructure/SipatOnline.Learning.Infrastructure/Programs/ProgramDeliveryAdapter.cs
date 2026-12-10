@@ -4,7 +4,7 @@ using SipatOnline.Learning.Application.Programs;
 
 namespace SipatOnline.Learning.Infrastructure.Programs;
 
-public sealed class ProgramDeliveryAdapter(LearningDistributionService distribution) : IProgramDelivery
+public sealed class ProgramDeliveryAdapter(DayDelivery distribution) : IProgramDelivery
 {
     public Task<Result<ProgramApplication>> ApplyDaysAsync(
         Guid tenantId, Guid sipatId, IReadOnlyList<ProgramDay> days, Guid courseId, CancellationToken cancellationToken) =>

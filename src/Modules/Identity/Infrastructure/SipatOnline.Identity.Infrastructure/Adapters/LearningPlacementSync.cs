@@ -8,7 +8,7 @@ namespace SipatOnline.Identity.Infrastructure.Adapters;
 /// The trainings follow the people who changed unit or sector. Calls Learning's distribution until Learning publishes its
 /// contract (phase 3d, ADR 0002).
 /// </summary>
-public sealed class LearningPlacementSync(LearningDistributionService distribution) : IPlacementSync
+public sealed class LearningPlacementSync(AssignmentDelivery distribution) : IPlacementSync
 {
     public async Task<PlacementTrainings> ChangedAsync(
         TenantId tenantId,

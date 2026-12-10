@@ -11,7 +11,7 @@ namespace SipatOnline.Identity.Infrastructure.Adapters;
 /// Places who signed up with the coordinators of their unit and gives them the trainings already live, by Learning's
 /// distribution until Learning publishes its contract (phase 3d, ADR 0002). A failure is only logged.
 /// </summary>
-public sealed class LearningSignupArrival(PlatformDbContext db, LearningDistributionService distribution, ILogger<LearningSignupArrival> logger) : ISignupArrival
+public sealed class LearningSignupArrival(PlatformDbContext db, AssignmentDelivery distribution, ILogger<LearningSignupArrival> logger) : ISignupArrival
 {
     public async Task ArrivedAsync(Guid tenant, Guid userId, CancellationToken cancellationToken)
     {

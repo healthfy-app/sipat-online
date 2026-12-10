@@ -5,7 +5,6 @@ constructor-dependencies	SipatOnline.Infrastructure.DatabaseInitializer	11
 constructor-dependencies	SipatOnline.Infrastructure.Learning.DevelopmentDemoPresentationInitializer	7
 constructor-dependencies	SipatOnline.Infrastructure.Learning.DevelopmentEngagementInitializer	8
 constructor-dependencies	SipatOnline.Infrastructure.Learning.DevelopmentLearningSampleInitializer	8
-constructor-dependencies	SipatOnline.Infrastructure.Learning.LearningDistributionService	9
 constructor-dependencies	SipatOnline.Infrastructure.Learning.TrainingAudienceService	7
 constructor-dependencies	SipatOnline.Learning.Application.Catalog.PlatformCourseCatalogService	10
 constructor-dependencies	SipatOnline.Learning.Application.Catalog.SipatProgramService	8
@@ -30,7 +29,6 @@ file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentDem
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentLearningSampleInitializer.cs	395
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	831
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlatformCourseCatalogStore.cs	711
-file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningDistributionService.cs	867
 file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalogService.cs	1211
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VideoCaptionProcessor.cs	586
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Conversion/VideoConversionProcessor.cs	481
@@ -93,7 +91,6 @@ file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/CertificateArc
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/CertificateFontResolver.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/CourseCategoryEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/GameRanking.cs	10
-file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningDistributionService.cs	6
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningEngagementEntities.cs	12
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningEntities.cs	5
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningEntityConfigurations.cs	5
@@ -204,7 +201,6 @@ tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearning
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlaybackQualityDashboardStore.cs	3
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlaybackQualityStore.cs	2
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/GameRanking.cs	9
-tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningDistributionService.cs	16
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/TrainingAudienceService.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/TrainingReach.cs	2
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupAccounts.cs	2
