@@ -105,7 +105,7 @@ async function getAntiforgeryToken(): Promise<string> {
 }
 
 /** Reused across writes: one GET /antiforgery per session instead of one per save. */
-export let cachedAntiforgeryToken: string | null = null;
+let cachedAntiforgeryToken: string | null = null;
 
 /** The next write fetches a fresh token (the signed-in person changed or the session ended). */
 export function forgetAntiforgeryToken(): void {
