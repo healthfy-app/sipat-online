@@ -1,0 +1,227 @@
+import { reportFailedRequest } from '../telemetry';
+import type { CompanyPlan } from './companies';
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly code?: string,
+    /** Refused by the company's plan: the first plan that has it, and what it is. */
+    public readonly plan?: CompanyPlan,
+    public readonly feature?: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+export let companyAdministrationId: string | null = null;
+
+export function configureCompanyAdministration(companyId: string | null): void {
+  companyAdministrationId = companyId;
+}
+
+const companyPage = /^\/platform\/companies\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i;
+
+/**
+ * The company whose admin routes the operation is calling: the one a screen set, or else the one in the address of the
+ * operation's pages of a company (/platform/companies/{id}/…). The screen sets it in an effect, and React can run that
+ * effect's cleanup while the page is still there (a page loading on demand hides and shows what is on screen): the
+ * address does not change under the page, so a call made in that moment still goes to its company.
+ * Only for /api/admin: the branding read with a company would paint the operation's own portal as that company.
+ */
+export function adminCompany(): string | null {
+  if (companyAdministrationId) return companyAdministrationId;
+  return typeof window === 'undefined' ? null : companyPage.exec(window.location.pathname)?.[1] ?? null;
+}
+
+/**
+ * The first calls of the portal are started by `public/boot.js` while the app is still downloading. Each answer is
+ * taken once; a missing or failed one gives null, and the caller asks the usual way.
+ */
+export async function takeBoot<T>(name: 'branding' | 'session' | 'home', read: (response: Response) => Promise<T | undefined>): Promise<T | undefined> {
+  const boot = (globalThis as { __sipatBoot?: Record<string, Promise<Response> | undefined> }).__sipatBoot;
+  const pending = boot?.[name];
+  if (!boot || !pending) return undefined;
+  boot[name] = undefined;
+  try { return await read(await pending); } catch { return undefined; }
+}
+export const okJson = async <T,>(response: Response): Promise<T | undefined> => (response.ok ? await response.json() as T : undefined);
+
+export function getCompanyAdministrationId(): string | null {
+  return companyAdministrationId;
+}
+
+/**
+ * Runs one company-administration call for a company, from the operation's own list (which is in no company). The
+ * call reads the company as it starts, so `action` must make a single request; chain several with one call each.
+ */
+export function inCompany<T>(companyId: string, action: () => Promise<T>): Promise<T> {
+  const previous = companyAdministrationId;
+  companyAdministrationId = companyId;
+  try { return action(); } finally { companyAdministrationId = previous; }
+}
+
+export async function readError(response: Response): Promise<ApiError> {
+  let message = `Não foi possível concluir a solicitação (HTTP ${response.status}).`;
+
+  let code: string | undefined;
+  let plan: CompanyPlan | undefined;
+  let feature: string | undefined;
+  try {
+    const problem = (await response.json()) as { detail?: string; title?: string; code?: string; plan?: CompanyPlan; feature?: string };
+    message = problem.detail ?? problem.title ?? message;
+    code = problem.code;
+    if (response.status === 403) ({ plan, feature } = problem);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) {
+      throw error;
+    }
+  }
+
+  return new ApiError(message, response.status, code, plan, feature);
+}
+
+/** Said on the window when the server refuses a change because of the company's plan (see plans/PlanContext). */
+export const planRequired = 'sipat:plan-required';
+export interface PlanRefusal { plan: CompanyPlan; feature?: string }
+
+async function getAntiforgeryToken(): Promise<string> {
+  const response = await fetch('/api/identity/antiforgery', {
+    credentials: 'include',
+    headers: { Accept: 'application/json' },
+  });
+
+  if (!response.ok) {
+    throw await readError(response);
+  }
+
+  const payload = (await response.json()) as { requestToken?: string };
+  if (!payload.requestToken) {
+    throw new Error('A API não retornou o token antifalsificação.');
+  }
+
+  return payload.requestToken;
+}
+
+/** Reused across writes: one GET /antiforgery per session instead of one per save. */
+export let cachedAntiforgeryToken: string | null = null;
+
+/** The next write fetches a fresh token (the signed-in person changed or the session ended). */
+export function forgetAntiforgeryToken(): void {
+  cachedAntiforgeryToken = null;
+}
+
+export async function currentAntiforgeryToken(): Promise<string> {
+  return cachedAntiforgeryToken ?? (cachedAntiforgeryToken = await getAntiforgeryToken());
+}
+
+const antiforgeryRejectionTitle = 'Token antifalsificação inválido.';
+
+async function isAntiforgeryRejection(response: Response): Promise<boolean> {
+  if (response.status !== 400 || typeof response.clone !== 'function') return false;
+  try {
+    const problem = (await response.clone().json()) as { title?: string };
+    return problem?.title === antiforgeryRejectionTitle;
+  } catch {
+    return false;
+  }
+}
+
+export async function request(
+  path: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  const method = (init.method ?? 'GET').toUpperCase();
+  const headers = new Headers(init.headers);
+  headers.set('Accept', 'application/json');
+  const company = path.startsWith('/api/admin/chat/') && chatCompanyId ? chatCompanyId : path.startsWith('/api/admin/') ? adminCompany()
+    : path.startsWith('/api/tenant/branding') || path.startsWith('/api/tenant/certificate-template') ? companyAdministrationId : null;
+  if (company) headers.set('X-Sipat-Company', company);
+
+  const writes = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
+  if (writes) {
+    headers.set('X-CSRF-TOKEN', await currentAntiforgeryToken());
+  }
+
+  if (
+    init.body &&
+    !headers.has('Content-Type') &&
+    !(typeof FormData !== 'undefined' && init.body instanceof FormData)
+  ) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const send = async (): Promise<Response> => {
+    try {
+      return await fetch(path, {
+        ...init,
+        method,
+        credentials: 'include',
+        headers: new Headers(headers),
+      });
+    } catch (error) {
+      reportFailedRequest(method, path, error);
+      throw error;
+    }
+  };
+  let response = await send();
+
+  // The token is tied to the signed-in person: after a login, logout or expired session it is stale.
+  // Fetch a fresh one and send once more.
+  if (writes && await isAntiforgeryRejection(response)) {
+    cachedAntiforgeryToken = null;
+    headers.set('X-CSRF-TOKEN', await currentAntiforgeryToken());
+    response = await send();
+  }
+
+  if (response.status >= 500) reportFailedRequest(method, path, response.status);
+  if (!response.ok) {
+    const error = await readError(response);
+    // only for what someone tried to do: a page that merely reads what it has not shows its own locked face
+    if (writes && error.plan) window.dispatchEvent(new CustomEvent<PlanRefusal>(planRequired, { detail: { plan: error.plan, feature: error.feature } }));
+    throw error;
+  }
+
+  return response;
+}
+
+export async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const value = await (await request(path, init)).json() as T;
+  // in a company's editor the links the server gives (cover, video file) go to the company's own routes
+  return path.startsWith(`${trainingEditor}/`) ? companyEditorLinks(value) : value;
+}
+
+export const platformCatalog = '/api/platform/catalog';
+export const trainingEditor = '/api/admin/training-editor';
+
+/**
+ * The links of the operation's catalog (cover, video file) as the company's own routes. The operation inside a
+ * company keeps the catalog's links: an <img> or a <video> cannot send the company header the admin routes ask for.
+ */
+export function companyEditorLinks<T>(value: T): T {
+  if (adminCompany()) return value;
+  return JSON.parse(JSON.stringify(value).replaceAll(`${platformCatalog}/`, `${trainingEditor}/`)) as T;
+}
+
+export async function primeAntiforgeryToken(): Promise<void> {
+  try {
+    await currentAntiforgeryToken();
+  } catch {
+    // The measurement must never disturb the video.
+  }
+}
+
+/**
+ * The header that runs one company-administration call for the company the platform operator is looking at, without
+ * switching the whole portal into that company (the server accepts it only from the operator, on the platform host).
+ */
+export const forCompany = (companyId?: string): HeadersInit | undefined =>
+  companyId ? { 'X-Sipat-Company': companyId } : undefined;
+export let chatCompanyId: string | null = null;
+/** The company whose chat the operation is reading on its own chat page (null: none). Only the chat's calls follow it. */
+export function readChatOfCompany(companyId: string | null): void { chatCompanyId = companyId; }
+export const json = (method: string, body?: unknown): RequestInit => ({ method, body: JSON.stringify(body ?? {}) });
+
+/** True while the operation is working inside a company (its chat is that company's). */
+export function isInsideCompany(): boolean { return adminCompany() !== null; }
