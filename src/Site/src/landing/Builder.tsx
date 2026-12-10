@@ -20,18 +20,18 @@ const total = week.reduce((sum, day) => sum + day.pieces.length, 0);
 export function Builder() {
   return (
     <section id="recursos" className="overflow-hidden bg-canvas py-24 lg:py-32">
-      <div className={cn(container, 'grid grid-cols-[minmax(0,1fr)] items-center gap-14 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-16')}>
+      <div className={cn(container, 'grid items-center gap-14 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-16')}>
         <div className="flex flex-col gap-8">
-          <Heading eyebrow="Montagem simplificada" parts={[{ text: 'Monte a semana inteira em minutos.' }]}
+          <Heading eyebrow="Montagem simplificada" parts={[{ text: 'Monte a semana inteira ' }, { text: 'em minutos.', accent: true }]}
             lead="Arraste os vídeos para cada dia, coloque um jogo onde quiser e escolha a data de cada dia. O rascunho se salva sozinho." />
-          <ul className="flex flex-col gap-5">
+          <Reveal as="ul" delay={200} className="flex flex-col gap-5">
             <Point icon={GripVertical} title="Arraste e solte">Vídeo a vídeo, dia a dia, na ordem que fizer sentido.</Point>
             <Point icon={Gamepad2} title="Jogo entre os vídeos, ou no meio de um">Pause a prévia no momento certo e coloque o jogo ali.</Point>
             <Point icon={CalendarDays} title="Cada dia na sua data">Ou tudo aberto de uma vez, como preferir.</Point>
             <Point icon={Users} title="Um treinamento para cada unidade e setor">E duplique um treinamento inteiro para começar o próximo.</Point>
             <Point icon={Eye} title="Veja como o participante vai ver">Antes de publicar, do jeito que vai chegar no celular.</Point>
-          </ul>
-          <FromPlan plan="Prata" />
+          </Reveal>
+          <Reveal delay={260}><FromPlan plan="Prata" /></Reveal>
         </div>
         <Reveal delay={120}><Board /></Reveal>
       </div>
@@ -53,15 +53,15 @@ function Board() {
   let index = 0;
   return (
     <div ref={ref} aria-hidden="true" onPointerEnter={() => setPointer(true)} onPointerLeave={() => setPointer(false)}
-      className="@container rounded-2xl bg-surface p-4 ring-1 ring-hairline sm:p-6">
+      className="@container rounded-[32px] bg-surface p-4 shadow-[0_30px_80px_-40px_rgba(14,42,34,0.45)] ring-1 ring-hairline sm:p-6">
       <div className="flex flex-wrap items-center gap-3 border-b border-hairline pb-4">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-muted">Treinamento</p>
+          <p className="text-xs font-bold uppercase tracking-[0.06em] text-muted">Treinamento</p>
           <p className="truncate font-display text-lg font-extrabold">SIPAT 2026 · Boa Safra</p>
         </div>
         {status === 'saving' && (
           <span className="inline-flex items-center gap-2 rounded-full bg-signal-soft px-3 py-1.5 text-xs font-bold text-signal-ink">
-            <span className="size-2 rounded-full bg-signal-deep" />Salvando…
+            <span className="size-2 rounded-full bg-signal-deep motion-safe:animate-pulse-dot" />Salvando…
           </span>
         )}
         {status === 'saved' && (

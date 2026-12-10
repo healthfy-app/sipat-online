@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ElementType, type ReactNode } from 'react';
 import { cn } from './cn';
 
 /** Whether the person asked the system for less motion: then everything that moves stands still, fully shown. */
@@ -57,7 +57,7 @@ export function Reveal({ children, className, delay = 0, as }: { children: React
   const [ref, seen] = useSeen<HTMLElement>();
   return (
     <Tag ref={ref} data-seen={seen} style={delay ? { transitionDelay: `${delay}ms` } : undefined}
-      className={cn('motion-safe:translate-y-3 motion-safe:opacity-0 motion-safe:transition-[opacity,translate] motion-safe:duration-700 motion-safe:ease-out',
+      className={cn('motion-safe:translate-y-6 motion-safe:opacity-0 motion-safe:transition-[opacity,translate] motion-safe:duration-[900ms] motion-safe:ease-out',
         'data-[seen=true]:translate-y-0 data-[seen=true]:opacity-100', className)}>
       {children}
     </Tag>
@@ -67,18 +67,43 @@ export function Reveal({ children, className, delay = 0, as }: { children: React
 export interface Phrase { text: string; accent?: boolean }
 
 /**
- * A heading's text, whole and still. The words used to rise one by one and the end to change colour, and both read as a
- * template; the parts stay so a heading can still be written in pieces.
+ * A heading whose words come up from under their own line, one after another: at once (the top of the page) or when it
+ * comes into view. Screen readers get the whole sentence once.
  */
-export function Words({ parts }: { parts: Phrase[] | string; accentClassName?: string; delay?: number; step?: number; immediate?: boolean }) {
-  return <>{typeof parts === 'string' ? parts : parts.map(part => part.text).join('')}</>;
+export function Words({ parts, accentClassName, delay = 0, step = 45, immediate = false }:
+  { parts: Phrase[] | string; accentClassName?: string; delay?: number; step?: number; immediate?: boolean }) {
+  const [ref, seen] = useSeen<HTMLSpanElement>();
+  const go = immediate || seen;
+  const list = typeof parts === 'string' ? [{ text: parts }] : parts;
+  let index = 0;
+  return (
+    <span ref={ref}>
+      <span className="sr-only">{list.map(part => part.text).join('')}</span>
+      <span aria-hidden="true">
+        {list.map((part, p) => (
+          <span className={part.accent ? accentClassName : undefined} key={p}>
+            {part.text.split(/(\s+)/).map((piece, w) => {
+              if (!piece) return null;
+              if (/^\s+$/.test(piece)) return <Fragment key={w}> </Fragment>;
+              const at = index++;
+              return (
+                <span className="-my-[0.14em] inline-block overflow-hidden py-[0.14em] align-top" key={w}>
+                  <span className={cn('inline-block', go ? 'motion-safe:animate-word' : 'motion-safe:translate-y-[110%]')}
+                    style={go ? { animationDelay: `${delay + at * step}ms` } : undefined}>{piece}</span>
+                </span>
+              );
+            })}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
 }
 
 /** A number that counts up from zero when it comes into view; the screen reader hears only the final number. */
 export function CountUp({ to, prefix = '', suffix = '', duration = 1600 }: { to: number; prefix?: string; suffix?: string; duration?: number }) {
   const [ref, seen] = useSeen<HTMLSpanElement>();
-  // with less motion the number is simply there, from the first paint: it never waits for the screen to see it
-  const [value, setValue] = useState(() => (prefersLessMotion() ? to : 0));
+  const [value, setValue] = useState(0);
   useEffect(() => {
     if (!seen) return;
     if (prefersLessMotion()) { setValue(to); return; }

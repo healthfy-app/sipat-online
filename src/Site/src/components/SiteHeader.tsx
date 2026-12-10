@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 import { cn } from '../lib/cn';
 import { EnterDialog } from './EnterDialog';
 import { Logo } from './Logo';
-import { Signature } from './Signature';
 import { ThemeToggle } from './ThemeToggle';
 import { button, container } from './ui';
 
@@ -21,8 +20,7 @@ export function SiteHeader() {
   const [entering, setEntering] = useState(false);
   const [menu, setMenu] = useState(false);
   return (
-    <header className="sticky top-0 z-40 border-b border-hairline bg-surface">
-      <Signature className="h-1 w-full" />
+    <header className="sticky top-0 z-40 border-b border-hairline bg-surface/85 backdrop-blur-lg">
       <div className={cn(container, 'flex h-[72px] items-center gap-3 sm:gap-6 xl:gap-10')}>
         <a href="#topo" aria-label="SIPAT Online, início da página" className="shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
           <Logo />
