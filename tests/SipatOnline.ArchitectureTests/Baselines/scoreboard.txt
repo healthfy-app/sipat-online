@@ -39,7 +39,6 @@ file-lines	src/Web/SipatOnline.Web/src/App.tsx	1085
 file-lines	src/Web/SipatOnline.Web/src/CertificateTemplatePage.tsx	333
 file-lines	src/Web/SipatOnline.Web/src/TenantAppearancePage.tsx	408
 file-lines	src/Web/SipatOnline.Web/src/TenantLearningDashboardPage.tsx	828
-file-lines	src/Web/SipatOnline.Web/src/api.ts	2865
 file-lines	src/Web/SipatOnline.Web/src/chat/ChatWidget.tsx	523
 file-lines	src/Web/SipatOnline.Web/src/collaborators/AddCollaboratorsDialog.tsx	351
 file-lines	src/Web/SipatOnline.Web/src/collaborators/CollaboratorsPage.tsx	391

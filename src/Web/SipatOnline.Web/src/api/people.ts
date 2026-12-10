@@ -1,6 +1,6 @@
-import { registryChanged } from './companies';
 import { forCompany, json, request, requestJson } from './http';
 import type { LearningExperience } from './learning';
+import { NO_UNIT, type TeamUnit, registryChanged } from './registry';
 import type { AccountPower, CompanyLevel, CoordinatedUnit } from './session';
 
 export interface ParticipantAccount {
@@ -62,9 +62,6 @@ export interface LearningParticipantProgress {
   /** The date the day opens on ("2026-12-07"), in a training whose days open each on its own. */
   opensOn?: string | null;
 }
-
-/** What is asked for in place of a unit: the people who are of none. */
-export const NO_UNIT = 'none';
 /** Which people of the company: the ones of a unit (its id), the ones of none (`NO_UNIT`), or everyone (null). */
 export type Place = string | null;
 /** The place as the server's routes take it: `unitId`, or `unplaced`. */
@@ -101,8 +98,6 @@ export async function listAllParticipants(place?: Place): Promise<ParticipantAcc
 
 /** Someone of the company's administration, or who coordinates a unit of it. */
 export interface TeamMember { id: string; name: string; login: string; isActive: boolean; unitId: string | null; unitName: string | null; picture: string | null }
-/** A unit, how many people with access it has, and who coordinates it. */
-export interface TeamUnit { id: string; name: string; isActive: boolean; people: number; coordinators: TeamMember[] }
 /** One level that was given or taken: when, by whom, whose, and of which unit. */
 export interface TeamEvent { at: string; what: 'admin.given' | 'admin.removed' | 'unit.given' | 'unit.removed'; by: string; whose: string; unit: string | null }
 /** Who takes care of the company and of each unit of it; `appoints`: whoever asks chooses the administrators (the operation). */
@@ -167,89 +162,8 @@ export interface DeletedUsers { deleted: number; kept: { id: string; name: strin
 export async function deleteUsers(userIds: string[]): Promise<DeletedUsers> {
   return registryChanged(await requestJson<DeletedUsers>('/api/admin/users/delete', { method: 'POST', body: JSON.stringify({ userIds }) }));
 }
-
-/** `peopleCount`: the collaborators with access that are in it. */
-export interface RegistryItem { id: string; name: string; isActive: boolean; peopleCount: number }
-export interface ProfileRules {
-  requireRegistration: boolean; requireEmail: boolean; requirePhone: boolean; requireUnit: boolean; requireSector: boolean;
-}
-/** A sector that exists inside a unit (the HR of Minas), and how many people of that unit are in it. */
-export interface UnitSector { unitId: string; sectorId: string; peopleCount: number }
-export interface CompanyRegistry {
-  units: RegistryItem[]; sectors: RegistryItem[]; rules: ProfileRules; unitSectors?: UnitSector[]; maxPeople?: number | null;
-  /** The collaborators with access, and how many of them are of no unit (none, while the company has no unit in use). */
-  people?: number; unplaced?: number;
-  /** Who coordinates each unit; only for who reaches the whole company. */
-  coordinators?: { unitId: string; userId: string; name: string }[] | null;
-}
-export type RegistryKind = 'units' | 'sectors';
-
-export function getCompanyRegistry(companyId?: string): Promise<CompanyRegistry> {
-  return requestJson<CompanyRegistry>('/api/admin/registry', { headers: forCompany(companyId) });
-}
-
-export async function addRegistryItems(kind: RegistryKind, names: string[]): Promise<CompanyRegistry> {
-  return registryChanged(await requestJson<CompanyRegistry>(`/api/admin/registry/${kind}`, { method: 'POST', body: JSON.stringify({ names }) }));
-}
-
-export async function updateRegistryItem(kind: RegistryKind, id: string, change: { name?: string; isActive?: boolean }): Promise<RegistryItem> {
-  return registryChanged(await requestJson<RegistryItem>(`/api/admin/registry/${kind}/${id}`, { method: 'PUT', body: JSON.stringify(change) }));
-}
-
-/** Makes sectors inside a unit; a name the company already has is that same sector, brought into the unit. */
-export async function addUnitSectors(unitId: string, names: string[]): Promise<CompanyRegistry> {
-  return registryChanged(await requestJson<CompanyRegistry>(`/api/admin/registry/units/${unitId}/sectors`, { method: 'POST', body: JSON.stringify({ names }) }));
-}
-/** Takes a sector out of a unit (refused while someone of the unit is in it); it stays in the company's list. */
-export async function removeUnitSector(unitId: string, sectorId: string): Promise<CompanyRegistry> {
-  return registryChanged(await requestJson<CompanyRegistry>(`/api/admin/registry/units/${unitId}/sectors/${sectorId}`, { method: 'DELETE' }));
-}
-
-/** Takes a unit or sector off the list: deleted when nobody uses it, only put away (`deleted: false`) when in use. */
-export async function removeRegistryItem(kind: RegistryKind, id: string): Promise<{ deleted: boolean }> {
-  return registryChanged(await requestJson<{ deleted: boolean }>(`/api/admin/registry/${kind}/${id}`, { method: 'DELETE' }));
-}
-
-/**
- * One group a training is for: a unit (`sectorId` null: all of it), a sector of a unit, or (`unitId` null) a sector in
- * every unit. A training with no group is for the whole company.
- */
-export interface AudienceTarget { unitId: string | null; sectorId: string | null }
-export interface TrainingAudience { targets: AudienceTarget[] }
-const tidyAudience = (audience: Partial<TrainingAudience> | null | undefined): TrainingAudience => ({
-  targets: (audience?.targets ?? []).map(target => ({ unitId: target.unitId ?? null, sectorId: target.sectorId ?? null })),
-});
-export async function getTrainingAudience(sipatId: string): Promise<TrainingAudience> {
-  return tidyAudience(await requestJson<TrainingAudience>(`/api/admin/sipats/${sipatId}/audience`));
-}
-export async function saveTrainingAudience(sipatId: string, audience: TrainingAudience): Promise<TrainingAudience> {
-  return tidyAudience(await requestJson<TrainingAudience>(`/api/admin/sipats/${sipatId}/audience`, { method: 'PUT', body: JSON.stringify(audience) }));
-}
-/** How many active participants an audience reaches, and how many it leaves out only for having no unit or sector. */
-export function countAudience(audience: TrainingAudience): Promise<{ receiving: number; leftOutUnplaced: number }> {
-  return requestJson<{ receiving: number; leftOutUnplaced: number }>('/api/admin/registry/audience-count', { method: 'POST', body: JSON.stringify(audience) });
-}
-
-export function saveProfileRules(rules: ProfileRules): Promise<ProfileRules> {
-  return requestJson<ProfileRules>('/api/admin/registry/rules', { method: 'PUT', body: JSON.stringify(rules) });
-}
-
-export interface ParticipantProfile {
-  id: string; registrationNumber: string | null; email: string | null; phone: string | null; unitId: string | null; sectorId: string | null;
-  /** After the unit of someone who coordinates others was changed: the coordination did not change by itself. */
-  moved?: MovedCoordinator | null;
-}
-export type ProfileChange = Omit<ParticipantProfile, 'id' | 'moved'>;
 /** Someone who changed unit and coordinates some that is not the one they are of now. */
 export interface MovedCoordinator { id: string; name: string; unitId: string | null; unitName: string | null; coordinates: CoordinatedUnit[] }
-
-export function listParticipantProfiles(place?: Place): Promise<ParticipantProfile[]> {
-  return requestJson<ParticipantProfile[]>(`/api/admin/users/participants/profiles${placeQuery(place, true)}`);
-}
-
-export async function saveParticipantProfile(userId: string, data: ProfileChange): Promise<ParticipantProfile> {
-  return registryChanged(await requestJson<ParticipantProfile>(`/api/admin/users/${userId}/profile`, { method: 'PUT', body: JSON.stringify(data) }));
-}
 
 /** Moves many collaborators to one unit or sector at once; a null `valueId` takes them out of it. */
 /** What moving people did: how many moved, the days of trainings they received and lost, and the trainings received. */
@@ -286,24 +200,8 @@ export async function importParticipants(dryRun: boolean, rows: ImportRow[], opt
   });
   return dryRun ? result : registryChanged(result);
 }
-
-// ---------- Perfil de cada pessoa ----------
-
-/** Who is signed in, as their own profile page shows it; what the company did not fill in is null. */
-export interface MyProfile {
-  name: string; login: string; registration: string | null; email: string | null; phone: string | null; unit: string | null; sector: string | null;
-  company: string | null; picture: string | null;
-  /** The character they chose in Editar avatar, if any. */
-  avatar?: string | null;
-  /** The units they coordinate. */
-  coordinates?: string[];
-}
-export const getMyProfile = (): Promise<MyProfile> => requestJson<MyProfile>('/api/profile');
 /** Who administers the company takes down a picture that should not be there. */
 export const removePictureOf = (userId: string): Promise<unknown> => request(`/api/admin/profile/pictures/${userId}`, { method: 'DELETE' });
-export const saveProfilePicture = (pictureBase64: string): Promise<{ picture: string }> =>
-  requestJson<{ picture: string }>('/api/profile/picture', json('PUT', { pictureBase64 }));
-export const removeProfilePicture = (): Promise<unknown> => request('/api/profile/picture', { method: 'DELETE' });
 export const saveAvatar = (look: string): Promise<{ avatar: string }> =>
   requestJson<{ avatar: string }>('/api/profile/avatar', json('PUT', { look }));
 export const getMyDataPdf = async (): Promise<Blob> => (await request('/api/privacy/my-data.pdf')).blob();

@@ -1,5 +1,6 @@
 import { forCompany, request, requestJson } from './http';
 import { type Place, placeParams } from './people';
+import { registryChanged } from './registry';
 import type { CompanyLevel } from './session';
 
 export interface PlatformCompany {
@@ -166,6 +167,3 @@ export function changeEmployeeLogin(userId: string, loginIdentifier: string): Pr
 export async function resetEmployeePassword(userId: string, newPassword: string, companyId?: string): Promise<void> {
   await request(`/api/admin/users/${userId}/password`, { method: 'PUT', body: JSON.stringify({ newPassword }), headers: forCompany(companyId) });
 }
-
-/** Tells the switcher at the top that the units, or who is in them, changed (see trainings/unitScope). */
-export const registryChanged = <T,>(value: T): T => { try { window.dispatchEvent(new Event('sipat:registry-changed')); } catch { /* no window: nothing to tell */ } return value; };

@@ -1,7 +1,7 @@
 import type { CourseCategory, PlatformCourse } from './catalog';
 import type { GameModule } from './games';
 import { getCompanyAdministrationId, request, requestJson } from './http';
-import type { AudienceTarget } from './people';
+import type { AudienceTarget } from './registry';
 import type { PlatformLibraryVideo, VideoSubject, VideoSubjects } from './videos';
 
 export interface CompanyLearningCatalog {

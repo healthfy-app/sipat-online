@@ -1,5 +1,5 @@
 import { request, requestJson } from './http';
-import type { AudienceTarget } from './people';
+import type { AudienceTarget } from './registry';
 
 export interface SipatEvent {
   id: string;
