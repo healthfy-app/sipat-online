@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Engagement.Domain.Help;
 using SipatOnline.Engagement.Application.Help;
 using SipatOnline.Engagement.Infrastructure.Comments;
@@ -34,7 +35,7 @@ public sealed class HelpReading(PlatformDbContext db)
             {
                 var author = people.GetValueOrDefault(item.AuthorId);
                 return item.Side == HelpSide.Operation
-                    ? new HelpMessage(item.Id, HelpNames.Of(item.Side), ChatService.OperationName, null, item.AuthorId == reader.User, item.Body, item.SentAt, reader.Operation ? author?.Name : null)
+                    ? new HelpMessage(item.Id, HelpNames.Of(item.Side), SpeakerNames.Operation, null, item.AuthorId == reader.User, item.Body, item.SentAt, reader.Operation ? author?.Name : null)
                     : new HelpMessage(item.Id, HelpNames.Of(item.Side), author?.Name ?? HelpNames.Unknown, author?.Picture, item.AuthorId == reader.User, item.Body, item.SentAt, null);
             }).ToArray());
     }

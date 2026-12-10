@@ -1,3 +1,5 @@
+using SipatOnline.Engagement.Application.Chat;
+using SipatOnline.Engagement.Application.Chat.Platform;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Application.Comments.Likes;
 using SipatOnline.Engagement.Application.Help;
@@ -17,9 +19,28 @@ public static class EngagementModule
 {
     public static IServiceCollection AddEngagementModule(this IServiceCollection services)
     {
-        services.AddScoped<ChatService>();
-        services.AddScoped<ChatAdministrationService>();
-        services.AddScoped<ChatExportService>();
+        services.AddOptions<ChatOptions>().BindConfiguration(ChatOptions.SectionName);
+        services.AddSingleton(provider => provider.GetRequiredService<IOptions<ChatOptions>>().Value);
+        services.AddScoped<ChatModeration>();
+        services.AddScoped<ChatPageReading>();
+        services.AddScoped<ChatModerationReading>();
+        services.AddScoped<IChatQueries, EfChatQueries>();
+        services.AddScoped<IChatDirectory, EfChatDirectory>();
+        services.AddScoped<IChatPosts, EfChatPosts>();
+        services.AddScoped<IChatComplaints, EfChatComplaints>();
+        services.AddScoped<IChatPresence, EfChatPresence>();
+        services.AddScoped<IChatPace, ChatPace>();
+        services.AddScoped<IChatSwitches, EfChatSwitches>();
+        services.AddScoped<IBlockedWordList, EfBlockedWordList>();
+        services.AddScoped<IChatArchive, EfChatArchive>();
+        services.AddScoped<IChatExportLog, EfChatExportLog>();
+        services.AddSingleton<IChatSpreadsheet, ChatWorkbook>();
+        services.AddScoped<ChatAccess>();
+        services.AddScoped<ChatAudit>();
+        services.AddScoped<ChatOperation>();
+        services.AddScoped<ChatWriting>();
+        services.AddScoped<ChatPosting>();
+        services.AddScoped<ChatExportFiling>();
         services.AddHostedService<ChatRetentionWorker>();
         services.AddOptions<CommentOptions>().BindConfiguration(CommentOptions.SectionName);
         services.AddSingleton(provider => provider.GetRequiredService<IOptions<CommentOptions>>().Value);
