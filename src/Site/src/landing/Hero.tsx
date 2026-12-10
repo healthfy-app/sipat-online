@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, Award, Captions, Check, Lock, Trophy } from 'lucide-react';
+import { ArrowDown, ArrowRight, Award, Captions, Check, Trophy } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { button, container, numberField } from '../components/ui';
 import { cn } from '../lib/cn';
@@ -68,31 +68,7 @@ function Phone() {
       <div className="motion-safe:animate-rise" style={{ animationDelay: '100ms' }}>
         <div className="mx-auto w-[282px] motion-safe:animate-float sm:w-[300px]">
           <div className="rounded-[46px] bg-forest-700 p-2.5 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.75)] ring-1 ring-white/10">
-            <div data-theme="light" className="flex h-[580px] flex-col overflow-hidden rounded-[37px] bg-canvas text-ink sm:h-[610px]">
-              <div className="bg-brand px-5 pt-8 pb-5 text-white">
-                <p className="text-xs text-[#cfe5da]">Boa Safra</p>
-                <p className="mt-1 font-display text-[25px] font-extrabold">Olá, Maria</p>
-                <p className="mt-3.5 text-[13px] font-semibold">Dia 2 de 5 · Ergonomia</p>
-                <div className="mt-2 h-2 rounded-full bg-white/25">
-                  <div className="h-full w-2/5 origin-left rounded-full bg-signal motion-safe:animate-grow-x" />
-                </div>
-              </div>
-              <div className="flex flex-col gap-2.5 p-3.5">
-                <div className="overflow-hidden rounded-[18px] bg-surface shadow-[0_4px_14px_-6px_rgba(14,42,34,0.2)]">
-                  <img src="/covers/ergonomics.jpg" alt="" className="block h-[118px] w-full object-cover" />
-                  <div className="px-3.5 pt-3 pb-3.5">
-                    <p className="text-[15px] font-bold">Postura no trabalho</p>
-                    <p className="mt-0.5 text-xs text-muted">Vídeo 2 de 4 · 6 min</p>
-                    <span className="relative mt-2.5 block overflow-hidden rounded-xl bg-brand py-2.5 text-center text-[13px] font-bold text-white">
-                      Continuar vídeo
-                      <span className="absolute inset-y-0 left-0 w-1/3 bg-linear-to-r from-transparent via-white/35 to-transparent motion-safe:animate-gleam motion-reduce:hidden" />
-                    </span>
-                  </div>
-                </div>
-                <DayRow cover="/covers/safety.jpg" title="Dia 1 · Segurança" note="Concluído" done />
-                <DayRow cover="/covers/wellbeing.jpg" title="Dia 3 · Saúde mental" note="Abre amanhã" />
-              </div>
-            </div>
+            <img src="/produto/celular-colaborador.webp" width={780} height={1688} fetchPriority="high" alt="" className="block h-auto w-full rounded-[37px]" />
           </div>
         </div>
       </div>
@@ -117,21 +93,6 @@ function Phone() {
     </div>
   );
 }
-
-function DayRow({ cover, title, note, done = false }: { cover: string; title: string; note: string; done?: boolean }) {
-  return (
-    <div className="flex items-center gap-2.5 rounded-[14px] bg-surface p-2">
-      <img src={cover} alt="" className="size-[46px] rounded-[10px] object-cover" />
-      <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-bold">{title}</p>
-        <p className={cn('text-xs', done ? 'font-semibold text-brand' : 'text-muted')}>{note}</p>
-      </div>
-      {done ? <Check className="size-[18px] text-brand" /> : <Lock className="size-[18px] text-muted" />}
-    </div>
-  );
-}
-
-/** A card that arrives after the phone and then floats on its own beat. */
 function Floating({ className, delay, late = false, children }: { className: string; delay: number; late?: boolean; children: ReactNode }) {
   return (
     <div className={cn('absolute motion-safe:animate-rise', className)} style={{ animationDelay: `${delay}ms` }}>
