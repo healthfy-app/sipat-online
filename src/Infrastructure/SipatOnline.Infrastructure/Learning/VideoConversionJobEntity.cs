@@ -6,6 +6,9 @@ namespace SipatOnline.Infrastructure.Learning;
 /// <summary>One conversion of a library video (720p and 1080p, or a 480p for an older video), run by whichever worker claims it.</summary>
 public sealed class VideoConversionJobEntity
 {
+    /// <summary>The longest name of a worker instance.</summary>
+    public const int LeasedByLength = 100;
+
     public const string Pending = "Pending";
     public const string Running = "Running";
     public const string Done = "Done";
@@ -30,7 +33,7 @@ public sealed class VideoConversionJobEntity
     /// <summary>While "Running": the owner keeps pushing it forward; once it has passed, the job goes back to the queue.</summary>
     public DateTimeOffset? LeaseUntil { get; set; }
 
-    /// <summary>The worker instance that owns the "Running" job (see <see cref="VideoConversionInstance"/>).</summary>
+    /// <summary>The worker instance that owns the "Running" job (see the worker instance).</summary>
     public string? LeasedBy { get; set; }
 }
 
@@ -43,7 +46,7 @@ public sealed class VideoConversionJobEntityConfiguration : IEntityTypeConfigura
         builder.Property(job => job.Id).ValueGeneratedNever();
         builder.Property(job => job.Status).HasMaxLength(16).IsRequired();
         builder.Property(job => job.Error).HasMaxLength(2000);
-        builder.Property(job => job.LeasedBy).HasMaxLength(VideoConversionInstance.MaximumLength);
+        builder.Property(job => job.LeasedBy).HasMaxLength(VideoConversionJobEntity.LeasedByLength);
         builder.HasIndex(job => new { job.Status, job.CreatedAt });
         builder.HasIndex(job => new { job.Status, job.LeaseUntil });
     }

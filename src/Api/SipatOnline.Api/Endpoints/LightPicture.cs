@@ -1,3 +1,4 @@
+using SipatOnline.Learning.Infrastructure.Conversion;
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Diagnostics;

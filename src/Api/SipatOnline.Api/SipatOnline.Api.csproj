@@ -38,6 +38,7 @@
     <ProjectReference Include="..\..\Modules\Engagement\Infrastructure\SipatOnline.Engagement.Infrastructure\SipatOnline.Engagement.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Engagement\Endpoints\SipatOnline.Engagement.Endpoints\SipatOnline.Engagement.Endpoints.csproj" />
     <ProjectReference Include="..\..\Modules\Sipats\Application\SipatOnline.Sipats.Application\SipatOnline.Sipats.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Learning\Infrastructure\SipatOnline.Learning.Infrastructure\SipatOnline.Learning.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Sipats\Infrastructure\SipatOnline.Sipats.Infrastructure\SipatOnline.Sipats.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Sipats\Endpoints\SipatOnline.Sipats.Endpoints\SipatOnline.Sipats.Endpoints.csproj" />
     <ProjectReference Include="..\..\Modules\Tenancy\Application\SipatOnline.Tenancy.Application\SipatOnline.Tenancy.Application.csproj" />
