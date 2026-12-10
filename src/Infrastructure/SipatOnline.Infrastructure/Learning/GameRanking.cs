@@ -6,6 +6,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Profile;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Infrastructure.Learning;
 
@@ -51,8 +52,6 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
 {
     public const string All = "all", Week = "week", Today = "today";
     private static readonly TimeSpan Kept = TimeSpan.FromSeconds(20);
-    // the company's day turns at Brasília's midnight
-    private static readonly TimeSpan Brasilia = TimeSpan.FromHours(-3);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     // one at a time per company and period: when thousands open the ranking together, one adds it up and the rest wait for it
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Gates = new();
@@ -146,7 +145,7 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
         var now = clock.GetUtcNow();
         DateTimeOffset? since = period switch
         {
-            Today => new DateTimeOffset(now.ToOffset(Brasilia).Date, Brasilia).ToUniversalTime(),
+            Today => new DateTimeOffset(now.ToOffset(Brasilia.Offset).Date, Brasilia.Offset).ToUniversalTime(),
             Week => now.AddDays(-7),
             _ => null
         };

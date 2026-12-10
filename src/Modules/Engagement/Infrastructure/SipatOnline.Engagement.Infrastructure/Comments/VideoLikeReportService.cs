@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.Infrastructure.Chat;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
@@ -30,8 +31,6 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
     /// <summary>The chart of "all the time" shows at most this many days.</summary>
     private const int ChartDays = 90;
     private static readonly TimeSpan Kept = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan Brazil = TimeSpan.FromHours(-3);
-
     public Task<VideoLikeReport> ReportAsync(Guid? companyId, int? days, CancellationToken token)
     {
         var period = days is > 0 and <= 366 ? days : null;
@@ -45,9 +44,9 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
     private async Task<VideoLikeReport> LoadAsync(Guid? companyId, int? days, CancellationToken token)
     {
         var now = clock.GetUtcNow();
-        var today = DateOnly.FromDateTime(now.ToOffset(Brazil).DateTime);
-        // the period starts at the beginning of a day in Brazil, so the chart and the totals agree
-        DateTimeOffset? since = days is { } length ? new DateTimeOffset(today.AddDays(1 - length).ToDateTime(TimeOnly.MinValue), Brazil).ToUniversalTime() : null;
+        var today = DateOnly.FromDateTime(now.ToOffset(Brasilia.Offset).DateTime);
+        // the period starts at the beginning of a day in Brasília, so the chart and the totals agree
+        DateTimeOffset? since = days is { } length ? new DateTimeOffset(today.AddDays(1 - length).ToDateTime(TimeOnly.MinValue), Brasilia.Offset).ToUniversalTime() : null;
         var names = await db.Tenants.AsNoTracking().Select(company => new { company.Id, company.Name }).ToDictionaryAsync(item => item.Id, item => item.Name, token);
         var allLikes = db.VideoLikes.AsNoTracking();
         // the companies with likes, for the filter: always all of them
@@ -227,9 +226,9 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
         var length = days ?? ChartDays;
         var first = today.AddDays(1 - length);
         // the database takes moments in UTC only
-        var from = new DateTimeOffset(first.ToDateTime(TimeOnly.MinValue), Brazil).ToUniversalTime();
+        var from = new DateTimeOffset(first.ToDateTime(TimeOnly.MinValue), Brasilia.Offset).ToUniversalTime();
         var moments = await likes.Where(item => item.LikedAt >= from).Select(item => item.LikedAt).ToListAsync(token);
-        var counts = moments.GroupBy(moment => DateOnly.FromDateTime(moment.ToOffset(Brazil).DateTime)).ToDictionary(group => group.Key, group => group.Count());
+        var counts = moments.GroupBy(moment => DateOnly.FromDateTime(moment.ToOffset(Brasilia.Offset).DateTime)).ToDictionary(group => group.Key, group => group.Count());
         return Enumerable.Range(0, length).Select(offset => first.AddDays(offset))
             .Select(day => new VideoLikeDay(day, counts.GetValueOrDefault(day))).ToArray();
     }

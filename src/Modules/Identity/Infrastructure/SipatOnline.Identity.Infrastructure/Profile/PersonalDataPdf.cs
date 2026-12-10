@@ -5,6 +5,7 @@ using PdfSharp.Fonts;
 using PdfSharp.Pdf;
 using SipatOnline.Identity.Application.Profile;
 using SipatOnline.Infrastructure.Learning;
+using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Identity.Infrastructure.Profile;
 
@@ -13,9 +14,6 @@ public sealed class PersonalDataPdf : IPersonalDataDocument
 {
     private const double Width = 595, Height = 842, Margin = 48, Bottom = Height - 64, Column = Width - Margin * 2;
     private const string Family = "SipatCertificate";
-    // Brasília has had no daylight saving time since 2019
-    private static readonly TimeSpan Brasilia = TimeSpan.FromHours(-3);
-
     public byte[] Render(PersonalData data)
     {
         // sets the font resolver all the PDFs share
@@ -149,7 +147,7 @@ public sealed class PersonalDataPdf : IPersonalDataDocument
         return output.ToArray();
     }
 
-    private static string When(DateTimeOffset at) => at.ToOffset(Brasilia).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+    private static string When(DateTimeOffset at) => at.ToOffset(Brasilia.Offset).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
 
     private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
 

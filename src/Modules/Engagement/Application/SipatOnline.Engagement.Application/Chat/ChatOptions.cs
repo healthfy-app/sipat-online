@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Domain;
 namespace SipatOnline.Engagement.Application.Chat;
 
 /// <summary>The times the chat keeps to (section <c>Chat</c>).</summary>
@@ -12,5 +13,5 @@ public sealed class ChatOptions
     public TimeSpan VisitKept { get; set; } = TimeSpan.FromHours(1);
 
     /// <summary>The company's time, the one people see in the chat: the days of an export are these.</summary>
-    public TimeSpan LocalOffset { get; set; } = TimeSpan.FromHours(-3);
+    public TimeSpan LocalOffset { get; set; } = Brasilia.Offset;
 }
