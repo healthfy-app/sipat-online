@@ -30,11 +30,11 @@ public sealed class EfSignupQueueQueries(PlatformDbContext db) : ISignupQueueQue
     public Task<bool> HasRosterAsync(Guid tenant, CancellationToken cancellationToken) => db.SignupRoster.AnyAsync(line => line.TenantId == tenant, cancellationToken);
 
     public Task<Guid?> DoorIdAsync(Guid tenant, CancellationToken cancellationToken) =>
-        db.SignupLinks.AsNoTracking().Where(item => item.TenantId == tenant && item.AtLogin).Select(item => (Guid?)item.Id).SingleOrDefaultAsync(cancellationToken);
+        db.SignupLinks.AsNoTracking().OfCompany(tenant).Where(item => item.AtLogin).Select(item => (Guid?)item.Id).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<SignupPlaceNames> PlaceNamesAsync(Guid tenant, CancellationToken cancellationToken) =>
-        new(await db.CompanyUnits.AsNoTracking().Where(item => item.TenantId == tenant).ToDictionaryAsync(item => item.Id, item => item.Name, cancellationToken),
-            await db.CompanySectors.AsNoTracking().Where(item => item.TenantId == tenant).ToDictionaryAsync(item => item.Id, item => item.Name, cancellationToken));
+        new(await db.CompanyUnits.AsNoTracking().OfCompany(tenant).ToDictionaryAsync(item => item.Id, item => item.Name, cancellationToken),
+            await db.CompanySectors.AsNoTracking().OfCompany(tenant).ToDictionaryAsync(item => item.Id, item => item.Name, cancellationToken));
 
     public Task<byte[]?> PictureAsync(Guid requestId, Guid? tenant, PeopleScope scope, CancellationToken cancellationToken) =>
         SignupRequestScope.Within(db.SignupRequests.AsNoTracking()
@@ -42,14 +42,14 @@ public sealed class EfSignupQueueQueries(PlatformDbContext db) : ISignupQueueQue
             .Select(item => item.Picture).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<SignupKnownPerson>> KnownPeopleAsync(Guid tenant, CancellationToken cancellationToken) =>
-        await db.Users.AsNoTracking().Where(user => user.TenantId == tenant)
+        await db.Users.AsNoTracking().OfCompany(tenant)
             .Select(user => new SignupKnownPerson(user.DisplayName, user.NormalizedEmployeeIdentifier, user.RegistrationNumber, user.UnitId)).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyDictionary<string, SignupRosterMatch>> RosterLinesAsync(Guid tenant, IReadOnlyCollection<string> registrations,
         CancellationToken cancellationToken)
     {
         var numbers = registrations.ToArray();
-        return await db.SignupRoster.AsNoTracking().Where(line => line.TenantId == tenant && numbers.Contains(line.RegistrationNumber))
+        return await db.SignupRoster.AsNoTracking().OfCompany(tenant).Where(line => numbers.Contains(line.RegistrationNumber))
             .ToDictionaryAsync(line => line.RegistrationNumber, line => new SignupRosterMatch(line.Name, line.UserId), StringComparer.Ordinal, cancellationToken);
     }
 }

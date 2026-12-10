@@ -16,12 +16,12 @@ public sealed class EfRegistryStore(PlatformDbContext db) : IRegistryStore
     {
         if (kind == RegistryKind.Unit)
         {
-            var rows = await db.CompanyUnits.Where(item => item.TenantId == tenant).ToListAsync(cancellationToken);
+            var rows = await db.CompanyUnits.OfCompany(tenant).ToListAsync(cancellationToken);
             foreach (var row in rows) units[row.Id] = row;
             return rows.Select(row => new RegistryEntry(row.Id, row.Name, row.NameKey, row.IsActive)).ToArray();
         }
 
-        var found = await db.CompanySectors.Where(item => item.TenantId == tenant).ToListAsync(cancellationToken);
+        var found = await db.CompanySectors.OfCompany(tenant).ToListAsync(cancellationToken);
         foreach (var row in found) sectors[row.Id] = row;
         return found.Select(row => new RegistryEntry(row.Id, row.Name, row.NameKey, row.IsActive)).ToArray();
     }

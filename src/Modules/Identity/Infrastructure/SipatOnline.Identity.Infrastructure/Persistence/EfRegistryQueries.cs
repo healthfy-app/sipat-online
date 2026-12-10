@@ -12,13 +12,13 @@ public sealed class EfRegistryQueries(PlatformDbContext db) : IRegistryQueries
     {
         var reached = reach.Units?.ToArray();
         var people = Participants(tenant).Within(reach.Narrow(PeopleScope.Everyone));
-        var links = await db.CompanyUnitSectors.AsNoTracking().Where(link => link.TenantId == tenant && (reached == null || reached.Contains(link.UnitId))).ToListAsync(cancellationToken);
+        var links = await db.CompanyUnitSectors.AsNoTracking().OfCompany(tenant).Where(link => (reached == null || reached.Contains(link.UnitId))).ToListAsync(cancellationToken);
         var linked = links.Select(link => link.SectorId).Distinct().ToArray();
-        var units = await db.CompanyUnits.AsNoTracking().Where(item => item.TenantId == tenant && (reached == null || reached.Contains(item.Id)))
+        var units = await db.CompanyUnits.AsNoTracking().OfCompany(tenant).Where(item => (reached == null || reached.Contains(item.Id)))
             .OrderBy(item => item.Name)
             .Select(item => new RegistryItem(item.Id, item.Name, item.IsActive, people.Count(user => user.UnitId == item.Id)))
             .ToListAsync(cancellationToken);
-        var sectors = await db.CompanySectors.AsNoTracking().Where(item => item.TenantId == tenant && (reached == null || linked.Contains(item.Id)))
+        var sectors = await db.CompanySectors.AsNoTracking().OfCompany(tenant).Where(item => (reached == null || linked.Contains(item.Id)))
             .OrderBy(item => item.Name)
             .Select(item => new RegistryItem(item.Id, item.Name, item.IsActive, people.Count(user => user.SectorId == item.Id)))
             .ToListAsync(cancellationToken);

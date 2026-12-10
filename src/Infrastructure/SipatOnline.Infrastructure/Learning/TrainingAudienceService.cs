@@ -95,7 +95,7 @@ public sealed class TrainingAudienceService(
     public static async Task<IReadOnlyDictionary<Guid, TrainingAudience>> OfAsync(PlatformDbContext db, Guid tenantId, IReadOnlyCollection<Guid> sipatIds, CancellationToken token)
     {
         var rows = await db.SipatEventTargets.AsNoTracking()
-            .Where(row => row.TenantId == tenantId && sipatIds.Contains(row.SipatEventId)).ToListAsync(token);
+            .OfCompany(tenantId).Where(row => sipatIds.Contains(row.SipatEventId)).ToListAsync(token);
         return sipatIds.Distinct().ToDictionary(id => id, id => new TrainingAudience(
             rows.Where(row => row.SipatEventId == id).Select(row => new AudienceTarget(row.UnitId, row.SectorId)).ToArray()));
     }

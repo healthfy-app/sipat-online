@@ -48,7 +48,7 @@ public sealed class EfCompanyAccountStore(
         CancellationToken cancellationToken)
     {
         var accounts = await db.Users
-            .Where(user => user.TenantId == tenantId.Value && user.IsActive && userIds.Contains(user.Id))
+            .OfCompany(tenantId.Value).Where(user => user.IsActive && userIds.Contains(user.Id))
             .ToListAsync(cancellationToken);
         foreach (var account in accounts)
         {
@@ -62,5 +62,5 @@ public sealed class EfCompanyAccountStore(
 
     /// <summary>The administrators of the company, with or without the participant profile (one from before the rule may lack it).</summary>
     private IQueryable<PlatformIdentityUser> Administrators(TenantId tenantId) =>
-        db.Users.Where(user => user.TenantId == tenantId.Value).OnlyAdministrators(db);
+        db.Users.OfCompany(tenantId.Value).OnlyAdministrators(db);
 }

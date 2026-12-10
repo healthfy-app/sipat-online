@@ -30,7 +30,7 @@ public sealed class EfParticipantImportStore(
             .Where(role => role.NormalizedName == PlatformRoles.Participant.ToUpperInvariant())
             .Select(role => (Guid?)role.Id).SingleOrDefaultAsync(cancellationToken);
         // the preview reads; the save keeps the people so their changes go in the same transaction
-        var accounts = db.Users.Where(user => user.TenantId == tenant.Value);
+        var accounts = db.Users.OfCompany(tenant.Value);
         var people = await (forSaving ? accounts : accounts.AsNoTracking()).ToListAsync(cancellationToken);
         if (forSaving)
         {
@@ -38,9 +38,9 @@ public sealed class EfParticipantImportStore(
         }
 
         var levels = await CompanyLevels.OfAsync(db, tenant.Value, people.Select(user => user.Id).ToArray(), cancellationToken);
-        var units = await db.CompanyUnits.AsNoTracking().Where(item => item.TenantId == tenant.Value)
+        var units = await db.CompanyUnits.AsNoTracking().OfCompany(tenant.Value)
             .Select(item => new CatalogEntry(item.Id, item.NameKey, item.IsActive)).ToListAsync(cancellationToken);
-        var sectors = await db.CompanySectors.AsNoTracking().Where(item => item.TenantId == tenant.Value)
+        var sectors = await db.CompanySectors.AsNoTracking().OfCompany(tenant.Value)
             .Select(item => new CatalogEntry(item.Id, item.NameKey, item.IsActive)).ToListAsync(cancellationToken);
         var rules = ProfileRules.None;
         var seats = await PeopleLimit.RoomAsync(db, tenant.Value, cancellationToken);

@@ -31,10 +31,10 @@ public sealed class SignupAccounts(PlatformDbContext db, UserManager<PlatformIde
     /// <summary>The logins that start so, of the people of the company and of who waits for it.</summary>
     public async Task<ISet<string>> LoginsTakenAsync(Guid tenant, string prefix, CancellationToken token)
     {
-        var taken = (await db.Users.AsNoTracking().Where(user => user.TenantId == tenant && user.NormalizedEmployeeIdentifier.StartsWith(prefix))
+        var taken = (await db.Users.AsNoTracking().OfCompany(tenant).Where(user => user.NormalizedEmployeeIdentifier.StartsWith(prefix))
             .Select(user => user.NormalizedEmployeeIdentifier).ToListAsync(token)).ToHashSet(StringComparer.Ordinal);
         taken.UnionWith(await db.SignupRequests.AsNoTracking()
-            .Where(request => request.TenantId == tenant && request.Status == SignupStatus.Pending && request.NormalizedLogin.StartsWith(prefix))
+            .OfCompany(tenant).Where(request => request.Status == SignupStatus.Pending && request.NormalizedLogin.StartsWith(prefix))
             .Select(request => request.NormalizedLogin).ToListAsync(token));
         return taken;
     }

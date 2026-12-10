@@ -16,11 +16,11 @@ public sealed class EfSignupDeskQueries(PlatformDbContext db) : ISignupDeskQueri
             .Select(item => new SignupCompanyFace(item.Key, item.PrimaryColor, item.MaxPeople)).SingleAsync(cancellationToken);
 
     public async Task<IReadOnlyList<SignupLinkRecord>> LinksAsync(Guid tenant, CancellationToken cancellationToken) =>
-        (await db.SignupLinks.AsNoTracking().Where(item => item.TenantId == tenant && !item.AtLogin).OrderByDescending(item => item.CreatedAt)
+        (await db.SignupLinks.AsNoTracking().OfCompany(tenant).Where(item => !item.AtLogin).OrderByDescending(item => item.CreatedAt)
             .ToListAsync(cancellationToken)).Select(SignupLinkRows.ToRecord).ToArray();
 
     public async Task<IReadOnlyList<SignupLinkWaiting>> WaitingByLinkAsync(Guid tenant, PeopleScope scope, CancellationToken cancellationToken) =>
-        await SignupRequestScope.Within(db.SignupRequests.AsNoTracking().Where(item => item.TenantId == tenant && item.Status == SignupStatus.Pending), scope)
+        await SignupRequestScope.Within(db.SignupRequests.AsNoTracking().OfCompany(tenant).Where(item => item.Status == SignupStatus.Pending), scope)
             .GroupBy(item => item.LinkId).Select(group => new SignupLinkWaiting(group.Key, group.Count())).ToListAsync(cancellationToken);
 
     public async Task<SignupLinkRecord> DoorAsync(Guid tenant, DateTimeOffset now, CancellationToken cancellationToken) =>

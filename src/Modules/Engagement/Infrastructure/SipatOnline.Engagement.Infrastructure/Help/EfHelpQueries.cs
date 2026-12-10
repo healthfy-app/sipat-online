@@ -41,7 +41,7 @@ public sealed class EfHelpQueries(PlatformDbContext db, HelpReach reach, HelpRea
     private IQueryable<HelpRequestEntity> Reached(HelpScope scope, Guid? company)
     {
         var reached = reach.Of(scope).AsNoTracking();
-        return company is { } only ? reached.Where(item => item.TenantId == only) : reached;
+        return company is { } only ? reached.OfCompany(only) : reached;
     }
 
     /// <summary>Only the ones about a subject, and where someone's name or anything said has these words.</summary>

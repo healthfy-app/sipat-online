@@ -33,13 +33,13 @@ public sealed class TrainingReach(PlatformDbContext db, ICompanyReach companyRea
     /// <summary>The trainings of the company they see; null is every one of them.</summary>
     public async Task<IReadOnlySet<Guid>?> VisibleIdsAsync(Guid tenant, CancellationToken token) =>
         (await companyReach.CurrentAsync(token)).WholeCompany ? null
-            : (await (await VisibleAsync(db.SipatEvents.AsNoTracking().Where(training => training.TenantId == tenant), token))
+            : (await (await VisibleAsync(db.SipatEvents.AsNoTracking().OfCompany(tenant), token))
                 .Select(training => training.Id).ToListAsync(token)).ToHashSet();
 
     /// <summary>The training, tracked, when they see it (and, to change it, when it is theirs).</summary>
     public async Task<Result<SipatEventEntity>> FindAsync(Guid tenant, Guid trainingId, bool changes, CancellationToken token)
     {
-        var visible = await VisibleAsync(db.SipatEvents.Where(training => training.TenantId == tenant), token);
+        var visible = await VisibleAsync(db.SipatEvents.OfCompany(tenant), token);
         var training = await visible.SingleOrDefaultAsync(item => item.Id == trainingId, token);
         if (training is null) return Result<SipatEventEntity>.Failure(NotFound);
         return !changes || await OwnsAsync(tenant, trainingId, token)

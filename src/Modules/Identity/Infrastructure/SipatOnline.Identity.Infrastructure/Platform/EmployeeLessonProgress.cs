@@ -37,7 +37,7 @@ public sealed class EmployeeLessonProgress(PlatformDbContext dbContext)
             .Select(revision => revision.Id)
             .ToArrayAsync(cancellationToken);
         var lessonCounts = await dbContext.LearningLessons.AsNoTracking()
-            .Where(lesson => lesson.TenantId == tenantId && publishedRevisionIds.Contains(lesson.RevisionId) && !lesson.IsBonus)
+            .OfCompany(tenantId).Where(lesson => publishedRevisionIds.Contains(lesson.RevisionId) && !lesson.IsBonus)
             .GroupBy(lesson => lesson.RevisionId)
             .Select(group => new RevisionLessonCount(group.Key, group.Count()))
             .ToListAsync(cancellationToken);

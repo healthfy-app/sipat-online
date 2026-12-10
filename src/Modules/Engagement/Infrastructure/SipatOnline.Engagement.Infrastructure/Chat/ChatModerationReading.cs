@@ -43,7 +43,7 @@ public sealed class ChatModerationReading(PlatformDbContext db, ChatModeration m
 
     public async Task<IReadOnlyList<ChatAuditLine>> AuditAsync(Guid tenant, CancellationToken cancellationToken)
     {
-        var rows = await db.AuditEntries.AsNoTracking().Where(item => item.TenantId == tenant && item.Action.StartsWith("chat."))
+        var rows = await db.AuditEntries.AsNoTracking().OfCompany(tenant).Where(item => item.Action.StartsWith("chat."))
             .OrderByDescending(item => item.OccurredAt).Take(ChatLimits.AuditShown).ToListAsync(cancellationToken);
         var ids = rows.Select(row => row.ActorId).Concat(rows.Where(row => row.SubjectType == "user").Select(row => row.SubjectId))
             .Select(value => Guid.TryParse(value, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty).Distinct().ToArray();

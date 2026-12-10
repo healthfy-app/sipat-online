@@ -13,7 +13,7 @@ public sealed class EfSignupRosterStore(PlatformDbContext db) : ISignupRosterSto
 
     public async Task<SignupRosterPage> PageAsync(Guid tenant, string? search, bool missingOnly, int offset, int pageSize, CancellationToken cancellationToken)
     {
-        var lines = db.SignupRoster.AsNoTracking().Where(line => line.TenantId == tenant);
+        var lines = db.SignupRoster.AsNoTracking().OfCompany(tenant);
         var total = await lines.CountAsync(cancellationToken);
         var claimed = await lines.CountAsync(line => line.UserId != null, cancellationToken);
         if (missingOnly) lines = lines.Where(line => line.UserId == null);
@@ -33,13 +33,13 @@ public sealed class EfSignupRosterStore(PlatformDbContext db) : ISignupRosterSto
 
     public async Task<SignupRosterBook> BookAsync(Guid tenant, CancellationToken cancellationToken)
     {
-        var known = await db.SignupRoster.Where(line => line.TenantId == tenant).ToListAsync(cancellationToken);
+        var known = await db.SignupRoster.OfCompany(tenant).ToListAsync(cancellationToken);
         tracked = known.ToDictionary(line => line.Id);
-        var units = await db.CompanyUnits.AsNoTracking().Where(item => item.TenantId == tenant && item.IsActive)
+        var units = await db.CompanyUnits.AsNoTracking().OfCompany(tenant).Where(item => item.IsActive)
             .ToDictionaryAsync(item => item.NameKey, item => item.Id, StringComparer.Ordinal, cancellationToken);
-        var sectors = await db.CompanySectors.AsNoTracking().Where(item => item.TenantId == tenant && item.IsActive)
+        var sectors = await db.CompanySectors.AsNoTracking().OfCompany(tenant).Where(item => item.IsActive)
             .ToDictionaryAsync(item => item.NameKey, item => item.Id, StringComparer.Ordinal, cancellationToken);
-        var people = await db.Users.AsNoTracking().Where(user => user.TenantId == tenant)
+        var people = await db.Users.AsNoTracking().OfCompany(tenant)
             .Select(user => new { user.Id, user.RegistrationNumber, user.NormalizedEmployeeIdentifier }).ToListAsync(cancellationToken);
         var byRegistration = people.Where(user => user.RegistrationNumber != null).GroupBy(user => user.RegistrationNumber!, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First().Id, StringComparer.Ordinal);
@@ -81,7 +81,7 @@ public sealed class EfSignupRosterStore(PlatformDbContext db) : ISignupRosterSto
     }
 
     public Task<int> ClearAsync(Guid tenant, CancellationToken cancellationToken) =>
-        db.SignupRoster.Where(line => line.TenantId == tenant).ExecuteDeleteAsync(cancellationToken);
+        db.SignupRoster.OfCompany(tenant).ExecuteDeleteAsync(cancellationToken);
 
     public async Task<bool> SaveAsync(CancellationToken cancellationToken)
     {

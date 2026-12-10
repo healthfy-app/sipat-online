@@ -28,7 +28,7 @@ public sealed class EfChatExportLog(PlatformDbContext db) : IChatExportLog
 
     public async Task<IReadOnlyList<ChatExportLine>> ListAsync(Guid companyId, CancellationToken cancellationToken)
     {
-        var rows = await db.ChatExports.AsNoTracking().Where(item => item.TenantId == companyId).OrderByDescending(item => item.ExportedAt).Take(SipatOnline.Engagement.Domain.Chat.ChatLimits.ExportsShown).ToListAsync(cancellationToken);
+        var rows = await db.ChatExports.AsNoTracking().OfCompany(companyId).OrderByDescending(item => item.ExportedAt).Take(SipatOnline.Engagement.Domain.Chat.ChatLimits.ExportsShown).ToListAsync(cancellationToken);
         var ids = rows.Select(item => item.ExportedBy).Distinct().ToArray();
         var names = await db.Users.AsNoTracking().Where(user => ids.Contains(user.Id)).ToDictionaryAsync(user => user.Id, user => user.DisplayName, cancellationToken);
         return rows.Select(item => new ChatExportLine(item.FromDate, item.ToDate, item.RequestedBy, item.Reason,
