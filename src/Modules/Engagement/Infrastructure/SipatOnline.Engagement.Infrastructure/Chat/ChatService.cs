@@ -178,7 +178,7 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
             return Failure<ChatMessage>("chat.message.unsafe", refusal);
         }
 
-        if (ChatWordFilter.Find(body, await pulse.WordsAsync(db, token)) is not null)
+        if (WordFilter.Find(body, await pulse.WordsAsync(db, token)) is not null)
         {
             // the attempt is written down; what was typed is not
             await WriteAsync(viewer, "chat.message.blocked", "user", viewer.User.ToString("D"), token);
@@ -256,8 +256,8 @@ public sealed class ChatService(PlatformDbContext db, ITenantContext tenantConte
         if (await db.ChatReports.AnyAsync(item => item.MessageId == messageId && item.ReporterId == viewer.User, token))
             return Result<bool>.Success(true);
 
-        var category = ChatReportCategory.Of(about);
-        if (ChatReportCategory.IsSerious(category))
+        var category = ReportCategory.Of(about);
+        if (ReportCategory.IsSerious(category))
         {
             var now = clock.GetUtcNow();
             // what the moderation already looked at and kept is not hidden again by another report

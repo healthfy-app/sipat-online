@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Engagement.Infrastructure.Help;
 using SipatOnline.Engagement.Infrastructure.Comments;
 using SipatOnline.Infrastructure.Chat;
@@ -99,7 +100,7 @@ public sealed class ChatAdministrationService(PlatformDbContext db, ITenantConte
     public async Task<Result<IReadOnlyList<ChatBlockedWord>>> AddWordsAsync(IReadOnlyCollection<string>? words, CancellationToken token)
     {
         if (Guard() is { } denied) return Result<IReadOnlyList<ChatBlockedWord>>.Failure(denied);
-        var wanted = (words ?? []).Select(word => (Word: (word ?? string.Empty).Trim(), Key: ChatWordFilter.Key(word)))
+        var wanted = (words ?? []).Select(word => (Word: (word ?? string.Empty).Trim(), Key: WordFilter.Key(word)))
             .Where(item => item.Word.Length is > 0 and <= 60 && item.Key.Length >= 2)
             .GroupBy(item => item.Key).Select(group => group.First()).ToList();
         if (wanted.Count == 0)
