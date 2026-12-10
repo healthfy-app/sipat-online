@@ -34,12 +34,12 @@ export default function HomePage() {
         <Builder />
         <Content />
         <Games />
+        <Plans people={people} onPeople={setPeople} recommended={recommendation(answers)} />
+        <Quiz answers={answers} onAnswer={setAnswers} />
         <Ai />
         <Listening />
         <Audiences />
         <Showcase />
-        <Plans people={people} onPeople={setPeople} recommended={recommendation(answers)} />
-        <Quiz answers={answers} onAnswer={setAnswers} />
         <Faq />
         <Closing />
       </main>
