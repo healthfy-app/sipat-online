@@ -4,5 +4,5 @@ namespace SipatOnline.Engagement.Application.Comments;
 public interface IMuteList
 {
     /// <summary>Silences or lets write again, for the next save. False when it already was so.</summary>
-    Task<bool> SetAsync(Guid tenant, Guid user, bool muted, Guid by, DateTimeOffset now, CancellationToken cancellationToken);
+    Task<bool> SetAsync(Guid tenant, Guid user, bool muted, Guid by, string? reason, DateTimeOffset now, CancellationToken cancellationToken);
 }
