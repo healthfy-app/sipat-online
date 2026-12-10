@@ -68,21 +68,22 @@ export const isPlanName = (value: string | null): value is PlanName => planNames
 
 /**
  * The brackets of people the price is set by, as the owners' price sheet has them: 50 by 50 up to 500, 100 by 100 up to
- * 1,000 and 500 by 500 up to 5,000. A company is in the first bracket at or above its number of people, so up to 50
- * people it is the bracket of 50. Above the last one, the price is a proposal.
+ * 1,000 and 500 by 500 up to 2,000. A company is in the first bracket at or above its number of people, so up to 50
+ * people it is the bracket of 50. Above 2,000 the price is a proposal: on 10/12/2026 Rafael Palma asked for it, since
+ * few of their SIPATs are that big (the sheet goes on to 5,000).
  */
 export const brackets = [
   50, 100, 150, 200, 250, 300, 350, 400, 450, 500,
   600, 700, 800, 900, 1000,
-  1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000,
+  1500, 2000,
 ] as const;
 export type Bracket = (typeof brackets)[number];
 
-/** The last bracket with a price on the page, as the page writes it: "5.000". */
+/** The last bracket with a price on the page, as the page writes it: "2.000". */
 export const largest = brackets[brackets.length - 1].toLocaleString('pt-BR');
 
 /** The brackets the plans offer as buttons; any other number of people is typed in the field beside them. */
-export const shortcuts: Bracket[] = [100, 300, 500, 1000, 2000, 5000];
+export const shortcuts: Bracket[] = [50, 100, 300, 500, 1000, 2000];
 
 export const bracketOf = (people: number): Bracket | null => brackets.find(top => people <= top) ?? null;
 
@@ -107,22 +108,22 @@ export const prices: Record<PlanName, Record<Bracket, number | null>> = {
   Bronze: {
     50: 325, 100: 650, 150: 837, 200: 1002, 250: 1153, 300: 1293, 350: 1421, 400: 1548, 450: 1665, 500: 1780,
     600: 1992, 700: 2191, 800: 2384, 900: 2565, 1000: 2740,
-    1500: 3540, 2000: 4220, 2500: 4875, 3000: 5460, 3500: 5985, 4000: 6520, 4500: 7020, 5000: 7500,
+    1500: 3540, 2000: 4220,
   },
   Prata: {
     50: 350, 100: 700, 150: 909, 200: 1096, 250: 1265, 300: 1422, 350: 1572, 400: 1712, 450: 1850, 500: 1980,
     600: 2226, 700: 2457, 800: 2680, 900: 2889, 1000: 3100,
-    1500: 4020, 2000: 4840, 2500: 5600, 3000: 6300, 3500: 6965, 4000: 7560, 4500: 8190, 5000: 8750,
+    1500: 4020, 2000: 4840,
   },
   Ouro: {
     50: 375, 100: 750, 150: 981, 200: 1186, 250: 1375, 300: 1551, 350: 1719, 400: 1880, 450: 2030, 500: 2175,
     600: 2454, 700: 2723, 800: 2968, 900: 3213, 1000: 3450,
-    1500: 4500, 2000: 5460, 2500: 6325, 3000: 7140, 3500: 7910, 4000: 8640, 4500: 9315, 5000: 10000,
+    1500: 4500, 2000: 5460,
   },
   Diamante: {
     50: 400, 100: 800, 150: 1052, 200: 1278, 250: 1485, 300: 1680, 350: 1866, 400: 2040, 450: 2210, 500: 2375,
     600: 2682, 700: 2982, 800: 3264, 900: 3528, 1000: 3790,
-    1500: 4980, 2000: 6060, 2500: 7050, 3000: 7980, 3500: 8855, 4000: 9680, 4500: 10485, 5000: 11250,
+    1500: 4980, 2000: 6060,
   },
 };
 
