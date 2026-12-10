@@ -21,12 +21,12 @@ export function Hero({ people, onPeople }: { people: string; onPeople: (value: s
             Compra 100% online · acesso na hora
           </span>
           <h1 className="font-display text-[clamp(2.75rem,7vw,5rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-balance">
-            <Words immediate delay={120} step={55} accentClassName="text-signal" parts={[{ text: 'A SIPAT da sua empresa, ' }, { text: 'no ar hoje.', accent: true }]} />
+            <Words immediate delay={0} step={35} accentClassName="text-signal" parts={[{ text: 'A SIPAT da sua empresa, ' }, { text: 'no ar hoje.', accent: true }]} />
           </h1>
-          <p className="max-w-[560px] text-lg leading-relaxed text-pretty text-[#c9dbd2] motion-safe:animate-rise sm:text-[19px]" style={{ animationDelay: '420ms' }}>
+          <p className="max-w-[560px] text-lg leading-relaxed text-pretty text-[#c9dbd2] motion-safe:animate-rise sm:text-[19px]" style={{ animationDelay: '140ms' }}>
             Treinamentos em vídeo, jogos com ranking, certificado e relatório por dia, no celular de cada pessoa. Escolha o plano, pague com Pix, cartão ou boleto e receba o acesso por e-mail na mesma hora.
           </p>
-          <form onSubmit={showPlans} className="flex max-w-[560px] flex-col gap-3 rounded-3xl bg-white/[0.07] p-5 ring-1 ring-white/15 motion-safe:animate-rise" style={{ animationDelay: '520ms' }}>
+          <form onSubmit={showPlans} className="flex max-w-[560px] flex-col gap-3 rounded-3xl bg-white/[0.07] p-5 ring-1 ring-white/15 motion-safe:animate-rise" style={{ animationDelay: '200ms' }}>
             <label htmlFor="pessoas-topo" className="text-[15px] font-bold">Quantas pessoas vão participar?</label>
             <div className="flex flex-wrap gap-2.5">
               <input id="pessoas-topo" data-theme="light" type="number" inputMode="numeric" min={1} value={people} onChange={event => onPeople(event.target.value)}
@@ -35,12 +35,12 @@ export function Hero({ people, onPeople }: { people: string; onPeople: (value: s
             </div>
             <p className="text-sm text-[#b9cfc4]" aria-live="polite">Faixa: {bracketText(peopleFrom(people))}</p>
           </form>
-          <ul className="flex flex-wrap gap-x-6 gap-y-2.5 text-sm font-semibold text-[#d6e6de] motion-safe:animate-rise" style={{ animationDelay: '620ms' }}>
+          <ul className="flex flex-wrap gap-x-6 gap-y-2.5 text-sm font-semibold text-[#d6e6de] motion-safe:animate-rise" style={{ animationDelay: '260ms' }}>
             {proof.map(item => (
               <li key={item} className="inline-flex items-center gap-2"><Check aria-hidden="true" className="size-[18px] text-mint-300" />{item}</li>
             ))}
           </ul>
-          <a href="#como" className="inline-flex items-center gap-2 self-start rounded-lg text-sm font-semibold text-[#d6e6de] transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal motion-safe:animate-rise" style={{ animationDelay: '700ms' }}>
+          <a href="#como" className="inline-flex items-center gap-2 self-start rounded-lg text-sm font-semibold text-[#d6e6de] transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal motion-safe:animate-rise" style={{ animationDelay: '320ms' }}>
             Veja como funciona <ArrowDown aria-hidden="true" className="size-[18px] motion-safe:animate-nudge" />
           </a>
         </div>
@@ -65,7 +65,7 @@ function Backdrop() {
 function Phone() {
   return (
     <div aria-hidden="true" className="relative mx-auto w-full max-w-[460px] py-3">
-      <div className="motion-safe:animate-rise" style={{ animationDelay: '220ms' }}>
+      <div className="motion-safe:animate-rise" style={{ animationDelay: '100ms' }}>
         <div className="mx-auto w-[282px] motion-safe:animate-float sm:w-[300px]">
           <div className="rounded-[46px] bg-forest-700 p-2.5 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.75)] ring-1 ring-white/10">
             <div data-theme="light" className="flex h-[580px] flex-col overflow-hidden rounded-[37px] bg-canvas text-ink sm:h-[610px]">
@@ -96,19 +96,19 @@ function Phone() {
           </div>
         </div>
       </div>
-      <Floating className="top-[16%] left-0 max-sm:scale-90" delay={760}>
+      <Floating className="top-[16%] left-0 max-sm:scale-90" delay={500}>
         <span className="flex items-center gap-3 rounded-[18px] bg-surface px-4 py-3 text-ink shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)]">
           <span className="grid size-9 place-items-center rounded-xl bg-mint-100 text-brand"><Award className="size-[18px]" /></span>
           <span><span className="block text-sm font-extrabold">Certificado emitido</span><span className="block text-xs text-muted">Maria Souza · Dia 1</span></span>
         </span>
       </Floating>
-      <Floating className="top-[3%] right-0 max-sm:hidden" delay={900} late>
+      <Floating className="top-[3%] right-0 max-sm:hidden" delay={600} late>
         <span className="flex items-center gap-3 rounded-[18px] bg-forest-950/80 px-4 py-3 text-white shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)] ring-1 ring-white/15 backdrop-blur-md">
           <span className="grid size-9 place-items-center rounded-xl bg-white/10 text-mint-300"><Captions className="size-[18px]" /></span>
           <span><span className="block text-sm font-extrabold">Legenda em espanhol</span><span className="block text-xs text-[#b9cfc4]">com IA aplicada</span></span>
         </span>
       </Floating>
-      <Floating className="right-0 bottom-[17%] max-sm:scale-90" delay={1040} late>
+      <Floating className="right-0 bottom-[17%] max-sm:scale-90" delay={700} late>
         <span className="flex items-center gap-3 rounded-[18px] bg-signal px-4 py-3 text-forest-900 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)]">
           <Trophy className="size-[22px]" />
           <span><span className="block text-sm font-extrabold">1º lugar no ranking</span><span className="block text-xs">Setor Expedição</span></span>

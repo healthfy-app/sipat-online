@@ -33,8 +33,8 @@ export function SiteHeader() {
             </a>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2.5">
-          <ThemeToggle />
+        <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
+          <ThemeToggle className="max-sm:hidden" />
           <button type="button" onClick={() => setEntering(true)} className={button('outline', 'sm', 'max-sm:hidden')}>Entrar</button>
           <Link to="/contratar" className={button('signal', 'sm')}>Contratar</Link>
           <button type="button" onClick={() => setMenu(open => !open)} aria-expanded={menu} aria-controls="menu-do-celular" aria-label={menu ? 'Fechar o menu' : 'Abrir o menu'}
@@ -49,7 +49,10 @@ export function SiteHeader() {
             {parts.map(part => (
               <a key={part.href} href={part.href} onClick={() => setMenu(false)} className="rounded-xl px-2 py-3 text-lg font-bold text-ink hover:bg-canvas">{part.label}</a>
             ))}
-            <button type="button" onClick={() => { setMenu(false); setEntering(true); }} className={button('outline', 'md', 'mt-2 sm:hidden')}>Entrar</button>
+            <div className="mt-2 flex items-center gap-2.5 sm:hidden">
+              <button type="button" onClick={() => { setMenu(false); setEntering(true); }} className={button('outline', 'md', 'flex-1')}>Entrar</button>
+              <ThemeToggle className="size-14 rounded-[20px]" />
+            </div>
           </div>
         </nav>
       )}

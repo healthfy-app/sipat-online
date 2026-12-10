@@ -30,7 +30,7 @@ export function Plans({ people, onPeople, recommended }: { people: string; onPeo
         <div className="mt-10 grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {plans.map((plan, index) => (
             <Reveal key={plan.name} delay={index * 90} className="h-full">
-              <PlanCard plan={plan} people={count} recommended={recommended === plan.name} />
+              <PlanCard plan={plan} people={count} highlight={plan.name === (recommended ?? 'Diamante') ? (recommended ? 'Indicado para vocês' : 'O mais completo') : null} />
             </Reveal>
           ))}
         </div>
@@ -42,7 +42,9 @@ export function Plans({ people, onPeople, recommended }: { people: string; onPeo
   );
 }
 
-function PlanCard({ plan, people, recommended }: { plan: Plan; people: number; recommended: boolean }) {
+/** One plan. Until the quiz points at one, the most complete plan stands out, so the eye knows where to start. */
+function PlanCard({ plan, people, highlight }: { plan: Plan; people: number; highlight: string | null }) {
+  const recommended = highlight !== null;
   const price = priceOf(plan.name, people);
   const top = bracketOf(people);
   const card = (
@@ -69,7 +71,7 @@ function PlanCard({ plan, people, recommended }: { plan: Plan; people: number; r
   if (!recommended) return <div className="h-full rounded-[28px] bg-surface p-[2px] inset-ring inset-ring-line">{card}</div>;
   return (
     <div className="relative h-full">
-      <span className="absolute -top-3.5 right-5 z-10 rounded-full bg-signal px-3 py-1.5 text-xs font-extrabold text-forest-900 shadow-[0_8px_20px_-8px_rgba(224,161,0,0.8)] motion-safe:animate-pop">Indicado para vocês</span>
+      <span className="absolute -top-3.5 right-5 z-10 rounded-full bg-signal px-3 py-1.5 text-xs font-extrabold text-forest-900 shadow-[0_8px_20px_-8px_rgba(224,161,0,0.8)] motion-safe:animate-pop">{highlight}</span>
       <div className="relative isolate h-full overflow-hidden rounded-[28px] p-[2px]">
         <span aria-hidden="true" className="absolute top-1/2 left-1/2 -z-10 aspect-square w-[320%] -translate-x-1/2 -translate-y-1/2 bg-[conic-gradient(from_0deg,#ffd166,#e0a100_18%,#fff5d9_34%,#ffd166_50%,#e0a100_68%,#fff5d9_84%,#ffd166)] motion-safe:animate-turn" />
         {card}
