@@ -1,10 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Tracks;
+using SipatOnline.Learning.Infrastructure.Certificates;
 using SipatOnline.Learning.Infrastructure.Programs;
 
 namespace SipatOnline.Learning.Infrastructure;
@@ -36,6 +38,8 @@ public static class LearningModule
         services.AddScoped<ProgramDeleting>();
         services.AddScoped<ReadyCatalog>();
         services.AddScoped<GameLibraryAccess>();
+        services.AddScoped<ICertificateTemplateStore, EfCertificateTemplateStore>();
+        services.AddSingleton<ICertificatePictures, CertificatePictureReader>();
         services.AddUseCases(typeof(CreateTrack).Assembly);
         return services;
     }

@@ -12,7 +12,6 @@ constructor-dependencies	SipatOnline.Learning.Application.Catalog.SipatProgramSe
 constructor-dependencies	SipatOnline.Learning.Infrastructure.Captions.VideoCaptionProcessor	11
 constructor-dependencies	SipatOnline.Learning.Infrastructure.Captions.VideoDubProcessor	9
 constructor-dependencies	SipatOnline.Learning.Infrastructure.Conversion.VideoConversionProcessor	10
-endpoint-database	src/Api/SipatOnline.Api/Endpoints/CertificateTemplateEndpoints.cs	7
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/ClientErrorEndpoints.cs	1
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/CompanyVideoEndpoints.cs	10
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/CourseCategoryEndpoints.cs	6
