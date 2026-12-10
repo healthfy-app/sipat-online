@@ -148,27 +148,25 @@ public static partial class PlatformCourseCatalogEndpoints
         .WithName("GetTrainingEditorCover");
 
         editor.MapPut("/courses/{courseId:guid}/modules", async (
-            Guid courseId, SetCourseModulesRequest request, HttpContext context, GameModuleService moduleService, CancellationToken token) =>
+            Guid courseId, SetCourseModulesRequest request, HttpContext context, SipatOnline.BuildingBlocks.Application.IUseCase<PlaceCourseGamesCommand, PlatformCourse> placeGames, CancellationToken token) =>
         {
             var (_, _, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditActivities, token);
             if (denied is not null) return denied;
             if (!await CanPlaceGamesAsync(context, (request.Items ?? []).Select(item => item.ModuleId), token))
                 return Denied(StatusCodes.Status404NotFound, "learning.game_module.not_found", "O jogo não foi encontrado.");
-            var result = await moduleService.SetCourseModulesAsync(courseId,
-                request.Items?.Select(item => new CourseModulePlacement(item.ModuleId, item.AfterVideoCount)).ToArray(), token);
+            var result = await placeGames.HandleAsync(new PlaceCourseGamesCommand(courseId, request.Items?.Select(item => new CourseModulePlacement(item.ModuleId, item.AfterVideoCount)).ToArray()), token);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
         .WithName("SetTrainingEditorModules");
 
         editor.MapPut("/courses/{courseId:guid}/videos/{videoId:guid}/checkpoints", async (
-            Guid courseId, Guid videoId, SetVideoCheckpointsRequest request, HttpContext context, GameModuleService moduleService, CancellationToken token) =>
+            Guid courseId, Guid videoId, SetVideoCheckpointsRequest request, HttpContext context, SipatOnline.BuildingBlocks.Application.IUseCase<PlaceVideoCheckpointsCommand, PlatformCourseVideo> placeCheckpoints, CancellationToken token) =>
         {
             var (_, _, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditActivities, token);
             if (denied is not null) return denied;
             if (!await CanPlaceGamesAsync(context, (request.Items ?? []).Select(item => item.ModuleId), token))
                 return Denied(StatusCodes.Status404NotFound, "learning.game_module.not_found", "O jogo não foi encontrado.");
-            var result = await moduleService.SetVideoCheckpointsAsync(courseId, videoId,
-                request.Items?.Select(item => new VideoCheckpoint(item.TimeMilliseconds, item.ModuleId)).ToArray(), token);
+            var result = await placeCheckpoints.HandleAsync(new PlaceVideoCheckpointsCommand(courseId, videoId, request.Items?.Select(item => new VideoCheckpoint(item.TimeMilliseconds, item.ModuleId)).ToArray()), token);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
         .WithName("SetTrainingEditorCheckpoints");
@@ -187,37 +185,37 @@ public static partial class PlatformCourseCatalogEndpoints
         .WithName("ListTrainingEditorModules");
 
         // the company's own games: made, changed and deleted by it, private to it (the operation's are used as they are)
-        editor.MapPost("/modules", async (SaveGameModuleRequest request, HttpContext context, GameModuleService moduleService, CancellationToken token) =>
+        editor.MapPost("/modules", async (SaveGameModuleRequest request, HttpContext context, SipatOnline.BuildingBlocks.Application.IUseCase<CreateGameModuleCommand, GameModule> createGame, CancellationToken token) =>
         {
             var (tenant, denied) = await OwnGamesAsync(context, null, token);
             if (denied is not null) return denied;
             if (!TryParseGameType(request.GameType, out var gameType)) return ToProblem(GameTypeInvalid);
-            var result = await moduleService.CreateAsync(request.Title, gameType, ToQuestions(request.Questions), token, request.Content, tenant, request.CountsForRanking ?? false, request.Level ?? GameDifficulty.Medium);
+            var result = await createGame.HandleAsync(new CreateGameModuleCommand(new GameDefinition(request.Title, gameType, ToQuestions(request.Questions), request.Content), tenant, request.CountsForRanking ?? false, request.Level ?? GameDifficulty.Medium), token);
             return result.IsSuccess ? Results.Created($"/api/admin/training-editor/modules/{result.Value.Id:D}", ToResponse(result.Value, 0)) : ToProblem(result.Error);
         })
         .WithName("CreateCompanyGame");
 
-        editor.MapPut("/modules/{moduleId:guid}", async (Guid moduleId, SaveGameModuleRequest request, HttpContext context, GameModuleService moduleService, CancellationToken token) =>
+        editor.MapPut("/modules/{moduleId:guid}", async (Guid moduleId, SaveGameModuleRequest request, HttpContext context, SipatOnline.BuildingBlocks.Application.IUseCase<UpdateGameModuleCommand, GameModule> updateGame, CancellationToken token) =>
         {
             var (_, denied) = await OwnGamesAsync(context, moduleId, token);
             if (denied is not null) return denied;
             if (!TryParseGameType(request.GameType, out var gameType)) return ToProblem(GameTypeInvalid);
-            var result = await moduleService.UpdateAsync(moduleId, request.Title, gameType, ToQuestions(request.Questions), token, request.Content, request.CountsForRanking, request.Level);
+            var result = await updateGame.HandleAsync(new UpdateGameModuleCommand(moduleId, new GameDefinition(request.Title, gameType, ToQuestions(request.Questions), request.Content), request.CountsForRanking, request.Level), token);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value, 0)) : ToProblem(result.Error);
         })
         .WithName("UpdateCompanyGame");
 
-        editor.MapDelete("/modules/{moduleId:guid}", async (Guid moduleId, HttpContext context, GameModuleService moduleService, CancellationToken token) =>
+        editor.MapDelete("/modules/{moduleId:guid}", async (Guid moduleId, HttpContext context, SipatOnline.BuildingBlocks.Application.IUseCase<DeleteGameModuleCommand, bool> deleteGame, CancellationToken token) =>
         {
             var (_, denied) = await OwnGamesAsync(context, moduleId, token);
             if (denied is not null) return denied;
-            var result = await moduleService.DeleteAsync(moduleId, token);
+            var result = await deleteGame.HandleAsync(new DeleteGameModuleCommand(moduleId), token);
             return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
         })
         .WithName("DeleteCompanyGame");
 
         // a copy of a game the company can use (the operation's, or its own), to change as its own
-        editor.MapPost("/modules/{moduleId:guid}/duplicate", async (Guid moduleId, HttpContext context, IGameModuleStore modules, GameModuleService moduleService, CancellationToken token) =>
+        editor.MapPost("/modules/{moduleId:guid}/duplicate", async (Guid moduleId, HttpContext context, IGameModuleStore modules, SipatOnline.BuildingBlocks.Application.IUseCase<CreateGameModuleCommand, GameModule> createGame, CancellationToken token) =>
         {
             var (tenant, denied) = await OwnGamesAsync(context, null, token);
             if (denied is not null) return denied;
@@ -225,7 +223,7 @@ public static partial class PlatformCourseCatalogEndpoints
             if (source is null || (source.TenantId is not null && source.TenantId != tenant))
                 return Denied(StatusCodes.Status404NotFound, "learning.game_module.not_found", "O jogo não foi encontrado.");
             var title = $"{source.Title} (cópia)";
-            var result = await moduleService.CreateAsync(title.Length > 200 ? title[..200] : title, source.GameType, source.Questions, token, source.Content, tenant, source.CountsForRanking, source.Difficulty);
+            var result = await createGame.HandleAsync(new CreateGameModuleCommand(new GameDefinition(title.Length > 200 ? title[..200] : title, source.GameType, source.Questions, source.Content), tenant, source.CountsForRanking, source.Difficulty), token);
             return result.IsSuccess ? Results.Created($"/api/admin/training-editor/modules/{result.Value.Id:D}", ToResponse(result.Value, 0)) : ToProblem(result.Error);
         })
         .WithName("DuplicateCompanyGame");

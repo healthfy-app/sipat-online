@@ -559,11 +559,11 @@ public static partial class PlatformCourseCatalogEndpoints
         .WithName("StreamPlatformCourseVideo");
 
         catalog.MapGet("/modules", async (
-            GameModuleService moduleService,
+            SipatOnline.BuildingBlocks.Application.IUseCase<ListGameModulesQuery, IReadOnlyList<LibraryGameModule>> listGames,
             SipatOnline.Infrastructure.PlatformDbContext db,
             CancellationToken cancellationToken) =>
         {
-            var result = await moduleService.ListAsync(cancellationToken);
+            var result = await listGames.HandleAsync(new ListGameModulesQuery(), cancellationToken);
             if (!result.IsSuccess) return ToProblem(result.Error);
             // the operation sees every game, the companies' own too, and whose each is
             var owners = result.Value.Select(item => item.Module.TenantId).OfType<Guid>().Distinct().ToArray();
@@ -580,7 +580,7 @@ public static partial class PlatformCourseCatalogEndpoints
         catalog.MapPost("/modules", async (
             SaveGameModuleRequest request,
             HttpContext context,
-            GameModuleService moduleService,
+            SipatOnline.BuildingBlocks.Application.IUseCase<CreateGameModuleCommand, GameModule> createGame,
             CancellationToken cancellationToken) =>
         {
             if (!TryParseGameType(request.GameType, out var gameType))
@@ -588,9 +588,7 @@ public static partial class PlatformCourseCatalogEndpoints
                 return ToProblem(GameTypeInvalid);
             }
 
-            var result = await moduleService.CreateAsync(
-                request.Title, gameType, ToQuestions(request.Questions), cancellationToken, request.Content,
-                countsForRanking: request.CountsForRanking ?? false, difficulty: request.Level ?? GameDifficulty.Medium);
+            var result = await createGame.HandleAsync(new CreateGameModuleCommand(new GameDefinition(request.Title, gameType, ToQuestions(request.Questions), request.Content), CountsForRanking: request.CountsForRanking ?? false, Difficulty: request.Level ?? GameDifficulty.Medium), cancellationToken);
             return result.IsSuccess
                 ? Results.Created($"/api/platform/catalog/modules/{result.Value.Id:D}", ToResponse(result.Value, 0))
                 : ToProblem(result.Error);
@@ -601,7 +599,7 @@ public static partial class PlatformCourseCatalogEndpoints
             Guid moduleId,
             SaveGameModuleRequest request,
             HttpContext context,
-            GameModuleService moduleService,
+            SipatOnline.BuildingBlocks.Application.IUseCase<UpdateGameModuleCommand, GameModule> updateGame,
             CancellationToken cancellationToken) =>
         {
             if (!TryParseGameType(request.GameType, out var gameType))
@@ -609,9 +607,7 @@ public static partial class PlatformCourseCatalogEndpoints
                 return ToProblem(GameTypeInvalid);
             }
 
-            var result = await moduleService.UpdateAsync(
-                moduleId, request.Title, gameType, ToQuestions(request.Questions), cancellationToken, request.Content,
-                request.CountsForRanking, request.Level);
+            var result = await updateGame.HandleAsync(new UpdateGameModuleCommand(moduleId, new GameDefinition(request.Title, gameType, ToQuestions(request.Questions), request.Content), request.CountsForRanking, request.Level), cancellationToken);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value, 0)) : ToProblem(result.Error);
         })
         .WithName("UpdateGameModule");
@@ -619,10 +615,10 @@ public static partial class PlatformCourseCatalogEndpoints
         // many games at once: they count for the ranking, or stop counting
         catalog.MapPut("/modules/ranking", async (
             SetGamesRankingRequest request,
-            GameModuleService moduleService,
+            SipatOnline.BuildingBlocks.Application.IUseCase<MarkGamesForRankingCommand, int> markGames,
             CancellationToken cancellationToken) =>
         {
-            var result = await moduleService.SetCountsForRankingAsync(request.Ids, request.Counts, cancellationToken);
+            var result = await markGames.HandleAsync(new MarkGamesForRankingCommand(request.Ids, request.Counts), cancellationToken);
             return result.IsSuccess ? Results.Ok(new { changed = result.Value }) : ToProblem(result.Error);
         })
         .WithName("SetGamesRanking");
@@ -630,10 +626,10 @@ public static partial class PlatformCourseCatalogEndpoints
         catalog.MapDelete("/modules/{moduleId:guid}", async (
             Guid moduleId,
             HttpContext context,
-            GameModuleService moduleService,
+            SipatOnline.BuildingBlocks.Application.IUseCase<DeleteGameModuleCommand, bool> deleteGame,
             CancellationToken cancellationToken) =>
         {
-            var result = await moduleService.DeleteAsync(moduleId, cancellationToken);
+            var result = await deleteGame.HandleAsync(new DeleteGameModuleCommand(moduleId), cancellationToken);
             return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
         })
         .WithName("DeleteGameModule");
@@ -687,13 +683,10 @@ public static partial class PlatformCourseCatalogEndpoints
             Guid courseId,
             SetCourseModulesRequest request,
             HttpContext context,
-            GameModuleService moduleService,
+            SipatOnline.BuildingBlocks.Application.IUseCase<PlaceCourseGamesCommand, PlatformCourse> placeGames,
             CancellationToken cancellationToken) =>
         {
-            var result = await moduleService.SetCourseModulesAsync(
-                courseId,
-                request.Items?.Select(item => new CourseModulePlacement(item.ModuleId, item.AfterVideoCount)).ToArray(),
-                cancellationToken);
+            var result = await placeGames.HandleAsync(new PlaceCourseGamesCommand(courseId, request.Items?.Select(item => new CourseModulePlacement(item.ModuleId, item.AfterVideoCount)).ToArray()), cancellationToken);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
         .WithName("SetCourseModules");
@@ -704,14 +697,10 @@ public static partial class PlatformCourseCatalogEndpoints
             Guid videoId,
             SetVideoCheckpointsRequest request,
             HttpContext context,
-            GameModuleService moduleService,
+            SipatOnline.BuildingBlocks.Application.IUseCase<PlaceVideoCheckpointsCommand, PlatformCourseVideo> placeCheckpoints,
             CancellationToken cancellationToken) =>
         {
-            var result = await moduleService.SetVideoCheckpointsAsync(
-                courseId,
-                videoId,
-                request.Items?.Select(item => new VideoCheckpoint(item.TimeMilliseconds, item.ModuleId)).ToArray(),
-                cancellationToken);
+            var result = await placeCheckpoints.HandleAsync(new PlaceVideoCheckpointsCommand(courseId, videoId, request.Items?.Select(item => new VideoCheckpoint(item.TimeMilliseconds, item.ModuleId)).ToArray()), cancellationToken);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
         .WithName("SetVideoCheckpoints");
