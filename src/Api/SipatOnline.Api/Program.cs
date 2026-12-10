@@ -166,6 +166,7 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddSipatInfrastructure(builder.Configuration);
 builder.Services.AddTenancyModule(builder.Configuration);
 builder.Services.AddLearningVideos(builder.Configuration);
+builder.Services.AddLearningModule();
 builder.Services.AddSipatsModule();
 builder.Services.AddEngagementModule();
 builder.Services.AddIdentityModule();

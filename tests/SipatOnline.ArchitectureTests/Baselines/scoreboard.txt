@@ -11,7 +11,6 @@ constructor-dependencies	SipatOnline.Infrastructure.Learning.TrainingAudienceSer
 constructor-dependencies	SipatOnline.Learning.Application.Catalog.GameModuleService	8
 constructor-dependencies	SipatOnline.Learning.Application.Catalog.PlatformCourseCatalogService	10
 constructor-dependencies	SipatOnline.Learning.Application.Catalog.SipatProgramService	8
-constructor-dependencies	SipatOnline.Learning.Application.LearningService	10
 constructor-dependencies	SipatOnline.Learning.Infrastructure.Captions.VideoCaptionProcessor	11
 constructor-dependencies	SipatOnline.Learning.Infrastructure.Captions.VideoDubProcessor	9
 constructor-dependencies	SipatOnline.Learning.Infrastructure.Conversion.VideoConversionProcessor	10
@@ -24,12 +23,12 @@ endpoint-database	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	15
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	7
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/VideoDetailsEndpoints.cs	12
-file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEndpoints.cs	445
+file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEndpoints.cs	441
 file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	474
 file-lines	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	1237
 file-lines	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	365
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/DatabaseInitializer.cs	316
-file-lines	src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs	327
+file-lines	src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs	312
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentDemoPresentationInitializer.cs	586
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentLearningSampleInitializer.cs	395
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	831
@@ -38,7 +37,6 @@ file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningDistri
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/SipatPlanService.cs	632
 file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/GameModuleService.cs	355
 file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalogService.cs	1211
-file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/LearningService.cs	832
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VideoCaptionProcessor.cs	586
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Conversion/VideoConversionProcessor.cs	481
 file-lines	src/Web/SipatOnline.Web/src/App.tsx	1085
