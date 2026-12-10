@@ -14,7 +14,7 @@ public sealed class ModulePatternTests
 
     private static readonly Regex Namespace = new(@"^namespace ([A-Za-z0-9_.]+);", RegexOptions.Multiline);
 
-    public static TheoryData<string> Modules => ["Tenancy", "Sipats", "Identity"];
+    public static TheoryData<string> Modules => ["Tenancy", "Sipats", "Identity", "Engagement"];
 
     /// <summary>
     /// Identity keeps its company filters written by hand: the accounts table is out of the global filter (a sign-in looks the

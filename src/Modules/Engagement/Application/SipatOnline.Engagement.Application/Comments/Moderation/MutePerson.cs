@@ -8,6 +8,8 @@ namespace SipatOnline.Engagement.Application.Comments.Moderation;
 public sealed class MutePerson(CommentAccess access, ICommentDirectory directory, IMuteList mutes, ICommentStore comments, CommentAudit audit, TimeProvider clock)
     : IUseCase<MutePersonCommand, bool>
 {
+    private const string MutedReason = "Silenciado a partir de um comentário";
+
     public async Task<Result<bool>> HandleAsync(MutePersonCommand command, CancellationToken cancellationToken)
     {
         var found = await access.ModeratorAsync(cancellationToken);
@@ -15,7 +17,7 @@ public sealed class MutePerson(CommentAccess access, ICommentDirectory directory
         var viewer = found.Value;
         if (command.UserId == viewer.User) return Result<bool>.Failure(CommentErrors.MuteSelf);
         if (!await directory.MayModerateAsync(viewer, command.UserId, cancellationToken)) return Result<bool>.Failure(CommentErrors.NoPerson);
-        if (!await mutes.SetAsync(viewer.Tenant, command.UserId, command.Muted, viewer.User, clock.GetUtcNow(), cancellationToken)) return Result<bool>.Success(true);
+        if (!await mutes.SetAsync(viewer.Tenant, command.UserId, command.Muted, viewer.User, MutedReason, clock.GetUtcNow(), cancellationToken)) return Result<bool>.Success(true);
         await audit.WriteAsync(viewer, command.Muted ? "chat.person.muted" : "chat.person.unmuted", "user", command.UserId.ToString("D"), cancellationToken);
         await comments.SaveAsync(cancellationToken);
         return Result<bool>.Success(true);

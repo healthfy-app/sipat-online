@@ -1,6 +1,5 @@
 # regra	chave	valor — ver docs/superpowers/specs/2026-12-09-refatoracao-solid-design.md
 # Um valor listado pode descer, nunca subir; uma chave fora da lista não passa do limite da regra.
-constructor-dependencies	SipatOnline.Engagement.Infrastructure.Chat.ChatService	9
 constructor-dependencies	SipatOnline.Identity.Application.Users.PlatformUserManagementService	8
 constructor-dependencies	SipatOnline.Infrastructure.DatabaseInitializer	11
 constructor-dependencies	SipatOnline.Infrastructure.Learning.DevelopmentDemoPresentationInitializer	7
@@ -30,14 +29,13 @@ file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	474
 file-lines	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	1237
 file-lines	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	365
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/DatabaseInitializer.cs	316
-file-lines	src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs	329
+file-lines	src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs	327
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentDemoPresentationInitializer.cs	586
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentLearningSampleInitializer.cs	395
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	831
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlatformCourseCatalogStore.cs	711
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningDistributionService.cs	869
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/SipatPlanService.cs	632
-file-lines	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/ChatService.cs	484
 file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/GameModuleService.cs	355
 file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalogService.cs	1211
 file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/LearningService.cs	832
@@ -76,7 +74,6 @@ file-lines	src/Web/SipatOnline.Web/src/videoUploads/uploadQueue.ts	762
 file-lines	src/Web/SipatVideoPlayer/src/core/attach.ts	474
 file-lines	src/Web/SipatVideoPlayer/src/core/quality.ts	420
 file-types	src/Api/SipatOnline.Api/Endpoints/CertificateTemplateEndpoints.cs	3
-file-types	src/Api/SipatOnline.Api/Endpoints/ChatEndpoints.cs	8
 file-types	src/Api/SipatOnline.Api/Endpoints/ClientErrorEndpoints.cs	2
 file-types	src/Api/SipatOnline.Api/Endpoints/CompanyVideoEndpoints.cs	5
 file-types	src/Api/SipatOnline.Api/Endpoints/CourseCategoryEndpoints.cs	3
@@ -169,7 +166,6 @@ timespans	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentSamp
 timespans	src/Infrastructure/SipatOnline.Infrastructure/Learning/GameRanking.cs	1
 timespans	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupRetention.cs	2
 timespans	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/ChatRetentionWorker.cs	2
-timespans	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/ChatService.cs	2
 timespans	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/VideoLikeReportService.cs	1
 timespans	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/HelpRetention.cs	2
 timespans	src/Modules/Identity/Application/SipatOnline.Identity.Application/Signup/Links/SignupLinkLimits.cs	1
@@ -184,7 +180,7 @@ timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructur
 timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/LearningVideoModule.cs	4
 urls	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentSampleVideoProvider.cs	4
 urls	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	1
-urls	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/ChatExportService.cs	3
+urls	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/ChatWorkbook.cs	3
 urls	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/VideoLikeReportService.cs	1
 urls	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/WorkersAiSpeechClient.cs	1
 urls	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/WorkersAiSpeechSynthesizer.cs	1
@@ -224,8 +220,9 @@ tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/TrainingRe
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupAccounts.cs	2
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupRequestScope.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/TenantPlanService.cs	1
-tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/ChatExportService.cs	4
-tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/ChatService.cs	8
+tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/ChatModerationReading.cs	1
+tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/EfChatArchive.cs	3
+tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/EfChatExportLog.cs	1
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/CommentReach.cs	1
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/VideoLikeReportService.cs	5
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/EfHelpQueries.cs	2

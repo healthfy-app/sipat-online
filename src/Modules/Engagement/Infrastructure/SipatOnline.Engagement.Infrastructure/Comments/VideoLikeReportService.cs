@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Infrastructure.Help;
 using SipatOnline.Engagement.Infrastructure.Chat;
@@ -174,7 +175,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
             item.Viewers, likedEver.GetValueOrDefault(item.Reference), item.Rate)).ToArray();
         var latest = feedbackRows
             .Select(item => new VideoLikeWords(Person(item.UserId), Company(item.TenantId), item.Body, item.At, TitleOf(item.VideoReference))).ToArray();
-        var topComments = topLiked.Select(item => new VideoLikeTopComment(item.FromOperation ? ChatService.OperationName : Person(item.AuthorId), Company(item.TenantId),
+        var topComments = topLiked.Select(item => new VideoLikeTopComment(item.FromOperation ? SpeakerNames.Operation : Person(item.AuthorId), Company(item.TenantId),
             item.Body, item.SentAt, item.Likes, item.ParentId != null, TitleOf(item.VideoReference), PictureOf(item.VideoReference), FrameOf(item.VideoReference))).ToArray();
         return new VideoLikeReport(total, previous, perVideo.Count, people, commentTotal, replyTotal, commentLikes, feedbackTotal, rate, series, companies, rows, attention, latest,
             topComments);
@@ -210,7 +211,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
         var likes = await db.CommentLikes.AsNoTracking().Where(like => commentIds.Contains(like.CommentId)).GroupBy(like => like.CommentId)
             .Select(group => new { group.Key, Count = group.Count() }).ToDictionaryAsync(item => item.Key, item => item.Count, token);
         string Company(Guid id) => names.GetValueOrDefault(id) ?? "Empresa removida";
-        string Person(Guid id, bool operation = false) => operation ? ChatService.OperationName : authors.GetValueOrDefault(id) ?? "Pessoa removida";
+        string Person(Guid id, bool operation = false) => operation ? SpeakerNames.Operation : authors.GetValueOrDefault(id) ?? "Pessoa removida";
 
         return new VideoLikeConversation(
             feedback.Select(item => new VideoLikeWords(Person(item.UserId), Company(item.TenantId), item.Body, item.At)).ToArray(),
