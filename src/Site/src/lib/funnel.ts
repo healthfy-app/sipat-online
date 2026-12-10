@@ -37,8 +37,8 @@ export function startFunnel() {
   import('posthog-js').then(({ default: client }) => {
     client.init(token, {
       api_host: '/pulso',
-      // the project is in PostHog's US cloud; for the EU one, "us" becomes "eu" here and in nginx.conf
-      ui_host: 'https://us.posthog.com',
+      // the project is in PostHog's US cloud; for the EU one, "us" becomes "eu" in .env.production and in nginx.conf
+      ui_host: import.meta.env.VITE_POSTHOG_UI_HOST,
       defaults: '2026-08-30',
       persistence: 'memory',
       // the pages are counted by the app (App.tsx): a page seen before PostHog arrived still comes before its steps

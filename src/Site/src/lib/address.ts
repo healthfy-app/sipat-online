@@ -11,16 +11,16 @@ export function keyFrom(text: string): string {
 export const isKey = (key: string) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(key) && !reservedKeys.includes(key);
 
 /**
- * Where the portals are, as this site sees it: on sipatonline.com they are its subdomains; on this computer they are
- * the local platform of docker-local.ps1 (port 5188).
+ * Where the portals are, as this site sees it: on sipatonline.com they are its subdomains, on the same protocol; on this
+ * computer they are the local platform of docker-local.ps1 (VITE_LOCAL_PORTAL in .env).
  */
 function portals(): { origin: (key: string) => string; shown: string } {
   const host = window.location.hostname.toLowerCase();
   if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.localhost')) {
-    return { origin: key => `https://${key}.localhost:5188`, shown: 'sipatonline.com' };
+    return { origin: key => import.meta.env.VITE_LOCAL_PORTAL.replace('{empresa}', key), shown: 'sipatonline.com' };
   }
   const domain = host.replace(/^www\./, '');
-  return { origin: key => `https://${key}.${domain}`, shown: domain };
+  return { origin: key => `${window.location.protocol}//${key}.${domain}`, shown: domain };
 }
 
 /** The address of a company's portal: https://boa-safra.sipatonline.com */

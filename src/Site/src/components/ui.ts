@@ -26,6 +26,9 @@ export const eyebrow = 'text-sm font-extrabold uppercase tracking-[0.08em] text-
 export const display = 'font-display text-[clamp(2.25rem,5vw,3.625rem)] font-extrabold leading-[1.02] tracking-[-0.03em] text-balance';
 export const lead = 'text-lg leading-relaxed text-pretty text-muted';
 
+/** The heading of a checkout step. It takes the focus when the step changes, so it draws no outline. */
+export const stepTitle = 'font-display text-[clamp(1.875rem,4vw,2.25rem)] font-extrabold leading-tight tracking-[-0.02em] outline-none';
+
 /** A text field: the border turns green and a soft ring shows where the person is typing; red when it needs fixing. */
 export const field = 'h-13 w-full min-w-0 rounded-[14px] border-[1.5px] border-line-strong bg-surface px-3.5 text-base font-semibold text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:font-medium placeholder:text-muted/70 focus:border-brand focus:ring-4 focus:ring-brand/15 aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/15';
 
