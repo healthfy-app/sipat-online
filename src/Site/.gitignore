@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# the root .gitignore keeps every .env.* out; this one holds only PostHog's public project token (see the file)
+!.env.production

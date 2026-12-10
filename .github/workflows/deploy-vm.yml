@@ -9,6 +9,7 @@ name: Deploy to VM
 #            CERTIFICATE_MODE (http01 | dns-azure | manual), ACME_EMAIL (optional),
 #            VIDEO_STORAGE_PROVIDER (File | R2), R2_SERVICE_URL, R2_VIDEO_BUCKET, R2_DIRECT_UPLOAD,
 #            R2_BACKUP_BUCKET (optional: daily backup, and where a new VM restores from)
+#            SITE_HOST (optional: host of the public site; empty = the base domain outside production, no site in it)
 # secrets:   DEPLOY_SSH_PRIVATE_KEY, DEPLOY_SSH_KNOWN_HOSTS, POSTGRES_PASSWORD,
 #            PLATFORM_OPERATOR_PASSWORD, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
 #            R2_BACKUP_ACCESS_KEY_ID and R2_BACKUP_SECRET_ACCESS_KEY (optional: key of the backup bucket),
@@ -110,6 +111,7 @@ jobs:
           DEPLOY_APP_PATH: ${{ vars.DEPLOY_APP_PATH }}
           TENANT_BASE_DOMAIN: ${{ vars.TENANT_BASE_DOMAIN }}
           PLATFORM_HOST: ${{ vars.PLATFORM_HOST }}
+          SITE_HOST: ${{ vars.SITE_HOST }}
           PLATFORM_OPERATOR_LOGIN_IDENTIFIER: ${{ vars.PLATFORM_OPERATOR_LOGIN_IDENTIFIER }}
           PLATFORM_OPERATOR_DISPLAY_NAME: ${{ vars.PLATFORM_OPERATOR_DISPLAY_NAME }}
           CERTIFICATE_MODE: ${{ vars.CERTIFICATE_MODE }}

@@ -1,0 +1,53 @@
+import { Check } from 'lucide-react';
+import { field, numberField } from '../components/ui';
+import { cn } from '../lib/cn';
+import { whatsapp } from '../lib/contact';
+import { bracketText, largest, metal, peopleFrom, planNames, priceOf, priceText, type PlanName } from '../plans';
+
+/** "Seu pedido": the plan and the number of people can change until the payment starts; then they hold still. */
+export function OrderSummary({ plan, onPlan, people, onPeople, locked, paid }:
+  { plan: PlanName; onPlan: (plan: PlanName) => void; people: string; onPeople: (value: string) => void; locked: boolean; paid: boolean }) {
+  const count = peopleFrom(people);
+  const price = priceOf(plan, count);
+  return (
+    <aside aria-labelledby="pedido-titulo" className="flex flex-col gap-5 rounded-[28px] bg-surface p-6 sm:p-7 lg:sticky lg:top-6">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="pedido-titulo" className="text-xl font-extrabold">Seu pedido</h2>
+        {paid && <span className="inline-flex items-center gap-1.5 rounded-full bg-mint-100 px-3 py-1.5 text-[13px] font-extrabold text-leaf motion-safe:animate-pop"><Check aria-hidden="true" className="size-4" />Pago</span>}
+      </div>
+      <div role="radiogroup" aria-label="Plano" className="grid grid-cols-2 gap-2">
+        {planNames.map(name => (
+          <button key={name} type="button" role="radio" aria-checked={name === plan} disabled={locked} onClick={() => onPlan(name)}
+            className={cn('h-12 rounded-[14px] text-[15px] font-extrabold transition-[scale,box-shadow,background-color] duration-200 active:scale-[0.97] disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+              name === plan ? cn(metal[name], 'shadow-[0_8px_18px_-10px_rgba(14,42,34,0.6)]') : 'bg-surface text-ink inset-ring inset-ring-line-strong hover:bg-canvas disabled:opacity-50')}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-col gap-2">
+        <label htmlFor="pedido-pessoas" className="text-sm font-bold">Pessoas</label>
+        <input id="pedido-pessoas" type="number" inputMode="numeric" min={1} value={people} disabled={locked} onChange={event => onPeople(event.target.value)}
+          className={cn(field, numberField, 'disabled:bg-canvas disabled:text-muted')} />
+        <p className="text-[13px] text-muted" aria-live="polite">
+          {price.kind === 'proposal'
+            ? <>Mais de {largest} pessoas: <a href={whatsapp(`Oi, somos mais de ${largest} pessoas e queremos uma proposta da SIPAT Online.`)} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4">fale com a gente</a>.</>
+            : <>Faixa: {bracketText(count)}</>}
+        </p>
+      </div>
+      <dl className="flex flex-col gap-2.5 border-t border-hairline pt-4 text-[15px]">
+        <div className="flex justify-between gap-3"><dt className="text-muted">Plano {plan}</dt><dd className="font-bold">{priceText(price)}</dd></div>
+        <div className="flex justify-between gap-3"><dt className="text-muted">Acesso</dt><dd className="font-bold">na hora, por e-mail</dd></div>
+        <div className="flex justify-between gap-3"><dt className="text-muted">Validade</dt><dd className="font-bold">uma SIPAT, 30 dias de acesso</dd></div>
+        <div className="mt-1 flex items-baseline justify-between gap-3 border-t border-hairline pt-3.5">
+          <dt className="text-[17px] font-extrabold">Total</dt>
+          <dd key={`${plan}-${priceText(price)}`} className="font-display text-3xl font-extrabold tracking-[-0.02em] motion-safe:animate-caption">{priceText(price)}</dd>
+        </div>
+      </dl>
+      <ul className="flex flex-col gap-2.5 text-sm text-ink-soft">
+        {['Pix, cartão ou boleto', 'Sem reunião, sem proposta, sem esperar', 'Certificado e relatório por dia em todos os planos'].map(item => (
+          <li key={item} className="flex items-start gap-2"><Check aria-hidden="true" className="mt-px size-[18px] shrink-0 text-brand" />{item}</li>
+        ))}
+      </ul>
+    </aside>
+  );
+}

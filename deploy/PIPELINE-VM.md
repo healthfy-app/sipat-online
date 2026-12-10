@@ -45,6 +45,7 @@ Em *Settings → Environments*, crie o ambiente (`dev` ou `production`) com:
 | `DEPLOY_APP_PATH` | `/opt/sipat-online/app` | |
 | `TENANT_BASE_DOMAIN` | (vazio no dev) | com domínio próprio, o domínio. Vazio junto com `PLATFORM_HOST`: vem do IP, `<ip-com-traços>.sslip.io` |
 | `PLATFORM_HOST` | (vazio no dev) | com domínio próprio, `ops.<domínio>`. Vazio: `ops.<ip-com-traços>.sslip.io` |
+| `SITE_HOST` | (vazio no dev) | endereço do site público (`src/Site`), num contêiner próprio. Vazio: fora da produção, o próprio `TENANT_BASE_DOMAIN`; na produção, sem site |
 | `PLATFORM_OPERATOR_LOGIN_IDENTIFIER` | `rafael.palma` | dono da plataforma |
 | `PLATFORM_OPERATOR_DISPLAY_NAME` | `Rafael Palma` | |
 | `CERTIFICATE_MODE` | `http01` | `http01`, `dns-azure` ou `manual` |
