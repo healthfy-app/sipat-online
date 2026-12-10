@@ -4,7 +4,7 @@ import { container } from '../components/ui';
 import { cn } from '../lib/cn';
 import { Reveal, useCycle, useOnScreen } from '../lib/motion';
 import { metal } from '../plans';
-import { Bust, hairs, tones, type Outfit } from './Bust';
+import { Bust, type Outfit } from './Bust';
 import { FromPlan, Heading } from './parts';
 
 /** The seven kinds of game of the platform (games/gameTypes.ts in src/Web). */
@@ -182,56 +182,20 @@ function Podium({ entry, place, board }: { entry: Entry; place: number; board: B
   );
 }
 
-const looks: { outfit: Outfit; tone: number; hair: number }[] = [
-  { outfit: 'fabrica', tone: 1, hair: 2 }, { outfit: 'fabrica', tone: 3, hair: 3 }, { outfit: 'escritorio', tone: 3, hair: 3 },
-  { outfit: 'escritorio', tone: 0, hair: 0 }, { outfit: 'fabrica', tone: 4, hair: 4 }, { outfit: 'escritorio', tone: 2, hair: 1 },
-];
-
-/** The character editor: it tries looks by itself; a touch on any choice hands it over to the visitor. */
+/** The character as it is in the app: the real podium of the ranking, with the 3D character of each of the first three. */
 function AvatarCard() {
-  const [ref, onScreen] = useOnScreen<HTMLDivElement>();
-  const [chosen, setChosen] = useState<(typeof looks)[number] | null>(null);
-  const step = useCycle(looks.length, 2600, onScreen && !chosen);
-  const look = chosen ?? looks[step];
-  const choose = (change: Partial<(typeof looks)[number]>) => setChosen({ ...look, ...change });
-  const swatch = 'size-8 rounded-full inset-ring inset-ring-black/10 transition-[scale,box-shadow] duration-150 hover:scale-110 active:scale-95 aria-checked:shadow-[0_0_0_2px_#0b241f,0_0_0_4px_#ffd166] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal';
-
   return (
-    <div ref={ref} className="flex h-full flex-col gap-5 rounded-[32px] bg-forest-900 p-6 ring-1 ring-white/10 sm:p-8">
+    <div className="flex h-full flex-col gap-5 rounded-[32px] bg-forest-900 p-6 ring-1 ring-white/10 sm:p-8">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-lg font-extrabold">Seu personagem</h3>
         <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold text-mint-300">3D no app</span>
       </div>
-      <div className="relative grid h-56 place-items-end overflow-hidden rounded-3xl bg-[radial-gradient(circle_at_50%_70%,rgba(127,224,166,0.35),rgba(20,105,75,0.25)_45%,transparent_75%)] ring-1 ring-white/10 sm:h-64">
-        <Bust tone={look.tone} hair={look.hair} outfit={look.outfit} className="h-[92%] drop-shadow-[0_20px_30px_rgba(0,0,0,0.35)]" />
+      <div className="relative min-h-[300px] flex-1 overflow-hidden rounded-3xl bg-[#0d3a2c] ring-1 ring-white/10">
+        <img src="/produto/celular-ranking.webp" width={780} height={1688} loading="lazy" decoding="async"
+          alt="O pódio do ranking no app: os três primeiros com o personagem 3D de cada um, de capacete e uniforme da empresa."
+          className="absolute inset-0 size-full object-cover object-[50%_84%]" />
       </div>
-      <div className="flex flex-col gap-4">
-        <div role="radiogroup" aria-label="Roupa" className="grid grid-cols-2 gap-2">
-          {(['fabrica', 'escritorio'] as const).map(outfit => (
-            <button key={outfit} type="button" role="radio" aria-checked={look.outfit === outfit} onClick={() => choose({ outfit })}
-              className="h-10 rounded-xl text-sm font-bold text-[#c9dbd2] ring-1 ring-white/15 transition-[background-color,color,scale] duration-200 hover:bg-white/8 active:scale-[0.97] aria-checked:bg-white aria-checked:text-forest-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
-              {outfit === 'fabrica' ? 'Fábrica' : 'Escritório'}
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <span id="tom-de-pele" className="text-[13px] font-semibold text-[#9fbcae]">Tom de pele</span>
-          <div role="radiogroup" aria-labelledby="tom-de-pele" className="flex gap-2">
-            {tones.map((colour, tone) => (
-              <button key={colour} type="button" role="radio" aria-checked={look.tone === tone} aria-label={`Tom ${tone + 1}`} onClick={() => choose({ tone })} className={swatch} style={{ background: colour }} />
-            ))}
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <span id="cor-do-cabelo" className="text-[13px] font-semibold text-[#9fbcae]">Cabelo</span>
-          <div role="radiogroup" aria-labelledby="cor-do-cabelo" className="flex gap-2">
-            {hairs.map((colour, hair) => (
-              <button key={colour} type="button" role="radio" aria-checked={look.hair === hair} aria-label={`Cor ${hair + 1}`} onClick={() => choose({ hair })} className={swatch} style={{ background: colour }} />
-            ))}
-          </div>
-        </div>
-      </div>
-      <p className="mt-auto text-[15px] leading-relaxed text-[#c9dbd2]">Cada pessoa monta o seu, nas cores da empresa. No app ele aparece em 3D, e os três primeiros sobem ao pódio do ranking com ele.</p>
+      <p className="text-[15px] leading-relaxed text-[#c9dbd2]">Cada pessoa monta o seu, nas cores da empresa. No app ele aparece em 3D, e os três primeiros sobem ao pódio do ranking com ele.</p>
     </div>
   );
 }
