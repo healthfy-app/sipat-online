@@ -13,8 +13,6 @@ namespace SipatOnline.Infrastructure.Learning;
 
 public sealed record DistributionEvent(Guid Id, string Title);
 public sealed record DistributionCourse(Guid TrackId, Guid? SourceCourseId, string Title, Guid SipatEventId);
-/// <param name="Over">The training is over: the days somebody started stayed as they were.</param>
-public sealed record ProgramApplication(int Days, int Created, int Updated, int Kept, bool Over = false);
 public sealed record CompanyLearningCatalog(IReadOnlyList<DistributionEvent> Events, IReadOnlyList<DistributionCourse> Courses);
 
 /// <summary>Where a person was before a change of unit or sector.</summary>
@@ -860,7 +858,7 @@ public sealed class LearningDistributionService(PlatformDbContext db, ICurrentAc
     /// An extra never counts: a YouTube or Vimeo video without a known length. With its length it counts like ours,
     /// watched in order through the provider's player.
     /// </summary>
-    internal static bool IsBonus(PlatformCourseVideo video) => video.Provider != VideoProvider.Sipat && video.DurationMilliseconds <= 0;
+    internal static bool IsBonus(PlatformCourseVideo video) => CatalogVideoKinds.IsBonus(video);
 
     private static bool HasHouseVideo(IReadOnlyList<PlatformCourseVideo> videos) => videos.Any(video => !IsBonus(video));
 

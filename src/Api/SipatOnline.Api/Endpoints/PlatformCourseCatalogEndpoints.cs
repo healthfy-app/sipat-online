@@ -110,8 +110,8 @@ public static partial class PlatformCourseCatalogEndpoints
         .WithName("DeletePlatformCourse");
 
         // the week copies of the SIPATs (trainings opened from a company's planner): Conteúdo hides them, the editor says whose week it is
-        catalog.MapGet("/sipat-weeks", async (SipatOnline.Infrastructure.Learning.SipatPlanService plans, CancellationToken cancellationToken) =>
-            Results.Ok(await plans.WeeksAsync(cancellationToken)))
+        catalog.MapGet("/sipat-weeks", async (SipatOnline.BuildingBlocks.Application.IUseCase<SipatOnline.Learning.Application.Programs.SipatWeeksQuery, IReadOnlyList<SipatOnline.Learning.Application.Programs.SipatWeekInfo>> weeks, CancellationToken cancellationToken) =>
+            Results.Ok((await weeks.HandleAsync(new SipatOnline.Learning.Application.Programs.SipatWeeksQuery(), cancellationToken)).Value))
         .WithName("ListSipatWeeks");
 
         // a model offered whole as a ready SIPAT: what a Bronze company picks its training from
@@ -793,7 +793,7 @@ public static partial class PlatformCourseCatalogEndpoints
             IGameModuleStore modules,
             SipatOnline.Infrastructure.Tenancy.TenantPlanService plans,
             SipatOnline.Infrastructure.PlatformDbContext db,
-            SipatOnline.Infrastructure.Learning.SipatPlanService sipatPlans,
+            SipatOnline.Learning.Application.Programs.IProgramQueries sipatPlans,
             SipatOnline.BuildingBlocks.Application.ITenantContext tenantContext,
             SipatOnline.BuildingBlocks.Application.ICompanyReach companyReach,
             SipatOnline.BuildingBlocks.Application.ICurrentActor actor,
@@ -804,7 +804,7 @@ public static partial class PlatformCourseCatalogEndpoints
             // the assuntos of its plan, without other companies' own ones; its own (internal videos) only on Diamante
             var excluded = await plans.HiddenSubjectsAsync(cancellationToken);
             // a SIPAT's week copy is that SIPAT's days, never something to start another from
-            var weeks = await sipatPlans.WeekCourseIdsAsync(cancellationToken);
+            var weeks = await sipatPlans.CompanyCoursesAsync(cancellationToken);
             var allCourses = await courses.ListAsync(cancellationToken);
             var themes = allCourses
                 .Where(course => course.Status == PlatformCourseStatus.Published && course.Videos.Count > 0)

@@ -21,7 +21,8 @@ public sealed class CompanyFilterExceptionsTests
         // what is private to the other companies (their assuntos and videos), so that it stays hidden from this one
         [Infrastructure + "Tenancy/TenantPlanService.cs"] = 3,
         // the trainings that belong to some company, kept out of the models; a game of another company is refused
-        [Infrastructure + "Learning/SipatPlanService.cs"] = 2,
+        ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Programs/EfProgramQueries.cs"] = 1,
+        ["src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Programs/EfProgramTrainings.cs"] = 1,
         ["src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs"] = 1,
         // a signup key is unique on the whole platform
         ["src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Persistence/EfSignupLinkStore.cs"] = 1,
