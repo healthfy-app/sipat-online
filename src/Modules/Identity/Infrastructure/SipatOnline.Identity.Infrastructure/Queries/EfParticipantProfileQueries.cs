@@ -29,7 +29,7 @@ public sealed class EfParticipantProfileQueries(PlatformDbContext db) : IPartici
                           orderby unit.Name
                           select new { user.Id, user.DisplayName, user.UnitId, Coordinated = new CoordinatedUnit(unit.Id, unit.Name) })
             .ToListAsync(cancellationToken);
-        var names = await db.CompanyUnits.AsNoTracking().Where(unit => unit.TenantId == tenant)
+        var names = await db.CompanyUnits.AsNoTracking().OfCompany(tenant)
             .ToDictionaryAsync(unit => unit.Id, unit => unit.Name, cancellationToken);
         return rows.GroupBy(row => row.Id)
             .Where(group => group.All(row => row.Coordinated.Id != row.UnitId))

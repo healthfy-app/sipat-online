@@ -30,7 +30,7 @@ public static partial class PlatformCourseCatalogEndpoints
             var company = await db.Tenants.AsNoTracking().SingleAsync(item => item.Id == tenant.Value, token);
             var owned = (await db.PlatformCourseVideos.AsNoTracking().Where(video => video.OwnerTenantId == tenant.Value).Select(video => video.Id).ToListAsync(token)).ToHashSet();
             // where each is used: the company's trainings that have it, of the ones whoever asks sees
-            var seen = await trainings.VisibleAsync(db.SipatEvents.AsNoTracking().Where(sipat => sipat.TenantId == tenant.Value), token);
+            var seen = await trainings.VisibleAsync(db.SipatEvents.AsNoTracking().OfCompany(tenant.Value), token);
             var uses = await (from link in db.PlatformCourseVideoLinks.AsNoTracking()
                               join sipat in seen on link.CourseId equals sipat.CourseId
                               where owned.Contains(link.VideoId)

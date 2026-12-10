@@ -92,14 +92,14 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
     /// </summary>
     public async Task<IReadOnlyDictionary<Guid, string>> PicturesAsync(Guid tenantId, IReadOnlyCollection<Guid> people, CancellationToken token) =>
         people.Count == 0 ? new Dictionary<Guid, string>()
-            : (await db.UserPictures.AsNoTracking().Where(item => item.TenantId == tenantId && people.Contains(item.UserId))
+            : (await db.UserPictures.AsNoTracking().OfCompany(tenantId).Where(item => people.Contains(item.UserId))
                 .Select(item => new { item.UserId, item.Version }).ToListAsync(token))
                 .ToDictionary(item => item.UserId, item => UserPictureEntity.Link(item.UserId, item.Version));
 
     /// <summary>The character each of these people chose, for who chose one.</summary>
     public async Task<IReadOnlyDictionary<Guid, string>> AvatarsAsync(Guid tenantId, IReadOnlyCollection<Guid> people, CancellationToken token) =>
         people.Count == 0 ? new Dictionary<Guid, string>()
-            : (await db.UserAvatars.AsNoTracking().Where(item => item.TenantId == tenantId && people.Contains(item.UserId))
+            : (await db.UserAvatars.AsNoTracking().OfCompany(tenantId).Where(item => people.Contains(item.UserId))
                 .Select(item => new { item.UserId, item.Look }).ToListAsync(token))
                 .ToDictionary(item => item.UserId, item => item.Look);
 
@@ -152,14 +152,14 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
         };
         var participant = PlatformRoles.Participant.ToUpperInvariant();
         var people = await db.Users.AsNoTracking()
-            .Where(user => user.TenantId == tenantId && user.IsActive && db.UserRoles.Any(link => link.UserId == user.Id &&
+            .OfCompany(tenantId).Where(user => user.IsActive && db.UserRoles.Any(link => link.UserId == user.Id &&
                 db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == participant)))
             .Select(user => new { user.Id, user.DisplayName, user.UnitId, user.SectorId })
             .ToListAsync(token);
         // a game counts while it is marked, and only in the training as it is now: a republished training starts over,
         // as its games do for the participant
         var made = await db.LearningActivityOutcomes.AsNoTracking()
-            .Where(item => item.TenantId == tenantId && item.Outcome == "completed" && (since == null || item.RecordedAt >= since) &&
+            .OfCompany(tenantId).Where(item => item.Outcome == "completed" && (since == null || item.RecordedAt >= since) &&
                 db.GameModules.Any(game => game.Id == item.GameModuleId && game.CountsForRanking) &&
                 db.LearningTracks.Any(track => track.TenantId == tenantId && track.CurrentRevisionId == item.RevisionId))
             .GroupBy(item => item.ParticipantId)
@@ -172,9 +172,9 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
                 Reached = group.Max(item => item.RecordedAt)
             })
             .ToDictionaryAsync(item => item.Id, token);
-        var units = await db.CompanyUnits.AsNoTracking().Where(item => item.TenantId == tenantId)
+        var units = await db.CompanyUnits.AsNoTracking().OfCompany(tenantId)
             .ToDictionaryAsync(item => item.Id, item => item.Name, token);
-        var sectors = await db.CompanySectors.AsNoTracking().Where(item => item.TenantId == tenantId)
+        var sectors = await db.CompanySectors.AsNoTracking().OfCompany(tenantId)
             .ToDictionaryAsync(item => item.Id, item => item.Name, token);
         var players = people.Select(person => made.TryGetValue(person.Id, out var score)
             ? new RankingPlayer(person.Id, person.DisplayName, person.UnitId, person.SectorId, score.Points, score.Stars, score.Games, score.Reached)
@@ -218,9 +218,9 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
     private async Task<IReadOnlyList<GameMetric>> LoadGamesAsync(Guid tenantId, PeopleScope scope, Guid? sectorId, CancellationToken token)
     {
         var everyone = scope.IsEveryone && sectorId == null;
-        var within = db.Users.Where(user => user.TenantId == tenantId && (sectorId == null || user.SectorId == sectorId)).Within(scope).Select(user => user.Id);
+        var within = db.Users.OfCompany(tenantId).Where(user => (sectorId == null || user.SectorId == sectorId)).Within(scope).Select(user => user.Id);
         var played = await db.LearningActivityOutcomes.AsNoTracking()
-            .Where(item => item.TenantId == tenantId && item.Outcome == "completed" && item.GameModuleId != null &&
+            .OfCompany(tenantId).Where(item => item.Outcome == "completed" && item.GameModuleId != null &&
                 (everyone || within.Contains(item.ParticipantId)))
             .GroupBy(item => item.GameModuleId!.Value)
             .Select(group => new
@@ -236,7 +236,7 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
         if (played.Count == 0) return [];
         var ids = played.Select(item => item.Id).ToArray();
         var answers = await db.GameQuestionAnswers.AsNoTracking()
-            .Where(item => item.TenantId == tenantId && ids.Contains(item.GameModuleId) &&
+            .OfCompany(tenantId).Where(item => ids.Contains(item.GameModuleId) &&
                 (everyone || within.Contains(item.ParticipantId)))
             .GroupBy(item => new { item.GameModuleId, item.QuestionIndex, item.Chosen, item.Correct })
             .Select(group => new { group.Key.GameModuleId, group.Key.QuestionIndex, group.Key.Chosen, group.Key.Correct, Count = group.Count() })

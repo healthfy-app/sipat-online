@@ -33,9 +33,9 @@ public sealed class EfSignupDecisionStore(PlatformDbContext db, SignupAccounts a
     public async Task<SignupTaken> TakenAsync(Guid tenant, IReadOnlyCollection<string> logins, IReadOnlyCollection<string> registrations, CancellationToken cancellationToken)
     {
         var (loginList, registrationList) = (logins.ToArray(), registrations.ToArray());
-        var takenLogins = await db.Users.Where(user => user.TenantId == tenant && loginList.Contains(user.NormalizedEmployeeIdentifier))
+        var takenLogins = await db.Users.OfCompany(tenant).Where(user => loginList.Contains(user.NormalizedEmployeeIdentifier))
             .Select(user => user.NormalizedEmployeeIdentifier).ToListAsync(cancellationToken);
-        var takenRegistrations = await db.Users.Where(user => user.TenantId == tenant && user.RegistrationNumber != null && registrationList.Contains(user.RegistrationNumber))
+        var takenRegistrations = await db.Users.OfCompany(tenant).Where(user => user.RegistrationNumber != null && registrationList.Contains(user.RegistrationNumber))
             .Select(user => user.RegistrationNumber!).ToListAsync(cancellationToken);
         return new SignupTaken(takenLogins.ToHashSet(StringComparer.Ordinal), takenRegistrations.ToHashSet(StringComparer.Ordinal));
     }
@@ -47,7 +47,7 @@ public sealed class EfSignupDecisionStore(PlatformDbContext db, SignupAccounts a
             account.Email, account.Phone, account.UnitId, account.SectorId);
         if (account.Picture is { } picture) accounts.AddPicture(added, picture, pictureVersion!, account.CreatedAt);
         if (account.RegistrationNumber is { } registration)
-            await db.SignupRoster.Where(line => line.TenantId == account.TenantId && line.RegistrationNumber == registration && line.UserId == null)
+            await db.SignupRoster.OfCompany(account.TenantId).Where(line => line.RegistrationNumber == registration && line.UserId == null)
                 .ExecuteUpdateAsync(set => set.SetProperty(line => line.UserId, added.Id).SetProperty(line => line.ClaimedAt, account.CreatedAt), cancellationToken);
         return added.Id;
     }

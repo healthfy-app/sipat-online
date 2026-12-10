@@ -18,7 +18,7 @@ public sealed class UnitCoordination(PlatformDbContext db, ICurrentActor actor, 
     /// <summary>Takes the coordination from people who lose the access or become administrators. The caller saves it with that.</summary>
     public async Task RevokeAsync(Guid tenant, IReadOnlyCollection<Guid> userIds, CancellationToken token)
     {
-        var rows = await db.UnitCoordinators.Where(item => item.TenantId == tenant && userIds.Contains(item.UserId)).ToListAsync(token);
+        var rows = await db.UnitCoordinators.OfCompany(tenant).Where(item => userIds.Contains(item.UserId)).ToListAsync(token);
         if (rows.Count == 0) return;
         db.UnitCoordinators.RemoveRange(rows);
         foreach (var row in rows)

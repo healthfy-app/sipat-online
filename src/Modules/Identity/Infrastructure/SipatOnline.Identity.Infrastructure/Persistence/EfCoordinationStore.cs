@@ -10,18 +10,18 @@ namespace SipatOnline.Identity.Infrastructure.Persistence;
 public sealed class EfCoordinationStore(PlatformDbContext db, UnitCoordination coordination, TimeProvider clock) : ICoordinationStore
 {
     public async Task<IReadOnlyList<Guid>> CoordinatedAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken) =>
-        (await db.UnitCoordinators.Where(item => item.TenantId == tenantId.Value && item.UserId == userId).ToListAsync(cancellationToken))
+        (await db.UnitCoordinators.OfCompany(tenantId.Value).Where(item => item.UserId == userId).ToListAsync(cancellationToken))
             .Select(row => row.UnitId).ToArray();
 
     public async Task<IReadOnlySet<Guid>> ActiveUnitsAsync(TenantId tenantId, CancellationToken cancellationToken) =>
-        (await db.CompanyUnits.AsNoTracking().Where(unit => unit.TenantId == tenantId.Value && unit.IsActive)
+        (await db.CompanyUnits.AsNoTracking().OfCompany(tenantId.Value).Where(unit => unit.IsActive)
             .Select(unit => unit.Id).ToListAsync(cancellationToken)).ToHashSet();
 
     public async Task<IReadOnlySet<(Guid UserId, Guid UnitId)>> LinksAsync(
         TenantId tenantId,
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken) =>
-        (await db.UnitCoordinators.AsNoTracking().Where(item => item.TenantId == tenantId.Value && userIds.Contains(item.UserId))
+        (await db.UnitCoordinators.AsNoTracking().OfCompany(tenantId.Value).Where(item => userIds.Contains(item.UserId))
             .Select(item => new { item.UserId, item.UnitId }).ToListAsync(cancellationToken))
             .Select(item => (item.UserId, item.UnitId)).ToHashSet();
 

@@ -8,7 +8,7 @@ public static class SignupRequestScope
 {
     /// <summary>Who waits in a company, of the scope.</summary>
     public static IQueryable<SignupRequestEntity> Pending(PlatformDbContext db, Guid tenant, PeopleScope scope) =>
-        Within(db.SignupRequests.Where(item => item.TenantId == tenant && item.Status == SignupStatus.Pending), scope);
+        Within(db.SignupRequests.OfCompany(tenant).Where(item => item.Status == SignupStatus.Pending), scope);
 
     public static IQueryable<SignupRequestEntity> Within(IQueryable<SignupRequestEntity> requests, PeopleScope scope)
     {

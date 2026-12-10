@@ -13,12 +13,12 @@ public static class PlacedSectorLinks
     public static async Task LinkPlacedAsync(PlatformDbContext db, Guid tenantId, CancellationToken token)
     {
         var pairs = await db.Users.AsNoTracking()
-            .Where(user => user.TenantId == tenantId && user.UnitId != null && user.SectorId != null)
+            .OfCompany(tenantId).Where(user => user.UnitId != null && user.SectorId != null)
             .Select(user => new { UnitId = user.UnitId!.Value, SectorId = user.SectorId!.Value })
             .Distinct()
             .ToListAsync(token);
         if (pairs.Count == 0) return;
-        var known = (await db.CompanyUnitSectors.AsNoTracking().Where(link => link.TenantId == tenantId)
+        var known = (await db.CompanyUnitSectors.AsNoTracking().OfCompany(tenantId)
             .Select(link => new { link.UnitId, link.SectorId }).ToListAsync(token))
             .Select(link => (link.UnitId, link.SectorId)).ToHashSet();
         var missing = pairs.Where(pair => !known.Contains((pair.UnitId, pair.SectorId))).ToArray();

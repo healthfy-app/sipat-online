@@ -15,7 +15,7 @@ public sealed class EfChatArchive(PlatformDbContext db) : IChatArchive
     {
         var company = await db.Tenants.AsNoTracking().Where(item => item.Id == companyId).Select(item => new { item.Name, item.Key }).SingleOrDefaultAsync(cancellationToken);
         if (company is null) return null;
-        var units = await db.CompanyUnits.AsNoTracking().Where(item => item.TenantId == companyId).ToDictionaryAsync(item => item.Id, item => item.Name, cancellationToken);
+        var units = await db.CompanyUnits.AsNoTracking().OfCompany(companyId).ToDictionaryAsync(item => item.Id, item => item.Name, cancellationToken);
         return new ChatArchiveCompany(company.Name, company.Key, units);
     }
 
@@ -35,12 +35,12 @@ public sealed class EfChatArchive(PlatformDbContext db) : IChatArchive
             .ToDictionaryAsync(user => user.Id, user => new ChatArchivePerson(user.DisplayName, user.EmployeeIdentifier, user.TenantId), cancellationToken);
 
     public Task<int> ReleaseAsync(Guid companyId, DateTimeOffset since, DateTimeOffset until, CancellationToken cancellationToken) =>
-        db.ChatMessages.Where(item => item.TenantId == companyId && item.PreservedAt != null && item.SentAt >= since && item.SentAt < until)
+        db.ChatMessages.OfCompany(companyId).Where(item => item.PreservedAt != null && item.SentAt >= since && item.SentAt < until)
             .ExecuteUpdateAsync(set => set.SetProperty(item => item.PreservedAt, (DateTimeOffset?)null).SetProperty(item => item.PreservedReason, (string?)null),
                 cancellationToken);
 
     public Task SaveAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 
     private IQueryable<ChatMessageEntity> Of(ChatArchiveScope scope) =>
-        db.ChatMessages.Where(item => item.TenantId == scope.CompanyId && item.SentAt >= scope.Since && item.SentAt < scope.Until && (scope.AllGroups || item.UnitId == scope.Unit));
+        db.ChatMessages.OfCompany(scope.CompanyId).Where(item => item.SentAt >= scope.Since && item.SentAt < scope.Until && (scope.AllGroups || item.UnitId == scope.Unit));
 }

@@ -25,19 +25,19 @@ public sealed class EfCompanyTeamQueries(PlatformDbContext db) : ICompanyTeamQue
     public async Task<CompanyTeam> TeamAsync(TenantId tenantId, CancellationToken cancellationToken)
     {
         var tenant = tenantId.Value;
-        var units = await db.CompanyUnits.AsNoTracking().Where(unit => unit.TenantId == tenant).OrderBy(unit => unit.Name)
+        var units = await db.CompanyUnits.AsNoTracking().OfCompany(tenant).OrderBy(unit => unit.Name)
             .Select(unit => new { unit.Id, unit.Name, unit.IsActive }).ToListAsync(cancellationToken);
         var names = units.ToDictionary(unit => unit.Id, unit => unit.Name);
         var counts = await db.People(tenant).AsNoTracking().Where(user => user.IsActive && user.UnitId != null)
             .GroupBy(user => user.UnitId!.Value).Select(group => new { group.Key, Count = group.Count() })
             .ToDictionaryAsync(item => item.Key, item => item.Count, cancellationToken);
-        var links = await db.UnitCoordinators.AsNoTracking().Where(item => item.TenantId == tenant)
+        var links = await db.UnitCoordinators.AsNoTracking().OfCompany(tenant)
             .Select(item => new { item.UserId, item.UnitId }).ToListAsync(cancellationToken);
         var coordinating = links.Select(link => link.UserId).Distinct().ToArray();
-        var administrators = await db.Users.AsNoTracking().Where(user => user.TenantId == tenant).OnlyAdministrators(db)
+        var administrators = await db.Users.AsNoTracking().OfCompany(tenant).OnlyAdministrators(db)
             .Select(user => user.Id).ToListAsync(cancellationToken);
         var members = (await db.Users.AsNoTracking()
-            .Where(user => user.TenantId == tenant && (coordinating.Contains(user.Id) || administrators.Contains(user.Id)))
+            .OfCompany(tenant).Where(user => (coordinating.Contains(user.Id) || administrators.Contains(user.Id)))
             .Select(user => new
             {
                 user.Id,
@@ -69,7 +69,7 @@ public sealed class EfCompanyTeamQueries(PlatformDbContext db) : ICompanyTeamQue
 
     private async Task<IReadOnlyList<TeamEvent>> HistoryAsync(Guid tenant, IReadOnlyDictionary<Guid, string> units, CancellationToken cancellationToken)
     {
-        var rows = await db.AuditEntries.AsNoTracking().Where(item => item.TenantId == tenant && Recorded.Contains(item.Action))
+        var rows = await db.AuditEntries.AsNoTracking().OfCompany(tenant).Where(item => Recorded.Contains(item.Action))
             .OrderByDescending(item => item.OccurredAt).Take(HistoryLength).ToListAsync(cancellationToken);
         // a coordination is written as "person:unit"
         var read = rows.Select(row =>

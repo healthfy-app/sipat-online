@@ -7,7 +7,7 @@ namespace SipatOnline.Identity.Infrastructure.Persistence;
 public sealed class EfSignupRequestQueries(PlatformDbContext db) : ISignupRequestQueries
 {
     public Task<SignupRequestFacts?> RequestAsync(Guid tenant, string receiptHash, CancellationToken cancellationToken) =>
-        db.SignupRequests.AsNoTracking().Where(item => item.TenantId == tenant && item.ReceiptHash == receiptHash)
+        db.SignupRequests.AsNoTracking().OfCompany(tenant).Where(item => item.ReceiptHash == receiptHash)
             .Select(item => new SignupRequestFacts(item.Status, item.UserId, item.Login, item.Name, item.UnitId, item.SectorId))
             .SingleOrDefaultAsync(cancellationToken);
 

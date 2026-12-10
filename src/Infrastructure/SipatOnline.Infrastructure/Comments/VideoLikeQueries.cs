@@ -13,5 +13,5 @@ public static class VideoLikeQueries
 
     /// <summary>The likes of a training that is being deleted.</summary>
     public static Task<int> OfTrainingAsync(PlatformDbContext db, Guid tenantId, Guid trainingId, CancellationToken token) =>
-        db.VideoLikes.Where(item => item.TenantId == tenantId && item.SipatEventId == trainingId).ExecuteDeleteAsync(token);
+        db.VideoLikes.OfCompany(tenantId).Where(item => item.SipatEventId == trainingId).ExecuteDeleteAsync(token);
 }

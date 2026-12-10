@@ -55,7 +55,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
         var companies = byCompany.Select(item => new VideoLikeCompany(item.Key, names.GetValueOrDefault(item.Key) ?? "Empresa removida", item.Likes))
             .OrderByDescending(item => item.Likes).ThenBy(item => item.Name).ToArray();
 
-        var everLiked = companyId is { } only ? allLikes.Where(item => item.TenantId == only) : allLikes;
+        var everLiked = companyId is { } only ? allLikes.OfCompany(only) : allLikes;
         var likes = since is { } start ? everLiked.Where(item => item.LikedAt >= start) : everLiked;
         int? previous = since is { } from && days is { } span
             ? await everLiked.CountAsync(item => item.LikedAt >= from.AddDays(-span) && item.LikedAt < from, token)

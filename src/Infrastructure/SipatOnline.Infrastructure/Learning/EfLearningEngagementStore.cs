@@ -36,7 +36,7 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
             ?? throw new InvalidOperationException("The published learning snapshot is invalid.");
         if (!content.GamificationEnabled) return new LearningActivities(revisionId, [], track.OpensOn);
         var outcomes = await db.LearningActivityOutcomes.AsNoTracking()
-            .Where(item => item.TenantId == tenantId && item.ParticipantId == participantId && item.RevisionId == revisionId)
+            .OfCompany(tenantId).Where(item => item.ParticipantId == participantId && item.RevisionId == revisionId)
             .ToDictionaryAsync(item => item.ActivityId, item => item.Outcome, token);
         // whether a game counts is read as it is now, not as it was when the training went out: the ranking follows the game's own mark
         var gameIds = content.Modules.Select(item => item.Id).ToArray();
@@ -111,12 +111,12 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
     public async Task<IReadOnlyList<CertificateCandidate>> GetCertificateCandidatesAsync(Guid tenantId, Guid participantId, CancellationToken token)
     {
         var assignments = await db.LearningAssignments.AsNoTracking()
-            .Where(item => item.TenantId == tenantId && item.ParticipantId == participantId && item.RevokedAt == null)
+            .OfCompany(tenantId).Where(item => item.ParticipantId == participantId && item.RevokedAt == null)
             .Select(item => item.TrackId).ToArrayAsync(token);
         var tracks = await db.LearningTracks.AsNoTracking()
-            .Where(item => item.TenantId == tenantId && assignments.Contains(item.Id)).ToListAsync(token);
+            .OfCompany(tenantId).Where(item => assignments.Contains(item.Id)).ToListAsync(token);
         var issued = await db.ParticipationCertificates.AsNoTracking()
-            .Where(item => item.TenantId == tenantId && item.ParticipantId == participantId).ToListAsync(token);
+            .OfCompany(tenantId).Where(item => item.ParticipantId == participantId).ToListAsync(token);
         var user = await db.Users.AsNoTracking().SingleAsync(item => item.TenantId == tenantId && item.Id == participantId, token);
         // only the name and the certificate logo: the portal logo and banner are not needed here
         var tenant = await db.Tenants.AsNoTracking().Where(item => item.Id == tenantId)
@@ -136,13 +136,13 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
         var revisionIds = tracks.Where(item => item.CurrentRevisionId is not null)
             .Select(item => item.CurrentRevisionId!.Value).Distinct().ToArray();
         var lessonsByRevision = (await db.LearningLessons.AsNoTracking()
-                .Where(item => item.TenantId == tenantId && revisionIds.Contains(item.RevisionId))
+                .OfCompany(tenantId).Where(item => revisionIds.Contains(item.RevisionId))
                 .Select(item => new { item.RevisionId, item.DurationMilliseconds, item.ProviderAssetReference, item.IsBonus })
                 .ToListAsync(token))
             .ToLookup(item => item.RevisionId);
         var sipatIds = tracks.Select(item => item.SipatEventId).Distinct().ToArray();
         var sipats = await db.SipatEvents.AsNoTracking()
-            .Where(item => item.TenantId == tenantId && sipatIds.Contains(item.Id))
+            .OfCompany(tenantId).Where(item => sipatIds.Contains(item.Id))
             .ToDictionaryAsync(item => item.Id, token);
         var result = new List<CertificateCandidate>();
         foreach (var group in tracks.GroupBy(item => item.SipatEventId))
@@ -227,7 +227,7 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
         if (entity is null) return null;
         // a certificate goes with the person: whoever reaches them now reads it
         if (entity.ParticipantId != participantId && (others is null || (!others.IsEveryone &&
-            !await db.Users.Where(user => user.TenantId == tenantId && user.Id == entity.ParticipantId).Within(others).AnyAsync(token))))
+            !await db.Users.OfCompany(tenantId).Where(user => user.Id == entity.ParticipantId).Within(others).AnyAsync(token))))
             return null;
         var certificate = Deserialize(entity);
         var issued = await CertificateTemplates.FindAsync(db, tenantId, certificate.TemplateId, token);

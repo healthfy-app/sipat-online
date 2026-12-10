@@ -21,7 +21,7 @@ public static class CommentRetention
 
     /// <summary>The comments and likes of a training that is being deleted; what is kept as evidence stays.</summary>
     public static async Task<int> OfTrainingAsync(PlatformDbContext db, Guid tenantId, Guid trainingId, CancellationToken token) =>
-        await DeleteAsync(db, db.VideoComments.Where(item => item.TenantId == tenantId && item.SipatEventId == trainingId), token) +
+        await DeleteAsync(db, db.VideoComments.OfCompany(tenantId).Where(item => item.SipatEventId == trainingId), token) +
         await VideoLikeQueries.OfTrainingAsync(db, tenantId, trainingId, token);
 
     private static Task<int> DeleteAsync(PlatformDbContext db, IQueryable<VideoCommentEntity> comments, CancellationToken token) =>

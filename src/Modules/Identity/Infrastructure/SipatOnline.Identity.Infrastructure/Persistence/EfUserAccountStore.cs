@@ -99,7 +99,7 @@ public sealed class EfUserAccountStore(
     {
         var tenantUsers = dbContext.Users
             .AsNoTracking()
-            .Where(user => user.TenantId == tenantId.Value);
+            .OfCompany(tenantId.Value);
         var totalCount = await tenantUsers.CountAsync(cancellationToken);
         var users = await tenantUsers
             .OrderBy(user => user.DisplayName)
