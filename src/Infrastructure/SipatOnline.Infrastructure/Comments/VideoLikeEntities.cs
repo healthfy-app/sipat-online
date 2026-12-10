@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Domain.Comments;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SipatOnline.BuildingBlocks.Domain;
@@ -40,7 +41,7 @@ public sealed class VideoLikeEntityConfiguration : IEntityTypeConfiguration<Vide
         // the likes of a video in a company are counted by the start of the key; a second tap is the same row
         builder.HasKey(like => new { like.TenantId, like.SipatEventId, like.VideoReference, like.UserId });
         builder.Property(like => like.VideoReference).HasMaxLength(256).IsRequired();
-        builder.Property(like => like.Comment).HasMaxLength(CommentStorage.MaximumLength);
+        builder.Property(like => like.Comment).HasMaxLength(CommentLimits.MaximumLength);
         // what one person liked, for the marks on their list of videos
         builder.HasIndex(like => new { like.TenantId, like.UserId });
     }
