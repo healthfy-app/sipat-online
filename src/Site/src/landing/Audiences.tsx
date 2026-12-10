@@ -53,9 +53,9 @@ export function Audiences() {
   };
 
   return (
-    <section id="para-quem" className="bg-surface py-24 lg:py-32">
+    <section id="para-quem" className="bg-mint-50 py-24 lg:py-32 dark:bg-canvas">
       <div className={container}>
-        <Heading eyebrow="Para quem é" parts={[{ text: 'Uma plataforma, quatro jeitos de ganhar.' }]} />
+        <Heading eyebrow="Para quem é" parts={[{ text: 'Uma plataforma, ' }, { text: 'quatro jeitos de ganhar.', accent: true }]} />
         {/* the row of tabs scrolls inside the page on a narrow phone instead of widening it */}
         <div role="tablist" aria-label="Para quem é" onKeyDown={move} className="mt-10 flex gap-7 overflow-x-auto border-b border-line lg:mt-12 lg:gap-10">
           {chapters.map((item, index) => (
@@ -78,7 +78,7 @@ export function Audiences() {
             </ul>
           </div>
           <figure className="flex min-w-0 flex-col gap-3">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-canvas ring-1 ring-hairline sm:aspect-[3/2]">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-surface shadow-[0_30px_60px_-30px_rgba(14,42,34,0.35)] ring-1 ring-hairline sm:aspect-[3/2]">
               {chapters.map((item, index) => <ShotLayer key={item.label} shot={item.shot} shown={index === current} />)}
             </div>
             <figcaption className="text-sm text-muted">{chapter.caption}</figcaption>

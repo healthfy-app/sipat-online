@@ -44,28 +44,53 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
-  --animate-enter: enter 800ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-rise: rise 900ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-word: word 1000ms cubic-bezier(0.23, 1, 0.32, 1) both;
   --animate-fade: fade 600ms cubic-bezier(0.23, 1, 0.32, 1) both;
   --animate-caption: caption 560ms cubic-bezier(0.23, 1, 0.32, 1) both;
   --animate-pop: pop 560ms cubic-bezier(0.23, 1, 0.32, 1) both;
   --animate-ring: ring 1200ms 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
   --animate-step-next: step-next 420ms cubic-bezier(0.23, 1, 0.32, 1) both;
   --animate-step-back: step-back 420ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-grow-x: grow-x 1600ms 500ms cubic-bezier(0.23, 1, 0.32, 1) both;
   --animate-grow-y: grow-y 1100ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-upload: upload 5.2s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+  --animate-marquee: marquee 52s linear infinite;
+  --animate-marquee-up: marquee-up 34s linear infinite;
+  --animate-marquee-up-slow: marquee-up 46s linear infinite;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-float-late: float 8s ease-in-out 1.2s infinite;
+  --animate-drift: drift 26s ease-in-out infinite alternate;
+  --animate-drift-late: drift 32s ease-in-out -9s infinite alternate-reverse;
+  --animate-nudge: nudge 2.2s ease-in-out infinite;
   --animate-pulse-dot: pulse-dot 1.6s ease-in-out infinite;
+  --animate-gleam: gleam 4.2s ease-in-out 1.5s infinite;
+  --animate-beat: beat 2.8s ease-in-out infinite;
+  --animate-turn: turn 7s linear infinite;
   --animate-dialog: dialog 260ms cubic-bezier(0.23, 1, 0.32, 1) both;
   --animate-backdrop: fade 220ms ease-out both;
   --animate-drop: drop 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
 
-  @keyframes enter { from { opacity: 0; transform: translateY(24px); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); filter: blur(8px); } }
+  @keyframes word { from { transform: translateY(110%); } }
   @keyframes fade { from { opacity: 0; } }
   @keyframes caption { from { opacity: 0; transform: translateY(6px); filter: blur(4px); } }
-  @keyframes pop { from { opacity: 0; transform: scale(0.9); } }
+  @keyframes pop { from { opacity: 0; transform: scale(0.6); } }
   @keyframes ring { from { opacity: 0.8; transform: scale(0.85); } to { opacity: 0; transform: scale(1.9); } }
   @keyframes step-next { from { opacity: 0; transform: translateX(20px); } }
   @keyframes step-back { from { opacity: 0; transform: translateX(-20px); } }
+  @keyframes grow-x { from { transform: scaleX(0); } }
   @keyframes grow-y { from { transform: scaleY(0); } }
+  @keyframes upload { 0% { transform: scaleX(0); } 72%, 100% { transform: scaleX(1); } }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+  @keyframes marquee-up { to { transform: translateY(-50%); } }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  @keyframes drift { from { transform: translate3d(-6%, -4%, 0) scale(1); } to { transform: translate3d(8%, 7%, 0) scale(1.18); } }
+  @keyframes nudge { 50% { transform: translateY(5px); } }
   @keyframes pulse-dot { 50% { opacity: 0.35; transform: scale(0.75); } }
+  @keyframes gleam { 0%, 55% { transform: translateX(-160%) skewX(-18deg); } 100% { transform: translateX(380%) skewX(-18deg); } }
+  @keyframes beat { 0%, 70%, 100% { transform: scale(1); } 78% { transform: scale(1.18); } 86% { transform: scale(0.96); } }
+  @keyframes turn { to { transform: rotate(1turn); } }
   @keyframes scroll-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @keyframes settle { from { transform: scale(1.12); } to { transform: scale(1); } }
   @keyframes dialog { from { opacity: 0; transform: translateY(10px) scale(0.97); } }

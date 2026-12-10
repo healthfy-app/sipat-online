@@ -1,6 +1,5 @@
 import { Plus } from 'lucide-react';
-import { Signature } from '../components/Signature';
-import { container, display, eyebrow } from '../components/ui';
+import { container, display } from '../components/ui';
 import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
 import { Reveal, Words } from '../lib/motion';
@@ -24,21 +23,22 @@ export function Faq() {
     <section id="duvidas" className="bg-surface py-24 lg:py-32">
       <div className={cn(container, 'grid gap-12 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.6fr)]')}>
         <div className="flex flex-col gap-4">
-          <p className={cn(eyebrow, 'text-ink-soft')}><Signature />Dúvidas frequentes</p>
-          <h2 className={cn(display, 'mt-1')}><Words parts="O que perguntam antes de contratar." /></h2>
-          <p className="text-[17px] leading-relaxed text-muted">
+          <h2 className={display}><Words parts="Dúvidas" /></h2>
+          <Reveal as="p" delay={120} className="text-[17px] leading-relaxed text-muted">
             Não achou o que queria? <a href={whatsapp()} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4 hover:text-ink">Chame no WhatsApp</a>.
-          </p>
+          </Reveal>
         </div>
-        <Reveal delay={120} className="flex flex-col border-t border-line">
+        <Reveal delay={120} className="flex flex-col">
           {questions.map(item => (
             <details key={item.q}
               className="group border-b border-line [interpolate-size:allow-keywords] [&::details-content]:h-0 [&::details-content]:overflow-clip open:[&::details-content]:h-auto motion-safe:[&::details-content]:transition-[height,content-visibility] motion-safe:[&::details-content]:transition-discrete motion-safe:[&::details-content]:duration-300 motion-safe:[&::details-content]:ease-out">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-5 text-[17px] font-bold sm:text-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-6 text-lg font-extrabold sm:text-[19px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
                 {item.q}
-                <Plus aria-hidden="true" className="size-5 shrink-0 text-muted transition-[rotate,color] duration-200 ease-out group-open:rotate-45 group-open:text-ink" />
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-canvas text-ink transition-[rotate,background-color] duration-300 ease-out group-open:rotate-45 group-open:bg-signal">
+                  <Plus aria-hidden="true" className="size-5" />
+                </span>
               </summary>
-              <p className="max-w-[680px] pb-5 text-base leading-relaxed text-muted">{item.a}</p>
+              <p className="max-w-[720px] pb-6 text-base leading-relaxed text-muted">{item.a}</p>
             </details>
           ))}
         </Reveal>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { button, container, numberField } from '../components/ui';
+import { button, container, field, numberField } from '../components/ui';
 import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
 import { Reveal } from '../lib/motion';
@@ -12,24 +12,26 @@ export function Plans({ people, onPeople, recommended }: { people: string; onPeo
   return (
     <section id="planos" className="bg-canvas py-24 lg:py-32">
       <div className={container}>
-        <Heading eyebrow="Planos" parts={[{ text: 'Preço na página, sem pedir orçamento.' }]} />
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <label htmlFor="pessoas-planos" className="text-base font-bold">Quantas pessoas?</label>
-          <input id="pessoas-planos" type="number" inputMode="numeric" min={1} value={people} onChange={event => onPeople(event.target.value)}
-            className={cn('h-11 w-32 rounded-[10px] border border-line-strong bg-surface px-3.5 text-lg font-semibold text-ink tabular-nums outline-none transition-[border-color,box-shadow] duration-150 focus:border-brand focus:ring-4 focus:ring-brand/15', numberField)} />
-          <div role="group" aria-label="Faixas de pessoas" className="flex flex-wrap gap-1.5">
+        <Heading eyebrow="Planos" parts={[{ text: 'Preço na página. ' }, { text: 'Sem pedir orçamento.', accent: true }]} />
+        <Reveal delay={120} className="mt-8 flex flex-wrap items-center gap-3">
+          <label htmlFor="pessoas-planos" className="text-base font-extrabold">Quantas pessoas?</label>
+          <div className="w-36">
+            <input id="pessoas-planos" type="number" inputMode="numeric" min={1} value={people} onChange={event => onPeople(event.target.value)}
+              className={cn(field, numberField, 'h-12 text-lg font-bold')} />
+          </div>
+          <div role="group" aria-label="Faixas de pessoas" className="flex flex-wrap gap-2">
             {shortcuts.map(top => (
               <button key={top} type="button" aria-pressed={count === top} onClick={() => onPeople(String(top))}
-                className="h-11 rounded-lg border border-line bg-surface px-3.5 text-[15px] font-semibold text-ink tabular-nums transition-[background-color,border-color,color,scale] duration-150 hover:border-line-strong active:scale-[0.97] aria-pressed:border-forest-900 aria-pressed:bg-forest-900 aria-pressed:text-white dark:aria-pressed:border-mint-300 dark:aria-pressed:bg-mint-300 dark:aria-pressed:text-forest-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                className="h-12 rounded-full border-[1.5px] border-ink bg-surface px-4.5 text-[15px] font-bold text-ink transition-[background-color,color,scale] duration-150 hover:bg-mint-50 active:scale-[0.96] aria-pressed:bg-forest-900 aria-pressed:text-white dark:aria-pressed:bg-mint-300 dark:aria-pressed:text-forest-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                 {top.toLocaleString('pt-BR')}
               </button>
             ))}
           </div>
-          <span className="text-[15px] text-muted" aria-live="polite">Faixa: <strong className="font-semibold text-ink">{bracketText(count)}</strong></span>
-        </div>
+          <span className="text-[15px] font-semibold text-muted" aria-live="polite">Faixa: {bracketText(count)}</span>
+        </Reveal>
         <div className="mt-10 grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {plans.map((plan, index) => (
-            <Reveal key={plan.name} delay={index * 60} className="h-full">
+            <Reveal key={plan.name} delay={index * 90} className="h-full">
               <PlanCard plan={plan} people={count} highlight={plan.name === (recommended ?? 'Diamante') ? (recommended ? 'Indicado para vocês' : 'O mais completo') : null} />
             </Reveal>
           ))}
@@ -42,33 +44,39 @@ export function Plans({ people, onPeople, recommended }: { people: string; onPeo
   );
 }
 
-/**
- * One plan. Until the quiz points at one, the most complete plan stands out, so the eye knows where to start: a still
- * dark outline and a label on its edge, no moving border.
- */
+/** One plan. Until the quiz points at one, the most complete plan stands out, so the eye knows where to start. */
 function PlanCard({ plan, people, highlight }: { plan: Plan; people: number; highlight: string | null }) {
   const recommended = highlight !== null;
   const price = priceOf(plan.name, people);
   const top = bracketOf(people);
-  return (
-    <div className={cn('relative flex h-full flex-col gap-4 rounded-2xl bg-surface p-6', recommended ? 'inset-ring-2 inset-ring-forest-900 dark:inset-ring-mint-300' : 'inset-ring inset-ring-line')}>
-      {highlight && <span className="absolute -top-3 left-6 rounded-md bg-forest-900 px-2.5 py-1 text-xs font-bold text-white dark:bg-mint-300 dark:text-forest-950">{highlight}</span>}
-      <span className="flex items-center gap-2 text-sm font-bold"><span aria-hidden="true" className={cn('size-3 rounded-[4px]', metal[plan.name])} />{plan.name}</span>
+  const card = (
+    <div className="flex h-full flex-col gap-4 rounded-[26px] bg-surface p-6">
+      <span className={cn('self-start rounded-full px-3.5 py-1.5 text-sm font-extrabold', metal[plan.name])}>{plan.name}</span>
       <p className="min-h-12 text-base font-semibold leading-snug">{plan.pitch}</p>
       <div>
-        <p key={`${plan.name}-${top ?? 'acima'}`} className="font-display text-[36px] font-bold leading-none tracking-[-0.03em] tabular-nums motion-safe:animate-caption">{priceText(price)}</p>
-        <p className="mt-2 text-sm text-muted">{top ? `para até ${top.toLocaleString('pt-BR')} pessoas, por SIPAT, com 30 dias de acesso` : `acima de ${largest} pessoas`}</p>
+        <p key={`${plan.name}-${top ?? 'acima'}`} className="font-display text-[40px] font-extrabold leading-none tracking-[-0.02em] motion-safe:animate-caption">{priceText(price)}</p>
+        <p className="mt-1.5 text-sm text-muted">{top ? `para até ${top.toLocaleString('pt-BR')} pessoas, por SIPAT, com 30 dias de acesso` : `acima de ${largest} pessoas`}</p>
       </div>
       <Link to={`/contratar?plano=${plan.name}&pessoas=${people}`} className={button(recommended ? 'signal' : 'dark', 'md', 'w-full')}>{plan.cta}</Link>
-      <div className="flex flex-1 flex-col gap-3 border-t border-hairline pt-5">
-        <p className="text-[13px] font-semibold text-ink-soft">{plan.head}</p>
+      <div className="flex flex-1 flex-col gap-2.5 rounded-[18px] bg-mint-50 p-4">
+        <p className="text-[13px] font-extrabold text-brand">{plan.head}</p>
         <ul className="flex flex-col gap-2.5">
           {plan.features.map(feature => (
-            <li key={feature.text} className="flex items-start gap-2.5 text-sm font-medium leading-snug">
+            <li key={feature.text} className="flex items-start gap-2.5 text-sm font-semibold leading-snug">
               <feature.icon aria-hidden="true" className="mt-px size-[18px] shrink-0 text-brand" />{feature.text}
             </li>
           ))}
         </ul>
+      </div>
+    </div>
+  );
+  if (!recommended) return <div className="h-full rounded-[28px] bg-surface p-[2px] inset-ring inset-ring-line">{card}</div>;
+  return (
+    <div className="relative h-full">
+      <span className="absolute -top-3.5 right-5 z-10 rounded-full bg-signal px-3 py-1.5 text-xs font-extrabold text-forest-900 shadow-[0_8px_20px_-8px_rgba(224,161,0,0.8)] motion-safe:animate-pop">{highlight}</span>
+      <div className="relative isolate h-full overflow-hidden rounded-[28px] p-[2px]">
+        <span aria-hidden="true" className="absolute top-1/2 left-1/2 -z-10 aspect-square w-[320%] -translate-x-1/2 -translate-y-1/2 bg-[conic-gradient(from_0deg,#ffd166,#e0a100_18%,#fff5d9_34%,#ffd166_50%,#e0a100_68%,#fff5d9_84%,#ffd166)] motion-safe:animate-turn" />
+        {card}
       </div>
     </div>
   );
