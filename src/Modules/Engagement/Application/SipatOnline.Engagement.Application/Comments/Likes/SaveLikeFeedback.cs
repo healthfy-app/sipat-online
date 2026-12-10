@@ -1,0 +1,24 @@
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Engagement.Domain.Comments;
+
+namespace SipatOnline.Engagement.Application.Comments.Likes;
+
+/// <summary>
+/// The few words of a like: why the person liked the video. Only who liked it writes them, and they do not join the
+/// comments under the video: they are for the operation.
+/// </summary>
+public sealed class SaveLikeFeedback(VideoLikePlace places, IVideoLikeStore likes, TimeProvider clock) : IUseCase<LikeFeedbackCommand, VideoLike>
+{
+    public async Task<Result<VideoLike>> HandleAsync(LikeFeedbackCommand command, CancellationToken cancellationToken)
+    {
+        var found = await places.FindAsync(command.TrackId, command.LessonId, cancellationToken);
+        if (!found.IsSuccess) return Result<VideoLike>.Failure(found.Error);
+        var (viewer, place) = found.Value;
+        var body = CommentWords.Of(command.Text, CommentErrors.EmptyFeedback);
+        if (!body.IsSuccess) return Result<VideoLike>.Failure(body.Error);
+        if (CommentWords.Refusal(body.Value, "o comentário não aceita") is { } refusal) return Result<VideoLike>.Failure(refusal);
+        if (!await likes.FeedbackAsync(viewer, place, body.Value, clock.GetUtcNow(), cancellationToken)) return Result<VideoLike>.Failure(CommentErrors.LikeFirst);
+        return Result<VideoLike>.Success(await likes.StateAsync(viewer, place, cancellationToken));
+    }
+}

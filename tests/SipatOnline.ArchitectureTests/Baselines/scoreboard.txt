@@ -1,7 +1,6 @@
 # regra	chave	valor — ver docs/superpowers/specs/2026-12-09-refatoracao-solid-design.md
 # Um valor listado pode descer, nunca subir; uma chave fora da lista não passa do limite da regra.
 constructor-dependencies	SipatOnline.Engagement.Infrastructure.Chat.ChatService	9
-constructor-dependencies	SipatOnline.Engagement.Infrastructure.Comments.CommentRules	8
 constructor-dependencies	SipatOnline.Identity.Application.Users.PlatformUserManagementService	8
 constructor-dependencies	SipatOnline.Infrastructure.DatabaseInitializer	11
 constructor-dependencies	SipatOnline.Infrastructure.Learning.DevelopmentDemoPresentationInitializer	7
@@ -93,7 +92,7 @@ file-types	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	4
 file-types	src/Api/SipatOnline.Api/Endpoints/VideoDetailsEndpoints.cs	6
 file-types	src/Api/SipatOnline.Api/Endpoints/WebVitalsEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Observability.cs	3
-file-types	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatEntities.cs	13
+file-types	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatEntities.cs	12
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Comments/VideoCommentEntities.cs	6
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Comments/VideoLikeEntities.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Help/HelpEntities.cs	6
@@ -171,7 +170,6 @@ timespans	src/Infrastructure/SipatOnline.Infrastructure/Learning/GameRanking.cs	
 timespans	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupRetention.cs	2
 timespans	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/ChatRetentionWorker.cs	2
 timespans	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/ChatService.cs	2
-timespans	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/CommentRules.cs	2
 timespans	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/VideoLikeReportService.cs	1
 timespans	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/HelpRetention.cs	2
 timespans	src/Modules/Identity/Application/SipatOnline.Identity.Application/Signup/Links/SignupLinkLimits.cs	1
@@ -228,11 +226,8 @@ tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupReques
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/TenantPlanService.cs	1
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/ChatExportService.cs	4
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/ChatService.cs	8
-tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/CommentModerationService.cs	6
-tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/CommentRules.cs	1
-tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/CommentService.cs	1
+tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/CommentReach.cs	1
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/VideoLikeReportService.cs	5
-tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/VideoLikeService.cs	2
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/EfHelpQueries.cs	2
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/HelpReading.cs	1
 tenant-filters	src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Persistence/EfCompanyAccountStore.cs	2
