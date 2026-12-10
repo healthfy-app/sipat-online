@@ -1,0 +1,86 @@
+import type { GamificationGameType } from './games';
+import { platformCatalog, requestJson } from './http';
+import { type Place, placeParams } from './people';
+
+// ---------- the games ranking
+
+export type RankingBy = 'people' | 'sector' | 'unit';
+export type RankingScope = 'all' | 'unit' | 'sector';
+export type RankingPeriod = 'all' | 'week' | 'today';
+
+/** What every answer of the participant's ranking says first: what was asked, and what this person can ask for. */
+export interface RankingHead {
+  visible: true; showGroups: boolean; prize: string | null; by: RankingBy; scope: RankingScope; period: RankingPeriod;
+  myUnit: string | null; mySector: string | null; canScopeUnit: boolean; canScopeSector: boolean; hasUnits: boolean; hasSectors: boolean;
+}
+export interface RankingPerson { position: number; name: string; unit: string | null; sector: string | null; points: number; stars: number; isMe: boolean; picture?: string | null;
+  /** The three of the podium only: the character of the library they chose, if any. */
+  avatar?: string | null }
+export interface RankingGroup { position: number; name: string; within: string | null; members: number; players: number; average: number; isMine?: boolean }
+/** The participant's ranking. `visible: false`: the company closed it. The lists bring the first ten and, further down, this person and their neighbours. */
+export type ParticipantRanking =
+  | { visible: false }
+  | {
+    visible?: undefined; head: RankingHead; ranked: number; participants?: number;
+    /** The participant's own card; no position while they have no points. */
+    me?: { position: number | null; points: number; stars: number; games: number;
+      /** The character of the library they chose (see learning/buddy/catalog.ts), if any. */
+      avatar?: string | null; ahead: { name: string; points: number } | null } | null;
+    people?: RankingPerson[];
+    best?: number; myGroup?: RankingGroup | null; groups?: RankingGroup[];
+  };
+
+/** `top`: how many of the first ones come; the participant opens more by tapping the dots. */
+export function getRanking(by: RankingBy = 'people', scope: RankingScope = 'all', period: RankingPeriod = 'all', top = 10): Promise<ParticipantRanking> {
+  return requestJson<ParticipantRanking>(`/api/learning/ranking?by=${by}&scope=${scope}&period=${period}&top=${top}`);
+}
+
+export interface CompanyRankingPerson { position: number; id: string; name: string; unit: string | null; sector: string | null; games: number; stars: number; points: number }
+export interface CompanyRankingGroup { position: number; unitId: string | null; sectorId: string | null; name: string; within: string | null; members: number; players: number; points: number; average: number }
+/** The company's ranking: its numbers, one page of the people in order, and every sector and unit. */
+export interface CompanyRanking {
+  participants: number; players: number; games: number; stars: number; points: number; found: number;
+  people: CompanyRankingPerson[]; sectors: CompanyRankingGroup[]; units: CompanyRankingGroup[];
+}
+export interface CompanyRankingQuery { place?: Place; sectorId?: string | null; period?: RankingPeriod; q?: string; skip?: number; take?: number }
+
+export const rankingQuery = (query: Record<string, string | number | null | undefined>) => {
+  const text = Object.entries(query).filter(([, value]) => value !== null && value !== undefined && value !== '')
+    .map(([key, value]) => `${key}=${encodeURIComponent(String(value))}`).join('&');
+  return text ? `?${text}` : '';
+};
+
+export function getCompanyRanking(query: CompanyRankingQuery = {}): Promise<CompanyRanking> {
+  const { place, ...rest } = query;
+  return requestJson<CompanyRanking>(`/api/admin/learning/ranking${rankingQuery({ ...placeParams(place), ...rest })}`);
+}
+
+export interface QuestionMetric { index: number; text: string; answered: number; correct: number; options: { text: string; count: number; correct: boolean }[] }
+/** How a game went for the company: who played, how well, whether they liked it, and each of its questions at the first try. */
+export interface GameMetric {
+  id: string; title: string; gameType: GamificationGameType; countsForRanking: boolean; players: number; averageStars: number;
+  averagePoints: number; likes: number; dislikes: number; questions: QuestionMetric[];
+}
+export function getCompanyGameMetrics(place?: Place, sectorId?: string | null): Promise<GameMetric[]> {
+  return requestJson<GameMetric[]>(`/api/admin/learning/ranking/games${rankingQuery({ ...placeParams(place), sectorId })}`);
+}
+
+/** How a game of the library goes in every company together (the operation's list). */
+export interface LibraryGameMetric { id: string; players: number; averageStars: number; likes: number; dislikes: number }
+export function getLibraryGameMetrics(): Promise<LibraryGameMetric[]> {
+  return requestJson<LibraryGameMetric[]>(`${platformCatalog}/modules/metrics`);
+}
+
+/** What the company lets its participants see of the ranking. */
+export interface RankingSettings { visible: boolean; showGroups: boolean; firstNameOnly: boolean; prize: string | null }
+export function getRankingSettings(): Promise<RankingSettings> {
+  return requestJson<RankingSettings>('/api/admin/learning/ranking/settings');
+}
+export function saveRankingSettings(settings: RankingSettings): Promise<RankingSettings> {
+  return requestJson<RankingSettings>('/api/admin/learning/ranking/settings', { method: 'PUT', body: JSON.stringify(settings) });
+}
+
+/** The operation marks many games of the library at once as counting for the ranking, or not; says how many changed. */
+export function setGamesRanking(ids: string[], counts: boolean): Promise<{ changed: number }> {
+  return requestJson<{ changed: number }>(`${platformCatalog}/modules/ranking`, { method: 'PUT', body: JSON.stringify({ ids, counts }) });
+}

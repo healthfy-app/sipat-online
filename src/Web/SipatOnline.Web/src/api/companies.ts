@@ -1,0 +1,169 @@
+import { forCompany, request, requestJson } from './http';
+import { type Place, placeParams } from './people';
+import { registryChanged } from './registry';
+import type { CompanyLevel } from './session';
+
+export interface PlatformCompany {
+  id: string;
+  key: string;
+  name: string;
+  createdAt: string;
+  isActive: boolean;
+}
+
+/** The plans sold on the site. The company sees its own plan; only the operator changes it. */
+export type CompanyPlan = 'Bronze' | 'Prata' | 'Ouro' | 'Diamante';
+
+export interface PlatformCompanyOverview extends PlatformCompany {
+  plan?: CompanyPlan;
+  employeeCount: number;
+  administratorCount: number;
+  totalUserCount: number;
+  /** The company's portal logo; absent when it has none. */
+  logoReference?: string | null;
+  /** How many participants the company may have, as it was sold; absent or null is no limit. */
+  maxPeople?: number | null;
+  /** The company has the 3D character on, as every company starts. */
+  avatar3d?: boolean;
+}
+
+export interface PlatformCompanyEmployee {
+  id: string;
+  loginIdentifier: string;
+  displayName: string;
+  isActive: boolean;
+  progressPercentage: number;
+  completedLessonCount: number;
+  lessonCount: number;
+  /** Where the person is; null when they are of no unit (or sector). */
+  unitName?: string | null;
+  sectorName?: string | null;
+  unitId?: string | null;
+  level?: CompanyLevel;
+}
+
+export interface PlatformCompanyEmployeePage {
+  companyId: string;
+  companyKey: string;
+  companyName: string;
+  items: PlatformCompanyEmployee[];
+  offset: number;
+  limit: number;
+  totalCount: number;
+}
+
+export interface PlatformCompanyData {
+  key: string;
+  name: string;
+  adminLoginIdentifier: string;
+  adminDisplayName: string;
+  adminPassword: string;
+  plan?: CompanyPlan;
+  maxPeople?: number | null;
+}
+
+export interface PlatformUserSummary {
+  id: string;
+  tenantId: string;
+  tenantKey: string;
+  tenantName: string;
+  loginIdentifier: string;
+  displayName: string;
+  roles: string[];
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface PlatformUserProvisionData {
+  tenantId: string;
+  loginIdentifier: string;
+  displayName: string;
+  initialPassword: string;
+  role: 'Participant' | 'ClientAdmin';
+}
+
+export function listPlatformCompanies(): Promise<PlatformCompany[]> {
+  return requestJson<PlatformCompany[]>('/api/platform/companies');
+}
+
+export function getPlatformDashboard(): Promise<PlatformCompanyOverview[]> {
+  return requestJson<PlatformCompanyOverview[]>('/api/platform/dashboard');
+}
+
+export interface PlatformEmployeeStatusChange { requested: number; changed: number }
+
+/** The operator activates or deactivates participants of one company, one or many at a time. */
+export async function changePlatformCompanyEmployeesStatus(companyId: string, userIds: string[], isActive: boolean): Promise<PlatformEmployeeStatusChange> {
+  return registryChanged(await requestJson<PlatformEmployeeStatusChange>(`/api/platform/companies/${encodeURIComponent(companyId)}/employees/status`, {
+    method: 'PUT', body: JSON.stringify({ userIds, isActive }),
+  }));
+}
+
+export function getPlatformCompanyEmployees(
+  companyId: string,
+  options: { offset?: number; limit?: number; search?: string; includeInactive?: boolean; place?: Place } = {},
+): Promise<PlatformCompanyEmployeePage> {
+  const query = new URLSearchParams({
+    offset: String(options.offset ?? 0),
+    limit: String(options.limit ?? 50),
+  });
+  if (options.search?.trim()) query.set('search', options.search.trim());
+  if (options.includeInactive) query.set('includeInactive', 'true');
+  for (const [name, value] of Object.entries(placeParams(options.place))) query.set(name, value);
+  return requestJson<PlatformCompanyEmployeePage>(
+    `/api/platform/companies/${encodeURIComponent(companyId)}/employees?${query.toString()}`,
+  );
+}
+
+export function changeCompanyPlan(companyId: string, plan: CompanyPlan): Promise<{ plan: CompanyPlan }> {
+  return requestJson<{ plan: CompanyPlan }>(`/api/platform/companies/${companyId}/plan`, { method: 'PUT', body: JSON.stringify({ plan }) });
+}
+
+/** The operator sets how many participants the company may have; null takes the limit away. */
+export function changePeopleLimit(companyId: string, maxPeople: number | null): Promise<{ maxPeople: number | null }> {
+  return requestJson<{ maxPeople: number | null }>(`/api/platform/companies/${companyId}/people-limit`, { method: 'PUT', body: JSON.stringify({ maxPeople }) });
+}
+
+/** The operator turns the 3D character of a company's people off or back on; off, each avatar is its picture. */
+export function changeCompanyAvatar3d(companyId: string, enabled: boolean): Promise<{ avatar3d: boolean }> {
+  return requestJson<{ avatar3d: boolean }>(`/api/platform/companies/${companyId}/avatar-3d`, { method: 'PUT', body: JSON.stringify({ enabled }) });
+}
+
+/** The operator turns a company off (its address stops answering) or back on. */
+export function changeCompanyStatus(companyId: string, isActive: boolean): Promise<{ isActive: boolean }> {
+  return requestJson<{ isActive: boolean }>(`/api/platform/companies/${companyId}/status`, { method: 'PUT', body: JSON.stringify({ isActive }) });
+}
+
+/** What the company can do, and the plan that grants it. */
+export interface CompanyCapabilities {
+  customizeGrid: boolean; customBranding: boolean; customCertificate: boolean; quizzes: boolean; internalVideos: boolean;
+  chat?: boolean; comments?: boolean; plan?: CompanyPlan | null;
+}
+
+export function getCompanyCapabilities(): Promise<CompanyCapabilities> {
+  return requestJson<CompanyCapabilities>('/api/admin/capabilities');
+}
+
+export function createPlatformCompany(data: PlatformCompanyData): Promise<PlatformCompany> {
+  return requestJson<PlatformCompany>('/api/platform/companies', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export function createPlatformUser(data: PlatformUserProvisionData): Promise<PlatformUserSummary> {
+  return requestJson<PlatformUserSummary>('/api/platform/users', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+/** The administrator changes the registration (login) a collaborator signs in with. */
+export function changeEmployeeLogin(userId: string, loginIdentifier: string): Promise<{ loginIdentifier: string }> {
+  return requestJson<{ loginIdentifier: string }>(`/api/admin/users/${userId}/login`, { method: 'PUT', body: JSON.stringify({ loginIdentifier }) });
+}
+
+/** The administrator sets a new password for a collaborator; `companyId`: the company the operator is looking at. */
+export async function resetEmployeePassword(userId: string, newPassword: string, companyId?: string): Promise<void> {
+  await request(`/api/admin/users/${userId}/password`, { method: 'PUT', body: JSON.stringify({ newPassword }), headers: forCompany(companyId) });
+}
