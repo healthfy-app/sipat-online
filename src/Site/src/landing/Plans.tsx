@@ -15,10 +15,8 @@ export function Plans({ people, onPeople, recommended }: { people: string; onPeo
         <Heading eyebrow="Planos" parts={[{ text: 'Preço na página. ' }, { text: 'Sem pedir orçamento.', accent: true }]} />
         <Reveal delay={120} className="mt-8 flex flex-wrap items-center gap-3">
           <label htmlFor="pessoas-planos" className="text-base font-extrabold">Quantas pessoas?</label>
-          <div className="w-36">
-            <input id="pessoas-planos" type="number" inputMode="numeric" min={1} value={people} onChange={event => onPeople(event.target.value)}
-              className={cn(field, numberField, 'h-12 text-lg font-bold')} />
-          </div>
+          <input id="pessoas-planos" type="number" inputMode="numeric" min={1} value={people} onChange={event => onPeople(event.target.value)}
+            className={cn(field, numberField, 'h-12 w-36 text-lg font-bold')} />
           <div role="group" aria-label="Faixas de pessoas" className="flex flex-wrap gap-2">
             {shortcuts.map(top => (
               <button key={top} type="button" aria-pressed={count === top} onClick={() => onPeople(String(top))}
@@ -37,9 +35,6 @@ export function Plans({ people, onPeople, recommended }: { people: string; onPeo
           ))}
         </div>
         <p className="mt-6 text-sm text-muted">
-          O preço é o da faixa contratada: se vierem menos pessoas, o valor não muda.
-        </p>
-        <p className="mt-2 text-sm text-muted">
           Mais de {largest} pessoas? <a href={whatsapp(`Oi, somos mais de ${largest} pessoas e queremos uma proposta da SIPAT Online.`)} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4 hover:text-ink">Fale com a gente</a> e montamos a proposta da sua empresa.
         </p>
       </div>

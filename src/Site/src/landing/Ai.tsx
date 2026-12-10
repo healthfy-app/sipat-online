@@ -14,7 +14,7 @@ const tracks = [
 export function Ai() {
   return (
     <section className="overflow-hidden bg-surface py-24 lg:py-32">
-      <div className={cn(container, 'grid grid-cols-[minmax(0,1fr)] items-center gap-14 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16')}>
+      <div className={cn(container, 'grid items-center gap-14 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16')}>
         <div className="flex flex-col gap-8">
           <Heading eyebrow="IA aplicada" parts={[{ text: 'Português, espanhol e Libras ' }, { text: 'no mesmo vídeo.', accent: true }]}
             lead="Componentes de IA aplicada fazem a legenda em português a partir da fala e a tradução para o espanhol. O vídeo ganha dublagem em espanhol, com voz feminina ou masculina, e a Libras entra no próprio player." />

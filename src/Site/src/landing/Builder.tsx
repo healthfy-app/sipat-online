@@ -20,7 +20,7 @@ const total = week.reduce((sum, day) => sum + day.pieces.length, 0);
 export function Builder() {
   return (
     <section id="recursos" className="overflow-hidden bg-canvas py-24 lg:py-32">
-      <div className={cn(container, 'grid grid-cols-[minmax(0,1fr)] items-center gap-14 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-16')}>
+      <div className={cn(container, 'grid items-center gap-14 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-16')}>
         <div className="flex flex-col gap-8">
           <Heading eyebrow="Montagem simplificada" parts={[{ text: 'Monte a semana inteira ' }, { text: 'em minutos.', accent: true }]}
             lead="Arraste os vídeos para cada dia, coloque um jogo onde quiser e escolha a data de cada dia. O rascunho se salva sozinho." />

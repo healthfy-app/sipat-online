@@ -103,7 +103,7 @@ export function Words({ parts, accentClassName, delay = 0, step = 45, immediate 
 /** A number that counts up from zero when it comes into view; the screen reader hears only the final number. */
 export function CountUp({ to, prefix = '', suffix = '', duration = 1600 }: { to: number; prefix?: string; suffix?: string; duration?: number }) {
   const [ref, seen] = useSeen<HTMLSpanElement>();
-  const [value, setValue] = useState(() => (prefersLessMotion() ? to : 0));
+  const [value, setValue] = useState(0);
   useEffect(() => {
     if (!seen) return;
     if (prefersLessMotion()) { setValue(to); return; }
