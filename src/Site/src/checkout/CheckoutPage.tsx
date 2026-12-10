@@ -80,7 +80,7 @@ export default function CheckoutPage() {
     if (!isCnpj(cnpj)) { setLookup({ state: 'idle' }); return; }
     const controller = new AbortController();
     setLookup({ state: 'loading' });
-    fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpjKey(cnpj)}`, { signal: controller.signal })
+    fetch(`${import.meta.env.VITE_CNPJ_LOOKUP}${cnpjKey(cnpj)}`, { signal: controller.signal })
       .then(response => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
       .then((record: { razao_social?: string; nome_fantasia?: string | null; descricao_situacao_cadastral?: string }) => {
         const legal = record.razao_social?.trim();
