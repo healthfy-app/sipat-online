@@ -2,7 +2,7 @@ import { Check } from 'lucide-react';
 import { field, numberField } from '../components/ui';
 import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
-import { bracketText, metal, peopleFrom, planNames, priceOf, priceText, type PlanName } from '../plans';
+import { bracketText, largest, metal, peopleFrom, planNames, priceOf, priceText, type PlanName } from '../plans';
 
 /** "Seu pedido": the plan and the number of people can change until the payment starts; then they hold still. */
 export function OrderSummary({ plan, onPlan, people, onPeople, locked, paid }:
@@ -30,7 +30,7 @@ export function OrderSummary({ plan, onPlan, people, onPeople, locked, paid }:
           className={cn(field, numberField, 'disabled:bg-canvas disabled:text-muted')} />
         <p className="text-[13px] text-muted" aria-live="polite">
           {price.kind === 'proposal'
-            ? <>Mais de 1.000 pessoas: <a href={whatsapp('Oi, somos mais de 1.000 pessoas e queremos uma proposta da SIPAT Online.')} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4">fale com a gente</a>.</>
+            ? <>Mais de {largest} pessoas: <a href={whatsapp(`Oi, somos mais de ${largest} pessoas e queremos uma proposta da SIPAT Online.`)} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4">fale com a gente</a>.</>
             : <>Faixa: {bracketText(count)}</>}
         </p>
       </div>

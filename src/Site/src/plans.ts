@@ -66,23 +66,54 @@ export const metal: Record<PlanName, string> = {
 
 export const isPlanName = (value: string | null): value is PlanName => planNames.includes(value as PlanName);
 
-/** The brackets of people the price is set by. Above the last one, the price is a proposal. */
-export const brackets = [50, 100, 300, 600, 1000] as const;
+/**
+ * The brackets of people the price is set by, as the owners' price sheet has them: 50 by 50 up to 500, 100 by 100 up to
+ * 1,000 and 500 by 500 up to 5,000. A company is in the first bracket at or above its number of people, so up to 100
+ * people it is the bracket of 100. Above the last one, the price is a proposal.
+ */
+export const brackets = [
+  100, 150, 200, 250, 300, 350, 400, 450, 500,
+  600, 700, 800, 900, 1000,
+  1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000,
+] as const;
 export type Bracket = (typeof brackets)[number];
+
+/** The last bracket with a price on the page, as the page writes it: "5.000". */
+export const largest = brackets[brackets.length - 1].toLocaleString('pt-BR');
+
+/** The brackets the plans offer as buttons; any other number of people is typed in the field beside them. */
+export const shortcuts: Bracket[] = [100, 300, 500, 1000, 2000, 5000];
 
 export const bracketOf = (people: number): Bracket | null => brackets.find(top => people <= top) ?? null;
 
 /**
- * The price of each plan for each bracket, in whole reais, for one SIPAT with 30 days of access: the table the owners
- * approved on 07/12/2026, sold as 12 months of access until the partner corrected it on 08/12/2026. Each plan costs a
- * fixed share of Bronze (Prata 1.35, Ouro 1.65, Diamante 2.2), rounded to end in 90.
+ * The price of each plan for each bracket, in whole reais, for one SIPAT with 30 days of access: "Projeção 1" of the
+ * owners' sheet "Tabela de Preços SIPAT Online", chosen on 10/12/2026. Each plan has a price per person that falls from
+ * 100 to 5,000 people (Bronze R$ 6,50 to R$ 1,50; Prata R$ 7,00 to R$ 1,75; Ouro R$ 7,50 to R$ 2,00; Diamante R$ 8,00 to
+ * R$ 2,25), and the price is the top of the bracket times it. The values are the sheet's, copied as it rounds them.
  * A bracket without a price (null) shows "R$ [preço]" until it gets one.
  */
 export const prices: Record<PlanName, Record<Bracket, number | null>> = {
-  Bronze: { 50: 390, 100: 590, 300: 990, 600: 1490, 1000: 1990 },
-  Prata: { 50: 490, 100: 790, 300: 1290, 600: 1990, 1000: 2690 },
-  Ouro: { 50: 590, 100: 990, 300: 1590, 600: 2490, 1000: 3290 },
-  Diamante: { 50: 890, 100: 1290, 300: 2190, 600: 3290, 1000: 4390 },
+  Bronze: {
+    100: 650, 150: 837, 200: 1002, 250: 1153, 300: 1293, 350: 1421, 400: 1548, 450: 1665, 500: 1780,
+    600: 1992, 700: 2191, 800: 2384, 900: 2565, 1000: 2740,
+    1500: 3540, 2000: 4220, 2500: 4875, 3000: 5460, 3500: 5985, 4000: 6520, 4500: 7020, 5000: 7500,
+  },
+  Prata: {
+    100: 700, 150: 909, 200: 1096, 250: 1265, 300: 1422, 350: 1572, 400: 1712, 450: 1850, 500: 1980,
+    600: 2226, 700: 2457, 800: 2680, 900: 2889, 1000: 3100,
+    1500: 4020, 2000: 4840, 2500: 5600, 3000: 6300, 3500: 6965, 4000: 7560, 4500: 8190, 5000: 8750,
+  },
+  Ouro: {
+    100: 750, 150: 981, 200: 1186, 250: 1375, 300: 1551, 350: 1719, 400: 1880, 450: 2030, 500: 2175,
+    600: 2454, 700: 2723, 800: 2968, 900: 3213, 1000: 3450,
+    1500: 4500, 2000: 5460, 2500: 6325, 3000: 7140, 3500: 7910, 4000: 8640, 4500: 9315, 5000: 10000,
+  },
+  Diamante: {
+    100: 800, 150: 1052, 200: 1278, 250: 1485, 300: 1680, 350: 1866, 400: 2040, 450: 2210, 500: 2375,
+    600: 2682, 700: 2982, 800: 3264, 900: 3528, 1000: 3790,
+    1500: 4980, 2000: 6060, 2500: 7050, 3000: 7980, 3500: 8855, 4000: 9680, 4500: 10485, 5000: 11250,
+  },
 };
 
 export type Price = { kind: 'value'; value: number } | { kind: 'pending' } | { kind: 'proposal' };
@@ -101,7 +132,7 @@ export const priceText = (price: Price) =>
 
 export function bracketText(people: number): string {
   const top = bracketOf(people);
-  return top ? `até ${top.toLocaleString('pt-BR')} pessoas` : 'mais de 1.000 pessoas';
+  return top ? `até ${top.toLocaleString('pt-BR')} pessoas` : `mais de ${largest} pessoas`;
 }
 
 /** How many people a field says: at least one, and an empty field counts as one while it is typed. */

@@ -3,7 +3,7 @@ import { button, container, field, numberField } from '../components/ui';
 import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
 import { Reveal } from '../lib/motion';
-import { bracketOf, brackets, bracketText, metal, peopleFrom, plans, priceOf, priceText, type Plan, type PlanName } from '../plans';
+import { bracketOf, bracketText, largest, metal, peopleFrom, plans, priceOf, priceText, shortcuts, type Plan, type PlanName } from '../plans';
 import { Heading } from './parts';
 
 /** The four plans with the price of the bracket typed above them; the quiz below can point at one. */
@@ -18,7 +18,7 @@ export function Plans({ people, onPeople, recommended }: { people: string; onPeo
           <input id="pessoas-planos" type="number" inputMode="numeric" min={1} value={people} onChange={event => onPeople(event.target.value)}
             className={cn(field, numberField, 'h-12 w-36 text-lg font-bold')} />
           <div role="group" aria-label="Faixas de pessoas" className="flex flex-wrap gap-2">
-            {brackets.map(top => (
+            {shortcuts.map(top => (
               <button key={top} type="button" aria-pressed={count === top} onClick={() => onPeople(String(top))}
                 className="h-12 rounded-full border-[1.5px] border-ink bg-surface px-4.5 text-[15px] font-bold text-ink transition-[background-color,color,scale] duration-150 hover:bg-mint-50 active:scale-[0.96] aria-pressed:bg-forest-900 aria-pressed:text-white dark:aria-pressed:bg-mint-300 dark:aria-pressed:text-forest-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                 {top.toLocaleString('pt-BR')}
@@ -35,7 +35,7 @@ export function Plans({ people, onPeople, recommended }: { people: string; onPeo
           ))}
         </div>
         <p className="mt-6 text-sm text-muted">
-          Mais de 1.000 pessoas? <a href={whatsapp('Oi, somos mais de 1.000 pessoas e queremos uma proposta da SIPAT Online.')} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4 hover:text-ink">Fale com a gente</a> e montamos a proposta da sua empresa.
+          Mais de {largest} pessoas? <a href={whatsapp(`Oi, somos mais de ${largest} pessoas e queremos uma proposta da SIPAT Online.`)} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4 hover:text-ink">Fale com a gente</a> e montamos a proposta da sua empresa.
         </p>
       </div>
     </section>
@@ -51,7 +51,7 @@ function PlanCard({ plan, people, recommended }: { plan: Plan; people: number; r
       <p className="min-h-12 text-base font-semibold leading-snug">{plan.pitch}</p>
       <div>
         <p key={`${plan.name}-${top ?? 'acima'}`} className="font-display text-[40px] font-extrabold leading-none tracking-[-0.02em] motion-safe:animate-caption">{priceText(price)}</p>
-        <p className="mt-1.5 text-sm text-muted">{top ? `para até ${top.toLocaleString('pt-BR')} pessoas, por SIPAT, com 30 dias de acesso` : 'acima de 1.000 pessoas'}</p>
+        <p className="mt-1.5 text-sm text-muted">{top ? `para até ${top.toLocaleString('pt-BR')} pessoas, por SIPAT, com 30 dias de acesso` : `acima de ${largest} pessoas`}</p>
       </div>
       <Link to={`/contratar?plano=${plan.name}&pessoas=${people}`} className={button(recommended ? 'signal' : 'dark', 'md', 'w-full')}>{plan.cta}</Link>
       <div className="flex flex-1 flex-col gap-2.5 rounded-[18px] bg-mint-50 p-4">

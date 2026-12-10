@@ -9,7 +9,7 @@ import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
 import { cnpjKey, displayName, isCnpj, isEmail, isPhone, maskCnpj, maskPhone } from '../lib/forms';
 import { mark } from '../lib/funnel';
-import { isPlanName, peopleFrom, priceOf, type PlanName } from '../plans';
+import { isPlanName, largest, peopleFrom, priceOf, type PlanName } from '../plans';
 import { AccessEmail } from './AccessEmail';
 import { OrderSummary } from './OrderSummary';
 import { demonstration, startPayment, type Charge, type Method } from './payment';
@@ -285,7 +285,7 @@ export default function CheckoutPage() {
               </div>
               {proposal && (
                 <p className="flex items-start gap-2.5 rounded-2xl bg-signal-soft p-4 text-sm font-semibold text-signal-ink">
-                  <Info aria-hidden="true" className="mt-px size-[18px] shrink-0" />Acima de 1.000 pessoas o preço é sob proposta. Fale com a gente e montamos a da sua empresa.
+                  <Info aria-hidden="true" className="mt-px size-[18px] shrink-0" />Acima de {largest} pessoas o preço é sob proposta. Fale com a gente e montamos a da sua empresa.
                 </p>
               )}
               <div className="flex flex-wrap gap-3">
