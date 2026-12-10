@@ -2,7 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Participation;
+using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Tracks;
+using SipatOnline.Learning.Infrastructure.Programs;
 
 namespace SipatOnline.Learning.Infrastructure;
 
@@ -16,6 +18,22 @@ public static class LearningModule
         services.AddScoped<LearningChanges>();
         services.AddScoped<AssignedLessons>();
         services.AddScoped<ProgressSaving>();
+        services.AddScoped<IProgramTrainings, EfProgramTrainings>();
+        services.AddScoped<IProgramQueries, EfProgramQueries>();
+        services.AddScoped<IProgramDays, EfProgramDays>();
+        services.AddScoped<IProgramContents, EfProgramContents>();
+        services.AddScoped<IProgramPlan, ProgramPlanAdapter>();
+        services.AddScoped<IProgramDelivery, ProgramDeliveryAdapter>();
+        services.AddScoped<ProgramAccess>();
+        services.AddScoped<ProgramAudit>();
+        services.AddScoped<BlockedVideos>();
+        services.AddScoped<ProgramRules>();
+        services.AddScoped<ProgramReading>();
+        services.AddScoped<ProgramSaving>();
+        services.AddScoped<ProgramPublishing>();
+        services.AddScoped<ProgramLaunching>();
+        services.AddScoped<ProgramDeleting>();
+        services.AddScoped<ReadyCatalog>();
         services.AddUseCases(typeof(CreateTrack).Assembly);
         return services;
     }

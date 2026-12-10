@@ -201,7 +201,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddMemoryCache();
         services.AddScoped<GameRankingService>();
         services.AddScoped<LearningDistributionService>();
-        services.AddScoped<SipatPlanService>();
         services.AddScoped<TrainingReach>();
         services.AddScoped<TrainingAudienceService>();
         services.AddScoped<SipatOnline.Infrastructure.Tenancy.TenantPlanService>();

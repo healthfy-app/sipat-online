@@ -84,7 +84,7 @@ public static partial class PlatformCourseCatalogEndpoints
 
         editor.MapPut("/courses/{courseId:guid}/structure", async (
             Guid courseId, SetPlatformCourseStructureRequest request, HttpContext context, PlatformCourseCatalogService catalogService,
-            SipatPlanService plan, PlatformDbContext db, CancellationToken token) =>
+            SipatOnline.BuildingBlocks.Application.IUseCase<SipatOnline.Learning.Application.Programs.BlockedVideosQuery, IReadOnlySet<Guid>> plan, PlatformDbContext db, CancellationToken token) =>
         {
             var (_, _, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditGrid, token);
             if (denied is not null) return denied;
@@ -93,7 +93,7 @@ public static partial class PlatformCourseCatalogEndpoints
                     (item.Videos ?? []).Select(video => new CourseLessonVideoDraft(video.VideoId, video.Title)).ToArray()))
                 .ToArray();
             // only the videos the company can use, the same rule the days follow
-            var blocked = await plan.BlockedVideosAsync(token);
+            var blocked = (await plan.HandleAsync(new SipatOnline.Learning.Application.Programs.BlockedVideosQuery(), token)).Value;
             if (lessons is not null && lessons.SelectMany(lesson => lesson.Videos).Any(video => blocked.Contains(video.VideoId)))
                 return Denied(StatusCodes.Status400BadRequest, "sipat.subject_not_allowed", "Um dos vídeos não está disponível para a sua empresa.");
             var before = await db.PlatformCourseVideoLinks.AsNoTracking().Where(link => link.CourseId == courseId).Select(link => link.VideoId).ToListAsync(token);
@@ -242,11 +242,11 @@ public static partial class PlatformCourseCatalogEndpoints
 
         // the preview of a video the company can use
         editor.MapGet("/videos/{videoId:guid}/file", async (
-            Guid videoId, string? quality, string? via, SipatPlanService plan, CatalogAccessGrant grant, PlatformCourseCatalogService catalogService,
+            Guid videoId, string? quality, string? via, SipatOnline.BuildingBlocks.Application.IUseCase<SipatOnline.Learning.Application.Programs.BlockedVideosQuery, IReadOnlySet<Guid>> plan, CatalogAccessGrant grant, PlatformCourseCatalogService catalogService,
             IPlatformCourseVideoStorage storage, CancellationToken token) =>
         {
             if (VideoRenditions.FromQuality(quality) is not { } rendition) return Results.NotFound();
-            if ((await plan.BlockedVideosAsync(token)).Contains(videoId)) return Results.NotFound();
+            if ((await plan.HandleAsync(new SipatOnline.Learning.Application.Programs.BlockedVideosQuery(), token)).Value.Contains(videoId)) return Results.NotFound();
             grant.Grant();
             // ?via=server: the player did not reach the storage, so the file comes through the API (see VideoRelay)
             var throughServer = VideoRelay.Asked(via);
@@ -303,7 +303,7 @@ public static partial class PlatformCourseCatalogEndpoints
     /// <summary>The videos of the training that the company can no longer use.</summary>
     private static async Task<IReadOnlyList<Guid>> UnavailableAsync(HttpContext context, PlatformCourse course, CancellationToken token)
     {
-        var blocked = await context.RequestServices.GetRequiredService<SipatPlanService>().BlockedVideosAsync(token);
+        var blocked = (await context.RequestServices.GetRequiredService<SipatOnline.BuildingBlocks.Application.IUseCase<SipatOnline.Learning.Application.Programs.BlockedVideosQuery, IReadOnlySet<Guid>>>().HandleAsync(new SipatOnline.Learning.Application.Programs.BlockedVideosQuery(), token)).Value;
         return course.Videos.Select(video => video.Id).Where(blocked.Contains).ToArray();
     }
 

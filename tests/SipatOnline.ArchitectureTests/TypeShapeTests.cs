@@ -21,7 +21,7 @@ public sealed class TypeShapeTests
     {
         var classes = TypeShape.ConstructorDependencies();
 
-        Assert.Equal(11, classes["SipatOnline.Infrastructure.Learning.SipatPlanService"]);
+        Assert.Equal(11, classes["SipatOnline.Infrastructure.DatabaseInitializer"]);
         Assert.DoesNotContain("SipatOnline.Engagement.Application.Comments.ModeratedComment", classes.Keys);
         Assert.DoesNotContain("SipatOnline.Api.Endpoints.PlatformCourseVideoResponse", classes.Keys);
     }
