@@ -916,7 +916,7 @@ public static partial class PlatformCourseCatalogEndpoints
         if (result.Value.Status == PlatformVideoStatus.Processing)
         {
             // The queue row is committed by now: wake the worker instead of waiting for its next poll.
-            context.RequestServices.GetRequiredService<VideoConversionSignal>().Notify();
+            context.RequestServices.GetRequiredService<SipatOnline.Learning.Infrastructure.Conversion.VideoConversionSignal>().Notify();
         }
 
         return Results.Created(
