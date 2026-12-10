@@ -27,6 +27,7 @@
     <!-- the plan vocabulary and the HTTP side of the pattern, shared by every route of the host -->
     <Using Include="SipatOnline.BuildingBlocks.Application.Plans" />
     <Using Include="SipatOnline.BuildingBlocks.Endpoints" />
+    <Using Include="SipatOnline.Learning.Application.Games" />
   </ItemGroup>
 
   <ItemGroup>

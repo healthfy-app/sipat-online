@@ -223,7 +223,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IHostedService>(provider =>
             new PlaybackProviderStartupCheck(provider.GetRequiredService<IHostEnvironment>(), configuration));
         services.AddScoped<IGameModuleStore, EfGameModuleStore>();
-        services.AddScoped<GameModuleService>();
         services.AddScoped<ISipatProgramStore, EfSipatProgramStore>();
         services.AddScoped<SipatProgramService>();
         services.AddScoped<DevelopmentLearningSampleInitializer>();

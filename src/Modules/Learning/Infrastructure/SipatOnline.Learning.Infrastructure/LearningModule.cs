@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Tracks;
@@ -34,6 +35,7 @@ public static class LearningModule
         services.AddScoped<ProgramLaunching>();
         services.AddScoped<ProgramDeleting>();
         services.AddScoped<ReadyCatalog>();
+        services.AddScoped<GameLibraryAccess>();
         services.AddUseCases(typeof(CreateTrack).Assembly);
         return services;
     }
