@@ -42,6 +42,23 @@ public static class CompanyFilter
     public static IQueryable<T> AcrossCompanies<T>(this IQueryable<T> query) where T : class =>
         query.IgnoreQueryFilters([Name]);
 
+    /// <summary>
+    /// The rows of one company, for the operation acting inside it. The operation has no company of its own, so the global
+    /// filter lets every row through: this is how its work stays inside the company it chose. Inside a company's own
+    /// request it filters the same rows twice.
+    /// </summary>
+    public static IQueryable<T> OfCompany<T>(this IQueryable<T> query, Guid companyId) where T : class
+    {
+        var property = typeof(T).GetProperty(Columns[0])
+            ?? throw new InvalidOperationException($"{typeof(T).Name} has no company column.");
+        var row = Expression.Parameter(typeof(T), "row");
+        Expression column = Expression.Property(row, property);
+        // read from an object, so the query is parameterized and its plan is shared by every company
+        Expression company = Expression.Property(Expression.Constant(new ChosenCompany(companyId)), nameof(ChosenCompany.Id));
+        if (column.Type != typeof(Guid)) company = Expression.Convert(company, column.Type);
+        return query.Where(Expression.Lambda<Func<T, bool>>(Expression.Equal(column, company), row));
+    }
+
     /// <summary>The company column of a table: the first of <see cref="Columns"/> it has, holding a Guid.</summary>
     public static IReadOnlyProperty? Column(IReadOnlyEntityType entity) =>
         Columns.Select(entity.FindProperty)

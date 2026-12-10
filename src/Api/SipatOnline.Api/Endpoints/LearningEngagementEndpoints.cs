@@ -119,7 +119,7 @@ public static class LearningEngagementEndpoints
             return cover is null ? Results.NotFound() : VersionedPicture.File(context, v, cover.Data, cover.ContentType);
         });
         var platform = endpoints.MapGroup("/api/platform/companies/{companyId:guid}/learning").RequireAuthorization("ManagePlatform");
-        platform.MapGet("/certificate-logo", async (Guid companyId, LearningDistributionService service,
+        platform.MapGet("/certificate-logo", async (Guid companyId, CompanyLearningAccess service,
             PlatformDbContext db, CancellationToken token) =>
         {
             var access = await service.GetAsync(companyId, token);
@@ -127,7 +127,7 @@ public static class LearningEngagementEndpoints
             var configured = await db.Tenants.AnyAsync(item => item.Id == companyId && item.CertificateLogoData != null, token);
             return Results.Ok(new { configured });
         });
-        platform.MapGet("/certificate-logo/image", async (Guid companyId, LearningDistributionService service,
+        platform.MapGet("/certificate-logo/image", async (Guid companyId, CompanyLearningAccess service,
             PlatformDbContext db, CancellationToken token) =>
         {
             var access = await service.GetAsync(companyId, token);
@@ -138,7 +138,7 @@ public static class LearningEngagementEndpoints
                 Results.File(company.CertificateLogoData, "image/png");
         });
         platform.MapPut("/certificate-logo", async (Guid companyId, HttpContext context,
-            LearningDistributionService service, PlatformDbContext db, ICurrentActor actor,
+            CompanyLearningAccess service, PlatformDbContext db, ICurrentActor actor,
             ICompanyPlans plans,
             IAuditTrail audit, TimeProvider clock, ILoggerFactory logs, CancellationToken token) =>
         {
@@ -166,21 +166,21 @@ public static class LearningEngagementEndpoints
             await transaction.CommitAsync(token);
             return Results.Ok(new { configured = true });
         });
-        platform.MapGet("", async (Guid companyId, LearningDistributionService service, CancellationToken token) =>
+        platform.MapGet("", async (Guid companyId, CompanyLearningAccess service, CancellationToken token) =>
         {
             var result = await service.GetAsync(companyId, token);
             return result.IsSuccess ? Results.Ok(result.Value) : Problem(result.Error);
         });
         platform.MapPost("/sipats/{sipatId:guid}/courses/{courseId:guid}", async (
             Guid companyId, Guid sipatId, Guid courseId, HttpContext context,
-            LearningDistributionService service, CancellationToken token) =>
+            CourseDistribution service, CancellationToken token) =>
         {
             var result = await service.DistributeAsync(companyId, sipatId, courseId, token);
             return result.IsSuccess ? Results.Ok(new { trackId = result.Value }) : Problem(result.Error);
         });
         platform.MapPost("/sipats/{sipatId:guid}/programs/{programId:guid}", async (
             Guid companyId, Guid sipatId, Guid programId, HttpContext context,
-            LearningDistributionService service, CancellationToken token) =>
+            ProgramApplying service, CancellationToken token) =>
         {
             var result = await service.ApplyProgramAsync(companyId, sipatId, programId, token);
             return result.IsSuccess
@@ -188,13 +188,13 @@ public static class LearningEngagementEndpoints
                 : Problem(result.Error);
         });
         platform.MapGet("/participants/{participantId:guid}/outcomes", async (Guid companyId, Guid participantId,
-            LearningDistributionService service, PlatformDbContext db, CancellationToken token) =>
+            CompanyLearningAccess service, PlatformDbContext db, CancellationToken token) =>
         {
             var access = await service.GetAsync(companyId, token);
             return access.IsSuccess ? await OutcomesAsync(companyId, participantId, db, token) : Problem(access.Error);
         });
         platform.MapGet("/certificates/{certificateId:guid}/pdf", async (Guid companyId, Guid certificateId, bool? inline,
-            HttpContext context, LearningDistributionService service, ILearningEngagementStore store, CertificateArchiver archiver,
+            HttpContext context, CompanyLearningAccess service, ILearningEngagementStore store, CertificateArchiver archiver,
             CancellationToken token) =>
         {
             var access = await service.GetAsync(companyId, token);

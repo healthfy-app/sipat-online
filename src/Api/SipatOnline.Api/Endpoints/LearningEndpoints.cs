@@ -158,7 +158,7 @@ public static class LearningEndpoints
 
         participant.MapGet("/tracks", async (
             IUseCase<AssignedTracksQuery, IReadOnlyList<LearningTrackCard>> listTracks,
-            SipatOnline.Infrastructure.Learning.LearningDistributionService distribution,
+            SipatOnline.Infrastructure.Learning.AssignmentDelivery distribution,
             ITenantContext tenantContext,
             ICurrentActor actor,
             CancellationToken cancellationToken) =>
@@ -179,7 +179,7 @@ public static class LearningEndpoints
         participant.MapGet("/home", async (
             IUseCase<AssignedTracksQuery, IReadOnlyList<LearningTrackCard>> listTracks,
             IUseCase<AssignedTrackQuery, LearningExperience> getTrack,
-            SipatOnline.Infrastructure.Learning.LearningDistributionService distribution,
+            SipatOnline.Infrastructure.Learning.AssignmentDelivery distribution,
             ITenantContext tenantContext,
             ICurrentActor actor,
             CancellationToken cancellationToken) =>
