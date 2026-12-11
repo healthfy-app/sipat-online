@@ -1,10 +1,13 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { guideAddress } from './components/SiteHeader';
 import HomePage from './landing/HomePage';
 import { mark } from './lib/funnel';
 
 /** The checkout is its own piece of the bundle: who only reads the home page does not download it. */
 const CheckoutPage = lazy(() => import('./checkout/CheckoutPage'));
+/** The guide to the SIPAT, too: it is read by whoever searches for the law, not by whoever comes to buy. */
+const SipatPage = lazy(() => import('./sipat/SipatPage'));
 
 /**
  * A new page starts at its top, or at the part its address names (/#planos). Moving between parts of the same page is
@@ -37,6 +40,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/contratar" element={<CheckoutPage />} />
+          <Route path={guideAddress} element={<SipatPage />} />
           <Route path="*" element={<Navigate replace to="/" />} />
         </Routes>
       </Suspense>

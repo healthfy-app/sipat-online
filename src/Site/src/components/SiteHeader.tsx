@@ -4,34 +4,40 @@ import { Link } from 'react-router-dom';
 import { cn } from '../lib/cn';
 import { EnterDialog } from './EnterDialog';
 import { Logo } from './Logo';
+import { PartLink } from './PartLink';
 import { ThemeToggle } from './ThemeToggle';
 import { button, container } from './ui';
 
 const parts = [
-  { href: '#como', label: 'Como funciona' },
-  { href: '#recursos', label: 'Recursos' },
-  { href: '#para-quem', label: 'Para quem é' },
-  { href: '#planos', label: 'Planos' },
-  { href: '#duvidas', label: 'Dúvidas' },
+  { part: 'como', label: 'Como funciona' },
+  { part: 'recursos', label: 'Recursos' },
+  { part: 'para-quem', label: 'Para quem é' },
+  { part: 'planos', label: 'Planos' },
+  { part: 'duvidas', label: 'Dúvidas' },
 ];
 
-/** The home page's bar: it stays at the top, and a yellow line under it fills as the page is read. */
+/** The guide to the SIPAT, a page of its own (src/sipat). */
+export const guideAddress = '/o-que-e-sipat';
+
+const navLink = 'relative py-1 text-ink-soft transition-colors duration-150 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-brand after:transition-[scale] after:duration-300 after:ease-out hover:text-ink hover:after:scale-x-100 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand';
+
+/**
+ * The site's bar: it stays at the top, and a yellow line under it fills as the page is read. Its links go to the parts
+ * of the home page from any page. The guide shows in the bar from xl, where there is room for a sixth link; below that,
+ * in the phone's menu and the footer.
+ */
 export function SiteHeader() {
   const [entering, setEntering] = useState(false);
   const [menu, setMenu] = useState(false);
   return (
     <header className="sticky top-0 z-40 border-b border-hairline bg-surface/85 backdrop-blur-lg">
       <div className={cn(container, 'flex h-[72px] items-center gap-3 sm:gap-6 xl:gap-10')}>
-        <a href="#topo" aria-label="SIPAT Online, início da página" className="shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
+        <PartLink part="topo" label="SIPAT Online, início da página" className="shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
           <Logo />
-        </a>
-        <nav aria-label="Partes da página" className="hidden items-center gap-7 text-[15px] font-semibold lg:flex">
-          {parts.map(part => (
-            <a key={part.href} href={part.href}
-              className="relative py-1 text-ink-soft transition-colors duration-150 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-brand after:transition-[scale] after:duration-300 after:ease-out hover:text-ink hover:after:scale-x-100 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
-              {part.label}
-            </a>
-          ))}
+        </PartLink>
+        <nav aria-label="Partes do site" className="hidden items-center gap-7 text-[15px] font-semibold lg:flex">
+          {parts.map(item => <PartLink key={item.part} part={item.part} className={navLink}>{item.label}</PartLink>)}
+          <Link to={guideAddress} className={cn(navLink, 'hidden xl:inline')}>O que é SIPAT</Link>
         </nav>
         <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
           <ThemeToggle className="max-sm:hidden" />
@@ -44,11 +50,12 @@ export function SiteHeader() {
         </div>
       </div>
       {menu && (
-        <nav id="menu-do-celular" aria-label="Partes da página" className="border-t border-hairline bg-surface lg:hidden motion-safe:animate-drop">
+        <nav id="menu-do-celular" aria-label="Partes do site" className="border-t border-hairline bg-surface lg:hidden motion-safe:animate-drop">
           <div className={cn(container, 'flex flex-col py-3')}>
-            {parts.map(part => (
-              <a key={part.href} href={part.href} onClick={() => setMenu(false)} className="rounded-xl px-2 py-3 text-lg font-bold text-ink hover:bg-canvas">{part.label}</a>
+            {parts.map(item => (
+              <PartLink key={item.part} part={item.part} onClick={() => setMenu(false)} className="rounded-xl px-2 py-3 text-lg font-bold text-ink hover:bg-canvas">{item.label}</PartLink>
             ))}
+            <Link to={guideAddress} onClick={() => setMenu(false)} className="rounded-xl px-2 py-3 text-lg font-bold text-ink hover:bg-canvas">O que é SIPAT</Link>
             <div className="mt-2 flex items-center gap-2.5 sm:hidden">
               <button type="button" onClick={() => { setMenu(false); setEntering(true); }} className={button('outline', 'md', 'flex-1')}>Entrar</button>
               <ThemeToggle className="size-14 rounded-[20px]" />

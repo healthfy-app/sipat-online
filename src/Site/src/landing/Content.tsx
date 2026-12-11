@@ -40,22 +40,25 @@ function Column({ videos, slow = false, paused, className }: { videos: typeof sh
   );
 }
 
-/** Ready content (the library of SIPAT Online) and the company's own videos and games, side by side. */
+/**
+ * The library of SIPAT Online and the company's own videos and games, side by side. It says "biblioteca", not "conteúdo
+ * pronto": Rafael Palma saw that "pronto" reads as if SIPAT Online made content to order (10/12/2026).
+ */
 export function Content() {
   const [paused, setPaused] = useState(false);
   return (
     <section className="bg-surface py-24 lg:py-32">
       <div className={container}>
-        <Heading eyebrow="Conteúdo" parts={[{ text: 'Conteúdo pronto. ' }, { text: 'E o seu também.', accent: true }]}
-          lead="Comece com a biblioteca da SIPAT Online, organizada por assunto, e junte os vídeos e os jogos da sua empresa no mesmo treinamento." />
+        <Heading eyebrow="Conteúdos" parts={[{ text: 'Biblioteca de conteúdos. ' }, { text: 'E os vídeos da sua empresa.', accent: true }]}
+          lead="Utilize a nossa biblioteca de conteúdos, organizada por assunto, e adicione os seus próprios vídeos: treinamentos internos, mensagem da diretoria e o que mais a empresa quiser mostrar." />
         <div className="mt-12 grid gap-5 lg:mt-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           {/* the card measures itself: beside the text there are two columns of videos, one, or (narrow) they go below it */}
           <Reveal className="group @container overflow-hidden rounded-[32px] bg-forest-900 text-white">
             <div className="grid h-full @md:grid-cols-[minmax(0,1fr)_auto]">
               <div className="flex flex-col gap-5 p-8 sm:p-10">
-                <p className="text-sm font-extrabold uppercase tracking-[0.08em] text-mint-300">Biblioteca pronta</p>
-                <p className="font-display text-[clamp(4.25rem,8vw,6rem)] font-extrabold leading-[0.9] tracking-[-0.05em] text-signal"><CountUp to={300} suffix="+" /></p>
-                <p className="max-w-sm text-lg leading-relaxed text-[#d6e6de]">vídeos prontos de SIPAT, saúde e segurança, curtos e feitos para o celular.</p>
+                <p className="text-sm font-extrabold uppercase tracking-[0.08em] text-mint-300">Biblioteca de conteúdos</p>
+                <p className="font-display text-[clamp(4.25rem,8vw,6rem)] font-extrabold leading-[0.9] tracking-[-0.05em] text-signal"><CountUp to={200} suffix="+" /></p>
+                <p className="max-w-sm text-lg leading-relaxed text-[#d6e6de]">vídeos prontos para serem usados, de SIPAT, saúde e segurança, curtos e feitos para o celular.</p>
                 <ul aria-label="Alguns assuntos" className="flex flex-wrap gap-2">
                   {subjects.slice(0, 7).map(name => <li key={name} className="rounded-full bg-white/8 px-3 py-1.5 text-[13px] font-semibold text-[#d6e6de] ring-1 ring-white/10">{name}</li>)}
                 </ul>
@@ -75,7 +78,7 @@ export function Content() {
           <Reveal delay={120} className="flex flex-col gap-6 rounded-[32px] bg-mint-50 p-8 ring-1 ring-mint-100 sm:p-10">
             <p className="text-sm font-extrabold uppercase tracking-[0.08em] text-brand">Conteúdo próprio</p>
             <h3 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] font-extrabold leading-[1.08] tracking-[-0.02em] text-balance">Os vídeos da sua empresa, ao lado dos nossos.</h3>
-            <p className="text-base leading-relaxed text-muted">Envie o arquivo ou cole o link do YouTube ou do Vimeo. O vídeo entra na montagem como qualquer outro, com jogo, certificado e relatório.</p>
+            <p className="text-base leading-relaxed text-muted">Envie seus próprios materiais ou integre com o YouTube e o Vimeo. Os conteúdos entram na programação de forma integrada, como os demais, com jogo, certificado e relatório.</p>
             <div aria-hidden="true" className="flex flex-col gap-3">
               <div className="flex items-center gap-3 rounded-2xl bg-surface p-3.5 ring-1 ring-hairline">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-mint-100 text-brand"><FileVideo className="size-5" /></span>

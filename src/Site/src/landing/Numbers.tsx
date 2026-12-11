@@ -3,10 +3,10 @@ import { cn } from '../lib/cn';
 import { CountUp, Reveal } from '../lib/motion';
 
 const figures = [
-  { to: 300, suffix: '+', label: 'vídeos prontos de SIPAT, saúde e segurança' },
+  { to: 200, suffix: '+', label: 'vídeos prontos para serem usados' },
   { to: 200, suffix: '+', label: 'jogos prontos para colocar entre os vídeos' },
   { to: 7, suffix: '', label: 'tipos de jogo, em três níveis' },
-  { to: 100, suffix: '%', label: 'no celular, sem instalar nada' },
+  { to: 100, suffix: '%', label: 'online, não necessita instalação de aplicativos' },
 ];
 
 export function Numbers() {
