@@ -40,10 +40,14 @@ public sealed class ApiAntiforgeryMiddleware(RequestDelegate next)
     /// <summary>The page's speed on the device: anonymous, metrics only, sent by sendBeacon (which carries no header).</summary>
     private static readonly PathString ClientVitalsPath = "/api/client-vitals";
 
+    /// <summary>The quotes of the public site, which has no session to protect: anonymous, small and rate-limited.</summary>
+    private static readonly PathString SiteQuotesPath = SipatOnline.Tenancy.Endpoints.Quotes.QuoteRequestEndpoints.SitePath;
+
     private static bool RequiresToken(HttpRequest request) =>
         request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase) &&
         !request.Path.Equals(ClientErrorsPath, StringComparison.OrdinalIgnoreCase) &&
         !request.Path.Equals(ClientVitalsPath, StringComparison.OrdinalIgnoreCase) &&
+        !request.Path.Equals(SiteQuotesPath, StringComparison.OrdinalIgnoreCase) &&
         !(HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method) ||
           HttpMethods.IsOptions(request.Method) || HttpMethods.IsTrace(request.Method));
 }

@@ -4,10 +4,10 @@ import { bracketOf, planNames, plans, priceOf, type Bracket, type PlanName } fro
 /**
  * The quote a buyer takes to the company's approval. Medium and large companies compare at least three before a
  * committee decides, and a print of the screen looks amateur (Rafael Palma, 10/12/2026: RAFA-0004). It is made in the
- * browser from the price table, and nothing is kept or sent: what the buyer writes on it stays in the PDF.
+ * browser from the price table; the name and the e-mail of who asked go to SIPAT Online as well (register.ts).
  */
 
-/** What the buyer may write on the quote, every field optional. */
+/** What the buyer writes on the quote: the name and the e-mail are required by the dialog, the company is optional. */
 export interface Client { company: string; cnpj: string; name: string; email: string }
 
 export const noClient: Client = { company: '', cnpj: '', name: '', email: '' };

@@ -165,6 +165,16 @@ if [ -n "${CAPTIONS_CLOUDFLARE_ACCOUNT_ID:-}" ] && [ -n "${CAPTIONS_CLOUDFLARE_A
   put CAPTIONS_CLOUDFLARE_API_TOKEN "$CAPTIONS_CLOUDFLARE_API_TOKEN"
   put CAPTIONS_AUTO "${CAPTIONS_AUTO:-false}"
 fi
+# the e-mail of each quote of the site (RAFA-0004): off without the SMTP host and who gets it; the quotes are kept anyway
+if [ -n "${QUOTE_MAIL_HOST:-}" ] && [ -n "${QUOTE_MAIL_TO:-}" ]; then
+  put QUOTE_MAIL_HOST "$QUOTE_MAIL_HOST"
+  put QUOTE_MAIL_PORT "${QUOTE_MAIL_PORT:-587}"
+  put QUOTE_MAIL_USER "${QUOTE_MAIL_USER:-}"
+  # in single quotes, as the Aspire token: compose reads a $ in the value as a variable otherwise
+  put QUOTE_MAIL_PASSWORD "'${QUOTE_MAIL_PASSWORD:-}'"
+  put QUOTE_MAIL_FROM "${QUOTE_MAIL_FROM:-}"
+  put QUOTE_MAIL_TO "$QUOTE_MAIL_TO"
+fi
 if [ "${VIDEO_COPY:-}" = "true" ]; then
   if [ "$provider" != "R2" ]; then
     echo "VIDEO_COPY=true only makes sense with VIDEO_STORAGE_PROVIDER=R2: with File the videos already live on the VM." >&2

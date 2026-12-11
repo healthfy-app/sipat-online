@@ -9,12 +9,13 @@ import { isCnpj, isEmail, maskCnpj } from '../lib/forms';
 import { mark } from '../lib/funnel';
 import { bracketText, metal, priceOf, priceText, type PlanName } from '../plans';
 import { save, send, type Sent } from './deliver';
+import { register } from './register';
 import { fileName, mailBody, mailSubject, makeQuote, noClient, validDays, type Client } from './quote';
 
 /** The drawing of the PDF and jsPDF load apart from the page, when a dialog opens. */
 const pdf = () => import('./pdf');
 
-type Errors = { cnpj?: string; email?: string };
+type Errors = { name?: string; email?: string; cnpj?: string };
 type Result = Exclude<Sent, 'cancelled'> | 'saved' | 'failed' | null;
 
 const done: Record<Exclude<Result, 'failed' | null>, string> = {
@@ -24,10 +25,11 @@ const done: Record<Exclude<Result, 'failed' | null>, string> = {
 };
 
 /**
- * "Orçamento em PDF": the plan and the people chosen, the buyer's company if they want it on the quote, and two ways
- * out, the file or an e-mail. It opens from a plan of the home page and from the order of the checkout, which fills in
- * what the buyer already typed. What is typed stays in the PDF: the dialog is ph-no-capture, and the funnel counts the
- * plan, the bracket and where the quote came from.
+ * "Orçamento em PDF": the plan and the people chosen, the buyer's name and e-mail, the company if they want it on the
+ * quote, and two ways out, the file or an e-mail. It opens from a plan of the home page and from the order of the
+ * checkout, which fills in what the buyer already typed. The name and the e-mail come first and are required: SIPAT
+ * Online gets each quote with who asked for it (register.ts, RAFA-0004). The funnel only counts the plan, the bracket and
+ * where the quote came from: the dialog is ph-no-capture.
  */
 export function QuoteDialog({ open, onClose, plan, people, client = noClient, from }: {
   open: boolean; onClose: () => void; plan: PlanName; people: number; client?: Client; from: 'planos' | 'compra';
@@ -61,25 +63,28 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
   const change = (key: keyof Client, value: string) => {
     if (key === 'company') companyTyped.current = value.trim() !== '';
     setData(current => ({ ...current, [key]: value }));
-    if (key === 'cnpj' || key === 'email') setErrors(current => ({ ...current, [key]: undefined }));
+    if (key !== 'company') setErrors(current => ({ ...current, [key]: undefined }));
     setResult(null);
   };
 
   const run = async (how: 'pdf' | 'mail') => {
     if (busy) return;
     const found: Errors = {
+      name: data.name.trim() ? undefined : 'Escreva o seu nome.',
+      email: !data.email.trim() ? 'Escreva o seu e-mail.' : !isEmail(data.email) ? 'Confira o e-mail.' : undefined,
       cnpj: data.cnpj.trim() && !isCnpj(data.cnpj) ? 'Confira o CNPJ, ou deixe em branco.' : undefined,
-      email: data.email.trim() && !isEmail(data.email) ? 'Confira o e-mail, ou deixe em branco.' : undefined,
     };
     setErrors(found);
-    if (found.cnpj || found.email) {
-      document.getElementById(`${id}-${found.cnpj ? 'cnpj' : 'email'}`)?.focus();
+    const first = (['name', 'email', 'cnpj'] as const).find(key => found[key]);
+    if (first) {
+      document.getElementById(`${id}-${first}`)?.focus();
       return;
     }
     const quote = makeQuote(plan, people, data);
     if (!quote) return;
     setBusy(how);
     setResult(null);
+    register(quote, how === 'pdf' ? 'pdf' : 'email', from);
     try {
       const { quotePdf } = await pdf();
       const file = new File([await quotePdf(quote)], fileName(quote), { type: 'application/pdf' });
@@ -121,6 +126,19 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
           <strong className="font-display text-2xl font-extrabold tracking-[-0.02em]">{priceText(priceOf(plan, people))}</strong>
         </div>
         <fieldset className="flex flex-col gap-4">
+          <legend className="mb-4 text-[15px] font-extrabold">Seus dados</legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id={`${id}-name`} label="Seu nome" error={errors.name}>
+              <input id={`${id}-name`} value={data.name} onChange={event => change('name', event.target.value)} autoComplete="name" required
+                maxLength={120} aria-invalid={!!errors.name} aria-describedby={described('name')} className={field} />
+            </Field>
+            <Field id={`${id}-email`} label="Seu e-mail" error={errors.email}>
+              <input id={`${id}-email`} type="email" value={data.email} onChange={event => change('email', event.target.value)} autoComplete="email" spellCheck={false}
+                required maxLength={200} aria-invalid={!!errors.email} aria-describedby={described('email')} className={field} />
+            </Field>
+          </div>
+        </fieldset>
+        <fieldset className="flex flex-col gap-4">
           <legend className="mb-4 text-[15px] font-extrabold">Sua empresa no orçamento <span className="font-semibold text-muted">(se quiser)</span></legend>
           <Field id={`${id}-cnpj`} label="CNPJ" error={errors.cnpj}>
             <input id={`${id}-cnpj`} value={data.cnpj} onChange={event => change('cnpj', maskCnpj(event.target.value))} placeholder="00.000.000/0000-00"
@@ -128,17 +146,9 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
             <CompanyRecord lookup={lookup} />
           </Field>
           <Field id={`${id}-company`} label="Empresa">
-            <input id={`${id}-company`} value={data.company} onChange={event => change('company', event.target.value)} autoComplete="organization" className={field} />
+            <input id={`${id}-company`} value={data.company} onChange={event => change('company', event.target.value)} autoComplete="organization"
+              maxLength={200} className={field} />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field id={`${id}-name`} label="Aos cuidados de">
-              <input id={`${id}-name`} value={data.name} onChange={event => change('name', event.target.value)} autoComplete="name" className={field} />
-            </Field>
-            <Field id={`${id}-email`} label="E-mail" error={errors.email}>
-              <input id={`${id}-email`} type="email" value={data.email} onChange={event => change('email', event.target.value)} autoComplete="email" spellCheck={false}
-                aria-invalid={!!errors.email} aria-describedby={described('email')} className={field} />
-            </Field>
-          </div>
         </fieldset>
         <div className="flex flex-col gap-3 sm:flex-row">
           <button type="submit" disabled={busy !== null} className={button('signal', 'md', 'sm:flex-1')}>
@@ -153,6 +163,7 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
             ? <>Não deu para gerar o PDF agora. Tente de novo ou <a href={whatsapp('Oi, quero um orçamento da SIPAT Online.')} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">fale com a gente no WhatsApp</a>.</>
             : result ? done[result] : 'O envio sai do seu próprio e-mail, com a mensagem já escrita e o PDF junto.'}
         </p>
+        <p className="-mt-2 text-[13px] leading-relaxed text-muted">Seu nome e e-mail vão no orçamento e chegam à SIPAT Online, só para respondermos ao seu pedido.</p>
         <button type="button" onClick={onClose} aria-label="Fechar"
           className="absolute top-5 right-5 grid size-10 place-items-center rounded-full text-muted transition-[background-color,color,scale] duration-150 hover:bg-canvas hover:text-ink active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-brand">
           <X aria-hidden="true" className="size-5" />

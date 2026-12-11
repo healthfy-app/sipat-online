@@ -6,8 +6,10 @@ using SipatOnline.Infrastructure;
 using SipatOnline.Tenancy.Application.Appearance;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Application.Companies;
+using SipatOnline.Tenancy.Application.Quotes;
 using SipatOnline.Tenancy.Infrastructure.Adapters;
 using SipatOnline.Tenancy.Infrastructure.Persistence;
+using SipatOnline.Tenancy.Infrastructure.Quotes;
 
 namespace SipatOnline.Tenancy.Infrastructure;
 
@@ -31,6 +33,12 @@ public static class TenancyModule
         services.AddScoped<ICompanyImages, EfCompanyImages>();
         services.AddScoped<ILogoValidator, PngLogo>();
         services.AddScoped<IValidator<UpdateTenantBrandingRequest>, UpdateTenantBrandingRequestValidator>();
+        // the quotes of the site: kept by the request, e-mailed to SIPAT Online afterwards, one by one
+        services.AddOptions<QuoteMailOptions>().Bind(configuration.GetSection(QuoteMailOptions.SectionName));
+        services.AddScoped<IQuoteRequestStore, EfQuoteRequestStore>();
+        services.AddSingleton<QuoteMailQueue>();
+        services.AddSingleton<IQuoteRequestAlert>(provider => provider.GetRequiredService<QuoteMailQueue>());
+        services.AddHostedService<QuoteMailSender>();
         services.AddUseCases(typeof(ListCompanies).Assembly);
         return services;
     }
