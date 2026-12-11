@@ -22,6 +22,8 @@ public sealed class OpenDoorsTests
         "POST /api/client-errors",
         // the page's speed on the device goes in as numbers, nothing comes out
         "POST /api/client-vitals",
+        // a quote of the public site goes in, with who asked for it; only its number comes out (RAFA-0004)
+        "POST /api/site/quote-requests",
         "GET /api/training-links/{sipatId:guid}",
         "GET /api/identity/antiforgery",
         "GET /api/signup/available",

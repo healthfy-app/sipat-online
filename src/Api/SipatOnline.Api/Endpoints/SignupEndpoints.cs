@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using SipatOnline.Identity.Endpoints.Signup;
+using SipatOnline.Tenancy.Endpoints.Quotes;
 
 namespace SipatOnline.Api.Endpoints;
 
@@ -19,6 +20,8 @@ public static class SignupEndpoints
         Add(PublicSignupEndpoints.OpenPolicy, 3_000);
         Add(PublicSignupEndpoints.RegisterPolicy, 1_200);
         Add(PublicSignupEndpoints.StatusPolicy, 15_000);
+        // the quotes of the public site share the guard: one per click, and a few dozen a minute is already a flood
+        Add(QuoteRequestEndpoints.RateLimitPolicy, 30);
 
         void Add(string policy, int perMinute) => options.AddPolicy(policy, context => RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",

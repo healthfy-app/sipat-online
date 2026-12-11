@@ -1,0 +1,27 @@
+import type { Quote } from './quote';
+
+/** The platform's door for the site's quotes; the nginx in front of the site passes it to the API. */
+const path = '/api/site/quote-requests';
+
+/**
+ * Tells SIPAT Online who made this quote: the name, the e-mail, the company, the plan, the people and the value, and
+ * whether it left as the file or as an e-mail (Rafael Palma, 11/12/2026: RAFA-0004). The platform keeps it, lists it
+ * for the operation and e-mails it. It never holds the PDF back: it goes alongside, survives the page opening the e-mail
+ * program (keepalive), and a platform that does not answer (the site alone, on this computer) costs the visitor nothing.
+ */
+export function register(quote: Quote, delivery: 'pdf' | 'email', origin: 'planos' | 'compra') {
+  const { client } = quote;
+  const body = JSON.stringify({
+    name: client.name.trim(),
+    email: client.email.trim(),
+    company: client.company.trim(),
+    cnpj: client.cnpj.trim(),
+    plan: quote.plan,
+    people: quote.top,
+    value: quote.value,
+    number: quote.number,
+    delivery,
+    origin,
+  });
+  fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => undefined);
+}

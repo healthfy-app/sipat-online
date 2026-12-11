@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.39.0', date: '11/12/2026', title: 'Pedidos de orçamento do site',
+    changes: [
+      { kind: 'novo', text: 'No site, o orçamento em PDF só sai depois que a pessoa escreve o nome e o e-mail, tanto para baixar quanto para enviar por e-mail.' },
+      { kind: 'novo', text: 'Cada orçamento gerado no site aparece em "Pedidos de orçamento", no menu da operação: quem pediu, o e-mail, a empresa, o plano, quantas pessoas, o valor, o dia e a hora, e se baixou o PDF ou pediu por e-mail.' },
+      { kind: 'novo', text: 'A SIPAT Online também recebe cada pedido por e-mail, assim que o servidor de e-mail estiver configurado; responder o e-mail responde direto a quem pediu.' },
+    ],
+  },
+  {
     version: '1.37.0', date: '06/12/2026', title: 'Passar na frente da fila de legendas e dublagem',
     changes: [
       { kind: 'novo', text: 'No menu (…) de cada vídeo da biblioteca, o que está esperando na fila (legenda, tradução para espanhol, Libras ou dublagem) ganha "Passar na frente da fila": vira o próximo a ser feito, assim que terminar o que está em andamento.' },

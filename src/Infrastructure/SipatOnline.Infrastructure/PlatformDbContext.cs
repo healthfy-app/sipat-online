@@ -111,6 +111,7 @@ public sealed class PlatformDbContext(
     public DbSet<SipatOnline.Infrastructure.Signup.SignupLinkEntity> SignupLinks => Set<SipatOnline.Infrastructure.Signup.SignupLinkEntity>();
     public DbSet<SipatOnline.Infrastructure.Signup.SignupRequestEntity> SignupRequests => Set<SipatOnline.Infrastructure.Signup.SignupRequestEntity>();
     public DbSet<SipatOnline.Infrastructure.Signup.SignupRosterEntity> SignupRoster => Set<SipatOnline.Infrastructure.Signup.SignupRosterEntity>();
+    public DbSet<SipatOnline.Infrastructure.Tenancy.QuoteRequestEntity> QuoteRequests => Set<SipatOnline.Infrastructure.Tenancy.QuoteRequestEntity>();
 
     /// <summary>
     /// The tables of a course, a video or a game (lessons, links, captions, checkpoints) have no company column: they are

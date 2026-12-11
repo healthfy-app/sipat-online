@@ -1,7 +1,7 @@
 /**
  * How the quote leaves the page. "Baixar" saves the PDF. "Enviar por e-mail" hands it to the phone's own apps when the
  * device shares files (the mail app gets it attached); on a computer it saves the PDF and opens the e-mail program with
- * the message written, for the buyer to attach it. No server sends anything: the site has no e-mail behind it yet.
+ * the message written, for the buyer to attach it. The site sends nothing to the buyer; SIPAT Online gets a copy (register.ts).
  */
 
 /** Saves a file with the browser's download. */

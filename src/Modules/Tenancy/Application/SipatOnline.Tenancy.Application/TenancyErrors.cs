@@ -71,4 +71,14 @@ public static class TenancyErrors
         ErrorKind.Forbidden);
 
     public static DomainError ImageNotFound { get; } = new("tenant.image.not_found", "A imagem não foi encontrada.", ErrorKind.NotFound);
+
+    public static DomainError QuoteNameInvalid { get; } = new("quote.name.invalid", "Escreva o seu nome para receber o orçamento.");
+
+    public static DomainError QuoteEmailInvalid { get; } = new("quote.email.invalid", "Escreva um e-mail válido para receber o orçamento.");
+
+    public static DomainError QuoteInvalid { get; } =
+        new("quote.invalid", "Não foi possível registrar este orçamento. Recarregue a página e tente de novo.");
+
+    public static DomainError QuotesForbidden { get; } =
+        new("quote.list.forbidden", "Somente a operação pode ver os pedidos de orçamento.", ErrorKind.Forbidden);
 }
