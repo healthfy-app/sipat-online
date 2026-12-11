@@ -1,14 +1,22 @@
-import { Check } from 'lucide-react';
-import { field, numberField } from '../components/ui';
+import { Check, FileDown } from 'lucide-react';
+import { useState } from 'react';
+import { button, field, numberField } from '../components/ui';
 import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
 import { bracketText, largest, metal, peopleFrom, planNames, priceOf, priceText, type PlanName } from '../plans';
+import { QuoteDialog } from '../quote/QuoteDialog';
+import type { Client } from '../quote/quote';
 
-/** "Seu pedido": the plan and the number of people can change until the payment starts; then they hold still. */
-export function OrderSummary({ plan, onPlan, people, onPeople, locked, paid }:
-  { plan: PlanName; onPlan: (plan: PlanName) => void; people: string; onPeople: (value: string) => void; locked: boolean; paid: boolean }) {
+/**
+ * "Seu pedido": the plan and the number of people can change until the payment starts; then they hold still. Until it
+ * is paid, the order also gives its quote in PDF, with the company the buyer has typed so far.
+ */
+export function OrderSummary({ plan, onPlan, people, onPeople, locked, paid, client }: {
+  plan: PlanName; onPlan: (plan: PlanName) => void; people: string; onPeople: (value: string) => void; locked: boolean; paid: boolean; client: Client;
+}) {
   const count = peopleFrom(people);
   const price = priceOf(plan, count);
+  const [quoting, setQuoting] = useState(false);
   return (
     <aside aria-labelledby="pedido-titulo" className="flex flex-col gap-5 rounded-[28px] bg-surface p-6 sm:p-7 lg:sticky lg:top-6">
       <div className="flex items-center justify-between gap-3">
@@ -44,10 +52,19 @@ export function OrderSummary({ plan, onPlan, people, onPeople, locked, paid }:
         </div>
       </dl>
       <ul className="flex flex-col gap-2.5 text-sm text-ink-soft">
-        {['Pix, cartão ou boleto', 'Sem reunião, sem proposta, sem esperar', 'Certificado e relatório por dia em todos os planos'].map(item => (
+        {['Pix, cartão ou boleto', 'Sem reunião e sem esperar', 'Certificado e relatório por dia em todos os planos'].map(item => (
           <li key={item} className="flex items-start gap-2"><Check aria-hidden="true" className="mt-px size-[18px] shrink-0 text-brand" />{item}</li>
         ))}
       </ul>
+      {!paid && price.kind === 'value' && (
+        <div className="flex flex-col gap-2.5 border-t border-hairline pt-4">
+          <p className="text-sm font-semibold text-ink-soft">A compra passa por aprovação?</p>
+          <button type="button" onClick={() => setQuoting(true)} className={button('outline', 'sm', 'w-full')}>
+            <FileDown aria-hidden="true" className="size-[18px]" />Orçamento em PDF
+          </button>
+        </div>
+      )}
+      <QuoteDialog open={quoting} onClose={() => setQuoting(false)} plan={plan} people={count} client={client} from="compra" />
     </aside>
   );
 }

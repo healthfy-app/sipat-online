@@ -12,6 +12,7 @@ const steps = [
 
 const before = [
   { what: 'Preço', old: '“Sob consulta”, depois da reunião', now: 'Na página, pela quantidade de pessoas' },
+  { what: 'Orçamento', old: 'Dias até a proposta chegar', now: 'Em PDF, na hora, para a aprovação da empresa' },
   { what: 'Para contratar', old: 'Formulário, reunião, proposta e contrato', now: 'Escolher o plano e pagar' },
   { what: 'Para começar', old: 'Dias ou semanas de espera', now: 'Acesso por e-mail na hora, com Pix ou cartão' },
 ];

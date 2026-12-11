@@ -11,6 +11,9 @@ interface ImportMetaEnv {
   readonly VITE_WHATSAPP: string;
   /** The e-mail of SIPAT Online. */
   readonly VITE_CONTACT_EMAIL: string;
+  /** Who issues the quotes in PDF: the legal name and the CNPJ of SIPAT Online; empty, the quote goes without them. */
+  readonly VITE_COMPANY_LEGAL_NAME?: string;
+  readonly VITE_COMPANY_CNPJ?: string;
   /** The official texts the page "O que é a SIPAT" cites: NR-5, its harassment update, Lei 14.457/2022 and NR-1. */
   readonly VITE_LAW_NR5: string;
   readonly VITE_LAW_NR5_HARASSMENT: string;

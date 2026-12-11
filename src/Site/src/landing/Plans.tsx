@@ -1,14 +1,22 @@
+import { FileDown } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { button, container, field, numberField } from '../components/ui';
 import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
 import { Reveal } from '../lib/motion';
 import { bracketOf, bracketText, largest, metal, peopleFrom, plans, priceOf, priceText, shortcuts, type Plan, type PlanName } from '../plans';
+import { QuoteDialog } from '../quote/QuoteDialog';
 import { Heading } from './parts';
 
-/** The four plans with the price of the bracket typed above them; the quiz below can point at one. */
+/**
+ * The four plans with the price of the bracket typed above them; the quiz below can point at one. Each plan gives its
+ * quote in PDF, for the companies that buy only after a committee approves.
+ */
 export function Plans({ people, onPeople, recommended }: { people: string; onPeople: (value: string) => void; recommended: PlanName | null }) {
   const count = peopleFrom(people);
+  // the plan stays while the dialog closes, so its content does not change on the way out
+  const [quote, setQuote] = useState<{ plan: PlanName; open: boolean }>({ plan: plans[0].name, open: false });
   return (
     <section id="planos" className="bg-canvas py-24 lg:py-32">
       <div className={container}>
@@ -30,7 +38,8 @@ export function Plans({ people, onPeople, recommended }: { people: string; onPeo
         <div className="mt-10 grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {plans.map((plan, index) => (
             <Reveal key={plan.name} delay={index * 90} className="h-full">
-              <PlanCard plan={plan} people={count} highlight={plan.name === (recommended ?? 'Diamante') ? (recommended ? 'Indicado para vocês' : 'O mais completo') : null} />
+              <PlanCard plan={plan} people={count} highlight={plan.name === (recommended ?? 'Diamante') ? (recommended ? 'Indicado para vocês' : 'O mais completo') : null}
+                onQuote={() => setQuote({ plan: plan.name, open: true })} />
             </Reveal>
           ))}
         </div>
@@ -38,12 +47,13 @@ export function Plans({ people, onPeople, recommended }: { people: string; onPeo
           Mais de {largest} pessoas? <a href={whatsapp(`Oi, somos mais de ${largest} pessoas e queremos uma proposta da SIPAT Online.`)} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4 hover:text-ink">Fale com a gente</a> e montamos a proposta da sua empresa.
         </p>
       </div>
+      <QuoteDialog open={quote.open} onClose={() => setQuote(current => ({ ...current, open: false }))} plan={quote.plan} people={count} from="planos" />
     </section>
   );
 }
 
 /** One plan. Until the quiz points at one, the most complete plan stands out, so the eye knows where to start. */
-function PlanCard({ plan, people, highlight }: { plan: Plan; people: number; highlight: string | null }) {
+function PlanCard({ plan, people, highlight, onQuote }: { plan: Plan; people: number; highlight: string | null; onQuote: () => void }) {
   const recommended = highlight !== null;
   const price = priceOf(plan.name, people);
   const top = bracketOf(people);
@@ -55,7 +65,15 @@ function PlanCard({ plan, people, highlight }: { plan: Plan; people: number; hig
         <p key={`${plan.name}-${top ?? 'acima'}`} className="font-display text-[40px] font-extrabold leading-none tracking-[-0.02em] motion-safe:animate-caption">{priceText(price)}</p>
         <p className="mt-1.5 text-sm text-muted">{top ? `para até ${top.toLocaleString('pt-BR')} pessoas, por SIPAT, com 30 dias de acesso` : `acima de ${largest} pessoas`}</p>
       </div>
-      <Link to={`/contratar?plano=${plan.name}&pessoas=${people}`} className={button(recommended ? 'signal' : 'dark', 'md', 'w-full')}>{plan.cta}</Link>
+      <div className="flex flex-col gap-1.5">
+        <Link to={`/contratar?plano=${plan.name}&pessoas=${people}`} className={button(recommended ? 'signal' : 'dark', 'md', 'w-full')}>{plan.cta}</Link>
+        {price.kind === 'value' && (
+          <button type="button" onClick={onQuote}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl text-[15px] font-bold text-brand underline-offset-4 transition-[background-color,scale] duration-150 hover:bg-mint-50 hover:underline active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+            <FileDown aria-hidden="true" className="size-[18px]" />Orçamento em PDF
+          </button>
+        )}
+      </div>
       <div className="flex flex-1 flex-col gap-2.5 rounded-[18px] bg-mint-50 p-4">
         <p className="text-[13px] font-extrabold text-brand">{plan.head}</p>
         <ul className="flex flex-col gap-2.5">
