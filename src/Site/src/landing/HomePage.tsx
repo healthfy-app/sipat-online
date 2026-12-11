@@ -5,6 +5,7 @@ import { Ai } from './Ai';
 import { Audiences } from './Audiences';
 import { Builder } from './Builder';
 import { Closing } from './Closing';
+import { Contact } from './Contact';
 import { Content } from './Content';
 import { Faq } from './Faq';
 import { Games } from './Games';
@@ -40,6 +41,7 @@ export default function HomePage() {
         <Listening />
         <Audiences />
         <Showcase />
+        <Contact />
         <Faq />
         <Closing />
       </main>

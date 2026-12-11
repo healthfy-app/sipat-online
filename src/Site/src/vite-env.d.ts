@@ -9,6 +9,14 @@ interface ImportMetaEnv {
   readonly VITE_POSTHOG_UI_HOST?: string;
   /** The sales conversation on WhatsApp, up to the phone number; the message goes after it. */
   readonly VITE_WHATSAPP: string;
+  /** The e-mail of SIPAT Online. */
+  readonly VITE_CONTACT_EMAIL: string;
+  /** The official texts the page "O que é a SIPAT" cites: NR-5, its harassment update, Lei 14.457/2022 and NR-1. */
+  readonly VITE_LAW_NR5: string;
+  readonly VITE_LAW_NR5_HARASSMENT: string;
+  readonly VITE_LAW_14457: string;
+  readonly VITE_LAW_NR1: string;
+  readonly VITE_LAW_NR5_1983: string;
   /** The Receita's record of a company; the CNPJ's 14 characters go at the end. */
   readonly VITE_CNPJ_LOOKUP: string;
   /** A portal of the local platform, with {empresa} where the company's key goes. */
