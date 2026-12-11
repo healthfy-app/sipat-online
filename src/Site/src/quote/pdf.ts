@@ -1,7 +1,8 @@
 import type { jsPDF } from 'jspdf';
 import { contactEmail, whatsappNumber } from '../lib/contact';
-import { metal, plans, type PlanName } from '../plans';
-import { badge, bottom, check, color, disc, label, left, lineHeightFactor, lineOf, page, pairRight, paragraph, qrCode, right, room, rule, setStyle, width, write } from './draw';
+import { plans } from '../plans';
+import { comparison } from './compare';
+import { badge, bottom, check, color, disc, label, left, lineHeightFactor, lineOf, metalOf, page, pairRight, paragraph, qrCode, right, room, rule, setStyle, width, write } from './draw';
 import logoUrl from './logo-sipat-online.png';
 import { buyAddress, clientLines, conditions, dateText, included, issuer, money, peopleText, type Quote } from './quote';
 import { inWords } from './words';
@@ -12,7 +13,8 @@ export const preload = () => import('jspdf');
 /**
  * The quote as an A4 PDF, made to be printed and passed around a committee: the letterhead with the number and the
  * dates, to whom, the plan in a table with the total also in words, what it includes, the terms and how to buy, with a
- * QR code for the paper. jsPDF draws it in the browser and loads only now, so the page does not carry it.
+ * QR code for the paper; then a page with the four plans side by side. jsPDF draws it in the browser and loads only now,
+ * so the page does not carry it.
  */
 export async function quotePdf(quote: Quote): Promise<Blob> {
   const [{ jsPDF }, logo] = await Promise.all([import('jspdf'), logoPng()]);
@@ -23,9 +25,11 @@ export async function quotePdf(quote: Quote): Promise<Blob> {
   let y = letterhead(doc, quote, logo);
   y = recipient(doc, quote, y);
   y = item(doc, quote, y);
-  y = features(doc, quote, y);
+  const heading = { page: 0, y: 0 };
+  y = features(doc, quote, y, heading);
   y = terms(doc, quote, y);
   howToBuy(doc, quote, y);
+  pointTo(doc, heading, comparison(doc, quote, logo));
   footer(doc, quote);
   return doc.output('blob');
 }
@@ -50,12 +54,6 @@ async function logoPng(): Promise<string | null> {
   } catch {
     return null;
   }
-}
-
-/** The plan's metal (plans.ts), flat: the middle of its gradient, and its darker end for the edge. */
-function metalOf(plan: PlanName) {
-  const hex = (stop: string) => new RegExp(`${stop}-\\[(#[0-9a-f]{6})\\]`, 'i').exec(metal[plan])?.[1];
-  return { fill: hex('via') ?? color.mint, edge: hex('to') ?? color.brand };
 }
 
 /** The logo and who issues the quote on the left; on the right what the document is, its number and its dates. */
@@ -123,14 +121,15 @@ function item(doc: jsPDF, quote: Quote, y: number): number {
   return box.y + box.height + 9;
 }
 
-/** Everything the plan includes, checked, in two columns. */
-function features(doc: jsPDF, quote: Quote, y: number): number {
+/** Everything the plan includes, checked, in two columns; where its heading went is kept in heading. */
+function features(doc: jsPDF, quote: Quote, y: number, heading: { page: number; y: number }): number {
   const items = included(quote.plan);
   const half = Math.ceil(items.length / 2);
   const gap = 8;
   const columnWidth = (width - gap) / 2;
   y = room(doc, y, 10 + half * 5.6);
   write(doc, `O que o plano ${quote.plan} inclui`, left, y, { size: 11, bold: true });
+  Object.assign(heading, { page: doc.getCurrentPageInfo().pageNumber, y });
   let end = y;
   [items.slice(0, half), items.slice(half)].forEach((column, index) => {
     const x = left + index * (columnWidth + gap);
@@ -142,6 +141,17 @@ function features(doc: jsPDF, quote: Quote, y: number): number {
     end = Math.max(end, line);
   });
   return end + 4;
+}
+
+/**
+ * Beside the heading of what the plan includes, flush right, a link to the page of the four plans: written once that
+ * page exists, so its number is the real one.
+ */
+function pointTo(doc: jsPDF, heading: { page: number; y: number }, pageNumber: number) {
+  doc.setPage(heading.page);
+  const text = `Compare com os outros planos na página ${pageNumber}`;
+  setStyle(doc, { size: 8.5, bold: true, color: color.brand });
+  doc.textWithLink(text, right - doc.getTextWidth(text), heading.y, { pageNumber });
 }
 
 /** The terms, one to a row, between hairlines. */

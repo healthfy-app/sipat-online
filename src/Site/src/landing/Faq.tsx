@@ -9,7 +9,7 @@ import { Reveal, Words } from '../lib/motion';
 const questions = [
   { q: 'Como recebo o acesso?', a: 'Assim que o pagamento é aprovado, quem vai administrar recebe um e-mail com o endereço da empresa (suaempresa.sipatonline.com), o usuário e uma senha temporária.' },
   { q: 'Quais são as formas de pagamento?', a: 'Pix e cartão liberam na hora. O boleto libera quando o banco confirmar o pagamento.' },
-  { q: 'Vocês fazem orçamento para a aprovação da empresa?', a: 'Na hora. Em Planos, escolha o número de pessoas e clique em Orçamento em PDF no plano que quiser: sai um PDF com o valor, o que está incluído, as condições e, se quiser, os dados da sua empresa, pronto para a comissão ou para mandar por e-mail.' },
+  { q: 'Vocês fazem orçamento para a aprovação da empresa?', a: 'Na hora. Em Planos, escolha o número de pessoas e clique em Orçamento em PDF no plano que quiser: sai um PDF com o valor, o que está incluído, as condições, os quatro planos lado a lado e, se quiser, os dados da sua empresa, pronto para a comissão ou para mandar por e-mail.' },
   { q: 'Por quanto tempo vale o plano?', a: 'Cada compra vale uma SIPAT, para até o número de pessoas da faixa escolhida, com 30 dias de acesso à plataforma.' },
   { q: 'Vocês têm uma biblioteca de conteúdos?', a: 'Temos: mais de 200 vídeos organizados por assunto e mais de 200 jogos. No Bronze você publica um treinamento pronto da SIPAT Online; do Prata em diante, monta o seu.' },
   { q: 'Posso usar os vídeos da minha empresa?', a: 'Pode, no plano Diamante: envie o arquivo (até 20 GB no total) ou cole o link do YouTube ou do Vimeo. Dá para criar jogos com as perguntas da empresa também.' },
