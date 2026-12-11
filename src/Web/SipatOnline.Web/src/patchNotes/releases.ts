@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.38.1', date: '11/12/2026', title: 'Certificado emitido assim que a pessoa conclui',
+    changes: [
+      { kind: 'correcao', text: 'O certificado passa a ser emitido sozinho quando o colaborador conclui todos os vídeos do treinamento, sem precisar abrir a aba Certificados. Em Colaboradores › Certificados a empresa vê todo mundo que concluiu, inclusive quem concluiu antes desta versão, com a data em que terminou o último vídeo.' },
+    ],
+  },
+  {
     version: '1.38.0', date: '11/12/2026', title: 'QR Code para divulgar a plataforma na empresa',
     changes: [
       { kind: 'novo', text: 'No menu da empresa, "Divulgar a plataforma" monta um cartaz com o QR Code do endereço da empresa, no visual do crachá do autocadastro, com a logo e a cor da empresa. Dá para compartilhar pelo celular (WhatsApp, e-mail), baixar a imagem ou imprimir em A4 para o mural. Aparece para o administrador, para os coordenadores e para a operação dentro de cada empresa.' },
