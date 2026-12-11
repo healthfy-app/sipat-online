@@ -24,8 +24,8 @@ export const preload = () => import('jspdf');
  * so the page does not carry it.
  */
 export async function quotePdf(quote: Quote): Promise<Blob> {
-  const [{ jsPDF }, logo] = await Promise.all([import('jspdf'), logoBytes()]);
-  // compressed, the file is a few dozen kilobytes instead of a hundred and seventy, most of them the logo's pixels
+  const [{ jsPDF }, logo] = await Promise.all([import('jspdf'), logoPng()]);
+  // compressed, the file is a few dozen kilobytes instead of a few hundred, most of them the logo's pixels
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
   doc.setLineHeightFactor(lineHeightFactor);
   doc.setProperties({ title: `Orçamento SIPAT Online ${quote.number}`, subject: `Plano ${quote.plan}, ${peopleText(quote.top)}`, author: 'SIPAT Online', creator: window.location.host });
@@ -39,11 +39,22 @@ export async function quotePdf(quote: Quote): Promise<Blob> {
   return doc.output('blob');
 }
 
-/** The logo the site has as its icon; without it the quote goes on with the name alone. */
-async function logoBytes(): Promise<Uint8Array | null> {
+/**
+ * The site's mark, the gear of favicon.svg that the header shows (components/Logo.tsx), as a PNG: jsPDF does not draw
+ * SVG, so the browser paints it on a canvas first. A file that is not an image (the server answers a missing one with
+ * the page) fails to decode here, and the quote goes on with the name alone.
+ */
+async function logoPng(): Promise<string | null> {
   try {
-    const response = await fetch('/favicon-192.png');
-    return response.ok ? new Uint8Array(await response.arrayBuffer()) : null;
+    const image = new Image();
+    image.src = '/favicon.svg';
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/png');
   } catch {
     return null;
   }
@@ -85,10 +96,17 @@ function room(doc: jsPDF, y: number, needed: number): number {
   return 20;
 }
 
-function letterhead(doc: jsPDF, quote: Quote, logo: Uint8Array | null): number {
+function letterhead(doc: jsPDF, quote: Quote, logo: string | null): number {
   const top = 15;
-  if (logo) doc.addImage(logo, 'PNG', left, top, 17, 17, 'logo', 'FAST');
-  const x = logo ? left + 21 : left;
+  let x = left;
+  if (logo) {
+    try {
+      doc.addImage(logo, 'PNG', left, top, 17, 17, 'logo', 'FAST');
+      x = left + 21;
+    } catch {
+      // an image jsPDF cannot read leaves the name alone, never the quote undone
+    }
+  }
   write(doc, 'SIPAT Online', x, top + 8, { size: 17, bold: true });
   write(doc, 'Plataforma on-line para a SIPAT da sua empresa', x, top + 13.5, { size: 8.5, color: color.muted });
   label(doc, 'Orçamento', right, top + 3, 'right');
