@@ -43,7 +43,9 @@ import { CommentsBadge } from './comments/CommentsBadge';
 import { SignupBadge } from './signup/SignupBadge';
 import { SignupWay } from './signup/SignupWay';
 import CompanyNav from './companies/CompanyNav';
+import { companyAddress } from './companies/CompanyAddress';
 import PlanMedal from './companies/PlanMedal';
+import { PromoteButton } from './promote/PromoteDialog';
 import { planOptions, planRank } from './companies/PlanSelect';
 import { BrandThemeContext, BuddyBrandContext, buddyBrand, stageColors, tenantTheme } from './branding';
 import { imageEdgeColor } from './imageEdgeColor';
@@ -767,6 +769,12 @@ function ProtectedPortal({
           {/* who has the chat has its button over every page; who does not sees here what it is */}
           {administers && isLocked(capabilities, 'chat') && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/chat">Chat{planTag('chat')}</NavLink>}
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to={isPlatformOperator || isLocked(capabilities, 'ranking') ? '/admin/ranking' : '/learning/ranking'}>Ranking dos jogos{planTag('ranking')}</NavLink>
+          {/* the company's address on its poster, for whoever runs the company or a unit of it (and the operation inside it) */}
+          <PromoteButton load={() => Promise.resolve({
+            name: tenant.tenantName, logo: tenant.logoReference, color: tenant.primaryColor,
+            // the operation inside a company is on its own address: the company's is made from the company's key
+            address: tenant.platformPortal ? companyAddress(tenant.tenantKey) : window.location.origin,
+          })} />
           {administers && capabilities?.plan && capabilities.plan !== 'Diamante' && <NavLink
             // made of the metal of the next plan, like everything that leads to it
             className={`mt-3 flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${metalButton[planOptions[planRank(capabilities.plan) + 1].id]}`}
