@@ -53,6 +53,7 @@ PlatformVideoDubEntity | - | none | via PlatformCourseVideoEntity
 PlatformVideoThumbnailEntity | - | none | via PlatformCourseVideoEntity
 PlaybackGrantEntity | - | none | via -
 PlaybackQualitySessionEntity | TenantId | required
+QuoteRequestEntity | - | none | via -
 SignupLinkEntity | TenantId | required
 SignupRequestEntity | TenantId | required
 SignupRosterEntity | TenantId | required
