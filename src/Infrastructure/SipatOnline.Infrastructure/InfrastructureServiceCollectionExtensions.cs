@@ -255,6 +255,7 @@ public static class InfrastructureServiceCollectionExtensions
         // the PDFs of the certificates in R2 (or the local folder), in the tree company / unit / sector / person / date
         services.AddSingleton<CertificateArchiveSignal>();
         services.AddScoped<CertificateArchiver>();
+        services.AddScoped<CertificateAutoIssuer>();
         services.AddHostedService<CertificateArchiveWorker>();
         services.AddSingleton<SipatOnline.Learning.Application.Quality.IPlaybackQualityPdfRenderer, PlaybackQualityPdfRenderer>();
         services.AddScoped<IPlatformCourseCatalogStore, EfPlatformCourseCatalogStore>();
