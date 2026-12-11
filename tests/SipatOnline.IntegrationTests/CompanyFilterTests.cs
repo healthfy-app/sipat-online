@@ -46,6 +46,7 @@ public sealed class CompanyFilterTests
         ["PlatformVideoDubEntity"] = "reached through its video",
         ["PlatformVideoThumbnailEntity"] = "reached through its video",
         ["PlaybackGrantEntity"] = "one person's grant, found by its id and the person",
+        ["QuoteRequestEntity"] = "platform: the quotes made on the public site, before there is a company",
         ["SipatProgramEntity"] = "platform: the operation's programs",
         ["TenantEntity"] = "the companies themselves",
         ["VideoConversionJobEntity"] = "background: the conversion of a video",
