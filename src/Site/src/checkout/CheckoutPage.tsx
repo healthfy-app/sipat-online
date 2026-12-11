@@ -261,7 +261,8 @@ export default function CheckoutPage() {
           )}
         </main>
 
-        <OrderSummary plan={plan} onPlan={setPlan} people={people} onPeople={setPeople} locked={step === 'pay' || step === 'done'} paid={step === 'done'} />
+        <OrderSummary plan={plan} onPlan={setPlan} people={people} onPeople={setPeople} locked={step === 'pay' || step === 'done'} paid={step === 'done'}
+          client={{ company: lookup.state === 'found' ? lookup.legal : company.trim(), cnpj, name: name.trim(), email: email.trim() }} />
       </div>
 
       <AccessEmail open={mailOpen} onClose={() => setMailOpen(false)}

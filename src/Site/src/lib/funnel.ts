@@ -20,6 +20,9 @@ export type Step =
   | 'preencheu_o_administrador'
   | 'gerou_o_pagamento'
   | 'pediu_a_proposta'
+  | 'abriu_o_orcamento'
+  | 'baixou_o_orcamento'
+  | 'enviou_o_orcamento'
   | 'concluiu_a_compra';
 
 /** What goes with a step: the plan, the people, the way to pay, never what the visitor typed. */
