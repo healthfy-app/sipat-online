@@ -1,5 +1,5 @@
 import { contactEmail, whatsappNumber } from '../lib/contact';
-import { bracketOf, planNames, plans, priceOf, priceText, type Bracket, type PlanName } from '../plans';
+import { bracketOf, planNames, plans, priceOf, type Bracket, type PlanName } from '../plans';
 
 /**
  * The quote a buyer takes to the company's approval. Medium and large companies compare at least three before a
@@ -41,8 +41,11 @@ export function makeQuote(plan: PlanName, people: number, client: Client, issued
   return { number: `${day}-${plan.toUpperCase()}-${top}-${suffix}`, issued, validUntil, plan, top, value: price.value, client };
 }
 
-/** "R$ 1.186" with a plain space, which the PDF's standard font writes as the page does. */
-export const money = (value: number) => priceText({ kind: 'value', value }).replace(/\s/g, ' ');
+/**
+ * "R$ 1.186,00": the page writes whole reais (priceText), a quote writes the cents, as a purchasing department reads a
+ * price; with a plain space, which the PDF's standard font writes as the page does.
+ */
+export const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\s/g, ' ');
 
 export const dateText = (date: Date) => date.toLocaleDateString('pt-BR');
 
@@ -54,22 +57,26 @@ export function included(plan: PlanName): string[] {
   return [...chosen.flatMap(item => item.features.map(feature => feature.text)), 'Sem instalar aplicativo: abre no navegador do celular e do computador'];
 }
 
-/** The terms under the price, as the checkout and the questions of the home page state them. */
+/**
+ * The terms under the price, as the checkout and the questions of the home page state them: how to pay, when the access
+ * comes and until when the price holds. The 30 days of access are in the item, beside the price.
+ */
 export const conditions = (quote: Quote): [string, string][] => [
   ['Pagamento', 'Pix, cartão de crédito (à vista ou parcelado) ou boleto.'],
   ['Liberação', 'O acesso chega por e-mail assim que o pagamento é confirmado: Pix e cartão na hora, boleto quando o banco confirmar.'],
-  ['Vigência', `Uma SIPAT, para ${peopleText(quote.top)}, com 30 dias de acesso à plataforma.`],
   ['Validade', `Este orçamento vale até ${dateText(quote.validUntil)}.`],
 ];
 
 /**
- * Who issues the quote: SIPAT Online and the ways to reach it, with the legal name and the CNPJ once the .env has them
- * (VITE_COMPANY_LEGAL_NAME and VITE_COMPANY_CNPJ), since a purchasing department asks for both.
+ * Who issues the quote, under the name in the letterhead: the legal name and the CNPJ once the .env has them
+ * (VITE_COMPANY_LEGAL_NAME and VITE_COMPANY_CNPJ), since a purchasing department asks for both, the ways to reach SIPAT
+ * Online and the site.
  */
 export function issuer(): string[] {
   const legal = import.meta.env.VITE_COMPANY_LEGAL_NAME?.trim();
   const cnpj = import.meta.env.VITE_COMPANY_CNPJ?.trim();
-  return [legal, cnpj && `CNPJ ${cnpj}`, contactEmail, `WhatsApp ${whatsappNumber}`, window.location.host].filter((line): line is string => !!line);
+  const registry = [legal, cnpj && `CNPJ ${cnpj}`].filter(Boolean).join(' · ');
+  return [registry, `${contactEmail} · WhatsApp ${whatsappNumber}`, window.location.host].filter(Boolean);
 }
 
 /** The buyer's lines, in the order a quote addresses a company: name, CNPJ, to whom, e-mail. */
