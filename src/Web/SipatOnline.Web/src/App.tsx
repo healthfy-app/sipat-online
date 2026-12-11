@@ -542,7 +542,7 @@ function LoginPage({
             : undefined
         }
       >
-        <TenantIdentity tenant={tenant} compact={false} />
+        <TenantIdentity tenant={tenant} compact={false} logoAlone />
         <div className="login-intro">
           {tenant.tenantKey === 'platform' ? (
             <>
@@ -569,7 +569,7 @@ function LoginPage({
       <div className="login-form-panel" id="app-content" tabIndex={-1}>
         {art && (
           <h1 className="login-form-brand">
-            <TenantIdentity tenant={tenant} compact={false} />
+            <TenantIdentity tenant={tenant} compact={false} logoAlone />
           </h1>
         )}
         <form aria-labelledby="login-form-title" className="login-card" onSubmit={handleSubmit}>
@@ -975,21 +975,29 @@ function TenantIdentity({
   tenant,
   compact,
   wideFrom = 2,
+  logoAlone = false,
 }: {
   tenant: TenantBranding;
   compact: boolean;
   /** How many times wider than tall a logo has to be to stand alone, without the name. */
   wideFrom?: number;
+  /**
+   * The company's own logo stands alone, whatever its shape. Only the plans with their own identity (Ouro and Diamante)
+   * get the logo from the server; the others show SIPAT's, and keep the name beside it.
+   */
+  logoAlone?: boolean;
 }) {
   // a wide logo is already the company name written out, so the compact header shows it alone, centered
   const [isWideLogo, setIsWideLogo] = useState(false);
+  const alone = logoAlone && !!tenant.logoReference;
   return (
     <div
       className={`tenant-identity${compact ? ' tenant-identity-compact' : ''}${compact && isWideLogo ? ' has-wide-logo' : ''}`}
     >
       {tenant.logoReference ? (
         <img
-          alt=""
+          // standing alone, the logo is what says whose portal this is
+          alt={alone ? tenant.tenantName : ''}
           className="tenant-logo"
           onLoad={(event) => {
             const image = event.currentTarget;
@@ -1000,7 +1008,7 @@ function TenantIdentity({
       ) : (
         <img alt="SIPAT Online" className="sipat-default-logo" height={48} src="/favicon.svg" width={48} />
       )}
-      <span className="tenant-name" title={compact ? tenant.tenantName : undefined}>{tenant.tenantName}</span>
+      {!alone && <span className="tenant-name" title={compact ? tenant.tenantName : undefined}>{tenant.tenantName}</span>}
     </div>
   );
 }
