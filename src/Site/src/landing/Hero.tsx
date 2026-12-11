@@ -6,7 +6,7 @@ import { mark } from '../lib/funnel';
 import { scrollToPart, Words } from '../lib/motion';
 import { bracketText, peopleFrom } from '../plans';
 
-const proof = ['Sem reunião nem proposta', 'No celular, sem instalar', 'Certificado para cada pessoa'];
+const proof = ['Sem burocracias', 'Customizável', 'Não necessita instalação de aplicativos', 'Certificados individuais'];
 
 /** The top of the page: what it is, the price question that leads to the plans, and the participant's phone. */
 export function Hero({ people, onPeople }: { people: string; onPeople: (value: string) => void }) {
@@ -24,7 +24,7 @@ export function Hero({ people, onPeople }: { people: string; onPeople: (value: s
             <Words immediate delay={0} step={35} accentClassName="text-signal" parts={[{ text: 'A SIPAT da sua empresa, ' }, { text: 'no ar hoje.', accent: true }]} />
           </h1>
           <p className="max-w-[560px] text-lg leading-relaxed text-pretty text-[#c9dbd2] motion-safe:animate-rise sm:text-[19px]" style={{ animationDelay: '140ms' }}>
-            Treinamentos em vídeo, jogos com ranking, certificado e relatório por dia, no celular de cada pessoa. Escolha o plano, pague com Pix, cartão ou boleto e receba o acesso por e-mail na mesma hora.
+            Treinamentos em vídeo, jogos com ranking, certificado de participação e relatórios diários, na palma da sua mão. Escolha seu plano e a forma de pagamento (cartão, boleto ou Pix) e receba o acesso por e-mail na mesma hora.
           </p>
           <form onSubmit={showPlans} className="flex max-w-[560px] flex-col gap-3 rounded-3xl bg-white/[0.07] p-5 ring-1 ring-white/15 motion-safe:animate-rise" style={{ animationDelay: '200ms' }}>
             <label htmlFor="pessoas-topo" className="text-[15px] font-bold">Quantas pessoas vão participar?</label>
@@ -81,7 +81,7 @@ function Phone() {
       <Floating className="top-[3%] right-0 max-sm:hidden" delay={600} late>
         <span className="flex items-center gap-3 rounded-[18px] bg-forest-950/80 px-4 py-3 text-white shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)] ring-1 ring-white/15 backdrop-blur-md">
           <span className="grid size-9 place-items-center rounded-xl bg-white/10 text-mint-300"><Captions className="size-[18px]" /></span>
-          <span><span className="block text-sm font-extrabold">Legenda em espanhol</span><span className="block text-xs text-[#b9cfc4]">com IA aplicada</span></span>
+          <span><span className="block text-sm font-extrabold">Legendas automáticas</span><span className="block text-xs text-[#b9cfc4]">geradas por IA</span></span>
         </span>
       </Floating>
       <Floating className="right-0 bottom-[17%] max-sm:scale-90" delay={700} late>

@@ -12,7 +12,7 @@ export function Plans({ people, onPeople, recommended }: { people: string; onPeo
   return (
     <section id="planos" className="bg-canvas py-24 lg:py-32">
       <div className={container}>
-        <Heading eyebrow="Planos" parts={[{ text: 'Preço na página. ' }, { text: 'Sem pedir orçamento.', accent: true }]} />
+        <Heading eyebrow="Planos" parts={[{ text: 'Escolha seu plano. ' }, { text: 'Orçamento na tela.', accent: true }]} />
         <Reveal delay={120} className="mt-8 flex flex-wrap items-center gap-3">
           <label htmlFor="pessoas-planos" className="text-base font-extrabold">Quantas pessoas?</label>
           <input id="pessoas-planos" type="number" inputMode="numeric" min={1} value={people} onChange={event => onPeople(event.target.value)}
