@@ -1,5 +1,6 @@
 import type { jsPDF } from 'jspdf';
 import { encode } from 'uqr';
+import { metal, type PlanName } from '../plans';
 
 /**
  * What the quote's PDF is drawn with: the page, its colors and type, and the few marks it repeats. jsPDF writes with the
@@ -9,8 +10,14 @@ import { encode } from 'uqr';
 
 /** The site's light colors (site.css) and the green of the logo: a PDF does not read the page's CSS, and it is printed on white. */
 export const color = {
-  ink: '#0e2a22', soft: '#3f524a', muted: '#52635b', brand: '#14694b', leaf: '#00a650', line: '#d5dbd8', mint: '#edf7f0', white: '#ffffff',
+  ink: '#0e2a22', soft: '#3f524a', muted: '#52635b', brand: '#14694b', leaf: '#00a650', line: '#d5dbd8', faint: '#e7ecea', mint: '#edf7f0', white: '#ffffff',
 };
+
+/** The plan's metal (plans.ts), flat: the middle of its gradient, and its darker end for the edge. */
+export function metalOf(plan: PlanName) {
+  const hex = (stop: string) => new RegExp(`${stop}-\\[(#[0-9a-f]{6})\\]`, 'i').exec(metal[plan])?.[1];
+  return { fill: hex('via') ?? color.mint, edge: hex('to') ?? color.brand };
+}
 
 /** A4, in millimetres, and the column the text keeps to. */
 export const page = { width: 210, height: 297, margin: 20 };
@@ -46,7 +53,7 @@ export function paragraph(doc: jsPDF, text: string, x: number, y: number, maxWid
 }
 
 /** The small capitals over each part and each column. */
-export const label = (doc: jsPDF, text: string, x: number, y: number, align: 'left' | 'right' = 'left') =>
+export const label = (doc: jsPDF, text: string, x: number, y: number, align: 'left' | 'right' | 'center' = 'left') =>
   write(doc, text.toUpperCase(), x, y, { size: 7, bold: true, color: color.brand }, align);
 
 /** A name and its value flush with the right margin, as "Válido até 10/01/2027": the name light, the value in its style. */
@@ -77,6 +84,13 @@ export function check(doc: jsPDF, x: number, y: number) {
   doc.lines([[0.9, 0.9], [1.7, -2.2]], x, y - 1.25, [1, 1], 'S', false);
   doc.setLineCap('butt');
   doc.setLineJoin('miter');
+}
+
+/** A short grey line centred on x, where a plan lacks what the row says. */
+export function dash(doc: jsPDF, x: number, y: number) {
+  doc.setDrawColor(color.line);
+  doc.setLineWidth(0.45);
+  doc.line(x - 1.2, y, x + 1.2, y);
 }
 
 /** A filled circle with a thin edge: the plan's metal beside its name. */

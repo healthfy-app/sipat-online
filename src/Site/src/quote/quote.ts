@@ -104,5 +104,5 @@ export const mailBody = (quote: Quote) => [
   'Uma SIPAT, com 30 dias de acesso à plataforma.',
   `Orçamento nº ${quote.number}, válido até ${dateText(quote.validUntil)}.`,
   '',
-  `O PDF vai em anexo. Para contratar: ${buyAddress(quote).url}`,
+  `O PDF vai em anexo, com os quatro planos lado a lado na página 2. Para contratar: ${buyAddress(quote).url}`,
 ].join('\r\n');
