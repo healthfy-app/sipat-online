@@ -2,6 +2,7 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application;
+using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Orders;
@@ -22,6 +23,7 @@ public sealed class SitePurchaseTests
     private readonly BoughtCompanies companies;
     private readonly FixedClock clock = new(CompanyScene.Now);
     private readonly FakePortalAddresses addresses = new();
+    private readonly FakeSiteMailOutbox mails;
 
     public SitePurchaseTests()
     {
@@ -29,6 +31,7 @@ public sealed class SitePurchaseTests
         administrators = new FakeAdministrators(journal);
         audit = new FakeAuditTrail(journal);
         companies = new BoughtCompanies(journal);
+        mails = new FakeSiteMailOutbox(journal, clock);
     }
 
     [Fact]
@@ -155,13 +158,16 @@ public sealed class SitePurchaseTests
 
         gateway.Set("pay_1", PaymentState.Paid);
         await Settle("pay_1");
+        journal.Clear();
         var opened = await Activate(ticket);
 
         var tenant = Assert.Single(tenants.Tenants);
         Assert.Equal((SiteOrderStatus.Active, (Guid?)tenant.Id.Value), (opened.Value.Order.Status, orders.Only.CompanyId));
         Assert.Equal((tenant.Id, "ana@boasafra.com.br", "Ana Lima", "senha-da-ana"), Assert.Single(administrators.Calls));
         Assert.Equal((CompanyPlan.Ouro, (int?)150), (companies.Saved!.Plan, companies.Saved.MaxPeople));
-        Assert.Equal(new[] { "begin", "add", "admin", "audit:tenant.bought", "settings", "commit" }, journal);
+        // the welcome is asked inside the transaction that opens the company, to leave after the wait for its certificate
+        Assert.Equal(new[] { "begin", "add", "admin", "audit:tenant.bought", "settings", "mail:PortalOpened", "commit" }, journal);
+        Assert.Equal(clock.GetUtcNow() + TimeSpan.FromMinutes(12), mails.Rows.Single(row => row.Kind == SiteMailKind.PortalOpened).DueAt);
 
         Refused.With(await Activate(ticket), "order.already_used", ErrorKind.Conflict);
         Assert.Single(tenants.Tenants);
@@ -173,6 +179,7 @@ public sealed class SitePurchaseTests
         var ticket = (await Place(Good)).Value.Ticket;
         gateway.Set("pay_1", PaymentState.Paid);
         await Settle("pay_1");
+        journal.Clear();
 
         var refusing = new FakeTenantStore(journal) { Refusal = TenancyErrors.KeyDuplicate };
         Refused.With(await Activate(ticket, store: refusing), "order.key.taken", ErrorKind.Conflict);
@@ -203,6 +210,21 @@ public sealed class SitePurchaseTests
     }
 
     [Fact]
+    public async Task The_e_mails_of_a_paid_order_are_asked_once_however_many_notices_come()
+    {
+        await Place(Good);
+        gateway.Set("pay_1", PaymentState.Paid);
+
+        await Settle("pay_1");
+        await Settle("pay_1");
+        await Settle("pay_1");
+
+        // only the notice that took the order to paid asks for the e-mails, inside its transaction
+        Assert.Equal(new[] { "begin", "mail:OrderPaid", "mail:OrderSold", "commit", "begin", "commit", "begin", "commit" }, journal);
+        Assert.Equal(new[] { SiteMailKind.OrderPaid, SiteMailKind.OrderSold }, mails.Rows.Select(row => row.Kind));
+    }
+
+    [Fact]
     public async Task Money_given_back_closes_the_order()
     {
         var ticket = (await Place(Good)).Value.Ticket;
@@ -225,7 +247,7 @@ public sealed class SitePurchaseTests
         Assert.Equal(SiteOrderStatus.Paid, (await Find(ticket, check: true)).Value.Order.Status);
     }
 
-    private SettlePayment Settler => new(orders, gateway, clock);
+    private SettlePayment Settler => new(orders, gateway, mails, new FakeUnitOfWork(journal), clock);
 
     private Task<Result<SiteOrderView>> Place(PlaceSiteOrderCommand command) =>
         new PlaceSiteOrder(orders, tickets, gateway, tenants, addresses, clock).HandleAsync(command, CancellationToken.None);
@@ -239,6 +261,7 @@ public sealed class SitePurchaseTests
         new GetSiteOrder(orders, tickets, Settler).HandleAsync(new GetSiteOrderQuery(ticket, check), CancellationToken.None);
 
     private Task<Result<SiteOrderView>> Activate(string ticket, string? key = null, FakeTenantStore? store = null) =>
-        new ActivateSiteOrder(orders, tickets, new FakeUnitOfWork(journal), new SiteCompanyOpener(store ?? tenants, administrators, companies, audit, addresses, clock))
+        new ActivateSiteOrder(orders, tickets, new FakeUnitOfWork(journal),
+                new SiteCompanyOpener(store ?? tenants, administrators, companies, audit, addresses, clock), mails, new FakeMailDesk())
             .HandleAsync(new ActivateSiteOrderCommand(ticket, "senha-da-ana", key), CancellationToken.None);
 }

@@ -45,9 +45,4 @@ public sealed class SiteOrderEntity
 
     /// <summary>The company it opened. No foreign key: the sale outlives the company.</summary>
     public Guid? OpenedCompanyId { get; set; }
-
-    /// <summary>When the e-mails of a paid order are to be tried next; null when there is none to send.</summary>
-    public DateTimeOffset? MailDueAt { get; set; }
-
-    public int MailAttempts { get; set; }
 }

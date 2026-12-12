@@ -1,0 +1,101 @@
+using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.Tenancy.Application.Mail;
+using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Quotes;
+
+namespace SipatOnline.Application.UnitTests.Tenancy.Orders;
+
+/// <summary>What each e-mail of the site says, to whom, and when it has nothing to say.</summary>
+public sealed class SiteLettersTests
+{
+    private static readonly SiteOrder Paid = new(Guid.CreateVersion7(), CompanyScene.Now, SiteOrderStatus.Paid, CompanyPlan.Ouro, 300, 1551m,
+        new SiteBuyer("11222333000181", "Boa Safra", "boa-safra", "Ana Lima", "ana@boasafra.com.br", "11988887777"), PaymentMethod.Pix);
+
+    private readonly FakeSiteOrderStore orders = new();
+    private readonly FakeOrderTickets tickets = new();
+    private readonly FakeMailDesk desk = new();
+    private readonly FakePortalAddresses addresses = new();
+
+    [Fact]
+    public async Task The_welcome_carries_the_address_and_the_user_and_never_the_password()
+    {
+        await orders.AddAsync(Paid with { Status = SiteOrderStatus.Active }, CancellationToken.None);
+
+        var letter = await Welcome();
+
+        Assert.NotNull(letter);
+        Assert.Equal(("ana@boasafra.com.br", "contato@sipat.test"), (letter.To, letter.ReplyTo));
+        Assert.Equal("Boas-vindas à SIPAT Online: o portal da Boa Safra está no ar", letter.Subject);
+        Assert.Equal(("Olá, Ana.", "Entrar no portal", "https://boa-safra.sipat.test"), (letter.Content.Opening[0], letter.Content.Action!.Label, letter.Content.Action.Address));
+        Assert.Contains(new MailFact("Endereço", "https://boa-safra.sipat.test"), letter.Content.Facts);
+        Assert.Contains(new MailFact("Usuário", "ana@boasafra.com.br"), letter.Content.Facts);
+        Assert.Contains(new MailFact("Plano", "Ouro, até 300 pessoas"), letter.Content.Facts);
+        Assert.Equal(4, letter.Content.Steps.Count);
+        Assert.DoesNotContain("senha-da-ana", letter.ToString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(SiteOrderStatus.Pending)]
+    [InlineData(SiteOrderStatus.Paid)]
+    [InlineData(SiteOrderStatus.Refunded)]
+    public async Task There_is_no_welcome_without_a_portal(SiteOrderStatus status)
+    {
+        await orders.AddAsync(Paid with { Status = status }, CancellationToken.None);
+
+        Assert.Null(await Welcome());
+    }
+
+    [Fact]
+    public async Task The_link_to_create_the_password_is_the_buyer_s_own()
+    {
+        await orders.AddAsync(Paid, CancellationToken.None);
+
+        var letter = await new OrderPaidLetter(orders, tickets, desk).WriteAsync(Paid.Id, CancellationToken.None);
+
+        Assert.NotNull(letter);
+        Assert.Equal("ana@boasafra.com.br", letter.To);
+        Assert.Equal($"https://sipat.test/pedido#{tickets.Issue(Paid.Id)}", letter.Content.Action!.Address);
+    }
+
+    [Theory]
+    [InlineData(SiteOrderStatus.Active)]
+    [InlineData(SiteOrderStatus.Refunded)]
+    public async Task Nobody_is_asked_to_create_a_password_once_it_exists_or_the_money_went_back(SiteOrderStatus status)
+    {
+        await orders.AddAsync(Paid with { Status = status }, CancellationToken.None);
+
+        Assert.Null(await new OrderPaidLetter(orders, tickets, desk).WriteAsync(Paid.Id, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task The_sale_goes_to_the_operation_and_an_answer_goes_to_the_buyer()
+    {
+        await orders.AddAsync(Paid, CancellationToken.None);
+
+        var letter = await new OrderSoldLetter(orders, desk).WriteAsync(Paid.Id, CancellationToken.None);
+
+        Assert.NotNull(letter);
+        Assert.Equal((desk.Operation, "ana@boasafra.com.br", "Ana Lima"), (letter.To, letter.ReplyTo, letter.ReplyToName));
+        Assert.Contains(new MailFact("CNPJ", "11222333000181"), letter.Content.Facts);
+        Assert.Null(letter.Content.Action);
+    }
+
+    [Fact]
+    public async Task A_quote_goes_to_the_operation_with_brasilia_s_hour()
+    {
+        var quotes = new FakeQuoteRequestStore();
+        var request = new QuoteRequest(Guid.CreateVersion7(), CompanyScene.Now, "Ana Lima", "ana@boasafra.com.br", "Boa Safra", null, CompanyPlan.Ouro, 300, 1551m,
+            "ORC-1", "email", "compra");
+        await quotes.AddAsync(request, CancellationToken.None);
+
+        var letter = await new QuoteRequestedLetter(quotes, desk).WriteAsync(request.Id, CancellationToken.None);
+
+        Assert.NotNull(letter);
+        Assert.Equal((desk.Operation, "ana@boasafra.com.br"), (letter.To, letter.ReplyTo));
+        Assert.Contains("em 09/12/2026, às 09:00 (horário de Brasília)", letter.Content.Opening[0], StringComparison.Ordinal);
+        Assert.Null(await new QuoteRequestedLetter(quotes, desk).WriteAsync(Guid.CreateVersion7(), CancellationToken.None));
+    }
+
+    private Task<MailLetter?> Welcome() => new PortalOpenedLetter(orders, desk, addresses).WriteAsync(Paid.Id, CancellationToken.None);
+}

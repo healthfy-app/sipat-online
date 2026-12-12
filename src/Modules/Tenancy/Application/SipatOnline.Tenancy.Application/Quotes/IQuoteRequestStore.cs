@@ -5,6 +5,8 @@ public interface IQuoteRequestStore
 {
     Task AddAsync(QuoteRequest request, CancellationToken cancellationToken);
 
+    Task<QuoteRequest?> FindAsync(Guid id, CancellationToken cancellationToken);
+
     /// <summary>The newest ones, up to <paramref name="take"/>.</summary>
     Task<IReadOnlyList<QuoteRequest>> LatestAsync(int take, CancellationToken cancellationToken);
 }

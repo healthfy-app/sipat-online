@@ -61,6 +61,7 @@ SignupRosterEntity | TenantId | required
 SipatEventEntity | TenantId | required
 SipatEventTargetEntity | TenantId | required
 SipatProgramEntity | - | none | via -
+SiteMailEntity | - | none | via -
 SiteOrderEntity | OpenedCompanyId | optional
 TenantEntity | - | none | via -
 UnitCoordinatorEntity | TenantId | required

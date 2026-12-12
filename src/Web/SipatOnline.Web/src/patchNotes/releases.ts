@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.42.0', date: '12/12/2026', title: 'E-mail de boas-vindas para quem compra pelo site',
+    changes: [
+      { kind: 'novo', text: 'Quem compra pelo site recebe um e-mail de boas-vindas quando o portal da empresa entra no ar: o endereço do portal, por onde começar (montar a programação, cadastrar as pessoas, divulgar com o cartaz de QR Code e acompanhar) e o resumo do que foi contratado.' },
+      { kind: 'melhoria', text: 'Os e-mails do site (pagamento confirmado, boas-vindas, aviso de venda e pedido de orçamento) ganharam o visual da SIPAT Online, sempre claro. Não usam imagens, então chegam inteiros mesmo quando o programa de e-mail bloqueia imagens, e levam junto a versão só em texto.' },
+      { kind: 'melhoria', text: 'Cada e-mail do site espera numa fila própria: não se perde se o servidor reiniciar, não sai duas vezes quando o aviso de pagamento chega repetido e, se o servidor de e-mail falhar, é tentado de novo sozinho.' },
+      { kind: 'correcao', text: 'O endereço da operação não pode mais ser escolhido como endereço do portal na hora de criar a senha; antes só era recusado no momento da compra.' },
+    ],
+  },
+  {
     version: '1.41.0', date: '12/12/2026', title: 'Financeiro da operação',
     changes: [
       { kind: 'novo', text: '"Financeiro", no menu da operação: o que cada empresa pagou, pelo site ou por fora, com as pessoas, o valor por pessoa e o que a tabela do site pediria.' },

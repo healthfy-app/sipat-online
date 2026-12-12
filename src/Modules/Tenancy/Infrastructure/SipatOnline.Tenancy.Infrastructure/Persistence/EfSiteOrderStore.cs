@@ -50,8 +50,7 @@ public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
     public async Task<bool> MarkPaidAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken) =>
         await One(id).Where(item => item.Status == (int)SiteOrderStatus.Pending).ExecuteUpdateAsync(set => set
             .SetProperty(item => item.Status, (int)SiteOrderStatus.Paid)
-            .SetProperty(item => item.PaidAt, at)
-            .SetProperty(item => item.MailDueAt, at), cancellationToken) == 1;
+            .SetProperty(item => item.PaidAt, at), cancellationToken) == 1;
 
     public async Task<bool> MarkActiveAsync(Guid id, CancellationToken cancellationToken) =>
         await One(id).Where(item => item.Status == (int)SiteOrderStatus.Paid)
@@ -63,9 +62,7 @@ public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
             .SetProperty(item => item.Key, key), cancellationToken);
 
     public Task MarkRefundedAsync(Guid id, CancellationToken cancellationToken) =>
-        One(id).ExecuteUpdateAsync(set => set
-            .SetProperty(item => item.Status, (int)SiteOrderStatus.Refunded)
-            .SetProperty(item => item.MailDueAt, (DateTimeOffset?)null), cancellationToken);
+        One(id).ExecuteUpdateAsync(set => set.SetProperty(item => item.Status, (int)SiteOrderStatus.Refunded), cancellationToken);
 
     public async Task<IReadOnlyList<SiteOrder>> LatestAsync(int take, CancellationToken cancellationToken) =>
         await db.SiteOrders.AsNoTracking().OrderByDescending(item => item.CreatedAt).Take(take).Select(ToOrder).ToListAsync(cancellationToken);

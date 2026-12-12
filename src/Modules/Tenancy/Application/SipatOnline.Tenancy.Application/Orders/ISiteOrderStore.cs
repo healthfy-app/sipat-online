@@ -12,7 +12,7 @@ public interface ISiteOrderStore
 
     Task SetChargeAsync(Guid id, PaymentMethod method, PaymentCharge charge, CancellationToken cancellationToken);
 
-    /// <summary>From waiting to paid; the e-mails of a paid order are due from here.</summary>
+    /// <summary>From waiting to paid.</summary>
     Task<bool> MarkPaidAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken);
 
     /// <summary>From paid to active. Inside a transaction it also holds the order until the end of it.</summary>

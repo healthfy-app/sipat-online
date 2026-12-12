@@ -1,0 +1,17 @@
+namespace SipatOnline.Tenancy.Application.Mail;
+
+/// <summary>The e-mails the site sends, by what happened. The number is kept in the database: a new one goes at the end.</summary>
+public enum SiteMailKind
+{
+    /// <summary>To the buyer: the payment was confirmed, with the link to create the password.</summary>
+    OrderPaid = 0,
+
+    /// <summary>To SIPAT Online: there is a sale, with what the invoice needs.</summary>
+    OrderSold = 1,
+
+    /// <summary>To the buyer: the welcome, once the company's portal exists.</summary>
+    PortalOpened = 2,
+
+    /// <summary>To SIPAT Online: someone made a quote.</summary>
+    QuoteRequested = 3,
+}
