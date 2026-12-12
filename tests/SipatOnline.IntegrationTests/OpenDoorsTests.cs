@@ -31,7 +31,7 @@ public sealed class OpenDoorsTests
         "POST /api/site/orders/status",
         "POST /api/site/orders/method",
         "POST /api/site/orders/activate",
-        "POST /api/site/payments/asaas",
+        "POST /api/site/payments/picpay",
         "GET /api/training-links/{sipatId:guid}",
         "GET /api/identity/antiforgery",
         "GET /api/signup/available",

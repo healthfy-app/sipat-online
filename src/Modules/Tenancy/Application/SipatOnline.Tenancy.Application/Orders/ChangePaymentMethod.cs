@@ -4,7 +4,7 @@ using SipatOnline.BuildingBlocks.Domain;
 namespace SipatOnline.Tenancy.Application.Orders;
 
 /// <summary>
-/// Another way to pay the same order. A charge paid in the meantime settles the order instead; one still unpaid is taken back
+/// Another way to pay the same order, or a new charge in the place of one that expired. A charge paid in the meantime settles the order instead; one still unpaid is taken back
 /// once the new one exists, so a gateway that fails halfway never leaves the buyer without a way to pay.
 /// </summary>
 public sealed class ChangePaymentMethod(ISiteOrderStore orders, ISiteOrderTickets tickets, IPaymentGateway gateway, IUseCase<SettlePaymentCommand, bool> settle)
@@ -14,7 +14,7 @@ public sealed class ChangePaymentMethod(ISiteOrderStore orders, ISiteOrderTicket
     {
         if (tickets.Read(command.Ticket) is not { } id || await orders.FindAsync(id, cancellationToken) is not { } order)
             return Result<SiteOrderView>.Failure(SiteOrderErrors.NotFound);
-        if (!Enum.TryParse<PaymentMethod>(command.Method, true, out var method) || !Enum.IsDefined(method))
+        if (!Enum.TryParse<PaymentMethod>(command.Method, true, out var method) || !gateway.Methods.Contains(method))
             return Result<SiteOrderView>.Failure(SiteOrderErrors.Invalid);
 
         if (order.Charge is { } old)
@@ -24,13 +24,16 @@ public sealed class ChangePaymentMethod(ISiteOrderStore orders, ISiteOrderTicket
             order = await orders.FindAsync(id, cancellationToken) ?? order;
         }
 
-        if (order.Status != SiteOrderStatus.Pending || (order.Method == method && order.Charge is not null))
-            return Result<SiteOrderView>.Success(new SiteOrderView(command.Ticket!, order));
+        if (order.Status != SiteOrderStatus.Pending) return Result<SiteOrderView>.Success(new SiteOrderView(command.Ticket!, order));
 
         var unpaid = order.Charge;
         PaymentCharge charge;
         try
         {
+            var ended = unpaid is not null && await gateway.FindAsync(unpaid.Id, cancellationToken) is { State: PaymentState.Ended };
+            if (unpaid is not null && !ended && order.Method == method)
+                return Result<SiteOrderView>.Success(new SiteOrderView(command.Ticket!, order));
+            if (ended) unpaid = null;
             charge = await gateway.ChargeAsync(order with { Method = method }, cancellationToken);
         }
         catch (PaymentGatewayException)

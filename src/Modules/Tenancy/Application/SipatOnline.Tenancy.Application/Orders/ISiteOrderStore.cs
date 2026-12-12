@@ -6,7 +6,8 @@ namespace SipatOnline.Tenancy.Application.Orders;
 /// </summary>
 public interface ISiteOrderStore
 {
-    Task AddAsync(SiteOrder order, CancellationToken cancellationToken);
+    /// <summary>Keeps a new order; false when there already is one with its id.</summary>
+    Task<bool> AddAsync(SiteOrder order, CancellationToken cancellationToken);
 
     Task<SiteOrder?> FindAsync(Guid id, CancellationToken cancellationToken);
 

@@ -1,14 +1,19 @@
+using SipatOnline.Tenancy.Application.Payments;
+
 namespace SipatOnline.Tenancy.Application.Orders;
 
 /// <summary>Who charges for SIPAT Online. Each call that the gateway does not answer throws <see cref="PaymentGatewayException"/>.</summary>
 public interface IPaymentGateway
 {
-    /// <summary>Whether there is an account to charge with; without one the site sells by quote and by WhatsApp.</summary>
-    bool IsOn { get; }
+    /// <summary>The ways to pay it can tie to an order.</summary>
+    IReadOnlyList<PaymentMethod> Methods { get; }
 
-    /// <summary>Whether it is the gateway's test environment, where no money moves.</summary>
-    bool IsTest { get; }
+    Task<PaymentsState> StateAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Charges the order. Asked again for the same order and the same last charge (two clicks, an answer that was lost), it
+    /// gives the charge already made instead of another.
+    /// </summary>
     Task<PaymentCharge> ChargeAsync(SiteOrder order, CancellationToken cancellationToken);
 
     /// <summary>The payment, or null when the gateway does not know it.</summary>
@@ -18,5 +23,8 @@ public interface IPaymentGateway
     Task CancelAsync(string chargeId, CancellationToken cancellationToken);
 
     /// <summary>Whether a notice carries the secret agreed with the gateway.</summary>
-    bool IsAuthentic(string? token);
+    Task<bool> IsAuthenticAsync(string? token, CancellationToken cancellationToken);
+
+    /// <summary>Whether the gateway lets this account in.</summary>
+    Task<bool> AcceptsAsync(PaymentAccount account, CancellationToken cancellationToken);
 }

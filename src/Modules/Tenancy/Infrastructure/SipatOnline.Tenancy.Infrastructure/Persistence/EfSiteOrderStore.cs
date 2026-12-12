@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Tenancy.Application.Orders;
@@ -15,9 +16,9 @@ public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
         item.ChargeId == null ? null : new PaymentCharge(item.ChargeId, item.ChargePageUrl, item.BoletoUrl, item.PixCode),
         item.PaidAt, item.OpenedCompanyId);
 
-    public async Task AddAsync(SiteOrder order, CancellationToken cancellationToken)
+    public async Task<bool> AddAsync(SiteOrder order, CancellationToken cancellationToken)
     {
-        db.SiteOrders.Add(new SiteOrderEntity
+        var row = new SiteOrderEntity
         {
             Id = order.Id,
             CreatedAt = order.CreatedAt,
@@ -32,8 +33,18 @@ public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
             Email = order.Buyer.Email,
             Phone = order.Buyer.Phone,
             Method = (int)order.Method,
-        });
-        await db.SaveChangesAsync(cancellationToken);
+        };
+        db.SiteOrders.Add(row);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            db.Entry(row).State = EntityState.Detached;
+            return false;
+        }
     }
 
     public Task<SiteOrder?> FindAsync(Guid id, CancellationToken cancellationToken) =>

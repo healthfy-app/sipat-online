@@ -24,10 +24,12 @@ public sealed class SmtpSiteMailPost(IOptions<QuoteMailOptions> options, MailEnv
             {
                 EnableSsl = true,
                 DeliveryMethod = SmtpDeliveryMethod.Network,
-                Timeout = (int)settings.Timeout.TotalMilliseconds,
                 Credentials = string.IsNullOrWhiteSpace(settings.User) ? null : new NetworkCredential(settings.User, settings.Password),
             };
-            await client.SendMailAsync(message, cancellationToken);
+            // the client's own timeout is not for this call: a server that goes silent would hold every e-mail of the site
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            limit.CancelAfter(settings.Timeout);
+            await client.SendMailAsync(message, limit.Token);
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested && IsFailure(error))
         {

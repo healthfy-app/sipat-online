@@ -87,6 +87,35 @@ public sealed class SitePurchaseTests
     }
 
     [Fact]
+    public async Task The_same_request_sent_again_is_the_same_order_and_the_same_charge()
+    {
+        var request = Good with { Request = Guid.NewGuid() };
+        gateway.Down = true;
+        Refused.With(await Place(request), "order.gateway.down", ErrorKind.Unavailable);
+        gateway.Down = false;
+
+        var first = (await Place(request)).Value;
+        var second = (await Place(request)).Value;
+
+        Assert.Equal((1, 1), (orders.Count, gateway.Payments.Count));
+        Assert.Equal((first.Ticket, "pay_1"), (second.Ticket, second.Order.Charge!.Id));
+        // the id of the request is the buyer's secret: whoever changes what was bought does not get the order back
+        Refused.With(await Place(request with { Email = "outra@boasafra.com.br" }), "order.invalid", ErrorKind.Validation);
+    }
+
+    [Fact]
+    public async Task A_pix_that_expired_is_charged_again_and_one_still_good_is_not()
+    {
+        var ticket = (await Place(Good)).Value.Ticket;
+        Assert.Equal("pay_1", (await Change(ticket, "pix")).Value.Order.Charge!.Id);
+
+        gateway.Set("pay_1", PaymentState.Ended);
+
+        Assert.Equal("pay_2", (await Change(ticket, "pix")).Value.Order.Charge!.Id);
+        Assert.Empty(gateway.Cancelled);
+    }
+
+    [Fact]
     public async Task A_payment_counts_once_and_only_when_the_gateway_says_so()
     {
         await Place(Good);

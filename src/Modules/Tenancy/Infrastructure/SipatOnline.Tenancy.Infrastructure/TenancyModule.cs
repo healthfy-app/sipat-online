@@ -10,10 +10,12 @@ using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Finance;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Payments;
 using SipatOnline.Tenancy.Application.Quotes;
 using SipatOnline.Tenancy.Infrastructure.Adapters;
 using SipatOnline.Tenancy.Infrastructure.Mail;
 using SipatOnline.Tenancy.Infrastructure.Orders;
+using SipatOnline.Tenancy.Infrastructure.Payments;
 using SipatOnline.Tenancy.Infrastructure.Persistence;
 using SipatOnline.Tenancy.Infrastructure.Quotes;
 
@@ -78,16 +80,24 @@ public static class TenancyModule
     /// <summary>The purchases of the site: the order, the gateway that charges it and the company it opens once paid.</summary>
     private static void AddSiteOrders(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddOptions<AsaasOptions>().Bind(configuration.GetSection(AsaasOptions.SectionName));
-        services.AddHttpClient<IPaymentGateway, AsaasPaymentGateway>((provider, client) =>
+        services.AddOptions<PaymentVaultOptions>().Bind(configuration.GetSection(PaymentVaultOptions.SectionName));
+        services.AddSingleton<PaymentVault>();
+        services.AddScoped<IPaymentAccountStore, EfPaymentAccountStore>();
+        services.AddScoped<PaymentAccountDoor>();
+        services.AddOptions<PicPayOptions>()
+            .Bind(configuration.GetSection(PicPayOptions.SectionName))
+            .Validate(options => options.WatchEvery > TimeSpan.Zero && options.PixLifetime > TimeSpan.Zero,
+                $"{PicPayOptions.SectionName}: {nameof(PicPayOptions.WatchEvery)} and {nameof(PicPayOptions.PixLifetime)} must be greater than zero.")
+            .ValidateOnStart();
+        services.AddSingleton<PicPayTokens>();
+        services.AddHttpClient<PicPayClient>((provider, client) =>
         {
-            var settings = provider.GetRequiredService<IOptions<AsaasOptions>>().Value;
-            client.BaseAddress = new Uri(settings.BaseUrl.TrimEnd('/') + "/");
-            client.Timeout = settings.Timeout;
+            client.Timeout = provider.GetRequiredService<IOptions<PicPayOptions>>().Value.Timeout;
             client.DefaultRequestHeaders.UserAgent.ParseAdd("SipatOnline");
-            // without validation: the key starts with a $, and its form is Asaas's business
-            if (settings.IsOn) client.DefaultRequestHeaders.TryAddWithoutValidation("access_token", settings.ApiKey);
         });
+        services.AddScoped<IPaymentGateway, PicPayPaymentGateway>();
+        services.AddScoped<IWaitingOrders, EfWaitingOrders>();
+        services.AddHostedService<SiteOrderWatch>();
         services.AddSingleton<ISiteOrderTickets, ProtectedOrderTickets>();
         services.AddScoped<ISiteOrderStore, EfSiteOrderStore>();
         services.AddSingleton<IPortalAddresses, PortalAddresses>();

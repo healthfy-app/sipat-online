@@ -1,4 +1,5 @@
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Payments;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 
@@ -9,7 +10,12 @@ internal sealed class FakePaymentGateway : IPaymentGateway
 
     public bool IsOn { get; set; } = true;
 
-    public bool IsTest => true;
+    public IReadOnlyList<PaymentMethod> Methods => Enum.GetValues<PaymentMethod>();
+
+    /// <summary>Whether it lets an account in.</summary>
+    public bool Accepts { get; set; } = true;
+
+    public Task<PaymentsState> StateAsync(CancellationToken cancellationToken) => Task.FromResult(new PaymentsState(IsOn, IsOn));
 
     /// <summary>While true, no call is answered.</summary>
     public bool Down { get; set; }
@@ -39,7 +45,13 @@ internal sealed class FakePaymentGateway : IPaymentGateway
         return Task.CompletedTask;
     }
 
-    public bool IsAuthentic(string? token) => true;
+    public Task<bool> IsAuthenticAsync(string? token, CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<bool> AcceptsAsync(PaymentAccount account, CancellationToken cancellationToken)
+    {
+        Answer();
+        return Task.FromResult(Accepts);
+    }
 
     public void Set(string chargeId, PaymentState state, decimal? value = null, Guid? orderId = null)
     {

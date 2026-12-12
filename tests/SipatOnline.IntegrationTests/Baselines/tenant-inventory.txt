@@ -40,6 +40,7 @@ LearningTrackEntity | TenantId | required
 LearningTrackRevisionEntity | TenantId | required
 LoginAttemptWindowEntity | - | none | via -
 ParticipationCertificateEntity | TenantId | required
+PaymentAccountEntity | - | none | via -
 PlanSubjectExclusionEntity | - | none | via -
 PlatformCourseCoverEntity | - | none | via PlatformCourseEntity
 PlatformCourseEntity | TenantId | optional
