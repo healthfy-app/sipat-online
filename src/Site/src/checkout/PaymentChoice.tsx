@@ -3,7 +3,6 @@ import type { RefObject } from 'react';
 import { button, errorText, stepTitle } from '../components/ui';
 import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
-import { mark } from '../lib/funnel';
 import { largest, type PlanName } from '../plans';
 import { methods } from './methods';
 import type { Method } from './payment';
@@ -47,7 +46,7 @@ export function PaymentChoice({ method, onMethod, proposal, off, busy, error, pl
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={onBack} className={button('outline')}><ArrowLeft aria-hidden="true" className="size-[18px]" />Voltar</button>
         {proposal
-          ? <a href={whatsapp(`Oi, somos ${people.toLocaleString('pt-BR')} pessoas e queremos uma proposta do plano ${plan}.`)} target="_blank" rel="noopener noreferrer" onClick={() => mark('pediu_a_proposta', { plano: plan, pessoas: people })} className={button('signal')}><MessageCircle aria-hidden="true" className="size-[18px]" />Pedir a proposta</a>
+          ? <a href={whatsapp(`Oi, somos ${people.toLocaleString('pt-BR')} pessoas e queremos uma proposta do plano ${plan}.`)} target="_blank" rel="noopener noreferrer" className={button('signal')}><MessageCircle aria-hidden="true" className="size-[18px]" />Pedir a proposta</a>
           : off
             ? <a href={whatsapp(`Oi, quero contratar o plano ${plan} para ${people.toLocaleString('pt-BR')} pessoas.`)} target="_blank" rel="noopener noreferrer" className={button('signal')}><MessageCircle aria-hidden="true" className="size-[18px]" />Contratar pelo WhatsApp</a>
             : <button type="button" onClick={onPay} disabled={busy} className={button('signal')}>{busy ? 'Gerando a cobrança…' : chosen.action} <ArrowRight aria-hidden="true" className="size-[18px]" /></button>}

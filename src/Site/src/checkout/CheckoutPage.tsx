@@ -5,25 +5,19 @@ import { button, errorText, field, stepTitle } from '../components/ui';
 import { isKey, keyFrom, portalDomain, privacyAddress, reservedKeys } from '../lib/address';
 import { cn } from '../lib/cn';
 import { cnpjKey, displayName, isCnpj, isEmail, isPhone, maskCnpj, maskPhone } from '../lib/forms';
-import { mark } from '../lib/funnel';
 import { isPlanName, peopleFrom, priceOf, type PlanName } from '../plans';
 import { CheckoutHeader } from './CheckoutHeader';
 import { CompanyRecord, useCompanyRecord } from './CompanyRecord';
 import { Field } from './Field';
 import { OrderSummary } from './OrderSummary';
 import { PaymentChoice } from './PaymentChoice';
-import { methodNames, OrderError, paymentsState, placeOrder, type Method, type PaymentsState } from './payment';
+import { OrderError, paymentsState, placeOrder, type Method, type PaymentsState } from './payment';
 import { keepTicket, orderPage } from './ticket';
 
 type Step = 1 | 2 | 3;
 type Errors = Partial<Record<'cnpj' | 'company' | 'key' | 'name' | 'email' | 'phone' | 'terms', string>>;
 
 const stepNames = ['Empresa', 'Administrador', 'Pagamento'];
-
-/** The names a field goes by in the funnel (lib/funnel.ts). */
-const fieldNames: Record<keyof Errors, string> = {
-  cnpj: 'cnpj', company: 'nome_da_empresa', key: 'endereco_do_portal', name: 'nome', email: 'email', phone: 'celular', terms: 'politica_de_privacidade',
-};
 
 /**
  * The purchase, in three steps beside the order. It starts from the plan and people the home page chose, and ends when the
@@ -64,11 +58,10 @@ export default function CheckoutPage() {
   const count = peopleFrom(people);
   const price = priceOf(plan, count);
 
-  // the page arrives once: its title, and the purchase counted as opened, with the plan and the people it came with
+  // the page arrives once: its title
   useEffect(() => {
     document.title = 'Contratar · SIPAT Online';
     void paymentsState().then(setPayments);
-    mark('abriu_a_compra', { plano: plan, pessoas: count, veio_dos_planos: isPlanName(fromHome) });
   }, []);
 
   // Each new step is announced by its heading, and brought into view on a phone where the form starts above the screen.
@@ -101,12 +94,10 @@ export default function CheckoutPage() {
     const found = check();
     if (Object.keys(found).length) {
       setErrors(found);
-      mark('campo_com_erro', { etapa: step === 1 ? 'empresa' : 'administrador', campos: (Object.keys(found) as (keyof Errors)[]).map(item => fieldNames[item]) });
       const first = (['cnpj', 'company', 'key', 'name', 'email', 'phone', 'terms'] as const).find(item => found[item]);
       if (first) document.getElementById(`campo-${first}`)?.focus();
       return;
     }
-    mark(step === 1 ? 'preencheu_a_empresa' : 'preencheu_o_administrador', { plano: plan, pessoas: count });
     go(step === 1 ? 2 : 3, true);
   };
 
@@ -116,7 +107,6 @@ export default function CheckoutPage() {
     setRefusal(null);
     try {
       const order = await placeOrder({ plan, people: count, value: price.value, cnpj: cnpjKey(cnpj), company: company.trim(), key: address, name: name.trim(), email: email.trim(), phone, method });
-      mark('gerou_o_pagamento', { plano: plan, pessoas: count, forma: methodNames[method] });
       keepTicket(order.ticket);
       navigate(orderPage);
     } catch (problem) {

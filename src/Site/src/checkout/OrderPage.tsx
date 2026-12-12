@@ -3,13 +3,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { button, stepTitle } from '../components/ui';
 import { whatsapp } from '../lib/contact';
-import { mark } from '../lib/funnel';
 import { bracketText } from '../plans';
 import { Charging } from './Charging';
 import { CheckoutHeader } from './CheckoutHeader';
 import { CreateAccess } from './CreateAccess';
 import { Done } from './Done';
-import { changeMethod, methodNames, OrderError, paymentsState, readOrder, type Method, type Order } from './payment';
+import { changeMethod, OrderError, paymentsState, readOrder, type Order } from './payment';
 import { forgetTicket, takeTicketFromAddress, ticket } from './ticket';
 
 /** How often the page asks whether the payment entered. */
@@ -29,10 +28,6 @@ export default function OrderPage() {
   const status = order?.status;
 
   const show = useCallback((next: Order) => {
-    // counted when the payment is seen entering here; a page opened later from the e-mail does not count it again
-    if (seen.current === 'Pending' && next.status === 'Paid') {
-      mark('concluiu_a_compra', { plano: next.plan, pessoas: next.people, forma: methodNames[next.method.toLowerCase() as Method] });
-    }
     seen.current = next.status;
     if (next.status === 'Active') forgetTicket();
     setOrder(next);
@@ -91,10 +86,7 @@ export default function OrderPage() {
             </div>
           ) : order.status === 'Pending' ? (
             <Charging key={order.method} order={order} busy={busy} error={error} heading={heading} onCheck={() => void act(() => load(true))}
-              onMethod={method => void act(async () => {
-                show(await changeMethod(order.ticket, method));
-                mark('gerou_o_pagamento', { plano: order.plan, pessoas: order.people, forma: methodNames[method] });
-              })} />
+              onMethod={method => void act(async () => { show(await changeMethod(order.ticket, method)); })} />
           ) : order.status === 'Paid' ? <CreateAccess order={order} onCreated={show} heading={heading} />
             : order.status === 'Active' ? <Done order={order} heading={heading} />
               : <Refunded number={order.number} />}
@@ -107,7 +99,7 @@ export default function OrderPage() {
             </div>
             <dl className="flex flex-col gap-2.5 text-[15px]">
               <Line label="Número" value={order.number} />
-              <Line label="Empresa" value={order.company} hidden />
+              <Line label="Empresa" value={order.company} />
               <Line label="Plano" value={order.plan} />
               <Line label="Pessoas" value={bracketText(order.people)} />
               <Line label="Validade" value="uma SIPAT, 30 dias de acesso" />
@@ -123,8 +115,8 @@ export default function OrderPage() {
   );
 }
 
-function Line({ label, value, hidden }: { label: string; value: string; hidden?: boolean }) {
-  return <div className="flex justify-between gap-3"><dt className="text-muted">{label}</dt><dd className={hidden ? 'ph-no-capture text-right font-bold break-words' : 'text-right font-bold'}>{value}</dd></div>;
+function Line({ label, value }: { label: string; value: string }) {
+  return <div className="flex justify-between gap-3"><dt className="text-muted">{label}</dt><dd className="text-right font-bold break-words">{value}</dd></div>;
 }
 
 function Missing() {

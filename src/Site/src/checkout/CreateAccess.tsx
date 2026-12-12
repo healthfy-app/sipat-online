@@ -37,9 +37,9 @@ export function CreateAccess({ order, onCreated, heading }: { order: Order; onCr
     <form onSubmit={event => void create(event)} noValidate className="flex flex-col gap-5 motion-safe:animate-step-next">
       <div>
         <h1 ref={heading} tabIndex={-1} className={stepTitle}>Pagamento confirmado. Crie a sua senha.</h1>
-        <p className="mt-1.5 text-base text-muted">É o último passo: com ela, o portal da <strong className="ph-no-capture text-ink">{order.company}</strong> entra no ar.</p>
+        <p className="mt-1.5 text-base text-muted">É o último passo: com ela, o portal da <strong className="text-ink">{order.company}</strong> entra no ar.</p>
       </div>
-      <dl className="ph-no-capture flex flex-col gap-1 rounded-[20px] bg-canvas px-5 py-4 text-[15px]">
+      <dl className="flex flex-col gap-1 rounded-[20px] bg-canvas px-5 py-4 text-[15px]">
         <div className="flex flex-wrap gap-x-2"><dt className="text-muted">Endereço:</dt><dd className="font-bold break-all">{key}.{portalDomain()}</dd></div>
         <div className="flex flex-wrap gap-x-2"><dt className="text-muted">Usuário:</dt><dd className="font-bold break-all">{order.email}</dd></div>
       </dl>
@@ -47,13 +47,13 @@ export function CreateAccess({ order, onCreated, heading }: { order: Order; onCr
       <input type="text" name="username" autoComplete="username" value={order.email} readOnly hidden />
       {keyTaken && (
         <Field id="acesso-endereco" label="Outro endereço para o portal">
-          <input id="acesso-endereco" value={key} onChange={event => setKey(event.target.value.toLowerCase().replace(/\s/g, '-'))} autoComplete="off" autoCapitalize="none" spellCheck={false} className={cn(field, 'ph-no-capture')} />
+          <input id="acesso-endereco" value={key} onChange={event => setKey(event.target.value.toLowerCase().replace(/\s/g, '-'))} autoComplete="off" autoCapitalize="none" spellCheck={false} className={field} />
         </Field>
       )}
       <Field id="acesso-senha" label="Senha" hint={`Pelo menos ${shortest} caracteres.`}>
         <div className="relative">
           <input id="acesso-senha" type={shown ? 'text' : 'password'} value={password} onChange={event => { setPassword(event.target.value); setError(null); }}
-            autoComplete="new-password" aria-describedby={error ? 'acesso-erro' : 'acesso-senha-dica'} className={cn(field, 'ph-no-capture pr-13')} />
+            autoComplete="new-password" aria-describedby={error ? 'acesso-erro' : 'acesso-senha-dica'} className={cn(field, 'pr-13')} />
           <button type="button" onClick={() => setShown(!shown)} aria-label={shown ? 'Esconder a senha' : 'Mostrar a senha'}
             className="absolute inset-y-0 right-0 grid w-13 place-items-center rounded-[14px] text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-brand">
             {shown ? <EyeOff aria-hidden="true" className="size-5" /> : <Eye aria-hidden="true" className="size-5" />}

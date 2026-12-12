@@ -2,7 +2,6 @@ import { ArrowDown, ArrowRight, Award, Captions, Check, Trophy } from 'lucide-re
 import type { FormEvent, ReactNode } from 'react';
 import { button, container, numberField } from '../components/ui';
 import { cn } from '../lib/cn';
-import { mark } from '../lib/funnel';
 import { scrollToPart, Words } from '../lib/motion';
 import { bracketText, peopleFrom } from '../plans';
 
@@ -10,7 +9,7 @@ const proof = ['Sem burocracias', 'Customizável', 'Não necessita instalação 
 
 /** The top of the page: what it is, the price question that leads to the plans, and the participant's phone. */
 export function Hero({ people, onPeople }: { people: string; onPeople: (value: string) => void }) {
-  const showPlans = (event: FormEvent) => { event.preventDefault(); mark('viu_o_preco', { pessoas: peopleFrom(people) }); scrollToPart('planos'); };
+  const showPlans = (event: FormEvent) => { event.preventDefault(); scrollToPart('planos'); };
   return (
     <section id="topo" className="relative isolate overflow-hidden bg-forest-900 text-white">
       <Backdrop />

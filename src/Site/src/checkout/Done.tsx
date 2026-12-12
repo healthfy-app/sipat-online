@@ -14,10 +14,10 @@ export function Done({ order, heading }: { order: Order; heading: RefObject<HTML
         <span className="absolute inset-0 grid place-items-center rounded-full bg-brand text-white motion-safe:animate-pop dark:text-forest-950"><Check aria-hidden="true" className="size-9" /></span>
       </div>
       <div className="motion-safe:animate-step-next">
-        <h1 ref={heading} tabIndex={-1} className="ph-no-capture font-display text-[clamp(2rem,4.4vw,2.5rem)] font-extrabold leading-[1.05] tracking-[-0.025em] text-balance outline-none">Pronto! O portal da {order.company} está no ar.</h1>
+        <h1 ref={heading} tabIndex={-1} className="font-display text-[clamp(2rem,4.4vw,2.5rem)] font-extrabold leading-[1.05] tracking-[-0.025em] text-balance outline-none">Pronto! O portal da {order.company} está no ar.</h1>
         <p className="mt-2.5 text-[17px] leading-relaxed text-muted">Entre com o seu e-mail e a senha que você criou.</p>
       </div>
-      <div className="ph-no-capture rounded-[22px] bg-canvas px-5 py-1.5 motion-safe:animate-step-next" style={{ animationDelay: '80ms' }}>
+      <div className="rounded-[22px] bg-canvas px-5 py-1.5 motion-safe:animate-step-next" style={{ animationDelay: '80ms' }}>
         <div className={row}><span className="font-semibold text-muted">Endereço</span><strong className="break-all text-brand">{order.key}.{portalDomain()}</strong></div>
         <div className={row}><span className="font-semibold text-muted">Usuário</span><strong className="break-all">{order.email}</strong></div>
         <div className={row}><span className="font-semibold text-muted">Pedido</span><strong className="break-all">{order.number}</strong></div>

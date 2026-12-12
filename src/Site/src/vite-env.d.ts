@@ -3,12 +3,10 @@
  * JavaScript, so they are public by nature.
  */
 interface ImportMetaEnv {
-  /** PostHog's write-only project key; without it (npm run dev), the funnel sends nothing. */
-  readonly VITE_POSTHOG_TOKEN?: string;
-  /** PostHog's own address, for its links; set beside the token. */
-  readonly VITE_POSTHOG_UI_HOST?: string;
   /** The sales conversation on WhatsApp, up to the phone number; the message goes after it. */
   readonly VITE_WHATSAPP: string;
+  /** The phone someone answers, with the country and the area in front: "+5521...". */
+  readonly VITE_PHONE: string;
   /** The e-mail of SIPAT Online. */
   readonly VITE_CONTACT_EMAIL: string;
   /** Who sells and invoices: the legal name, the CNPJ, the city registration and the address of SIPAT Online. */

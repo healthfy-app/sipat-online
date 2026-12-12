@@ -48,7 +48,7 @@ export function CompanyRecord({ lookup }: { lookup: Lookup }) {
     <div role="status" className="flex flex-col gap-2 motion-safe:animate-caption">
       <p className="flex items-start gap-2.5 rounded-[14px] bg-mint-50 px-3.5 py-3 text-sm font-semibold text-leaf">
         <Check aria-hidden="true" className="mt-px size-[18px] shrink-0" />
-        <span className="ph-no-capture">Encontramos: {lookup.legal}{lookup.status && ` · situação ${lookup.status.toLowerCase()}`}</span>
+        <span>Encontramos: {lookup.legal}{lookup.status && ` · situação ${lookup.status.toLowerCase()}`}</span>
       </p>
       {!active && lookup.status && (
         <p className="flex items-start gap-2.5 rounded-[14px] bg-signal-soft px-3.5 py-3 text-sm font-semibold text-signal-ink">

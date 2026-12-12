@@ -4,6 +4,7 @@ import { SiteHeader } from '../components/SiteHeader';
 import { Ai } from './Ai';
 import { Audiences } from './Audiences';
 import { Builder } from './Builder';
+import { Clients } from './Clients';
 import { Closing } from './Closing';
 import { Contact } from './Contact';
 import { Content } from './Content';
@@ -16,6 +17,7 @@ import { Numbers } from './Numbers';
 import { Plans } from './Plans';
 import { Quiz, recommendation, type Answers } from './Quiz';
 import { Showcase } from './Showcase';
+import { Speakers } from './Speakers';
 import { Subjects } from './Subjects';
 
 /** The landing page. The number of people is one, shared by the top of the page and the plans. */
@@ -30,10 +32,12 @@ export default function HomePage() {
       <main id="conteudo">
         <Hero people={people} onPeople={setPeople} />
         <Numbers />
+        <Clients />
         <Subjects />
         <HowItWorks />
         <Builder />
         <Content />
+        <Speakers />
         <Games />
         <Plans people={people} onPeople={setPeople} recommended={recommendation(answers)} />
         <Quiz answers={answers} onAnswer={setAnswers} />
