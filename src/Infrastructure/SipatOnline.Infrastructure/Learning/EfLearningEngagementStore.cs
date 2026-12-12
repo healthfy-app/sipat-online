@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Domain.Progress;
+using SipatOnline.Learning.Domain.Tracks;
 using SipatOnline.Sipats.Domain.Sipats;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -219,6 +220,54 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
         }
         return Result<ParticipationCertificate>.Failure(new DomainError("learning.certificate_busy",
             "Outra atualização está em andamento. Aguarde um momento e tente emitir novamente."));
+    }
+
+    public async Task<IReadOnlyList<PendingCertificate>> ListPendingCertificatesAsync(int limit, CancellationToken token)
+    {
+        var published = nameof(LearningTrackRevisionStatus.Published);
+        // one row per content a person has, of a published training they have no certificate of; the same rule as
+        // GetCertificateCandidatesAsync: every video of the current version, extras apart, watched to the end
+        var rows = await (
+            from assignment in db.LearningAssignments.AsNoTracking()
+            where assignment.RevokedAt == null
+            join track in db.LearningTracks.AsNoTracking()
+                on new { assignment.TenantId, Id = assignment.TrackId } equals new { track.TenantId, track.Id }
+            join sipat in db.SipatEvents.AsNoTracking()
+                on new { track.TenantId, Id = track.SipatEventId } equals new { sipat.TenantId, sipat.Id }
+            where sipat.Status == SipatEventStatus.Published
+            where db.Users.Any(user => user.TenantId == assignment.TenantId && user.Id == assignment.ParticipantId)
+            where !db.ParticipationCertificates.Any(certificate => certificate.TenantId == assignment.TenantId &&
+                certificate.ParticipantId == assignment.ParticipantId && certificate.SipatEventId == track.SipatEventId)
+            select new
+            {
+                assignment.TenantId,
+                assignment.ParticipantId,
+                track.SipatEventId,
+                RevisionPublished = db.LearningTrackRevisions.Any(revision => revision.Id == track.CurrentRevisionId &&
+                    revision.TrackId == track.Id && revision.Status == published),
+                Total = db.LearningLessons.Count(lesson => lesson.TenantId == track.TenantId &&
+                    lesson.RevisionId == track.CurrentRevisionId && !lesson.IsBonus),
+                Duration = db.LearningLessons.Where(lesson => lesson.TenantId == track.TenantId &&
+                    lesson.RevisionId == track.CurrentRevisionId && !lesson.IsBonus)
+                    .Sum(lesson => (long?)lesson.DurationMilliseconds) ?? 0,
+                Watched = db.LearningProgress.Count(progress => progress.TenantId == track.TenantId &&
+                    progress.ParticipantId == assignment.ParticipantId && progress.RevisionId == track.CurrentRevisionId &&
+                    progress.CompletedAt != null && db.LearningLessons.Any(lesson =>
+                        lesson.Id == progress.LessonId && lesson.RevisionId == progress.RevisionId && !lesson.IsBonus)),
+                LastWatched = db.LearningProgress.Where(progress => progress.TenantId == track.TenantId &&
+                    progress.ParticipantId == assignment.ParticipantId && progress.RevisionId == track.CurrentRevisionId &&
+                    progress.CompletedAt != null).Max(progress => progress.CompletedAt)
+            }).ToListAsync(token);
+
+        return rows
+            .GroupBy(row => (row.TenantId, row.ParticipantId, row.SipatEventId))
+            .Where(group => group.All(row => row.RevisionPublished && row.Total > 0 && row.Watched >= row.Total) &&
+                group.Sum(row => row.Duration) > 0)
+            .Select(group => new PendingCertificate(group.Key.TenantId, group.Key.ParticipantId, group.Key.SipatEventId,
+                group.Max(row => row.LastWatched) ?? clock.GetUtcNow()))
+            .OrderBy(item => item.CompletedAt)
+            .Take(limit)
+            .ToArray();
     }
 
     public async Task<ParticipationCertificate?> FindCertificateAsync(Guid tenantId, Guid participantId, Guid certificateId, PeopleScope? others, CancellationToken token)

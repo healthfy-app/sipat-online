@@ -121,8 +121,9 @@ public sealed class CertificateArchiver(
 }
 
 /// <summary>
-/// The archive of this instance: a round at start, one every few minutes (a change of unit, sector or name is moved then)
-/// and one as soon as a certificate is issued. Two instances doing the same round save the same PDF at the same key.
+/// The certificates of this instance: a round at start, one every few minutes and one as soon as a certificate is issued.
+/// Each round issues the certificates of whoever concluded a training, then saves and moves the PDFs. Two instances doing
+/// the same round issue each certificate once (the database keeps one per person and training) and save the same PDF at the same key.
 /// </summary>
 public sealed class CertificateArchiveWorker(
     IServiceScopeFactory scopes,
@@ -134,15 +135,20 @@ public sealed class CertificateArchiveWorker(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!archive.IsAvailable) return;
         await Task.Yield();
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
-                var count = await scope.ServiceProvider.GetRequiredService<CertificateArchiver>().ArchiveAsync(stoppingToken);
-                if (count > 0) logger.LogInformation("{Count} certificates saved or moved in the archive", count);
+                // first the certificates of whoever concluded since the last round, so they go to the archive in this one
+                var issued = await scope.ServiceProvider.GetRequiredService<CertificateAutoIssuer>().IssuePendingAsync(stoppingToken);
+                if (issued > 0) logger.LogInformation("{Count} certificates issued to people who concluded their training", issued);
+                if (archive.IsAvailable)
+                {
+                    var count = await scope.ServiceProvider.GetRequiredService<CertificateArchiver>().ArchiveAsync(stoppingToken);
+                    if (count > 0) logger.LogInformation("{Count} certificates saved or moved in the archive", count);
+                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
