@@ -1,7 +1,7 @@
 import { useDndContext, useDraggable, useDroppable } from '@dnd-kit/core';
-import { ArrowDown, ArrowUp, Check, ChevronDown, CloudUpload, ExternalLink, Film, Gamepad2, GripVertical, Layers, Pencil, Play, Plus, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, CloudUpload, ExternalLink, Film, Gamepad2, GripVertical, Layers, Pencil, Play, Plus, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { isExternal, isExtra, videoProvider, type GameModule } from '@/api';
+import { isExternal, isExtra, type GameModule } from '@/api';
 import { gameTypeLabel } from '@/courseEditor/courseTrack';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -16,9 +16,10 @@ import type { PlanLock } from '@/plans/offers';
 import { PlanTag } from '@/plans/PlanPieces';
 import { cn } from '@/lib/utils';
 import {
-  daySteps, formatClock, formatSpan, maxGameRows, maxVideoRows, normalize, subjectColor, themeLabel,
+  daySteps, formatSpan, maxGameRows, maxVideoRows, normalize, subjectColor, themeLabel,
   type Catalog, type CatalogVideo, type DayStep, type Subject,
 } from './model';
+import VideoCard, { videoTime } from './VideoCard';
 
 export const dropId = (dayIndex: number) => `theme-day-${dayIndex}`;
 
@@ -40,8 +41,6 @@ const summary = (subject: Subject) => {
   const house = subject.videoIds.length - extras;
   return `${house} ${house === 1 ? 'vídeo' : 'vídeos'} · ${formatSpan(subject.totalMs) || '0:00'}${extrasSuffix(extras)}`;
 };
-
-const videoTime = (video: CatalogVideo) => (isExtra(video) && video.durationMs <= 0 ? videoProvider(video) : formatClock(video.durationMs));
 
 /**
  * What goes onto the days. A plan that personalizes the grid sees the complete list of videos, narrowed by an assunto
@@ -161,30 +160,6 @@ function TrayCard({ subject }: { subject: Subject }) {
     <div className="grid min-w-0 flex-1 gap-0.5">
       <strong className="truncate text-[0.8125rem] leading-tight" title={themeLabel(subject)}>{subject.title}</strong>
       <span className="text-xs text-muted-foreground">{subject.option ? `${subject.option} · ` : ''}{summary(subject)}</span>
-    </div>
-  </div>;
-}
-
-function VideoCard({ video, place, dragId = `video:${video.id}`, onPlay }: { video: CatalogVideo; place?: string; dragId?: string; onPlay?: (video: CatalogVideo) => void }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: dragId, data: { video } });
-  // the whole card is what drags; the picture of the video only plays it
-  return <div aria-label={`Arrastar o vídeo ${video.title}`} className={cn('flex h-[4.75rem] w-68 cursor-grab touch-none items-center gap-2.5 rounded-[0.875rem] border p-1.5 pr-2.5 transition-[border-color,background-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-primary hover:shadow-card active:cursor-grabbing motion-reduce:hover:translate-y-0',
-    // already in a day: the card takes the colour of the brand, so what is left to place stands out at a glance
-    place ? 'border-primary/45 bg-accent' : 'border-border bg-card', isDragging && 'opacity-40')} ref={setNodeRef} {...attributes} {...listeners}>
-    {onPlay && video.source
-      ? <button aria-label={`Assistir ${video.title}`} className="group/play relative m-0 grid aspect-video w-24 min-h-0 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-lg border-0 bg-[#0b1f19] p-0 text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-        onClick={() => onPlay(video)} onKeyDown={event => event.stopPropagation()} onPointerDown={event => event.stopPropagation()} title="Assistir" type="button">
-        <VideoThumbnail video={video.source} />
-        <span aria-hidden="true" className="relative grid size-6 place-items-center rounded-full bg-black/55 transition-colors group-hover/play:bg-primary"><Play className="size-3 translate-x-px fill-current" /></span>
-      </button>
-      : <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full border border-border text-muted-foreground"><Play className="size-3.5 translate-x-px" /></span>}
-    <div className="grid min-w-0 flex-1 gap-0.5">
-      <strong className="line-clamp-3 text-xs leading-tight" title={video.title}>{video.title}</strong>
-      <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-xs whitespace-nowrap tabular-nums text-muted-foreground">
-        <span className="shrink-0">{videoTime(video)}</span>
-        {isExtra(video) && <ExtraBadge className="shrink-0" />}
-        {place && <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary px-1.5 py-px text-[0.625rem] leading-tight font-bold text-primary-foreground" title={`Já está no ${place}`}><Check aria-hidden="true" className="size-2.5" strokeWidth={3} />{place}</span>}
-      </span>
     </div>
   </div>;
 }

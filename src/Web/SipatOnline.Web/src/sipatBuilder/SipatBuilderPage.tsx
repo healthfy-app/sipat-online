@@ -1,5 +1,5 @@
 import { saveFile } from '@/lib/saveFile';
-import { ArrowLeft, Ban, CalendarDays, Clock, Copy, Eye, FileDown, Film, Gamepad2, LockOpen, MoreHorizontal, ImagePlus, Link2, Pencil, Rocket, Save, Undo2, X } from 'lucide-react';
+import { ArrowLeft, Ban, Clock, Copy, Eye, FileDown, Film, Gamepad2, MoreHorizontal, ImagePlus, Link2, Pencil, Rocket, Save, Undo2, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -10,7 +10,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
 import { EmptyState, Page } from '@/components/ui/page';
 import { extrasSuffix, getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
@@ -21,7 +20,7 @@ import { partWord } from '@/trainings/partWord';
 import { courseLessons as titlesOf } from '@/courseEditor/courseTrack';
 import BuilderGrid from './BuilderGrid';
 import BuilderSetup from './BuilderSetup';
-import { openingLabel, OpeningSwitch } from './Opening';
+import TrainingDates from './TrainingDates';
 // the participant's look (its player and styles) comes only when someone opens the preview
 const TrainingPreview = lazy(() => import('./preview/TrainingPreview'));
 import { planToCsv } from './csv';
@@ -403,8 +402,6 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     if (firstDate && isValidDate(limit)) setLimit(addDays(limit, shift));
   }
   const issues = useMemo(() => findIssues(name, days, opensByDay), [name, days, opensByDay]);
-  // the days still without the date they open on
-  const unopened = opensByDay ? days.filter(day => !isValidDate(day.date)).length : 0;
   const issueCount = Object.keys(issues.days).length + (issues.name ? 1 : 0);
 
   /** Marks what is missing on the day itself and brings the first one into view. Returns true when nothing is missing. */
@@ -843,33 +840,9 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
           <li><Clock aria-hidden="true" />{totals.time > 0 ? formatSpan(totals.time) : 'sem vídeos'}</li>
         </ul>}
       </div>
-      {stage === 'grid' && <div className="grid gap-1.5 max-[760px]:w-full">
-        {/* when it runs: from its first day to its limit date, which can go past the last day */}
-        {stage === 'grid' && (fixed || watched) && sipat && firstDate && <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-          <CalendarDays aria-hidden="true" className="size-4 text-muted-foreground" />
-          <span className="text-muted-foreground">Quando:</span>
-          <strong className="font-semibold">{periodLabel(sipat.startsAt, sipat.endsAt)}</strong>
-          {!watched && <Button aria-label="Mudar as datas do treinamento" onClick={() => ask('stage')} size="sm" variant="outline">Mudar <PlanTag compact plan="Prata" /></Button>}
-        </p>}
-        {stage === 'grid' && (fixed || watched) && sipat && firstDate && <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-          <LockOpen aria-hidden="true" className="size-4 text-muted-foreground" />
-          <span className="text-muted-foreground">Liberação dos conteúdos:</span>
-          <strong className="font-semibold">{openingLabel(opensByDay)}</strong>
-          {!watched && <Button aria-label="Mudar a liberação dos conteúdos" onClick={() => ask('stage')} size="sm" variant="outline">Mudar <PlanTag compact plan="Prata" /></Button>}
-        </p>}
-        {!fixed && !watched && <div className="flex flex-wrap items-end gap-3">
-          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">Início
-            <Input aria-label="Início do treinamento" className="h-9 w-auto text-sm" disabled={busy} onChange={event => moveStart(event.target.value)} type="date" value={firstDate} />
-          </label>
-          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">Data limite
-            <Input aria-label="Data limite do treinamento" className="h-9 w-auto text-sm" disabled={busy || !lastDate} min={lastDate || undefined}
-              onChange={event => { setLimit(event.target.value); touch(); }} type="date" value={shownLimit} />
-          </label>
-          <OpeningSwitch byDay={opensByDay} disabled={busy} onChange={value => { setOpensByDay(value); touch(); setNotice(''); }} />
-        </div>}
-        <p aria-live="polite" className="m-0 text-xs font-medium text-warning empty:hidden">{unopened > 0 && !fixed && !watched
-          && `Falta a data de ${unopened === days.length ? 'todos os dias' : pluralize(unopened, 'dia', 'dias')}: cada um abre na sua.`}</p>
-      </div>}
+      {stage === 'grid' && <TrainingDates busy={busy} days={days} editable={!fixed && !watched} firstDate={firstDate} lastDate={lastDate} limit={shownLimit}
+        onChangeLocked={watched ? undefined : () => ask('stage')} onLimit={value => { setLimit(value); touch(); }} onOpensByDay={value => { setOpensByDay(value); touch(); setNotice(''); }}
+        onStart={moveStart} opensByDay={opensByDay} period={sipat && firstDate ? periodLabel(sipat.startsAt, sipat.endsAt) : null} />}
       </div>
     </header>
 
