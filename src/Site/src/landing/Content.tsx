@@ -48,11 +48,11 @@ function Column({ videos, slow = false, paused, className }: { videos: typeof sh
 export function Content() {
   const [paused, setPaused] = useState(false);
   return (
-    <section className="bg-surface py-24 lg:py-32">
+    <section className="bg-surface py-16 lg:py-20">
       <div className={container}>
         <Heading eyebrow="Conteúdos" parts={[{ text: 'Biblioteca de conteúdos. ' }, { text: 'E os vídeos da sua empresa.', accent: true }]}
           lead="Utilize a nossa biblioteca de conteúdos, organizada por assunto, e adicione os seus próprios vídeos: treinamentos internos, mensagem da diretoria e o que mais a empresa quiser mostrar." />
-        <div className="mt-12 grid gap-5 lg:mt-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="mt-10 grid gap-5 lg:mt-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           {/* the card measures itself: beside the text there are two columns of videos, one, or (narrow) they go below it */}
           <Reveal className="group @container overflow-hidden rounded-[32px] bg-forest-900 text-white">
             <div className="grid h-full @md:grid-cols-[minmax(0,1fr)_auto]">
