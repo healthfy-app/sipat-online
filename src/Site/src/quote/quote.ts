@@ -1,3 +1,4 @@
+import { company } from '../lib/company';
 import { contactEmail, whatsappNumber } from '../lib/contact';
 import { bracketOf, planNames, plans, priceOf, type Bracket, type PlanName } from '../plans';
 
@@ -68,15 +69,12 @@ export const conditions = (quote: Quote): [string, string][] => [
 ];
 
 /**
- * Who issues the quote, under the name in the letterhead: the legal name and the CNPJ once the .env has them
- * (VITE_COMPANY_LEGAL_NAME and VITE_COMPANY_CNPJ), since a purchasing department asks for both, the ways to reach SIPAT
- * Online and the site.
+ * Who issues the quote, under the name in the letterhead: the legal name and the CNPJ, since a purchasing department asks
+ * for both, the ways to reach SIPAT Online and the site. The address is in the footer (pdf.ts), where it takes no line from
+ * the Diamante, whose first page is full.
  */
 export function issuer(): string[] {
-  const legal = import.meta.env.VITE_COMPANY_LEGAL_NAME?.trim();
-  const cnpj = import.meta.env.VITE_COMPANY_CNPJ?.trim();
-  const registry = [legal, cnpj && `CNPJ ${cnpj}`].filter(Boolean).join(' · ');
-  return [registry, `${contactEmail} · WhatsApp ${whatsappNumber}`, window.location.host].filter(Boolean);
+  return [company.legalName, `CNPJ ${company.cnpj}`, `${contactEmail} · WhatsApp ${whatsappNumber}`, window.location.host];
 }
 
 /** The buyer's lines, in the order a quote addresses a company: name, CNPJ, to whom, e-mail. */

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { cn } from '../lib/cn';
 import { privacyAddress } from '../lib/address';
+import { company, companyPage } from '../lib/company';
 import { contactEmail, mailTo, whatsapp, whatsappNumber } from '../lib/contact';
 import { Logo } from './Logo';
 import { PartLink } from './PartLink';
@@ -21,6 +22,7 @@ export function SiteFooter() {
           <PartLink part="planos" className={link}>Planos</PartLink>
           <PartLink part="duvidas" className={link}>Dúvidas</PartLink>
           <Link to={guideAddress} className={link}>O que é SIPAT</Link>
+          <Link to={companyPage} className={link}>Dados cadastrais</Link>
           <a href={privacyAddress()} className={link}>Privacidade</a>
         </nav>
         <div className="flex flex-col gap-2 text-sm">
@@ -28,6 +30,11 @@ export function SiteFooter() {
           <a href={mailTo()} className={cn(link, 'font-semibold')}>{contactEmail}</a>
           <p className="mt-2">© {new Date().getFullYear()} SIPAT Online</p>
         </div>
+      </div>
+      <div className={cn(container, 'mt-10')}>
+        <p className="border-t border-white/10 pt-6 text-[13px] leading-relaxed">
+          {company.legalName}<br />CNPJ {company.cnpj}<br />{company.address}
+        </p>
       </div>
     </footer>
   );

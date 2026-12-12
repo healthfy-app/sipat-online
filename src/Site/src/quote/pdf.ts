@@ -1,4 +1,5 @@
 import type { jsPDF } from 'jspdf';
+import { company } from '../lib/company';
 import { contactEmail, whatsappNumber } from '../lib/contact';
 import { plans } from '../plans';
 import { comparison } from './compare';
@@ -205,6 +206,7 @@ function footer(doc: jsPDF, quote: Quote) {
     doc.setPage(index);
     rule(doc, page.height - 15);
     write(doc, `Orçamento nº ${quote.number} · gerado em ${window.location.host} em ${dateText(quote.issued)}, às ${time}`, left, page.height - 10, { size: 7, color: color.muted });
+    write(doc, `${company.legalName} · CNPJ ${company.cnpj} · ${company.address}`, left, page.height - 6.5, { size: 6.5, color: color.muted });
     if (pages > 1) write(doc, `Página ${index} de ${pages}`, right, page.height - 10, { size: 7, color: color.muted }, 'right');
   }
 }
