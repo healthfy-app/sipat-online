@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.41.0', date: '12/12/2026', title: 'Edição do treinamento mais compacta',
+    changes: [
+      { kind: 'melhoria', text: 'A página do treinamento cabe melhor em notebook: nome, datas, liberação e ações ficam em duas linhas, e os dias aparecem mais acima na tela.' },
+      { kind: 'melhoria', text: 'Cada vídeo da lista mostra a miniatura, que também acompanha o mouse enquanto o vídeo é arrastado para um dia. Clicar na miniatura assiste ao vídeo.' },
+      { kind: 'melhoria', text: '"Editar treinamento" virou "Mais opções" e fica junto da lista de vídeos. A liberação dos dias agora se chama "Liberação dos conteúdos": "Todos liberados" ou "Liberação progressiva".' },
+      { kind: 'melhoria', text: 'No cadastro do colaborador, matrícula e telefone ficam lado a lado.' },
+    ],
+  },
+  {
     version: '1.40.0', date: '12/12/2026', title: 'Compra pelo site, com pagamento de verdade',
     changes: [
       { kind: 'novo', text: 'O site cobra de verdade, pelo Asaas: Pix com QR Code e código para copiar, cartão de crédito à vista na página segura do Asaas, ou boleto. O preço cobrado é sempre o do servidor.' },

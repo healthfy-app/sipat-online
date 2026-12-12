@@ -22,6 +22,7 @@ import { usePlan } from '@/plans/PlanContext';
 import TasteBanner from '@/plans/TasteBanner';
 import { cascade } from '@/ui/motion';
 import { cn } from '@/lib/utils';
+import VideoThumbnail from './VideoThumbnail';
 import { SipatVideoPlayer } from '@sipat/video-player';
 import { videoVersions } from '@/videoVersions';
 import {
@@ -488,35 +489,6 @@ function SendingCard({ item }: { item: UploadItem }) {
   </article>;
 }
 
-/** The picture of a video: the one chosen for it, the provider's for YouTube, or a frame of the video itself. */
-function Thumbnail({ video }: { video: PlatformCourseVideo }) {
-  const [broken, setBroken] = useState(false);
-  const cover = 'absolute inset-0 size-full object-cover';
-  if (broken) return null;
-  if (video.thumbnailUrl) return <img alt="" className={cover} decoding="async" loading="lazy" onError={() => setBroken(true)} src={video.thumbnailUrl} />;
-  if (isExternal(video) && videoProvider(video) === 'YouTube' && video.externalId)
-    return <img alt="" className={cover} decoding="async" loading="lazy" onError={() => setBroken(true)} src={`https://i.ytimg.com/vi/${video.externalId}/hqdefault.jpg`} />;
-  // a frame a second in: the video's own image, without a picture made for it
-  if (!isExternal(video) && video.fileUrl) return <VideoFrame className={cover} onError={() => setBroken(true)} src={video.fileUrl} />;
-  return null;
-}
-
-/** A frame of the video, asked for only when its card scrolls into view: a long library does not open every video at once. */
-function VideoFrame({ src, className, onError }: { src: string; className: string; onError: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node || typeof IntersectionObserver === 'undefined') { setVisible(true); return; }
-    const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { setVisible(true); observer.disconnect(); } }, { rootMargin: '200px' });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  return <div className={className} ref={ref}>
-    {visible && <video aria-hidden="true" className="pointer-events-none size-full object-cover" muted onError={onError} playsInline preload="metadata" src={`${src}#t=1`} tabIndex={-1} />}
-  </div>;
-}
-
 /** The video playing in its own card: ours starts by itself; YouTube and Vimeo in their player. */
 function InlinePlayer({ video, withCaptions = false }: { video: PlatformCourseVideo; withCaptions?: boolean }) {
   const ref = useRef<HTMLVideoElement | null>(null);
@@ -599,7 +571,7 @@ function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbn
         : playing
           ? <InlinePlayer video={video} withCaptions={!!onCaption} />
           : <button aria-label={`Assistir ${video.title}`} className="group absolute inset-0 m-0 grid min-h-0 cursor-pointer place-items-center rounded-none border-0 bg-transparent p-0 text-white" onClick={onPlay} type="button">
-            <Thumbnail video={video} />
+            <VideoThumbnail video={video} />
             {/* a soft shade at the foot keeps the length readable on any picture */}
             <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent" />
             <span className="relative grid size-14 place-items-center rounded-full bg-[#0f7a3d] shadow-[0_6px_18px_rgb(0_0_0/0.3)] transition-transform duration-200 group-hover:scale-105 motion-reduce:group-hover:scale-100"><Play aria-hidden="true" className="size-6 translate-x-0.5 fill-current" /></span>
