@@ -26,6 +26,7 @@ public sealed class CompanyFilterTests
         ["ChatBlockedWordEntity"] = "platform: the words the operation blocks in every chat",
         ["CourseCategoryEntity"] = "platform: the operation's categories",
         ["DataProtectionKey"] = "platform: the keys of the cookies",
+        ["DirectSaleEntity"] = "platform: the sales the operation writes down by hand, for its finance; they outlive the company",
         ["GameImageEntity"] = "platform: the pictures of the operation's games",
         ["GameSubjectLinkEntity"] = "reached through its game",
         ["HelpArticleEntity"] = "platform: the operation's questions and answers",

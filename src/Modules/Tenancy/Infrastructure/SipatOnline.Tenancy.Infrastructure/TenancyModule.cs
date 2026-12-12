@@ -7,6 +7,7 @@ using SipatOnline.Infrastructure;
 using SipatOnline.Tenancy.Application.Appearance;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Application.Companies;
+using SipatOnline.Tenancy.Application.Finance;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Quotes;
 using SipatOnline.Tenancy.Infrastructure.Adapters;
@@ -44,6 +45,9 @@ public static class TenancyModule
         services.AddSingleton<SiteMailClient>();
         services.AddHostedService<QuoteMailSender>();
         AddSiteOrders(services, configuration);
+        // the operation's finance: the sales written by hand, read beside the site's paid orders
+        services.AddScoped<IDirectSaleStore, EfDirectSaleStore>();
+        services.AddScoped<IFinanceQueries, EfFinanceQueries>();
         services.AddUseCases(typeof(ListCompanies).Assembly);
         return services;
     }
