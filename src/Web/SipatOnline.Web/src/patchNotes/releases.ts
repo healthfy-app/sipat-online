@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.45.0', date: '12/12/2026', title: 'Orçamento do site por e-mail',
+    changes: [
+      { kind: 'novo', text: 'No orçamento do site, "Receber por e-mail" envia o orçamento para o e-mail de quem pediu, com o visual da SIPAT Online: plano, participantes, valor, validade e um botão que abre a contratação já preenchida. Está pronto para encaminhar a quem aprova a compra, e o PDF é baixado junto.' },
+      { kind: 'correcao', text: 'O site não abre mais um rascunho no programa de e-mail do visitante: ele saía só em texto, com um endereço comprido no meio da frase, e citava um anexo que não ia junto.' },
+    ],
+  },
+  {
     version: '1.44.0', date: '12/12/2026', title: 'Pagamento do site pelo PicPay',
     changes: [
       { kind: 'novo', text: '"Pagamento", em Vendas do site: a operação conecta ali a conta do PicPay que recebe as vendas, em produção ou em teste. As credenciais ficam cifradas no servidor, não aparecem de novo na tela, e conectar ou desconectar pede a senha de quem está fazendo.' },

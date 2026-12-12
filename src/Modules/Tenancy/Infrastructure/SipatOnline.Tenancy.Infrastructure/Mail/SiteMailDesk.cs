@@ -19,6 +19,8 @@ public sealed class SiteMailDesk(IOptions<QuoteMailOptions> server, IOptions<Sit
 
     public string OrderPage(string ticket) => $"{Site.TrimEnd('/')}/pedido#{ticket}";
 
+    public string BuyPage(string plan, int people) => $"{Site.TrimEnd('/')}/contratar?plano={Uri.EscapeDataString(plan)}&pessoas={people}";
+
     /// <summary>Without an address of its own, the site answers at the base domain itself (deploy/scripts/deploy-vm.sh).</summary>
     private string Site => string.IsNullOrWhiteSpace(site.Value.SiteUrl)
         ? PortalAddresses.Address(tenant.Value.BaseDomain.Trim().TrimEnd('.').ToLowerInvariant())

@@ -14,4 +14,7 @@ public enum SiteMailKind
 
     /// <summary>To SIPAT Online: someone made a quote.</summary>
     QuoteRequested = 3,
+
+    /// <summary>To who asked for the quote by e-mail: the quote itself, to forward to whoever approves.</summary>
+    QuoteSent = 4,
 }
