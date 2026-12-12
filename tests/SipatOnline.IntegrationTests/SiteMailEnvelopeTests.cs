@@ -1,0 +1,36 @@
+using System.Net.Mail;
+using System.Net.Mime;
+using System.Text;
+using Microsoft.Extensions.Options;
+using SipatOnline.Tenancy.Application.Mail;
+using SipatOnline.Tenancy.Infrastructure.Mail;
+
+namespace SipatOnline.IntegrationTests;
+
+/// <summary>What leaves for the mail server when a visitor typed something hostile. Needs no database and no network.</summary>
+public sealed class SiteMailEnvelopeTests
+{
+    private const string Hostile = "Boa\r\nBcc: x@y.com <script>alert(1)</script>";
+
+    [Fact]
+    public void What_a_visitor_typed_stays_text_in_the_headers_and_in_the_page()
+    {
+        var options = Options.Create(new SiteMailOptions());
+        var envelope = new MailEnvelope(new MailPage(options), new MailPlainText(options));
+        var id = Guid.NewGuid();
+        var letter = new MailLetter("a@sipat.test,b@sipat.test", "ana@boasafra.test", Hostile, $"Orçamento de {Hostile}",
+            new MailContent(Hostile, "Orçamento", Hostile, "chegou", [Hostile]) { Facts = [new MailFact("Empresa", Hostile)] });
+
+        using var message = envelope.Seal(id, new MailAddress("contato@sipat.test"), letter);
+
+        Assert.DoesNotContain(message.Subject, char.IsControl);
+        Assert.Equal(2, message.To.Count);
+        Assert.Equal($"<{id:N}@sipat.test>", message.Headers["Message-ID"]);
+        Assert.Equal([MediaTypeNames.Text.Plain, MediaTypeNames.Text.Html], message.AlternateViews.Select(view => view.ContentType.MediaType));
+        using var reader = new StreamReader(message.AlternateViews[1].ContentStream, Encoding.UTF8);
+        var page = reader.ReadToEnd();
+        Assert.Contains("&lt;script&gt;", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("<script", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("<img", page, StringComparison.Ordinal);
+    }
+}

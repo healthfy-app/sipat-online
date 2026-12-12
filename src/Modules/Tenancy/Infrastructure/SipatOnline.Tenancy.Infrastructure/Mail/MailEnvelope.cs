@@ -14,9 +14,9 @@ public sealed class MailEnvelope(MailPage page, MailPlainText plain)
 {
     public MailMessage Seal(Guid id, MailAddress from, MailLetter letter)
     {
-        var message = new MailMessage { From = from, Subject = letter.Subject, SubjectEncoding = Encoding.UTF8, HeadersEncoding = Encoding.UTF8 };
+        var message = new MailMessage { From = from, Subject = OneLine(letter.Subject), SubjectEncoding = Encoding.UTF8, HeadersEncoding = Encoding.UTF8 };
         message.To.Add(letter.To);
-        message.ReplyToList.Add(letter.ReplyToName is null ? new MailAddress(letter.ReplyTo) : new MailAddress(letter.ReplyTo, letter.ReplyToName));
+        message.ReplyToList.Add(letter.ReplyToName is null ? new MailAddress(letter.ReplyTo) : new MailAddress(letter.ReplyTo, OneLine(letter.ReplyToName)));
         message.Headers.Add("Message-ID", $"<{id:N}@{from.Host}>");
         // nobody's "out of office" answers an e-mail a machine wrote
         message.Headers.Add("Auto-Submitted", "auto-generated");
@@ -25,6 +25,9 @@ public sealed class MailEnvelope(MailPage page, MailPlainText plain)
         message.AlternateViews.Add(View(page.Render(letter.Subject, letter.Content), MediaTypeNames.Text.Html));
         return message;
     }
+
+    /// <summary>A header is one line: what a visitor typed with a line break would make the whole e-mail impossible to send.</summary>
+    private static string OneLine(string text) => string.Concat(text.Select(character => char.IsControl(character) ? ' ' : character));
 
     /// <summary>In base64, so no line of the page is longer than a mail server takes.</summary>
     private static AlternateView View(string text, string type)
