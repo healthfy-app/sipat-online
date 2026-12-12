@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FinanceReport, PriceBracket } from '@/api';
 import { salesSheet } from './exportSheet';
+import { salesHistory } from './salesHistory';
 import { dayText, monthText, parseMoney, perPerson, saleStatus, sitePriceOf } from './format';
 
 const prices: PriceBracket[] = [
@@ -50,8 +51,8 @@ describe('the sheet of the year', () => {
         sales: [{ id: 's1', origin: 'Direct', day: '2026-03-02', value: 3000, people: 150, received: true, note: 'Fechada "por telefone"', number: null }],
       }],
     } as unknown as FinanceReport;
-    const [head, line] = salesSheet(report).replace('﻿', '').split('\r\n');
-    expect(head).toBe('"Empresa";"Origem";"Data";"Valor (R$)";"Pessoas";"Valor por pessoa (R$)";"Situação";"Pedido do site";"Observação"');
-    expect(line).toBe('"\'=SOMA(A1)";"Por fora";"02/03/2026";"3000,00";"150";"20,00";"Recebido";"";"Fechada ""por telefone"""');
+    const [head, line] = salesSheet(salesHistory(report, [])).replace('﻿', '').split('\r\n');
+    expect(head).toBe('"Empresa";"Origem";"Data";"Valor (R$)";"Pessoas";"Valor por pessoa (R$)";"Situação";"Pedido do site";"Observação";"CNPJ";"Comprador";"E-mail";"Telefone"');
+    expect(line).toBe('"\'=SOMA(A1)";"Por fora";"02/03/2026";"3000,00";"150";"20,00";"Recebido";"";"Fechada ""por telefone""";"";"";"";""');
   });
 });

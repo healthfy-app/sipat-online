@@ -33,7 +33,7 @@ public sealed class ConnectPaymentAccount(PaymentAccountDoor door, IPaymentAccou
 
         await door.WriteAsync(command.Test ? "payment.account.connected_test" : "payment.account.connected", cancellationToken);
         await accounts.SaveAsync(account, cancellationToken);
-        return Result<PaymentAccountView>.Success(PaymentAccountView.Of(true, account));
+        return Result<PaymentAccountView>.Success(PaymentAccountView.Of(true, account, new PaymentPulse(null, account.ConnectedAt, null, null)));
     }
 
     /// <summary>What was pasted, without the spaces around it; null when it is empty, too long or not one printable word.</summary>

@@ -1,6 +1,6 @@
-import type { FinanceReport } from '@/api';
 import { downloadCsv } from '@/collaborators/csvFile';
-import { dayText, saleStatus, statusNames } from './format';
+import { dayText } from './format';
+import { historyStatusNames, type HistorySale } from './salesHistory';
 
 /**
  * A cell of the sheet. A name or a note that would start a formula in a spreadsheet (a company's name on a site order
@@ -14,18 +14,16 @@ function cell(value: string | number | null): string {
 /** 3000,5 as a spreadsheet in Portuguese reads a number: 3000,50 */
 const decimal = (value: number) => value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
 
-/** Every sale of the year, a line each, for a spreadsheet: `;` between the cells and the mark that makes Excel read the accents. */
-export function salesSheet(report: FinanceReport): string {
-  const head = ['Empresa', 'Origem', 'Data', 'Valor (R$)', 'Pessoas', 'Valor por pessoa (R$)', 'Situação', 'Pedido do site', 'Observação'];
-  const lines = report.companies.flatMap(company => company.sales.map(sale => [
-    company.name, sale.origin === 'Site' ? 'Site' : 'Por fora', dayText(sale.day), decimal(sale.value), sale.people,
-    sale.people > 0 ? decimal(sale.value / sale.people) : '', statusNames[saleStatus(sale, report.today)], sale.number, sale.note,
-  ]));
+/** The sales, a line each, for a spreadsheet: `;` between the cells and the mark that makes Excel read the accents. */
+export function salesSheet(sales: HistorySale[]): string {
+  const head = ['Empresa', 'Origem', 'Data', 'Valor (R$)', 'Pessoas', 'Valor por pessoa (R$)', 'Situação', 'Pedido do site', 'Observação', 'CNPJ', 'Comprador', 'E-mail', 'Telefone'];
+  const lines = sales.map(sale => [
+    sale.company, sale.origin === 'Site' ? 'Site' : 'Por fora', dayText(sale.day), decimal(sale.value), sale.people,
+    sale.people > 0 ? decimal(sale.value / sale.people) : '', historyStatusNames[sale.status], sale.number, sale.note,
+    sale.buyer?.cnpj ?? null, sale.buyer?.name ?? null, sale.buyer?.email ?? null, sale.buyer?.phone ?? null,
+  ]);
   return `﻿${[head, ...lines].map(line => line.map(cell).join(';')).join('\r\n')}`;
 }
 
-/** Hands the year's sales over as a file; answers how many went. */
-export function downloadSales(report: FinanceReport): number {
-  downloadCsv(`financeiro-${report.year}.csv`, salesSheet(report));
-  return report.companies.reduce((count, company) => count + company.sales.length, 0);
-}
+/** Hands the sales over as a file. */
+export const downloadSales = (year: number, sales: HistorySale[]) => downloadCsv(`vendas-${year}.csv`, salesSheet(sales));

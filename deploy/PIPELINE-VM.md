@@ -71,7 +71,7 @@ Em *Settings → Environments*, crie o ambiente (`dev` ou `production`) com:
 
 Com `VIDEO_STORAGE_PROVIDER=R2` e alguma configuração do R2 faltando, o deploy avisa e usa `File`. Assim a API nunca sobe quebrada.
 
-**Pagamento do site (PicPay).** As credenciais não vão no deploy: a operação conecta a conta em Vendas do site → Pagamento (client_id, client_secret e token de notificação), e elas ficam no banco, cifradas com a `PAYMENT_VAULT_KEY`. No painel do PicPay, o "Checkout E-commerce" precisa estar habilitado, e a URL de notificação (Ajustes → Meu checkout) é a que essa tela mostra (`https://<endereço da operação>/api/site/payments/picpay`). Só Pix. O PicPay não documenta reenvio de aviso: a cada 3 minutos a API confere sozinha os pedidos dos últimos 2 dias que ainda esperam, e o botão "Já paguei" confere na hora. Trocar a `PAYMENT_VAULT_KEY` desliga o pagamento até a conta ser conectada de novo.
+**Pagamento do site (PicPay).** As credenciais não vão no deploy: a operação conecta a conta em Financeiro → Recebimento (client_id, client_secret e token de notificação), e elas ficam no banco, cifradas com a `PAYMENT_VAULT_KEY`. No painel do PicPay, o "Checkout E-commerce" precisa estar habilitado, e a URL de notificação (Ajustes → Meu checkout) é a que essa tela mostra (`https://<endereço da operação>/api/site/payments/picpay`). Só Pix. O PicPay não documenta reenvio de aviso: a cada 3 minutos a API confere sozinha os pedidos dos últimos 2 dias que ainda esperam, e o botão "Já paguei" confere na hora. Trocar a `PAYMENT_VAULT_KEY` desliga o pagamento até a conta ser conectada de novo.
 
 Criar ambientes e segredos exige permissão de **admin** no repositório. Quem só tem permissão de push recebe 403.
 

@@ -2,6 +2,7 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Payments;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Orders;
 
@@ -23,7 +24,8 @@ public sealed class SettleWaitingOrdersTests
     }
 
     private async Task<int> Round(params string[] charges) =>
-        (await new SettleWaitingOrders(new ChargesInMemory(charges), gateway, new Settling(settled), new FixedClock(FinanceScene.Now))
+        (await new SettleWaitingOrders(new ChargesInMemory(charges), gateway, new Settling(settled),
+                new PaymentCheckup(new FakePaymentAccountStore([]), gateway, new FakePaymentPulse()), new FixedClock(FinanceScene.Now))
             .HandleAsync(new SettleWaitingOrdersCommand(TimeSpan.FromDays(2), 10), CancellationToken.None)).Value;
 
     private sealed class ChargesInMemory(string[] charges) : IWaitingOrders
