@@ -69,6 +69,7 @@ public static class TenancyModule
         services.AddSingleton<ISiteOrderTickets, ProtectedOrderTickets>();
         services.AddScoped<ISiteOrderStore, EfSiteOrderStore>();
         services.AddScoped<SiteOrderMailbox>();
+        services.AddSingleton<IPortalAddresses, PortalAddresses>();
         services.AddScoped<SiteCompanyOpener>();
         services.AddHostedService<SiteOrderMailer>();
     }

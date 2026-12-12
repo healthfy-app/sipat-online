@@ -10,12 +10,10 @@ namespace SipatOnline.Tenancy.Application.Orders;
 /// The buyer asks to pay. The price is the server's, and the order is kept before the charge is made: a payment always finds
 /// the order it belongs to, even if the answer never reaches the browser.
 /// </summary>
-public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tickets, IPaymentGateway gateway, ITenantStore tenants, TimeProvider clock)
+public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tickets, IPaymentGateway gateway, ITenantStore tenants,
+    IPortalAddresses addresses, TimeProvider clock)
     : IUseCase<PlaceSiteOrderCommand, SiteOrderView>
 {
-    /// <summary>The operation's own address: the platform answers there, never a company.</summary>
-    private const string OperationKey = "ops";
-
     public async Task<Result<SiteOrderView>> HandleAsync(PlaceSiteOrderCommand command, CancellationToken cancellationToken)
     {
         if (!gateway.IsOn) return Result<SiteOrderView>.Failure(SiteOrderErrors.PaymentsOff);
@@ -32,7 +30,7 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
 
         var key = TenantKey.Create(buyer.Value.Key);
         if (!key.IsSuccess) return Result<SiteOrderView>.Failure(key.Error);
-        if (key.Value.Value == OperationKey || await tenants.FindByKeyAsync(key.Value, cancellationToken) is not null)
+        if (addresses.IsOperation(key.Value.Value) || await tenants.FindByKeyAsync(key.Value, cancellationToken) is not null)
             return Result<SiteOrderView>.Failure(SiteOrderErrors.KeyTaken);
 
         var order = new SiteOrder(Guid.CreateVersion7(), clock.GetUtcNow(), SiteOrderStatus.Pending, plan, price.Top, price.Value,

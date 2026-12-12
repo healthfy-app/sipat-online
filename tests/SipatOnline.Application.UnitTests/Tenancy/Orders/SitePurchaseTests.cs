@@ -21,6 +21,7 @@ public sealed class SitePurchaseTests
     private readonly FakeAuditTrail audit;
     private readonly BoughtCompanies companies;
     private readonly FixedClock clock = new(CompanyScene.Now);
+    private readonly FakePortalAddresses addresses = new();
 
     public SitePurchaseTests()
     {
@@ -189,6 +190,19 @@ public sealed class SitePurchaseTests
     }
 
     [Fact]
+    public async Task The_operation_s_address_is_refused_when_the_portal_is_created_too()
+    {
+        var ticket = (await Place(Good)).Value.Ticket;
+        gateway.Set("pay_1", PaymentState.Paid);
+        await Settle("pay_1");
+        journal.Clear();
+
+        Refused.With(await Activate(ticket, key: "ops"), "order.key.taken", ErrorKind.Conflict);
+        Assert.Empty(tenants.Tenants);
+        Assert.Equal(new[] { "begin" }, journal);
+    }
+
+    [Fact]
     public async Task Money_given_back_closes_the_order()
     {
         var ticket = (await Place(Good)).Value.Ticket;
@@ -214,7 +228,7 @@ public sealed class SitePurchaseTests
     private SettlePayment Settler => new(orders, gateway, clock);
 
     private Task<Result<SiteOrderView>> Place(PlaceSiteOrderCommand command) =>
-        new PlaceSiteOrder(orders, tickets, gateway, tenants, clock).HandleAsync(command, CancellationToken.None);
+        new PlaceSiteOrder(orders, tickets, gateway, tenants, addresses, clock).HandleAsync(command, CancellationToken.None);
 
     private Task<Result<bool>> Settle(string chargeId) => Settler.HandleAsync(new SettlePaymentCommand(chargeId), CancellationToken.None);
 
@@ -225,6 +239,6 @@ public sealed class SitePurchaseTests
         new GetSiteOrder(orders, tickets, Settler).HandleAsync(new GetSiteOrderQuery(ticket, check), CancellationToken.None);
 
     private Task<Result<SiteOrderView>> Activate(string ticket, string? key = null, FakeTenantStore? store = null) =>
-        new ActivateSiteOrder(orders, tickets, new FakeUnitOfWork(journal), new SiteCompanyOpener(store ?? tenants, administrators, companies, audit, clock))
+        new ActivateSiteOrder(orders, tickets, new FakeUnitOfWork(journal), new SiteCompanyOpener(store ?? tenants, administrators, companies, audit, addresses, clock))
             .HandleAsync(new ActivateSiteOrderCommand(ticket, "senha-da-ana", key), CancellationToken.None);
 }

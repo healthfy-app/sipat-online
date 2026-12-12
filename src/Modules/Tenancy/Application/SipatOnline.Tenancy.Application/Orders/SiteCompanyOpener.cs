@@ -9,7 +9,7 @@ namespace SipatOnline.Tenancy.Application.Orders;
 
 /// <summary>Opens the company of a paid order as it was sold: its address, its administrator, its plan and its limit of people.</summary>
 public sealed class SiteCompanyOpener(ITenantStore tenants, IInitialClientAdminProvisioner administrators, ICompanySettingsStore companies,
-    IAuditTrail audit, TimeProvider clock)
+    IAuditTrail audit, IPortalAddresses addresses, TimeProvider clock)
 {
     /// <summary>Who the company's history says opened it: nobody of the operation did.</summary>
     private const string Actor = "site";
@@ -19,6 +19,8 @@ public sealed class SiteCompanyOpener(ITenantStore tenants, IInitialClientAdminP
         var created = Tenant.Create(order.Buyer.Key, order.Buyer.Company, clock.GetUtcNow());
         if (!created.IsSuccess) return created;
         var tenant = created.Value;
+        // the address chosen with the password is as free as the one chosen with the order: never the operation's
+        if (addresses.IsOperation(tenant.Key.Value)) return Result<Tenant>.Failure(SiteOrderErrors.KeyTaken);
 
         var added = await tenants.AddAsync(tenant, cancellationToken);
         if (!added.IsSuccess) return Result<Tenant>.Failure(SiteOrderErrors.KeyTaken);
