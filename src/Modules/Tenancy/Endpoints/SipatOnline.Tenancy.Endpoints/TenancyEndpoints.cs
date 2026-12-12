@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.Tenancy.Endpoints.Appearance;
 using SipatOnline.Tenancy.Endpoints.Branding;
+using SipatOnline.Tenancy.Endpoints.Orders;
 using SipatOnline.Tenancy.Endpoints.Platform;
 using SipatOnline.Tenancy.Endpoints.Quotes;
 
@@ -13,5 +14,6 @@ public static class TenancyEndpoints
         .MapPlatformCompanyEndpoints()
         .MapTenantBrandingEndpoints()
         .MapTenantAppearanceEndpoints()
-        .MapQuoteRequestEndpoints();
+        .MapQuoteRequestEndpoints()
+        .MapSiteOrderEndpoints();
 }

@@ -1,0 +1,230 @@
+using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application;
+using SipatOnline.Tenancy.Application.Orders;
+
+namespace SipatOnline.Application.UnitTests.Tenancy.Orders;
+
+/// <summary>A purchase from the checkout to the company's portal, and what must never open one.</summary>
+public sealed class SitePurchaseTests
+{
+    private static readonly PlaceSiteOrderCommand Good = new("Ouro", 120, 981, "11.222.333/0001-81", "Boa Safra", "boa-safra", "Ana Lima", "Ana@BoaSafra.com.br",
+        "(11) 98888-7777", "pix");
+
+    private readonly List<string> journal = [];
+    private readonly FakeSiteOrderStore orders = new();
+    private readonly FakePaymentGateway gateway = new();
+    private readonly FakeOrderTickets tickets = new();
+    private readonly FakeTenantStore tenants;
+    private readonly FakeAdministrators administrators;
+    private readonly FakeAuditTrail audit;
+    private readonly BoughtCompanies companies;
+    private readonly FixedClock clock = new(CompanyScene.Now);
+
+    public SitePurchaseTests()
+    {
+        tenants = new FakeTenantStore(journal);
+        administrators = new FakeAdministrators(journal);
+        audit = new FakeAuditTrail(journal);
+        companies = new BoughtCompanies(journal);
+    }
+
+    [Fact]
+    public async Task The_order_is_the_bracket_at_the_servers_price_with_the_data_cleaned()
+    {
+        var view = (await Place(Good)).Value;
+
+        var order = orders.Only;
+        Assert.Equal((CompanyPlan.Ouro, 150, 981m, SiteOrderStatus.Pending), (order.Plan, order.People, order.Value, order.Status));
+        Assert.Equal(new SiteBuyer("11222333000181", "Boa Safra", "boa-safra", "Ana Lima", "ana@boasafra.com.br", "11988887777"), order.Buyer);
+        Assert.Equal(("pay_1", "codigo"), (order.Charge!.Id, order.Charge.PixCode));
+        Assert.Equal(tickets.Issue(order.Id), view.Ticket);
+    }
+
+    [Fact]
+    public async Task A_value_that_is_not_the_servers_is_refused_before_any_charge()
+    {
+        Refused.With(await Place(Good with { Value = 1 }), "order.price.changed", ErrorKind.Conflict);
+        Assert.Equal((0, 0), (orders.Count, gateway.Payments.Count));
+    }
+
+    [Theory]
+    [InlineData("ops")]
+    [InlineData("OPS")]
+    [InlineData("donima")]
+    public async Task An_address_in_use_is_refused_before_any_charge(string key)
+    {
+        tenants.Tenants.Add(SipatOnline.Tenancy.Domain.Tenants.Tenant.Create("donima", "Dônima", CompanyScene.Now).Value);
+
+        Refused.With(await Place(Good with { Key = key }), "order.key.taken", ErrorKind.Conflict);
+        Assert.Empty(gateway.Payments);
+    }
+
+    [Fact]
+    public async Task What_cannot_be_sold_is_refused()
+    {
+        Refused.With(await Place(Good with { Plan = "Platina" }), "order.invalid", ErrorKind.Validation);
+        Refused.With(await Place(Good with { People = 2001 }), "order.invalid", ErrorKind.Validation);
+        Refused.With(await Place(Good with { Method = "7" }), "order.invalid", ErrorKind.Validation);
+        Refused.With(await Place(Good with { Cnpj = "11.222.333/0001-82" }), "order.buyer.invalid", ErrorKind.Validation);
+        Refused.With(await Place(Good with { Company = "Boa\nSafra" }), "order.buyer.invalid", ErrorKind.Validation);
+        gateway.IsOn = false;
+        Refused.With(await Place(Good), "order.payments.off", ErrorKind.Unavailable);
+    }
+
+    [Fact]
+    public async Task A_gateway_that_is_away_leaves_the_order_waiting_and_says_so()
+    {
+        gateway.Down = true;
+
+        Refused.With(await Place(Good), "order.gateway.down", ErrorKind.Unavailable);
+        Assert.Null(orders.Only.Charge);
+    }
+
+    [Fact]
+    public async Task A_payment_counts_once_and_only_when_the_gateway_says_so()
+    {
+        await Place(Good);
+
+        Assert.True((await Settle("pay_1")).Value);
+        Assert.Equal(SiteOrderStatus.Pending, orders.Only.Status);
+
+        gateway.Set("pay_1", PaymentState.Paid);
+        Assert.True((await Settle("pay_1")).Value);
+        Assert.True((await Settle("pay_1")).Value);
+        Assert.Equal((SiteOrderStatus.Paid, (DateTimeOffset?)CompanyScene.Now), (orders.Only.Status, orders.Only.PaidAt));
+    }
+
+    [Fact]
+    public async Task A_payment_of_less_than_the_order_or_of_something_else_opens_nothing()
+    {
+        await Place(Good);
+
+        gateway.Set("pay_1", PaymentState.Paid, value: 980.99m);
+        await Settle("pay_1");
+        Assert.Equal(SiteOrderStatus.Pending, orders.Only.Status);
+
+        gateway.Set("pay_1", PaymentState.Paid, value: 981m, orderId: Guid.NewGuid());
+        Assert.False((await Settle("pay_1")).Value);
+        Assert.False((await Settle("pay_99")).Value);
+        Assert.Equal(SiteOrderStatus.Pending, orders.Only.Status);
+    }
+
+    [Fact]
+    public async Task A_notice_the_gateway_cannot_confirm_is_refused_so_that_it_comes_again()
+    {
+        await Place(Good);
+        gateway.Down = true;
+
+        Refused.With(await Settle("pay_1"), "order.gateway.down", ErrorKind.Unavailable);
+    }
+
+    [Fact]
+    public async Task Another_way_to_pay_replaces_the_charge_and_takes_the_old_one_back()
+    {
+        var ticket = (await Place(Good)).Value.Ticket;
+
+        var changed = await Change(ticket, "boleto");
+
+        Assert.Equal((PaymentMethod.Boleto, "pay_2"), (changed.Value.Order.Method, orders.Only.Charge!.Id));
+        Assert.Equal("pay_1", Assert.Single(gateway.Cancelled));
+    }
+
+    [Fact]
+    public async Task An_order_paid_in_the_meantime_is_settled_instead_of_charged_again()
+    {
+        var ticket = (await Place(Good)).Value.Ticket;
+        gateway.Set("pay_1", PaymentState.Paid);
+
+        var changed = await Change(ticket, "card");
+
+        Assert.Equal(SiteOrderStatus.Paid, changed.Value.Order.Status);
+        Assert.Single(gateway.Payments);
+        Assert.Empty(gateway.Cancelled);
+    }
+
+    [Fact]
+    public async Task Only_a_paid_order_opens_a_company_and_only_one()
+    {
+        var ticket = (await Place(Good)).Value.Ticket;
+        Refused.With(await Activate(ticket), "order.not_paid", ErrorKind.Conflict);
+        Refused.With(await Activate("outro"), "order.not_found", ErrorKind.NotFound);
+        Assert.Empty(tenants.Tenants);
+
+        gateway.Set("pay_1", PaymentState.Paid);
+        await Settle("pay_1");
+        var opened = await Activate(ticket);
+
+        var tenant = Assert.Single(tenants.Tenants);
+        Assert.Equal((SiteOrderStatus.Active, (Guid?)tenant.Id.Value), (opened.Value.Order.Status, orders.Only.CompanyId));
+        Assert.Equal((tenant.Id, "ana@boasafra.com.br", "Ana Lima", "senha-da-ana"), Assert.Single(administrators.Calls));
+        Assert.Equal((CompanyPlan.Ouro, (int?)150), (companies.Saved!.Plan, companies.Saved.MaxPeople));
+        Assert.Equal(new[] { "begin", "add", "admin", "audit:tenant.bought", "settings", "commit" }, journal);
+
+        Refused.With(await Activate(ticket), "order.already_used", ErrorKind.Conflict);
+        Assert.Single(tenants.Tenants);
+    }
+
+    [Fact]
+    public async Task An_address_taken_after_the_payment_is_refused_without_a_commit()
+    {
+        var ticket = (await Place(Good)).Value.Ticket;
+        gateway.Set("pay_1", PaymentState.Paid);
+        await Settle("pay_1");
+
+        var refusing = new FakeTenantStore(journal) { Refusal = TenancyErrors.KeyDuplicate };
+        Refused.With(await Activate(ticket, store: refusing), "order.key.taken", ErrorKind.Conflict);
+        Assert.Equal(new[] { "begin", "add" }, journal);
+    }
+
+    [Fact]
+    public async Task Another_address_may_be_chosen_when_the_portal_is_created()
+    {
+        var ticket = (await Place(Good)).Value.Ticket;
+        gateway.Set("pay_1", PaymentState.Paid);
+        await Settle("pay_1");
+
+        Assert.Equal("boa-safra-sp", (await Activate(ticket, key: "boa-safra-sp")).Value.Order.Buyer.Key);
+    }
+
+    [Fact]
+    public async Task Money_given_back_closes_the_order()
+    {
+        var ticket = (await Place(Good)).Value.Ticket;
+        gateway.Set("pay_1", PaymentState.Paid);
+        await Settle("pay_1");
+        gateway.Set("pay_1", PaymentState.Returned);
+        await Settle("pay_1");
+
+        Assert.Equal(SiteOrderStatus.Refunded, orders.Only.Status);
+        Refused.With(await Activate(ticket), "order.already_used", ErrorKind.Conflict);
+    }
+
+    [Fact]
+    public async Task The_buyer_s_check_reads_the_payment_the_notice_did_not_bring()
+    {
+        var ticket = (await Place(Good)).Value.Ticket;
+        gateway.Set("pay_1", PaymentState.Paid);
+
+        Assert.Equal(SiteOrderStatus.Pending, (await Find(ticket, check: false)).Value.Order.Status);
+        Assert.Equal(SiteOrderStatus.Paid, (await Find(ticket, check: true)).Value.Order.Status);
+    }
+
+    private SettlePayment Settler => new(orders, gateway, clock);
+
+    private Task<Result<SiteOrderView>> Place(PlaceSiteOrderCommand command) =>
+        new PlaceSiteOrder(orders, tickets, gateway, tenants, clock).HandleAsync(command, CancellationToken.None);
+
+    private Task<Result<bool>> Settle(string chargeId) => Settler.HandleAsync(new SettlePaymentCommand(chargeId), CancellationToken.None);
+
+    private Task<Result<SiteOrderView>> Change(string ticket, string method) =>
+        new ChangePaymentMethod(orders, tickets, gateway, Settler).HandleAsync(new ChangePaymentMethodCommand(ticket, method), CancellationToken.None);
+
+    private Task<Result<SiteOrderView>> Find(string ticket, bool check) =>
+        new GetSiteOrder(orders, tickets, Settler).HandleAsync(new GetSiteOrderQuery(ticket, check), CancellationToken.None);
+
+    private Task<Result<SiteOrderView>> Activate(string ticket, string? key = null, FakeTenantStore? store = null) =>
+        new ActivateSiteOrder(orders, tickets, new FakeUnitOfWork(journal), new SiteCompanyOpener(store ?? tenants, administrators, companies, audit, clock))
+            .HandleAsync(new ActivateSiteOrderCommand(ticket, "senha-da-ana", key), CancellationToken.None);
+}

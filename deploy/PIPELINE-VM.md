@@ -46,6 +46,7 @@ Em *Settings → Environments*, crie o ambiente (`dev` ou `production`) com:
 | `TENANT_BASE_DOMAIN` | (vazio no dev) | com domínio próprio, o domínio. Vazio junto com `PLATFORM_HOST`: vem do IP, `<ip-com-traços>.sslip.io` |
 | `PLATFORM_HOST` | (vazio no dev) | com domínio próprio, `ops.<domínio>`. Vazio: `ops.<ip-com-traços>.sslip.io` |
 | `SITE_HOST` | (vazio no dev) | endereço do site público (`src/Site`), num contêiner próprio. Vazio: fora da produção, o próprio `TENANT_BASE_DOMAIN`; na produção, sem site |
+| `ASAAS_BASE_URL` | (vazio no dev) | de onde o site cobra. Vazio: ambiente de **teste** do Asaas, sem dinheiro de verdade. Produção: `https://api.asaas.com/v3/` |
 | `PLATFORM_OPERATOR_LOGIN_IDENTIFIER` | `rafael.palma` | dono da plataforma |
 | `PLATFORM_OPERATOR_DISPLAY_NAME` | `Rafael Palma` | |
 | `CERTIFICATE_MODE` | `http01` | `http01`, `dns-azure` ou `manual` |
@@ -66,9 +67,13 @@ Em *Settings → Environments*, crie o ambiente (`dev` ou `production`) com:
 | `PLATFORM_OPERATOR_PASSWORD` | senha inicial do dono |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | token S3 do R2 com acesso **só** ao bucket do ambiente |
 | `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY` | token S3 do R2 só do bucket de backups. Vazios: usa a chave dos vídeos (só se ela também escreve no bucket de backups) |
+| `ASAAS_API_KEY` | chave da API do Asaas (Integrações → Chave de API), do mesmo ambiente do `ASAAS_BASE_URL`. Sem ela o site vende por orçamento e WhatsApp |
+| `ASAAS_WEBHOOK_TOKEN` | texto aleatório de 32 caracteres ou mais, inventado por nós e repetido no webhook do Asaas |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` | opcionais (Grafana Cloud) |
 
 Com `VIDEO_STORAGE_PROVIDER=R2` e alguma configuração do R2 faltando, o deploy avisa e usa `File`. Assim a API nunca sobe quebrada.
+
+**Pagamento do site (Asaas).** Além da chave e do token, o Asaas precisa de: uma chave Pix cadastrada na conta (sem ela não há QR Code) e um webhook em Integrações → Webhooks apontando para `https://<SITE_HOST>/api/site/payments/asaas`, versão 3, com o mesmo token no campo "Token de autenticação", envio sequencial e os eventos de cobrança (confirmada, recebida, estornada, chargeback). A fila do Asaas para depois de 15 falhas seguidas: se parar, corrija e reative lá. O botão "Já paguei" do site consulta o Asaas na hora, mesmo sem o webhook.
 
 Criar ambientes e segredos exige permissão de **admin** no repositório. Quem só tem permissão de push recebe 403.
 

@@ -41,6 +41,11 @@ x-api-environment: &api-environment
   SipatOnline__QuoteMail__Password: ${QUOTE_MAIL_PASSWORD:-}
   SipatOnline__QuoteMail__From: ${QUOTE_MAIL_FROM:-}
   SipatOnline__QuoteMail__To: ${QUOTE_MAIL_TO:-}
+  # the payments of the site, by Asaas; without the key and the notices' token the site sells by quote and WhatsApp
+  SipatOnline__Asaas__BaseUrl: ${ASAAS_BASE_URL:-https://api-sandbox.asaas.com/v3/}
+  SipatOnline__Asaas__ApiKey: ${ASAAS_API_KEY:-}
+  SipatOnline__Asaas__WebhookToken: ${ASAAS_WEBHOOK_TOKEN:-}
+  SipatOnline__SiteOrders__SiteUrl: ${SITE_HOST:+https://${SITE_HOST}}
   SipatOnline__VideoConversion__Enabled: "true"
   SipatOnline__VideoConversion__WorkPath: /var/sipat/video-work
   # the owner of the platform, created on the first start (the password is only read then)

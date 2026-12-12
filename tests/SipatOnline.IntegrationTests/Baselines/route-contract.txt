@@ -142,6 +142,7 @@ GET /api/platform/help/requests/{id:long} | auth=policy:ManagePlatform | rate=- 
 GET /api/platform/identity/session | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/playback-quality | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=from:Query:DateOnly?,to:Query:DateOnly?
 GET /api/platform/quote-requests | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/platform/site-orders | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/users | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=offset:Query:Int32?,limit:Query:Int32?,tenantId:Query:Guid?,search:Query:String,role:Query:String
 GET /api/platform/video-likes | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Query:String,days:Query:String
 GET /api/platform/video-likes/conversation | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=reference:Query:String,companyId:Query:String
@@ -151,6 +152,7 @@ GET /api/profile/ | auth=user | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/profile/picture/{userId:guid} | auth=user | rate=- | csrf=- | limits=- | meta=- | in=userId:Path:Guid,v:Query:String
 GET /api/signup/available | auth=anonymous | rate=signup-open | csrf=- | limits=- | meta=- | in=-
 GET /api/signup/pictures/{id:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid
+GET /api/site/payments | auth=anonymous | rate=site-order-status | csrf=- | limits=- | meta=- | in=-
 GET /api/tenant/banner/{key} | auth=anonymous | rate=- | csrf=- | limits=- | meta=- | in=key:Path:String
 GET /api/tenant/branding | auth=anonymous | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/tenant/certificate-template/ | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=-
@@ -276,6 +278,11 @@ POST /api/platform/users | auth=policy:ManagePlatform | rate=- | csrf=- | limits
 POST /api/signup/open | auth=anonymous | rate=signup-open | csrf=- | limits=body:4096 | meta=- | in=request:Body:{door:Boolean,key:String}
 POST /api/signup/register | auth=anonymous | rate=signup-register | csrf=- | limits=body:700000 | meta=- | in=form:Body:{door:Boolean,email:String,key:String,name:String,password:String,phone:String,pictureBase64:String,receipt:String,registration:String,sectorId:Guid?,unitId:Guid?}
 POST /api/signup/status | auth=anonymous | rate=signup-status | csrf=- | limits=body:4096 | meta=- | in=request:Body:{receipt:String}
+POST /api/site/orders | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=command:Body:{cnpj:String,company:String,email:String,key:String,method:String,name:String,people:Int32,phone:String,plan:String,value:Decimal}
+POST /api/site/orders/activate | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=command:Body:{key:String,password:String,ticket:String}
+POST /api/site/orders/method | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=command:Body:{method:String,ticket:String}
+POST /api/site/orders/status | auth=anonymous | rate=site-order-status | csrf=- | limits=body:4096 | meta=- | in=query:Body:{check:Boolean,ticket:String}
+POST /api/site/payments/asaas | auth=anonymous | rate=site-payment-notices | csrf=- | limits=body:65536 | meta=- | in=notice:Body:{payment:AsaasNoticePayment}
 POST /api/site/quote-requests | auth=anonymous | rate=site-quotes | csrf=- | limits=body:4096 | meta=- | in=command:Body:{cnpj:String,company:String,delivery:String,email:String,name:String,number:String,origin:String,people:Int32,plan:String,value:Decimal}
 PUT /api/admin/chat/muted/{userId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=userId:Path:Guid,request:Body:{muted:Boolean,reason:String}
 PUT /api/admin/comments/muted/{userId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=userId:Path:Guid,request:Body:{muted:Boolean}
