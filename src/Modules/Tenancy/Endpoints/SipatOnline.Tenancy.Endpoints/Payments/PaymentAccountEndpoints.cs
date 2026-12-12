@@ -49,8 +49,8 @@ public static class PaymentAccountEndpoints
         view.Pulse?.NoticeAt,
         view.Pulse?.AnsweredAt,
         view.Pulse?.ChargedAt,
-        view.Pulse?.FailedAt,
-        Failure = view.Pulse?.Failure?.ToString(),
+        FailedAt = view.Pulse?.LastFailedAt,
+        Failure = view.Pulse?.LastFailure?.ToString(),
         Failing = view.Pulse is { IsFailing: true },
     });
 }

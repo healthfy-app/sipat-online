@@ -1,5 +1,5 @@
 import { Download, TriangleAlert } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listSiteOrders, type FinanceReport, type SiteOrderRow } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,26 +22,32 @@ export function SalesTab({ report, actions }: { report: FinanceReport; actions: 
   const [error, setError] = useState('');
   const [filter, setFilter] = useState(everything);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let current = true;
+    setError('');
     listSiteOrders().then(
       loaded => { if (current) setOrders(loaded); },
       (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
     return () => { current = false; };
   }, []);
+  useEffect(() => load(), [load]);
 
   const sales = useMemo(() => salesHistory(report, orders ?? []), [report, orders]);
-  if (error) return <EmptyState title="Não foi possível carregar as vendas" description={error} />;
-  if (!orders) return <LoadingState>Carregando as vendas...</LoadingState>;
+  if (!orders && !error) return <LoadingState>Carregando as vendas...</LoadingState>;
 
   const shown = filterSales(sales, filter);
-  const noAccess = sales.filter(sale => sale.noAccess).length;
+  // of any year: who paid on the last day of one is still waiting on the first of the next
+  const noAccess = (orders ?? []).filter(order => order.status === 'Paid').map(order => order.company);
   const change = (part: Partial<HistoryFilter>) => setFilter(now => ({ ...now, ...part }));
 
   return <>
-    {noAccess > 0 && <p className="m-0 flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning">
+    {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
+      <p className="m-0 text-sm font-medium text-destructive">Não foi possível carregar as compras do site: faltam os dados de quem comprou e as que ainda não foram pagas. {error}</p>
+      <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
+    </div>}
+    {noAccess.length > 0 && <p className="m-0 flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning">
       <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-      <span>{plural(noAccess, 'compra paga ainda sem o acesso criado', 'compras pagas ainda sem o acesso criado')}. O link foi por e-mail para quem comprou; vale um contato.</span>
+      <span>{plural(noAccess.length, 'compra paga ainda sem o acesso criado', 'compras pagas ainda sem o acesso criado')}: {noAccess.join(', ')}. O link foi por e-mail para quem comprou; vale um contato.</span>
     </p>}
     <div className="flex flex-wrap items-end gap-3">
       <Field className="min-w-52 flex-1" htmlFor="sales-search" label="Buscar">
@@ -66,7 +72,7 @@ export function SalesTab({ report, actions }: { report: FinanceReport; actions: 
         ? <EmptyState action={<Button onClick={() => setFilter(everything)} variant="outline">Limpar a busca</Button>} title="Nenhuma venda com essa busca" />
         : <>
           <p className="m-0 text-sm text-muted-foreground" role="status">
-            {plural(shown.length, 'venda', 'vendas')} · <strong className="font-semibold text-foreground tabular-nums">{money(received(shown))}</strong> recebidos
+            {shown.length.toLocaleString('pt-BR')} na lista · <strong className="font-semibold text-foreground tabular-nums">{money(received(shown))}</strong> recebidos
           </p>
           <div className="ops-table"><Table aria-label={`Vendas de ${report.year}`}>
             <TableHeader><TableRow>

@@ -78,8 +78,9 @@ public sealed class PaymentAccountTests
         Assert.True(new PaymentPulse(null, now, now.AddMinutes(1), PaymentFailure.Silent).IsFailing);
         Assert.False(new PaymentPulse(null, now.AddMinutes(1), now, PaymentFailure.Silent).IsFailing);
         // the credentials are fine and the Pix was not made: only a Pix that is made ends it
-        Assert.True(new PaymentPulse(null, now.AddMinutes(1), now, PaymentFailure.Charge).IsFailing);
-        Assert.False(new PaymentPulse(null, now.AddMinutes(1), now, PaymentFailure.Charge, now.AddMinutes(1)).IsFailing);
+        Assert.Equal(PaymentFailure.Charge, new PaymentPulse(null, now.AddMinutes(2), now.AddMinutes(1), PaymentFailure.Silent, null, now).Trouble);
+        Assert.Equal(PaymentFailure.Silent, new PaymentPulse(null, now, now.AddMinutes(1), PaymentFailure.Silent, null, now).Trouble);
+        Assert.False(new PaymentPulse(null, now.AddMinutes(1), null, null, now.AddMinutes(1), now).IsFailing);
     }
 
     private GetPaymentAccount Reader(FakeCurrentActor actor, Guid? company) => new(actor, new FakeTenantContext(company), accounts, pulse);

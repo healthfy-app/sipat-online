@@ -1,5 +1,5 @@
 import { Plus, TriangleAlert } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getFinanceReport, getPaymentAccount, type FinanceCompanyRow, type FinanceReport, type FinanceSale, type PaymentAccount } from '@/api';
 import { Button } from '@/components/ui/button';
@@ -36,24 +36,26 @@ export default function FinancePage() {
   const [account, setAccount] = useState<PaymentAccount | null>(null);
   const [accountError, setAccountError] = useState('');
 
+  // only the last question counts: a year chosen while the numbers were being read again is the one that stays
+  const asking = useRef(0);
   const load = useCallback(() => {
-    let current = true;
+    const turn = ++asking.current;
     setError('');
     getFinanceReport(year).then(
-      loaded => { if (current) setReport(loaded); },
-      (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
-    return () => { current = false; };
+      loaded => { if (turn === asking.current) setReport(loaded); },
+      (failure: unknown) => { if (turn === asking.current) setError(getErrorMessage(failure)); });
   }, [year]);
-  useEffect(() => load(), [load]);
+  useEffect(() => { load(); return () => { asking.current++; }; }, [load]);
 
-  // read with the page, not with its tab: a gateway that stopped has to be seen from any of them
+  // read with the page, since a gateway that stopped has to be seen from any tab, and again when its own tab opens
+  const atAccount = tab === 'recebimento';
   useEffect(() => {
     let current = true;
     getPaymentAccount().then(
-      loaded => { if (current) setAccount(loaded); },
+      loaded => { if (current) { setAccount(loaded); setAccountError(''); } },
       (failure: unknown) => { if (current) setAccountError(getErrorMessage(failure)); });
     return () => { current = false; };
-  }, []);
+  }, [atAccount]);
 
   const open = (next: string) => { setNotice(''); setParams(next === 'resumo' ? {} : { aba: next }, { replace: true }); };
   /** After a sale was written, changed or taken away: the dialog closes and the numbers are read again. */

@@ -5,6 +5,12 @@ export const money = (value: number) => value.toLocaleString('pt-BR', { style: '
 /** The day and the hour in Brasília, as the operation reads them. */
 export const when = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 
+/** 98.765.432/0001-98 from the digits; whatever is not a CNPJ stays as it came. */
+export const cnpjText = (digits: string) => digits.replace(/^(\w{2})(\w{3})(\w{3})(\w{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+
+/** (11) 98888-7777 from the digits. */
+export const phoneText = (digits: string) => digits.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3');
+
 const brasiliaDay = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/Sao_Paulo' });
 
 /** The day in Brasília of a moment, as yyyy-MM-dd. */

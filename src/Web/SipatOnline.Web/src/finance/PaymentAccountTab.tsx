@@ -37,7 +37,7 @@ export function PaymentAccountTab({ account, error, onChange }: { account: Payme
           <div className="flex flex-wrap items-center gap-2.5">
             <CardTitle as="h2">PicPay</CardTitle>
             <Badge variant={!account.connected ? 'neutral' : account.failing ? 'destructive' : 'success'}>
-              {!account.connected ? 'Não conectado' : account.failing ? 'Com falha' : 'Funcionando'}
+              {!account.connected ? 'Não conectado' : account.failing ? 'Com falha' : account.chargedAt ? 'Funcionando' : 'Credenciais aceitas'}
             </Badge>
             {account.connected && account.test && <Badge variant="warning">Ambiente de teste</Badge>}
           </div>
@@ -104,7 +104,7 @@ function Signs({ account, onChange }: { account: PaymentAccount; onChange: (acco
         <dt className="text-muted-foreground">Última resposta do PicPay</dt>
         <dd className="m-0 font-medium tabular-nums">{moment(account.answeredAt) ?? 'Nenhuma ainda'}</dd>
         <dt className="text-muted-foreground">Último Pix gerado</dt>
-        <dd className="m-0 font-medium tabular-nums">{moment(account.chargedAt) ?? 'Nenhum ainda'}</dd>
+        <dd className="m-0 font-medium tabular-nums">{moment(account.chargedAt) ?? 'Nenhum ainda. Só uma compra no site confirma que o PicPay gera o Pix.'}</dd>
         <dt className="text-muted-foreground">Último aviso de pagamento</dt>
         <dd className="m-0 font-medium tabular-nums">{moment(account.noticeAt) ?? 'Nenhum ainda. O primeiro chega com a primeira venda paga.'}</dd>
         <dt className="text-muted-foreground">Última falha</dt>

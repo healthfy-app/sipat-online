@@ -17,6 +17,7 @@ namespace SipatOnline.Infrastructure.Migrations
             migrationBuilder.AddColumn<DateTimeOffset>(name: "NoticeAt", schema: "tenancy", table: "PaymentAccounts", type: "timestamp with time zone", nullable: true);
             migrationBuilder.AddColumn<DateTimeOffset>(name: "AnsweredAt", schema: "tenancy", table: "PaymentAccounts", type: "timestamp with time zone", nullable: true);
             migrationBuilder.AddColumn<DateTimeOffset>(name: "ChargedAt", schema: "tenancy", table: "PaymentAccounts", type: "timestamp with time zone", nullable: true);
+            migrationBuilder.AddColumn<DateTimeOffset>(name: "ChargeFailedAt", schema: "tenancy", table: "PaymentAccounts", type: "timestamp with time zone", nullable: true);
             migrationBuilder.AddColumn<DateTimeOffset>(name: "FailedAt", schema: "tenancy", table: "PaymentAccounts", type: "timestamp with time zone", nullable: true);
             migrationBuilder.AddColumn<int>(name: "Failure", schema: "tenancy", table: "PaymentAccounts", type: "integer", nullable: true);
         }
@@ -27,6 +28,7 @@ namespace SipatOnline.Infrastructure.Migrations
             migrationBuilder.DropColumn(name: "NoticeAt", schema: "tenancy", table: "PaymentAccounts");
             migrationBuilder.DropColumn(name: "AnsweredAt", schema: "tenancy", table: "PaymentAccounts");
             migrationBuilder.DropColumn(name: "ChargedAt", schema: "tenancy", table: "PaymentAccounts");
+            migrationBuilder.DropColumn(name: "ChargeFailedAt", schema: "tenancy", table: "PaymentAccounts");
             migrationBuilder.DropColumn(name: "FailedAt", schema: "tenancy", table: "PaymentAccounts");
             migrationBuilder.DropColumn(name: "Failure", schema: "tenancy", table: "PaymentAccounts");
         }

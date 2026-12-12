@@ -1796,6 +1796,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("AnsweredAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("ChargeFailedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset?>("ChargedAt")
                         .HasColumnType("timestamp with time zone");
 

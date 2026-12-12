@@ -81,8 +81,11 @@ describe("the operation's finance", () => {
     show('/?aba=vendas');
 
     const table = within(await screen.findByRole('table', { name: 'Vendas de 2026' }));
-    // the header, the sale by hand, and the two of the site, each once
-    expect(table.getAllByRole('row')).toHaveLength(4);
+    // the header, the sale by hand, the two orders of the site, and one that only the report still has
+    expect(table.getAllByRole('row')).toHaveLength(5);
+    await user.type(screen.getByLabelText('Buscar'), '98.765.432/0001');
+    expect(table.getAllByRole('row')).toHaveLength(3);
+    await user.clear(screen.getByLabelText('Buscar'));
     expect(screen.getByText(/1 compra paga ainda sem o acesso criado/)).toBeVisible();
     await user.type(screen.getByLabelText('Buscar'), 'beto');
     expect(table.getAllByRole('row')).toHaveLength(2);

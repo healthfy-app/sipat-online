@@ -9,7 +9,8 @@ namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 public sealed class EfPaymentPulse(PlatformDbContext db, TimeProvider clock) : IPaymentPulse
 {
     public Task<PaymentPulse?> ReadAsync(CancellationToken cancellationToken) => Row.AsNoTracking()
-        .Select(row => new PaymentPulse(row.NoticeAt, row.AnsweredAt, row.FailedAt, (PaymentFailure?)row.Failure, row.ChargedAt))
+        .Select(row => new PaymentPulse(row.NoticeAt, row.AnsweredAt, row.FailedAt, (PaymentFailure?)row.Failure, row.ChargedAt,
+            row.ChargeFailedAt))
         .SingleOrDefaultAsync(cancellationToken);
 
     public Task NoticedAsync(CancellationToken cancellationToken)
@@ -33,7 +34,9 @@ public sealed class EfPaymentPulse(PlatformDbContext db, TimeProvider clock) : I
     public Task FailedAsync(PaymentFailure failure, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        return Row.ExecuteUpdateAsync(set => set.SetProperty(row => row.FailedAt, now).SetProperty(row => row.Failure, (int)failure), cancellationToken);
+        return failure is PaymentFailure.Charge
+            ? Row.ExecuteUpdateAsync(set => set.SetProperty(row => row.ChargeFailedAt, now), cancellationToken)
+            : Row.ExecuteUpdateAsync(set => set.SetProperty(row => row.FailedAt, now).SetProperty(row => row.Failure, (int)failure), cancellationToken);
     }
 
     private IQueryable<PaymentAccountEntity> Row => db.PaymentAccounts.Where(row => row.Id == PaymentAccountEntity.OnlyId);
