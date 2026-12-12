@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.46.0', date: '12/12/2026', title: 'Curtidas e comentários de todas as empresas',
+    changes: [
+      { kind: 'novo', text: '"Curtidas e comentários", no menu da operação: as curtidas dos vídeos de todas as empresas juntas, ou de uma só, por período. Cada feedback e comentário diz de que empresa é.' },
+      { kind: 'novo', text: 'A aba Comentários lista todas as empresas, com as perguntas sem resposta e as denúncias de cada uma. Quem tem algo esperando vem primeiro, e "Abrir" leva direto aos comentários da empresa.' },
+      { kind: 'melhoria', text: 'Dentro de uma empresa, na operação, Curtidas e Comentários são um item só do menu, com uma aba para cada.' },
+    ],
+  },
+  {
     version: '1.45.0', date: '12/12/2026', title: 'Vendas e Financeiro numa tela só',
     changes: [
       { kind: 'melhoria', text: '"Vendas do site" e "Financeiro", no menu da operação, viraram uma tela só, "Financeiro", com quatro abas: Resumo, Vendas, Orçamentos e Recebimento.' },

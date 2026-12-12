@@ -52,11 +52,12 @@ export interface VideoLikeRow {
 /** Everything said about one video: every feedback of its likes and every comment under it, with its answers. */
 export interface VideoLikeThread { author: string; company: string; body: string; sentAt: string; replies: VideoLikeWords[]; likes: number }
 export interface VideoLikeConversation { feedback: VideoLikeWords[]; comments: VideoLikeThread[] }
-/** The operation names the company; without one, it is the company of who is signed in (the administrator's portal). */
-const likesOf = (companyId: string | null): string => (companyId ? '/api/platform/video-likes' : '/api/admin/video-likes');
-export const getVideoLikeConversation = (reference: string, companyId: string | null): Promise<VideoLikeConversation> => {
+/** Whose likes: a company's, named by the operation; every company's, for the operation; or (null) those of the company of who is signed in. */
+export type LikesScope = string | 'all' | null;
+const likesOf = (scope: LikesScope): string => (scope ? '/api/platform/video-likes' : '/api/admin/video-likes');
+export const getVideoLikeConversation = (reference: string, companyId: LikesScope): Promise<VideoLikeConversation> => {
   const query = new URLSearchParams({ reference });
-  if (companyId) query.set('companyId', companyId);
+  if (companyId && companyId !== 'all') query.set('companyId', companyId);
   return requestJson<VideoLikeConversation>(`${likesOf(companyId)}/conversation?${query.toString()}`);
 };
 /** A comment (or an answer) among the most liked, with the video it is under. */
@@ -69,13 +70,18 @@ export interface VideoLikeReport {
   days: { day: string; likes: number }[]; companies: VideoLikeCompany[]; rows: VideoLikeRow[]; attention: VideoLikeAttention[]; latestFeedback: VideoLikeWords[];
   topComments: VideoLikeTopComment[];
 }
-export const getVideoLikeReport = (companyId: string | null, days?: number): Promise<VideoLikeReport> => {
+export const getVideoLikeReport = (companyId: LikesScope, days?: number): Promise<VideoLikeReport> => {
   const query = new URLSearchParams();
-  if (companyId) query.set('companyId', companyId);
+  if (companyId && companyId !== 'all') query.set('companyId', companyId);
   if (days) query.set('days', String(days));
   const text = query.toString();
   return requestJson<VideoLikeReport>(`${likesOf(companyId)}${text ? `?${text}` : ''}`);
 };
+
+/** The comments of one company in numbers; `enabled` false: its plan has none, or they are turned off. */
+export interface CompanyComments { id: string; name: string; isActive: boolean; enabled: boolean; comments: number; questions: number; reported: number; lastAt: string | null }
+/** Every company, the ones with nothing written too, for the operation. */
+export const listCompanyComments = (): Promise<CompanyComments[]> => requestJson<CompanyComments[]>('/api/platform/comments');
 
 export type CommentView = 'all' | 'questions' | 'reported' | 'removed';
 /** A comment as the company's moderation sees it; `reports`: what the open reports are about, never who reported; `removedBy`: null when the author took it back. */
