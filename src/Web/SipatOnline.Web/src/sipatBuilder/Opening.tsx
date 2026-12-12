@@ -10,17 +10,19 @@ import { addDays, isValidDate } from './model';
  * One choice for the training: with cards where it is set up, small beside the dates on the board.
  */
 
-const allAtOnce = 'Tudo de uma vez';
-const eachOnItsDate = 'Cada dia na sua data';
+const allAtOnce = 'Todos liberados';
+const eachOnItsDate = 'Liberação progressiva';
 
 /** How the choice is said where it is only read. */
 export const openingLabel = (byDay: boolean): string => (byDay ? eachOnItsDate : allAtOnce);
 
 /** The choice on the board, beside the start and the limit date. */
 export function OpeningSwitch({ byDay, onChange, disabled }: { byDay: boolean; onChange: (byDay: boolean) => void; disabled?: boolean }) {
-  return <div className="grid gap-1 text-xs font-semibold text-muted-foreground max-[760px]:w-full">
-    <span aria-hidden="true">Liberação dos dias</span>
-    <SegmentedControl className="max-[760px]:flex max-[760px]:*:min-h-9 max-[760px]:*:flex-1" disabled={disabled} label="Liberação dos dias"
+  return <div className="grid gap-1 text-xs font-semibold text-muted-foreground max-[760px]:w-full" title={byDay
+    ? 'Cada dia abre à meia-noite da sua data, no horário de Brasília, e fica aberto até a data limite.'
+    : 'O treinamento pode ser feito até a data limite, mesmo depois do último dia.'}>
+    <span aria-hidden="true">Liberação dos conteúdos</span>
+    <SegmentedControl className="max-[760px]:flex max-[760px]:*:min-h-9 max-[760px]:*:flex-1" disabled={disabled} label="Liberação dos conteúdos"
       onChange={value => { if ((value === 'day') !== byDay) onChange(value === 'day'); }}
       options={[{ value: 'all', label: allAtOnce }, { value: 'day', label: eachOnItsDate }]} value={byDay ? 'day' : 'all'} />
   </div>;

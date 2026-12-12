@@ -1,5 +1,5 @@
 import { useDndContext, useDraggable, useDroppable } from '@dnd-kit/core';
-import { ArrowDown, ArrowUp, Check, ChevronDown, CloudUpload, ExternalLink, Film, Gamepad2, GripVertical, Layers, Play, Plus, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronDown, CloudUpload, ExternalLink, Film, Gamepad2, GripVertical, Layers, Pencil, Play, Plus, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { isExternal, isExtra, videoProvider, type GameModule } from '@/api';
 import { gameTypeLabel } from '@/courseEditor/courseTrack';
@@ -8,6 +8,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ExternalVideoFrame } from '@/ExternalVideoPreview';
 import VideoPreview from '@/VideoPreview';
+import VideoThumbnail from '@/videoLibrary/VideoThumbnail';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { extrasSuffix } from '@/courseEditor/courseFormat';
 import ExtraBadge from '@/courseEditor/ExtraBadge';
@@ -47,7 +48,10 @@ const videoTime = (video: CatalogVideo) => (isExtra(video) && video.durationMs <
  * (a filter), and, when its plan has games, the list of games beside it; Bronze sees the ready trainings, each one a
  * whole day.
  */
-export function ThemeTray({ subjects, videos = [], games = [], canCustomizeGrid = false, canEditThemes = false, usedIn, gamesUsedIn, onUpload, onOpenGame, onLockedGames }: {
+export function ThemeTray({ subjects, videos = [], games = [], canCustomizeGrid = false, canEditThemes = false, usedIn, gamesUsedIn, onUpload, onOpenGame, onLockedGames, onMore, moreDisabled }: {
+  /** Opens this training in the full editor: títulos, player, questions and cover. */
+  onMore?: () => void;
+  moreDisabled?: boolean;
   /** The plan has no games: their list shows beside the videos with a lock, and offers the upgrade. */
   onLockedGames?: () => void;
   /** Opens the sending of videos, for who may send them; they join this list when ready. */
@@ -103,6 +107,7 @@ export function ThemeTray({ subjects, videos = [], games = [], canCustomizeGrid 
           </NativeSelect>}
         </>
         : <h2 className="m-0 flex items-center gap-2 text-base font-extrabold tracking-[-0.01em] text-foreground"><Layers aria-hidden="true" className="size-4" /> Assuntos do acervo</h2>}
+      {onMore && <Button className="rounded-full border-primary/35 bg-primary/10 px-4 font-bold text-primary hover:bg-primary/15 hover:text-primary" disabled={moreDisabled} onClick={onMore} title="Abrir a edição completa: títulos, vídeos, perguntas e capa" variant="outline"><Pencil /> Mais opções</Button>}
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {/* sending a video is right here, on top of the list it will join */}
         {onUpload && <Button onClick={onUpload} size="sm" variant="outline"><CloudUpload /> Enviar vídeo</Button>}
@@ -162,18 +167,19 @@ function TrayCard({ subject }: { subject: Subject }) {
 
 function VideoCard({ video, place, dragId = `video:${video.id}`, onPlay }: { video: CatalogVideo; place?: string; dragId?: string; onPlay?: (video: CatalogVideo) => void }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: dragId, data: { video } });
-  // the whole card is what drags; the round play button on it only plays
-  return <div aria-label={`Arrastar o vídeo ${video.title}`} className={cn('flex h-[4.25rem] w-60 cursor-grab touch-none items-center gap-2.5 rounded-[0.875rem] border py-2 pr-2.5 pl-3 transition-[border-color,background-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-primary hover:shadow-card active:cursor-grabbing motion-reduce:hover:translate-y-0',
+  // the whole card is what drags; the picture of the video only plays it
+  return <div aria-label={`Arrastar o vídeo ${video.title}`} className={cn('flex h-[4.75rem] w-68 cursor-grab touch-none items-center gap-2.5 rounded-[0.875rem] border p-1.5 pr-2.5 transition-[border-color,background-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-primary hover:shadow-card active:cursor-grabbing motion-reduce:hover:translate-y-0',
     // already in a day: the card takes the colour of the brand, so what is left to place stands out at a glance
     place ? 'border-primary/45 bg-accent' : 'border-border bg-card', isDragging && 'opacity-40')} ref={setNodeRef} {...attributes} {...listeners}>
     {onPlay && video.source
-      ? <button aria-label={`Assistir ${video.title}`} className="m-0 grid size-8 min-h-0 shrink-0 cursor-pointer place-items-center rounded-full border border-border bg-transparent p-0 text-muted-foreground transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
+      ? <button aria-label={`Assistir ${video.title}`} className="group/play relative m-0 grid aspect-video w-24 min-h-0 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-lg border-0 bg-[#0b1f19] p-0 text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
         onClick={() => onPlay(video)} onKeyDown={event => event.stopPropagation()} onPointerDown={event => event.stopPropagation()} title="Assistir" type="button">
-        <Play aria-hidden="true" className="size-3.5 translate-x-px fill-current" />
+        <VideoThumbnail video={video.source} />
+        <span aria-hidden="true" className="relative grid size-6 place-items-center rounded-full bg-black/55 transition-colors group-hover/play:bg-primary"><Play className="size-3 translate-x-px fill-current" /></span>
       </button>
       : <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full border border-border text-muted-foreground"><Play className="size-3.5 translate-x-px" /></span>}
     <div className="grid min-w-0 flex-1 gap-0.5">
-      <strong className="line-clamp-2 text-[0.8125rem] leading-tight" title={video.title}>{video.title}</strong>
+      <strong className="line-clamp-3 text-xs leading-tight" title={video.title}>{video.title}</strong>
       <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-xs whitespace-nowrap tabular-nums text-muted-foreground">
         <span className="shrink-0">{videoTime(video)}</span>
         {isExtra(video) && <ExtraBadge className="shrink-0" />}
@@ -216,10 +222,14 @@ export function DragPreview({ data }: { data: { video?: CatalogVideo; subject?: 
       <span className="text-xs text-muted-foreground">{gameTypeLabel(data.game)}</span>
     </div>
   </div>;
-  if (data.video) return <div className={cn(lifted, 'border-primary bg-card')}>
-    <span className="grid size-8 shrink-0 place-items-center rounded-full border border-border text-muted-foreground"><Play aria-hidden="true" className="size-3.5 translate-x-px" /></span>
+  if (data.video) return <div className={cn(lifted, 'h-[4.75rem] w-68 border-primary bg-card p-1.5 pr-2.5')}>
+    {/* the picture goes along, so what is carried is recognised all the way to the day */}
+    <span className="relative grid aspect-video w-24 shrink-0 place-items-center overflow-hidden rounded-lg bg-[#0b1f19] text-white">
+      {data.video.source && <VideoThumbnail video={data.video.source} />}
+      <span aria-hidden="true" className="relative grid size-6 place-items-center rounded-full bg-black/55"><Play className="size-3 translate-x-px fill-current" /></span>
+    </span>
     <div className="grid min-w-0 flex-1 gap-0.5">
-      <strong className="line-clamp-2 text-[0.8125rem] leading-tight">{data.video.title}</strong>
+      <strong className="line-clamp-3 text-xs leading-tight">{data.video.title}</strong>
       <span className="text-xs tabular-nums text-muted-foreground">{videoTime(data.video)}</span>
     </div>
   </div>;
@@ -280,7 +290,7 @@ export function DayBox({ dayIndex, subject, themes, catalog, videoIds, games, on
         ? games.some(game => game.id === dragged.game?.id) ? 'Já está neste dia' : games.length >= maxGameRows ? `Dia cheio (${maxGameRows} jogos)` : '+ 1 jogo'
         : dragged.subject ? dragged.subject.title : '';
   // on the phone the day card is the frame: no box inside the box, the chooser under the subject, then the videos and games
-  const frame = cn('@container relative grid grid-cols-[minmax(0,1fr)] content-start gap-2 rounded-[0.875rem] border p-2 transition-[border-color,background-color,box-shadow] duration-150',
+  const frame = cn('@container relative grid grid-cols-[minmax(0,1fr)] content-start gap-2 rounded-[0.875rem] border p-1.5 transition-[border-color,background-color,box-shadow] duration-150',
     isOver ? 'border-primary bg-accent ring-2 ring-primary/40' : dragged ? 'border-dashed border-primary/60 bg-accent/30' : 'border-border bg-card',
     'max-[760px]:min-h-0 max-[760px]:content-start max-[760px]:justify-stretch max-[760px]:gap-3 max-[760px]:rounded-none max-[760px]:border-0 max-[760px]:bg-transparent max-[760px]:p-0 max-[760px]:text-left max-[760px]:ring-0');
   const dropBadge = dragged && <span aria-hidden="true" className={cn('pointer-events-none absolute -top-2.5 left-1/2 z-10 max-w-[90%] -translate-x-1/2 truncate rounded-full px-2.5 py-0.5 text-[0.6875rem] font-bold whitespace-nowrap shadow-card transition-colors max-[760px]:hidden',
@@ -412,18 +422,18 @@ export function DayBox({ dayIndex, subject, themes, catalog, videoIds, games, on
       </div>
       : !editable && <p className="m-0 rounded-md bg-muted px-2 py-1.5 text-xs text-muted-foreground max-[760px]:px-3 max-[760px]:py-2.5 max-[760px]:text-sm">Vídeos vindos de uma importação. <span className="max-[760px]:hidden">Arraste um assunto para trocar.</span><span className="hidden max-[760px]:inline">Escolha um assunto abaixo para trocar.</span></p>}
 
-    <div aria-label={`Conteúdo do dia ${dayIndex + 1}`} className="builder-day-content grid max-h-72 gap-1 overflow-y-auto pr-0.5 max-[760px]:order-2 max-[760px]:max-h-none max-[760px]:gap-1.5 max-[760px]:overflow-visible max-[760px]:pr-0" role="group">
-      <ol className="m-0 grid list-none gap-1 p-0">
+    <div aria-label={`Conteúdo do dia ${dayIndex + 1}`} className="builder-day-content grid max-h-72 grid-cols-[minmax(0,1fr)] gap-1 overflow-y-auto pr-0.5 [scrollbar-width:thin] max-[760px]:order-2 max-[760px]:max-h-none max-[760px]:gap-1.5 max-[760px]:overflow-visible max-[760px]:pr-0" role="group">
+      <ol className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-1 p-0">
         {steps.map((step, position) => {
           if (step.kind === 'game') return gameRow(step, position);
           const { id, index } = step;
           const video = catalog.videos.get(id);
           // out of the company's catalog: taken out of the library, or of an assunto outside its plan
           const title = video?.title ?? 'Vídeo indisponível para a empresa';
-          return <li className="group/video flex items-center gap-2 rounded-lg bg-muted px-2 py-1.5 max-[760px]:px-2.5 max-[760px]:py-2" key={id}
+          return <li className="group/video flex items-center gap-1.5 rounded-lg bg-muted px-1.5 py-1.5 max-[760px]:px-2.5 max-[760px]:py-2" key={id}
             title={video ? undefined : 'Este vídeo saiu da biblioteca ou é de um assunto fora do plano da empresa: o participante não consegue assistir. Troque por outro.'}>
             <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-[0.6875rem] font-bold text-primary-foreground">{index + 1}</span>
-            <span className="min-w-0 flex-1 text-xs leading-snug font-medium break-words max-[760px]:text-sm">{title}{video && isExtra(video) && <> <ExtraBadge className="align-middle" /></>}</span>
+            <span className="min-w-0 flex-1 text-[0.6875rem] leading-snug font-medium break-words max-[760px]:text-sm">{title}{video && isExtra(video) && <> <ExtraBadge className="align-middle" /></>}</span>
             {video && <span className={cn('shrink-0 text-[0.6875rem] tabular-nums text-muted-foreground', editable && 'group-hover/video:hidden group-focus-within/video:hidden max-[640px]:hidden')}>{videoTime(video)}</span>}
             {editable && <span className="hidden shrink-0 items-center group-hover/video:flex group-focus-within/video:flex max-[640px]:flex">
               <button aria-label={`Subir ${title}`} className="grid size-6 min-h-0 place-items-center rounded border-0 bg-transparent p-0 text-muted-foreground hover:bg-card disabled:opacity-30 max-[640px]:size-8" disabled={index === 0} onClick={() => move(index, index - 1)} type="button"><ArrowUp className="size-3.5" /></button>
