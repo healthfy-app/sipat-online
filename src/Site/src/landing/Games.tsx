@@ -21,12 +21,12 @@ const kinds = [
 
 export function Games() {
   return (
-    <section id="jogos" className="relative isolate overflow-hidden bg-forest-950 py-24 text-white lg:py-32">
+    <section id="jogos" className="relative isolate overflow-hidden bg-forest-950 py-16 text-white lg:py-20">
       <div aria-hidden="true" className="pointer-events-none absolute -top-40 left-1/2 -z-10 size-[900px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(31,140,96,0.28),transparent)]" />
       <div className={container}>
         <Heading light eyebrow="Gamificação" parts={[{ text: 'Jogos que fazem pensar. ' }, { text: 'Um ranking que movimenta a empresa.', accent: true }]}
           lead="Mais de 200 jogos prontos entram entre os vídeos, em três níveis. Cada acerto vale pontos, e o ranking mostra quem está na frente: pessoas, setores e unidades." />
-        <ul className="mt-12 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4">
+        <ul className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:mt-12 lg:grid-cols-4">
           {kinds.map((kind, index) => (
             <Reveal as="li" key={kind.name} delay={index * 60} className="flex flex-col gap-3 rounded-3xl bg-white/[0.04] p-6 ring-1 ring-white/10">
               <span className="grid size-11 place-items-center rounded-2xl bg-signal/12 text-signal"><kind.icon aria-hidden="true" className="size-[22px]" /></span>

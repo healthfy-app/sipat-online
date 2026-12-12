@@ -13,7 +13,7 @@ const tracks = [
 /** Captions, translation, dubbing and Libras: what the platform does to every video by itself. */
 export function Ai() {
   return (
-    <section className="overflow-hidden bg-surface py-24 lg:py-32">
+    <section className="overflow-hidden bg-surface py-16 lg:py-20">
       <div className={cn(container, 'grid items-center gap-14 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16')}>
         <div className="flex flex-col gap-8">
           <Heading eyebrow="IA aplicada" parts={[{ text: 'Português, espanhol e Libras ' }, { text: 'no mesmo vídeo.', accent: true }]}

@@ -18,7 +18,7 @@ export function Plans({ people, onPeople, recommended }: { people: string; onPeo
   // the plan stays while the dialog closes, so its content does not change on the way out
   const [quote, setQuote] = useState<{ plan: PlanName; open: boolean }>({ plan: plans[0].name, open: false });
   return (
-    <section id="planos" className="bg-canvas py-24 lg:py-32">
+    <section id="planos" className="bg-canvas py-16 lg:py-20">
       <div className={container}>
         <Heading eyebrow="Planos" parts={[{ text: 'Escolha seu plano. ' }, { text: 'Orçamento na tela.', accent: true }]} />
         <Reveal delay={120} className="mt-8 flex flex-wrap items-center gap-3">

@@ -7,25 +7,24 @@ import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
 import { isCnpj, isEmail, maskCnpj } from '../lib/forms';
 import { bracketText, metal, priceOf, priceText, type PlanName } from '../plans';
-import { save, send, type Sent } from './deliver';
+import { save } from './deliver';
 import { register } from './register';
-import { fileName, mailBody, mailSubject, makeQuote, noClient, validDays, type Client } from './quote';
+import { fileName, makeQuote, noClient, validDays, type Client } from './quote';
 
 /** The drawing of the PDF and jsPDF load apart from the page, when a dialog opens. */
 const pdf = () => import('./pdf');
 
 type Errors = { name?: string; email?: string; cnpj?: string };
-type Result = Exclude<Sent, 'cancelled'> | 'saved' | 'failed' | null;
+type Result = 'saved' | 'mail' | 'unsent' | 'failed' | null;
 
-const done: Record<Exclude<Result, 'failed' | null>, string> = {
+const done: Record<'saved' | 'mail', string> = {
   saved: 'Pronto: o PDF está nos seus downloads.',
-  shared: 'Pronto: o orçamento foi para o app que você escolheu.',
-  mail: 'O PDF está nos seus downloads, e o seu programa de e-mail abre com a mensagem escrita: é só anexar o arquivo.',
+  mail: 'Pronto: o orçamento chega no seu e-mail em instantes, e o PDF já está nos seus downloads.',
 };
 
 /**
  * "Orçamento em PDF": the plan and the people chosen, the buyer's name and e-mail, the company if they want it on the
- * quote, and two ways out, the file or an e-mail. It opens from a plan of the home page and from the order of the
+ * quote, and two ways out, the file or the file and an e-mail from SIPAT Online to the buyer's own address. It opens from a plan of the home page and from the order of the
  * checkout, which fills in what the buyer already typed. The name and the e-mail come first and are required: SIPAT
  * Online gets each quote with who asked for it (register.ts, RAFA-0004).
  */
@@ -81,19 +80,12 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
     if (!quote) return;
     setBusy(how);
     setResult(null);
-    register(quote, how === 'pdf' ? 'pdf' : 'email', from);
+    const registered = register(quote, how === 'pdf' ? 'pdf' : 'email', from);
     try {
       const { quotePdf } = await pdf();
-      const file = new File([await quotePdf(quote)], fileName(quote), { type: 'application/pdf' });
-      if (how === 'pdf') {
-        save(file);
-        setResult('saved');
-      } else {
-        const sent = await send(file, mailSubject(quote), mailBody(quote));
-        if (sent !== 'cancelled') {
-          setResult(sent);
-        }
-      }
+      save(new File([await quotePdf(quote)], fileName(quote), { type: 'application/pdf' }));
+      // the e-mail leaves the platform: the buyer is told only once it took the request
+      setResult(how === 'pdf' ? 'saved' : await registered ? 'mail' : 'unsent');
     } catch {
       setResult('failed');
     } finally {
@@ -149,13 +141,14 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
             {busy === 'pdf' ? spinner : <FileDown aria-hidden="true" className="size-[18px]" />}Baixar o PDF
           </button>
           <button type="button" onClick={() => void run('mail')} disabled={busy !== null} className={button('outline', 'md', 'sm:flex-1')}>
-            {busy === 'mail' ? spinner : <Mail aria-hidden="true" className="size-[18px]" />}Enviar por e-mail
+            {busy === 'mail' ? spinner : <Mail aria-hidden="true" className="size-[18px]" />}Receber por e-mail
           </button>
         </div>
-        <p role="status" className={cn('text-sm leading-relaxed', result === 'failed' ? 'font-semibold text-danger' : result ? 'font-semibold text-leaf' : 'text-muted')}>
+        <p role="status" className={cn('text-sm leading-relaxed', result === 'failed' || result === 'unsent' ? 'font-semibold text-danger' : result ? 'font-semibold text-leaf' : 'text-muted')}>
           {result === 'failed'
             ? <>Não deu para gerar o PDF agora. Tente de novo ou <a href={whatsapp('Oi, quero um orçamento da SIPAT Online.')} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">fale com a gente no WhatsApp</a>.</>
-            : result ? done[result] : 'O envio sai do seu próprio e-mail, com a mensagem já escrita e o PDF junto.'}
+            : result === 'unsent' ? 'O PDF está nos seus downloads, mas não deu para enviar o e-mail agora. Tente de novo daqui a pouco.'
+            : result ? done[result] : 'Por e-mail, o orçamento chega no endereço acima, pronto para encaminhar a quem aprova a compra.'}
         </p>
         <p className="-mt-2 text-[13px] leading-relaxed text-muted">Seu nome e e-mail vão no orçamento e chegam à SIPAT Online, só para respondermos ao seu pedido.</p>
         <button type="button" onClick={onClose} aria-label="Fechar"

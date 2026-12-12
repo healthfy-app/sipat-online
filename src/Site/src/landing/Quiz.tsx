@@ -26,7 +26,7 @@ export function Quiz({ answers, onAnswer }: { answers: Answers; onAnswer: (answe
     onAnswer(next);
   };
   return (
-    <section aria-labelledby="quiz-titulo" className="bg-canvas px-3 pb-24 sm:px-8 lg:pb-32">
+    <section aria-labelledby="quiz-titulo" className="bg-canvas px-3 pb-16 sm:px-8 lg:pb-20">
       <Reveal className="mx-auto w-full max-w-[1176px]">
         <div className="grid gap-10 rounded-[36px] bg-forest-900 p-8 text-white sm:p-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
           <div className="flex flex-col gap-4">

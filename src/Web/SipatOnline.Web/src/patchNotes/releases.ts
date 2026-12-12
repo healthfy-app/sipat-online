@@ -16,11 +16,18 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.46.0', date: '12/12/2026', title: 'Curtidas e comentários de todas as empresas',
+    version: '1.47.0', date: '12/12/2026', title: 'Curtidas e comentários de todas as empresas',
     changes: [
       { kind: 'novo', text: '"Curtidas e comentários", no menu da operação: as curtidas dos vídeos de todas as empresas juntas, ou de uma só, por período. Cada feedback e comentário diz de que empresa é.' },
       { kind: 'novo', text: 'A aba Comentários lista todas as empresas, com as perguntas sem resposta e as denúncias de cada uma. Quem tem algo esperando vem primeiro, e "Abrir" leva direto aos comentários da empresa.' },
       { kind: 'melhoria', text: 'Dentro de uma empresa, na operação, Curtidas e Comentários são um item só do menu, com uma aba para cada.' },
+    ],
+  },
+  {
+    version: '1.46.0', date: '12/12/2026', title: 'Orçamento do site por e-mail',
+    changes: [
+      { kind: 'novo', text: 'No orçamento do site, "Receber por e-mail" envia o orçamento para o e-mail de quem pediu, com o visual da SIPAT Online: plano, participantes, valor, validade e um botão que abre a contratação já preenchida. Está pronto para encaminhar a quem aprova a compra, e o PDF é baixado junto.' },
+      { kind: 'correcao', text: 'O site não abre mais um rascunho no programa de e-mail do visitante: ele saía só em texto, com um endereço comprido no meio da frase, e citava um anexo que não ia junto.' },
     ],
   },
   {

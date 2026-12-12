@@ -19,11 +19,11 @@ const before = [
 
 export function HowItWorks() {
   return (
-    <section id="como" className="bg-surface py-24 lg:py-32">
+    <section id="como" className="bg-surface py-16 lg:py-20">
       <div className={container}>
         <Heading eyebrow="Como funciona" parts={[{ text: 'Do site ao primeiro vídeo, ' }, { text: 'em minutos.', accent: true }]}
           lead="Uma nova forma de realizar sua SIPAT, sem burocracias, sem formulários chatos e com o orçamento na própria tela. Contratação rápida e objetiva." />
-        <ol className="mt-12 grid gap-5 md:grid-cols-3 lg:mt-14">
+        <ol className="mt-10 grid gap-5 md:grid-cols-3 lg:mt-12">
           {steps.map((step, index) => (
             <Reveal as="li" key={step.title} delay={index * 110} className="flex flex-col gap-3.5 rounded-[28px] bg-canvas p-8">
               <span className="grid size-13 place-items-center rounded-2xl bg-signal font-display text-2xl font-extrabold text-forest-900">{index + 1}</span>

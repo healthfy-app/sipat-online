@@ -49,7 +49,7 @@ export function Audiences() {
   };
 
   return (
-    <section id="para-quem" className="bg-mint-50 py-24 lg:py-32">
+    <section id="para-quem" className="bg-mint-50 py-16 lg:py-20">
       <div className={container}>
         <Heading eyebrow="Para quem é" parts={[{ text: 'Uma plataforma, ' }, { text: 'quatro jeitos de ganhar.', accent: true }]} />
         {/* one column no wider than the screen: the row of tabs scrolls inside it instead of widening the page */}

@@ -27,7 +27,7 @@ const questions = [
 /** The questions, each opening smoothly where the browser can animate to the height of its answer. */
 export function Faq() {
   return (
-    <section id="duvidas" className="bg-surface py-24 lg:py-32">
+    <section id="duvidas" className="bg-surface py-16 lg:py-20">
       <div className={cn(container, 'grid gap-12 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.6fr)]')}>
         <div className="flex flex-col gap-4">
           <h2 className={display}><Words parts="Dúvidas" /></h2>

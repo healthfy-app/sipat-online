@@ -74,6 +74,7 @@ public static class TenancyModule
         services.AddScoped<ISiteMailWriter, OrderSoldLetter>();
         services.AddScoped<ISiteMailWriter, PortalOpenedLetter>();
         services.AddScoped<ISiteMailWriter, QuoteRequestedLetter>();
+        services.AddScoped<ISiteMailWriter, QuoteSentLetter>();
         services.AddHostedService<SiteMailWorker>();
     }
 
