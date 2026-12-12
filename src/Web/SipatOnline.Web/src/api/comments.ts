@@ -38,7 +38,7 @@ const likeOf = (trackId: string, lessonId: string): string => `/api/learning/tra
 export const getVideoLike = (trackId: string, lessonId: string): Promise<VideoLike> => requestJson<VideoLike>(likeOf(trackId, lessonId));
 export const saveVideoLike = (trackId: string, lessonId: string, liked: boolean): Promise<VideoLike> =>
   requestJson<VideoLike>(likeOf(trackId, lessonId), json('PUT', { liked }));
-/** Keeps the feedback of the like: the person and the operation read it, and the company's administrator without the name. */
+/** Keeps the feedback of the like: the person, the company's administrator and the operation read it. */
 export const saveVideoLikeComment = (trackId: string, lessonId: string, text: string): Promise<VideoLike> =>
   requestJson<VideoLike>(`${likeOf(trackId, lessonId)}/comment`, json('PUT', { text }));
 

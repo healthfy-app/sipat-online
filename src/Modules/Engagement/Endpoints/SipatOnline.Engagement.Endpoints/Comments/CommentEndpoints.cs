@@ -47,7 +47,7 @@ public static class CommentEndpoints
         participant.MapPut("/tracks/{trackId:guid}/lessons/{lessonId:guid}/like", async (Guid trackId, Guid lessonId, VideoLikeRequest request,
             IUseCase<SaveVideoLikeCommand, VideoLike> save, CancellationToken token) =>
             EngagementHttp.Shown(await save.HandleAsync(new SaveVideoLikeCommand(trackId, lessonId, request.Liked), token)));
-        // the comment of the like: of the person, the operation and, unsigned, the company's administrator; not one of the comments under the video
+        // the comment of the like: read by the person, the company's administrator and the operation; not one of the comments under the video
         participant.MapPut("/tracks/{trackId:guid}/lessons/{lessonId:guid}/like/comment", async (Guid trackId, Guid lessonId,
             CommentSendRequest request, IUseCase<LikeFeedbackCommand, VideoLike> feedback, CancellationToken token) =>
             EngagementHttp.Shown(await feedback.HandleAsync(new LikeFeedbackCommand(trackId, lessonId, request.Text), token)))

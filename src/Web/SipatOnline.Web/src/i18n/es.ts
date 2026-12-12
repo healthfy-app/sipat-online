@@ -2692,7 +2692,7 @@ const es: Dictionary = {
   "Se não for atendido, você pode procurar a Autoridade Nacional de Proteção de Dados (ANPD).": "Si no te atienden, puedes acudir a la Autoridad Nacional de Protección de Datos de Brasil (ANPD).",
   "Se precisar, dá para reativar: o cadastro fica entre os inativos.": "Si hace falta, se puede reactivar: el registro queda entre los inactivos.",
   "Se quiser, baixe a lista de acessos (nome, login, senha e endereço) para entregar aos colaboradores.": "Si quieres, descarga la lista de accesos (nombre, usuario, contraseña y dirección) para entregarla a los colaboradores.",
-  "Se você curtir um vídeo e contar o que achou, a administração da sua empresa lê o texto sem o seu nome, e a equipe da SIPAT Online lê com o seu nome. Os colegas não veem o que você escreveu ali.": "Si te gusta un video y cuentas qué te pareció, la administración de tu empresa lee el texto sin tu nombre, y el equipo de SIPAT Online lo lee con tu nombre. Los compañeros no ven lo que escribiste ahí.",
+  "Se você curtir um vídeo e contar o que achou, quem administra a empresa inteira e a equipe da SIPAT Online leem o texto com o seu nome. Os colegas e quem coordena a sua unidade não veem o que você escreveu ali.": "Si te gusta un video y cuentas qué te pareció, quien administra toda la empresa y el equipo de SIPAT Online leen el texto con tu nombre. Los compañeros y quien coordina tu unidad no ven lo que escribiste ahí.",
   "Seções da área do aluno": "Secciones del área del alumno",
   "Seções do catálogo": "Secciones del catálogo",
   "Segurança": "Seguridad",
