@@ -13,4 +13,17 @@ public sealed class PaymentAccountEntity
     public string Seal { get; set; } = string.Empty;
 
     public DateTimeOffset ConnectedAt { get; set; }
+
+    /// <summary>The last notice of the gateway, its last answer, the last charge it made and the last it did not, and its last failure with the reason (PaymentFailure).</summary>
+    public DateTimeOffset? NoticeAt { get; set; }
+
+    public DateTimeOffset? AnsweredAt { get; set; }
+
+    public DateTimeOffset? ChargedAt { get; set; }
+
+    public DateTimeOffset? ChargeFailedAt { get; set; }
+
+    public DateTimeOffset? FailedAt { get; set; }
+
+    public int? Failure { get; set; }
 }

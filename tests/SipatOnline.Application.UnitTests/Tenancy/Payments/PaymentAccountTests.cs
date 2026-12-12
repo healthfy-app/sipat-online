@@ -11,6 +11,7 @@ public sealed class PaymentAccountTests
     private readonly List<string> journal = [];
     private readonly FakePaymentAccountStore accounts;
     private readonly FakePaymentGateway gateway = new();
+    private readonly FakePaymentPulse pulse = new();
 
     public PaymentAccountTests() => accounts = new FakePaymentAccountStore(journal);
 
@@ -19,7 +20,7 @@ public sealed class PaymentAccountTests
     {
         var connected = await Connect(Good);
 
-        Assert.Equal(new PaymentAccountView(true, true, true, "1234", FinanceScene.Now), connected.Value);
+        Assert.Equal(new PaymentAccountView(true, true, true, "1234", FinanceScene.Now, new PaymentPulse(null, FinanceScene.Now, null, null)), connected.Value);
         Assert.Equal("cliente-1234", accounts.Kept!.ClientId);
         Assert.DoesNotContain("segredo", $"{Good} {accounts.Kept} {connected.Value}", StringComparison.Ordinal);
 
@@ -36,9 +37,10 @@ public sealed class PaymentAccountTests
 
         Refused.With(await Connect(Good, actor, company), "payment.account.forbidden", ErrorKind.Forbidden);
         Refused.With(await Disconnect(FakeOperatorPassword.Right, actor, company), "payment.account.forbidden", ErrorKind.Forbidden);
-        Refused.With(await new GetPaymentAccount(actor, new FakeTenantContext(company), accounts).HandleAsync(new GetPaymentAccountQuery(), default),
-            "payment.account.forbidden", ErrorKind.Forbidden);
+        Refused.With(await Reader(actor, company).HandleAsync(new GetPaymentAccountQuery(), default), "payment.account.forbidden", ErrorKind.Forbidden);
+        Refused.With(await Check(actor, company), "payment.account.forbidden", ErrorKind.Forbidden);
         Assert.Empty(journal);
+        Assert.Empty(pulse.Signs);
     }
 
     [Fact]
@@ -57,6 +59,34 @@ public sealed class PaymentAccountTests
         Refused.With(await Connect(Good), "payment.account.no_vault", ErrorKind.Unavailable);
         Assert.Empty(journal);
     }
+
+    [Fact]
+    public async Task A_check_keeps_what_the_gateway_said_and_a_failure_counts_until_it_answers_again()
+    {
+        await Check(FakeCurrentActor.Operator, null);
+        Assert.Empty(pulse.Signs);
+
+        await Connect(Good);
+        await Check(FakeCurrentActor.Operator, null);
+        gateway.Accepts = false;
+        await Check(FakeCurrentActor.Operator, null);
+        gateway.Down = true;
+        await Check(FakeCurrentActor.Operator, null);
+        Assert.Equal(["answer", "Refused", "Silent"], pulse.Signs);
+
+        var now = FinanceScene.Now;
+        Assert.True(new PaymentPulse(null, now, now.AddMinutes(1), PaymentFailure.Silent).IsFailing);
+        Assert.False(new PaymentPulse(null, now.AddMinutes(1), now, PaymentFailure.Silent).IsFailing);
+        // the credentials are fine and the Pix was not made: only a Pix that is made ends it
+        Assert.Equal(PaymentFailure.Charge, new PaymentPulse(null, now.AddMinutes(2), now.AddMinutes(1), PaymentFailure.Silent, null, now).Trouble);
+        Assert.Equal(PaymentFailure.Silent, new PaymentPulse(null, now, now.AddMinutes(1), PaymentFailure.Silent, null, now).Trouble);
+        Assert.False(new PaymentPulse(null, now.AddMinutes(1), null, null, now.AddMinutes(1), now).IsFailing);
+    }
+
+    private GetPaymentAccount Reader(FakeCurrentActor actor, Guid? company) => new(actor, new FakeTenantContext(company), accounts, pulse);
+
+    private Task<Result<PaymentAccountView>> Check(FakeCurrentActor actor, Guid? company) =>
+        new CheckPaymentAccount(Reader(actor, company), new PaymentCheckup(accounts, gateway, pulse)).HandleAsync(new CheckPaymentAccountCommand(), default);
 
     private Task<Result<PaymentAccountView>> Connect(ConnectPaymentAccountCommand command, FakeCurrentActor? actor = null, Guid? company = null) =>
         new ConnectPaymentAccount(Door(actor, company), accounts, gateway, new FixedClock(FinanceScene.Now)).HandleAsync(command, default);

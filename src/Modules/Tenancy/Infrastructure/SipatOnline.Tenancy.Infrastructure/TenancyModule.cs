@@ -85,6 +85,8 @@ public static class TenancyModule
         services.AddSingleton<PaymentVault>();
         services.AddScoped<IPaymentAccountStore, EfPaymentAccountStore>();
         services.AddScoped<PaymentAccountDoor>();
+        services.AddScoped<IPaymentPulse, EfPaymentPulse>();
+        services.AddScoped<PaymentCheckup>();
         services.AddOptions<PicPayOptions>()
             .Bind(configuration.GetSection(PicPayOptions.SectionName))
             .Validate(options => options.WatchEvery > TimeSpan.Zero && options.PixLifetime > TimeSpan.Zero,

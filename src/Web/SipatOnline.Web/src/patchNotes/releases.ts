@@ -16,10 +16,18 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.45.0', date: '12/12/2026', title: 'Orçamento do site por e-mail',
+    version: '1.46.0', date: '12/12/2026', title: 'Orçamento do site por e-mail',
     changes: [
       { kind: 'novo', text: 'No orçamento do site, "Receber por e-mail" envia o orçamento para o e-mail de quem pediu, com o visual da SIPAT Online: plano, participantes, valor, validade e um botão que abre a contratação já preenchida. Está pronto para encaminhar a quem aprova a compra, e o PDF é baixado junto.' },
       { kind: 'correcao', text: 'O site não abre mais um rascunho no programa de e-mail do visitante: ele saía só em texto, com um endereço comprido no meio da frase, e citava um anexo que não ia junto.' },
+    ],
+  },
+  {
+    version: '1.45.0', date: '12/12/2026', title: 'Vendas e Financeiro numa tela só',
+    changes: [
+      { kind: 'melhoria', text: '"Vendas do site" e "Financeiro", no menu da operação, viraram uma tela só, "Financeiro", com quatro abas: Resumo, Vendas, Orçamentos e Recebimento.' },
+      { kind: 'novo', text: 'Vendas: o histórico do ano numa lista só, com as compras do site e as vendas registradas por fora. Dá para buscar por empresa, comprador, pedido ou CNPJ, filtrar por origem e situação e exportar o que está na lista, com os dados de quem comprou.' },
+      { kind: 'novo', text: 'Recebimento: mostra se o PicPay está funcionando, com a última resposta, o último aviso de pagamento e a última falha. "Testar agora" confere as credenciais na hora, sem cobrar nada, e uma falha aparece em qualquer aba do Financeiro.' },
     ],
   },
   {

@@ -10,7 +10,8 @@ namespace SipatOnline.Tenancy.Infrastructure.Orders;
 /// PicPay charges for the site, by Pix. Not by card: its page takes no reference of ours and its answer brings none, so a card
 /// paid there could not be tied to its order. PicPay has no boleto in this product.
 /// </summary>
-public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayClient picpay, IOptions<PicPayOptions> options, TimeProvider clock)
+public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayClient picpay, IPaymentPulse pulse, IOptions<PicPayOptions> options,
+    TimeProvider clock)
     : IPaymentGateway
 {
     private const decimal Cents = 100m;
@@ -31,6 +32,22 @@ public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayCl
     public async Task<PaymentCharge> ChargeAsync(SiteOrder order, CancellationToken cancellationToken)
     {
         var account = await AccountAsync(cancellationToken);
+        try
+        {
+            var charge = await ChargeAsync(account, order, cancellationToken);
+            await pulse.ChargedAsync(cancellationToken);
+            return charge;
+        }
+        catch (PaymentGatewayException)
+        {
+            // a buyer left without a Pix is what the operation most needs to see
+            await pulse.FailedAsync(PaymentFailure.Charge, cancellationToken);
+            throw;
+        }
+    }
+
+    private async Task<PaymentCharge> ChargeAsync(PaymentAccount account, SiteOrder order, CancellationToken cancellationToken)
+    {
         for (var tried = 0; tried < Tries; tried++)
         {
             var until = clock.GetUtcNow() + options.Value.PixLifetime;
