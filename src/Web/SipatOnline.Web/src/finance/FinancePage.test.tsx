@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
@@ -49,7 +49,8 @@ describe("the operation's finance", () => {
     expect(within(forecast).getByText('R$ 600,00', { selector: 'strong' })).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: /Aurora/ }));
-    expect(await screen.findByText(/Pedido 2026-000007/)).toBeVisible();
+    // the sales open from transparent: in the document first, and to be seen a moment later
+    await waitFor(() => expect(screen.getByText(/Pedido 2026-000007/)).toBeVisible());
     expect(screen.getAllByRole('button', { name: /^Alterar a venda/ })).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: /^Excluir a venda de R\$\s3\.000,00/ }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Excluir venda' }));
