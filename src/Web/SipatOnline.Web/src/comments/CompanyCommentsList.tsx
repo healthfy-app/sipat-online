@@ -39,7 +39,7 @@ export function CompanyCommentsList({ companies }: { companies: CompanyComments[
       <TableCell className="text-right tabular-nums"><Waiting count={company.reported} /></TableCell>
       <TableCell className="text-right tabular-nums max-md:hidden">{company.comments.toLocaleString('pt-BR')}</TableCell>
       <TableCell className="whitespace-nowrap text-muted-foreground max-lg:hidden">{company.lastAt ? commentTime(company.lastAt) : '—'}</TableCell>
-      <TableCell className="text-right"><Link aria-label={`Abrir os comentários da ${company.name}`} className={buttonVariants({ size: 'sm', variant: 'outline' })} to={`/platform/companies/${company.id}/comentarios`}>Abrir</Link></TableCell>
+      <TableCell className="text-right">{company.isActive && <Link aria-label={`Abrir os comentários da ${company.name}`} className={buttonVariants({ size: 'sm', variant: 'outline' })} to={`/platform/companies/${company.id}/comentarios`}>Abrir</Link>}</TableCell>
     </TableRow>)}</TableBody>
   </Table></div>;
 }

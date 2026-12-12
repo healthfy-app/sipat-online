@@ -18,7 +18,7 @@ import { LikesBoard, LikesPeriod } from './LikesBoard';
 export default function ReactionsPage() {
   const [params, setParams] = useSearchParams();
   const tab = params.get('aba') === 'comentarios' ? 'comentarios' : 'curtidas';
-  const companyId = params.get('empresa') ?? '';
+  const asked = params.get('empresa') ?? '';
   const [period, setPeriod] = useState('');
   const [companies, setCompanies] = useState<CompanyComments[] | null>(null);
   const [error, setError] = useState('');
@@ -37,6 +37,8 @@ export default function ReactionsPage() {
     if (value) next.set(name, value); else next.delete(name);
     return next;
   }, { replace: true });
+  // a company that is not in the list is no company: the page shows all of them, and says so
+  const companyId = companies && !companies.some(company => company.id === asked) ? '' : asked;
   const waiting = companies?.reduce((sum, company) => sum + company.questions + company.reported, 0) ?? 0;
 
   return (
@@ -62,7 +64,7 @@ export default function ReactionsPage() {
             <LikesPeriod onChange={setPeriod} value={period} />
           </div>
           <LikesBoard byCompany={likes => !companyId && companies && <CompanyLikes companies={companies} likes={likes} onChoose={id => set('empresa', id)} />}
-            companyId={companyId || 'all'} period={period} />
+            companyId={companyId || 'all'} key={companyId} period={period} />
         </TabsContent>
         <TabsContent value="comentarios">
           {error ? <EmptyState description={error} title="Não foi possível carregar os comentários" />
