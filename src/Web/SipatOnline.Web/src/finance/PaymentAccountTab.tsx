@@ -1,6 +1,6 @@
 import { Check, Copy, TriangleAlert } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { getPaymentAccount, type PaymentAccount } from '@/api';
+import { useState } from 'react';
+import { checkPaymentAccount, type PaymentAccount } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,25 +14,14 @@ import { ConnectAccountDialog, DisconnectAccountDialog } from './PaymentAccountD
 const noticeAddress = () => `${window.location.origin}/api/site/payments/picpay`;
 
 /** The PicPay account that receives what the site sells: whether there is one, and where it is connected, changed and taken away. */
-export function PaymentAccountTab() {
-  const [account, setAccount] = useState<PaymentAccount | null>(null);
-  const [error, setError] = useState('');
+export function PaymentAccountTab({ account, error, onChange }: { account: PaymentAccount | null; error: string; onChange: (account: PaymentAccount) => void }) {
   const [notice, setNotice] = useState('');
   const [open, setOpen] = useState<'connect' | 'disconnect' | null>(null);
-
-  useEffect(() => {
-    let current = true;
-    getPaymentAccount().then(
-      loaded => { if (current) setAccount(loaded); },
-      (failure: unknown) => { if (current) setError(getErrorMessage(failure)); },
-    );
-    return () => { current = false; };
-  }, []);
 
   if (error) return <EmptyState title={error} />;
   if (!account) return <LoadingState>Carregando a conta de pagamento...</LoadingState>;
 
-  const changed = (next: PaymentAccount, message: string) => { setAccount(next); setNotice(message); setOpen(null); };
+  const changed = (next: PaymentAccount, message: string) => { onChange(next); setNotice(message); setOpen(null); };
 
   return (
     <div className="grid max-w-3xl gap-4">
@@ -47,9 +36,10 @@ export function PaymentAccountTab() {
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2.5">
             <CardTitle as="h2">PicPay</CardTitle>
-            <Badge variant={!account.connected ? 'neutral' : account.test ? 'warning' : 'success'}>
-              {!account.connected ? 'Não conectado' : account.test ? 'Conectado em teste' : 'Conectado'}
+            <Badge variant={!account.connected ? 'neutral' : account.failing ? 'destructive' : 'success'}>
+              {!account.connected ? 'Não conectado' : account.failing ? 'Com falha' : 'Funcionando'}
             </Badge>
+            {account.connected && account.test && <Badge variant="warning">Ambiente de teste</Badge>}
           </div>
           <CardDescription>
             {!account.connected ? 'Sem uma conta conectada, o site vende por orçamento e pelo WhatsApp.'
@@ -66,6 +56,7 @@ export function PaymentAccountTab() {
               <dd className="m-0 font-medium tabular-nums">{account.connectedAt && when.format(new Date(account.connectedAt))}</dd>
             </dl>
           )}
+          {account.connected && <Signs account={account} onChange={onChange} />}
           <div className="flex flex-wrap gap-2">
             <Button disabled={!account.canKeep} onClick={() => setOpen('connect')} variant={account.connected ? 'outline' : 'default'}>
               {account.connected ? 'Trocar credenciais' : 'Conectar a conta'}
@@ -83,6 +74,46 @@ export function PaymentAccountTab() {
       </Card>
       {open === 'connect' && <ConnectAccountDialog onClose={() => setOpen(null)} onConnected={next => changed(next, 'Conta conectada. O site já pode cobrar.')} replacing={account.connected} />}
       {open === 'disconnect' && <DisconnectAccountDialog onClose={() => setOpen(null)} onDisconnected={next => changed(next, 'Conta desconectada. O site parou de cobrar.')} />}
+    </div>
+  );
+}
+
+const failures = {
+  Silent: 'O PicPay não respondeu. Se continuar, confira se ele está fora do ar.',
+  Refused: 'O PicPay não aceitou as credenciais. Confira no painel dele e troque aqui.',
+  Charge: 'Um comprador não conseguiu gerar o Pix. Se as credenciais estiverem certas, confira se o Checkout E-commerce está habilitado no PicPay.',
+} as const;
+
+const moment = (at: string | null) => (at ? when.format(new Date(at)) : null);
+
+/** What tells whether the payments work: the server asks PicPay every few minutes, and here it is asked right away. */
+function Signs({ account, onChange }: { account: PaymentAccount; onChange: (account: PaymentAccount) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [checked, setChecked] = useState(false);
+
+  const check = async () => {
+    setBusy(true); setError(''); setChecked(false);
+    try { onChange(await checkPaymentAccount()); setChecked(true); } catch (failure) { setError(getErrorMessage(failure)); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="grid gap-3 rounded-md bg-muted/60 p-4">
+      {account.failing && account.failure && <p className="m-0 flex items-start gap-2 text-sm font-medium text-destructive" role="alert"><TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failures[account.failure]}</p>}
+      <dl className="m-0 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+        <dt className="text-muted-foreground">Última resposta do PicPay</dt>
+        <dd className="m-0 font-medium tabular-nums">{moment(account.answeredAt) ?? 'Nenhuma ainda'}</dd>
+        <dt className="text-muted-foreground">Último Pix gerado</dt>
+        <dd className="m-0 font-medium tabular-nums">{moment(account.chargedAt) ?? 'Nenhum ainda'}</dd>
+        <dt className="text-muted-foreground">Último aviso de pagamento</dt>
+        <dd className="m-0 font-medium tabular-nums">{moment(account.noticeAt) ?? 'Nenhum ainda. O primeiro chega com a primeira venda paga.'}</dd>
+        <dt className="text-muted-foreground">Última falha</dt>
+        <dd className="m-0 font-medium tabular-nums">{account.failedAt ? `${moment(account.failedAt)}${!account.failing && account.failure ? ` · ${failures[account.failure]}` : ''}` : 'Nenhuma'}</dd>
+      </dl>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button disabled={busy} onClick={() => void check()} size="sm" variant="outline">{busy ? 'Testando...' : 'Testar agora'}</Button>
+        <span className="text-sm text-muted-foreground" role="status">{error || (checked && (!account.failing || account.failure === 'Charge') ? 'O PicPay aceitou as credenciais.' : 'Testa as credenciais. Nada é cobrado.')}</span>
+      </div>
     </div>
   );
 }

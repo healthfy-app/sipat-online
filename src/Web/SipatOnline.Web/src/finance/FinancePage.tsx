@@ -1,34 +1,40 @@
-import { Download, Plus, TriangleAlert } from 'lucide-react';
+import { Plus, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { getFinanceReport, type FinanceCompanyRow, type FinanceReport, type FinanceSale } from '@/api';
+import { useSearchParams } from 'react-router-dom';
+import { getFinanceReport, getPaymentAccount, type FinanceCompanyRow, type FinanceReport, type FinanceSale, type PaymentAccount } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
-import { EmptyState, Page, PageHeader } from '@/components/ui/page';
+import { Page, PageHeader } from '@/components/ui/page';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
-import { CompanyRows } from './CompanyRows';
-import { downloadSales } from './exportSheet';
-import { FinanceHero } from './FinanceHero';
-import { ForecastCard } from './ForecastCard';
-import { money, plural, type Scenario } from './format';
-import { MonthsTable } from './MonthsTable';
+import { OverviewTab } from './OverviewTab';
+import { PaymentAccountTab } from './PaymentAccountTab';
+import { QuoteRequestsTab } from './QuoteRequestsTab';
 import { RemoveSaleDialog, SaleDialog, type SaleTarget } from './SaleDialog';
-import { YearChart } from './YearChart';
+import { SalesTab } from './SalesTab';
+
+const tabs = { resumo: 'Resumo', vendas: 'Vendas', orcamentos: 'Orçamentos', recebimento: 'Recebimento' } as const;
+type Tab = keyof typeof tabs;
+const isTab = (value: string | null): value is Tab => value !== null && value in tabs;
 
 /**
- * The operation's finance: what every company paid, on the site or outside it, month by month, and what to expect
- * from here on. The sales made outside the site are written down, changed and taken away here; the ones paid on the
- * site come in by themselves.
+ * The operation's finance, in one place: the year, every sale (paid on the site or written by hand), the quotes asked on
+ * the site and the account that receives its payments. The tab is in the address, so each one can be linked to.
  */
 export default function FinancePage() {
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('aba');
+  const tab = isTab(asked) ? asked : 'resumo';
   const [year, setYear] = useState<number>();
   const [report, setReport] = useState<FinanceReport | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [scenario, setScenario] = useState<Scenario>('sameValue');
   const [writing, setWriting] = useState<SaleTarget | null>(null);
   const [removing, setRemoving] = useState<{ company: FinanceCompanyRow; sale: FinanceSale } | null>(null);
+  const [account, setAccount] = useState<PaymentAccount | null>(null);
+  const [accountError, setAccountError] = useState('');
 
   const load = useCallback(() => {
     let current = true;
@@ -40,60 +46,63 @@ export default function FinancePage() {
   }, [year]);
   useEffect(() => load(), [load]);
 
+  // read with the page, not with its tab: a gateway that stopped has to be seen from any of them
+  useEffect(() => {
+    let current = true;
+    getPaymentAccount().then(
+      loaded => { if (current) setAccount(loaded); },
+      (failure: unknown) => { if (current) setAccountError(getErrorMessage(failure)); });
+    return () => { current = false; };
+  }, []);
+
+  const open = (next: string) => { setNotice(''); setParams(next === 'resumo' ? {} : { aba: next }, { replace: true }); };
   /** After a sale was written, changed or taken away: the dialog closes and the numbers are read again. */
   const changed = (message: string) => { setWriting(null); setRemoving(null); setNotice(message); load(); };
+  const newSale = () => setWriting({ company: null, sale: null });
   const actions = {
     onRegister: (company: FinanceCompanyRow) => setWriting({ company, sale: null }),
     onEdit: (company: FinanceCompanyRow, sale: FinanceSale) => setWriting({ company, sale }),
     onRemove: (company: FinanceCompanyRow, sale: FinanceSale) => setRemoving({ company, sale }),
   };
-  const totals = report?.totals;
-  const moved = totals ? totals.sales > 0 || totals.renewal.sameValue > 0 || totals.renewal.sitePrice > 0 : false;
-  const ahead = report ? report.forecast.months.some(month => month.toReceive > 0 || month.renewal.sameValue > 0) : false;
+  const yearly = tab === 'resumo' || tab === 'vendas';
 
   return (
     <Page>
       <PageHeader
-        actions={report && <>
-          <Field className="min-w-28" htmlFor="finance-year" label="Ano">
-            <NativeSelect id="finance-year" onChange={event => { setYear(Number(event.target.value)); setNotice(''); }} value={year ?? report.year}>
+        actions={yearly && report && <>
+          <Field htmlFor="finance-year" label="Ano">
+            <NativeSelect id="finance-year" onChange={event => setYear(Number(event.target.value))} value={report.year}>
               {report.years.map(item => <option key={item} value={item}>{item}</option>)}
             </NativeSelect>
           </Field>
-          <Button className="self-end" disabled={!totals || totals.sales === 0} onClick={() => setNotice(`Planilha baixada com ${plural(downloadSales(report), 'venda', 'vendas')} de ${report.year}.`)} variant="outline">
-            <Download aria-hidden="true" />Exportar
-          </Button>
-          <Button className="self-end" onClick={() => setWriting({ company: null, sale: null })}><Plus aria-hidden="true" />Registrar venda</Button>
+          <Button className="self-end" onClick={newSale}><Plus aria-hidden="true" />Registrar venda</Button>
         </>}
-        description="O que cada empresa pagou, pelo site ou por fora, mês a mês, e o que esperar daqui para a frente."
+        description="As vendas, pelo site ou por fora, os orçamentos pedidos e a conta que recebe os pagamentos."
         eyebrow="OPERAÇÃO"
         title="Financeiro"
       />
-
-      {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
-      {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
-        <p className="m-0 text-sm font-medium text-destructive">{error}</p>
-        <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
+      {account?.connected && account.failing && tab !== 'recebimento' && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
+        <p className="m-0 flex items-center gap-2 text-sm font-medium text-destructive"><TriangleAlert aria-hidden="true" className="size-4 shrink-0" />O pagamento pelo site está com falha.</p>
+        <Button onClick={() => open('recebimento')} size="sm" variant="outline">Ver o recebimento</Button>
       </div>}
-      {!report && !error && <LoadingState className="list-state">Carregando o financeiro...</LoadingState>}
+      {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
 
-      {report && totals && <>
-        {totals.overdue > 0 && <p className="m-0 flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">
-          <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          <span>{money(totals.overdue)} em atraso, em {plural(totals.overdueSales, 'venda', 'vendas')}: a data passou e o pagamento não foi marcado como recebido. Abra a empresa e edite a venda quando o dinheiro entrar.</span>
-        </p>}
-        <FinanceHero report={report} scenario={scenario} />
-        {(moved || ahead) && <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <YearChart report={report} scenario={scenario} />
-          <ForecastCard onScenario={setScenario} report={report} scenario={scenario} />
+      <Tabs onValueChange={open} value={tab}>
+        <TabsList aria-label="Financeiro">
+          {(Object.keys(tabs) as Tab[]).map(key => <TabsTrigger key={key} value={key}>{tabs[key]}</TabsTrigger>)}
+        </TabsList>
+        {yearly && error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
+          <p className="m-0 text-sm font-medium text-destructive">{error}</p>
+          <Button onClick={load} size="sm" variant="outline">Tentar novamente</Button>
         </div>}
-        {moved
-          ? <MonthsTable report={report} scenario={scenario} />
-          : <EmptyState action={<Button onClick={() => setWriting({ company: null, sale: null })}><Plus aria-hidden="true" />Registrar venda</Button>}
-            description="Registre aqui as vendas feitas por fora do site. As que forem pagas pelo site entram sozinhas, assim que o pagamento for confirmado."
-            title={`Nenhuma venda em ${report.year}`} />}
-        <CompanyRows actions={actions} report={report} />
-      </>}
+        {yearly && !report && !error && <LoadingState className="list-state">Carregando o financeiro...</LoadingState>}
+        {report && <>
+          <TabsContent value="resumo"><OverviewTab actions={actions} onNewSale={newSale} report={report} /></TabsContent>
+          <TabsContent value="vendas"><SalesTab actions={actions} report={report} /></TabsContent>
+        </>}
+        <TabsContent value="orcamentos"><QuoteRequestsTab /></TabsContent>
+        <TabsContent value="recebimento"><PaymentAccountTab account={account} error={accountError} onChange={setAccount} /></TabsContent>
+      </Tabs>
 
       {report && writing && <SaleDialog onClose={() => setWriting(null)} onSaved={changed} report={report} target={writing} />}
       {removing && <RemoveSaleDialog company={removing.company} onClose={() => setRemoving(null)} onRemoved={changed} sale={removing.sale} />}

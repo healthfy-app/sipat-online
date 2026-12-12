@@ -1,8 +1,9 @@
-import { Check, Clock, Plus, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Check, Clock, Plus, QrCode, TriangleAlert, Undo2, type LucideIcon } from 'lucide-react';
 import type { FinanceCompanyRow, FinanceReport, FinanceSale } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { dayText, money, perPerson, plural, saleStatus, sitePriceOf, statusNames, type SaleStatus } from './format';
+import { dayText, money, perPerson, plural, saleStatus, sitePriceOf } from './format';
+import { historyStatusNames, type HistoryStatus } from './salesHistory';
 
 /** What the page does with a sale: write a new one for a company, change one or take one away. */
 export interface SaleActions {
@@ -11,16 +12,18 @@ export interface SaleActions {
   onRemove: (company: FinanceCompanyRow, sale: FinanceSale) => void;
 }
 
-const statusLook: Record<SaleStatus, { variant: 'success' | 'warning' | 'destructive'; icon: LucideIcon }> = {
+const statusLook: Record<HistoryStatus, { variant: 'success' | 'warning' | 'destructive' | 'neutral'; icon: LucideIcon }> = {
   received: { variant: 'success', icon: Check },
   due: { variant: 'warning', icon: Clock },
   late: { variant: 'destructive', icon: TriangleAlert },
+  waiting: { variant: 'neutral', icon: QrCode },
+  refunded: { variant: 'neutral', icon: Undo2 },
 };
 
 /** Where a sale stands, in a word and a sign: never by the colour alone. */
-export function StatusBadge({ status }: { status: SaleStatus }) {
+export function StatusBadge({ status }: { status: HistoryStatus }) {
   const { variant, icon: Icon } = statusLook[status];
-  return <Badge className="gap-1" variant={variant}><Icon aria-hidden="true" className="size-3" />{statusNames[status]}</Badge>;
+  return <Badge className="gap-1" variant={variant}><Icon aria-hidden="true" className="size-3" />{historyStatusNames[status]}</Badge>;
 }
 
 /**

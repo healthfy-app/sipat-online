@@ -1,6 +1,14 @@
 import type { CompanyPlan, PriceBracket } from '@/api';
 
-export { money } from '@/siteSales/format';
+export const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+/** The day and the hour in Brasília, as the operation reads them. */
+export const when = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+
+const brasiliaDay = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/Sao_Paulo' });
+
+/** The day in Brasília of a moment, as yyyy-MM-dd. */
+export const dayOf = (moment: string) => brasiliaDay.format(new Date(moment));
 
 /** Which guess of a renewal the screen shows: the value paid last time, or the site's table. */
 export type Scenario = 'sameValue' | 'sitePrice';

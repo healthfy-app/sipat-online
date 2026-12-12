@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.45.0', date: '12/12/2026', title: 'Vendas e Financeiro numa tela só',
+    changes: [
+      { kind: 'melhoria', text: '"Vendas do site" e "Financeiro", no menu da operação, viraram uma tela só, "Financeiro", com quatro abas: Resumo, Vendas, Orçamentos e Recebimento.' },
+      { kind: 'novo', text: 'Vendas: o histórico do ano numa lista só, com as compras do site e as vendas registradas por fora. Dá para buscar por empresa, comprador, pedido ou CNPJ, filtrar por origem e situação e exportar o que está na lista, com os dados de quem comprou.' },
+      { kind: 'novo', text: 'Recebimento: mostra se o PicPay está funcionando, com a última resposta, o último aviso de pagamento e a última falha. "Testar agora" confere as credenciais na hora, sem cobrar nada, e uma falha aparece em qualquer aba do Financeiro.' },
+    ],
+  },
+  {
     version: '1.44.0', date: '12/12/2026', title: 'Pagamento do site pelo PicPay',
     changes: [
       { kind: 'novo', text: '"Pagamento", em Vendas do site: a operação conecta ali a conta do PicPay que recebe as vendas, em produção ou em teste. As credenciais ficam cifradas no servidor, não aparecem de novo na tela, e conectar ou desconectar pede a senha de quem está fazendo.' },
