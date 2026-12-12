@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.40.1', date: '12/12/2026', title: 'Curtidas dos vídeos dentro de cada empresa',
+    changes: [
+      { kind: 'melhoria', text: 'Na operação, "Curtidas dos vídeos" saiu do menu geral e passou para dentro de cada empresa, ao lado de Comentários: a tela já abre só com as curtidas, os feedbacks e os comentários daquela empresa.' },
+      { kind: 'novo', text: 'O administrador da empresa também tem "Curtidas dos vídeos" no menu: os vídeos mais curtidos, as curtidas por dia e o que as pessoas acharam. O feedback mostra quem escreveu.' },
+    ],
+  },
+  {
     version: '1.40.0', date: '12/12/2026', title: 'Compra pelo site, com pagamento de verdade',
     changes: [
       { kind: 'novo', text: 'O site cobra de verdade, pelo Asaas: Pix com QR Code e código para copiar, cartão de crédito à vista na página segura do Asaas, ou boleto. O preço cobrado é sempre o do servidor.' },

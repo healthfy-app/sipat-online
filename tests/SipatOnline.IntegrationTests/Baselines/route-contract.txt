@@ -73,6 +73,8 @@ GET /api/admin/training-editor/videos/{videoId:guid}/thumbnail | auth=policy:Man
 GET /api/admin/users/ | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=offset:Query:Int32?,limit:Query:Int32?
 GET /api/admin/users/participants | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=offset:Query:Int32?,limit:Query:Int32?,unitId:Query:Guid?,unplaced:Query:Boolean?
 GET /api/admin/users/participants/profiles | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=unitId:Query:Guid?,unplaced:Query:Boolean?
+GET /api/admin/video-likes/ | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=days:Query:String
+GET /api/admin/video-likes/conversation | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=reference:Query:String
 GET /api/chat/audit | auth=user | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/chat/messages | auth=user | rate=- | csrf=- | limits=- | meta=- | in=group:Query:String,after:Query:Int64?,before:Query:Int64?
 GET /api/chat/muted | auth=user | rate=- | csrf=- | limits=- | meta=- | in=-

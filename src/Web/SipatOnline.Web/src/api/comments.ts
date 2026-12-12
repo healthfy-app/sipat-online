@@ -38,11 +38,11 @@ const likeOf = (trackId: string, lessonId: string): string => `/api/learning/tra
 export const getVideoLike = (trackId: string, lessonId: string): Promise<VideoLike> => requestJson<VideoLike>(likeOf(trackId, lessonId));
 export const saveVideoLike = (trackId: string, lessonId: string, liked: boolean): Promise<VideoLike> =>
   requestJson<VideoLike>(likeOf(trackId, lessonId), json('PUT', { liked }));
-/** Keeps the feedback of the like: only the person and the operation read it. */
+/** Keeps the feedback of the like: the person, the company's administrator and the operation read it. */
 export const saveVideoLikeComment = (trackId: string, lessonId: string, text: string): Promise<VideoLike> =>
   requestJson<VideoLike>(`${likeOf(trackId, lessonId)}/comment`, json('PUT', { text }));
 
-/** The operation's view of the likes. `comments`: under the videos; `feedbacks`: of the likes (the box after liking). */
+/** The view of the likes: the operation's, of any company, or the administrator's, of their own. `comments`: under the videos; `feedbacks`: of the likes (the box after liking). */
 export interface VideoLikeCompany { id: string; name: string; likes: number }
 export interface VideoLikeWords { author: string; company: string; body: string; sentAt: string; video: string | null; likes: number }
 export interface VideoLikeRow {
@@ -52,10 +52,12 @@ export interface VideoLikeRow {
 /** Everything said about one video: every feedback of its likes and every comment under it, with its answers. */
 export interface VideoLikeThread { author: string; company: string; body: string; sentAt: string; replies: VideoLikeWords[]; likes: number }
 export interface VideoLikeConversation { feedback: VideoLikeWords[]; comments: VideoLikeThread[] }
-export const getVideoLikeConversation = (reference: string, companyId?: string): Promise<VideoLikeConversation> => {
+/** The operation names the company; without one, it is the company of who is signed in (the administrator's portal). */
+const likesOf = (companyId: string | null): string => (companyId ? '/api/platform/video-likes' : '/api/admin/video-likes');
+export const getVideoLikeConversation = (reference: string, companyId: string | null): Promise<VideoLikeConversation> => {
   const query = new URLSearchParams({ reference });
   if (companyId) query.set('companyId', companyId);
-  return requestJson<VideoLikeConversation>(`/api/platform/video-likes/conversation?${query.toString()}`);
+  return requestJson<VideoLikeConversation>(`${likesOf(companyId)}/conversation?${query.toString()}`);
 };
 /** A comment (or an answer) among the most liked, with the video it is under. */
 export interface VideoLikeTopComment {
@@ -67,12 +69,12 @@ export interface VideoLikeReport {
   days: { day: string; likes: number }[]; companies: VideoLikeCompany[]; rows: VideoLikeRow[]; attention: VideoLikeAttention[]; latestFeedback: VideoLikeWords[];
   topComments: VideoLikeTopComment[];
 }
-export const getVideoLikeReport = (companyId?: string, days?: number): Promise<VideoLikeReport> => {
+export const getVideoLikeReport = (companyId: string | null, days?: number): Promise<VideoLikeReport> => {
   const query = new URLSearchParams();
   if (companyId) query.set('companyId', companyId);
   if (days) query.set('days', String(days));
   const text = query.toString();
-  return requestJson<VideoLikeReport>(`/api/platform/video-likes${text ? `?${text}` : ''}`);
+  return requestJson<VideoLikeReport>(`${likesOf(companyId)}${text ? `?${text}` : ''}`);
 };
 
 export type CommentView = 'all' | 'questions' | 'reported' | 'removed';

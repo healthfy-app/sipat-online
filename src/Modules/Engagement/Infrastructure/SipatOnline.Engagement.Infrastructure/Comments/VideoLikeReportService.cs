@@ -14,7 +14,7 @@ using SipatOnline.BuildingBlocks.Domain;
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
 /// <summary>
-/// What the operation sees of the likes in every company: which videos people like, how much, where, the feedbacks
+/// What the operation sees of the likes in every company (and a company's administrator, of their own): which videos people like, how much, where, the feedbacks
 /// of the likes and the comments under the videos. The likes of a video are counted per video, whatever training it is in.
 /// </summary>
 public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache cache, TimeProvider clock) : IVideoLikeReport
@@ -117,7 +117,9 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
                 .GroupBy(item => new { item.VideoReference, item.TenantId })
                 .Select(group => new { group.Key.VideoReference, group.Key.TenantId, Likes = group.Count() }).ToListAsync(token))
             .ToLookup(item => item.VideoReference);
-        var titles = await db.LearningLessons.AsNoTracking().Where(lesson => references.Contains(lesson.ProviderAssetReference))
+        // the name a company gave a video is that company's: inside one, only its own lessons name the videos
+        var lessons = companyId is { } owner ? db.LearningLessons.AsNoTracking().OfCompany(owner) : db.LearningLessons.AsNoTracking();
+        var titles = await lessons.Where(lesson => references.Contains(lesson.ProviderAssetReference))
             .GroupBy(lesson => lesson.ProviderAssetReference)
             .Select(group => new { group.Key, Title = group.Max(lesson => lesson.Title) }).ToDictionaryAsync(item => item.Key, item => item.Title, token);
         var commentCounts = await comments.Where(item => references.Contains(item.VideoReference)).GroupBy(item => item.VideoReference)
