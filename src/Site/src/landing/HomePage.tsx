@@ -17,6 +17,7 @@ import { Numbers } from './Numbers';
 import { Plans } from './Plans';
 import { Quiz, recommendation, type Answers } from './Quiz';
 import { Showcase } from './Showcase';
+import { Speakers } from './Speakers';
 import { Subjects } from './Subjects';
 
 /** The landing page. The number of people is one, shared by the top of the page and the plans. */
@@ -36,6 +37,7 @@ export default function HomePage() {
         <HowItWorks />
         <Builder />
         <Content />
+        <Speakers />
         <Games />
         <Plans people={people} onPeople={setPeople} recommended={recommendation(answers)} />
         <Quiz answers={answers} onAnswer={setAnswers} />

@@ -42,12 +42,13 @@ function Column({ videos, slow = false, paused, className }: { videos: typeof sh
 
 /**
  * The library of SIPAT Online and the company's own videos and games, side by side. It says "biblioteca", not "conteúdo
- * pronto": Rafael Palma saw that "pronto" reads as if SIPAT Online made content to order (10/12/2026).
+ * pronto": Rafael Palma saw that "pronto" reads as if SIPAT Online made content to order (10/12/2026). Who speaks in
+ * those videos comes right below it (Speakers), which is why this part ends with less room than the others.
  */
 export function Content() {
   const [paused, setPaused] = useState(false);
   return (
-    <section className="bg-surface py-24 lg:py-32">
+    <section className="bg-surface pt-24 pb-14 lg:pt-32 lg:pb-16">
       <div className={container}>
         <Heading eyebrow="Conteúdos" parts={[{ text: 'Biblioteca de conteúdos. ' }, { text: 'E os vídeos da sua empresa.', accent: true }]}
           lead="Utilize a nossa biblioteca de conteúdos, organizada por assunto, e adicione os seus próprios vídeos: treinamentos internos, mensagem da diretoria e o que mais a empresa quiser mostrar." />
