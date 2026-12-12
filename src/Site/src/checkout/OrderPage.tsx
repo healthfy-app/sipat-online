@@ -8,7 +8,7 @@ import { Charging } from './Charging';
 import { CheckoutHeader } from './CheckoutHeader';
 import { CreateAccess } from './CreateAccess';
 import { Done } from './Done';
-import { changeMethod, OrderError, paymentsState, readOrder, type Order } from './payment';
+import { OrderError, paymentsState, readOrder, renewPix, type Order } from './payment';
 import { forgetTicket, takeTicketFromAddress, ticket } from './ticket';
 
 /** How often the page asks whether the payment entered. */
@@ -40,7 +40,7 @@ export default function OrderPage() {
       const next = await readOrder(mine, check);
       show(next);
       setMissing(false);
-      setError(check && next.status === 'Pending' ? 'O pagamento ainda não apareceu. Pix e cartão costumam levar alguns segundos; esta página avisa sozinha.' : null);
+      setError(check && next.status === 'Pending' ? 'O pagamento ainda não apareceu. O Pix costuma levar alguns segundos; esta página avisa sozinha.' : null);
     } catch (refusal) {
       if (refusal instanceof OrderError && refusal.code === 'order.not_found') { forgetTicket(); setMissing(true); }
       // a round that fails while waiting is followed by another one: only what the person asked for says so
@@ -85,8 +85,12 @@ export default function OrderPage() {
                 : <><LoaderCircle aria-hidden="true" className="size-9 text-brand motion-safe:animate-spin" /><p className="text-xl font-extrabold">Abrindo o seu pedido…</p></>}
             </div>
           ) : order.status === 'Pending' ? (
-            <Charging key={order.method} order={order} busy={busy} error={error} heading={heading} onCheck={() => void act(() => load(true))}
-              onMethod={method => void act(async () => { show(await changeMethod(order.ticket, method)); })} />
+            <Charging key={order.pixCode} order={order} busy={busy} error={error} heading={heading} onCheck={() => void act(() => load(true))}
+              onRenew={() => void act(async () => {
+                const next = await renewPix(order.ticket);
+                show(next);
+                if (next.status === 'Pending' && next.pixCode === order.pixCode) setError('Este código ainda vale: pode pagar com ele.');
+              })} />
           ) : order.status === 'Paid' ? <CreateAccess order={order} onCreated={show} heading={heading} />
             : order.status === 'Active' ? <Done order={order} heading={heading} />
               : <Refunded number={order.number} />}

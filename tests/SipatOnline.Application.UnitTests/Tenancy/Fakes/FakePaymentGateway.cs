@@ -1,4 +1,5 @@
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Payments;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 
@@ -6,10 +7,16 @@ namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 internal sealed class FakePaymentGateway : IPaymentGateway
 {
     private readonly Dictionary<string, GatewayPayment> payments = [];
+    private int made;
 
     public bool IsOn { get; set; } = true;
 
-    public bool IsTest => true;
+    public IReadOnlyList<PaymentMethod> Methods => Enum.GetValues<PaymentMethod>();
+
+    /// <summary>Whether it lets an account in.</summary>
+    public bool Accepts { get; set; } = true;
+
+    public Task<PaymentsState> StateAsync(CancellationToken cancellationToken) => Task.FromResult(new PaymentsState(IsOn, IsOn));
 
     /// <summary>While true, no call is answered.</summary>
     public bool Down { get; set; }
@@ -21,7 +28,7 @@ internal sealed class FakePaymentGateway : IPaymentGateway
     public Task<PaymentCharge> ChargeAsync(SiteOrder order, CancellationToken cancellationToken)
     {
         Answer();
-        var id = $"pay_{payments.Count + 1}";
+        var id = $"pay_{++made}";
         payments[id] = new GatewayPayment(id, order.Id, order.Value, PaymentState.Waiting);
         return Task.FromResult(new PaymentCharge(id, "pagina", null, order.Method == PaymentMethod.Pix ? "codigo" : null));
     }
@@ -39,7 +46,16 @@ internal sealed class FakePaymentGateway : IPaymentGateway
         return Task.CompletedTask;
     }
 
-    public bool IsAuthentic(string? token) => true;
+    public Task<bool> IsAuthenticAsync(string? token, CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<bool> AcceptsAsync(PaymentAccount account, CancellationToken cancellationToken)
+    {
+        Answer();
+        return Task.FromResult(Accepts);
+    }
+
+    /// <summary>Another account took the place of this one: the charge is not known any more.</summary>
+    public void Forget(string chargeId) => payments.Remove(chargeId);
 
     public void Set(string chargeId, PaymentState state, decimal? value = null, Guid? orderId = null)
     {

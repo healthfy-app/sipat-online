@@ -8,7 +8,7 @@ namespace SipatOnline.Tenancy.Application.Orders;
 
 /// <summary>
 /// The buyer asks to pay. The price is the server's, and the order is kept before the charge is made: a payment always finds
-/// the order it belongs to, even if the answer never reaches the browser.
+/// the order it belongs to, even if the answer never reaches the browser. The same request sent again finds the order it made.
 /// </summary>
 public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tickets, IPaymentGateway gateway, ITenantStore tenants,
     IPortalAddresses addresses, TimeProvider clock)
@@ -16,9 +16,9 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
 {
     public async Task<Result<SiteOrderView>> HandleAsync(PlaceSiteOrderCommand command, CancellationToken cancellationToken)
     {
-        if (!gateway.IsOn) return Result<SiteOrderView>.Failure(SiteOrderErrors.PaymentsOff);
+        if (!(await gateway.StateAsync(cancellationToken)).On) return Result<SiteOrderView>.Failure(SiteOrderErrors.PaymentsOff);
         if (!PlanCatalog.TryParse(command.Plan, out var plan) || PlanPrices.Of(plan, command.People) is not { } price ||
-            !Enum.TryParse<PaymentMethod>(command.Method, true, out var method) || !Enum.IsDefined(method))
+            !Enum.TryParse<PaymentMethod>(command.Method, true, out var method) || !gateway.Methods.Contains(method))
         {
             return Result<SiteOrderView>.Failure(SiteOrderErrors.Invalid);
         }
@@ -30,16 +30,37 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
 
         var key = TenantKey.Create(buyer.Value.Key);
         if (!key.IsSuccess) return Result<SiteOrderView>.Failure(key.Error);
+
+        var order = new SiteOrder(SiteOrderId.Of(command.Request), clock.GetUtcNow(), SiteOrderStatus.Pending, plan, price.Top, price.Value,
+            buyer.Value with { Key = key.Value.Value }, method);
+        if (await orders.FindAsync(order.Id, cancellationToken) is { } made) return await AgainAsync(made, order, cancellationToken);
         if (addresses.IsOperation(key.Value.Value) || await tenants.FindByKeyAsync(key.Value, cancellationToken) is not null)
             return Result<SiteOrderView>.Failure(SiteOrderErrors.KeyTaken);
 
-        var order = new SiteOrder(Guid.CreateVersion7(), clock.GetUtcNow(), SiteOrderStatus.Pending, plan, price.Top, price.Value,
-            buyer.Value with { Key = key.Value.Value }, method);
-        await orders.AddAsync(order, cancellationToken);
+        if (await orders.AddAsync(order, cancellationToken)) return await ChargeAsync(order, cancellationToken);
+
+        // two of the same request at once: whoever comes second goes on with the order of the first, and the gateway gives both one charge
+        return await orders.FindAsync(order.Id, cancellationToken) is { } first
+            ? await AgainAsync(first, order, cancellationToken)
+            : Result<SiteOrderView>.Failure(SiteOrderErrors.Invalid);
+    }
+
+    /// <summary>The order this request already made, charged now if the gateway was away then. A request that changed is not the same.</summary>
+    private async Task<Result<SiteOrderView>> AgainAsync(SiteOrder made, SiteOrder asked, CancellationToken cancellationToken)
+    {
+        if ((made.Plan, made.People, made.Value, made.Buyer) != (asked.Plan, asked.People, asked.Value, asked.Buyer))
+            return Result<SiteOrderView>.Failure(SiteOrderErrors.Invalid);
+        return made.Charge is null && made.Status == SiteOrderStatus.Pending
+            ? await ChargeAsync(made, cancellationToken)
+            : Result<SiteOrderView>.Success(new SiteOrderView(tickets.Issue(made.Id), made));
+    }
+
+    private async Task<Result<SiteOrderView>> ChargeAsync(SiteOrder order, CancellationToken cancellationToken)
+    {
         try
         {
             var charge = await gateway.ChargeAsync(order, cancellationToken);
-            await orders.SetChargeAsync(order.Id, method, charge, cancellationToken);
+            await orders.SetChargeAsync(order.Id, order.Method, charge, cancellationToken);
             return Result<SiteOrderView>.Success(new SiteOrderView(tickets.Issue(order.Id), order with { Charge = charge }));
         }
         catch (PaymentGatewayException)

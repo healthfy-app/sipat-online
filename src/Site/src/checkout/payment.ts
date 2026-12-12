@@ -1,8 +1,8 @@
 import type { PlanName } from '../plans';
 
-export type Method = 'pix' | 'card' | 'boleto';
-
 export interface NewOrder {
+  /** The same for every try of one purchase: the server answers a repeated one with the order it already made. */
+  request: string;
   plan: PlanName;
   people: number;
   /** The price on the screen: the server charges its own, and refuses the order when the two differ. */
@@ -13,7 +13,6 @@ export interface NewOrder {
   name: string;
   email: string;
   phone: string;
-  method: Method;
 }
 
 /** An order as the server tells it to whoever holds its ticket. */
@@ -27,10 +26,7 @@ export interface Order {
   company: string;
   key: string;
   email: string;
-  method: 'Pix' | 'Card' | 'Boleto';
-  /** The gateway's page of the charge, where a card is typed. */
-  pageUrl: string | null;
-  boletoUrl: string | null;
+  /** The Pix to read or to copy. */
   pixCode: string | null;
 }
 
@@ -65,8 +61,12 @@ async function send<T>(address: string, body?: unknown): Promise<T> {
 
 /** A platform that does not answer cannot charge either. */
 export const paymentsState = () => send<PaymentsState>('/payments').catch((): PaymentsState => ({ on: false, test: false }));
-export const placeOrder = (order: NewOrder) => send<Order>('/orders', order);
+/** An id for a new purchase. Safari before 15.4 has no randomUUID, and its buyers pay too. */
+export const newRequest = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, digit =>
+  (Number(digit) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(digit) / 4)))).toString(16));
+export const placeOrder = (order: NewOrder) => send<Order>('/orders', { ...order, method: 'pix' });
 /** With `check` the server asks the gateway again, for a payment whose notice has not arrived. */
 export const readOrder = (ticket: string, check = false) => send<Order>('/orders/status', { ticket, check });
-export const changeMethod = (ticket: string, method: Method) => send<Order>('/orders/method', { ticket, method });
+/** A new Pix when the one there has ended; while it can still be paid, the same one comes back. */
+export const renewPix = (ticket: string) => send<Order>('/orders/method', { ticket, method: 'pix' });
 export const activateOrder = (ticket: string, password: string, key?: string) => send<Order>('/orders/activate', { ticket, password, key });

@@ -8,7 +8,8 @@ namespace SipatOnline.Infrastructure.Migrations
 {
     /// <summary>
     /// The e-mails of the site get a queue of their own, one row per e-mail, in place of the single marker on the order:
-    /// the buyer's e-mail and the operation's no longer share a retry, and a quote's e-mail survives a restart.
+    /// the buyer's e-mail and the operation's no longer share a retry, and a quote's e-mail survives a restart. The old
+    /// marker's columns stay, unread: a deploy that goes back to the previous version (deploy/scripts/rollback.sh) needs them.
     /// </summary>
     [DbContext(typeof(PlatformDbContext))]
     [Migration("20270110100000_AddSiteMails")]
@@ -58,18 +59,18 @@ namespace SipatOnline.Infrastructure.Migrations
                 FROM tenancy."SiteOrders" AS orders
                 CROSS JOIN (VALUES (0), (1)) AS kind(value)
                 WHERE orders."MailDueAt" IS NOT NULL;
+
+                UPDATE tenancy."SiteOrders" SET "MailDueAt" = NULL WHERE "MailDueAt" IS NOT NULL;
+                ALTER TABLE tenancy."SiteOrders" ALTER COLUMN "MailAttempts" SET DEFAULT 0;
                 """);
 
             migrationBuilder.DropIndex(name: "IX_SiteOrders_MailDueAt", schema: "tenancy", table: "SiteOrders");
-            migrationBuilder.DropColumn(name: "MailDueAt", schema: "tenancy", table: "SiteOrders");
-            migrationBuilder.DropColumn(name: "MailAttempts", schema: "tenancy", table: "SiteOrders");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<DateTimeOffset>(name: "MailDueAt", schema: "tenancy", table: "SiteOrders", type: "timestamp with time zone", nullable: true);
-            migrationBuilder.AddColumn<int>(name: "MailAttempts", schema: "tenancy", table: "SiteOrders", type: "integer", nullable: false, defaultValue: 0);
+            migrationBuilder.Sql("""ALTER TABLE tenancy."SiteOrders" ALTER COLUMN "MailAttempts" DROP DEFAULT;""");
             migrationBuilder.CreateIndex(name: "IX_SiteOrders_MailDueAt", schema: "tenancy", table: "SiteOrders", column: "MailDueAt");
             migrationBuilder.DropTable(name: "SiteMails", schema: "tenancy");
         }

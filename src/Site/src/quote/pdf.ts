@@ -188,7 +188,7 @@ function howToBuy(doc: jsPDF, quote: Quote, y: number) {
   qrCode(doc, address.url, tileX + 2.5, tileY + 2.5, code);
   const x = left + 6;
   write(doc, 'Como contratar', x, y + 8.5, { size: 11, bold: true });
-  const steps = ['Aponte a câmera para o código ou abra o link', 'O plano e a faixa já vêm escolhidos', 'Pague por Pix, cartão ou boleto'];
+  const steps = ['Aponte a câmera para o código ou abra o link', 'O plano e a faixa já vêm escolhidos', 'Pague com Pix'];
   const step = (tileX - 6 - x) / steps.length;
   steps.forEach((text, index) => {
     badge(doc, index + 1, x + index * step + 2.2, y + 14.8);

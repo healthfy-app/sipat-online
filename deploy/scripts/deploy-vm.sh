@@ -22,7 +22,7 @@
 #           DEPLOY_PLATFORM (linux/amd64 default; linux/arm64 for Azure *p* sizes such as B2pts_v2)
 #           VIDEO_STORAGE_PROVIDER (File|R2) R2_SERVICE_URL R2_VIDEO_BUCKET R2_ACCESS_KEY_ID
 #           R2_SECRET_ACCESS_KEY R2_DIRECT_UPLOAD OTEL_EXPORTER_OTLP_ENDPOINT OTEL_EXPORTER_OTLP_HEADERS
-#           ASAAS_API_KEY ASAAS_WEBHOOK_TOKEN ASAAS_BASE_URL (the site charges; without the address, in Asaas's test environment)
+#           PAYMENT_VAULT_KEY (32 random bytes in base64: seals the PicPay account the operation connects; without it the site does not charge)
 #           ASPIRE_DASHBOARD (true: Aspire Dashboard on the VM receives the telemetry; wins over OTEL_*)
 #           ASPIRE_BROWSER_TOKEN (login of the page; with it the page is at https://ASPIRE_HOST,
 #           default aspire.<TENANT_BASE_DOMAIN>; without it, SSH tunnel only)
@@ -176,16 +176,14 @@ if [ -n "${QUOTE_MAIL_HOST:-}" ] && [ -n "${QUOTE_MAIL_TO:-}" ]; then
   put QUOTE_MAIL_FROM "${QUOTE_MAIL_FROM:-}"
   put QUOTE_MAIL_TO "$QUOTE_MAIL_TO"
 fi
-# the payments of the site (Asaas): off without the key and the token of its notices. Both in single quotes: the key
-# starts with a $. Without ASAAS_BASE_URL it is the test environment, where no money moves.
-if [ -n "${ASAAS_API_KEY:-}" ] && [ -n "${ASAAS_WEBHOOK_TOKEN:-}" ]; then
-  if [ "${#ASAAS_WEBHOOK_TOKEN}" -lt 32 ]; then
-    echo "ASAAS_WEBHOOK_TOKEN must have 32 characters or more, as Asaas asks." >&2
+# the key that seals the payment account (PicPay) in the database: without it the site sells by quote and WhatsApp. Changing
+# it makes the account unreadable, and the operation connects it again.
+if [ -n "${PAYMENT_VAULT_KEY:-}" ]; then
+  if ! [[ "$PAYMENT_VAULT_KEY" =~ ^[A-Za-z0-9+/]{43}=$ ]]; then
+    echo "PAYMENT_VAULT_KEY must be 32 random bytes in base64 (openssl rand -base64 32)." >&2
     exit 1
   fi
-  [ -z "${ASAAS_BASE_URL:-}" ] || put ASAAS_BASE_URL "$ASAAS_BASE_URL"
-  put ASAAS_API_KEY "'$ASAAS_API_KEY'"
-  put ASAAS_WEBHOOK_TOKEN "'$ASAAS_WEBHOOK_TOKEN'"
+  put PAYMENT_VAULT_KEY "$PAYMENT_VAULT_KEY"
 fi
 if [ "${VIDEO_COPY:-}" = "true" ]; then
   if [ "$provider" != "R2" ]; then

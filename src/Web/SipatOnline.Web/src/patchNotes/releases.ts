@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.44.0', date: '12/12/2026', title: 'Pagamento do site pelo PicPay',
+    changes: [
+      { kind: 'novo', text: '"Pagamento", em Vendas do site: a operação conecta ali a conta do PicPay que recebe as vendas, em produção ou em teste. As credenciais ficam cifradas no servidor, não aparecem de novo na tela, e conectar ou desconectar pede a senha de quem está fazendo.' },
+      { kind: 'novo', text: 'O site cobra por Pix. O código vale por 1 hora e, se vencer, o comprador gera outro na página do pedido.' },
+      { kind: 'melhoria', text: 'Clicar duas vezes em pagar, ou tentar de novo depois de uma falha de conexão, não gera dois pedidos nem duas cobranças.' },
+      { kind: 'melhoria', text: 'O servidor confere sozinho, a cada poucos minutos, os pedidos que ainda esperam o pagamento: um aviso perdido não deixa quem pagou sem o acesso.' },
+    ],
+  },
+  {
     version: '1.43.0', date: '12/12/2026', title: 'E-mail de boas-vindas para quem compra pelo site',
     changes: [
       { kind: 'novo', text: 'Quem compra pelo site recebe um e-mail de boas-vindas quando o portal da empresa entra no ar: o endereço do portal, por onde começar (montar a programação, cadastrar as pessoas, divulgar com o cartaz de QR Code e acompanhar) e o resumo do que foi contratado.' },

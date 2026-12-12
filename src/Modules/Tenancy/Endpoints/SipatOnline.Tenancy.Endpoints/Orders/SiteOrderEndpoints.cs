@@ -23,14 +23,14 @@ public static class SiteOrderEndpoints
 
     public const string NoticePolicy = "site-payment-notices";
 
-    /// <summary>Where Asaas puts the secret agreed with it.</summary>
-    private const string NoticeTokenHeader = "asaas-access-token";
+    private const string BearerPrefix = "Bearer ";
 
     public static IEndpointRouteBuilder MapSiteOrderEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var site = endpoints.MapGroup(SitePath).AllowAnonymous().WithTags("Site");
 
-        site.MapGet("/payments", (IPaymentGateway gateway) => Results.Ok(new { on = gateway.IsOn, test = gateway.IsOn && gateway.IsTest }))
+        site.MapGet("/payments", async (IPaymentGateway gateway, CancellationToken cancellationToken) =>
+            Results.Ok(await gateway.StateAsync(cancellationToken)))
             .RequireRateLimiting(ReadPolicy)
             .WithName("SitePaymentsState");
 
@@ -62,15 +62,16 @@ public static class SiteOrderEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("ActivateSiteOrder");
 
-        // a refusal here makes Asaas send the notice again later, so only a forged one and a gateway that is away get one
-        site.MapPost("/payments/asaas", async (
-                AsaasNotice notice, HttpContext context, IPaymentGateway gateway, IUseCase<SettlePaymentCommand, bool> settle, CancellationToken cancellationToken) =>
-            gateway.IsAuthentic(context.Request.Headers[NoticeTokenHeader])
-                ? (await settle.HandleAsync(new SettlePaymentCommand(notice.Payment?.Id), cancellationToken)).ToHttp(_ => Results.Ok())
+        // only a forged notice and a gateway that is away are refused. One that is lost is made up for by SettleWaitingOrders, but
+        // for a payment given back after the portal is open: there only the notice tells
+        site.MapPost("/payments/picpay", async (
+                PicPayNotice notice, HttpContext context, IPaymentGateway gateway, IUseCase<SettlePaymentCommand, bool> settle, CancellationToken cancellationToken) =>
+            await gateway.IsAuthenticAsync(NoticeToken(context), cancellationToken)
+                ? (await settle.HandleAsync(new SettlePaymentCommand(notice.Data?.MerchantChargeId), cancellationToken)).ToHttp(_ => Results.Ok())
                 : Results.Unauthorized())
             .RequireRateLimiting(NoticePolicy)
             .WithMetadata(new RequestSizeLimitAttribute(65_536))
-            .WithName("AsaasPaymentNotice");
+            .WithName("PicPayPaymentNotice");
 
         endpoints.MapGet("/api/platform/site-orders", async (
                 IUseCase<ListSiteOrdersQuery, IReadOnlyList<SiteOrder>> list, CancellationToken cancellationToken) =>
@@ -98,6 +99,13 @@ public static class SiteOrderEndpoints
             .WithName("ListSiteOrders");
 
         return endpoints;
+    }
+
+    /// <summary>The secret agreed with PicPay, which its documentation shows bare and its own module also takes after "Bearer".</summary>
+    private static string NoticeToken(HttpContext context)
+    {
+        var header = context.Request.Headers.Authorization.ToString();
+        return header.StartsWith(BearerPrefix, StringComparison.OrdinalIgnoreCase) ? header[BearerPrefix.Length..] : header;
     }
 
     /// <summary>What the buyer's page shows; the CNPJ and the phone stay here.</summary>

@@ -11,10 +11,9 @@ internal sealed class FakeSiteOrderStore : ISiteOrderStore
 
     public int Count => rows.Count;
 
-    public Task AddAsync(SiteOrder order, CancellationToken cancellationToken)
+    public Task<bool> AddAsync(SiteOrder order, CancellationToken cancellationToken)
     {
-        rows.Add(order.Id, order);
-        return Task.CompletedTask;
+        return Task.FromResult(rows.TryAdd(order.Id, order));
     }
 
     public Task<SiteOrder?> FindAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(rows.GetValueOrDefault(id));

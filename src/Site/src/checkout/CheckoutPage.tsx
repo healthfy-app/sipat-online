@@ -11,7 +11,7 @@ import { CompanyRecord, useCompanyRecord } from './CompanyRecord';
 import { Field } from './Field';
 import { OrderSummary } from './OrderSummary';
 import { PaymentChoice } from './PaymentChoice';
-import { OrderError, paymentsState, placeOrder, type Method, type PaymentsState } from './payment';
+import { OrderError, paymentsState, newRequest, placeOrder, type NewOrder, type PaymentsState } from './payment';
 import { keepTicket, orderPage } from './ticket';
 
 type Step = 1 | 2 | 3;
@@ -46,13 +46,14 @@ export default function CheckoutPage() {
   const [phone, setPhone] = useState('');
   const [terms, setTerms] = useState(false);
 
-  const [method, setMethod] = useState<Method>('pix');
   const [payments, setPayments] = useState<PaymentsState | null>(null);
   const [placing, setPlacing] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const panel = useRef<HTMLElement>(null);
   const firstStep = useRef(true);
+  /** The last purchase sent and its request's id: trying the same one again must not make a second order. */
+  const sent = useRef({ content: '', request: '' });
 
   const address = keyTyped ? key : keyFrom(company);
   const count = peopleFrom(people);
@@ -106,7 +107,10 @@ export default function CheckoutPage() {
     setPlacing(true);
     setRefusal(null);
     try {
-      const order = await placeOrder({ plan, people: count, value: price.value, cnpj: cnpjKey(cnpj), company: company.trim(), key: address, name: name.trim(), email: email.trim(), phone, method });
+      const purchase: Omit<NewOrder, 'request'> = { plan, people: count, value: price.value, cnpj: cnpjKey(cnpj), company: company.trim(), key: address, name: name.trim(), email: email.trim(), phone };
+      const content = JSON.stringify(purchase);
+      if (sent.current.content !== content) sent.current = { content, request: newRequest() };
+      const order = await placeOrder({ ...purchase, request: sent.current.request });
       keepTicket(order.ticket);
       navigate(orderPage);
     } catch (problem) {
@@ -209,7 +213,7 @@ export default function CheckoutPage() {
           )}
 
           {step === 3 && (
-            <PaymentChoice key="pagamento" method={method} onMethod={setMethod} proposal={price.kind === 'proposal'} off={payments !== null && !payments.on}
+            <PaymentChoice key="pagamento" proposal={price.kind === 'proposal'} off={payments !== null && !payments.on}
               busy={placing || payments === null} error={refusal} plan={plan} people={count} onBack={() => go(2, false)} onPay={() => void pay()} heading={heading} className={motion} />
           )}
         </main>

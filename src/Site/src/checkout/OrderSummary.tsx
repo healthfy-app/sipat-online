@@ -49,7 +49,7 @@ export function OrderSummary({ plan, onPlan, people, onPeople, locked, client }:
         </div>
       </dl>
       <ul className="flex flex-col gap-2.5 text-sm text-ink-soft">
-        {['Pix, cartão ou boleto', 'Sem reunião e sem esperar', 'Certificado e relatório por dia em todos os planos'].map(item => (
+        {['Pagamento por Pix', 'Sem reunião e sem esperar', 'Certificado e relatório por dia em todos os planos'].map(item => (
           <li key={item} className="flex items-start gap-2"><Check aria-hidden="true" className="mt-px size-[18px] shrink-0 text-brand" />{item}</li>
         ))}
       </ul>

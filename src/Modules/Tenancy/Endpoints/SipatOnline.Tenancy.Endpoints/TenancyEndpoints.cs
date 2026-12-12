@@ -3,6 +3,7 @@ using SipatOnline.Tenancy.Endpoints.Appearance;
 using SipatOnline.Tenancy.Endpoints.Branding;
 using SipatOnline.Tenancy.Endpoints.Finance;
 using SipatOnline.Tenancy.Endpoints.Orders;
+using SipatOnline.Tenancy.Endpoints.Payments;
 using SipatOnline.Tenancy.Endpoints.Platform;
 using SipatOnline.Tenancy.Endpoints.Quotes;
 
@@ -17,5 +18,6 @@ public static class TenancyEndpoints
         .MapTenantAppearanceEndpoints()
         .MapQuoteRequestEndpoints()
         .MapSiteOrderEndpoints()
-        .MapFinanceEndpoints();
+        .MapFinanceEndpoints()
+        .MapPaymentAccountEndpoints();
 }
