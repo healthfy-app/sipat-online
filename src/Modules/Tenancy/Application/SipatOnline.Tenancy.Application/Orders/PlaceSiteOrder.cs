@@ -37,9 +37,12 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
         if (addresses.IsOperation(key.Value.Value) || await tenants.FindByKeyAsync(key.Value, cancellationToken) is not null)
             return Result<SiteOrderView>.Failure(SiteOrderErrors.KeyTaken);
 
-        // two of the same request at once: whoever comes second charges the order of the first, and the gateway gives both one charge
-        await orders.AddAsync(order, cancellationToken);
-        return await ChargeAsync(order, cancellationToken);
+        if (await orders.AddAsync(order, cancellationToken)) return await ChargeAsync(order, cancellationToken);
+
+        // two of the same request at once: whoever comes second goes on with the order of the first, and the gateway gives both one charge
+        return await orders.FindAsync(order.Id, cancellationToken) is { } first
+            ? await AgainAsync(first, order, cancellationToken)
+            : Result<SiteOrderView>.Failure(SiteOrderErrors.Invalid);
     }
 
     /// <summary>The order this request already made, charged now if the gateway was away then. A request that changed is not the same.</summary>

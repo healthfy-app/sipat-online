@@ -62,7 +62,8 @@ public static class SiteOrderEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("ActivateSiteOrder");
 
-        // only a forged notice and a gateway that is away are refused; one that is lost is made up for by SettleWaitingOrders
+        // only a forged notice and a gateway that is away are refused. One that is lost is made up for by SettleWaitingOrders, but
+        // for a payment given back after the portal is open: there only the notice tells
         site.MapPost("/payments/picpay", async (
                 PicPayNotice notice, HttpContext context, IPaymentGateway gateway, IUseCase<SettlePaymentCommand, bool> settle, CancellationToken cancellationToken) =>
             await gateway.IsAuthenticAsync(NoticeToken(context), cancellationToken)

@@ -61,6 +61,9 @@ async function send<T>(address: string, body?: unknown): Promise<T> {
 
 /** A platform that does not answer cannot charge either. */
 export const paymentsState = () => send<PaymentsState>('/payments').catch((): PaymentsState => ({ on: false, test: false }));
+/** An id for a new purchase. Safari before 15.4 has no randomUUID, and its buyers pay too. */
+export const newRequest = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, digit =>
+  (Number(digit) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(digit) / 4)))).toString(16));
 export const placeOrder = (order: NewOrder) => send<Order>('/orders', { ...order, method: 'pix' });
 /** With `check` the server asks the gateway again, for a payment whose notice has not arrived. */
 export const readOrder = (ticket: string, check = false) => send<Order>('/orders/status', { ticket, check });

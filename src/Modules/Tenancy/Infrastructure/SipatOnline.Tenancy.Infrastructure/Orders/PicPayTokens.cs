@@ -25,8 +25,11 @@ public sealed class PicPayTokens(IOptions<PicPayOptions> options, TimeProvider c
         }
     }
 
-    /// <summary>After a token was refused, the next call signs in again.</summary>
-    public void Forget() => kept = null;
+    /// <summary>After this token was refused, the next call signs in again; one that already took its place stays.</summary>
+    internal void Forget(string token)
+    {
+        if (kept?.Value == token) kept = null;
+    }
 
     public void Dispose() => door.Dispose();
 

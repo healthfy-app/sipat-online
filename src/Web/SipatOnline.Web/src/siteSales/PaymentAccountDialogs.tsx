@@ -61,7 +61,7 @@ export function DisconnectAccountDialog({ onClose, onDisconnected }: { onClose: 
     if (password) void send(() => disconnectPaymentAccount(password), onDisconnected);
   };
 
-  return <Dialog busy={busy} description="O site deixa de cobrar e volta a vender por orçamento e pelo WhatsApp. Um Pix já gerado que for pago depois disso só é reconhecido quando a conta for conectada de novo."
+  return <Dialog busy={busy} description="O site deixa de cobrar e volta a vender por orçamento e pelo WhatsApp. Um Pix já gerado que for pago depois disso só é reconhecido se a mesma conta for conectada de novo em até 2 dias."
     onClose={onClose} size="sm" title="Desconectar o PicPay?">
     <form className="grid gap-4" noValidate onSubmit={save}>
       <Refusal>{error}</Refusal>

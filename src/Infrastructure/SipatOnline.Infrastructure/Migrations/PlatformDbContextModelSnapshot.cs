@@ -1931,6 +1931,9 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<DateTimeOffset?>("ChargeUntil")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Cnpj")
                         .IsRequired()
                         .HasMaxLength(14)

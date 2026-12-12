@@ -32,7 +32,7 @@ public sealed partial class PicPayClient(HttpClient http, PicPayTokens tokens, I
         if (body is not null) request.Content = JsonContent.Create(body, body.GetType(), options: Json);
         return await AnswerAsync<T>(request, status =>
         {
-            if (status == HttpStatusCode.Unauthorized) tokens.Forget();
+            if (status == HttpStatusCode.Unauthorized) tokens.Forget(token);
             // the documentation does not say how a charge that does not exist is answered: these two mean "not this one", not "not now"
             return method == HttpMethod.Get && status is (HttpStatusCode.NotFound or HttpStatusCode.UnprocessableEntity);
         }, cancellationToken);

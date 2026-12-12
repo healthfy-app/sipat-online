@@ -25,10 +25,10 @@ public sealed class PicPayOptions
     /// <summary>How long a Pix may be paid; after it the buyer asks for a new code on the order's page.</summary>
     public TimeSpan PixLifetime { get; set; } = TimeSpan.FromHours(1);
 
-    /// <summary>How often the orders still waiting are asked about, from how far back and how many each time.</summary>
+    /// <summary>How often the orders are asked about, for how long after their Pix ended, and how many each time.</summary>
     public TimeSpan WatchEvery { get; set; } = TimeSpan.FromMinutes(3);
 
     public TimeSpan WatchWindow { get; set; } = TimeSpan.FromDays(2);
 
-    public int WatchBatch { get; set; } = 50;
+    public int WatchBatch { get; set; } = 200;
 }

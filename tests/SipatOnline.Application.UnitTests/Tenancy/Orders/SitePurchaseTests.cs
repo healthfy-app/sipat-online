@@ -113,6 +113,10 @@ public sealed class SitePurchaseTests
 
         Assert.Equal("pay_2", (await Change(ticket, "pix")).Value.Order.Charge!.Id);
         Assert.Empty(gateway.Cancelled);
+
+        // the operation changed the account: the code the buyer holds is nobody's
+        gateway.Forget("pay_2");
+        Assert.Equal("pay_3", (await Change(ticket, "pix")).Value.Order.Charge!.Id);
     }
 
     [Fact]
@@ -284,7 +288,7 @@ public sealed class SitePurchaseTests
     private Task<Result<bool>> Settle(string chargeId) => Settler.HandleAsync(new SettlePaymentCommand(chargeId), CancellationToken.None);
 
     private Task<Result<SiteOrderView>> Change(string ticket, string method) =>
-        new ChangePaymentMethod(orders, tickets, gateway, Settler).HandleAsync(new ChangePaymentMethodCommand(ticket, method), CancellationToken.None);
+        new ChangePaymentMethod(orders, tickets, gateway, Settler, clock).HandleAsync(new ChangePaymentMethodCommand(ticket, method), CancellationToken.None);
 
     private Task<Result<SiteOrderView>> Find(string ticket, bool check) =>
         new GetSiteOrder(orders, tickets, Settler).HandleAsync(new GetSiteOrderQuery(ticket, check), CancellationToken.None);

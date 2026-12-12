@@ -41,6 +41,9 @@ public sealed class SiteOrderEntity
 
     public string? PixCode { get; set; }
 
+    /// <summary>Until when the last charge can be paid.</summary>
+    public DateTimeOffset? ChargeUntil { get; set; }
+
     public DateTimeOffset? PaidAt { get; set; }
 
     /// <summary>The company it opened. No foreign key: the sale outlives the company.</summary>

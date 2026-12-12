@@ -26,7 +26,7 @@ public sealed class PicPayPaymentGatewayTests : IDisposable
         var options = Options.Create(new PicPayOptions());
         tokens = new PicPayTokens(options, TimeProvider.System);
         http = new HttpClient(picpay, false);
-        gateway = new PicPayPaymentGateway(accounts, new PicPayClient(http, tokens, options, NullLogger<PicPayClient>.Instance), options);
+        gateway = new PicPayPaymentGateway(accounts, new PicPayClient(http, tokens, options, NullLogger<PicPayClient>.Instance), options, TimeProvider.System);
     }
 
     [Fact]
@@ -50,8 +50,13 @@ public sealed class PicPayPaymentGatewayTests : IDisposable
         picpay.LoseAnswer = true;
         var charge = await gateway.ChargeAsync(Order, default);
         // a second click, while the first was still on its way
-        Assert.Equal(charge, await gateway.ChargeAsync(Order, default));
+        var second = await gateway.ChargeAsync(Order, default);
+        Assert.Equal((charge.Id, charge.PixCode), (second.Id, second.PixCode));
         Assert.Single(picpay.Charges);
+
+        // the same order on another day: that charge is dead, and the next id is taken
+        picpay.Charges[charge.Id]["transactions"]![0]!["transactionStatus"] = "EXPIRED";
+        Assert.Equal($"{Order.Id:N}-2", (await gateway.ChargeAsync(Order, default)).Id);
 
         picpay.Failure = HttpStatusCode.InternalServerError;
         await Assert.ThrowsAsync<PaymentGatewayException>(() => gateway.ChargeAsync(Order, default));

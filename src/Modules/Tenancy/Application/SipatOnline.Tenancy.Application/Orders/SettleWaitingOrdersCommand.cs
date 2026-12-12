@@ -1,4 +1,4 @@
 namespace SipatOnline.Tenancy.Application.Orders;
 
-/// <summary>One round over the orders of the last <paramref name="Window"/>, up to <paramref name="Take"/> of them.</summary>
+/// <summary>One round over the charges that ended in the last <paramref name="Window"/>, or have not ended yet, up to <paramref name="Take"/>.</summary>
 public sealed record SettleWaitingOrdersCommand(TimeSpan Window, int Take);

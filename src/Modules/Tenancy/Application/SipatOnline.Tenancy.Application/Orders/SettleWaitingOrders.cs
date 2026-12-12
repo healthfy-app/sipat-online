@@ -10,15 +10,25 @@ namespace SipatOnline.Tenancy.Application.Orders;
 public sealed class SettleWaitingOrders(IWaitingOrders waiting, IPaymentGateway gateway, IUseCase<SettlePaymentCommand, bool> settle, TimeProvider clock)
     : IUseCase<SettleWaitingOrdersCommand, int>
 {
+    /// <summary>One charge the gateway cannot read does not hold the others; this many in a row mean the gateway itself is away.</summary>
+    private const int Patience = 3;
+
     public async Task<Result<int>> HandleAsync(SettleWaitingOrdersCommand command, CancellationToken cancellationToken)
     {
         if (!(await gateway.StateAsync(cancellationToken)).On) return Result<int>.Success(0);
         var asked = 0;
+        var failed = 0;
         foreach (var charge in await waiting.ChargesAsync(clock.GetUtcNow() - command.Window, command.Take, cancellationToken))
         {
-            // a gateway that is away now will be away for the next one too: the rest waits for the next round
-            if (!(await settle.HandleAsync(new SettlePaymentCommand(charge), cancellationToken)).IsSuccess) break;
-            asked++;
+            if ((await settle.HandleAsync(new SettlePaymentCommand(charge), cancellationToken)).IsSuccess)
+            {
+                asked++;
+                failed = 0;
+            }
+            else if (++failed == Patience)
+            {
+                break;
+            }
         }
 
         return Result<int>.Success(asked);

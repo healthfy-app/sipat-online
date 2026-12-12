@@ -86,7 +86,11 @@ export default function OrderPage() {
             </div>
           ) : order.status === 'Pending' ? (
             <Charging key={order.pixCode} order={order} busy={busy} error={error} heading={heading} onCheck={() => void act(() => load(true))}
-              onRenew={() => void act(async () => { show(await renewPix(order.ticket)); })} />
+              onRenew={() => void act(async () => {
+                const next = await renewPix(order.ticket);
+                show(next);
+                if (next.status === 'Pending' && next.pixCode === order.pixCode) setError('Este código ainda vale: pode pagar com ele.');
+              })} />
           ) : order.status === 'Paid' ? <CreateAccess order={order} onCreated={show} heading={heading} />
             : order.status === 'Active' ? <Done order={order} heading={heading} />
               : <Refunded number={order.number} />}

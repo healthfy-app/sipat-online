@@ -10,9 +10,13 @@ namespace SipatOnline.Tenancy.Infrastructure.Orders;
 /// PicPay charges for the site, by Pix. Not by card: its page takes no reference of ours and its answer brings none, so a card
 /// paid there could not be tied to its order. PicPay has no boleto in this product.
 /// </summary>
-public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayClient picpay, IOptions<PicPayOptions> options) : IPaymentGateway
+public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayClient picpay, IOptions<PicPayOptions> options, TimeProvider clock)
+    : IPaymentGateway
 {
     private const decimal Cents = 100m;
+
+    /// <summary>How many ids are tried when PicPay already has the first ones, dead: expired or refused before the order kept them.</summary>
+    private const int Tries = 3;
 
     private static readonly PaymentMethod[] Offered = [PaymentMethod.Pix];
 
@@ -27,24 +31,39 @@ public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayCl
     public async Task<PaymentCharge> ChargeAsync(SiteOrder order, CancellationToken cancellationToken)
     {
         var account = await AccountAsync(cancellationToken);
-        var id = PicPayChargeId.Next(order);
+        for (var tried = 0; tried < Tries; tried++)
+        {
+            var until = clock.GetUtcNow() + options.Value.PixLifetime;
+            var id = PicPayChargeId.Next(order);
+            var charge = await MakeAsync(account, id, order, cancellationToken);
+            if (charge is not null && State(charge) != PaymentState.Ended)
+            {
+                return charge.Transactions is [{ Pix.QrCode: { Length: > 0 } code }, ..]
+                    ? new PaymentCharge(id, null, null, code, until)
+                    : throw new PaymentGatewayException("PicPay answered without the Pix code.");
+            }
+
+            order = order with { Charge = new PaymentCharge(id, null, null, null) };
+        }
+
+        throw new PaymentGatewayException("PicPay refused every charge of the order.");
+    }
+
+    /// <summary>The charge under this id: made now, or the one already there.</summary>
+    private async Task<PicPayCharge?> MakeAsync(PaymentAccount account, string id, SiteOrder order, CancellationToken cancellationToken)
+    {
         var body = new PicPayPixCharge("GATEWAY", id, PicPayCustomer.Of(order.Buyer),
             [new PicPayPixTransaction(decimal.ToInt32(order.Value * Cents), new PicPayPixTerm((int)options.Value.PixLifetime.TotalSeconds))]);
-        PicPayCharge? charge;
         try
         {
-            charge = await picpay.SendAsync<PicPayCharge>(account, HttpMethod.Post, "charge/pix", body, cancellationToken);
+            return await picpay.SendAsync<PicPayCharge>(account, HttpMethod.Post, "charge/pix", body, cancellationToken);
         }
         catch (PaymentGatewayException)
         {
             // an answer that was lost, or a click that came first: the charge may be there, and a second one must not be made
-            charge = await ReadAsync(account, id, cancellationToken);
-            if (charge is null) throw;
+            if (await ReadAsync(account, id, cancellationToken) is { } there) return there;
+            throw;
         }
-
-        return charge?.Transactions is [{ Pix.QrCode: { Length: > 0 } code }, ..]
-            ? new PaymentCharge(id, null, null, code)
-            : throw new PaymentGatewayException("PicPay answered without the Pix code.");
     }
 
     public async Task<GatewayPayment?> FindAsync(string chargeId, CancellationToken cancellationToken)
@@ -78,7 +97,7 @@ public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayCl
     }
 
     /// <summary>What was charged, before anything given back.</summary>
-    private static int Whole(PicPayCharge charge) => charge.OriginalAmount > 0 ? charge.OriginalAmount : charge.Amount;
+    private static int Whole(PicPayCharge charge) => charge.OriginalAmount is > 0 and var whole ? whole : charge.Amount ?? 0;
 
     private Task<PicPayCharge?> ReadAsync(PaymentAccount account, string chargeId, CancellationToken cancellationToken) =>
         picpay.SendAsync<PicPayCharge>(account, HttpMethod.Get, $"charge/{chargeId}", null, cancellationToken);

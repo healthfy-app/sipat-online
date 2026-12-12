@@ -11,7 +11,7 @@ import { CompanyRecord, useCompanyRecord } from './CompanyRecord';
 import { Field } from './Field';
 import { OrderSummary } from './OrderSummary';
 import { PaymentChoice } from './PaymentChoice';
-import { OrderError, paymentsState, placeOrder, type NewOrder, type PaymentsState } from './payment';
+import { OrderError, paymentsState, newRequest, placeOrder, type NewOrder, type PaymentsState } from './payment';
 import { keepTicket, orderPage } from './ticket';
 
 type Step = 1 | 2 | 3;
@@ -109,7 +109,7 @@ export default function CheckoutPage() {
     try {
       const purchase: Omit<NewOrder, 'request'> = { plan, people: count, value: price.value, cnpj: cnpjKey(cnpj), company: company.trim(), key: address, name: name.trim(), email: email.trim(), phone };
       const content = JSON.stringify(purchase);
-      if (sent.current.content !== content) sent.current = { content, request: crypto.randomUUID() };
+      if (sent.current.content !== content) sent.current = { content, request: newRequest() };
       const order = await placeOrder({ ...purchase, request: sent.current.request });
       keepTicket(order.ticket);
       navigate(orderPage);

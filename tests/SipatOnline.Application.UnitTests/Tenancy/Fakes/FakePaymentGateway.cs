@@ -7,6 +7,7 @@ namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 internal sealed class FakePaymentGateway : IPaymentGateway
 {
     private readonly Dictionary<string, GatewayPayment> payments = [];
+    private int made;
 
     public bool IsOn { get; set; } = true;
 
@@ -27,7 +28,7 @@ internal sealed class FakePaymentGateway : IPaymentGateway
     public Task<PaymentCharge> ChargeAsync(SiteOrder order, CancellationToken cancellationToken)
     {
         Answer();
-        var id = $"pay_{payments.Count + 1}";
+        var id = $"pay_{++made}";
         payments[id] = new GatewayPayment(id, order.Id, order.Value, PaymentState.Waiting);
         return Task.FromResult(new PaymentCharge(id, "pagina", null, order.Method == PaymentMethod.Pix ? "codigo" : null));
     }
@@ -52,6 +53,9 @@ internal sealed class FakePaymentGateway : IPaymentGateway
         Answer();
         return Task.FromResult(Accepts);
     }
+
+    /// <summary>Another account took the place of this one: the charge is not known any more.</summary>
+    public void Forget(string chargeId) => payments.Remove(chargeId);
 
     public void Set(string chargeId, PaymentState state, decimal? value = null, Guid? orderId = null)
     {
