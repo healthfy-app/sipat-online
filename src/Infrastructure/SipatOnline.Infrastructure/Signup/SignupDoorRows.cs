@@ -1,0 +1,57 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using SipatOnline.Identity.Application.Signup;
+
+namespace SipatOnline.Infrastructure.Signup;
+
+/// <summary>
+/// The row of the login page's door (<see cref="SignupDoor"/>). A company's door is not in the table until someone uses
+/// or changes it: until then it is open, with the settings every company starts with.
+/// </summary>
+public static class SignupDoorRows
+{
+    private static readonly DateTimeOffset NoEnd = new(9999, 12, 31, 0, 0, 0, TimeSpan.Zero);
+
+    /// <summary>
+    /// The door as a company has it before anyone used or changed it: not in the table yet, so without an id. It has no key:
+    /// what is kept in its place is drawn, and nobody ever sees it.
+    /// </summary>
+    public static SignupLinkEntity Untouched(Guid tenant, DateTimeOffset now) => new()
+    {
+        Id = Guid.Empty,
+        TenantId = tenant,
+        Name = SignupDoor.Name,
+        AtLogin = true,
+        KeyHash = SignupKey.Hash(SignupKey.Generate()),
+        KeyChangedAt = now,
+        Gate = SignupGate.Approval,
+        MaxPeople = int.MaxValue,
+        ExpiresAt = NoEnd,
+        Registration = SignupField.Required,
+        Picture = SignupField.Optional,
+        CreatedAt = now
+    };
+
+    /// <summary>The door of a company, read only. One that nobody used or changed yet is not in the table, and is open.</summary>
+    public static async Task<SignupLinkEntity> ReadAsync(PlatformDbContext db, Guid tenant, DateTimeOffset now, CancellationToken token) =>
+        await db.SignupLinks.AsNoTracking().SingleOrDefaultAsync(item => item.TenantId == tenant && item.AtLogin, token) ?? Untouched(tenant, now);
+
+    /// <summary>Puts the door of a company in the table, if it is not there yet. Nothing else may be waiting to be saved.</summary>
+    public static async Task KeepAsync(PlatformDbContext db, Guid tenant, DateTimeOffset now, CancellationToken token)
+    {
+        if (await db.SignupLinks.AnyAsync(item => item.TenantId == tenant && item.AtLogin, token)) return;
+        var door = Untouched(tenant, now);
+        door.Id = Guid.NewGuid();
+        db.SignupLinks.Add(door);
+        try
+        {
+            await db.SaveChangesAsync(token);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // someone else came to it at the same moment: it is there
+        }
+
+        db.ChangeTracker.Clear();
+    }
+}

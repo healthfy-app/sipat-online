@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Application\SipatOnline.Learning.Application\SipatOnline.Learning.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\Infrastructure\SipatOnline.Infrastructure\SipatOnline.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="SipatOnline.Infrastructure" />
+    <Using Include="SipatOnline.Infrastructure.Learning" />
+    <Using Include="SipatOnline.Learning.Infrastructure.Videos" />
+    <Using Include="SipatOnline.Learning.Infrastructure.Conversion" />
+    <Using Include="SipatOnline.Learning.Infrastructure.Captions" />
+  </ItemGroup>
+
+</Project>

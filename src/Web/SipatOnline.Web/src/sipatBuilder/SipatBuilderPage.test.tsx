@@ -182,11 +182,11 @@ describe('SIPAT builder', () => {
     vi.mocked(api.getSipatPlan).mockResolvedValue([day, { ...day, id: 'd2', title: 'Sono', date: '2099-01-07', videoIds: ['v2'] }]);
     vi.mocked(api.saveSipatPlan).mockImplementation(async (_, days) => days);
     renderBuilder();
-    const choice = await screen.findByRole('group', { name: 'Liberação dos dias' });
-    expect(within(choice).getByRole('button', { name: 'Tudo de uma vez' })).toHaveAttribute('aria-pressed', 'true');
+    const choice = await screen.findByRole('group', { name: 'Liberação dos conteúdos' });
+    expect(within(choice).getByRole('button', { name: 'Todos liberados' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByText('Abre 07/01')).not.toBeInTheDocument();
 
-    await userEvent.click(within(choice).getByRole('button', { name: 'Cada dia na sua data' }));
+    await userEvent.click(within(choice).getByRole('button', { name: 'Liberação progressiva' }));
     expect(screen.getByText('Aberto')).toBeVisible();
     expect(screen.getByText('Abre 07/01')).toBeVisible();
     fireEvent.change(screen.getByLabelText('Data do dia 2'), { target: { value: '' } });
@@ -206,12 +206,12 @@ describe('SIPAT builder', () => {
       <Route element={<SipatBuilderPage basePath="/admin/sipats" />} path="/admin/sipats/:sipatId" />
     </Routes></MemoryRouter>);
     const choice = await screen.findByRole('group', { name: 'Como os dias abrem para os participantes?' });
-    expect(within(choice).getByRole('radio', { name: 'Tudo de uma vez' })).toBeChecked();
+    expect(within(choice).getByRole('radio', { name: 'Todos liberados' })).toBeChecked();
     fireEvent.change(screen.getByLabelText('Data do primeiro dia'), { target: { value: '2099-12-07' } });
-    await userEvent.click(within(choice).getByRole('radio', { name: 'Cada dia na sua data' }));
+    await userEvent.click(within(choice).getByRole('radio', { name: 'Liberação progressiva' }));
     expect(choice).toHaveTextContent('O dia 1 abre em 07/12 e o dia 5 em 11/12, à meia-noite de Brasília. Todos ficam abertos até 11/12.');
     await userEvent.click(screen.getByRole('button', { name: 'Montar a grade' }));
-    expect(screen.getByRole('button', { name: 'Cada dia na sua data' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Liberação progressiva' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('Abre 11/12')).toBeVisible();
   });
 
@@ -246,7 +246,7 @@ describe('SIPAT builder', () => {
     expect(await screen.findByRole('button', { name: /Salvar rascunho/ })).toBeVisible();
     expect(screen.queryByRole('button', { name: /Importar CSV/ })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: /Mais/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: /Encerrar este treinamento/ }));
     expect(await screen.findByRole('dialog', { name: 'Encerrar "SIPAT 2026"?' })).toBeVisible();
     expect(api.cancelSipatEvent).not.toHaveBeenCalled();
@@ -356,7 +356,7 @@ describe('SIPAT builder', () => {
     it('does the same when the pencil saves, and lets the editor deliver what could not go', async () => {
       let user = await open();
       await user.type(screen.getByRole('textbox', { name: 'Título do dia 1' }), '!');
-      await user.click(screen.getByRole('button', { name: 'Editar treinamento' }));
+      await user.click(screen.getByRole('button', { name: 'Mais opções' }));
       expect(await screen.findByText('Editor {"undelivered":false}')).toBeVisible();
       expect(calls).toEqual(['saved', 'delivered']);
       cleanup();
@@ -364,7 +364,7 @@ describe('SIPAT builder', () => {
       calls.length = 0;
       user = await open([day, { ...day, id: 'd2', title: 'Sem vídeo ainda', date: '2026-11-10', videoIds: [] }]);
       await user.type(screen.getByRole('textbox', { name: 'Título do dia 1' }), '!');
-      await user.click(screen.getByRole('button', { name: 'Editar treinamento' }));
+      await user.click(screen.getByRole('button', { name: 'Mais opções' }));
       expect(await screen.findByText('Editor {"undelivered":true}')).toBeVisible();
       expect(calls).toEqual(['saved']);
     });

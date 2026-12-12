@@ -1,6 +1,5 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Api.Endpoints;
 
@@ -21,7 +20,7 @@ public static class TrainingAudienceEndpoints
         .WithName("GetTrainingAudience");
 
         group.MapPut("/sipats/{sipatId:guid}/audience", async (
-            Guid sipatId, TrainingAudienceRequest request, TrainingAudienceService service, LearningDistributionService distribution,
+            Guid sipatId, TrainingAudienceRequest request, TrainingAudienceService service, AssignmentDelivery distribution,
             SipatOnline.BuildingBlocks.Application.ITenantContext tenantContext, CancellationToken token) =>
         {
             var result = await service.SaveAsync(sipatId, request.Targets, token);

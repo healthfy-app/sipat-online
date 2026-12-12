@@ -72,6 +72,7 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/administracao`}>Administração</NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/autocadastro`}>Autocadastro<SignupBadge key={companyId} /></NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/comentarios`}>Comentários{beyond('comments') || <CommentsBadge key={companyId} />}</NavLink>
+    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/curtidas`}>Curtidas dos vídeos</NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/ranking`}>Ranking dos jogos{beyond('ranking')}</NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/qualidade`}>Monitor de Desempenho</NavLink>
 

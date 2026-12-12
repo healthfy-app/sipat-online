@@ -1,0 +1,71 @@
+import { ArrowUp } from 'lucide-react';
+import { button } from '../components/ui';
+import { cn } from '../lib/cn';
+import { Reveal, scrollToPart, Words } from '../lib/motion';
+import { metal, type PlanName } from '../plans';
+
+export type Answers = [boolean | null, boolean | null, boolean | null];
+
+const questions = [
+  { text: 'Vocês vão montar a semana do zero?', yes: 'Sim, do nosso jeito', no: 'Não, quero pronta' },
+  { text: 'A marca da empresa precisa aparecer no portal e no certificado?', yes: 'Sim', no: 'Não' },
+  { text: 'Querem jogos, ranking e vídeos da própria empresa?', yes: 'Sim', no: 'Não' },
+];
+
+/** The plan three answers point at: the highest "yes" decides, as each plan has everything of the one before. */
+export function recommendation(answers: Answers): PlanName | null {
+  if (answers.some(answer => answer === null)) return null;
+  return answers[2] ? 'Diamante' : answers[1] ? 'Ouro' : answers[0] ? 'Prata' : 'Bronze';
+}
+
+export function Quiz({ answers, onAnswer }: { answers: Answers; onAnswer: (answers: Answers) => void }) {
+  const plan = recommendation(answers);
+  const answer = (index: number, value: boolean) => {
+    const next = [...answers] as Answers;
+    next[index] = value;
+    onAnswer(next);
+  };
+  return (
+    <section aria-labelledby="quiz-titulo" className="bg-canvas px-3 pb-24 sm:px-8 lg:pb-32">
+      <Reveal className="mx-auto w-full max-w-[1176px]">
+        <div className="grid gap-10 rounded-[36px] bg-forest-900 p-8 text-white sm:p-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          <div className="flex flex-col gap-4">
+            <p className="text-sm font-extrabold uppercase tracking-[0.08em] text-mint-300">Na dúvida?</p>
+            <h2 id="quiz-titulo" className="font-display text-[clamp(2.25rem,4.4vw,3rem)] font-extrabold leading-[1.02] tracking-[-0.03em]">
+              <Words accentClassName="text-signal" parts={[{ text: 'Qual plano ' }, { text: 'é o seu?', accent: true }]} />
+            </h2>
+            <p className="text-[17px] leading-relaxed text-[#c9dbd2]">Três perguntas, dez segundos.</p>
+            <div aria-live="polite" className="mt-2 min-h-[150px]">
+              {plan ? (
+                <div key={plan} className="flex flex-col items-start gap-3.5">
+                  <span className="text-[15px] text-[#c9dbd2]">Indicado para vocês:</span>
+                  <span className={cn('rounded-full px-4.5 py-2.5 text-lg font-extrabold motion-safe:animate-pop', metal[plan])}>Plano {plan}</span>
+                  <button type="button" onClick={() => scrollToPart('planos')} className={button('signal')}>
+                    Ver o plano <ArrowUp aria-hidden="true" className="size-[18px]" />
+                  </button>
+                </div>
+              ) : (
+                <p className="text-[15px] text-[#b9cfc4]">Responda as três para ver o plano indicado.</p>
+              )}
+            </div>
+          </div>
+          <div className="flex flex-col gap-6">
+            {questions.map((question, index) => (
+              <div key={question.text} className="flex flex-col gap-2.5">
+                <p id={`pergunta-${index}`} className="text-[17px] font-bold">{question.text}</p>
+                <div role="radiogroup" aria-labelledby={`pergunta-${index}`} className="flex flex-wrap gap-2.5">
+                  {[{ label: question.yes, value: true }, { label: question.no, value: false }].map(option => (
+                    <button key={option.label} type="button" role="radio" aria-checked={answers[index] === option.value} onClick={() => answer(index, option.value)}
+                      className="h-12 rounded-2xl border-[1.5px] border-white/35 px-5 text-[15px] font-bold text-white transition-[background-color,border-color,color,scale] duration-200 hover:border-white/70 active:scale-[0.97] aria-checked:border-signal aria-checked:bg-signal aria-checked:text-forest-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Reveal>
+    </section>
+  );
+}

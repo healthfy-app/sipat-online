@@ -1,0 +1,34 @@
+import type { FinanceReport } from '@/api';
+import { money, monthNames, shortMonths, type Scenario } from './format';
+import { Legend, StackedColumns, type Column } from './StackedColumns';
+
+/** The twelve months of the year as columns: what came in, what is due and the renewals expected in each. */
+export function YearChart({ report, scenario }: { report: FinanceReport; scenario: Scenario }) {
+  const thisMonth = report.today.slice(0, 7);
+  const columns: Column[] = report.months.map(month => ({
+    key: String(month.month),
+    label: shortMonths[month.month - 1],
+    title: `${monthNames[month.month - 1]} de ${report.year}`,
+    strong: thisMonth === `${report.year}-${String(month.month).padStart(2, '0')}`,
+    parts: [
+      { series: 'received', value: month.received },
+      { series: 'toReceive', value: month.toReceive },
+      { series: 'renewal', value: month.renewal[scenario] },
+    ],
+  }));
+  const best = report.months.reduce((found, month) => (month.received + month.toReceive > found.received + found.toReceive ? month : found), report.months[0]);
+  const sold = best ? best.received + best.toReceive : 0;
+
+  return <section aria-labelledby="finance-chart" className="grid content-start gap-4 rounded-lg bg-card p-5 shadow-card">
+    <header className="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 className="m-0 text-base font-semibold" id="finance-chart">Mês a mês · {report.year}</h2>
+      <p className="m-0 text-[0.8125rem] text-muted-foreground">
+        {sold > 0 && best
+          ? <>Melhor mês: <strong className="font-semibold text-foreground">{monthNames[best.month - 1]}</strong> · {money(sold)}</>
+          : `Nenhuma venda em ${report.year}`}
+      </p>
+    </header>
+    <Legend keys={['received', 'toReceive', 'renewal']} />
+    <StackedColumns ariaLabel={`Recebido, a receber e renovação prevista em cada mês de ${report.year}. Os números estão na tabela mês a mês.`} columns={columns} />
+  </section>;
+}

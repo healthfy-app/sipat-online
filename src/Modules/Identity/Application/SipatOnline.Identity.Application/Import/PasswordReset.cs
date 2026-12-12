@@ -1,0 +1,7 @@
+namespace SipatOnline.Identity.Application.Import;
+
+/// <summary>
+/// The new password of someone who exists, as it is kept. It is saved as the individual reset saves it: the old sessions
+/// stop being valid and someone locked out by the wrong password gets back in.
+/// </summary>
+public sealed record PasswordReset(Guid PersonId, string PasswordHash);

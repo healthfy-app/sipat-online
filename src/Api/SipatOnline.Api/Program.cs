@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Infrastructure.Conversion;
+using SipatOnline.Learning.Infrastructure.Videos;
 using System.Threading.RateLimiting;
 using System.Net;
 using Microsoft.AspNetCore.RateLimiting;
@@ -6,6 +8,17 @@ using Serilog;
 using SipatOnline.Api;
 using SipatOnline.Api.Endpoints;
 using SipatOnline.Infrastructure;
+using SipatOnline.Identity.Endpoints;
+using SipatOnline.Identity.Endpoints.Sessions;
+using SipatOnline.Identity.Infrastructure;
+using SipatOnline.Identity.Infrastructure.Security;
+using SipatOnline.Sipats.Endpoints;
+using SipatOnline.Sipats.Infrastructure;
+using SipatOnline.Learning.Infrastructure;
+using SipatOnline.Engagement.Infrastructure;
+using SipatOnline.Engagement.Endpoints;
+using SipatOnline.Tenancy.Endpoints;
+using SipatOnline.Tenancy.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -117,9 +130,9 @@ builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     // per address only as a flood guard: a whole factory signs in through one NAT address (see LoginAttemptLimiter)
-    var perAddress = builder.Configuration.GetValue(
-        $"{LoginAttemptLimiter.SectionName}:PerAddressPerMinute", LoginAttemptLimiter.DefaultPerAddressPerMinute);
-    options.AddPolicy("identity-auth", context =>
+    var perAddress = (builder.Configuration.GetSection(LoginRateLimitOptions.SectionName).Get<LoginRateLimitOptions>() ?? new LoginRateLimitOptions())
+        .PerAddressPerMinute;
+    options.AddPolicy(SessionEndpoints.SignInPolicy, context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions
@@ -150,8 +163,13 @@ builder.Services.AddRateLimiter(options =>
             }));
     SignupEndpoints.AddPolicies(options);
 });
-builder.Services.AddScoped<LoginAttemptLimiter>();
 builder.Services.AddSipatInfrastructure(builder.Configuration);
+builder.Services.AddTenancyModule(builder.Configuration);
+builder.Services.AddLearningVideos(builder.Configuration);
+builder.Services.AddLearningModule();
+builder.Services.AddSipatsModule();
+builder.Services.AddEngagementModule();
+builder.Services.AddIdentityModule();
 builder.Services.AddSingleton<LightPictureConverter>();
 
 var app = builder.Build();
@@ -174,10 +192,10 @@ if (args.Contains("--copy-videos-to-r2", StringComparer.Ordinal))
     }
 
     await using var scope = app.Services.CreateAsyncScope();
-    var source = new SipatOnline.Infrastructure.Learning.FilePlatformCourseVideoStorage(
+    var source = new SipatOnline.Learning.Infrastructure.Videos.FilePlatformCourseVideoStorage(
         builder.Configuration["SipatOnline:PlatformCatalog:StoragePath"],
         app.Environment.IsDevelopment());
-    var copier = new SipatOnline.Infrastructure.Learning.CatalogVideoCopier(
+    var copier = new SipatOnline.Learning.Infrastructure.Videos.CatalogVideoCopier(
         scope.ServiceProvider.GetRequiredService<PlatformDbContext>(),
         source,
         scope.ServiceProvider.GetRequiredService<SipatOnline.Learning.Application.Catalog.IPlatformCourseVideoStorage>());
@@ -188,22 +206,22 @@ if (args.Contains("--copy-videos-to-r2", StringComparer.Ordinal))
         var heavy = line.TooHeavy ? "  PESADO" : string.Empty;
         Console.WriteLine(line.Status switch
         {
-            SipatOnline.Infrastructure.Learning.CatalogVideoCopyStatus.Copied => $"copiado  {line.Title}  {mbps} Mbps{heavy}",
-            SipatOnline.Infrastructure.Learning.CatalogVideoCopyStatus.SourceMissing => $"sem arquivo na origem  {line.Title}  {mbps} Mbps{heavy}",
+            SipatOnline.Learning.Infrastructure.Videos.CatalogVideoCopyStatus.Copied => $"copiado  {line.Title}  {mbps} Mbps{heavy}",
+            SipatOnline.Learning.Infrastructure.Videos.CatalogVideoCopyStatus.SourceMissing => $"sem arquivo na origem  {line.Title}  {mbps} Mbps{heavy}",
             _ => $"falha ao copiar: {line.Error}  {line.Title}  {mbps} Mbps{heavy}"
         });
     }
 
     var copiedCount = lines.Count(line => line.Copied);
     var heavyCount = lines.Count(line => line.TooHeavy);
-    Console.WriteLine($"{copiedCount} de {lines.Count} vídeos copiados; {heavyCount} acima de {SipatOnline.Infrastructure.Learning.CatalogVideoCopier.HeavyMbps:0.#} Mbps (PESADO).");
+    Console.WriteLine($"{copiedCount} de {lines.Count} vídeos copiados; {heavyCount} acima de {SipatOnline.Learning.Infrastructure.Videos.CatalogVideoCopier.HeavyMbps:0.#} Mbps (PESADO).");
     Environment.ExitCode = copiedCount == lines.Count ? 0 : 1;
     return;
 }
 
 if (args.Contains("--convert-catalog-videos", StringComparer.Ordinal))
 {
-    var conversion = app.Services.GetRequiredService<SipatOnline.Infrastructure.Learning.VideoConversionOptions>();
+    var conversion = app.Services.GetRequiredService<SipatOnline.Learning.Infrastructure.Conversion.VideoConversionOptions>();
     if (!conversion.Enabled)
     {
         Console.WriteLine("Ligue SipatOnline:VideoConversion:Enabled antes de converter.");
@@ -214,7 +232,7 @@ if (args.Contains("--convert-catalog-videos", StringComparer.Ordinal))
     // Only queues: the running API converts them in the background, one at a time.
     await using var scope = app.Services.CreateAsyncScope();
     var queued = await scope.ServiceProvider
-        .GetRequiredService<SipatOnline.Infrastructure.Learning.VideoConversionProcessor>()
+        .GetRequiredService<SipatOnline.Learning.Infrastructure.Conversion.VideoConversionProcessor>()
         .EnqueueMissingSd480Async(CancellationToken.None);
     Console.WriteLine($"{queued} vídeos na fila de conversão.");
     return;
@@ -247,23 +265,20 @@ app.UseMiddleware<ApiAntiforgeryMiddleware>();
 
 app.MapHealthChecks("/health");
 // Anonymous like /health: the Cloudflare Worker keeps the converter awake while this says busy.
-app.MapGet("/health/conversion", (SipatOnline.Infrastructure.Learning.VideoConversionActivity activity) =>
+app.MapGet("/health/conversion", (SipatOnline.Learning.Infrastructure.Conversion.VideoConversionActivity activity) =>
     Results.Ok(new { busy = activity.IsBusy }))
     .WithName("GetConversionHealth");
 app.MapClientErrorEndpoints();
 app.MapWebVitalsEndpoints();
-app.MapIdentityEndpoints();
-app.MapSignupEndpoints();
 app.MapPlatformEndpoints();
 app.MapPlatformCourseCatalogEndpoints();
 app.MapCourseCategoryEndpoints();
-app.MapUserManagementEndpoints();
-app.MapCompanyRegistryEndpoints();
+app.MapIdentityModuleEndpoints();
 app.MapTrainingAudienceEndpoints();
-app.MapTenantEndpoints();
-app.MapTenantAppearanceEndpoints();
+app.MapTenantImageEndpoints();
+app.MapTenancyEndpoints();
 app.MapCertificateTemplateEndpoints();
-app.MapSipatEventEndpoints();
+app.MapSipatsEndpoints();
 app.MapSipatPlanEndpoints();
 app.MapSipatCatalogEndpoints();
 app.MapTrainingEditorEndpoints();
@@ -274,10 +289,7 @@ app.MapPlanSubjectEndpoints();
 app.MapLearningEndpoints();
 app.MapLearningEngagementEndpoints();
 app.MapGameRankingEndpoints();
-app.MapProfileEndpoints();
-app.MapChatEndpoints();
-app.MapCommentEndpoints();
-app.MapHelpEndpoints();
+app.MapEngagementEndpoints();
 app.MapLessonMediaEndpoints();
 app.MapPlaybackQualityDashboardEndpoints();
 

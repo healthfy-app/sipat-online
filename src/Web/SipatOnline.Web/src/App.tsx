@@ -38,7 +38,7 @@ import { countOf } from './learning/trainings';
 import { isCompanyPanelMode } from './companies/companyContextMode';
 import { linkedTraining } from './trainings/trainingLink';
 
-import { SupportBadge } from './chat/help/SupportBadge';
+import { OperationNav } from './OperationNav';
 import { CommentsBadge } from './comments/CommentsBadge';
 import { SignupBadge } from './signup/SignupBadge';
 import { SignupWay } from './signup/SignupWay';
@@ -50,6 +50,7 @@ import { planOptions, planRank } from './companies/PlanSelect';
 import { BrandThemeContext, BuddyBrandContext, buddyBrand, stageColors, tenantTheme } from './branding';
 import { imageEdgeColor } from './imageEdgeColor';
 import { reloadForNewVersion } from './lib/newVersion';
+import { operationPages } from './operationPages';
 import LoadingState from './LoadingState';
 import { metalButton } from './plans/metal';
 import { isLocked, offers, type PlanLock } from './plans/offers';
@@ -393,6 +394,8 @@ export default function App() {
               path="/admin/comentarios"
               element={managed(<PlanDoor lock="comments"><CommentsPage /></PlanDoor>)}
             />
+            {/* the likes are of the whole company, so they are its administrator's, not a coordinator's */}
+            <Route path="/admin/curtidas" element={administered(<VideoLikesPage />)} />
             {/* the chat itself is a button over every page; this is where it is shown to who does not have it */}
             <Route
               path="/admin/chat"
@@ -456,10 +459,13 @@ export default function App() {
             <Route path="/platform/companies/:companyId" element={operated(<CompanyHome />)} />
             <Route path="/platform/qualidade" element={operated(<PlaybackQualityComparisonPage />)} />
             <Route path="/platform/companies/:companyId/qualidade" element={operated(<PlaybackQualityPage />)} />
+            <Route path="/platform/companies/:companyId/curtidas" element={operated(<CompanyContext>{companyId => <VideoLikesPage companyId={companyId} key={companyId} />}</CompanyContext>)} />
             <Route path="/platform/companies/:companyId/:section" element={operated(<PlatformCompanyEmployeesPage />)} />
             <Route path="/platform/courses" element={operated(<PlatformCoursesPage />)} />
             <Route path="/platform/videos" element={operated(<VideoLibraryPage />)} />
-            <Route path="/platform/curtidas" element={operated(<VideoLikesPage />)} />
+            {/* the likes are read inside each company; the old address leads to the list of them */}
+            <Route path="/platform/curtidas" element={operated(<Navigate replace to="/platform" />)} />
+            {operationPages(operated)}
             {/* a template of the operation on the same board of days a company's training uses */}
             <Route path="/platform/courses/:courseId" element={operated(<SipatBuilderPage basePath="/platform/courses" canEditThemes template />)} />
             <Route path="/platform/courses/:courseId/edit" element={operated(<PlatformCoursesPage />)} />
@@ -766,6 +772,7 @@ function ProtectedPortal({
           {administers && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/administracao">Administração</NavLink>}
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/autocadastro">Autocadastro<SignupBadge /></NavLink>
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/comentarios">Comentários{planTag('comments') || (planSettled && <CommentsBadge />)}</NavLink>
+          {administers && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/curtidas">Curtidas dos vídeos</NavLink>}
           {/* who has the chat has its button over every page; who does not sees here what it is */}
           {administers && isLocked(capabilities, 'chat') && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/chat">Chat{planTag('chat')}</NavLink>}
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to={isPlatformOperator || isLocked(capabilities, 'ranking') ? '/admin/ranking' : '/learning/ranking'}>Ranking dos jogos{planTag('ranking')}</NavLink>
@@ -782,18 +789,7 @@ function ProtectedPortal({
         </>
       )}
       {isPlatformOperator && !isPlatformCompanyContext && companyWorkspaceId && <CompanyNav companyId={companyWorkspaceId} />}
-      {isPlatformOperator && !isPlatformCompanyContext && !companyWorkspaceId && (
-        <>
-          <p className="sidebar-label sidebar-label-spaced">OPERAÇÃO</p>
-          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform" end>Empresas</NavLink>
-          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform/courses">Conteúdos</NavLink>
-          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform/videos">Biblioteca de vídeos</NavLink>
-          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform/curtidas">Curtidas dos vídeos</NavLink>
-          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform/qualidade">Monitor de Desempenho</NavLink>
-          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform/chat">Chat<SupportBadge /></NavLink>
-          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/platform/settings">Configurações</NavLink>
-        </>
-      )}
+      {isPlatformOperator && !isPlatformCompanyContext && !companyWorkspaceId && <OperationNav />}
     </>
   );
 

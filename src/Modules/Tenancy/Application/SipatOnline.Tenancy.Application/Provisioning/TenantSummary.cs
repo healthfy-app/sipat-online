@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Domain.Tenants;
+
 namespace SipatOnline.Tenancy.Application.Provisioning;
 
 public sealed record TenantSummary(
@@ -5,4 +7,8 @@ public sealed record TenantSummary(
     string Key,
     string Name,
     DateTimeOffset CreatedAt,
-    bool IsActive);
+    bool IsActive)
+{
+    public static TenantSummary Of(Tenant tenant) =>
+        new(tenant.Id.Value, tenant.Key.Value, tenant.Name.Value, tenant.CreatedAt, tenant.IsActive);
+}

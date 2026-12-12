@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Auditing;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
@@ -11,9 +12,16 @@ using SipatOnline.Infrastructure.Sipats;
 namespace SipatOnline.Infrastructure;
 
 public sealed class PlatformDbContext(
-    DbContextOptions<PlatformDbContext> options)
+    DbContextOptions<PlatformDbContext> options,
+    ITenantContext? tenantContext = null)
     : IdentityDbContext<PlatformIdentityUser, IdentityRole<Guid>, Guid>(options), IDataProtectionKeyContext
 {
+    /// <summary>
+    /// The company of the request, read by the global company filter (<see cref="CompanyFilter"/>) at each query. Null
+    /// for the operation and the work in the background, which see every company.
+    /// </summary>
+    internal Guid? CurrentCompanyId => tenantContext?.CurrentTenantId?.Value;
+
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public DbSet<LoginAttemptWindowEntity> LoginAttemptWindows => Set<LoginAttemptWindowEntity>();
@@ -103,11 +111,25 @@ public sealed class PlatformDbContext(
     public DbSet<SipatOnline.Infrastructure.Signup.SignupLinkEntity> SignupLinks => Set<SipatOnline.Infrastructure.Signup.SignupLinkEntity>();
     public DbSet<SipatOnline.Infrastructure.Signup.SignupRequestEntity> SignupRequests => Set<SipatOnline.Infrastructure.Signup.SignupRequestEntity>();
     public DbSet<SipatOnline.Infrastructure.Signup.SignupRosterEntity> SignupRoster => Set<SipatOnline.Infrastructure.Signup.SignupRosterEntity>();
+    public DbSet<SipatOnline.Infrastructure.Tenancy.QuoteRequestEntity> QuoteRequests => Set<SipatOnline.Infrastructure.Tenancy.QuoteRequestEntity>();
+    public DbSet<SipatOnline.Infrastructure.Tenancy.SiteOrderEntity> SiteOrders => Set<SipatOnline.Infrastructure.Tenancy.SiteOrderEntity>();
+    public DbSet<SipatOnline.Infrastructure.Tenancy.DirectSaleEntity> DirectSales => Set<SipatOnline.Infrastructure.Tenancy.DirectSaleEntity>();
+    public DbSet<SipatOnline.Infrastructure.Tenancy.SiteMailEntity> SiteMails => Set<SipatOnline.Infrastructure.Tenancy.SiteMailEntity>();
+
+    /// <summary>
+    /// The tables of a course, a video or a game (lessons, links, captions, checkpoints) have no company column: they are
+    /// reached through their parent, which the company filter covers (CompanyFilterTests lists them), so EF's warning
+    /// about a required parent with a filter is expected.
+    /// </summary>
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
+        optionsBuilder.ConfigureWarnings(warnings =>
+            warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         builder.HasDefaultSchema("identity");
         base.OnModelCreating(builder);
         builder.ApplyConfigurationsFromAssembly(typeof(PlatformDbContext).Assembly);
+        CompanyFilter.Apply(builder, this);
     }
 }

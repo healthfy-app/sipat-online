@@ -22,6 +22,7 @@
 #           DEPLOY_PLATFORM (linux/amd64 default; linux/arm64 for Azure *p* sizes such as B2pts_v2)
 #           VIDEO_STORAGE_PROVIDER (File|R2) R2_SERVICE_URL R2_VIDEO_BUCKET R2_ACCESS_KEY_ID
 #           R2_SECRET_ACCESS_KEY R2_DIRECT_UPLOAD OTEL_EXPORTER_OTLP_ENDPOINT OTEL_EXPORTER_OTLP_HEADERS
+#           ASAAS_API_KEY ASAAS_WEBHOOK_TOKEN ASAAS_BASE_URL (the site charges; without the address, in Asaas's test environment)
 #           ASPIRE_DASHBOARD (true: Aspire Dashboard on the VM receives the telemetry; wins over OTEL_*)
 #           ASPIRE_BROWSER_TOKEN (login of the page; with it the page is at https://ASPIRE_HOST,
 #           default aspire.<TENANT_BASE_DOMAIN>; without it, SSH tunnel only)
@@ -34,6 +35,8 @@
 #           VIDEO_COPY (true, with R2: the VM keeps a copy of the videos of the bucket for contingency, brought up
 #           to date every night and after each deploy; see deploy/scripts/copy-videos.sh)
 #           VIDEO_COPY_MIN_FREE_GB (free space the disk keeps after that copy; default 10)
+#           SITE_HOST (host of the public site, src/Site, in a container of its own; outside production it is the
+#           TENANT_BASE_DOMAIN itself when empty, and production has no site without it)
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -67,6 +70,16 @@ if [ -n "$restore" ] && [ -z "${R2_BACKUP_BUCKET:-}" ]; then
 fi
 
 environment="${DEPLOY_ENVIRONMENT:-dev}"
+# The public site answers at SITE_HOST. Outside production it answers by default at the base domain itself, the way
+# sipatonline.com will (on the dev VM: https://<ip-with-dashes>.sslip.io); production gets it only with SITE_HOST set.
+site_host="$(printf '%s' "${SITE_HOST:-}" | tr '[:upper:]' '[:lower:]')"
+if [ -z "$site_host" ] && [ "$environment" != "production" ]; then
+  site_host="$(printf '%s' "$TENANT_BASE_DOMAIN" | tr '[:upper:]' '[:lower:]')"
+fi
+if [ -n "$site_host" ] && ! [[ "$site_host" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]]; then
+  echo "SITE_HOST must be a plain host name, like sipatonline.com (it has '$site_host')." >&2
+  exit 1
+fi
 tag="${IMAGE_TAG:-$(git rev-parse --short=12 HEAD)}"
 # the Libras avatar is an image of its own, named after the files it is made of: the same files, the same name
 libras_tag="$(cat src/Web/SipatLibras/Dockerfile src/Web/SipatLibras/nginx.conf src/Web/SipatLibras/sign.conf src/Web/SipatLibras/avatar.sha256 | sha256sum | cut -c1-12)"
@@ -117,6 +130,11 @@ fi
 put SIPAT_API_IMAGE "sipat-online-api:$tag"
 put SIPAT_WEB_IMAGE "sipat-online-web:$tag"
 put SIPAT_LIBRAS_IMAGE "sipat-online-libras:$libras_tag"
+if [ -n "$site_host" ]; then
+  # read by compose (the site container and the web container's route to it) and by issue-certificates.sh
+  put SITE_HOST "$site_host"
+  put SIPAT_SITE_IMAGE "sipat-online-site:$tag"
+fi
 put CERTIFICATE_MODE "${CERTIFICATE_MODE:-manual}"
 put ACME_EMAIL "${ACME_EMAIL:-}"
 put VIDEO_STORAGE_PROVIDER "$provider"
@@ -147,6 +165,27 @@ if [ -n "${CAPTIONS_CLOUDFLARE_ACCOUNT_ID:-}" ] && [ -n "${CAPTIONS_CLOUDFLARE_A
   put CAPTIONS_CLOUDFLARE_ACCOUNT_ID "$CAPTIONS_CLOUDFLARE_ACCOUNT_ID"
   put CAPTIONS_CLOUDFLARE_API_TOKEN "$CAPTIONS_CLOUDFLARE_API_TOKEN"
   put CAPTIONS_AUTO "${CAPTIONS_AUTO:-false}"
+fi
+# the e-mail of each quote of the site (RAFA-0004): off without the SMTP host and who gets it; the quotes are kept anyway
+if [ -n "${QUOTE_MAIL_HOST:-}" ] && [ -n "${QUOTE_MAIL_TO:-}" ]; then
+  put QUOTE_MAIL_HOST "$QUOTE_MAIL_HOST"
+  put QUOTE_MAIL_PORT "${QUOTE_MAIL_PORT:-587}"
+  put QUOTE_MAIL_USER "${QUOTE_MAIL_USER:-}"
+  # in single quotes, as the Aspire token: compose reads a $ in the value as a variable otherwise
+  put QUOTE_MAIL_PASSWORD "'${QUOTE_MAIL_PASSWORD:-}'"
+  put QUOTE_MAIL_FROM "${QUOTE_MAIL_FROM:-}"
+  put QUOTE_MAIL_TO "$QUOTE_MAIL_TO"
+fi
+# the payments of the site (Asaas): off without the key and the token of its notices. Both in single quotes: the key
+# starts with a $. Without ASAAS_BASE_URL it is the test environment, where no money moves.
+if [ -n "${ASAAS_API_KEY:-}" ] && [ -n "${ASAAS_WEBHOOK_TOKEN:-}" ]; then
+  if [ "${#ASAAS_WEBHOOK_TOKEN}" -lt 32 ]; then
+    echo "ASAAS_WEBHOOK_TOKEN must have 32 characters or more, as Asaas asks." >&2
+    exit 1
+  fi
+  [ -z "${ASAAS_BASE_URL:-}" ] || put ASAAS_BASE_URL "$ASAAS_BASE_URL"
+  put ASAAS_API_KEY "'$ASAAS_API_KEY'"
+  put ASAAS_WEBHOOK_TOKEN "'$ASAAS_WEBHOOK_TOKEN'"
 fi
 if [ "${VIDEO_COPY:-}" = "true" ]; then
   if [ "$provider" != "R2" ]; then
@@ -209,6 +248,10 @@ echo "==> Build images ($platform), version $version"
 docker buildx build --load --platform "$platform" --file Dockerfile --tag "sipat-online-api:$tag" .
 docker buildx build --load --platform "$platform" --file deploy/nginx/Dockerfile --build-arg APP_VERSION="$version" --tag "sipat-online-web:$tag" .
 images=("sipat-online-api:$tag" "sipat-online-web:$tag")
+if [ -n "$site_host" ]; then
+  docker buildx build --load --platform "$platform" --tag "sipat-online-site:$tag" src/Site
+  images+=("sipat-online-site:$tag")
+fi
 # Libras goes to the VM once: while the VM has the image of this very avatar, it is neither built nor sent again
 if remote "docker image inspect 'sipat-online-libras:$libras_tag'" > /dev/null 2>&1; then
   echo "Libras: the VM already has sipat-online-libras:$libras_tag"
@@ -297,6 +340,12 @@ fi
 "${compose[@]}" up -d --no-build --remove-orphans api web
 # Libras is apart from the site: a trouble with it never stops a deploy (the player then uses the government's avatar)
 "${compose[@]}" up -d --no-build libras || echo "Libras did not start: the site goes on without its own avatar." >&2
+# the public site is apart from the platform too: a trouble with it never stops a deploy
+if grep -q '^SITE_HOST=' deploy/.env.production; then
+  "${compose[@]}" up -d --no-build site || echo "The public site did not start: the platform goes on without it." >&2
+else
+  "${compose[@]}" rm --stop --force site
+fi
 
 # HTTPS by HTTP-01 (no wildcard zone): issue now and keep the company hosts in the certificate
 for unit in sipat-certificates sipat-certbot-renew sipat-backup sipat-video-copy; do
@@ -355,6 +404,15 @@ if ! curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-e
 fi
 echo
 echo "Operation portal: https://$PLATFORM_HOST"
+if [ -n "$site_host" ]; then
+  # the site is not the platform: when it does not answer, the deploy says so and still counts
+  if curl --fail --silent --show-error --retry 6 --retry-delay 10 --retry-all-errors --output /dev/null "https://$site_host/"; then
+    echo "Public site: https://$site_host"
+  else
+    echo "The public site does not answer at https://$site_host: the platform is up, the site needs a look." >&2
+    [ -n "${GITHUB_ACTIONS:-}" ] && echo "::warning::The public site did not answer at https://$site_host."
+  fi
+fi
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
   echo "url=https://$PLATFORM_HOST" >> "$GITHUB_OUTPUT"
 fi

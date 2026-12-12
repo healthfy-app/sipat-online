@@ -4,14 +4,17 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.Api.Endpoints;
+using SipatOnline.Identity.Endpoints.Sessions;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Chat;
+using SipatOnline.Engagement.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Comments;
+using SipatOnline.Engagement.Infrastructure.Comments;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Infrastructure.Profile;
 using SipatOnline.Infrastructure.Signup;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Identity.Application.Signup;
 
 namespace SipatOnline.IntegrationTests;
 

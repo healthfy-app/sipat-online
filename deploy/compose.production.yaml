@@ -34,6 +34,18 @@ x-api-environment: &api-environment
   SipatOnline__Captions__AccountId: ${CAPTIONS_CLOUDFLARE_ACCOUNT_ID:-}
   SipatOnline__Captions__ApiToken: ${CAPTIONS_CLOUDFLARE_API_TOKEN:-}
   SipatOnline__Captions__AutoCaption: ${CAPTIONS_AUTO:-false}
+  # the e-mail SIPAT Online gets for each quote of the site (RAFA-0004); without the host, the quotes are only kept and listed
+  SipatOnline__QuoteMail__Host: ${QUOTE_MAIL_HOST:-}
+  SipatOnline__QuoteMail__Port: ${QUOTE_MAIL_PORT:-587}
+  SipatOnline__QuoteMail__User: ${QUOTE_MAIL_USER:-}
+  SipatOnline__QuoteMail__Password: ${QUOTE_MAIL_PASSWORD:-}
+  SipatOnline__QuoteMail__From: ${QUOTE_MAIL_FROM:-}
+  SipatOnline__QuoteMail__To: ${QUOTE_MAIL_TO:-}
+  # the payments of the site, by Asaas; without the key and the notices' token the site sells by quote and WhatsApp
+  SipatOnline__Asaas__BaseUrl: ${ASAAS_BASE_URL:-https://api-sandbox.asaas.com/v3/}
+  SipatOnline__Asaas__ApiKey: ${ASAAS_API_KEY:-}
+  SipatOnline__Asaas__WebhookToken: ${ASAAS_WEBHOOK_TOKEN:-}
+  SipatOnline__SiteOrders__SiteUrl: ${SITE_HOST:+https://${SITE_HOST}}
   SipatOnline__VideoConversion__Enabled: "true"
   SipatOnline__VideoConversion__WorkPath: /var/sipat/video-work
   # the owner of the platform, created on the first start (the password is only read then)
@@ -206,6 +218,22 @@ services:
       edge:
         ipv4_address: 172.28.0.4
 
+  # The public site (src/Site): the landing page and the checkout, in an image of its own. Started only where the
+  # deploy has a SITE_HOST (deploy/scripts/deploy-vm.sh) and reached through the web container at that host; a
+  # trouble with it never stops the platform.
+  site:
+    image: ${SIPAT_SITE_IMAGE:-sipat-online-site:production}
+    logging: *default-logging
+    build:
+      context: ../src/Site
+    expose:
+      - "80"
+    restart: unless-stopped
+    mem_limit: 48m
+    networks:
+      edge:
+        ipv4_address: 172.28.0.5
+
   web:
     image: ${SIPAT_WEB_IMAGE:-sipat-online-web:production}
     logging: *default-logging
@@ -215,6 +243,8 @@ services:
     environment:
       # host of the Aspire Dashboard page (empty = no such page): see deploy/nginx/entrypoint.sh
       ASPIRE_HOST: ${ASPIRE_HOST:-}
+      # host of the public site, answered by the site container (empty = no site): see deploy/nginx/entrypoint.sh
+      SITE_HOST: ${SITE_HOST:-}
     ports:
       - "80:80"
       - "443:443"

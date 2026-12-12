@@ -1,3 +1,4 @@
+using SipatOnline.Learning.Infrastructure.Captions;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Catalog;
@@ -39,7 +40,7 @@ public static class LessonMediaEndpoints
                 Guid lessonId,
                 string language,
                 LessonMediaAccessService access,
-                SipatOnline.Infrastructure.Learning.VideoCaptionProcessor captions,
+                SipatOnline.Learning.Infrastructure.Captions.VideoCaptionProcessor captions,
                 HttpContext context,
                 CancellationToken cancellationToken) =>
             {
@@ -55,7 +56,7 @@ public static class LessonMediaEndpoints
                 Guid lessonId,
                 string language,
                 LessonMediaAccessService access,
-                SipatOnline.Infrastructure.Learning.VideoDubProcessor dubs,
+                SipatOnline.Learning.Infrastructure.Captions.VideoDubProcessor dubs,
                 IPlatformCourseVideoStorage storage,
                 CancellationToken cancellationToken) =>
             {

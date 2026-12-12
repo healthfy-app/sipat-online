@@ -87,10 +87,10 @@ public static class LearningEngagementEndpoints
             var result = await service.FindCertificateAsync(certificateId, token);
             return result.IsSuccess ? await PdfAsync(context, archiver, result.Value, inline == true, token) : Problem(result.Error);
         }).RequireAuthorization();
-        learning.MapGet("/tracks/{trackId:guid}/cover", async (Guid trackId, string? v, HttpContext context, LearningService service,
+        learning.MapGet("/tracks/{trackId:guid}/cover", async (Guid trackId, string? v, HttpContext context, IUseCase<SipatOnline.Learning.Application.Participation.AssignedTrackQuery, LearningExperience> service,
             PlatformDbContext db, ITenantContext tenant, CancellationToken token) =>
         {
-            var access = await service.GetAssignedAsync(trackId, token);
+            var access = await service.HandleAsync(new SipatOnline.Learning.Application.Participation.AssignedTrackQuery(trackId), token);
             if (!access.IsSuccess) return Problem(access.Error);
             // the address carries the version of the day (a new picture comes with a new one): the browser keeps it,
             // so the covers do not travel again on every visit. Without the version it is kept for an hour.
@@ -105,21 +105,21 @@ public static class LearningEngagementEndpoints
         // the one the training had when the day was delivered). Anyone with the day may see it; the address carries the
         // version, so each person fetches it once.
         learning.MapGet("/tracks/{trackId:guid}/training-cover", async (Guid trackId, string? v, HttpContext context,
-            LearningService service, PlatformDbContext db, ITenantContext tenant, IPlatformCourseCatalogStore courses, CancellationToken token) =>
+            IUseCase<SipatOnline.Learning.Application.Participation.AssignedTrackQuery, LearningExperience> service, PlatformDbContext db, ITenantContext tenant, IPlatformCourseCatalogStore courses, CancellationToken token) =>
         {
-            var access = await service.GetAssignedAsync(trackId, token);
+            var access = await service.HandleAsync(new SipatOnline.Learning.Application.Participation.AssignedTrackQuery(trackId), token);
             if (!access.IsSuccess) return Problem(access.Error);
             var tenantId = tenant.CurrentTenantId!.Value.Value;
             var sipatId = access.Value.Track.SipatEventId;
             var courseId = await db.SipatEvents.AsNoTracking()
-                .Where(sipat => sipat.TenantId == tenantId && sipat.Id == sipatId)
+                .OfCompany(tenantId).Where(sipat => sipat.Id == sipatId)
                 .Select(sipat => (Guid?)sipat.CourseId)
                 .SingleOrDefaultAsync(token);
             var cover = courseId is Guid id ? await courses.GetCoverAsync(id, token) : null;
             return cover is null ? Results.NotFound() : VersionedPicture.File(context, v, cover.Data, cover.ContentType);
         });
         var platform = endpoints.MapGroup("/api/platform/companies/{companyId:guid}/learning").RequireAuthorization("ManagePlatform");
-        platform.MapGet("/certificate-logo", async (Guid companyId, LearningDistributionService service,
+        platform.MapGet("/certificate-logo", async (Guid companyId, CompanyLearningAccess service,
             PlatformDbContext db, CancellationToken token) =>
         {
             var access = await service.GetAsync(companyId, token);
@@ -127,7 +127,7 @@ public static class LearningEngagementEndpoints
             var configured = await db.Tenants.AnyAsync(item => item.Id == companyId && item.CertificateLogoData != null, token);
             return Results.Ok(new { configured });
         });
-        platform.MapGet("/certificate-logo/image", async (Guid companyId, LearningDistributionService service,
+        platform.MapGet("/certificate-logo/image", async (Guid companyId, CompanyLearningAccess service,
             PlatformDbContext db, CancellationToken token) =>
         {
             var access = await service.GetAsync(companyId, token);
@@ -138,13 +138,13 @@ public static class LearningEngagementEndpoints
                 Results.File(company.CertificateLogoData, "image/png");
         });
         platform.MapPut("/certificate-logo", async (Guid companyId, HttpContext context,
-            LearningDistributionService service, PlatformDbContext db, ICurrentActor actor,
-            SipatOnline.Infrastructure.Tenancy.TenantPlanService plans,
+            CompanyLearningAccess service, PlatformDbContext db, ICurrentActor actor,
+            ICompanyPlans plans,
             IAuditTrail audit, TimeProvider clock, ILoggerFactory logs, CancellationToken token) =>
         {
             var access = await service.GetAsync(companyId, token);
             if (!access.IsSuccess) return Problem(access.Error);
-            if (!SipatOnline.Infrastructure.Tenancy.CompanyCapabilities.For(await plans.GetAsync(companyId, token)).CustomCertificate)
+            if (!CompanyCapabilities.For(await plans.GetAsync(companyId, token)).CustomCertificate)
                 return Results.Problem(statusCode: 403, title: "tenant.certificate.unavailable", detail: "O certificado personalizado não está disponível no plano desta empresa.");
             const int maximum = 256 * 1024;
             if (context.Request.ContentLength > maximum) return Results.Problem(statusCode: 413, detail: "A logo deve ter até 256 KB.");
@@ -166,21 +166,21 @@ public static class LearningEngagementEndpoints
             await transaction.CommitAsync(token);
             return Results.Ok(new { configured = true });
         });
-        platform.MapGet("", async (Guid companyId, LearningDistributionService service, CancellationToken token) =>
+        platform.MapGet("", async (Guid companyId, CompanyLearningAccess service, CancellationToken token) =>
         {
             var result = await service.GetAsync(companyId, token);
             return result.IsSuccess ? Results.Ok(result.Value) : Problem(result.Error);
         });
         platform.MapPost("/sipats/{sipatId:guid}/courses/{courseId:guid}", async (
             Guid companyId, Guid sipatId, Guid courseId, HttpContext context,
-            LearningDistributionService service, CancellationToken token) =>
+            CourseDistribution service, CancellationToken token) =>
         {
             var result = await service.DistributeAsync(companyId, sipatId, courseId, token);
             return result.IsSuccess ? Results.Ok(new { trackId = result.Value }) : Problem(result.Error);
         });
         platform.MapPost("/sipats/{sipatId:guid}/programs/{programId:guid}", async (
             Guid companyId, Guid sipatId, Guid programId, HttpContext context,
-            LearningDistributionService service, CancellationToken token) =>
+            ProgramApplying service, CancellationToken token) =>
         {
             var result = await service.ApplyProgramAsync(companyId, sipatId, programId, token);
             return result.IsSuccess
@@ -188,13 +188,13 @@ public static class LearningEngagementEndpoints
                 : Problem(result.Error);
         });
         platform.MapGet("/participants/{participantId:guid}/outcomes", async (Guid companyId, Guid participantId,
-            LearningDistributionService service, PlatformDbContext db, CancellationToken token) =>
+            CompanyLearningAccess service, PlatformDbContext db, CancellationToken token) =>
         {
             var access = await service.GetAsync(companyId, token);
             return access.IsSuccess ? await OutcomesAsync(companyId, participantId, db, token) : Problem(access.Error);
         });
         platform.MapGet("/certificates/{certificateId:guid}/pdf", async (Guid companyId, Guid certificateId, bool? inline,
-            HttpContext context, LearningDistributionService service, ILearningEngagementStore store, CertificateArchiver archiver,
+            HttpContext context, CompanyLearningAccess service, ILearningEngagementStore store, CertificateArchiver archiver,
             CancellationToken token) =>
         {
             var access = await service.GetAsync(companyId, token);
@@ -208,7 +208,7 @@ public static class LearningEngagementEndpoints
             if (tenant.CurrentTenantId is not { } tenantId) return Results.Forbid();
             var reach = await companyReach.CurrentAsync(token);
             // who is out of reach is as if they did not exist
-            return await db.Users.Where(item => item.TenantId == tenantId.Value && item.Id == participantId).Within(reach.Narrow(PeopleScope.Everyone)).AnyAsync(token)
+            return await db.Users.OfCompany(tenantId.Value).Where(item => item.Id == participantId).Within(reach.Narrow(PeopleScope.Everyone)).AnyAsync(token)
                 ? await OutcomesAsync(tenantId.Value, participantId, db, token, await trainings.VisibleIdsAsync(tenantId.Value, token)) : Results.NotFound();
         })
             .RequireAuthorization("ManageUnits");
@@ -242,10 +242,10 @@ public static class LearningEngagementEndpoints
             if (tenant.CurrentTenantId is not { } id) return Results.Forbid();
             var tenantId = id.Value;
             var reach = await companyReach.CurrentAsync(token);
-            if (!await db.Users.Where(user => user.TenantId == tenantId && user.Id == participantId).Within(reach.Narrow(PeopleScope.Everyone)).AnyAsync(token))
+            if (!await db.Users.OfCompany(tenantId).Where(user => user.Id == participantId).Within(reach.Narrow(PeopleScope.Everyone)).AnyAsync(token))
                 return Results.NotFound();
             return Results.Ok(await db.ParticipationCertificates.AsNoTracking()
-                .Where(item => item.TenantId == tenantId && item.ParticipantId == participantId && (training == null || item.SipatEventId == training))
+                .OfCompany(tenantId).Where(item => item.ParticipantId == participantId && (training == null || item.SipatEventId == training))
                 .OrderByDescending(item => item.IssuedAt)
                 .Select(item => new PersonCertificate(item.Id, item.SipatEventId, item.EventTitle, item.IssuedAt, item.IsDemonstration))
                 .ToArrayAsync(token));
@@ -263,8 +263,8 @@ public static class LearningEngagementEndpoints
     private static async Task<CertificatePeople> CertificatePeopleAsync(Guid tenantId, PeopleScope scope, Guid? training, string? search, int skip,
         PlatformDbContext db, CancellationToken token)
     {
-        var all = db.ParticipationCertificates.AsNoTracking().Where(item => item.TenantId == tenantId);
-        var reached = db.Users.AsNoTracking().Where(user => user.TenantId == tenantId).Within(scope);
+        var all = db.ParticipationCertificates.AsNoTracking().OfCompany(tenantId);
+        var reached = db.Users.AsNoTracking().OfCompany(tenantId).Within(scope);
         var (certificates, people) = CertificateFilter(tenantId, scope, training, search, db);
 
         var total = await people.CountAsync(token);
@@ -289,8 +289,8 @@ public static class LearningEngagementEndpoints
     private static (IQueryable<ParticipationCertificateEntity> Certificates, IQueryable<PlatformIdentityUser> People) CertificateFilter(Guid tenantId, PeopleScope scope,
         Guid? training, string? search, PlatformDbContext db)
     {
-        var certificates = db.ParticipationCertificates.AsNoTracking().Where(item => item.TenantId == tenantId && (training == null || item.SipatEventId == training));
-        var people = db.Users.AsNoTracking().Where(user => user.TenantId == tenantId).Within(scope).Where(user => certificates.Any(item => item.ParticipantId == user.Id));
+        var certificates = db.ParticipationCertificates.AsNoTracking().OfCompany(tenantId).Where(item => (training == null || item.SipatEventId == training));
+        var people = db.Users.AsNoTracking().OfCompany(tenantId).Within(scope).Where(user => certificates.Any(item => item.ParticipantId == user.Id));
         if (!string.IsNullOrWhiteSpace(search))
         {
             var pattern = $"%{search.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal)}%";
@@ -421,11 +421,11 @@ public static class LearningEngagementEndpoints
         if (!await db.Users.AnyAsync(item => item.TenantId == tenantId && item.Id == participantId, token)) return Results.NotFound();
         var seen = trainings?.ToArray();
         var outcomes = await db.LearningActivityOutcomes.AsNoTracking()
-            .Where(item => item.TenantId == tenantId && item.ParticipantId == participantId && (seen == null ||
+            .OfCompany(tenantId).Where(item => item.ParticipantId == participantId && (seen == null ||
                 db.LearningTrackRevisions.Any(revision => revision.Id == item.RevisionId &&
                     db.LearningTracks.Any(track => track.Id == revision.TrackId && seen.Contains(track.SipatEventId))))).ToArrayAsync(token);
         var certificates = await db.ParticipationCertificates.AsNoTracking()
-            .Where(item => item.TenantId == tenantId && item.ParticipantId == participantId).ToArrayAsync(token);
+            .OfCompany(tenantId).Where(item => item.ParticipantId == participantId).ToArrayAsync(token);
         return Results.Ok(new
         {
             CompletedActivities = outcomes.Count(item => item.Outcome == "completed"),

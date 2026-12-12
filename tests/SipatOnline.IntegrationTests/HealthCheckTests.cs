@@ -1,3 +1,4 @@
+using SipatOnline.Learning.Infrastructure.Conversion;
 using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing;
 
@@ -32,7 +33,7 @@ public sealed class HealthCheckTests
     [Fact]
     public void Conversion_activity_is_busy_while_a_conversion_runs()
     {
-        var activity = new SipatOnline.Infrastructure.Learning.VideoConversionActivity();
+        var activity = new SipatOnline.Learning.Infrastructure.Conversion.VideoConversionActivity();
 
         var first = activity.Begin();
         var second = activity.Begin();

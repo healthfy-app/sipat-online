@@ -11,10 +11,8 @@ public static class DayOpening
 {
     public const string ClosedCode = "learning.day_closed";
 
-    private static readonly TimeSpan Brasilia = TimeSpan.FromHours(-3);
-
     /// <summary>The date it is now where the participants are.</summary>
-    public static DateOnly Today(TimeProvider clock) => DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(Brasilia).DateTime);
+    public static DateOnly Today(TimeProvider clock) => DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(Brasilia.Offset).DateTime);
 
     /// <param name="opensOn">The date the day opens on; null when it is open since it was delivered.</param>
     public static bool IsClosed(DateOnly? opensOn, TimeProvider clock) => opensOn is { } date && date > Today(clock);
@@ -22,6 +20,6 @@ public static class DayOpening
     /// <summary>The answer to whoever asks for something of a day that has not opened yet; null when it has.</summary>
     public static DomainError? Refusal(DateOnly? opensOn, TimeProvider clock) => IsClosed(opensOn, clock)
         ? new DomainError(ClosedCode,
-            $"Este dia abre em {opensOn!.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}. Os dias que já abriram continuam disponíveis.")
+            $"Este dia abre em {opensOn!.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}. Os dias que já abriram continuam disponíveis.", ErrorKind.Conflict)
         : null;
 }

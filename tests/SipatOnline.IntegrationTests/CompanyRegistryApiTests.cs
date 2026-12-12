@@ -3,10 +3,14 @@ using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Api.Endpoints;
+using SipatOnline.Identity.Endpoints.Sessions;
+using SipatOnline.Identity.Endpoints.UserManagement;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Identity.Application.Registry;
+using SipatOnline.Identity.Endpoints.Registry;
 using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;

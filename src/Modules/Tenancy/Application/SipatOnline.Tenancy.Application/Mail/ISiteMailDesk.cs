@@ -1,0 +1,23 @@
+namespace SipatOnline.Tenancy.Application.Mail;
+
+/// <summary>The addresses the e-mails are written with: who at SIPAT Online reads them, where the site is and how long the welcome waits.</summary>
+public interface ISiteMailDesk
+{
+    /// <summary>Who at SIPAT Online gets the sales and the quotes: one address, or several separated by commas.</summary>
+    string Operation { get; }
+
+    /// <summary>Where a buyer's answer goes: the first of the operation's addresses.</summary>
+    string Answers { get; }
+
+    /// <summary>The hour written in an e-mail is Brasília's.</summary>
+    TimeSpan ClockOffset { get; }
+
+    /// <summary>The page of an order on the site, opened by its ticket.</summary>
+    string OrderPage(string ticket);
+
+    /// <summary>
+    /// How long the welcome waits after the portal is created: the certificate of a new address takes a few minutes, and
+    /// the link of the e-mail must open.
+    /// </summary>
+    TimeSpan WelcomeAfter { get; }
+}

@@ -8,8 +8,23 @@
   <Folder Name="/src/BuildingBlocks/Domain/">
     <Project Path="src/BuildingBlocks/Domain/SipatOnline.BuildingBlocks.Domain/SipatOnline.BuildingBlocks.Domain.csproj" />
   </Folder>
+  <Folder Name="/src/BuildingBlocks/Endpoints/">
+    <Project Path="src/BuildingBlocks/Endpoints/SipatOnline.BuildingBlocks.Endpoints/SipatOnline.BuildingBlocks.Endpoints.csproj" />
+  </Folder>
   <Folder Name="/src/Infrastructure/">
     <Project Path="src/Infrastructure/SipatOnline.Infrastructure/SipatOnline.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Engagement/Application/">
+    <Project Path="src/Modules/Engagement/Application/SipatOnline.Engagement.Application/SipatOnline.Engagement.Application.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Engagement/Domain/">
+    <Project Path="src/Modules/Engagement/Domain/SipatOnline.Engagement.Domain/SipatOnline.Engagement.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Engagement/Endpoints/">
+    <Project Path="src/Modules/Engagement/Endpoints/SipatOnline.Engagement.Endpoints/SipatOnline.Engagement.Endpoints.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Engagement/Infrastructure/">
+    <Project Path="src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/SipatOnline.Engagement.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Identity/Application/">
     <Project Path="src/Modules/Identity/Application/SipatOnline.Identity.Application/SipatOnline.Identity.Application.csproj" />
@@ -17,11 +32,20 @@
   <Folder Name="/src/Modules/Identity/Domain/">
     <Project Path="src/Modules/Identity/Domain/SipatOnline.Identity.Domain/SipatOnline.Identity.Domain.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Identity/Endpoints/">
+    <Project Path="src/Modules/Identity/Endpoints/SipatOnline.Identity.Endpoints/SipatOnline.Identity.Endpoints.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Identity/Infrastructure/">
+    <Project Path="src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/SipatOnline.Identity.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Learning/Application/">
     <Project Path="src/Modules/Learning/Application/SipatOnline.Learning.Application/SipatOnline.Learning.Application.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Learning/Domain/">
     <Project Path="src/Modules/Learning/Domain/SipatOnline.Learning.Domain/SipatOnline.Learning.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Learning/Infrastructure/">
+    <Project Path="src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/SipatOnline.Learning.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Sipats/Application/">
     <Project Path="src/Modules/Sipats/Application/SipatOnline.Sipats.Application/SipatOnline.Sipats.Application.csproj" />
@@ -29,11 +53,23 @@
   <Folder Name="/src/Modules/Sipats/Domain/">
     <Project Path="src/Modules/Sipats/Domain/SipatOnline.Sipats.Domain/SipatOnline.Sipats.Domain.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Sipats/Endpoints/">
+    <Project Path="src/Modules/Sipats/Endpoints/SipatOnline.Sipats.Endpoints/SipatOnline.Sipats.Endpoints.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Sipats/Infrastructure/">
+    <Project Path="src/Modules/Sipats/Infrastructure/SipatOnline.Sipats.Infrastructure/SipatOnline.Sipats.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Tenancy/Application/">
     <Project Path="src/Modules/Tenancy/Application/SipatOnline.Tenancy.Application/SipatOnline.Tenancy.Application.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Tenancy/Domain/">
     <Project Path="src/Modules/Tenancy/Domain/SipatOnline.Tenancy.Domain/SipatOnline.Tenancy.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Tenancy/Endpoints/">
+    <Project Path="src/Modules/Tenancy/Endpoints/SipatOnline.Tenancy.Endpoints/SipatOnline.Tenancy.Endpoints.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Tenancy/Infrastructure/">
+    <Project Path="src/Modules/Tenancy/Infrastructure/SipatOnline.Tenancy.Infrastructure/SipatOnline.Tenancy.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SipatOnline.Application.UnitTests/SipatOnline.Application.UnitTests.csproj" />

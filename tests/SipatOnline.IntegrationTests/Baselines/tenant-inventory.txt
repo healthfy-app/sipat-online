@@ -1,0 +1,75 @@
+AuditEntryEntity | TenantId | optional
+CaptionQueueStateEntity | - | none | via -
+CertificateTemplateEntity | TenantId | required
+ChatAcceptanceEntity | TenantId | required
+ChatBlockedWordEntity | - | none | via -
+ChatExportEntity | TenantId | required
+ChatMessageEntity | TenantId | required
+ChatMuteEntity | TenantId | required
+ChatReadEntity | TenantId | required
+ChatReportEntity | TenantId | required
+CommentLikeEntity | TenantId | required
+CompanyProfileRulesEntity | TenantId | required
+CompanySectorEntity | TenantId | required
+CompanySubjectEntity | TenantId | required
+CompanyUnitEntity | TenantId | required
+CompanyUnitSectorEntity | TenantId | required
+CompanyVideoEntity | TenantId | required
+CourseCategoryEntity | - | none | via -
+DataProtectionKey | - | none | via -
+DirectSaleEntity | CompanyId | required
+GameImageEntity | - | none | via -
+GameModuleEntity | TenantId | optional
+GameQuestionAnswerEntity | TenantId | required
+GameSubjectLinkEntity | - | none | via GameModuleEntity,VideoSubjectEntity
+HelpArticleEntity | - | none | via -
+HelpMessageEntity | TenantId | required
+HelpRequestEntity | TenantId | required
+IdentityRole<Guid> | - | none | via -
+IdentityRoleClaim<Guid> | - | none | via IdentityRole<Guid>
+IdentityUserClaim<Guid> | - | none | via PlatformIdentityUser
+IdentityUserLogin<Guid> | - | none | via PlatformIdentityUser
+IdentityUserRole<Guid> | - | none | via IdentityRole<Guid>,PlatformIdentityUser
+IdentityUserToken<Guid> | - | none | via PlatformIdentityUser
+LearningActivityOutcomeEntity | TenantId | required
+LearningAssignmentEntity | TenantId | required
+LearningContentSnapshotEntity | TenantId | required
+LearningLessonEntity | TenantId | required
+LearningProgressEntity | TenantId | required
+LearningTrackEntity | TenantId | required
+LearningTrackRevisionEntity | TenantId | required
+LoginAttemptWindowEntity | - | none | via -
+ParticipationCertificateEntity | TenantId | required
+PlanSubjectExclusionEntity | - | none | via -
+PlatformCourseCoverEntity | - | none | via PlatformCourseEntity
+PlatformCourseEntity | TenantId | optional
+PlatformCourseLessonEntity | - | none | via PlatformCourseEntity
+PlatformCourseModuleLinkEntity | - | none | via GameModuleEntity,PlatformCourseEntity
+PlatformCourseVideoEntity | OwnerTenantId | optional
+PlatformCourseVideoLinkEntity | - | none | via PlatformCourseEntity,PlatformCourseLessonEntity,PlatformCourseVideoEntity
+PlatformIdentityUser | TenantId | optional
+PlatformVideoCaptionEntity | - | none | via PlatformCourseVideoEntity
+PlatformVideoCheckpointEntity | - | none | via GameModuleEntity,PlatformCourseEntity,PlatformCourseVideoEntity
+PlatformVideoDubEntity | - | none | via PlatformCourseVideoEntity
+PlatformVideoThumbnailEntity | - | none | via PlatformCourseVideoEntity
+PlaybackGrantEntity | - | none | via -
+PlaybackQualitySessionEntity | TenantId | required
+QuoteRequestEntity | - | none | via -
+SignupLinkEntity | TenantId | required
+SignupRequestEntity | TenantId | required
+SignupRosterEntity | TenantId | required
+SipatEventEntity | TenantId | required
+SipatEventTargetEntity | TenantId | required
+SipatProgramEntity | - | none | via -
+SiteMailEntity | - | none | via -
+SiteOrderEntity | OpenedCompanyId | optional
+TenantEntity | - | none | via -
+UnitCoordinatorEntity | TenantId | required
+UserAvatarEntity | TenantId | optional
+UserPictureEntity | TenantId | optional
+VideoCommentEntity | TenantId | required
+VideoCommentReportEntity | TenantId | required
+VideoConversionJobEntity | - | none | via -
+VideoLikeEntity | TenantId | required
+VideoSubjectEntity | - | none | via -
+VideoSubjectLinkEntity | - | none | via -

@@ -1,7 +1,7 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Programs;
 
 namespace SipatOnline.Api.Endpoints;
 
@@ -15,10 +15,10 @@ public static class SipatPlanEndpoints
             .RequireAuthorization("ManageUnits");
 
         group.MapGet("/capabilities", async (
-            SipatOnline.Infrastructure.Tenancy.TenantPlanService plans, CancellationToken token) =>
+            ICompanyPlans plans, CancellationToken token) =>
         {
             var plan = await plans.CurrentAsync(token);
-            var capabilities = SipatOnline.Infrastructure.Tenancy.CompanyCapabilities.For(plan);
+            var capabilities = CompanyCapabilities.For(plan);
             // the company sees its plan (the medal beside its logo) and what it can do
             return Results.Ok(new
             {
@@ -34,35 +34,34 @@ public static class SipatPlanEndpoints
         })
         .WithName("GetCompanyCapabilities");
 
-        group.MapGet("/sipat-plans", async (SipatPlanService service, CancellationToken token) =>
+        group.MapGet("/sipat-plans", async (IUseCase<ListProgramSummariesQuery, IReadOnlyList<SipatPlanSummary>> list, CancellationToken token) =>
         {
-            var result = await service.SummariesAsync(token);
+            var result = await list.HandleAsync(new ListProgramSummariesQuery(), token);
             return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
         })
         .WithName("ListSipatPlans");
 
-        group.MapGet("/sipats/{sipatId:guid}/plan", async (Guid sipatId, SipatPlanService service, CancellationToken token) =>
+        group.MapGet("/sipats/{sipatId:guid}/plan", async (Guid sipatId, IUseCase<ProgramQuery, IReadOnlyList<ProgramDay>> get, CancellationToken token) =>
         {
-            var result = await service.GetAsync(sipatId, token);
+            var result = await get.HandleAsync(new ProgramQuery(sipatId), token);
             return result.IsSuccess ? Results.Ok(ToDays(result.Value)) : ToProblem(result.Error);
         })
         .WithName("GetSipatPlan");
 
         group.MapPut("/sipats/{sipatId:guid}/plan", async (
             Guid sipatId, SaveSipatPlanRequest request, HttpContext context,
-            SipatPlanService service, CancellationToken token) =>
+            IUseCase<SaveProgramCommand, IReadOnlyList<ProgramDay>> save, CancellationToken token) =>
         {
-            var days = FromDays(request.Days);
-            var result = await service.SaveAsync(sipatId, days, token, request.EndsOn, keepLimit: request.SetLimit != true, request.OpensByDay);
+            var result = await save.HandleAsync(new SaveProgramCommand(sipatId, FromDays(request.Days), request.EndsOn, KeepLimit: request.SetLimit != true, request.OpensByDay), token);
             return result.IsSuccess ? Results.Ok(ToDays(result.Value)) : ToProblem(result.Error);
         })
         .RequirePlan(PlanFeature.Grid)
         .WithName("SaveSipatPlan");
 
         // on every plan: the trainings of the operation to see and to take
-        group.MapGet("/sipats/ready", async (SipatPlanService service, CancellationToken token) =>
+        group.MapGet("/sipats/ready", async (IUseCase<ReadyTrainingsQuery, IReadOnlyList<ReadyTraining>> list, CancellationToken token) =>
         {
-            var result = await service.ReadyAsync(token);
+            var result = await list.HandleAsync(new ReadyTrainingsQuery(), token);
             return result.IsSuccess
                 ? Results.Ok(result.Value.Select(ready => new ReadyTrainingDto(ready.CourseId, ready.Title,
                     ready.CoverVersion is { } version ? $"/api/admin/sipat-catalog/courses/{ready.CourseId:D}/cover?v={version}" : null,
@@ -74,58 +73,60 @@ public static class SipatPlanEndpoints
 
         // and one of them taken, whole, with its first day; it is published at once, for the whole company
         group.MapPost("/sipats/from-ready", async (
-            TakeReadyTrainingRequest request, SipatOnline.Sipats.Application.Sipats.SipatEventApplicationService events,
-            SipatPlanService service, CancellationToken token) =>
+            TakeReadyTrainingRequest request,
+            IUseCase<SipatOnline.Sipats.Application.Sipats.SipatEventDataRequest, SipatOnline.Sipats.Domain.Sipats.SipatEvent> createTraining,
+            IUseCase<DatedReadyTrainingQuery, ReadyTraining> date, IUseCase<TakeReadyTrainingCommand, ProgramApplication> take,
+            IUseCase<DeleteProgramCommand, bool> delete, CancellationToken token) =>
         {
-            var ready = await service.ReadyFromAsync(request.CourseId, request.StartsOn, request.WeekdaysOnly ?? true, token);
+            var ready = await date.HandleAsync(new DatedReadyTrainingQuery(request.CourseId, request.StartsOn, request.WeekdaysOnly ?? true), token);
             if (!ready.IsSuccess) return ToProblem(ready.Error);
             var last = ready.Value.Days[^1].Date!.Value;
-            var created = await events.CreateAsync(new SipatOnline.Sipats.Application.Sipats.SipatEventDataRequest(ready.Value.Title, null,
+            var created = await createTraining.HandleAsync(new SipatOnline.Sipats.Application.Sipats.SipatEventDataRequest(ready.Value.Title, null,
                 new DateTimeOffset(ready.Value.Days[0].Date!.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
                 new DateTimeOffset(last.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
                 // one taken ready is the whole company's
                 SipatOnline.Sipats.Application.Sipats.SipatEventAudience.WholeCompany), token);
             if (!created.IsSuccess) return ToProblem(created.Error);
-            var taken = await service.TakeReadyAsync(created.Value.Id, ready.Value, request.EndsOn, request.OpensByDay, token);
+            var taken = await take.HandleAsync(new TakeReadyTrainingCommand(created.Value.Id, ready.Value, request.EndsOn, request.OpensByDay), token);
             if (taken.IsSuccess) return Results.Created($"/api/admin/sipats/{created.Value.Id:D}", new { id = created.Value.Id });
             // nothing half made stays behind
-            await service.DeleteAsync(created.Value.Id, token);
+            await delete.HandleAsync(new DeleteProgramCommand(created.Value.Id), token);
             return ToProblem(taken.Error);
         })
         .RequireAuthorization("ManageCompany")
         .WithName("CreateSipatFromReady");
 
         // a training never delivered can go; one that was published stays in the history
-        group.MapDelete("/sipats/{sipatId:guid}", async (Guid sipatId, SipatPlanService service, CancellationToken token) =>
+        group.MapDelete("/sipats/{sipatId:guid}", async (Guid sipatId, IUseCase<DeleteProgramCommand, bool> delete, CancellationToken token) =>
         {
-            var result = await service.DeleteAsync(sipatId, token);
+            var result = await delete.HandleAsync(new DeleteProgramCommand(sipatId), token);
             return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
         })
         .RequirePlan(PlanFeature.Grid)
         .WithName("DeleteSipat");
 
         // the week in the video editor: a copy training of this SIPAT whose Títulos are its days (made once, then kept in step)
-        group.MapPost("/sipats/{sipatId:guid}/week", async (Guid sipatId, SipatPlanService service, CancellationToken token) =>
+        group.MapPost("/sipats/{sipatId:guid}/week", async (Guid sipatId, IUseCase<OpenProgramWeekCommand, Guid> open, CancellationToken token) =>
         {
-            var result = await service.OpenWeekAsync(sipatId, token);
+            var result = await open.HandleAsync(new OpenProgramWeekCommand(sipatId), token);
             return result.IsSuccess ? Results.Ok(new { courseId = result.Value }) : ToProblem(result.Error);
         })
         .WithName("OpenSipatWeek");
 
         group.MapPost("/sipats/{sipatId:guid}/plan/copy-from/{sourceId:guid}", async (
             Guid sipatId, Guid sourceId, HttpContext context,
-            SipatPlanService service, CancellationToken token) =>
+            IUseCase<CopyProgramCommand, IReadOnlyList<ProgramDay>> copy, CancellationToken token) =>
         {
-            var result = await service.CopyAsync(sipatId, sourceId, token);
+            var result = await copy.HandleAsync(new CopyProgramCommand(sipatId, sourceId), token);
             return result.IsSuccess ? Results.Ok(ToDays(result.Value)) : ToProblem(result.Error);
         })
         .RequirePlan(PlanFeature.Grid)
         .WithName("CopySipatPlan");
 
         group.MapPost("/sipats/{sipatId:guid}/plan/launch", async (
-            Guid sipatId, HttpContext context, SipatPlanService service, CancellationToken token) =>
+            Guid sipatId, HttpContext context, IUseCase<LaunchProgramCommand, ProgramApplication> launch, CancellationToken token) =>
         {
-            var result = await service.LaunchAsync(sipatId, token);
+            var result = await launch.HandleAsync(new LaunchProgramCommand(sipatId), token);
             return result.IsSuccess
                 ? Results.Ok(new { days = result.Value.Days, created = result.Value.Created, updated = result.Value.Updated, kept = result.Value.Kept, over = result.Value.Over })
                 : ToProblem(result.Error);
@@ -138,24 +139,24 @@ public static class SipatPlanEndpoints
             .WithTags("SIPAT plan")
             .RequireAuthorization("ManagePlatform");
 
-        templates.MapGet("/", async (Guid courseId, SipatPlanService service, CancellationToken token) =>
+        templates.MapGet("/", async (Guid courseId, IUseCase<TemplateDaysQuery, IReadOnlyList<ProgramDay>> get, CancellationToken token) =>
         {
-            var result = await service.GetTemplateAsync(courseId, token);
+            var result = await get.HandleAsync(new TemplateDaysQuery(courseId), token);
             return result.IsSuccess ? Results.Ok(ToDays(result.Value)) : ToProblem(result.Error);
         })
         .WithName("GetTemplateDays");
 
-        templates.MapPut("/", async (Guid courseId, SaveSipatPlanRequest request, SipatPlanService service, CancellationToken token) =>
+        templates.MapPut("/", async (Guid courseId, SaveSipatPlanRequest request,
+            IUseCase<SaveTemplateDaysCommand, IReadOnlyList<ProgramDay>> save, CancellationToken token) =>
         {
-            var days = FromDays(request.Days);
-            var result = await service.SaveTemplateAsync(courseId, days, request.EndsOn, token, request.OpensByDay);
+            var result = await save.HandleAsync(new SaveTemplateDaysCommand(courseId, FromDays(request.Days), request.EndsOn, request.OpensByDay), token);
             return result.IsSuccess ? Results.Ok(ToDays(result.Value)) : ToProblem(result.Error);
         })
         .WithName("SaveTemplateDays");
 
         // when a training can be taken (a template's, or a company's from the operation): the board shows it beside the start
-        templates.MapGet("/limit", async (Guid courseId, SipatPlanService service, CancellationToken token) =>
-            Results.Ok(await service.ScheduleAsync(courseId, token)))
+        templates.MapGet("/limit", async (Guid courseId, IUseCase<TrainingScheduleQuery, TrainingSchedule> schedule, CancellationToken token) =>
+            Results.Ok((await schedule.HandleAsync(new TrainingScheduleQuery(courseId), token)).Value))
         .WithName("GetTrainingLimit");
 
         return endpoints;

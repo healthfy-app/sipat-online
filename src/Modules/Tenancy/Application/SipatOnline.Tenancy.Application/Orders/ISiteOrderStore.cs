@@ -1,0 +1,27 @@
+namespace SipatOnline.Tenancy.Application.Orders;
+
+/// <summary>
+/// Where the orders are kept. Each step forward is one conditional update that says whether it was this call that took it:
+/// the gateway tells the same payment more than once, and two clicks may arrive together.
+/// </summary>
+public interface ISiteOrderStore
+{
+    Task AddAsync(SiteOrder order, CancellationToken cancellationToken);
+
+    Task<SiteOrder?> FindAsync(Guid id, CancellationToken cancellationToken);
+
+    Task SetChargeAsync(Guid id, PaymentMethod method, PaymentCharge charge, CancellationToken cancellationToken);
+
+    /// <summary>From waiting to paid.</summary>
+    Task<bool> MarkPaidAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken);
+
+    /// <summary>From paid to active. Inside a transaction it also holds the order until the end of it.</summary>
+    Task<bool> MarkActiveAsync(Guid id, CancellationToken cancellationToken);
+
+    Task SetCompanyAsync(Guid id, Guid companyId, string key, CancellationToken cancellationToken);
+
+    Task MarkRefundedAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>The newest ones, up to <paramref name="take"/>.</summary>
+    Task<IReadOnlyList<SiteOrder>> LatestAsync(int take, CancellationToken cancellationToken);
+}

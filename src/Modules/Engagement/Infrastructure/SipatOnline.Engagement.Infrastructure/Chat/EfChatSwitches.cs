@@ -1,0 +1,46 @@
+using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.Engagement.Application.Chat;
+using SipatOnline.Engagement.Application.Chat.Platform;
+using SipatOnline.Infrastructure;
+
+namespace SipatOnline.Engagement.Infrastructure.Chat;
+
+/// <summary>
+/// The switches of every company, as the operation (outside any company) sees them: here the global filter lets every
+/// company through, so the company is always named.
+/// </summary>
+public sealed class EfChatSwitches(PlatformDbContext db) : IChatSwitches
+{
+    public async Task<IReadOnlyList<ChatCompanySwitch>> CompaniesAsync(CancellationToken cancellationToken)
+    {
+        var companies = await db.Tenants.AsNoTracking().Where(item => item.IsActive).OrderBy(item => item.Name)
+            .Select(item => new { item.Id, item.Name, item.Plan, item.ChatEnabled, item.HelpDisabled }).ToListAsync(cancellationToken);
+        var units = (await db.CompanyUnits.AsNoTracking().Where(item => item.IsActive).OrderBy(item => item.Name)
+            .Select(item => new { item.TenantId, item.Id, item.Name, item.ChatDisabled }).ToListAsync(cancellationToken)).ToLookup(item => item.TenantId);
+        return companies.Select(company =>
+        {
+            var plan = Enum.IsDefined(typeof(CompanyPlan), company.Plan) ? (CompanyPlan)company.Plan : CompanyPlan.Bronze;
+            return new ChatCompanySwitch(company.Id, company.Name, plan.ToString(), CompanyCapabilities.For(plan).Chat, company.ChatEnabled, !company.HelpDisabled,
+                units[company.Id].Select(unit => new ChatUnitSwitch(unit.Id, unit.Name, !unit.ChatDisabled)).ToArray());
+        }).ToArray();
+    }
+
+    public async Task<ChatCompany?> CompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
+        await db.Tenants.SingleOrDefaultAsync(item => item.Id == companyId, cancellationToken) is { } company
+            ? new ChatCompany(company.IsActive, EfChatDirectory.InPlan(company.Plan), company.ChatEnabled, company.HelpDisabled) : null;
+
+    public async Task SetChatAsync(Guid companyId, bool enabled, CancellationToken cancellationToken) =>
+        (await db.Tenants.SingleAsync(item => item.Id == companyId, cancellationToken)).ChatEnabled = enabled;
+
+    public async Task SetHelpAsync(Guid companyId, bool enabled, CancellationToken cancellationToken) =>
+        (await db.Tenants.SingleAsync(item => item.Id == companyId, cancellationToken)).HelpDisabled = !enabled;
+
+    public async Task<bool?> UnitAsync(Guid companyId, Guid unitId, CancellationToken cancellationToken) =>
+        await db.CompanyUnits.SingleOrDefaultAsync(item => item.Id == unitId && item.TenantId == companyId, cancellationToken) is { } unit ? !unit.ChatDisabled : null;
+
+    public async Task SetUnitAsync(Guid companyId, Guid unitId, bool enabled, CancellationToken cancellationToken) =>
+        (await db.CompanyUnits.SingleAsync(item => item.Id == unitId && item.TenantId == companyId, cancellationToken)).ChatDisabled = !enabled;
+
+    public Task SaveAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+}
