@@ -6,6 +6,7 @@ import { Reveal, useCycle, useOnScreen } from '../lib/motion';
 import { metal } from '../plans';
 import { Bust, type Outfit } from './Bust';
 import { FromPlan, Heading } from './parts';
+import podiumShot from './podio-ranking.webp';
 
 /** The seven kinds of game of the platform (games/gameTypes.ts in src/Web). */
 const kinds = [
@@ -182,7 +183,11 @@ function Podium({ entry, place, board }: { entry: Entry; place: number; board: B
   );
 }
 
-/** The character as it is in the app: the real podium of the ranking, with the 3D character of each of the first three. */
+/**
+ * The character as it is in the app: the real podium of the ranking, with the 3D character of each of the first three.
+ * The picture is only the podium, cut from the phone's screen with soft edges, and is shown whole whatever the shape of
+ * the card: the whole screen, cropped by the card, let a slice of the white box above the podium show.
+ */
 function AvatarCard() {
   return (
     <div className="flex h-full flex-col gap-5 rounded-[32px] bg-forest-900 p-6 ring-1 ring-white/10 sm:p-8">
@@ -190,10 +195,10 @@ function AvatarCard() {
         <h3 className="text-lg font-extrabold">Seu personagem</h3>
         <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold text-mint-300">3D no app</span>
       </div>
-      <div className="relative min-h-[300px] flex-1 overflow-hidden rounded-3xl bg-[#0d3a2c] ring-1 ring-white/10">
-        <img src="/produto/celular-ranking.webp" width={780} height={1688} loading="lazy" decoding="async"
+      <div className="relative min-h-[300px] flex-1 overflow-hidden rounded-3xl bg-[#0e2b1f] ring-1 ring-white/10">
+        <img src={podiumShot} width={780} height={756} loading="lazy" decoding="async"
           alt="O pódio do ranking no app: os três primeiros com o personagem 3D de cada um, de capacete e uniforme da empresa."
-          className="absolute inset-0 size-full object-cover object-[50%_84%]" />
+          className="absolute inset-0 size-full object-contain" />
       </div>
       <p className="text-[15px] leading-relaxed text-[#c9dbd2]">Cada pessoa monta o seu, nas cores da empresa. No app ele aparece em 3D, e os três primeiros sobem ao pódio do ranking com ele.</p>
     </div>
