@@ -25,6 +25,8 @@ public sealed class EfPaymentAccountStore(PlatformDbContext db, PaymentVault vau
         if (row is null) db.PaymentAccounts.Add(row = new PaymentAccountEntity { Id = PaymentAccountEntity.OnlyId });
         row.Seal = vault.Seal(JsonSerializer.Serialize(account));
         row.ConnectedAt = account.ConnectedAt;
+        // the signs are of the account that was there; this one was let in a moment ago
+        (row.NoticeAt, row.AnsweredAt, row.ChargedAt, row.FailedAt, row.Failure) = (null, account.ConnectedAt, null, null, null);
         // one save for the account and the audit written before it
         await db.SaveChangesAsync(cancellationToken);
     }

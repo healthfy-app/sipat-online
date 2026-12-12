@@ -16,22 +16,41 @@ public static class PaymentAccountEndpoints
         var platform = endpoints.MapGroup("/api/platform").RequireAuthorization("ManagePlatform").WithTags("Platform operations");
 
         platform.MapGet("/payment-account", async (IUseCase<GetPaymentAccountQuery, PaymentAccountView> read, CancellationToken cancellationToken) =>
-            (await read.HandleAsync(new GetPaymentAccountQuery(), cancellationToken)).ToHttp(Results.Ok))
+            (await read.HandleAsync(new GetPaymentAccountQuery(), cancellationToken)).ToHttp(Answer))
             .WithName("GetPaymentAccount");
 
         platform.MapPut("/payment-account", async (
                 ConnectPaymentAccountCommand command, IUseCase<ConnectPaymentAccountCommand, PaymentAccountView> connect, CancellationToken cancellationToken) =>
-            (await connect.HandleAsync(command, cancellationToken)).ToHttp(Results.Ok))
+            (await connect.HandleAsync(command, cancellationToken)).ToHttp(Answer))
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("ConnectPaymentAccount");
+
+        platform.MapPost("/payment-account/check", async (IUseCase<CheckPaymentAccountCommand, PaymentAccountView> check, CancellationToken cancellationToken) =>
+            (await check.HandleAsync(new CheckPaymentAccountCommand(), cancellationToken)).ToHttp(Answer))
+            .WithName("CheckPaymentAccount");
 
         platform.MapPost("/payment-account/disconnect", async (
                 DisconnectPaymentAccountCommand command, IUseCase<DisconnectPaymentAccountCommand, PaymentAccountView> disconnect,
                 CancellationToken cancellationToken) =>
-            (await disconnect.HandleAsync(command, cancellationToken)).ToHttp(Results.Ok))
+            (await disconnect.HandleAsync(command, cancellationToken)).ToHttp(Answer))
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("DisconnectPaymentAccount");
 
         return endpoints;
     }
+
+    private static IResult Answer(PaymentAccountView view) => Results.Ok(new
+    {
+        view.CanKeep,
+        view.Connected,
+        view.Test,
+        view.ClientIdEnd,
+        view.ConnectedAt,
+        view.Pulse?.NoticeAt,
+        view.Pulse?.AnsweredAt,
+        view.Pulse?.ChargedAt,
+        view.Pulse?.FailedAt,
+        Failure = view.Pulse?.Failure?.ToString(),
+        Failing = view.Pulse is { IsFailing: true },
+    });
 }

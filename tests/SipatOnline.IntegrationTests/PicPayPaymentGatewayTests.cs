@@ -17,6 +17,7 @@ public sealed class PicPayPaymentGatewayTests : IDisposable
 
     private readonly PicPayStub picpay = new();
     private readonly AccountInMemory accounts = new();
+    private readonly Signs signs = new();
     private readonly PicPayTokens tokens;
     private readonly HttpClient http;
     private readonly PicPayPaymentGateway gateway;
@@ -26,7 +27,7 @@ public sealed class PicPayPaymentGatewayTests : IDisposable
         var options = Options.Create(new PicPayOptions());
         tokens = new PicPayTokens(options, TimeProvider.System);
         http = new HttpClient(picpay, false);
-        gateway = new PicPayPaymentGateway(accounts, new PicPayClient(http, tokens, options, NullLogger<PicPayClient>.Instance), options, TimeProvider.System);
+        gateway = new PicPayPaymentGateway(accounts, new PicPayClient(http, tokens, options, NullLogger<PicPayClient>.Instance), signs, options, TimeProvider.System);
     }
 
     [Fact]
@@ -60,6 +61,7 @@ public sealed class PicPayPaymentGatewayTests : IDisposable
 
         picpay.Failure = HttpStatusCode.InternalServerError;
         await Assert.ThrowsAsync<PaymentGatewayException>(() => gateway.ChargeAsync(Order, default));
+        Assert.Equal(PaymentFailure.Charge, signs.Last);
     }
 
     [Theory]
@@ -126,6 +128,25 @@ public sealed class PicPayPaymentGatewayTests : IDisposable
     }
 
     private static PaymentVault Vault(byte[] key) => new(Options.Create(new PaymentVaultOptions { Key = Convert.ToBase64String(key) }));
+
+    private sealed class Signs : IPaymentPulse
+    {
+        public PaymentFailure? Last { get; private set; }
+
+        public Task<PaymentPulse?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult<PaymentPulse?>(null);
+
+        public Task NoticedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task AnsweredAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task ChargedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task FailedAsync(PaymentFailure failure, CancellationToken cancellationToken)
+        {
+            Last = failure;
+            return Task.CompletedTask;
+        }
+    }
 
     private sealed class AccountInMemory : IPaymentAccountStore
     {

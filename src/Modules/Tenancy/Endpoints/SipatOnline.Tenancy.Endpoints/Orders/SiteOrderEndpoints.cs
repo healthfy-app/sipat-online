@@ -65,10 +65,9 @@ public static class SiteOrderEndpoints
         // only a forged notice and a gateway that is away are refused. One that is lost is made up for by SettleWaitingOrders, but
         // for a payment given back after the portal is open: there only the notice tells
         site.MapPost("/payments/picpay", async (
-                PicPayNotice notice, HttpContext context, IPaymentGateway gateway, IUseCase<SettlePaymentCommand, bool> settle, CancellationToken cancellationToken) =>
-            await gateway.IsAuthenticAsync(NoticeToken(context), cancellationToken)
-                ? (await settle.HandleAsync(new SettlePaymentCommand(notice.Data?.MerchantChargeId), cancellationToken)).ToHttp(_ => Results.Ok())
-                : Results.Unauthorized())
+                PicPayNotice notice, HttpContext context, IUseCase<ReceivePaymentNoticeCommand, bool> receive, CancellationToken cancellationToken) =>
+            (await receive.HandleAsync(new ReceivePaymentNoticeCommand(NoticeToken(context), notice.Data?.MerchantChargeId), cancellationToken))
+                .ToHttp(authentic => authentic ? Results.Ok() : Results.Unauthorized()))
             .RequireRateLimiting(NoticePolicy)
             .WithMetadata(new RequestSizeLimitAttribute(65_536))
             .WithName("PicPayPaymentNotice");

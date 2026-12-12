@@ -1,13 +1,16 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application.Payments;
 
 namespace SipatOnline.Tenancy.Application.Orders;
 
 /// <summary>
 /// Asks the gateway about the orders still waiting. PicPay does not say that it repeats a notice that failed: without this, a
-/// buyer who paid and closed the page would wait for an e-mail that never comes. The answer is how many charges were asked about.
+/// buyer who paid and closed the page would wait for an e-mail that never comes. Each round also checks the
+/// account itself, so that the operation sees a gateway that stopped before a buyer does. The answer is how many charges were asked about.
 /// </summary>
-public sealed class SettleWaitingOrders(IWaitingOrders waiting, IPaymentGateway gateway, IUseCase<SettlePaymentCommand, bool> settle, TimeProvider clock)
+public sealed class SettleWaitingOrders(IWaitingOrders waiting, IPaymentGateway gateway, IUseCase<SettlePaymentCommand, bool> settle,
+    PaymentCheckup checkup, TimeProvider clock)
     : IUseCase<SettleWaitingOrdersCommand, int>
 {
     /// <summary>One charge the gateway cannot read does not hold the others; this many in a row mean the gateway itself is away.</summary>
@@ -31,6 +34,7 @@ public sealed class SettleWaitingOrders(IWaitingOrders waiting, IPaymentGateway 
             }
         }
 
+        await checkup.RunAsync(cancellationToken);
         return Result<int>.Success(asked);
     }
 }

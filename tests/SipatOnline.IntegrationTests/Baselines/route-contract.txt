@@ -280,6 +280,7 @@ POST /api/platform/help/requests/{id:long}/close | auth=policy:ManagePlatform | 
 POST /api/platform/help/requests/{id:long}/messages | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64,message:Body:{text:String}
 POST /api/platform/identity/login | auth=anonymous | rate=identity-auth | csrf=- | limits=- | meta=- | in=request:Body:{loginIdentifier:String,password:String}
 POST /api/platform/identity/logout | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
+POST /api/platform/payment-account/check | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 POST /api/platform/payment-account/disconnect | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:4096 | meta=- | in=command:Body:{password:String}
 POST /api/platform/users | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{displayName:String,initialPassword:String,loginIdentifier:String,role:String,tenantId:Guid}
 POST /api/signup/open | auth=anonymous | rate=signup-open | csrf=- | limits=body:4096 | meta=- | in=request:Body:{door:Boolean,key:String}

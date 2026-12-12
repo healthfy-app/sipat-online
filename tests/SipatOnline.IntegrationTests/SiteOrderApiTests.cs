@@ -81,6 +81,13 @@ public sealed class SiteOrderApiTests
         Assert.Equal(HttpStatusCode.OK, await Notice(site, charge, Token));
         Assert.Equal("Paid", await Status(site, ticket));
 
+        // the charge and the notices left their signs on the account
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var pulse = await scope.ServiceProvider.GetRequiredService<IPaymentPulse>().ReadAsync(CancellationToken.None);
+            Assert.True(pulse is { NoticeAt: not null, ChargedAt: not null, IsFailing: false });
+        }
+
         // a password the platform refuses gives the order back as it was
         await Post(site, "/api/site/orders/activate", new { ticket, password = "1" }, HttpStatusCode.BadRequest);
         Assert.Equal("Paid", await Status(site, ticket));
