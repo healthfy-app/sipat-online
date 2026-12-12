@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SiteFooter } from '../components/SiteFooter';
 import { SiteHeader } from '../components/SiteHeader';
+import { About } from './About';
 import { Ai } from './Ai';
 import { Audiences } from './Audiences';
 import { Builder } from './Builder';
@@ -32,12 +33,10 @@ export default function HomePage() {
       <main id="conteudo">
         <Hero people={people} onPeople={setPeople} />
         <Numbers />
-        <Clients />
         <Subjects />
         <HowItWorks />
         <Builder />
         <Content />
-        <Speakers />
         <Games />
         <Plans people={people} onPeople={setPeople} recommended={recommendation(answers)} />
         <Quiz answers={answers} onAnswer={setAnswers} />
@@ -47,6 +46,10 @@ export default function HomePage() {
         <Showcase />
         <Contact />
         <Faq />
+        {/* who we are, who speaks and who already hired close the page, apart from what explains the product (asked on 12/12/2026) */}
+        <About />
+        <Speakers />
+        <Clients />
         <Closing />
       </main>
       <SiteFooter />

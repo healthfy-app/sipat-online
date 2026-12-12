@@ -48,7 +48,7 @@ function Column({ videos, slow = false, paused, className }: { videos: typeof sh
 export function Content() {
   const [paused, setPaused] = useState(false);
   return (
-    <section className="bg-surface pt-24 pb-14 lg:pt-32 lg:pb-16">
+    <section className="bg-surface py-24 lg:py-32">
       <div className={container}>
         <Heading eyebrow="Conteúdos" parts={[{ text: 'Biblioteca de conteúdos. ' }, { text: 'E os vídeos da sua empresa.', accent: true }]}
           lead="Utilize a nossa biblioteca de conteúdos, organizada por assunto, e adicione os seus próprios vídeos: treinamentos internos, mensagem da diretoria e o que mais a empresa quiser mostrar." />

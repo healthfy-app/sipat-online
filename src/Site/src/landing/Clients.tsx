@@ -3,14 +3,14 @@ import { Reveal } from '../lib/motion';
 import { clients } from './client-logos';
 
 /**
- * "Conheça alguns dos nossos clientes": the logos the old site passed in a carousel, here as a still wall right below
- * the numbers. All are in one tone, so that no brand shouts over the others, and a logo takes its colours back under
+ * "Conheça alguns dos nossos clientes": the logos the old site passed in a carousel, here as a still wall, the last
+ * thing before the closing. All are in one tone, so that no brand shouts over the others, and a logo takes its colours back under
  * the pointer. On the dark theme they are turned light, since most are dark ink on clear. On a phone the wall is two
  * rows that the finger slides, fading where there is more to see.
  */
 export function Clients() {
   return (
-    <section aria-labelledby="clientes-titulo" className="bg-surface py-12 lg:py-14">
+    <section aria-labelledby="clientes-titulo" className="bg-surface pb-24 lg:pb-32">
       <div className={container}>
         <Reveal><h2 id="clientes-titulo" className="text-center text-sm font-extrabold uppercase tracking-[0.08em] text-balance text-muted">Conheça alguns dos nossos clientes</h2></Reveal>
       </div>

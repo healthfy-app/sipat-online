@@ -21,6 +21,7 @@ export function SiteFooter() {
         <nav aria-label="Rodapé" className="flex flex-wrap gap-x-7 gap-y-3 text-sm font-semibold md:max-w-[360px]">
           <PartLink part="planos" className={link}>Planos</PartLink>
           <PartLink part="duvidas" className={link}>Dúvidas</PartLink>
+          <PartLink part="sobre" className={link}>Sobre nós</PartLink>
           <Link to={guideAddress} className={link}>O que é SIPAT</Link>
           <Link to={companyPage} className={link}>Dados cadastrais</Link>
           <a href={privacyAddress()} className={link}>Privacidade</a>
