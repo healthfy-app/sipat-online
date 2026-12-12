@@ -14,6 +14,7 @@ public static class CommentErrors
     public static DomainError OperationReleases { get; } = Forbidden("Somente a operação encerra a preservação.");
     public static DomainError MuteSelf { get; } = Forbidden("Você não pode silenciar a si mesmo.");
     public static DomainError AdministratorSwitches { get; } = Forbidden("Só o administrador liga e desliga os comentários.");
+    public static DomainError AdministratorReadsLikes { get; } = Forbidden("Só o administrador vê as curtidas da empresa.");
 
     public static DomainError Unavailable { get; } = new("comments.unavailable", "Os comentários estão desligados nesta empresa.", ErrorKind.Forbidden);
 

@@ -394,6 +394,8 @@ export default function App() {
               path="/admin/comentarios"
               element={managed(<PlanDoor lock="comments"><CommentsPage /></PlanDoor>)}
             />
+            {/* the likes are of the whole company, so they are its administrator's, not a coordinator's */}
+            <Route path="/admin/curtidas" element={administered(<VideoLikesPage />)} />
             {/* the chat itself is a button over every page; this is where it is shown to who does not have it */}
             <Route
               path="/admin/chat"
@@ -770,6 +772,7 @@ function ProtectedPortal({
           {administers && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/administracao">Administração</NavLink>}
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/autocadastro">Autocadastro<SignupBadge /></NavLink>
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/comentarios">Comentários{planTag('comments') || (planSettled && <CommentsBadge />)}</NavLink>
+          {administers && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/curtidas">Curtidas dos vídeos</NavLink>}
           {/* who has the chat has its button over every page; who does not sees here what it is */}
           {administers && isLocked(capabilities, 'chat') && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/chat">Chat{planTag('chat')}</NavLink>}
           <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to={isPlatformOperator || isLocked(capabilities, 'ranking') ? '/admin/ranking' : '/learning/ranking'}>Ranking dos jogos{planTag('ranking')}</NavLink>

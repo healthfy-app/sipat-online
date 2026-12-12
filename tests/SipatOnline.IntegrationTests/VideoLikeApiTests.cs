@@ -135,6 +135,24 @@ public sealed class VideoLikeApiTests
         await GetAsync(ana, "/api/platform/video-likes", HttpStatusCode.NotFound);
         await GetAsync(other, "/api/platform/video-likes", HttpStatusCode.NotFound);
 
+        // the company's administrator reads their own company: what was said without who said it, and nothing of the operation's addresses
+        var own = await scenario.Get("/api/admin/video-likes");
+        Assert.Equal(2, own.GetProperty("likes").GetInt32());
+        Assert.Empty(own.GetProperty("companies").EnumerateArray());
+        var unsigned = Assert.Single(own.GetProperty("latestFeedback").EnumerateArray());
+        Assert.Equal("Ainda gostei", unsigned.GetProperty("body").GetString());
+        Assert.Equal("Um colaborador", unsigned.GetProperty("author").GetString());
+        Assert.DoesNotContain("/api/platform/", own.GetRawText(), StringComparison.Ordinal);
+        var asked = $"/api/admin/video-likes/conversation?reference={Uri.EscapeDataString(row.GetProperty("reference").GetString()!)}";
+        Assert.Equal("Um colaborador", Assert.Single((await scenario.Get(asked)).GetProperty("feedback").EnumerateArray()).GetProperty("author").GetString());
+        // another company reads nothing of it, not even by naming it; a participant has no such page
+        var theirs = await GetAsync(other, $"/api/admin/video-likes?companyId={SipatOnlineApiFactory.DefaultTenantId}");
+        Assert.Equal(0, theirs.GetProperty("likes").GetInt32());
+        Assert.Empty(theirs.GetProperty("latestFeedback").EnumerateArray());
+        Assert.Empty((await GetAsync(other, $"{asked}&companyId={SipatOnlineApiFactory.DefaultTenantId}")).GetProperty("feedback").EnumerateArray());
+        await GetAsync(ana, "/api/admin/video-likes", HttpStatusCode.Forbidden);
+        await GetAsync(ana, asked, HttpStatusCode.Forbidden);
+
         // a training that is deleted takes its likes
         await using (var scope = factory.Services.CreateAsyncScope())
         {

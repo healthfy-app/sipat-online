@@ -47,7 +47,7 @@ public static class CommentEndpoints
         participant.MapPut("/tracks/{trackId:guid}/lessons/{lessonId:guid}/like", async (Guid trackId, Guid lessonId, VideoLikeRequest request,
             IUseCase<SaveVideoLikeCommand, VideoLike> save, CancellationToken token) =>
             EngagementHttp.Shown(await save.HandleAsync(new SaveVideoLikeCommand(trackId, lessonId, request.Liked), token)));
-        // the comment of the like: private to the person and the operation, not one of the comments under the video
+        // the comment of the like: of the person, the operation and, unsigned, the company's administrator; not one of the comments under the video
         participant.MapPut("/tracks/{trackId:guid}/lessons/{lessonId:guid}/like/comment", async (Guid trackId, Guid lessonId,
             CommentSendRequest request, IUseCase<LikeFeedbackCommand, VideoLike> feedback, CancellationToken token) =>
             EngagementHttp.Shown(await feedback.HandleAsync(new LikeFeedbackCommand(trackId, lessonId, request.Text), token)))
@@ -66,6 +66,14 @@ public static class CommentEndpoints
             IUseCase<VideoLikeConversationQuery, VideoLikeConversation> conversation, CancellationToken token) =>
             EngagementHttp.Fresh(context, await conversation.HandleAsync(new VideoLikeConversationQuery(reference ?? string.Empty, CompanyOf(companyId)), token)))
             .RequireAuthorization("ManagePlatform").WithTags("Video likes");
+
+        // the company's administrator reads the likes of their own company: no company is asked for, it is the session's
+        var companyLikes = endpoints.MapGroup("/api/admin/video-likes").RequireAuthorization("ManageCompany").WithTags("Video likes");
+        companyLikes.MapGet("", async (string? days, HttpContext context, IUseCase<CompanyVideoLikeReportQuery, VideoLikeReport> report, CancellationToken token) =>
+            EngagementHttp.Fresh(context, await report.HandleAsync(new CompanyVideoLikeReportQuery(int.TryParse(days, out var length) ? length : null), token)));
+        companyLikes.MapGet("/conversation", async (string? reference, HttpContext context,
+            IUseCase<CompanyVideoLikeConversationQuery, VideoLikeConversation> conversation, CancellationToken token) =>
+            EngagementHttp.Fresh(context, await conversation.HandleAsync(new CompanyVideoLikeConversationQuery(reference ?? string.Empty), token)));
 
         var admin = endpoints.MapGroup("/api/admin/comments").RequireAuthorization("ManageUnits").RequirePlan(PlanFeature.Comments).WithTags("Comments moderation");
         // view: all | questions | reported | removed

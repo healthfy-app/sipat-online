@@ -39,11 +39,11 @@ const shortDay = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-di
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 
 /**
- * The likes of one company, for the operation inside it: which videos its people like the most, over a period;
+ * The likes of one company, for the operation inside it or, with no company named, for its own administrator: which videos its people like the most, over a period;
  * how much of who watched liked them, the feedbacks of the likes (the box after liking) and the comments under the
  * videos, the days with more likes, and the videos many watched and few liked.
  */
-export default function VideoLikesPage({ companyId }: { companyId: string }) {
+export default function VideoLikesPage({ companyId = null }: { companyId?: string | null }) {
   const { place } = useUnitScope();
   const [period, setPeriod] = useState('');
   const [report, setReport] = useState<VideoLikeReport | null>(null);
@@ -366,7 +366,7 @@ function RateBar({ rate }: { rate: number }) {
 
 /** A video in the list: its place, how much it was liked, and, opened, the feedbacks of the likes and what was said under it. */
 function Row({ row, position, expanded, companyId, onToggle }: {
-  row: VideoLikeRow; position: number; expanded: boolean; companyId: string; onToggle: () => void;
+  row: VideoLikeRow; position: number; expanded: boolean; companyId: string | null; onToggle: () => void;
 }) {
   const reduced = useReducedMotion();
   const panel = `like-panel-${row.reference}`;
@@ -413,7 +413,7 @@ function Figure({ icon, label, value, className }: { icon: ReactNode; label: str
  * Everything said about the video, asked for when its row opens: every feedback of its likes, and every comment under
  * it with the whole conversation (the answers under each one).
  */
-function Conversation({ reference, companyId }: { reference: string; companyId: string }) {
+function Conversation({ reference, companyId }: { reference: string; companyId: string | null }) {
   const [conversation, setConversation] = useState<VideoLikeConversation | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {

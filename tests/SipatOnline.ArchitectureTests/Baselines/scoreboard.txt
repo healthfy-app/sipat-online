@@ -32,7 +32,7 @@ file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlatformCour
 file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalogService.cs	1211
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VideoCaptionProcessor.cs	586
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Conversion/VideoConversionProcessor.cs	481
-file-lines	src/Web/SipatOnline.Web/src/App.tsx	1092
+file-lines	src/Web/SipatOnline.Web/src/App.tsx	1097
 file-lines	src/Web/SipatOnline.Web/src/CertificateTemplatePage.tsx	333
 file-lines	src/Web/SipatOnline.Web/src/TenantAppearancePage.tsx	408
 file-lines	src/Web/SipatOnline.Web/src/TenantLearningDashboardPage.tsx	828
@@ -42,7 +42,7 @@ file-lines	src/Web/SipatOnline.Web/src/collaborators/CollaboratorsPage.tsx	391
 file-lines	src/Web/SipatOnline.Web/src/collaborators/importSheet.ts	335
 file-lines	src/Web/SipatOnline.Web/src/comments/CommentsPage.tsx	335
 file-lines	src/Web/SipatOnline.Web/src/comments/VideoComments.tsx	406
-file-lines	src/Web/SipatOnline.Web/src/comments/VideoLikesPage.tsx	503
+file-lines	src/Web/SipatOnline.Web/src/comments/VideoLikesPage.tsx	475
 file-lines	src/Web/SipatOnline.Web/src/companies/CompaniesPage.tsx	382
 file-lines	src/Web/SipatOnline.Web/src/companies/CompanyPage.tsx	409
 file-lines	src/Web/SipatOnline.Web/src/courseCatalog/CourseCatalog.tsx	452
