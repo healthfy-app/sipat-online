@@ -8,7 +8,8 @@ namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
 public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
 {
-    private static readonly Expression<Func<SiteOrderEntity, SiteOrder>> ToOrder = item => new SiteOrder(
+    /// <summary>An order as the application reads it; the finance screen reads the paid ones the same way.</summary>
+    internal static readonly Expression<Func<SiteOrderEntity, SiteOrder>> ToOrder = item => new SiteOrder(
         item.Id, item.CreatedAt, (SiteOrderStatus)item.Status, (CompanyPlan)item.Plan, item.People, item.Value,
         new SiteBuyer(item.Cnpj, item.Company, item.Key, item.Name, item.Email, item.Phone), (PaymentMethod)item.Method,
         item.ChargeId == null ? null : new PaymentCharge(item.ChargeId, item.ChargePageUrl, item.BoletoUrl, item.PixCode),

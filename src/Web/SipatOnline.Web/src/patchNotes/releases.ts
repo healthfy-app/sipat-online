@@ -16,12 +16,21 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.41.0', date: '12/12/2026', title: 'Edição do treinamento mais compacta',
+    version: '1.42.0', date: '12/12/2026', title: 'Edição do treinamento mais compacta',
     changes: [
       { kind: 'melhoria', text: 'A página do treinamento cabe melhor em notebook: nome, datas, liberação e ações ficam em duas linhas, e os dias aparecem mais acima na tela.' },
       { kind: 'melhoria', text: 'Cada vídeo da lista mostra a miniatura, que também acompanha o mouse enquanto o vídeo é arrastado para um dia. Clicar na miniatura assiste ao vídeo.' },
       { kind: 'melhoria', text: '"Editar treinamento" virou "Mais opções" e fica junto da lista de vídeos. A liberação dos dias agora se chama "Liberação dos conteúdos": "Todos liberados" ou "Liberação progressiva".' },
       { kind: 'melhoria', text: 'No cadastro do colaborador, matrícula e telefone ficam lado a lado.' },
+    ],
+  },
+  {
+    version: '1.41.0', date: '12/12/2026', title: 'Financeiro da operação',
+    changes: [
+      { kind: 'novo', text: '"Financeiro", no menu da operação: o que cada empresa pagou, pelo site ou por fora, com as pessoas, o valor por pessoa e o que a tabela do site pediria.' },
+      { kind: 'novo', text: 'As vendas feitas por fora do site são registradas, alteradas e excluídas ali mesmo, com o valor, as pessoas, a data e se já foi recebido. As pagas pelo site entram sozinhas.' },
+      { kind: 'novo', text: 'Gráfico e tabela mês a mês com o que entrou, o que falta receber e as renovações previstas, e a projeção dos próximos doze meses, pelo mesmo valor ou pela tabela do site.' },
+      { kind: 'novo', text: 'As vendas do ano saem em planilha, e o que passou da data sem ser marcado como recebido aparece como em atraso.' },
     ],
   },
   {
