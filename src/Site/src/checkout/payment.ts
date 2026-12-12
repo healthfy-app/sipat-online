@@ -46,9 +46,6 @@ export class OrderError extends Error {
   }
 }
 
-/** The names the ways to pay go by in the funnel (lib/funnel.ts). */
-export const methodNames: Record<Method, string> = { pix: 'pix', card: 'cartao', boleto: 'boleto' };
-
 const path = '/api/site';
 
 async function send<T>(address: string, body?: unknown): Promise<T> {

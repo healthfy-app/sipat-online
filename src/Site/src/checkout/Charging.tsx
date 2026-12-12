@@ -26,7 +26,7 @@ export function Charging({ order, busy, error, onCheck, onMethod, heading }: {
             <h1 ref={heading} tabIndex={-1} className={stepTitle}>Pague com Pix</h1>
             <p className="text-base leading-relaxed text-muted">Abra o app do banco, escolha Pix e leia o QR Code, ou copie o código.</p>
             <div className="flex flex-wrap gap-2">
-              <input readOnly value={order.pixCode ?? ''} aria-label="Código Pix" onFocus={event => event.target.select()} className={cn(field, 'ph-no-capture h-12 flex-[1_1_200px] font-mono text-sm')} />
+              <input readOnly value={order.pixCode ?? ''} aria-label="Código Pix" onFocus={event => event.target.select()} className={cn(field, 'h-12 flex-[1_1_200px] font-mono text-sm')} />
               <button type="button" onClick={() => void copy()} className={button('outline', 'sm', 'h-12')}>
                 {copied ? <><Check aria-hidden="true" className="size-[18px] text-brand" />Copiado</> : <><Copy aria-hidden="true" className="size-[18px]" />Copiar código</>}
               </button>
@@ -47,7 +47,7 @@ export function Charging({ order, busy, error, onCheck, onMethod, heading }: {
         <div className="flex flex-col items-start gap-4">
           <div>
             <h1 ref={heading} tabIndex={-1} className={stepTitle}>Boleto gerado</h1>
-            <p className="mt-2 text-base leading-relaxed text-muted">Quando o banco confirmar o pagamento (em geral, no dia útil seguinte), o link para criar o acesso chega em <strong className="ph-no-capture break-all text-ink">{order.email}</strong>. Pode fechar esta página.</p>
+            <p className="mt-2 text-base leading-relaxed text-muted">Quando o banco confirmar o pagamento (em geral, no dia útil seguinte), o link para criar o acesso chega em <strong className="break-all text-ink">{order.email}</strong>. Pode fechar esta página.</p>
           </div>
           {(order.boletoUrl ?? order.pageUrl) && <a href={order.boletoUrl ?? order.pageUrl ?? undefined} target="_blank" rel="noopener noreferrer" className={button('signal')}>Abrir o boleto <ExternalLink aria-hidden="true" className="size-[18px]" /></a>}
         </div>

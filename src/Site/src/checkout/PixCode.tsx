@@ -8,7 +8,7 @@ export function PixCode({ code }: { code: string }) {
     return { size, path: data.map((row, y) => row.map((dark, x) => (dark ? `M${x} ${y}h1v1h-1z` : '')).join('')).join('') };
   }, [code]);
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label="QR Code do Pix" shapeRendering="crispEdges" className="ph-no-capture size-[220px] rounded-lg">
+    <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label="QR Code do Pix" shapeRendering="crispEdges" className="size-[220px] rounded-lg">
       <rect width={size} height={size} fill="white" />
       <path d={path} fill="black" />
     </svg>

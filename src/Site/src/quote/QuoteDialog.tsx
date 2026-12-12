@@ -6,7 +6,6 @@ import { button, field } from '../components/ui';
 import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
 import { isCnpj, isEmail, maskCnpj } from '../lib/forms';
-import { mark } from '../lib/funnel';
 import { bracketText, metal, priceOf, priceText, type PlanName } from '../plans';
 import { save, send, type Sent } from './deliver';
 import { register } from './register';
@@ -28,8 +27,7 @@ const done: Record<Exclude<Result, 'failed' | null>, string> = {
  * "Orçamento em PDF": the plan and the people chosen, the buyer's name and e-mail, the company if they want it on the
  * quote, and two ways out, the file or an e-mail. It opens from a plan of the home page and from the order of the
  * checkout, which fills in what the buyer already typed. The name and the e-mail come first and are required: SIPAT
- * Online gets each quote with who asked for it (register.ts, RAFA-0004). The funnel only counts the plan, the bracket and
- * where the quote came from: the dialog is ph-no-capture.
+ * Online gets each quote with who asked for it (register.ts, RAFA-0004).
  */
 export function QuoteDialog({ open, onClose, plan, people, client = noClient, from }: {
   open: boolean; onClose: () => void; plan: PlanName; people: number; client?: Client; from: 'planos' | 'compra';
@@ -53,7 +51,6 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
       setErrors({});
       setResult(null);
       dialog.showModal();
-      mark('abriu_o_orcamento', { plano: plan, pessoas: people, origem: from });
       // the PDF's code starts loading now: on a phone the share sheet wants the click to be recent when the PDF is ready
       pdf().then(module => module.preload()).catch(() => undefined);
     }
@@ -88,16 +85,13 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
     try {
       const { quotePdf } = await pdf();
       const file = new File([await quotePdf(quote)], fileName(quote), { type: 'application/pdf' });
-      const detail = { plano: plan, pessoas: quote.top, origem: from };
       if (how === 'pdf') {
         save(file);
         setResult('saved');
-        mark('baixou_o_orcamento', detail);
       } else {
         const sent = await send(file, mailSubject(quote), mailBody(quote));
         if (sent !== 'cancelled') {
           setResult(sent);
-          mark('enviou_o_orcamento', { ...detail, jeito: sent === 'shared' ? 'app' : 'email' });
         }
       }
     } catch {
@@ -112,7 +106,7 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
 
   return (
     <dialog ref={ref} aria-labelledby={`${id}-title`} onClose={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}
-      className="ph-no-capture m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[560px] overflow-y-auto rounded-[28px] bg-surface p-0 text-ink shadow-[0_40px_100px_-30px_rgba(7,26,22,0.6)] backdrop:bg-forest-950/60 backdrop:backdrop-blur-[2px] open:motion-safe:animate-dialog motion-safe:backdrop:animate-backdrop">
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[560px] overflow-y-auto rounded-[28px] bg-surface p-0 text-ink shadow-[0_40px_100px_-30px_rgba(7,26,22,0.6)] backdrop:bg-forest-950/60 backdrop:backdrop-blur-[2px] open:motion-safe:animate-dialog motion-safe:backdrop:animate-backdrop">
       <form onSubmit={event => { event.preventDefault(); void run('pdf'); }} noValidate className="relative flex flex-col gap-5 p-6 sm:p-8">
         <div className="flex flex-col gap-2 pr-10">
           <h2 id={`${id}-title`} className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.02em]">Orçamento em PDF</h2>
