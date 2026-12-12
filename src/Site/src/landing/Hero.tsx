@@ -24,7 +24,7 @@ export function Hero({ people, onPeople }: { people: string; onPeople: (value: s
             <Words immediate delay={0} step={35} accentClassName="text-signal" parts={[{ text: 'A SIPAT da sua empresa, ' }, { text: 'no ar hoje.', accent: true }]} />
           </h1>
           <p className="max-w-[560px] text-lg leading-relaxed text-pretty text-[#c9dbd2] motion-safe:animate-rise sm:text-[19px]" style={{ animationDelay: '140ms' }}>
-            Treinamentos em vídeo, jogos com ranking, certificado de participação e relatórios diários, na palma da sua mão. Escolha seu plano e a forma de pagamento (cartão, boleto ou Pix) e receba o acesso por e-mail na mesma hora.
+            Treinamentos em vídeo, jogos com ranking, certificado de participação e relatórios diários, na palma da sua mão. Escolha seu plano e a forma de pagamento (cartão, boleto ou Pix) e crie o acesso assim que o pagamento for aprovado.
           </p>
           <form onSubmit={showPlans} className="flex max-w-[560px] flex-col gap-3 rounded-3xl bg-white/[0.07] p-5 ring-1 ring-white/15 motion-safe:animate-rise" style={{ animationDelay: '200ms' }}>
             <label htmlFor="pessoas-topo" className="text-[15px] font-bold">Quantas pessoas vão participar?</label>

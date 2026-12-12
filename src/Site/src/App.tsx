@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { orderPage } from './checkout/ticket';
 import { guideAddress } from './components/SiteHeader';
 import HomePage from './landing/HomePage';
 import { companyPage } from './lib/company';
@@ -7,6 +8,8 @@ import { mark } from './lib/funnel';
 
 /** The checkout is its own piece of the bundle: who only reads the home page does not download it. */
 const CheckoutPage = lazy(() => import('./checkout/CheckoutPage'));
+/** An order placed, from the payment to the portal: the checkout leads to it, and the e-mail of a paid order. */
+const OrderPage = lazy(() => import('./checkout/OrderPage'));
 /** The guide to the SIPAT, too: it is read by whoever searches for the law, not by whoever comes to buy. */
 const SipatPage = lazy(() => import('./sipat/SipatPage'));
 /** The company's registration, for the purchasing department that registers a supplier. */
@@ -43,6 +46,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/contratar" element={<CheckoutPage />} />
+          <Route path={orderPage} element={<OrderPage />} />
           <Route path={guideAddress} element={<SipatPage />} />
           <Route path={companyPage} element={<CompanyPage />} />
           <Route path="*" element={<Navigate replace to="/" />} />
