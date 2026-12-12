@@ -24,7 +24,7 @@ file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	474
 file-lines	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	1226
 file-lines	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	363
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/DatabaseInitializer.cs	316
-file-lines	src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs	310
+file-lines	src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs	311
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentDemoPresentationInitializer.cs	586
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentLearningSampleInitializer.cs	395
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	831
@@ -32,7 +32,7 @@ file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlatformCour
 file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalogService.cs	1211
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VideoCaptionProcessor.cs	586
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Conversion/VideoConversionProcessor.cs	481
-file-lines	src/Web/SipatOnline.Web/src/App.tsx	1076
+file-lines	src/Web/SipatOnline.Web/src/App.tsx	1092
 file-lines	src/Web/SipatOnline.Web/src/CertificateTemplatePage.tsx	333
 file-lines	src/Web/SipatOnline.Web/src/TenantAppearancePage.tsx	408
 file-lines	src/Web/SipatOnline.Web/src/TenantLearningDashboardPage.tsx	828
@@ -52,6 +52,7 @@ file-lines	src/Web/SipatOnline.Web/src/dashboard/companyExcelReport.ts	616
 file-lines	src/Web/SipatOnline.Web/src/learning/LearningTrackPage.tsx	837
 file-lines	src/Web/SipatOnline.Web/src/learning/buddy/buddyScene.ts	390
 file-lines	src/Web/SipatOnline.Web/src/learning/buddy/studio.ts	480
+file-lines	src/Web/SipatOnline.Web/src/promote/promoteCard.ts	405
 file-lines	src/Web/SipatOnline.Web/src/ranking/CompanyRankingPage.tsx	382
 file-lines	src/Web/SipatOnline.Web/src/ranking/RankingPage.tsx	442
 file-lines	src/Web/SipatOnline.Web/src/signup/SignupLinksPanel.tsx	346
@@ -124,7 +125,7 @@ file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/Cat
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/VideoRendition.cs	2
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/ILearningStore.cs	2
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/IVideoPlaybackProvider.cs	2
-file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/LearningEngagement.cs	11
+file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/LearningEngagement.cs	13
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/LearningTrackCard.cs	9
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/LearningTrackDraft.cs	2
 file-types	src/Modules/Learning/Application/SipatOnline.Learning.Application/LessonMediaAccess.cs	4
@@ -191,6 +192,7 @@ tenant-filters	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.
 tenant-filters	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	4
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Identity/CompanyLevels.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentEngagementInitializer.cs	1
+tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningEngagementStore.cs	2
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlaybackQualityDashboardStore.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/TenantPlanService.cs	1

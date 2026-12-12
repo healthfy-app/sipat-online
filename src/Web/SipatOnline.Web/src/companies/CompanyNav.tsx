@@ -2,12 +2,14 @@ import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { NavLink, useLocation } from 'react-router-dom';
-import { getPlatformDashboard, type CompanyPlan } from '@/api';
+import { getPlatformDashboard, getTenantBranding, inCompany, type CompanyPlan } from '@/api';
+import { PromoteButton } from '@/promote/PromoteDialog';
 import { CommentsBadge } from '@/comments/CommentsBadge';
 import { SignupBadge } from '@/signup/SignupBadge';
 import { offers, type PlanLock } from '@/plans/offers';
 import { PlanTag } from '@/plans/PlanPieces';
 import { UnitMenu } from '@/trainings/unitScope';
+import { companyAddress } from './CompanyAddress';
 import CompanyAvatar from './CompanyAvatar';
 import CompanyPlanButton from './CompanyPlanButton';
 import { planRank } from './PlanSelect';
@@ -72,6 +74,11 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/comentarios`}>Comentários{beyond('comments') || <CommentsBadge key={companyId} />}</NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/ranking`}>Ranking dos jogos{beyond('ranking')}</NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/qualidade`}>Monitor de Desempenho</NavLink>
+
+    {/* the company's address on its poster, with the look its own portal has (logo and colour follow its plan) */}
+    {name && !inactive && <PromoteButton load={() => inCompany(companyId, getTenantBranding).then(look => ({
+      name: look.tenantName, logo: look.logoReference, color: look.primaryColor, address: companyAddress(look.tenantKey),
+    }))} />}
 
     {/* the company's own panel, as its administrator sees it: a way out of this menu, so it sits apart at the end */}
     <a className="mt-3 flex min-h-10 items-center gap-2 border-t border-[#dfe6e3] px-3 pt-3 text-[0.8125rem] font-semibold text-primary no-underline transition-colors hover:text-[#0b241f]"

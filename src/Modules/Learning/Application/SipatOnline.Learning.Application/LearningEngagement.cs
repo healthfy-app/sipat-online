@@ -28,6 +28,9 @@ public sealed record CertificateEligibility(Guid SipatEventId, string EventTitle
     DateTimeOffset StartsAt = default, DateTimeOffset EndsAt = default);
 public sealed record CertificateCandidate(ParticipationCertificate Snapshot, int TotalCourses,
     int CompletedCourses, bool IsEligible);
+/// <summary>Someone who watched every video of a training and has no certificate of it yet.</summary>
+/// <param name="CompletedAt">When they finished the last of those videos: the date printed on the certificate.</param>
+public sealed record PendingCertificate(Guid TenantId, Guid ParticipantId, Guid SipatEventId, DateTimeOffset CompletedAt);
 
 public interface ILearningEngagementStore
 {
@@ -39,6 +42,8 @@ public interface ILearningEngagementStore
     Task SaveReactionAsync(Guid tenantId, Guid participantId, Guid revisionId, string activityId, Guid gameModuleId, bool? liked, CancellationToken token);
     Task<IReadOnlyList<CertificateCandidate>> GetCertificateCandidatesAsync(Guid tenantId, Guid participantId, CancellationToken token);
     Task<Result<ParticipationCertificate>> IssueAsync(ParticipationCertificate certificate, CancellationToken token);
+    /// <summary>Who concluded a training and has no certificate of it, in every company, at most <paramref name="limit"/>.</summary>
+    Task<IReadOnlyList<PendingCertificate>> ListPendingCertificatesAsync(int limit, CancellationToken token);
     /// <param name="others">Besides the person's own, the certificates of these people of the company; null is only their own.</param>
     Task<ParticipationCertificate?> FindCertificateAsync(Guid tenantId, Guid participantId, Guid certificateId, PeopleScope? others, CancellationToken token);
 }
@@ -46,6 +51,34 @@ public interface ILearningEngagementStore
 public interface ICertificatePdfRenderer
 {
     byte[] Render(ParticipationCertificate certificate);
+}
+
+/// <summary>
+/// The certificate is issued as soon as the person concludes the training, not only when they open "Certificados": the
+/// company finds in its list everyone who concluded. The date on it is the day they finished the last video.
+/// </summary>
+public sealed class CertificateAutoIssuer(ILearningEngagementStore store)
+{
+    /// <summary>How many it looks at in a round; the rest are issued in the next ones.</summary>
+    public const int BatchSize = 200;
+
+    /// <summary>How many certificates it issued.</summary>
+    public async Task<int> IssuePendingAsync(CancellationToken token)
+    {
+        var issued = 0;
+        foreach (var pending in await store.ListPendingCertificatesAsync(BatchSize, token))
+        {
+            token.ThrowIfCancellationRequested();
+            // the store fills the certificate from the training and checks again, inside its transaction, that the person
+            // concluded it: only the id and the date are taken from here
+            var request = new ParticipationCertificate(Guid.NewGuid(), pending.TenantId, pending.ParticipantId,
+                pending.SipatEventId, string.Empty, string.Empty, string.Empty, default, default, 0, pending.CompletedAt,
+                false, string.Empty);
+            if ((await store.IssueAsync(request, token)).IsSuccess) issued++;
+        }
+
+        return issued;
+    }
 }
 
 public sealed class LearningEngagementService(
