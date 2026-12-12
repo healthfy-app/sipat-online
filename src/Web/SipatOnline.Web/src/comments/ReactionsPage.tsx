@@ -7,6 +7,7 @@ import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import LoadingState from '@/LoadingState';
 import { CompanyCommentsList } from './CompanyCommentsList';
+import { CompanyLikes } from './CompanyLikes';
 import { sayError } from './commentText';
 import { LikesBoard, LikesPeriod } from './LikesBoard';
 
@@ -22,6 +23,7 @@ export default function ReactionsPage() {
   const [companies, setCompanies] = useState<CompanyComments[] | null>(null);
   const [error, setError] = useState('');
 
+  // without the companies the likes are still there: only the choice of one is missing
   useEffect(() => {
     let current = true;
     listCompanyComments().then(
@@ -59,7 +61,8 @@ export default function ReactionsPage() {
             </Field>
             <LikesPeriod onChange={setPeriod} value={period} />
           </div>
-          <LikesBoard companyId={companyId || 'all'} period={period} />
+          <LikesBoard byCompany={likes => !companyId && companies && <CompanyLikes companies={companies} likes={likes} onChoose={id => set('empresa', id)} />}
+            companyId={companyId || 'all'} period={period} />
         </TabsContent>
         <TabsContent value="comentarios">
           {error ? <EmptyState description={error} title="Não foi possível carregar os comentários" />
