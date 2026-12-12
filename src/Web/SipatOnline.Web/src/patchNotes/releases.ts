@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.42.0', date: '12/12/2026', title: 'Edição do treinamento mais compacta',
+    changes: [
+      { kind: 'melhoria', text: 'A página do treinamento cabe melhor em notebook: nome, datas, liberação e ações ficam em duas linhas, e os dias aparecem mais acima na tela.' },
+      { kind: 'melhoria', text: 'Cada vídeo da lista mostra a miniatura, que também acompanha o mouse enquanto o vídeo é arrastado para um dia. Clicar na miniatura assiste ao vídeo.' },
+      { kind: 'melhoria', text: '"Editar treinamento" virou "Mais opções" e fica junto da lista de vídeos. A liberação dos dias agora se chama "Liberação dos conteúdos": "Todos liberados" ou "Liberação progressiva".' },
+      { kind: 'melhoria', text: 'No cadastro do colaborador, matrícula e telefone ficam lado a lado.' },
+    ],
+  },
+  {
     version: '1.41.0', date: '12/12/2026', title: 'Financeiro da operação',
     changes: [
       { kind: 'novo', text: '"Financeiro", no menu da operação: o que cada empresa pagou, pelo site ou por fora, com as pessoas, o valor por pessoa e o que a tabela do site pediria.' },
