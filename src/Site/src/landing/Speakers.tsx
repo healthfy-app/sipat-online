@@ -3,14 +3,14 @@ import { Reveal } from '../lib/motion';
 import { speakers } from './speaker-photos';
 
 /**
- * "Conheça nossos palestrantes": who speaks in the videos, with what each one does, as the old site listed them. It
- * closes the part about the library, on the same white. The photos are in their own colours, as the operator asked
+ * "Conheça nossos palestrantes": who speaks in the videos, with what each one does, as the old site listed them.
+ * Near the end of the page, right after who we are. The photos are in their own colours, as the operator asked
  * (12/12/2026), each cut round around the face. On a phone it is one row that the finger slides, fading where there is
  * more to see.
  */
 export function Speakers() {
   return (
-    <section aria-labelledby="palestrantes-titulo" className="bg-surface pb-24 lg:pb-32">
+    <section aria-labelledby="palestrantes-titulo" className="bg-surface pt-24 pb-16 lg:pt-32 lg:pb-20">
       <div className={container}>
         <Reveal className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
           <div className="flex flex-col gap-3">
