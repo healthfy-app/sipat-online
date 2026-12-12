@@ -1,4 +1,4 @@
-import { Building2, ChevronDown, Heart, Lightbulb, MessageCircle, MessageCircleHeart, MessageSquareHeart, Percent, Play, Quote, TrendingDown, TrendingUp, Users, Video, type LucideIcon } from 'lucide-react';
+import { ChevronDown, Heart, Lightbulb, MessageCircle, MessageCircleHeart, MessageSquareHeart, Percent, Play, Quote, TrendingDown, TrendingUp, Users, Video, type LucideIcon } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -12,6 +12,7 @@ import { NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { Sparkle } from '@/components/ui/sparkle';
 import LoadingState from '@/LoadingState';
+import { useUnitScope } from '@/trainings/unitScope';
 import { cn } from '@/lib/utils';
 import { cascade, lift } from '@/ui/motion';
 import { commentTime } from './commentText';
@@ -38,15 +39,14 @@ const shortDay = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-di
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 
 /**
- * The operation's view of the likes: which videos people like the most, in every company or in one, over a period;
+ * The likes of one company, for the operation inside it: which videos its people like the most, over a period;
  * how much of who watched liked them, the feedbacks of the likes (the box after liking) and the comments under the
  * videos, the days with more likes, and the videos many watched and few liked.
  */
-export default function VideoLikesPage() {
-  const [companyId, setCompanyId] = useState('');
+export default function VideoLikesPage({ companyId }: { companyId: string }) {
+  const { place } = useUnitScope();
   const [period, setPeriod] = useState('');
   const [report, setReport] = useState<VideoLikeReport | null>(null);
-  const [companies, setCompanies] = useState<VideoLikeReport['companies']>([]);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [order, setOrder] = useState<Order>('likes');
@@ -54,13 +54,8 @@ export default function VideoLikesPage() {
   const load = useCallback(() => {
     let current = true;
     setError('');
-    getVideoLikeReport(companyId || undefined, period ? Number(period) : undefined).then(
-      loaded => {
-        if (!current) return;
-        setReport(loaded);
-        // the filter keeps every company that has likes, whichever one is chosen
-        if (!companyId) setCompanies(loaded.companies);
-      },
+    getVideoLikeReport(companyId, period ? Number(period) : undefined).then(
+      loaded => { if (current) setReport(loaded); },
       (failure: unknown) => { if (current) setError(failure instanceof Error ? failure.message : 'Não foi possível carregar as curtidas.'); });
     return () => { current = false; };
   }, [companyId, period]);
@@ -71,7 +66,6 @@ export default function VideoLikesPage() {
     // the row of the video, opened, comes into sight
     window.requestAnimationFrame(() => document.getElementById(`like-row-${reference}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   };
-  const companyName = companies.find(item => item.id === companyId)?.name;
   const periodName = periods.find(item => item.value === period)?.label.toLowerCase() ?? '';
   const sorted = report ? [...report.rows].sort((a, b) =>
     order === 'rate' ? b.rate - a.rate || b.likes - a.likes
@@ -81,21 +75,13 @@ export default function VideoLikesPage() {
   return (
     <Page>
       <PageHeader
-        actions={<>
-          {companies.length > 0 && <Field className="min-w-56" htmlFor="likes-company" label="Empresa">
-            <NativeSelect id="likes-company" onChange={event => { setCompanyId(event.target.value); setOpen(null); }} value={companyId}>
-              <option value="">Todas as empresas</option>
-              {companies.map(company => <option key={company.id} value={company.id}>{company.name} ({whole(company.likes)})</option>)}
-            </NativeSelect>
-          </Field>}
-          <Field className="min-w-44" htmlFor="likes-period" label="Período">
-            <NativeSelect id="likes-period" onChange={event => { setPeriod(event.target.value); setOpen(null); }} value={period}>
-              {periods.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
-            </NativeSelect>
-          </Field>
-        </>}
-        description={companyName ? `Os vídeos que as pessoas da ${companyName} mais curtiram.` : 'Os vídeos que as pessoas mais curtiram, em todas as empresas.'}
-        eyebrow="OPERAÇÃO"
+        actions={<Field className="min-w-44" htmlFor="likes-period" label="Período">
+          <NativeSelect id="likes-period" onChange={event => { setPeriod(event.target.value); setOpen(null); }} value={period}>
+            {periods.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+          </NativeSelect>
+        </Field>}
+        // the likes are of the whole company: a unit chosen in the menu does not narrow them, and the page says so
+        description={place === null ? 'Os vídeos que as pessoas desta empresa mais curtiram.' : 'Os vídeos que as pessoas desta empresa mais curtiram, em todas as unidades.'}
         title="Curtidas dos vídeos"
       />
 
@@ -270,7 +256,7 @@ function TopComments({ items }: { items: VideoLikeTopComment[] }) {
                     <Heart aria-hidden="true" className="size-3.5" fill={heartRed} stroke={heartRed} />{whole(item.likes)}<span className="sr-only"> curtidas</span>
                   </span>
                 </div>
-                <span className="text-xs text-muted-foreground"><strong className="font-semibold text-foreground">{item.author}</strong> · {item.company} · {commentTime(item.sentAt)}{item.answer && ' · resposta'}</span>
+                <span className="text-xs text-muted-foreground"><strong className="font-semibold text-foreground">{item.author}</strong> · {commentTime(item.sentAt)}{item.answer && ' · resposta'}</span>
               </div>
               {/* the video it is under, as a small card of its own */}
               <div className="col-start-2 flex min-w-0 items-center gap-2.5 rounded-md bg-card p-1.5 pr-3 ring-1 ring-border ring-inset">
@@ -301,7 +287,7 @@ function LatestFeedback({ items }: { items: VideoLikeWords[] }) {
       : <ul className={cn('m-0 grid max-h-80 list-none gap-2.5 p-0 pr-1.5', scroll, cascade)}>
           {items.map((words, index) => <li className="grid gap-1 rounded-lg bg-muted/50 p-3" key={`${words.sentAt}-${index}`}>
             <p className="m-0 line-clamp-3 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">“{words.body}”</p>
-            <span className="text-xs text-muted-foreground"><strong className="font-semibold text-foreground">{words.author}</strong> · {words.company} · {commentTime(words.sentAt)}</span>
+            <span className="text-xs text-muted-foreground"><strong className="font-semibold text-foreground">{words.author}</strong> · {commentTime(words.sentAt)}</span>
             {words.video && <span className="truncate text-xs text-muted-foreground" title={words.video}><Video aria-hidden="true" className="mr-1 inline size-3 align-[-1px]" />{words.video}</span>}
           </li>)}
         </ul>}
@@ -378,7 +364,7 @@ function RateBar({ rate }: { rate: number }) {
   </span>;
 }
 
-/** A video in the list: its place, how much it was liked, and, opened, where, the feedbacks of the likes and what was said under it. */
+/** A video in the list: its place, how much it was liked, and, opened, the feedbacks of the likes and what was said under it. */
 function Row({ row, position, expanded, companyId, onToggle }: {
   row: VideoLikeRow; position: number; expanded: boolean; companyId: string; onToggle: () => void;
 }) {
@@ -407,23 +393,9 @@ function Row({ row, position, expanded, companyId, onToggle }: {
     <AnimatePresence initial={false}>
       {expanded && <motion.div animate={{ height: 'auto', opacity: 1 }} className="overflow-hidden" exit={{ height: 0, opacity: 0 }} id={panel}
         initial={reduced ? false : { height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}>
-        <div className="grid gap-5 border-t border-border bg-muted/40 p-5 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)]">
-          <div className="grid content-start gap-2.5">
-            <h3 className="m-0 flex items-center gap-1.5 text-sm font-semibold"><Building2 aria-hidden="true" className="size-4 text-primary" />{companyId ? 'Curtidas nesta empresa' : 'Onde mais curtiram'}</h3>
-            <ul className="m-0 grid list-none gap-2 p-0">
-              {row.companies.map(company => <li className="grid gap-1" key={company.id}>
-                <span className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="min-w-0 truncate font-medium">{company.name}</span>
-                  <span className="shrink-0 font-semibold tabular-nums">{whole(company.likes)}</span>
-                </span>
-                <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-card">
-                  <span className="block h-full rounded-full bg-primary/70" style={{ width: `${Math.round(company.likes / Math.max(1, row.likes) * 100)}%` }} />
-                </span>
-              </li>)}
-            </ul>
-            <p className="m-0 text-xs text-muted-foreground">Última curtida {commentTime(row.lastLikedAt)}.</p>
-          </div>
+        <div className="grid gap-5 border-t border-border bg-muted/40 p-5 lg:grid-cols-2">
           <Conversation companyId={companyId} reference={row.reference} />
+          <p className="m-0 text-xs text-muted-foreground lg:col-span-2">Última curtida {commentTime(row.lastLikedAt)}.</p>
         </div>
       </motion.div>}
     </AnimatePresence>
@@ -446,7 +418,7 @@ function Conversation({ reference, companyId }: { reference: string; companyId: 
   const [error, setError] = useState('');
   useEffect(() => {
     let current = true;
-    getVideoLikeConversation(reference, companyId || undefined).then(
+    getVideoLikeConversation(reference, companyId).then(
       loaded => { if (current) setConversation(loaded); },
       (failure: unknown) => { if (current) setError(failure instanceof Error ? failure.message : 'Não foi possível carregar.'); });
     return () => { current = false; };
@@ -496,8 +468,8 @@ function Said({ words, children }: { words: VideoLikeWords | VideoLikeThread; ch
   </li>;
 }
 
-function Byline({ words }: { words: { author: string; company: string; sentAt: string; likes?: number } }) {
-  return <span className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground"><strong className="font-semibold text-foreground">{words.author}</strong> · {words.company} · {commentTime(words.sentAt)}
+function Byline({ words }: { words: { author: string; sentAt: string; likes?: number } }) {
+  return <span className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground"><strong className="font-semibold text-foreground">{words.author}</strong> · {commentTime(words.sentAt)}
     {(words.likes ?? 0) > 0 && <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-[#ff4d6d]/10 px-1.5 py-px font-semibold text-[#d6284a] tabular-nums"><Heart aria-hidden="true" className="size-3" fill={heartRed} stroke={heartRed} />{whole(words.likes ?? 0)}<span className="sr-only"> curtidas</span></span>}
   </span>;
 }

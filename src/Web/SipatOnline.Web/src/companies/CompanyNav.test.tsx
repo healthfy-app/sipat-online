@@ -45,4 +45,13 @@ describe('company sidebar', () => {
 
     expect(await screen.findByRole('link', { name: 'Monitor de Desempenho' })).toHaveAttribute('href', '/platform/companies/c1/qualidade');
   });
+
+  it('links to the likes of the company', async () => {
+    vi.mocked(api.getPlatformDashboard).mockResolvedValue([] as never);
+    render(<MemoryRouter initialEntries={['/platform/companies/c1/curtidas']}><CompanyNav companyId="c1" /></MemoryRouter>);
+
+    const likes = await screen.findByRole('link', { name: 'Curtidas dos vídeos' });
+    expect(likes).toHaveAttribute('href', '/platform/companies/c1/curtidas');
+    expect(likes).toHaveClass('active');
+  });
 });

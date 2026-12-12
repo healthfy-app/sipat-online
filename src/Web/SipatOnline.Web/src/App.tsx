@@ -457,10 +457,12 @@ export default function App() {
             <Route path="/platform/companies/:companyId" element={operated(<CompanyHome />)} />
             <Route path="/platform/qualidade" element={operated(<PlaybackQualityComparisonPage />)} />
             <Route path="/platform/companies/:companyId/qualidade" element={operated(<PlaybackQualityPage />)} />
+            <Route path="/platform/companies/:companyId/curtidas" element={operated(<CompanyContext>{companyId => <VideoLikesPage companyId={companyId} key={companyId} />}</CompanyContext>)} />
             <Route path="/platform/companies/:companyId/:section" element={operated(<PlatformCompanyEmployeesPage />)} />
             <Route path="/platform/courses" element={operated(<PlatformCoursesPage />)} />
             <Route path="/platform/videos" element={operated(<VideoLibraryPage />)} />
-            <Route path="/platform/curtidas" element={operated(<VideoLikesPage />)} />
+            {/* the likes are read inside each company; the old address leads to the list of them */}
+            <Route path="/platform/curtidas" element={operated(<Navigate replace to="/platform" />)} />
             <Route path="/platform/orcamentos" element={operated(<SiteSalesPage />)} />
             {/* a template of the operation on the same board of days a company's training uses */}
             <Route path="/platform/courses/:courseId" element={operated(<SipatBuilderPage basePath="/platform/courses" canEditThemes template />)} />
