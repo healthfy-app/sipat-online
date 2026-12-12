@@ -2,19 +2,18 @@ import { FileDown, Mail } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { listQuoteRequests, type QuoteRequestRow } from '@/api';
 import { Card } from '@/components/ui/card';
-import { EmptyState, Page, PageHeader } from '@/components/ui/page';
+import { EmptyState } from '@/components/ui/page';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingState from '@/LoadingState';
+import { money, when } from './format';
 
-const when = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
-const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const day = 24 * 60 * 60 * 1000;
 
 /**
  * Who asked for a quote on the site (RAFA-0004): each PDF downloaded or e-mailed, with the name, the e-mail, the
  * company, the plan, the people and the value. The same comes by e-mail to SIPAT Online when the server has one.
  */
-export default function QuoteRequestsPage() {
+export function QuoteRequestsTab() {
   const [rows, setRows] = useState<QuoteRequestRow[] | null>(null);
   const [error, setError] = useState('');
 
@@ -27,7 +26,7 @@ export default function QuoteRequestsPage() {
     return () => { current = false; };
   }, []);
 
-  if (error) return <Page><EmptyState title={error} /></Page>;
+  if (error) return <EmptyState title={error} />;
   if (!rows) return <LoadingState>Carregando os pedidos de orçamento...</LoadingState>;
 
   const now = Date.now();
@@ -35,8 +34,7 @@ export default function QuoteRequestsPage() {
   const people = rows.reduce((sum, row) => sum + row.people, 0);
 
   return (
-    <Page>
-      <PageHeader title="Pedidos de orçamento" description="Quem gerou um orçamento em PDF no site, com nome e e-mail para o retorno." />
+    <>
       <div className="grid gap-3 sm:grid-cols-3">
         {[['Pedidos', rows.length], ['Nos últimos 7 dias', lastWeek], ['Pessoas orçadas', people]].map(([label, value]) => (
           <Card className="grid gap-1 p-4" key={label}>
@@ -87,6 +85,6 @@ export default function QuoteRequestsPage() {
             </TableBody>
           </Table></div>
         )}
-    </Page>
+    </>
   );
 }

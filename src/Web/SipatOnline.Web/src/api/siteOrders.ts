@@ -1,0 +1,16 @@
+import { requestJson } from './http';
+
+// ---------- Compras do site ----------
+
+/** A purchase made on the public site, from the order to the company it opened. */
+export interface SiteOrderRow {
+  id: string; number: string; createdAt: string;
+  status: 'Pending' | 'Paid' | 'Active' | 'Refunded';
+  plan: string; people: number; value: number;
+  company: string; cnpj: string; key: string; name: string; email: string; phone: string;
+  method: 'Pix' | 'Card' | 'Boleto';
+  paidAt: string | null; companyId: string | null;
+}
+
+/** The newest orders of the site, up to the last 500, for the operation. */
+export const listSiteOrders = () => requestJson<SiteOrderRow[]>('/api/platform/site-orders');
