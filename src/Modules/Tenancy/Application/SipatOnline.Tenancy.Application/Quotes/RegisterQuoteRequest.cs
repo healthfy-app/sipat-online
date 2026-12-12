@@ -41,6 +41,7 @@ public sealed class RegisterQuoteRequest(IQuoteRequestStore store, ISiteMailOutb
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         await store.AddAsync(request, cancellationToken);
         await mails.AddAsync(SiteMailKind.QuoteRequested, request.Id, TimeSpan.Zero, cancellationToken);
+        if (request.Delivery == "email") await mails.AddAsync(SiteMailKind.QuoteSent, request.Id, TimeSpan.Zero, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result<Guid>.Success(request.Id);
     }

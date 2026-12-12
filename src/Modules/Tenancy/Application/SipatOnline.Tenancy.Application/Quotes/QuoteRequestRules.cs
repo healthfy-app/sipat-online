@@ -15,7 +15,10 @@ public static class QuoteRequestRules
     public const int MaxPeople = 100_000;
     public const decimal MaxValue = 10_000_000m;
 
-    /// <summary>The file, or the e-mail the visitor sends from their own program.</summary>
+    /// <summary>How long a quote holds its price, in days: the same the site writes on the PDF (quote.ts).</summary>
+    public const int ValidDays = 30;
+
+    /// <summary>The file alone, or the file and the quote in the visitor's e-mail.</summary>
     public static readonly IReadOnlySet<string> Deliveries = new HashSet<string>(StringComparer.Ordinal) { "pdf", "email" };
 
     /// <summary>A plan of the home page, or the order of the checkout.</summary>

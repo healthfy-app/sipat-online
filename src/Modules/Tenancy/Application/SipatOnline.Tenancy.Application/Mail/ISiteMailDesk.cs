@@ -15,6 +15,9 @@ public interface ISiteMailDesk
     /// <summary>The page of an order on the site, opened by its ticket.</summary>
     string OrderPage(string ticket);
 
+    /// <summary>The checkout of the site with a plan and a number of people already chosen.</summary>
+    string BuyPage(string plan, int people);
+
     /// <summary>
     /// How long the welcome waits after the portal is created: the certificate of a new address takes a few minutes, and
     /// the link of the e-mail must open.

@@ -97,5 +97,23 @@ public sealed class SiteLettersTests
         Assert.Null(await new QuoteRequestedLetter(quotes, desk).WriteAsync(Guid.CreateVersion7(), CancellationToken.None));
     }
 
+    [Fact]
+    public async Task A_quote_asked_by_e_mail_goes_to_who_asked_with_the_checkout_filled()
+    {
+        var quotes = new FakeQuoteRequestStore();
+        var request = new QuoteRequest(Guid.CreateVersion7(), CompanyScene.Now, "Ana Lima", "ana@boasafra.com.br", "Boa Safra", null, CompanyPlan.Diamante, 150, 1052m,
+            "ORC-2", "email", "planos");
+        await quotes.AddAsync(request, CancellationToken.None);
+
+        var letter = await new QuoteSentLetter(quotes, desk).WriteAsync(request.Id, CancellationToken.None);
+
+        Assert.NotNull(letter);
+        Assert.Equal(("ana@boasafra.com.br", "contato@sipat.test"), (letter.To, letter.ReplyTo));
+        Assert.Equal("Orçamento SIPAT Online: plano Diamante, até 150 pessoas", letter.Subject);
+        Assert.Equal(("Contratar este plano", "https://sipat.test/contratar?plano=Diamante&pessoas=150"), (letter.Content.Action!.Label, letter.Content.Action.Address));
+        Assert.Contains(new MailFact("Validade", "até 08/01/2027"), letter.Content.Facts);
+        Assert.Null(await new QuoteSentLetter(quotes, desk).WriteAsync(Guid.CreateVersion7(), CancellationToken.None));
+    }
+
     private Task<MailLetter?> Welcome() => new PortalOpenedLetter(orders, desk, addresses).WriteAsync(Paid.Id, CancellationToken.None);
 }

@@ -89,18 +89,3 @@ export function buyAddress(quote: Quote): { url: string; text: string } {
 }
 
 export const fileName = (quote: Quote) => `Orcamento-SIPAT-Online-${quote.plan}-${quote.top}-pessoas.pdf`;
-
-export const mailSubject = (quote: Quote) => `Orçamento SIPAT Online: plano ${quote.plan}, ${peopleText(quote.top)}`;
-
-/** The message that goes with the PDF, written for the people who approve the purchase. */
-export const mailBody = (quote: Quote) => [
-  'Olá,',
-  '',
-  'Segue o orçamento da SIPAT Online para a nossa SIPAT:',
-  '',
-  `Plano ${quote.plan}, ${peopleText(quote.top)}: ${money(quote.value)}`,
-  'Uma SIPAT, com 30 dias de acesso à plataforma.',
-  `Orçamento nº ${quote.number}, válido até ${dateText(quote.validUntil)}.`,
-  '',
-  `O PDF vai em anexo, com os quatro planos lado a lado na página 2. Para contratar: ${buyAddress(quote).url}`,
-].join('\r\n');
