@@ -5,6 +5,8 @@
 interface ImportMetaEnv {
   /** The sales conversation on WhatsApp, up to the phone number; the message goes after it. */
   readonly VITE_WHATSAPP: string;
+  /** The phone someone answers, with the country and the area in front: "+5521...". */
+  readonly VITE_PHONE: string;
   /** The e-mail of SIPAT Online. */
   readonly VITE_CONTACT_EMAIL: string;
   /** Who sells and invoices: the legal name, the CNPJ, the city registration and the address of SIPAT Online. */

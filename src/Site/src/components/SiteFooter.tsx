@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { cn } from '../lib/cn';
 import { privacyAddress } from '../lib/address';
 import { company, companyPage } from '../lib/company';
-import { contactEmail, mailTo, whatsapp, whatsappNumber } from '../lib/contact';
+import { contactEmail, mailTo, phone, phoneNumber, serviceHours, whatsapp, whatsappNumber } from '../lib/contact';
 import { Logo } from './Logo';
 import { PartLink } from './PartLink';
 import { guideAddress } from './SiteHeader';
@@ -27,7 +27,9 @@ export function SiteFooter() {
         </nav>
         <div className="flex flex-col gap-2 text-sm">
           <a href={whatsapp()} target="_blank" rel="noopener noreferrer" className={cn(link, 'font-semibold')}>WhatsApp {whatsappNumber}</a>
+          <a href={phone} className={cn(link, 'font-semibold')}>Ligação {phoneNumber}</a>
           <a href={mailTo()} className={cn(link, 'font-semibold')}>{contactEmail}</a>
+          <p className="max-w-[270px] leading-relaxed">{serviceHours}</p>
           <p className="mt-2">© {new Date().getFullYear()} SIPAT Online</p>
         </div>
       </div>
