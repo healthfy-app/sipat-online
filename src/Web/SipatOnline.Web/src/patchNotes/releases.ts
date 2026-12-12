@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.40.0', date: '12/12/2026', title: 'Compra pelo site, com pagamento de verdade',
+    changes: [
+      { kind: 'novo', text: 'O site cobra de verdade, pelo Asaas: Pix com QR Code e código para copiar, cartão de crédito à vista na página segura do Asaas, ou boleto. O preço cobrado é sempre o do servidor.' },
+      { kind: 'novo', text: 'Assim que o pagamento é confirmado, quem comprou cria a própria senha e o portal da empresa entra no ar, com o plano e o limite de pessoas que foram pagos. O link também vai por e-mail, sem senha escrita.' },
+      { kind: 'novo', text: '"Pedidos de orçamento", no menu da operação, virou "Vendas do site": uma aba com as compras (quem comprou, o valor, a forma de pagamento e se o portal já foi criado) e outra com os orçamentos.' },
+      { kind: 'novo', text: 'A SIPAT Online recebe um e-mail a cada venda, com os dados para emitir a nota fiscal.' },
+    ],
+  },
+  {
     version: '1.39.0', date: '11/12/2026', title: 'Pedidos de orçamento do site',
     changes: [
       { kind: 'novo', text: 'No site, o orçamento em PDF só sai depois que a pessoa escreve o nome e o e-mail, tanto para baixar quanto para enviar por e-mail.' },

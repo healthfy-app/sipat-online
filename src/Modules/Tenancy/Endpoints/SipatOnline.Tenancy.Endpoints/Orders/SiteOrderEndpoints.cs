@@ -1,0 +1,120 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Endpoints;
+using SipatOnline.Tenancy.Application.Orders;
+
+namespace SipatOnline.Tenancy.Endpoints.Orders;
+
+/// <summary>
+/// The purchase on the site. There is no session: whoever made an order holds its ticket, which travels in the body and
+/// never in an address, so it stays out of the logs. The operation reads the orders.
+/// </summary>
+public static class SiteOrderEndpoints
+{
+    /// <summary>What the site and the gateway write to: no session, so no CSRF token; a limit per address and a small body instead.</summary>
+    public const string SitePath = "/api/site";
+
+    public const string WritePolicy = "site-orders";
+
+    public const string ReadPolicy = "site-order-status";
+
+    public const string NoticePolicy = "site-payment-notices";
+
+    /// <summary>Where Asaas puts the secret agreed with it.</summary>
+    private const string NoticeTokenHeader = "asaas-access-token";
+
+    public static IEndpointRouteBuilder MapSiteOrderEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        var site = endpoints.MapGroup(SitePath).AllowAnonymous().WithTags("Site");
+
+        site.MapGet("/payments", (IPaymentGateway gateway) => Results.Ok(new { on = gateway.IsOn, test = gateway.IsOn && gateway.IsTest }))
+            .RequireRateLimiting(ReadPolicy)
+            .WithName("SitePaymentsState");
+
+        site.MapPost("/orders", async (
+                PlaceSiteOrderCommand command, IUseCase<PlaceSiteOrderCommand, SiteOrderView> place, CancellationToken cancellationToken) =>
+            (await place.HandleAsync(command, cancellationToken)).ToHttp(Answer))
+            .RequireRateLimiting(WritePolicy)
+            .WithMetadata(new RequestSizeLimitAttribute(4_096))
+            .WithName("PlaceSiteOrder");
+
+        site.MapPost("/orders/status", async (
+                GetSiteOrderQuery query, IUseCase<GetSiteOrderQuery, SiteOrderView> find, CancellationToken cancellationToken) =>
+            (await find.HandleAsync(query, cancellationToken)).ToHttp(Answer))
+            .RequireRateLimiting(ReadPolicy)
+            .WithMetadata(new RequestSizeLimitAttribute(4_096))
+            .WithName("SiteOrderStatus");
+
+        site.MapPost("/orders/method", async (
+                ChangePaymentMethodCommand command, IUseCase<ChangePaymentMethodCommand, SiteOrderView> change, CancellationToken cancellationToken) =>
+            (await change.HandleAsync(command, cancellationToken)).ToHttp(Answer))
+            .RequireRateLimiting(WritePolicy)
+            .WithMetadata(new RequestSizeLimitAttribute(4_096))
+            .WithName("ChangeSiteOrderMethod");
+
+        site.MapPost("/orders/activate", async (
+                ActivateSiteOrderCommand command, IUseCase<ActivateSiteOrderCommand, SiteOrderView> activate, CancellationToken cancellationToken) =>
+            (await activate.HandleAsync(command, cancellationToken)).ToHttp(Answer))
+            .RequireRateLimiting(WritePolicy)
+            .WithMetadata(new RequestSizeLimitAttribute(4_096))
+            .WithName("ActivateSiteOrder");
+
+        // a refusal here makes Asaas send the notice again later, so only a forged one and a gateway that is away get one
+        site.MapPost("/payments/asaas", async (
+                AsaasNotice notice, HttpContext context, IPaymentGateway gateway, IUseCase<SettlePaymentCommand, bool> settle, CancellationToken cancellationToken) =>
+            gateway.IsAuthentic(context.Request.Headers[NoticeTokenHeader])
+                ? (await settle.HandleAsync(new SettlePaymentCommand(notice.Payment?.Id), cancellationToken)).ToHttp(_ => Results.Ok())
+                : Results.Unauthorized())
+            .RequireRateLimiting(NoticePolicy)
+            .WithMetadata(new RequestSizeLimitAttribute(65_536))
+            .WithName("AsaasPaymentNotice");
+
+        endpoints.MapGet("/api/platform/site-orders", async (
+                IUseCase<ListSiteOrdersQuery, IReadOnlyList<SiteOrder>> list, CancellationToken cancellationToken) =>
+            (await list.HandleAsync(new ListSiteOrdersQuery(), cancellationToken)).ToHttp(orders => Results.Ok(orders.Select(order => new
+            {
+                order.Id,
+                order.Number,
+                order.CreatedAt,
+                Status = order.Status.ToString(),
+                Plan = order.Plan.ToString(),
+                order.People,
+                order.Value,
+                order.Buyer.Company,
+                order.Buyer.Cnpj,
+                order.Buyer.Key,
+                order.Buyer.Name,
+                order.Buyer.Email,
+                order.Buyer.Phone,
+                Method = order.Method.ToString(),
+                order.PaidAt,
+                order.CompanyId,
+            }))))
+            .RequireAuthorization("ManagePlatform")
+            .WithTags("Platform operations")
+            .WithName("ListSiteOrders");
+
+        return endpoints;
+    }
+
+    /// <summary>What the buyer's page shows; the CNPJ and the phone stay here.</summary>
+    private static IResult Answer(SiteOrderView view) => Results.Ok(new
+    {
+        view.Ticket,
+        view.Order.Number,
+        Status = view.Order.Status.ToString(),
+        Plan = view.Order.Plan.ToString(),
+        view.Order.People,
+        view.Order.Value,
+        view.Order.Buyer.Company,
+        view.Order.Buyer.Key,
+        view.Order.Buyer.Email,
+        Method = view.Order.Method.ToString(),
+        view.Order.Charge?.PageUrl,
+        view.Order.Charge?.BoletoUrl,
+        view.Order.Charge?.PixCode,
+    });
+}

@@ -2,12 +2,15 @@ using FluentValidation;
 using SipatOnline.BuildingBlocks.Application;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using SipatOnline.Infrastructure;
 using SipatOnline.Tenancy.Application.Appearance;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Application.Companies;
+using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Quotes;
 using SipatOnline.Tenancy.Infrastructure.Adapters;
+using SipatOnline.Tenancy.Infrastructure.Orders;
 using SipatOnline.Tenancy.Infrastructure.Persistence;
 using SipatOnline.Tenancy.Infrastructure.Quotes;
 
@@ -38,8 +41,31 @@ public static class TenancyModule
         services.AddScoped<IQuoteRequestStore, EfQuoteRequestStore>();
         services.AddSingleton<QuoteMailQueue>();
         services.AddSingleton<IQuoteRequestAlert>(provider => provider.GetRequiredService<QuoteMailQueue>());
+        services.AddSingleton<SiteMailClient>();
         services.AddHostedService<QuoteMailSender>();
+        AddSiteOrders(services, configuration);
         services.AddUseCases(typeof(ListCompanies).Assembly);
         return services;
+    }
+
+    /// <summary>The purchases of the site: the order, the gateway that charges it and the e-mails once it is paid.</summary>
+    private static void AddSiteOrders(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<AsaasOptions>().Bind(configuration.GetSection(AsaasOptions.SectionName));
+        services.AddOptions<SiteOrderMailOptions>().Bind(configuration.GetSection(SiteOrderMailOptions.SectionName));
+        services.AddHttpClient<IPaymentGateway, AsaasPaymentGateway>((provider, client) =>
+        {
+            var settings = provider.GetRequiredService<IOptions<AsaasOptions>>().Value;
+            client.BaseAddress = new Uri(settings.BaseUrl.TrimEnd('/') + "/");
+            client.Timeout = settings.Timeout;
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("SipatOnline");
+            // without validation: the key starts with a $, and its form is Asaas's business
+            if (settings.IsOn) client.DefaultRequestHeaders.TryAddWithoutValidation("access_token", settings.ApiKey);
+        });
+        services.AddSingleton<ISiteOrderTickets, ProtectedOrderTickets>();
+        services.AddScoped<ISiteOrderStore, EfSiteOrderStore>();
+        services.AddScoped<SiteOrderMailbox>();
+        services.AddScoped<SiteCompanyOpener>();
+        services.AddHostedService<SiteOrderMailer>();
     }
 }

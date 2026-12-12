@@ -13,7 +13,7 @@ export function OperationNav() {
       <NavLink className={link} to="/platform/videos">Biblioteca de vídeos</NavLink>
       <NavLink className={link} to="/platform/curtidas">Curtidas dos vídeos</NavLink>
       <NavLink className={link} to="/platform/qualidade">Monitor de Desempenho</NavLink>
-      <NavLink className={link} to="/platform/orcamentos">Pedidos de orçamento</NavLink>
+      <NavLink className={link} to="/platform/orcamentos">Vendas do site</NavLink>
       <NavLink className={link} to="/platform/chat">Chat<SupportBadge /></NavLink>
       <NavLink className={link} to="/platform/settings">Configurações</NavLink>
     </>

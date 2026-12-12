@@ -1,0 +1,33 @@
+using SipatOnline.BuildingBlocks.Domain;
+
+namespace SipatOnline.Tenancy.Application.Orders;
+
+/// <summary>What the site answers when an order cannot go on.</summary>
+public static class SiteOrderErrors
+{
+    public static DomainError PaymentsOff { get; } =
+        new("order.payments.off", "O pagamento on-line ainda não está ligado. Peça o orçamento em PDF ou fale com a gente no WhatsApp.", ErrorKind.Unavailable);
+
+    public static DomainError GatewayDown { get; } =
+        new("order.gateway.down", "O serviço de pagamento não respondeu. Tente de novo em instantes ou fale com a gente no WhatsApp.", ErrorKind.Unavailable);
+
+    public static DomainError Invalid { get; } = new("order.invalid", "Não foi possível registrar este pedido. Recarregue a página e tente de novo.");
+
+    public static DomainError PriceChanged { get; } =
+        new("order.price.changed", "O preço mudou desde que você abriu a página. Recarregue para ver o valor atual.", ErrorKind.Conflict);
+
+    public static DomainError BuyerInvalid { get; } = new("order.buyer.invalid", "Confira o CNPJ, o nome, o e-mail e o celular.");
+
+    public static DomainError KeyTaken { get; } =
+        new("order.key.taken", "Esse endereço já está em uso. Escolha outro; se a empresa já usa a SIPAT Online, fale com a gente no WhatsApp.", ErrorKind.Conflict);
+
+    public static DomainError NotFound { get; } = new("order.not_found", "Este link de pedido não é válido.", ErrorKind.NotFound);
+
+    public static DomainError NotPaid { get; } = new("order.not_paid", "O pagamento deste pedido ainda não foi confirmado.", ErrorKind.Conflict);
+
+    public static DomainError AlreadyUsed { get; } =
+        new("order.already_used", "Este pedido não pode mais criar um portal. Se ele já foi criado, entre com o seu e-mail e a sua senha.", ErrorKind.Conflict);
+
+    public static DomainError ListForbidden { get; } =
+        new("order.list.forbidden", "Somente a operação pode ver as vendas do site.", ErrorKind.Forbidden);
+}

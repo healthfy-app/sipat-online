@@ -87,7 +87,7 @@ const LegalPage = lazy(() => import('./legal/LegalPage').catch(reloadForNewVersi
 const ChatWidget = lazy(() => import('./chat/ChatWidget').then(module => ({ default: module.ChatWidget })).catch(reloadForNewVersion));
 const VideoLibraryPage = lazy(() => import('./videoLibrary/VideoLibraryPage').catch(reloadForNewVersion));
 const VideoLikesPage = lazy(() => import('./comments/VideoLikesPage').catch(reloadForNewVersion));
-const QuoteRequestsPage = lazy(() => import('./quotes/QuoteRequestsPage').catch(reloadForNewVersion));
+const SiteSalesPage = lazy(() => import('./siteSales/SiteSalesPage').catch(reloadForNewVersion));
 const SignupPage = lazy(() => import('./signup/SignupPage').catch(reloadForNewVersion));
 const RankingTaste = lazy(() => import('./ranking/RankingTaste').catch(reloadForNewVersion));
 const ChatTaste = lazy(() => import('./chat/ChatTaste').catch(reloadForNewVersion));
@@ -459,7 +459,7 @@ export default function App() {
             <Route path="/platform/courses" element={operated(<PlatformCoursesPage />)} />
             <Route path="/platform/videos" element={operated(<VideoLibraryPage />)} />
             <Route path="/platform/curtidas" element={operated(<VideoLikesPage />)} />
-            <Route path="/platform/orcamentos" element={operated(<QuoteRequestsPage />)} />
+            <Route path="/platform/orcamentos" element={operated(<SiteSalesPage />)} />
             {/* a template of the operation on the same board of days a company's training uses */}
             <Route path="/platform/courses/:courseId" element={operated(<SipatBuilderPage basePath="/platform/courses" canEditThemes template />)} />
             <Route path="/platform/courses/:courseId/edit" element={operated(<PlatformCoursesPage />)} />

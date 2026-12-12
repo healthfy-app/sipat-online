@@ -8,21 +8,18 @@ import { QuoteDialog } from '../quote/QuoteDialog';
 import type { Client } from '../quote/quote';
 
 /**
- * "Seu pedido": the plan and the number of people can change until the payment starts; then they hold still. Until it
- * is paid, the order also gives its quote in PDF, with the company the buyer has typed so far.
+ * "Seu pedido": the plan and the number of people, which can change until the order is placed, and the quote in PDF with the
+ * company the buyer has typed so far. A placed order has its own page (OrderPage).
  */
-export function OrderSummary({ plan, onPlan, people, onPeople, locked, paid, client }: {
-  plan: PlanName; onPlan: (plan: PlanName) => void; people: string; onPeople: (value: string) => void; locked: boolean; paid: boolean; client: Client;
+export function OrderSummary({ plan, onPlan, people, onPeople, locked, client }: {
+  plan: PlanName; onPlan: (plan: PlanName) => void; people: string; onPeople: (value: string) => void; locked: boolean; client: Client;
 }) {
   const count = peopleFrom(people);
   const price = priceOf(plan, count);
   const [quoting, setQuoting] = useState(false);
   return (
     <aside aria-labelledby="pedido-titulo" className="flex flex-col gap-5 rounded-[28px] bg-surface p-6 sm:p-7 lg:sticky lg:top-6">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="pedido-titulo" className="text-xl font-extrabold">Seu pedido</h2>
-        {paid && <span className="inline-flex items-center gap-1.5 rounded-full bg-mint-100 px-3 py-1.5 text-[13px] font-extrabold text-leaf motion-safe:animate-pop"><Check aria-hidden="true" className="size-4" />Pago</span>}
-      </div>
+      <h2 id="pedido-titulo" className="text-xl font-extrabold">Seu pedido</h2>
       <div role="radiogroup" aria-label="Plano" className="grid grid-cols-2 gap-2">
         {planNames.map(name => (
           <button key={name} type="button" role="radio" aria-checked={name === plan} disabled={locked} onClick={() => onPlan(name)}
@@ -44,7 +41,7 @@ export function OrderSummary({ plan, onPlan, people, onPeople, locked, paid, cli
       </div>
       <dl className="flex flex-col gap-2.5 border-t border-hairline pt-4 text-[15px]">
         <div className="flex justify-between gap-3"><dt className="text-muted">Plano {plan}</dt><dd className="font-bold">{priceText(price)}</dd></div>
-        <div className="flex justify-between gap-3"><dt className="text-muted">Acesso</dt><dd className="font-bold">na hora, por e-mail</dd></div>
+        <div className="flex justify-between gap-3"><dt className="text-muted">Acesso</dt><dd className="font-bold">assim que o pagamento cair</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-muted">Validade</dt><dd className="font-bold">uma SIPAT, 30 dias de acesso</dd></div>
         <div className="mt-1 flex items-baseline justify-between gap-3 border-t border-hairline pt-3.5">
           <dt className="text-[17px] font-extrabold">Total</dt>
@@ -56,7 +53,7 @@ export function OrderSummary({ plan, onPlan, people, onPeople, locked, paid, cli
           <li key={item} className="flex items-start gap-2"><Check aria-hidden="true" className="mt-px size-[18px] shrink-0 text-brand" />{item}</li>
         ))}
       </ul>
-      {!paid && price.kind === 'value' && (
+      {price.kind === 'value' && (
         <div className="flex flex-col gap-2.5 border-t border-hairline pt-4">
           <p className="text-sm font-semibold text-ink-soft">A compra passa por aprovação?</p>
           <button type="button" onClick={() => setQuoting(true)} className={button('outline', 'sm', 'w-full')}>

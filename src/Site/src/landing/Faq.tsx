@@ -7,8 +7,8 @@ import { contactEmail, mailTo, whatsapp } from '../lib/contact';
 import { Reveal, Words } from '../lib/motion';
 
 const questions = [
-  { q: 'Como recebo o acesso?', a: 'Assim que o pagamento é aprovado, quem vai administrar recebe um e-mail com o endereço da empresa (suaempresa.sipatonline.com), o usuário e uma senha temporária.' },
-  { q: 'Quais são as formas de pagamento?', a: 'Pix e cartão liberam na hora. O boleto libera quando o banco confirmar o pagamento.' },
+  { q: 'Como recebo o acesso?', a: 'Assim que o pagamento é aprovado, quem vai administrar cria a senha na própria página do pedido, e o portal da empresa entra no ar (suaempresa.sipatonline.com). O link para criar a senha também chega por e-mail.' },
+  { q: 'Quais são as formas de pagamento?', a: 'Pix, cartão de crédito à vista e boleto. Pix e cartão liberam na hora. O boleto libera quando o banco confirmar o pagamento.' },
   { q: 'Vocês fazem orçamento para a aprovação da empresa?', a: 'Na hora. Em Planos, escolha o número de pessoas e clique em Orçamento em PDF no plano que quiser: sai um PDF com o valor, o que está incluído, as condições, os quatro planos lado a lado e, se quiser, os dados da sua empresa, pronto para a comissão ou para mandar por e-mail.' },
   { q: 'Por quanto tempo vale o plano?', a: 'Cada compra vale uma SIPAT, para até o número de pessoas da faixa escolhida, com 30 dias de acesso à plataforma.' },
   { q: 'Vocês têm uma biblioteca de conteúdos?', a: 'Temos: mais de 200 vídeos organizados por assunto e mais de 200 jogos. No Bronze você publica um treinamento pronto da SIPAT Online; do Prata em diante, monta o seu.' },

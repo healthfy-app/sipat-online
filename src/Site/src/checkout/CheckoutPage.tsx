@@ -1,38 +1,37 @@
-import { ArrowLeft, ArrowRight, Check, Info, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { Logo } from '../components/Logo';
-import { ThemeToggle } from '../components/ThemeToggle';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { button, errorText, field, stepTitle } from '../components/ui';
-import { isKey, keyFrom, portalAddress, portalDomain, privacyAddress, reservedKeys } from '../lib/address';
+import { isKey, keyFrom, portalDomain, privacyAddress, reservedKeys } from '../lib/address';
 import { cn } from '../lib/cn';
-import { whatsapp } from '../lib/contact';
 import { cnpjKey, displayName, isCnpj, isEmail, isPhone, maskCnpj, maskPhone } from '../lib/forms';
 import { mark } from '../lib/funnel';
 import { isPlanName, peopleFrom, priceOf, type PlanName } from '../plans';
-import { AccessEmail } from './AccessEmail';
-import { Charging } from './Charging';
+import { CheckoutHeader } from './CheckoutHeader';
 import { CompanyRecord, useCompanyRecord } from './CompanyRecord';
-import { Done } from './Done';
 import { Field } from './Field';
 import { OrderSummary } from './OrderSummary';
 import { PaymentChoice } from './PaymentChoice';
-import { demonstration, startPayment, type Charge, type Method } from './payment';
+import { methodNames, OrderError, paymentsState, placeOrder, type Method, type PaymentsState } from './payment';
+import { keepTicket, orderPage } from './ticket';
 
-type Step = 1 | 2 | 3 | 'pay' | 'done';
+type Step = 1 | 2 | 3;
 type Errors = Partial<Record<'cnpj' | 'company' | 'key' | 'name' | 'email' | 'phone' | 'terms', string>>;
 
 const stepNames = ['Empresa', 'Administrador', 'Pagamento'];
 
-/** The names a field and a way to pay go by in the funnel (lib/funnel.ts). */
+/** The names a field goes by in the funnel (lib/funnel.ts). */
 const fieldNames: Record<keyof Errors, string> = {
   cnpj: 'cnpj', company: 'nome_da_empresa', key: 'endereco_do_portal', name: 'nome', email: 'email', phone: 'celular', terms: 'politica_de_privacidade',
 };
-const methodNames: Record<Method, string> = { pix: 'pix', card: 'cartao', boleto: 'boleto' };
 
-/** The purchase, in three steps and a payment, beside the order. It starts from the plan and people the home page chose. */
+/**
+ * The purchase, in three steps beside the order. It starts from the plan and people the home page chose, and ends when the
+ * server takes the order: the payment and the portal are on the order's own page (OrderPage).
+ */
 export default function CheckoutPage() {
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   const fromHome = params.get('plano');
   const [plan, setPlan] = useState<PlanName>(isPlanName(fromHome) ? fromHome : 'Ouro');
   const [people, setPeople] = useState(params.get('pessoas') ?? '120');
@@ -54,22 +53,21 @@ export default function CheckoutPage() {
   const [terms, setTerms] = useState(false);
 
   const [method, setMethod] = useState<Method>('pix');
-  const [charge, setCharge] = useState<Charge | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [mailOpen, setMailOpen] = useState(false);
-  const attempt = useRef(0);
+  const [payments, setPayments] = useState<PaymentsState | null>(null);
+  const [placing, setPlacing] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const panel = useRef<HTMLElement>(null);
   const firstStep = useRef(true);
 
   const address = keyTyped ? key : keyFrom(company);
   const count = peopleFrom(people);
-  const proposal = priceOf(plan, count).kind === 'proposal';
-  const current = step === 'pay' ? 3 : step === 'done' ? 4 : step;
+  const price = priceOf(plan, count);
 
   // the page arrives once: its title, and the purchase counted as opened, with the plan and the people it came with
   useEffect(() => {
     document.title = 'Contratar · SIPAT Online';
+    void paymentsState().then(setPayments);
     mark('abriu_a_compra', { plano: plan, pessoas: count, veio_dos_planos: isPlanName(fromHome) });
   }, []);
 
@@ -78,9 +76,9 @@ export default function CheckoutPage() {
     if (firstStep.current) { firstStep.current = false; return; }
     heading.current?.focus({ preventScroll: true });
     if (panel.current && panel.current.getBoundingClientRect().top < 0) panel.current.scrollIntoView({ block: 'start' });
-  }, [step, charge]);
+  }, [step]);
 
-  const go = (next: Step, ahead: boolean) => { setForward(ahead); setErrors({}); setStep(next); };
+  const go = (next: Step, ahead: boolean) => { setForward(ahead); setErrors({}); setRefusal(null); setStep(next); };
 
   const check = (): Errors => {
     const found: Errors = {};
@@ -91,7 +89,7 @@ export default function CheckoutPage() {
     }
     if (step === 2) {
       if (name.trim().length < 2) found.name = 'Digite o nome de quem vai administrar.';
-      if (!isEmail(email)) found.email = 'Confira o e-mail: é para ele que vai o acesso.';
+      if (!isEmail(email)) found.email = 'Confira o e-mail: é com ele que você vai entrar.';
       if (!isPhone(phone)) found.phone = 'Digite o celular com DDD.';
       if (!terms) found.terms = 'Para continuar, aceite a política de privacidade.';
     }
@@ -112,32 +110,23 @@ export default function CheckoutPage() {
     go(step === 1 ? 2 : 3, true);
   };
 
-  const pay = () => {
-    const mine = ++attempt.current;
-    setCharge(null);
-    setCopied(false);
-    mark('gerou_o_pagamento', { plano: plan, pessoas: count, forma: methodNames[method] });
-    go('pay', true);
-    void startPayment({ plan, people: count, cnpj: cnpjKey(cnpj), company: company.trim(), key: address, name: name.trim(), email: email.trim(), phone, method })
-      .then(result => { if (mine === attempt.current) setCharge(result); });
-  };
-
-  // here the visitor approves the payment by hand; once the payment is real, the server counts it when the bank confirms
-  const approve = () => {
-    mark('concluiu_a_compra', { plano: plan, pessoas: count, forma: methodNames[method], demonstracao: demonstration });
-    go('done', true);
-  };
-
-  const copy = () => {
-    if (!charge) return;
-    navigator.clipboard?.writeText(charge.pixCode).then(() => setCopied(true), () => setCopied(false));
-  };
-
-  const restart = () => {
-    attempt.current++;
-    setCnpj(''); setCompany(''); companyTyped.current = false; setKey(''); setKeyTyped(false);
-    setName(''); setEmail(''); setPhone(''); setTerms(false); setMethod('pix'); setCharge(null);
-    go(1, false);
+  const pay = async () => {
+    if (price.kind !== 'value') return;
+    setPlacing(true);
+    setRefusal(null);
+    try {
+      const order = await placeOrder({ plan, people: count, value: price.value, cnpj: cnpjKey(cnpj), company: company.trim(), key: address, name: name.trim(), email: email.trim(), phone, method });
+      mark('gerou_o_pagamento', { plano: plan, pessoas: count, forma: methodNames[method] });
+      keepTicket(order.ticket);
+      navigate(orderPage);
+    } catch (problem) {
+      setPlacing(false);
+      const message = problem instanceof Error ? problem.message : 'Não foi possível gerar a cobrança. Tente de novo.';
+      if (problem instanceof OrderError && (problem.code === 'order.key.taken' || problem.code.startsWith('tenant.key'))) {
+        go(1, false);
+        setErrors({ key: message });
+      } else setRefusal(message);
+    }
   };
 
   const clear = (field: keyof Errors) => setErrors(current => (current[field] ? { ...current, [field]: undefined } : current));
@@ -146,42 +135,25 @@ export default function CheckoutPage() {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="border-b border-hairline bg-surface">
-        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3.5 sm:px-8">
-          <Link to="/" aria-label="SIPAT Online, voltar para o início" className="mr-auto rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"><Logo /></Link>
-          <span className="inline-flex items-center gap-2 text-sm font-bold text-brand"><ShieldCheck aria-hidden="true" className="size-[18px]" />Compra segura</span>
-          <a href={whatsapp('Oi, preciso de ajuda para contratar a SIPAT Online.')} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-brand underline-offset-4 hover:underline">Ajuda no WhatsApp</a>
-          <ThemeToggle className="size-10" />
-        </div>
-      </header>
-      {demonstration && (
-        <div className="bg-signal-soft text-signal-ink">
-          <p className="mx-auto flex max-w-[1180px] items-center gap-2 px-5 py-2.5 text-sm font-semibold sm:px-8">
-            <Info aria-hidden="true" className="size-4 shrink-0" />Demonstração: nenhum pagamento é cobrado e nenhum portal é criado.
-          </p>
-        </div>
-      )}
-
+      <CheckoutHeader test={payments?.test ?? false} />
       <div className="mx-auto grid max-w-[1180px] items-start gap-6 px-5 pt-8 pb-16 sm:px-8 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_360px]">
         <main ref={panel} className="flex min-w-0 scroll-mt-4 flex-col gap-7 rounded-[28px] bg-surface p-6 sm:p-9">
-          {step !== 'done' && (
-            <ol aria-label="Etapas da compra" className="flex flex-wrap gap-2.5">
-              {stepNames.map((label, index) => {
-                const number = index + 1;
-                const now = number === current;
-                const done = number < current;
-                return (
-                  <li key={label} aria-current={now ? 'step' : undefined}
-                    className={cn('flex items-center gap-2.5 rounded-full py-2 pr-3.5 pl-2 text-sm font-bold transition-colors duration-300', now ? 'bg-forest-900 text-white dark:bg-mint-300 dark:text-forest-950' : done ? 'bg-mint-50 text-leaf' : 'bg-canvas text-muted')}>
-                    <span className={cn('grid size-7 place-items-center rounded-full text-[13px] font-extrabold transition-colors duration-300', now ? 'bg-signal text-forest-900' : done ? 'bg-brand text-white dark:text-forest-950' : 'bg-surface text-muted')}>
-                      {done ? <Check aria-hidden="true" className="size-4" /> : number}
-                    </span>
-                    {label}{done && <span className="sr-only"> (feita)</span>}
-                  </li>
-                );
-              })}
-            </ol>
-          )}
+          <ol aria-label="Etapas da compra" className="flex flex-wrap gap-2.5">
+            {stepNames.map((label, index) => {
+              const number = index + 1;
+              const now = number === step;
+              const done = number < step;
+              return (
+                <li key={label} aria-current={now ? 'step' : undefined}
+                  className={cn('flex items-center gap-2.5 rounded-full py-2 pr-3.5 pl-2 text-sm font-bold transition-colors duration-300', now ? 'bg-forest-900 text-white dark:bg-mint-300 dark:text-forest-950' : done ? 'bg-mint-50 text-leaf' : 'bg-canvas text-muted')}>
+                  <span className={cn('grid size-7 place-items-center rounded-full text-[13px] font-extrabold transition-colors duration-300', now ? 'bg-signal text-forest-900' : done ? 'bg-brand text-white dark:text-forest-950' : 'bg-surface text-muted')}>
+                    {done ? <Check aria-hidden="true" className="size-4" /> : number}
+                  </span>
+                  {label}{done && <span className="sr-only"> (feita)</span>}
+                </li>
+              );
+            })}
+          </ol>
 
           {step === 1 && (
             <form key="empresa" onSubmit={next} noValidate className={cn('flex flex-col gap-5', motion)}>
@@ -215,7 +187,7 @@ export default function CheckoutPage() {
             <form key="administrador" onSubmit={next} noValidate className={cn('flex flex-col gap-5', motion)}>
               <div>
                 <h1 ref={heading} tabIndex={-1} className={stepTitle}>Quem vai administrar</h1>
-                <p className="mt-1.5 text-base text-muted">É para este e-mail que mandamos o link, o usuário e a senha.</p>
+                <p className="mt-1.5 text-base text-muted">Esta pessoa entra com o e-mail e cria a senha depois do pagamento.</p>
               </div>
               <Field id="campo-name" label="Nome completo" error={errors.name}>
                 <input id="campo-name" value={name} onChange={event => { setName(event.target.value); clear('name'); }} autoComplete="name"
@@ -247,26 +219,14 @@ export default function CheckoutPage() {
           )}
 
           {step === 3 && (
-            <PaymentChoice key="pagamento" method={method} onMethod={setMethod} proposal={proposal} plan={plan} people={count}
-              onBack={() => go(2, false)} onPay={pay} heading={heading} className={motion} />
-          )}
-
-          {step === 'pay' && (
-            <Charging key="pagando" method={method} charge={charge} email={email.trim()} copied={copied} onCopy={copy} onApprove={approve}
-              onChange={() => { attempt.current++; go(3, false); }} heading={heading} className={motion} />
-          )}
-
-          {step === 'done' && (
-            <Done company={company.trim()} address={`${address}.${portalDomain()}`} email={email.trim()} onRestart={restart} onMail={() => setMailOpen(true)} heading={heading} portal={portalAddress(address)} />
+            <PaymentChoice key="pagamento" method={method} onMethod={setMethod} proposal={price.kind === 'proposal'} off={payments !== null && !payments.on}
+              busy={placing || payments === null} error={refusal} plan={plan} people={count} onBack={() => go(2, false)} onPay={() => void pay()} heading={heading} className={motion} />
           )}
         </main>
 
-        <OrderSummary plan={plan} onPlan={setPlan} people={people} onPeople={setPeople} locked={step === 'pay' || step === 'done'} paid={step === 'done'}
+        <OrderSummary plan={plan} onPlan={setPlan} people={people} onPeople={setPeople} locked={placing}
           client={{ company: lookup.state === 'found' ? lookup.legal : company.trim(), cnpj, name: name.trim(), email: email.trim() }} />
       </div>
-
-      <AccessEmail open={mailOpen} onClose={() => setMailOpen(false)}
-        access={{ company: company.trim(), address: `${address}.${portalDomain()}`, name, email: email.trim(), plan, people: count, method }} />
     </div>
   );
 }
