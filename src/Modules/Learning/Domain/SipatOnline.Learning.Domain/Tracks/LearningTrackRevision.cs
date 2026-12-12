@@ -133,7 +133,7 @@ public sealed class LearningTrackRevision
     {
         if (Status != LearningTrackRevisionStatus.Draft)
         {
-            return LessonFailure("learning.revision.immutable", "Uma revisão publicada não pode ser alterada.");
+            return Result<LearningLesson>.Failure(new DomainError("learning.revision.immutable", "Uma revisão publicada não pode ser alterada.", ErrorKind.Conflict));
         }
 
         if (lessons.Count >= MaximumLessonCount)
@@ -161,7 +161,7 @@ public sealed class LearningTrackRevision
     {
         if (Status != LearningTrackRevisionStatus.Draft)
         {
-            return Failure("learning.revision.immutable", "A revisão já foi publicada.");
+            return Result<LearningTrackRevision>.Failure(new DomainError("learning.revision.immutable", "A revisão já foi publicada.", ErrorKind.Conflict));
         }
 
         if (lessons.Count == 0)

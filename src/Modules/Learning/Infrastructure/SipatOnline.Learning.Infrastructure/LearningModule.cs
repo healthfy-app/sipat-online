@@ -1,0 +1,46 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Certificates;
+using SipatOnline.Learning.Application.Games;
+using SipatOnline.Learning.Application.Participation;
+using SipatOnline.Learning.Application.Programs;
+using SipatOnline.Learning.Application.Tracks;
+using SipatOnline.Learning.Infrastructure.Certificates;
+using SipatOnline.Learning.Infrastructure.Programs;
+
+namespace SipatOnline.Learning.Infrastructure;
+
+/// <summary>The use cases of the Learning module and what they share. The host adds it with one call.</summary>
+public static class LearningModule
+{
+    public static IServiceCollection AddLearningModule(this IServiceCollection services)
+    {
+        services.AddSingleton(provider => provider.GetRequiredService<IOptions<LearningProgressOptions>>().Value);
+        services.AddScoped<LearningActor>();
+        services.AddScoped<LearningChanges>();
+        services.AddScoped<AssignedLessons>();
+        services.AddScoped<ProgressSaving>();
+        services.AddScoped<IProgramTrainings, EfProgramTrainings>();
+        services.AddScoped<IProgramQueries, EfProgramQueries>();
+        services.AddScoped<IProgramDays, EfProgramDays>();
+        services.AddScoped<IProgramContents, EfProgramContents>();
+        services.AddScoped<IProgramPlan, ProgramPlanAdapter>();
+        services.AddScoped<IProgramDelivery, ProgramDeliveryAdapter>();
+        services.AddScoped<ProgramAccess>();
+        services.AddScoped<ProgramAudit>();
+        services.AddScoped<BlockedVideos>();
+        services.AddScoped<ProgramRules>();
+        services.AddScoped<ProgramReading>();
+        services.AddScoped<ProgramSaving>();
+        services.AddScoped<ProgramPublishing>();
+        services.AddScoped<ProgramLaunching>();
+        services.AddScoped<ProgramDeleting>();
+        services.AddScoped<ReadyCatalog>();
+        services.AddScoped<GameLibraryAccess>();
+        services.AddScoped<ICertificateTemplateStore, EfCertificateTemplateStore>();
+        services.AddSingleton<ICertificatePictures, CertificatePictureReader>();
+        services.AddUseCases(typeof(CreateTrack).Assembly);
+        return services;
+    }
+}

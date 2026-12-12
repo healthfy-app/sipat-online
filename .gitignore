@@ -502,3 +502,6 @@ deploy/terraform/environments/*.tfvars
 !deploy/terraform/environments/dev.tfvars
 deploy/terraform/*.tfplan
 deploy/terraform/terraform.tfstate.d/
+
+# Contract tests: the new copy a test writes next to its baseline, to compare and accept
+*.received.txt

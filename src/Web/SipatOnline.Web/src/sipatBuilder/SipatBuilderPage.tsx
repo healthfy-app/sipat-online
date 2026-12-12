@@ -1,5 +1,5 @@
 import { saveFile } from '@/lib/saveFile';
-import { ArrowLeft, Ban, CalendarDays, Clock, Copy, Eye, FileDown, Film, Gamepad2, LockOpen, MoreHorizontal, ImagePlus, Link2, Pencil, Rocket, Save, Undo2, X } from 'lucide-react';
+import { ArrowLeft, Ban, Clock, Copy, Eye, FileDown, Film, Gamepad2, MoreHorizontal, ImagePlus, Link2, Pencil, Rocket, Save, Undo2, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -10,7 +10,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
 import { EmptyState, Page } from '@/components/ui/page';
 import { extrasSuffix, getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
@@ -21,7 +20,7 @@ import { partWord } from '@/trainings/partWord';
 import { courseLessons as titlesOf } from '@/courseEditor/courseTrack';
 import BuilderGrid from './BuilderGrid';
 import BuilderSetup from './BuilderSetup';
-import { openingLabel, OpeningSwitch } from './Opening';
+import TrainingDates from './TrainingDates';
 // the participant's look (its player and styles) comes only when someone opens the preview
 const TrainingPreview = lazy(() => import('./preview/TrainingPreview'));
 import { planToCsv } from './csv';
@@ -58,8 +57,9 @@ const phoneAction = 'max-[760px]:h-auto max-[760px]:min-h-11 max-[760px]:text-[0
  * buttons white with !important (OpsIdentity.css), so the classes carry the same parent to win over it.
  */
 const heroTonal = '[.ops-hero-actions>&]:border-primary/35! [.ops-hero-actions>&]:bg-primary/10! [.ops-hero-actions>&]:text-primary! [.ops-hero-actions>&]:font-bold';
-/** The eye of the participant's view, in the yellow of the preview's own mark. */
-const previewEye = 'text-[#ffd166]';
+/** An action of the top row that is only its icon on the computer, so the row stays one line on a notebook; the phone has its name. */
+const iconAction = 'min-[761px]:max-[1599px]:px-2.5!';
+const iconName = 'min-[761px]:max-[1599px]:sr-only';
 
 function download(name: string, text: string) {
   saveFile(new Blob([text], { type: 'text/csv;charset=utf-8' }), name);
@@ -402,8 +402,6 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     if (firstDate && isValidDate(limit)) setLimit(addDays(limit, shift));
   }
   const issues = useMemo(() => findIssues(name, days, opensByDay), [name, days, opensByDay]);
-  // the days still without the date they open on
-  const unopened = opensByDay ? days.filter(day => !isValidDate(day.date)).length : 0;
   const issueCount = Object.keys(issues.days).length + (issues.name ? 1 : 0);
 
   /** Marks what is missing on the day itself and brings the first one into view. Returns true when nothing is missing. */
@@ -767,10 +765,56 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
 
   return <Page className="builder-page">
     <header className="ops-hero max-[760px]:gap-4! max-[760px]:px-4! max-[760px]:pt-3! max-[760px]:pb-4!" data-slot="page-header">
-      <div className="ops-hero-copy max-[760px]:gap-2!">
-        <Link className="ops-hero-back max-[760px]:-mb-1! max-[760px]:min-h-11" to={basePath}><ArrowLeft aria-hidden="true" /> Todos os treinamentos</Link>
+      {/* two rows on the computer, so the days start high on a notebook: where it is and what is done with it, then its name and its dates */}
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-2 max-[760px]:contents">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1 max-[760px]:w-full">
+          <Link className="ops-hero-back m-0! flex-none! max-[760px]:min-h-11" to={basePath}><ArrowLeft aria-hidden="true" /> Todos os treinamentos</Link>
+          {/* who it is for: the whole company, or the units and sectors marked */}
+          {stage === 'grid' && sipat && !cancelled && <AudienceRow canEdit={!watched} company={watched} onLocked={held && !watched ? () => ask('audience') : undefined} openAtStart={search.get('para-quem') === '1'} sipatId={sipat.id} whole={!unitScope.mine} />}
+        </div>
+        {stage === 'grid' && <div className="ops-hero-actions ml-auto max-[760px]:order-last max-[760px]:ml-0 max-[760px]:grid! max-[760px]:w-full max-[760px]:grid-cols-[auto_minmax(0,1fr)] max-[760px]:gap-2">
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild><Button aria-label="Mais ações" className={cn(phoneAction, 'min-[761px]:px-2.5!')} disabled={busy} title="Mais ações" variant="ghost"><MoreHorizontal /> <span className="min-[761px]:hidden">Mais</span></Button></DropdownMenuTrigger>
+            <DropdownMenuContent>
+              {watched
+                ? !held && <DropdownMenuItem onSelect={() => void makeMine()}><Copy /> {unitScope.units.length === 1 ? 'Fazer um igual para a minha unidade' : 'Fazer um igual para as minhas unidades'}</DropdownMenuItem>
+                : held
+                ? <DropdownMenuItem onSelect={() => (tasting && canCopy ? setCopying(true) : ask('duplicate'))}><Copy /> Duplicar de outro treinamento <PlanTag className="ml-auto" compact plan="Prata" /></DropdownMenuItem>
+                : canCopy && <DropdownMenuItem onSelect={() => setCopying(true)}><Copy /> Duplicar de outro treinamento</DropdownMenuItem>}
+              <DropdownMenuItem disabled={days.length === 0} onSelect={exportCsv}><FileDown /> Exportar CSV</DropdownMenuItem>
+              {sipat && !watched && (held
+                ? <DropdownMenuItem onSelect={() => ask('cover')}><ImagePlus /> Capa do treinamento <PlanTag className="ml-auto" compact plan="Prata" /></DropdownMenuItem>
+                : <DropdownMenuItem onSelect={() => coverPicker.current?.click()}><ImagePlus /> Capa do treinamento</DropdownMenuItem>)}
+              {sipat && !cancelled && !watched && <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => (held ? ask('stage') : setConfirmingEnd(true))} variant="destructive"><Ban /> Encerrar este treinamento {held && <PlanTag className="ml-auto" compact plan="Prata" />}</DropdownMenuItem>
+              </>}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {/* a published training has one button, with one name: it saves the screen and then updates the participants (with nothing to save, it updates them again) */}
+          {!fixed && !watched && <Button aria-busy={doing !== null} className={cn(phoneAction, published && 'min-[761px]:order-last max-[760px]:order-first max-[760px]:col-span-full')} disabled={busy || (!dirty && !published && !tasting)} onClick={() => void (tasting ? ask('grid') : store())} variant="outline">
+            <Save /> {doing === 'saving' ? 'Salvando...' : doing === 'updating' ? (published ? 'Atualizando participantes...' : 'Publicando...')
+              : template ? 'Salvar' : published ? 'Salvar e atualizar participantes' : 'Salvar rascunho'} {tasting && <PlanTag compact plan="Prata" />}
+          </Button>}
+          {published && <Button className={phoneAction} disabled={busy} onClick={() => void share()} variant="outline"><Link2 /> Copiar link</Button>}
+          {watched && !held && <Button className={cn(phoneAction, heroTonal)} disabled={busy} onClick={() => void makeMine()} variant="outline"><Copy /> Fazer um igual</Button>}
+          {/* who builds it opens the full editor from the list of videos ("Mais opções"); without that list, from here */}
+          {fixed && !watched && <Button className={cn(phoneAction, heroTonal, 'max-[760px]:hidden')} disabled={busy || days.length === 0} onClick={() => void editWeek()} variant="outline"><Pencil /> Editar treinamento {held && <PlanTag compact plan="Prata" />}</Button>}
+          {/* a draft still has to be published, and a ready one taken */}
+          {(!template && !cancelled && !published && !watched && (!fixed || ready))
+            ? <>
+              <Button className={cn(phoneAction, heroTonal, iconAction, !fixed && 'max-[760px]:col-span-full')} disabled={days.length === 0} onClick={() => setPreviewing(true)} title="Visão do participante" variant="outline"><Eye /> <span className={iconName}>Visão do participante</span></Button>
+              {fixed
+                ? <Button className={cn('ops-primary', phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} onClick={() => setUsing(true)}><Rocket /> Usar este treinamento</Button>
+                : <Button className={cn('ops-primary', phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} disabled={busy || days.length === 0} onClick={() => { if (tasting) ask('grid'); else if (checkIssues()) setConfirmingLaunch(true); }}><Rocket /> Publicar {tasting && <PlanTag compact plan="Prata" />}</Button>}
+            </>
+            : <Button className={cn(phoneAction, heroTonal, iconAction, 'min-[761px]:order-first max-[760px]:col-span-full')} disabled={days.length === 0 || emptyDraft} onClick={() => setPreviewing(true)} title="Visão do participante" variant="outline"><Eye /> <span className={iconName}>Visão do participante</span></Button>}
+        </div>}
+      </div>
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <div className={cn('ops-hero-copy max-[760px]:gap-2!', stage === 'grid' && 'min-[761px]:flex-[1_1_27rem]!')}>
         <p className="ops-hero-eyebrow">{template ? 'Template' : fixed && ready ? 'Treinamento pronto' : 'Treinamento'}</p>
-        <div className="flex flex-wrap items-center gap-3 max-[760px]:min-w-0 max-[760px]:basis-full max-[760px]:gap-x-2 max-[760px]:gap-y-1.5">
+        <div className="flex min-w-0 flex-[0_0_100%] flex-wrap items-center gap-x-2.5 gap-y-1.5 max-[760px]:min-w-0 max-[760px]:basis-full max-[760px]:gap-x-2 max-[760px]:gap-y-1.5">
           <TrainingTitle className="ops-hero-title max-[760px]:text-[1.5rem]!" editable={canRename} fallback={isNew && stage === 'setup' ? 'Novo treinamento' : 'Treinamento'}
             invalid={showIssues && !!issues.name} onCommit={rename} value={isNew && stage === 'setup' ? '' : name} />
           {fixed && !watched && !cancelled && <Button aria-label="Renomear o treinamento, disponível a partir do plano Prata" className="relative max-[760px]:-my-1.5 max-[760px]:size-11 max-[760px]:min-h-11" onClick={() => ask('grid')} size="icon-sm" title="Renomear (a partir do plano Prata)" variant="ghost"><Pencil /><LockDot className="max-[760px]:right-2 max-[760px]:bottom-2" /></Button>}
@@ -785,10 +829,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
               : undelivered ? <Badge variant="warning">Participantes ainda não atualizados</Badge>
                 : canAutoSave && autoSave === 'saved' && <Badge variant="outline">Rascunho salvo automaticamente</Badge>}
         </div>
-        <p className="ops-hero-lead is-keep max-[760px]:text-[0.875rem]! max-[760px]:leading-[1.45]">{watched ? 'Este treinamento é da empresa e também chega a outras pessoas. Aqui você vê a grade e acompanha quem é da sua unidade; quem muda é o administrador.' : fixed ? ready ? 'Montado pela SIPAT Online. Veja a grade de cada dia e, se for o que você procura, use na sua empresa.' : 'Preparado pela SIPAT Online para a sua empresa. Aqui você vê a grade de cada dia.' : stage === 'setup' ? 'Defina quando começa, quantos dias tem e o assunto de cada dia.' : <>
-          <span className="max-[760px]:hidden">Cada coluna é um dia. Arraste um título ou vídeos da lista para cada dia e confira o tempo.</span>
-          <span className="hidden max-[760px]:inline">Escolha um assunto para cada dia e confira os vídeos e os jogos.</span>
-        </>}</p>
+        {/* on the board of who builds it, the list of videos says the same on the computer */}
+        <p className={cn('ops-hero-lead is-keep', stage === 'grid' && !fixed && !watched && 'min-[761px]:hidden', 'max-[760px]:text-[0.875rem]! max-[760px]:leading-[1.45]')}>{watched ? 'Este treinamento é da empresa e também chega a outras pessoas. Aqui você vê a grade e acompanha quem é da sua unidade; quem muda é o administrador.' : fixed ? ready ? 'Montado pela SIPAT Online. Veja a grade de cada dia e, se for o que você procura, use na sua empresa.' : 'Preparado pela SIPAT Online para a sua empresa. Aqui você vê a grade de cada dia.' : stage === 'setup' ? 'Defina quando começa, quantos dias tem e o assunto de cada dia.' : 'Escolha um assunto para cada dia e confira os vídeos e os jogos.'}</p>
         {stage === 'grid' && <ul aria-label="Resumo do treinamento" className="ops-hero-stats max-[760px]:mt-1! max-[760px]:grid! max-[760px]:basis-full max-[760px]:grid-cols-2 max-[760px]:gap-2! max-[760px]:*:min-w-0 max-[760px]:*:flex-wrap max-[760px]:*:rounded-xl max-[760px]:*:bg-muted max-[760px]:*:px-3 max-[760px]:*:py-2 max-[760px]:*:text-sm">
           <li><strong><CountUp duration={0.6} value={days.length} /></strong> {days.length === 1 ? 'dia' : 'dias'}</li>
           <li><Film aria-hidden="true" /><strong><CountUp duration={0.6} value={totals.videos} /></strong> {totals.videos === 1 ? 'vídeo' : 'vídeos'}{extrasSuffix(totals.extras)}</li>
@@ -797,74 +839,11 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
             : <li><Gamepad2 aria-hidden="true" /><strong><CountUp duration={0.6} value={totals.games} /></strong> {totals.games === 1 ? 'jogo' : 'jogos'}</li>}
           <li><Clock aria-hidden="true" />{totals.time > 0 ? formatSpan(totals.time) : 'sem vídeos'}</li>
         </ul>}
-        {/* when it runs: from its first day to its limit date, which can go past the last day */}
-        {stage === 'grid' && (fixed || watched) && sipat && firstDate && <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-          <CalendarDays aria-hidden="true" className="size-4 text-muted-foreground" />
-          <span className="text-muted-foreground">Quando:</span>
-          <strong className="font-semibold">{periodLabel(sipat.startsAt, sipat.endsAt)}</strong>
-          {!watched && <Button aria-label="Mudar as datas do treinamento" onClick={() => ask('stage')} size="sm" variant="outline">Mudar <PlanTag compact plan="Prata" /></Button>}
-        </p>}
-        {stage === 'grid' && (fixed || watched) && sipat && firstDate && <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-          <LockOpen aria-hidden="true" className="size-4 text-muted-foreground" />
-          <span className="text-muted-foreground">Liberação dos dias:</span>
-          <strong className="font-semibold">{openingLabel(opensByDay)}</strong>
-          {!watched && <Button aria-label="Mudar a liberação dos dias" onClick={() => ask('stage')} size="sm" variant="outline">Mudar <PlanTag compact plan="Prata" /></Button>}
-        </p>}
-        {stage === 'grid' && !fixed && !watched && <div className="flex flex-wrap items-end gap-3">
-          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">Início
-            <Input aria-label="Início do treinamento" className="h-9 w-auto text-sm" disabled={busy} onChange={event => moveStart(event.target.value)} type="date" value={firstDate} />
-          </label>
-          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">Data limite
-            <Input aria-label="Data limite do treinamento" className="h-9 w-auto text-sm" disabled={busy || !lastDate} min={lastDate || undefined}
-              onChange={event => { setLimit(event.target.value); touch(); }} type="date" value={shownLimit} />
-          </label>
-          <OpeningSwitch byDay={opensByDay} disabled={busy} onChange={value => { setOpensByDay(value); touch(); setNotice(''); }} />
-          <p aria-live="polite" className={cn('m-0 max-w-sm pb-1.5 text-xs', unopened > 0 ? 'font-medium text-warning' : 'text-muted-foreground')}>{unopened > 0
-            ? `Falta a data de ${unopened === days.length ? 'todos os dias' : pluralize(unopened, 'dia', 'dias')}: cada um abre na sua.`
-            : opensByDay ? 'Cada dia abre à meia-noite da sua data, no horário de Brasília, e fica aberto até a data limite.'
-              : 'O treinamento pode ser feito até a data limite, mesmo depois do último dia.'}</p>
-        </div>}
-        {/* who it is for: the whole company, or the units and sectors marked */}
-        {stage === 'grid' && sipat && !cancelled && <AudienceRow canEdit={!watched} company={watched} onLocked={held && !watched ? () => ask('audience') : undefined} openAtStart={search.get('para-quem') === '1'} sipatId={sipat.id} whole={!unitScope.mine} />}
       </div>
-      {stage === 'grid' && <div className="ops-hero-actions max-[760px]:grid! max-[760px]:w-full max-[760px]:grid-cols-[auto_minmax(0,1fr)] max-[760px]:gap-2">
-        <DropdownMenu modal={false}>
-          <DropdownMenuTrigger asChild><Button className={phoneAction} disabled={busy} variant="ghost"><MoreHorizontal /> Mais</Button></DropdownMenuTrigger>
-          <DropdownMenuContent>
-            {watched
-              ? !held && <DropdownMenuItem onSelect={() => void makeMine()}><Copy /> {unitScope.units.length === 1 ? 'Fazer um igual para a minha unidade' : 'Fazer um igual para as minhas unidades'}</DropdownMenuItem>
-              : held
-              ? <DropdownMenuItem onSelect={() => (tasting && canCopy ? setCopying(true) : ask('duplicate'))}><Copy /> Duplicar de outro treinamento <PlanTag className="ml-auto" compact plan="Prata" /></DropdownMenuItem>
-              : canCopy && <DropdownMenuItem onSelect={() => setCopying(true)}><Copy /> Duplicar de outro treinamento</DropdownMenuItem>}
-            <DropdownMenuItem disabled={days.length === 0} onSelect={exportCsv}><FileDown /> Exportar CSV</DropdownMenuItem>
-            {sipat && !watched && (held
-              ? <DropdownMenuItem onSelect={() => ask('cover')}><ImagePlus /> Capa do treinamento <PlanTag className="ml-auto" compact plan="Prata" /></DropdownMenuItem>
-              : <DropdownMenuItem onSelect={() => coverPicker.current?.click()}><ImagePlus /> Capa do treinamento</DropdownMenuItem>)}
-            {sipat && !cancelled && !watched && <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => (held ? ask('stage') : setConfirmingEnd(true))} variant="destructive"><Ban /> Encerrar este treinamento {held && <PlanTag className="ml-auto" compact plan="Prata" />}</DropdownMenuItem>
-            </>}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {/* a published training has one button, with one name: it saves the screen and then updates the participants (with nothing to save, it updates them again) */}
-        {!fixed && !watched && <Button aria-busy={doing !== null} className={cn(phoneAction, published && 'max-[760px]:order-first max-[760px]:col-span-full')} disabled={busy || (!dirty && !published && !tasting)} onClick={() => void (tasting ? ask('grid') : store())} variant="outline">
-          <Save /> {doing === 'saving' ? 'Salvando...' : doing === 'updating' ? (published ? 'Atualizando participantes...' : 'Publicando...')
-            : template ? 'Salvar' : published ? 'Salvar e atualizar participantes' : 'Salvar rascunho'} {tasting && <PlanTag compact plan="Prata" />}
-        </Button>}
-        {/* the pencil: this same training in the video editor (títulos, player, questions, cover) */}
-        {published && <Button className={phoneAction} disabled={busy} onClick={() => void share()} variant="outline"><Link2 /> Copiar link</Button>}
-        {watched && !held && <Button className={cn(phoneAction, heroTonal)} disabled={busy} onClick={() => void makeMine()} variant="outline"><Copy /> Fazer um igual</Button>}
-        {!watched && <Button className={cn(phoneAction, heroTonal, 'max-[760px]:hidden')} disabled={busy || days.length === 0} onClick={() => void editWeek()} variant="outline"><Pencil /> Editar treinamento {held && <PlanTag compact plan="Prata" />}</Button>}
-        {/* published: the main action is to see it as the participant does; a draft still has to be published, and a ready one taken */}
-        {(!template && !cancelled && !published && !watched && (!fixed || ready))
-          ? <>
-            <Button className={cn(phoneAction, heroTonal, !fixed && 'max-[760px]:col-span-full')} disabled={days.length === 0} onClick={() => setPreviewing(true)} variant="outline"><Eye /> Visão do participante</Button>
-            {fixed
-              ? <Button className={cn('ops-primary', phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} onClick={() => setUsing(true)}><Rocket /> Usar este treinamento</Button>
-              : <Button className={cn('ops-primary', phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} disabled={busy || days.length === 0} onClick={() => { if (tasting) ask('grid'); else if (checkIssues()) setConfirmingLaunch(true); }}><Rocket /> Publicar {tasting && <PlanTag compact plan="Prata" />}</Button>}
-          </>
-          : <Button className={cn('ops-primary', phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} disabled={days.length === 0 || emptyDraft} onClick={() => setPreviewing(true)}><Eye className={previewEye} /> Visão do participante</Button>}
-      </div>}
+      {stage === 'grid' && <TrainingDates busy={busy} days={days} editable={!fixed && !watched} firstDate={firstDate} lastDate={lastDate} limit={shownLimit}
+        onChangeLocked={watched ? undefined : () => ask('stage')} onLimit={value => { setLimit(value); touch(); }} onOpensByDay={value => { setOpensByDay(value); touch(); setNotice(''); }}
+        onStart={moveStart} opensByDay={opensByDay} period={sipat && firstDate ? periodLabel(sipat.startsAt, sipat.endsAt) : null} />}
+      </div>
     </header>
 
     <input accept="image/png,image/jpeg,image/webp" aria-label="Capa do treinamento" className="sr-only" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void changeCover(file); }} ref={coverPicker} tabIndex={-1} type="file" />
@@ -900,6 +879,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
       : !emptyDraft && <BuilderGrid held={fixed && !watched} undated={fixed && !!ready} onBuild={() => taste(true)} lacks={company && !watched ? { videos: isLocked(capabilities, 'videos'), games: isLocked(capabilities, 'games') } : undefined} locked={fixed || watched} readOnly={watched}
         onLocked={company && !watched ? ask : undefined} canCustomizeGrid={canCustomizeGrid} canEditThemes={canEditThemes} catalog={catalog} days={days} issues={showIssues ? issues.days : undefined}
         onChange={edit} onRemoveDay={removeDay} opensByDay={opensByDay}
+        onMore={() => void editWeek()} moreDisabled={busy || days.length === 0}
         onEdit={watched ? undefined : () => { if (!busy) void editWeek(); }}
         // every day has its own "Enviar vídeo", for a company that has its own videos (Diamante)
         arriving={arriving} onSendToDay={capabilities?.internalVideos && !watched ? (dayKey, files) => void sendToDay(dayKey, files) : undefined}

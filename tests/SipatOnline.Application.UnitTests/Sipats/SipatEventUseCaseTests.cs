@@ -1,0 +1,326 @@
+using SipatOnline.Application.UnitTests.Users;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Sipats.Application.Sipats;
+using SipatOnline.Sipats.Domain.Sipats;
+
+namespace SipatOnline.Application.UnitTests.Sipats;
+
+/// <summary>The training use cases: who may, in which company, what is saved with what, and what a refusal leaves behind.</summary>
+public sealed class SipatEventUseCaseTests
+{
+    private static readonly DateTimeOffset CurrentTime = new(2026, 10, 21, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task An_administrator_creates_a_draft_for_the_company_of_the_request_and_it_is_audited()
+    {
+        var tenantId = new TenantId(Guid.NewGuid());
+        var world = new World(tenantId, PlatformRoles.ClientAdmin);
+
+        var result = await world.Create().HandleAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(tenantId, result.Value.TenantId);
+        Assert.Equal(SipatEventStatus.Draft, result.Value.Status);
+        Assert.Same(result.Value, Assert.Single(world.Store.Events));
+        Assert.Equal("sipat.created", Assert.Single(world.Audit.Records).Action);
+        Assert.True(world.UnitOfWork.Committed);
+    }
+
+    [Fact]
+    public async Task Who_it_is_for_is_handed_to_the_store_with_the_training()
+    {
+        var unit = Guid.NewGuid();
+        var world = new World(new TenantId(Guid.NewGuid()), PlatformRoles.ClientAdmin);
+
+        var result = await world.Create().HandleAsync(CreateRequest() with { Targets = [new SipatEventTarget(unit, null)] }, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(new SipatEventTarget(unit, null), Assert.Single(world.Store.LastAudience!.Targets!));
+    }
+
+    [Fact]
+    public async Task A_refused_audience_creates_and_audits_nothing()
+    {
+        var world = new World(new TenantId(Guid.NewGuid()), PlatformRoles.ClientAdmin);
+        world.Store.Refusal = new DomainError("sipat.audience.required", "Diga para quem é o treinamento.");
+
+        var result = await world.Create().HandleAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("sipat.audience.required", result.Error.Code);
+        Assert.Empty(world.Store.Events);
+        Assert.Empty(world.Audit.Records);
+        Assert.False(world.UnitOfWork.Committed);
+    }
+
+    [Fact]
+    public async Task A_participant_may_not_create_one()
+    {
+        var world = new World(new TenantId(Guid.NewGuid()), PlatformRoles.Participant);
+
+        var result = await world.Create().HandleAsync(CreateRequest(), CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("sipat.forbidden", result.Error.Code);
+        Assert.Equal(ErrorKind.Forbidden, result.Error.Kind);
+        Assert.Empty(world.Store.Events);
+    }
+
+    [Fact]
+    public async Task The_list_is_the_store_s_page()
+    {
+        var tenantId = new TenantId(Guid.NewGuid());
+        var world = new World(tenantId, PlatformRoles.ClientAdmin);
+        var training = CreateEvent(tenantId);
+        world.Store.Events.Add(training);
+
+        var result = await world.List().HandleAsync(new ListSipatEventsRequest(), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(1, result.Value.TotalCount);
+        Assert.Equal(training.Id, Assert.Single(result.Value.Items).Id);
+    }
+
+    // without a company the company filter is off: the store would answer with every company's trainings
+    [Fact]
+    public async Task Without_a_company_nothing_is_read()
+    {
+        var world = new World(null, PlatformRoles.ClientAdmin);
+        var training = CreateEvent(new TenantId(Guid.NewGuid()));
+        world.Store.Events.Add(training);
+
+        var listed = await world.List().HandleAsync(new ListSipatEventsRequest(), CancellationToken.None);
+        var found = await world.Get().HandleAsync(new GetSipatEventQuery(training.Id), CancellationToken.None);
+
+        Assert.Equal("tenant.context.required", listed.Error.Code);
+        Assert.Equal("tenant.context.required", found.Error.Code);
+        Assert.Equal(0, world.Store.Reads);
+    }
+
+    [Fact]
+    public async Task One_that_is_not_there_is_not_found()
+    {
+        var world = new World(new TenantId(Guid.NewGuid()), PlatformRoles.ClientAdmin);
+
+        var result = await world.Get().HandleAsync(new GetSipatEventQuery(Guid.NewGuid()), CancellationToken.None);
+
+        Assert.Equal("sipat.not_found", result.Error.Code);
+        Assert.Equal(ErrorKind.NotFound, result.Error.Kind);
+    }
+
+    [Fact]
+    public async Task Publishing_a_draft_is_audited()
+    {
+        var tenantId = new TenantId(Guid.NewGuid());
+        var world = new World(tenantId, PlatformRoles.ClientAdmin);
+        var training = CreateEvent(tenantId);
+        world.Store.Events.Add(training);
+
+        var result = await world.Publish().HandleAsync(new PublishSipatEventCommand(training.Id), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(SipatEventStatus.Published, result.Value.Status);
+        Assert.Equal("sipat.published", Assert.Single(world.Audit.Records).Action);
+        Assert.Same(training, Assert.Single(world.Store.Saved));
+    }
+
+    [Fact]
+    public async Task Cancelling_twice_is_a_conflict_and_records_nothing()
+    {
+        var tenantId = new TenantId(Guid.NewGuid());
+        var world = new World(tenantId, PlatformRoles.ClientAdmin);
+        var training = CreateEvent(tenantId);
+        world.Store.Events.Add(training);
+
+        var first = await world.Cancel().HandleAsync(new CancelSipatEventCommand(training.Id), CancellationToken.None);
+        var second = await world.Cancel().HandleAsync(new CancelSipatEventCommand(training.Id), CancellationToken.None);
+        var back = await world.Reactivate().HandleAsync(new ReactivateSipatEventCommand(training.Id), CancellationToken.None);
+
+        Assert.True(first.IsSuccess);
+        Assert.Equal("sipat.cancelled", second.Error.Code);
+        Assert.Equal(ErrorKind.Conflict, second.Error.Kind);
+        Assert.Equal(SipatEventStatus.Draft, back.Value.Status);
+        Assert.Equal(new[] { "sipat.cancelled", "sipat.reactivated" }, world.Audit.Records.Select(record => record.Action));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_coordinator_changes_only_the_trainings_that_are_theirs(bool theirs)
+    {
+        var tenantId = new TenantId(Guid.NewGuid());
+        var world = new World(tenantId, PlatformRoles.Participant, CompanyReach.Coordinator([Guid.NewGuid()]));
+        world.Store.Owned = theirs;
+        var training = CreateEvent(tenantId);
+        world.Store.Events.Add(training);
+
+        var renamed = await world.Update().HandleAsync(
+            new UpdateSipatEventCommand(training.Id, CreateRequest() with { Title = "Outro nome" }), CancellationToken.None);
+        var published = await world.Publish().HandleAsync(new PublishSipatEventCommand(training.Id), CancellationToken.None);
+
+        Assert.Equal(theirs, renamed.IsSuccess);
+        Assert.Equal(theirs, published.IsSuccess);
+        if (theirs) return;
+        Assert.Equal("sipat.forbidden", renamed.Error.Code);
+        Assert.Equal("sipat.forbidden", published.Error.Code);
+        Assert.Equal(SipatEventStatus.Draft, training.Status);
+        Assert.Empty(world.Audit.Records);
+    }
+
+    [Fact]
+    public async Task A_change_that_breaks_the_dates_saves_nothing()
+    {
+        var tenantId = new TenantId(Guid.NewGuid());
+        var world = new World(tenantId, PlatformRoles.ClientAdmin);
+        var training = CreateEvent(tenantId);
+        world.Store.Events.Add(training);
+
+        var result = await world.Update().HandleAsync(
+            new UpdateSipatEventCommand(training.Id, CreateRequest() with { EndsAt = CurrentTime }), CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Empty(world.Store.Saved);
+        Assert.Empty(world.Audit.Records);
+    }
+
+    private static SipatEvent CreateEvent(TenantId tenantId)
+    {
+        var result = SipatEvent.Create(tenantId, "SIPAT", null, CurrentTime.AddDays(1), CurrentTime.AddDays(2), CurrentTime);
+        Assert.True(result.IsSuccess);
+        return result.Value;
+    }
+
+    private static SipatEventDataRequest CreateRequest() =>
+        new("SIPAT 2026", "Evento anual", CurrentTime.AddDays(1), CurrentTime.AddDays(2));
+
+    /// <summary>The use cases over one company, one person and fakes that remember what was asked of them.</summary>
+    private sealed class World(TenantId? tenantId, string role, CompanyReach? reach = null)
+    {
+        public FakeSipatEventStore Store { get; } = new();
+
+        public FakeAuditTrail Audit { get; } = new();
+
+        public FakeUnitOfWork UnitOfWork { get; } = new();
+
+        public CreateSipatEvent Create() =>
+            new(Access(), new SipatEventDataRequestValidator(), Store, Journal(), new FakeTimeProvider(CurrentTime));
+
+        public ListSipatEvents List() => new(Access(), new ListSipatEventsRequestValidator(), Store);
+
+        public GetSipatEvent Get() => new(Trainings());
+
+        public UpdateSipatEvent Update() => new(Access(), new SipatEventDataRequestValidator(), Trainings());
+
+        public PublishSipatEvent Publish() => new(Trainings());
+
+        public CancelSipatEvent Cancel() => new(Trainings());
+
+        public ReactivateSipatEvent Reactivate() => new(Trainings());
+
+        private SipatEventAccess Access() => new(
+            reach is null ? new FakeCompanyReach(role) : new FakeCompanyReach(reach),
+            new FakeTenantContext(tenantId),
+            new FakeCurrentActor());
+
+        private SipatEventJournal Journal() => new(UnitOfWork, Audit, new FakeTimeProvider(CurrentTime));
+
+        private ManagedSipatEvents Trainings() => new(Access(), Store, Journal());
+    }
+
+    private sealed class FakeTenantContext(TenantId? tenantId) : ITenantContext
+    {
+        public TenantId? CurrentTenantId { get; } = tenantId;
+    }
+
+    private sealed class FakeCurrentActor : ICurrentActor
+    {
+        public string? UserId { get; } = "00000000-0000-0000-0000-000000000001";
+
+        // the reach, not the role, says who manages trainings
+        public bool IsInRole(string candidateRole) => false;
+    }
+
+    /// <summary>The trainings of the request's company, as the company filter leaves them.</summary>
+    private sealed class FakeSipatEventStore : ISipatEventStore
+    {
+        public List<SipatEvent> Events { get; } = [];
+
+        public List<SipatEvent> Saved { get; } = [];
+
+        public SipatEventAudience? LastAudience { get; private set; }
+
+        public DomainError? Refusal { get; set; }
+
+        public bool Owned { get; set; } = true;
+
+        public int Reads { get; private set; }
+
+        public Task<Result<bool>> CheckOwnedAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken) =>
+            Task.FromResult(Owned
+                ? Result<bool>.Success(true)
+                : Result<bool>.Failure(new DomainError("sipat.forbidden", "De outras unidades.", ErrorKind.Forbidden)));
+
+        public Task<Result<bool>> AddAsync(SipatEvent sipatEvent, SipatEventAudience audience, CancellationToken cancellationToken)
+        {
+            if (Refusal is not null) return Task.FromResult(Result<bool>.Failure(Refusal));
+            LastAudience = audience;
+            Events.Add(sipatEvent);
+            return Task.FromResult(Result<bool>.Success(true));
+        }
+
+        public Task<SipatEvent?> FindAsync(Guid id, CancellationToken cancellationToken)
+        {
+            Reads++;
+            return Task.FromResult(Events.SingleOrDefault(sipatEvent => sipatEvent.Id == id));
+        }
+
+        public Task<SipatEventPage> ListAsync(int offset, int limit, CancellationToken cancellationToken)
+        {
+            Reads++;
+            var ordered = Events.OrderBy(sipatEvent => sipatEvent.StartsAt).ThenBy(sipatEvent => sipatEvent.Id).ToArray();
+            return Task.FromResult(new SipatEventPage(ordered.Skip(offset).Take(limit).ToArray(), offset, limit, ordered.Length));
+        }
+
+        public Task SaveAsync(SipatEvent sipatEvent, CancellationToken cancellationToken)
+        {
+            Saved.Add(sipatEvent);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeAuditTrail : IAuditTrail
+    {
+        public List<AuditRecord> Records { get; } = [];
+
+        public Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
+        {
+            Records.Add(record);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeUnitOfWork : IApplicationUnitOfWork
+    {
+        public bool Committed { get; private set; }
+
+        public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IApplicationTransaction>(new FakeTransaction(this));
+
+        private sealed class FakeTransaction(FakeUnitOfWork owner) : IApplicationTransaction
+        {
+            public Task CommitAsync(CancellationToken cancellationToken)
+            {
+                owner.Committed = true;
+                return Task.CompletedTask;
+            }
+
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class FakeTimeProvider(DateTimeOffset currentTime) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => currentTime;
+    }
+}

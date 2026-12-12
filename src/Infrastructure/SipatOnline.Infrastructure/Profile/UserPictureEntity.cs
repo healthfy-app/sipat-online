@@ -20,7 +20,7 @@ public sealed class UserPictureEntity
     public DateTimeOffset UpdatedAt { get; set; }
 
     /// <summary>Where the browser asks for the picture; a new picture has a new address.</summary>
-    public static string Link(Guid userId, string version) => $"/api/profile/picture/{userId:D}?v={version}";
+    public static string Link(Guid userId, string version) => SipatOnline.Identity.Application.Profile.PictureAddress.Of(userId, version);
 }
 
 public sealed class UserPictureEntityConfiguration : IEntityTypeConfiguration<UserPictureEntity>

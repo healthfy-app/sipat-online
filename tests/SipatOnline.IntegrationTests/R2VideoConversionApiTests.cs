@@ -1,3 +1,4 @@
+using SipatOnline.Learning.Infrastructure.Conversion;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
@@ -5,7 +6,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.Api.Endpoints;
+using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Learning.Application.Catalog;

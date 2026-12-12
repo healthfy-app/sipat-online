@@ -1,0 +1,93 @@
+using System.Globalization;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Assignments;
+using SipatOnline.Learning.Domain.Tracks;
+using SipatOnline.Sipats.Domain.Sipats;
+
+namespace SipatOnline.Infrastructure.Learning;
+
+/// <summary>The ids of the games of a day (between the videos, in the middle of one, kept aside), and where answers go when they change.</summary>
+internal static class ActivityIds
+{
+    /// <summary>
+    /// Where the answers given so far go when a day's games change: each follows its game (in the same spot first, then
+    /// wherever the game is now). Those of a game that left are kept aside, and come back with it.
+    /// </summary>
+    public static List<(string From, string To)> ActivityMoves(LearningContentSnapshot previous, IReadOnlyList<string> oldReferences,
+        LearningContentSnapshot next, IReadOnlyList<string> nextReferences, IReadOnlyCollection<string> answered)
+    {
+        var places = Activities(previous, oldReferences).ToDictionary(item => item.Id);
+        // an answer with no place in the day was kept aside by an earlier change: its game may be back
+        var answers = answered.Order(StringComparer.Ordinal)
+            .Select(id => places.TryGetValue(id, out var place) ? place : new ActivityPlace(id, AsideGame(id), null)).ToArray();
+        var free = Activities(next, nextReferences);
+        var landing = new Dictionary<string, string>();
+        foreach (var sameSpot in new[] { true, false })
+        {
+            foreach (var answer in answers.Where(item => item.Game is not null && !landing.ContainsKey(item.Id)))
+            {
+                var at = free.FindIndex(place => place.Game == answer.Game && (!sameSpot || place.Spot == answer.Spot));
+                if (at < 0) continue;
+                landing[answer.Id] = free[at].Id;
+                free.RemoveAt(at);
+            }
+        }
+
+        var used = answered.ToHashSet();
+        var moves = new List<(string From, string To)>();
+        foreach (var answer in answers)
+        {
+            if (landing.TryGetValue(answer.Id, out var place))
+            {
+                if (place != answer.Id) moves.Add((answer.Id, place));
+            }
+            else if (!answer.Id.StartsWith(AsidePrefix, StringComparison.Ordinal))
+            {
+                var number = 0;
+                while (!used.Add($"{AsidePrefix}{answer.Game ?? Guid.Empty:N}-{number}")) number++;
+                moves.Add((answer.Id, $"{AsidePrefix}{answer.Game ?? Guid.Empty:N}-{number}"));
+            }
+        }
+        return moves;
+    }
+
+    private static List<ActivityPlace> Activities(LearningContentSnapshot content, IReadOnlyList<string> references)
+    {
+        var result = content.Placements.Select((item, index) => new ActivityPlace($"placement-{index}", item.ModuleId, "between")).ToList();
+        for (var video = 0; video < content.Videos.Count && video < references.Count; video++)
+            foreach (var (checkpoint, index) in content.Videos[video].Checkpoints.Select((item, index) => (item, index)))
+                result.Add(new ActivityPlace($"{CheckpointPrefix}{video}-{index}", checkpoint.ModuleId, references[video]));
+        return result;
+    }
+
+    /// <summary>The game of an answer kept aside (<c>aside-{game}-{n}</c>), or null when the id is not one.</summary>
+    private static Guid? AsideGame(string activityId) =>
+        activityId.StartsWith(AsidePrefix, StringComparison.Ordinal)
+            && Guid.TryParseExact(activityId[AsidePrefix.Length..].Split('-')[0], "N", out var game) && game != Guid.Empty ? game : null;
+
+    /// <summary>The answers of a game that left the day: no game of a day has such an id, so they wait there.</summary>
+    public const string AsidePrefix = "aside-";
+
+    /// <summary>An answer on its way from one place to another, inside the transaction that moves it.</summary>
+    public const string MovingPrefix = "moving-";
+
+    /// <summary>The revision that holds the lessons taken out of a track with progress; a real revision never gets this far.</summary>
+    public const int AsideRevisionNumber = int.MaxValue;
+
+    public const string CheckpointPrefix = "checkpoint-";
+
+    /// <summary>The 0-based lesson index of a checkpoint activity id (<c>checkpoint-{index}-{n}</c>), or null when it is not one.</summary>
+    public static int? CheckpointLessonIndex(string activityId)
+    {
+        var parts = activityId[CheckpointPrefix.Length..].Split('-');
+        return parts.Length == 2
+            && int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var index)
+            && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out _)
+            ? index : null;
+    }
+}

@@ -95,7 +95,7 @@ public sealed class TrainingAudienceService(
     public static async Task<IReadOnlyDictionary<Guid, TrainingAudience>> OfAsync(PlatformDbContext db, Guid tenantId, IReadOnlyCollection<Guid> sipatIds, CancellationToken token)
     {
         var rows = await db.SipatEventTargets.AsNoTracking()
-            .Where(row => row.TenantId == tenantId && sipatIds.Contains(row.SipatEventId)).ToListAsync(token);
+            .OfCompany(tenantId).Where(row => sipatIds.Contains(row.SipatEventId)).ToListAsync(token);
         return sipatIds.Distinct().ToDictionary(id => id, id => new TrainingAudience(
             rows.Where(row => row.SipatEventId == id).Select(row => new AudienceTarget(row.UnitId, row.SectorId)).ToArray()));
     }
@@ -104,7 +104,7 @@ public sealed class TrainingAudienceService(
     /// Why these groups cannot be a training's, or null: too many of them, or a unit or sector being brought in that is
     /// not an active one of the company. One the training already named stays even if it was put away since.
     /// </summary>
-    internal static async Task<DomainError?> CheckAsync(PlatformDbContext db, Guid tenant, IReadOnlyCollection<AudienceTarget> wanted, TrainingAudience before, CancellationToken token)
+    public static async Task<DomainError?> CheckAsync(PlatformDbContext db, Guid tenant, IReadOnlyCollection<AudienceTarget> wanted, TrainingAudience before, CancellationToken token)
     {
         if (wanted.Count > MaximumTargets) return new DomainError("audience.too_many", $"Marque no máximo {MaximumTargets} grupos.");
         var newUnits = wanted.Select(target => target.UnitId).OfType<Guid>().Except(before.Targets.Select(target => target.UnitId).OfType<Guid>()).ToArray();
@@ -118,7 +118,7 @@ public sealed class TrainingAudienceService(
             : null;
     }
 
-    internal static IEnumerable<SipatEventTargetEntity> Rows(Guid tenant, Guid sipatId, IEnumerable<AudienceTarget> targets) =>
+    public static IEnumerable<SipatEventTargetEntity> Rows(Guid tenant, Guid sipatId, IEnumerable<AudienceTarget> targets) =>
         targets.Select(target => new SipatEventTargetEntity
         {
             Id = Guid.NewGuid(),
@@ -132,7 +132,7 @@ public sealed class TrainingAudienceService(
     /// The groups without repeats, without the ones that name nothing, and without a sector of a unit when the whole
     /// unit is already there (the whole unit says it all).
     /// </summary>
-    internal static List<AudienceTarget> Tidy(IReadOnlyList<AudienceTarget>? targets)
+    public static List<AudienceTarget> Tidy(IReadOnlyList<AudienceTarget>? targets)
     {
         var named = (targets ?? []).Where(target => target.UnitId is not null || target.SectorId is not null).Distinct().ToList();
         var wholeUnits = named.Where(target => target.SectorId is null).Select(target => target.UnitId).ToHashSet();

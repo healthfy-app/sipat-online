@@ -1,0 +1,4 @@
+namespace SipatOnline.Tenancy.Application.Companies;
+
+/// <summary>What the operator sets for a company: its plan, how many people it may have, its 3D character and whether it is on.</summary>
+public sealed record CompanySettings(Guid Id, string Key, CompanyPlan Plan, int? MaxPeople, bool Avatar3dDisabled, bool IsActive);

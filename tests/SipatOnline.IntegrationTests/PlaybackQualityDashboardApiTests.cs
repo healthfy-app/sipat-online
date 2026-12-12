@@ -4,7 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using PdfSharp.Pdf.IO;
-using SipatOnline.Api.Endpoints;
+using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;

@@ -1,0 +1,45 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
+
+namespace SipatOnline.BuildingBlocks.Endpoints;
+
+/// <summary>
+/// What the company's plan holds back, refused on the server and not only hidden on the screen. The answer carries the
+/// plan that has it, so the page offers the upgrade instead of an error.
+/// </summary>
+public static class PlanGate
+{
+    public const string Code = "sipat.plan_required";
+
+    /// <summary>
+    /// Only a company whose plan has the feature gets through. The operation does: it sells the plan, sets things up for
+    /// the company and puts them right, whatever the plan is. The route carries the feature as metadata, so the route
+    /// contract shows which plan each one asks for.
+    /// </summary>
+    public static TBuilder RequirePlan<TBuilder>(this TBuilder builder, PlanFeature feature) where TBuilder : IEndpointConventionBuilder =>
+        builder.WithMetadata(new RequiresPlan(feature)).AddEndpointFilter(async (context, next) =>
+        {
+            var services = context.HttpContext.RequestServices;
+            if (services.GetRequiredService<ICurrentActor>().IsInRole(PlatformRoles.PlatformOperator)) return await next(context);
+            var plan = await services.GetRequiredService<ICompanyPlans>().CurrentAsync(context.HttpContext.RequestAborted);
+            return PlanFeatures.Includes(plan, feature) ? await next(context) : Refused(feature);
+        });
+
+    public static IResult Refused(PlanFeature feature, string? detail = null, string code = Code)
+    {
+        var plan = PlanFeatures.From(feature);
+        return Results.Problem(
+            statusCode: StatusCodes.Status403Forbidden,
+            title: code,
+            detail: detail ?? (plan == CompanyPlan.Diamante ? $"Disponível no plano {plan}." : $"Disponível a partir do plano {plan}."),
+            extensions: new Dictionary<string, object?>
+            {
+                ["code"] = code,
+                ["plan"] = plan.ToString(),
+                ["feature"] = feature.ToString().ToLowerInvariant()
+            });
+    }
+}

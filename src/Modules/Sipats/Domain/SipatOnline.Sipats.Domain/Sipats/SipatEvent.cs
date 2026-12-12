@@ -2,6 +2,10 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Sipats.Domain.Sipats;
 
+/// <summary>
+/// A training of a company: its name, what it is about, when it runs and where it stands (draft, out, cancelled). What it
+/// shows, day by day, is its content, which is Learning's.
+/// </summary>
 public sealed class SipatEvent
 {
     public const int MaximumDescriptionLength = 2000;
@@ -49,48 +53,14 @@ public sealed class SipatEvent
         DateTimeOffset endsAt,
         DateTimeOffset createdAt)
     {
-        if (tenantId.IsEmpty)
-        {
-            return Result<SipatEvent>.Failure(
-                new DomainError("sipat.tenant.required", "A empresa do treinamento é obrigatória."));
-        }
+        if (tenantId.IsEmpty) return Result<SipatEvent>.Failure(SipatEventErrors.CompanyRequired);
 
-        var titleResult = SipatEventTitle.Create(title);
-        if (!titleResult.IsSuccess)
-        {
-            return Result<SipatEvent>.Failure(titleResult.Error);
-        }
-
-        var normalizedDescription = NormalizeDescription(description);
-        if (normalizedDescription is null && !string.IsNullOrWhiteSpace(description))
-        {
-            return Result<SipatEvent>.Failure(
-                new DomainError(
-                    "sipat.description.too_long",
-                    $"A descrição do treinamento não pode exceder {MaximumDescriptionLength} caracteres."));
-        }
-
-        var scheduleResult = ValidateSchedule(startsAt, endsAt);
-        if (!scheduleResult.IsSuccess)
-        {
-            return Result<SipatEvent>.Failure(scheduleResult.Error);
-        }
-
-        if (createdAt == default)
-        {
-            return Result<SipatEvent>.Failure(
-                new DomainError("sipat.created_at.required", "A data de criação do treinamento é obrigatória."));
-        }
+        var content = Check(title, description, startsAt, endsAt);
+        if (!content.IsSuccess) return Result<SipatEvent>.Failure(content.Error);
+        if (createdAt == default) return Result<SipatEvent>.Failure(SipatEventErrors.CreatedAtRequired);
 
         return Result<SipatEvent>.Success(
-            new SipatEvent(
-                Guid.NewGuid(),
-                tenantId,
-                titleResult.Value,
-                normalizedDescription,
-                startsAt,
-                endsAt,
-                createdAt));
+            new SipatEvent(Guid.NewGuid(), tenantId, content.Value.Title, content.Value.Description, startsAt, endsAt, createdAt));
     }
 
     public static Result<SipatEvent> Reconstitute(
@@ -103,63 +73,16 @@ public sealed class SipatEvent
         DateTimeOffset createdAt,
         SipatEventStatus status)
     {
-        if (id == Guid.Empty)
-        {
-            return Result<SipatEvent>.Failure(
-                new DomainError("sipat.id.required", "O identificador interno do treinamento é obrigatório."));
-        }
+        if (id == Guid.Empty) return Result<SipatEvent>.Failure(SipatEventErrors.IdRequired);
+        if (tenantId.IsEmpty) return Result<SipatEvent>.Failure(SipatEventErrors.CompanyRequired);
 
-        if (tenantId.IsEmpty)
-        {
-            return Result<SipatEvent>.Failure(
-                new DomainError("sipat.tenant.required", "A empresa do treinamento é obrigatória."));
-        }
-
-        var titleResult = SipatEventTitle.Create(title);
-        if (!titleResult.IsSuccess)
-        {
-            return Result<SipatEvent>.Failure(titleResult.Error);
-        }
-
-        var normalizedDescription = NormalizeDescription(description);
-        if (normalizedDescription is null && !string.IsNullOrWhiteSpace(description))
-        {
-            return Result<SipatEvent>.Failure(
-                new DomainError(
-                    "sipat.description.too_long",
-                    $"A descrição do treinamento não pode exceder {MaximumDescriptionLength} caracteres."));
-        }
-
-        var scheduleResult = ValidateSchedule(startsAt, endsAt);
-        if (!scheduleResult.IsSuccess)
-        {
-            return Result<SipatEvent>.Failure(scheduleResult.Error);
-        }
-
-        if (createdAt == default)
-        {
-            return Result<SipatEvent>.Failure(
-                new DomainError("sipat.created_at.required", "A data de criação do treinamento é obrigatória."));
-        }
-
-        if (!Enum.IsDefined(status))
-        {
-            return Result<SipatEvent>.Failure(
-                new DomainError("sipat.status.invalid", "O estado armazenado do treinamento é inválido."));
-        }
+        var content = Check(title, description, startsAt, endsAt);
+        if (!content.IsSuccess) return Result<SipatEvent>.Failure(content.Error);
+        if (createdAt == default) return Result<SipatEvent>.Failure(SipatEventErrors.CreatedAtRequired);
+        if (!Enum.IsDefined(status)) return Result<SipatEvent>.Failure(SipatEventErrors.StatusInvalid);
 
         return Result<SipatEvent>.Success(
-            new SipatEvent(
-                id,
-                tenantId,
-                titleResult.Value,
-                normalizedDescription,
-                startsAt,
-                endsAt,
-                createdAt)
-            {
-                Status = status
-            });
+            new SipatEvent(id, tenantId, content.Value.Title, content.Value.Description, startsAt, endsAt, createdAt) { Status = status });
     }
 
     public Result<SipatEvent> Update(
@@ -168,29 +91,11 @@ public sealed class SipatEvent
         DateTimeOffset startsAt,
         DateTimeOffset endsAt)
     {
-        var titleResult = SipatEventTitle.Create(title);
-        if (!titleResult.IsSuccess)
-        {
-            return Result<SipatEvent>.Failure(titleResult.Error);
-        }
+        var content = Check(title, description, startsAt, endsAt);
+        if (!content.IsSuccess) return Result<SipatEvent>.Failure(content.Error);
 
-        var normalizedDescription = NormalizeDescription(description);
-        if (normalizedDescription is null && !string.IsNullOrWhiteSpace(description))
-        {
-            return Result<SipatEvent>.Failure(
-                new DomainError(
-                    "sipat.description.too_long",
-                    $"A descrição do treinamento não pode exceder {MaximumDescriptionLength} caracteres."));
-        }
-
-        var scheduleResult = ValidateSchedule(startsAt, endsAt);
-        if (!scheduleResult.IsSuccess)
-        {
-            return Result<SipatEvent>.Failure(scheduleResult.Error);
-        }
-
-        Title = titleResult.Value;
-        Description = normalizedDescription;
+        Title = content.Value.Title;
+        Description = content.Value.Description;
         StartsAt = startsAt.ToUniversalTime();
         EndsAt = endsAt.ToUniversalTime();
         return Result<SipatEvent>.Success(this);
@@ -198,11 +103,7 @@ public sealed class SipatEvent
 
     public Result<SipatEvent> Publish()
     {
-        if (Status != SipatEventStatus.Draft)
-        {
-            return Result<SipatEvent>.Failure(
-                new DomainError("sipat.publish.invalid_state", "Somente um treinamento em rascunho pode ser publicado."));
-        }
+        if (Status != SipatEventStatus.Draft) return Result<SipatEvent>.Failure(SipatEventErrors.PublishInvalidState);
 
         Status = SipatEventStatus.Published;
         return Result<SipatEvent>.Success(this);
@@ -210,11 +111,7 @@ public sealed class SipatEvent
 
     public Result<SipatEvent> Cancel()
     {
-        if (Status == SipatEventStatus.Cancelled)
-        {
-            return Result<SipatEvent>.Failure(
-                new DomainError("sipat.cancelled", "O treinamento já está cancelado."));
-        }
+        if (Status == SipatEventStatus.Cancelled) return Result<SipatEvent>.Failure(SipatEventErrors.AlreadyCancelled);
 
         Status = SipatEventStatus.Cancelled;
         return Result<SipatEvent>.Success(this);
@@ -223,31 +120,29 @@ public sealed class SipatEvent
     /// <summary>A cancelled SIPAT comes back as a draft: its days are kept, and it must be published again to reach the participants.</summary>
     public Result<SipatEvent> Reactivate()
     {
-        if (Status != SipatEventStatus.Cancelled)
-        {
-            return Result<SipatEvent>.Failure(
-                new DomainError("sipat.reactivate.invalid_state", "Somente um treinamento cancelado pode ser reativado."));
-        }
+        if (Status != SipatEventStatus.Cancelled) return Result<SipatEvent>.Failure(SipatEventErrors.ReactivateInvalidState);
 
         Status = SipatEventStatus.Draft;
         return Result<SipatEvent>.Success(this);
     }
 
-    private static Result<bool> ValidateSchedule(DateTimeOffset startsAt, DateTimeOffset endsAt)
+    /// <summary>The title, the description and the dates, checked in this order: the first that fails is the answer.</summary>
+    private static Result<(SipatEventTitle Title, string? Description)> Check(
+        string? title,
+        string? description,
+        DateTimeOffset startsAt,
+        DateTimeOffset endsAt)
     {
-        if (startsAt == default || endsAt == default)
-        {
-            return Result<bool>.Failure(
-                new DomainError("sipat.schedule.required", "As datas de início e fim do treinamento são obrigatórias."));
-        }
+        var titleResult = SipatEventTitle.Create(title);
+        if (!titleResult.IsSuccess) return Result<(SipatEventTitle Title, string? Description)>.Failure(titleResult.Error);
 
-        if (endsAt <= startsAt)
-        {
-            return Result<bool>.Failure(
-                new DomainError("sipat.schedule.invalid", "O fim do treinamento deve ser posterior ao início."));
-        }
+        var normalizedDescription = NormalizeDescription(description);
+        if (normalizedDescription is null && !string.IsNullOrWhiteSpace(description))
+            return Result<(SipatEventTitle Title, string? Description)>.Failure(SipatEventErrors.DescriptionTooLong);
+        if (startsAt == default || endsAt == default) return Result<(SipatEventTitle Title, string? Description)>.Failure(SipatEventErrors.ScheduleRequired);
+        if (endsAt <= startsAt) return Result<(SipatEventTitle Title, string? Description)>.Failure(SipatEventErrors.ScheduleInvalid);
 
-        return Result<bool>.Success(true);
+        return Result<(SipatEventTitle Title, string? Description)>.Success((titleResult.Value, normalizedDescription));
     }
 
     private static string? NormalizeDescription(string? description)

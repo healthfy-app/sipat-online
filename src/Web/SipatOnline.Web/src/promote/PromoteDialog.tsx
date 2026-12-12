@@ -18,7 +18,7 @@ const say = (failed: unknown) => (failed instanceof Error && failed.message ? fa
 export function PromoteButton({ load, className }: { load: () => Promise<PromotedCompany>; className?: string }) {
   const [open, setOpen] = useState(false);
   return <>
-    <button className={cn('group relative isolate mt-3 flex w-full cursor-pointer items-center gap-3 overflow-hidden rounded-xl border-0 bg-forest px-3 py-2.5 text-left text-white',
+    <button className={cn('group relative isolate mt-3 flex w-full shrink-0 cursor-pointer items-center gap-3 overflow-hidden rounded-xl border-0 bg-forest px-3 py-2.5 text-left text-white',
       'transition-transform duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal', className)}
       onClick={() => setOpen(true)} type="button">
       {floor}

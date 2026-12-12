@@ -15,16 +15,14 @@ public sealed record TenantName
         if (string.IsNullOrWhiteSpace(value))
         {
             return Result<TenantName>.Failure(
-                new DomainError("tenant.name.required", "O nome da empresa é obrigatório."));
+                TenantErrors.NameRequired);
         }
 
         var normalizedValue = value.Trim();
         if (normalizedValue.Length > MaximumLength)
         {
             return Result<TenantName>.Failure(
-                new DomainError(
-                    "tenant.name.maximum_length",
-                    $"O nome da empresa deve ter no máximo {MaximumLength} caracteres."));
+                TenantErrors.NameTooLong);
         }
 
         return Result<TenantName>.Success(new TenantName(normalizedValue));

@@ -1,3 +1,4 @@
+using SipatOnline.Learning.Infrastructure.Captions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
@@ -140,8 +141,8 @@ public static partial class PlatformCourseCatalogEndpoints
 
         // the picture of a video the company can use, the way its cards and its editor ask for it
         endpoints.MapGet("/api/admin/training-editor/videos/{videoId:guid}/thumbnail", async (
-                Guid videoId, SipatPlanService plan, PlatformDbContext db, HttpContext context, CancellationToken token) =>
-                (await plan.BlockedVideosAsync(token)).Contains(videoId) ? Results.NotFound() : await ThumbnailFileAsync(db, context, videoId, token))
+                Guid videoId, SipatOnline.BuildingBlocks.Application.IUseCase<SipatOnline.Learning.Application.Programs.BlockedVideosQuery, IReadOnlySet<Guid>> plan, PlatformDbContext db, HttpContext context, CancellationToken token) =>
+                (await plan.HandleAsync(new SipatOnline.Learning.Application.Programs.BlockedVideosQuery(), token)).Value.Contains(videoId) ? Results.NotFound() : await ThumbnailFileAsync(db, context, videoId, token))
             .WithTags("Video details")
             .RequireAuthorization("ManageUnits")
             .WithName("GetCompanyVideoThumbnail");

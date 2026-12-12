@@ -539,7 +539,7 @@ public sealed class DevelopmentDemoPresentationInitializer(
     private async Task RevokeAssignmentsAsync(Guid tenantId, Guid trackId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var active = await db.LearningAssignments
-            .Where(item => item.TenantId == tenantId && item.TrackId == trackId && item.RevokedAt == null)
+            .OfCompany(tenantId).Where(item => item.TrackId == trackId && item.RevokedAt == null)
             .ToListAsync(cancellationToken);
         foreach (var assignment in active)
         {

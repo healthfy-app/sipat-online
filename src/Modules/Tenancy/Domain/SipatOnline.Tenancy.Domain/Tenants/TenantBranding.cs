@@ -43,9 +43,7 @@ public sealed record TenantBranding
         if (logoReference is not null && normalizedLogo is null)
         {
             return Result<TenantBranding>.Failure(
-                new DomainError(
-                    "tenant.logo_reference.invalid",
-                    "A referência do logo deve ser uma URL HTTPS válida."));
+                TenantErrors.LogoReferenceInvalid);
         }
 
         var primaryColorResult = BrandColor.Create(primaryColor);
@@ -64,9 +62,7 @@ public sealed record TenantBranding
         if (customDomain is not null && normalizedDomain is null)
         {
             return Result<TenantBranding>.Failure(
-                new DomainError(
-                    "tenant.custom_domain.invalid",
-                    "O domínio personalizado deve ser um nome de host válido, sem protocolo ou caminho."));
+                TenantErrors.CustomDomainInvalid);
         }
 
         return Result<TenantBranding>.Success(

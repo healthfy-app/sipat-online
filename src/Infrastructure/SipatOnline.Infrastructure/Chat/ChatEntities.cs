@@ -1,3 +1,4 @@
+using SipatOnline.Engagement.Domain.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -50,8 +51,8 @@ public sealed class ChatReportEntity
 
     public Guid ReporterId { get; set; }
 
-    /// <summary>What the report is about (see <see cref="ChatReportCategory"/>).</summary>
-    public string Category { get; set; } = ChatReportCategory.Other;
+    /// <summary>What the report is about (see <see cref="ReportCategory"/>).</summary>
+    public string Category { get; set; } = ReportCategory.Other;
 
     public string? Reason { get; set; }
 
@@ -60,17 +61,6 @@ public sealed class ChatReportEntity
     public DateTimeOffset? ResolvedAt { get; set; }
 
     public Guid? ResolvedBy { get; set; }
-}
-
-public static class ChatReportCategory
-{
-    public const string Other = "outro";
-    private static readonly string[] Serious = ["racismo", "assedio", "ameaca"];
-
-    public static string Of(string? value) => value is "ofensa" || Serious.Contains(value) ? value! : Other;
-
-    /// <summary>Discrimination, harassment and threats: the message leaves the group at once and is kept as evidence.</summary>
-    public static bool IsSerious(string category) => Serious.Contains(category);
 }
 
 /// <summary>A person who reads the chat but cannot write in it.</summary>
@@ -118,7 +108,7 @@ public sealed class ChatBlockedWordEntity
 
     public string Word { get; set; } = string.Empty;
 
-    /// <summary>The word as it is compared (see <see cref="ChatWordFilter.Key"/>); unique.</summary>
+    /// <summary>The word as it is compared (see <see cref="WordFilter.Key"/>); unique.</summary>
     public string WordKey { get; set; } = string.Empty;
 
     public DateTimeOffset CreatedAt { get; set; }

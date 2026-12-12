@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('up', 'seed', 'reset', 'status', 'logs', 'stop')]
+    [ValidateSet('up', 'seed', 'reset', 'status', 'logs', 'stop', 'site')]
     [string]$Action = 'up',
     [switch]$Build,
     [switch]$ConfirmReset
@@ -12,6 +12,8 @@ $credentialsFile = Join-Path $root '.docker-local-credentials.txt'
 $project = 'sipat-online-dev'
 $apiImage = 'sipat-online-dev-api:local'
 $webImage = "$project-web"
+# the public site (landing page and checkout) has an image of its own, apart from the platform's
+$siteImage = "$project-site"
 
 function Invoke-Compose {
     $previousErrorActionPreference = $ErrorActionPreference
@@ -171,6 +173,22 @@ foreach ($key in $settings.Keys) {
         throw 'SIPAT_API_IMAGE e WEB_PORT validos sao obrigatorios no arquivo local.'
     }
 }
+$sitePort = if ($settings['SITE_PORT']) { $settings['SITE_PORT'] } else { '5190' }
+if ($sitePort -notmatch '^\d+$' -or [int]$sitePort -lt 1 -or [int]$sitePort -gt 65535) {
+    throw 'SITE_PORT invalida no arquivo local.'
+}
+
+function Wait-LocalSite {
+    for ($attempt = 0; $attempt -lt 15; $attempt++) {
+        try {
+            $response = Invoke-WebRequest -Uri "http://127.0.0.1:$sitePort/" -UseBasicParsing -TimeoutSec 4
+            if ($response.StatusCode -eq 200) { return }
+        }
+        catch { }
+        Start-Sleep -Seconds 1
+    }
+    throw "O site nao respondeu em http://localhost:$sitePort"
+}
 
 function Set-LocalSetting([string]$Key, [string]$Value) {
     $escapedKey = [regex]::Escape($Key)
@@ -317,18 +335,24 @@ switch ($Action) {
             $ErrorActionPreference = 'Continue'
             & docker image inspect $apiImage $webImage *> $null
             $imagesAvailable = $LASTEXITCODE -eq 0
+            & docker image inspect $siteImage *> $null
+            $siteImageAvailable = $LASTEXITCODE -eq 0
         }
         finally {
             $ErrorActionPreference = $previousErrorActionPreference
         }
         if ($Build -or -not $imagesAvailable) {
             Write-Host 'Construindo imagens locais...'
-            Invoke-Compose build api web
+            Invoke-Compose build api web site
+        }
+        elseif (-not $siteImageAvailable) {
+            Write-Host 'Construindo a imagem do site...'
+            Invoke-Compose build site
         }
         Write-Host 'Iniciando PostgreSQL e verificando migrations e seed...'
         Invoke-Compose up -d --wait postgres
         Invoke-Compose run --rm --no-deps db-init
-        Invoke-Compose up -d --no-build api web
+        Invoke-Compose up -d --no-build api web site
         $ready = $false
         for ($attempt = 0; $attempt -lt 30; $attempt++) {
             $probe = Test-LocalTenant $settings['PLATFORM_HOST']
@@ -342,7 +366,16 @@ switch ($Action) {
             throw "O portal nao respondeu corretamente: $($probe.Detail)"
         }
         Write-Host "Operacional: https://$($settings['PLATFORM_HOST']):$webPort ; empresa: https://$($settings['TENANT_KEY']).$($settings['TENANT_BASE_DOMAIN']):$webPort"
+        Wait-LocalSite
+        Write-Host "Site: http://localhost:$sitePort"
         Write-Host "Credenciais locais: $credentialsFile"
+    }
+    'site' {
+        # only the site: the platform's containers are not touched
+        Invoke-Compose build site
+        Invoke-Compose up -d --no-build --no-deps site
+        Wait-LocalSite
+        Write-Host "Site: http://localhost:$sitePort"
     }
     'seed' {
         Invoke-Compose up -d --wait postgres

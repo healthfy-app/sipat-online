@@ -25,7 +25,7 @@ public sealed record TenantKey
         if (string.IsNullOrWhiteSpace(value))
         {
             return Result<TenantKey>.Failure(
-                new DomainError("tenant.key.required", "O identificador da empresa é obrigatório."));
+                TenantErrors.KeyRequired);
         }
 
         var normalizedValue = value.Trim().ToLowerInvariant();
@@ -35,9 +35,7 @@ public sealed record TenantKey
                                              character != '-'))
         {
             return Result<TenantKey>.Failure(
-                new DomainError(
-                    "tenant.key.invalid",
-                    $"O identificador deve ter até {MaximumLength} caracteres e conter apenas letras, números e hífen."));
+                TenantErrors.KeyMalformed);
         }
 
         if (!char.IsAsciiLetterOrDigit(normalizedValue[0]) ||
@@ -45,9 +43,7 @@ public sealed record TenantKey
             ReservedValues.Contains(normalizedValue))
         {
             return Result<TenantKey>.Failure(
-                new DomainError(
-                    "tenant.key.invalid",
-                    "O identificador deve começar e terminar com uma letra ou número e não pode ser reservado."));
+                TenantErrors.KeyEdgesOrReserved);
         }
 
         return Result<TenantKey>.Success(new TenantKey(normalizedValue));

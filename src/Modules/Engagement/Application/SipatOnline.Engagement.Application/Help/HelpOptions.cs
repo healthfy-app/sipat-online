@@ -1,0 +1,16 @@
+namespace SipatOnline.Engagement.Application.Help;
+
+/// <summary>The times the help keeps to. Section <c>Help</c> of the settings; the defaults are the ones the product was made with.</summary>
+public sealed class HelpOptions
+{
+    public const string SectionName = "Help";
+
+    /// <summary>The same words again within this time are the same message: a second tap, or a retry on a bad connection.</summary>
+    public TimeSpan SameWords { get; set; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>Everyone reads the same frequent questions: they are kept in memory this long, and forgotten when one changes.</summary>
+    public TimeSpan FaqKept { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>How far back the operation looks to see what is asked the most.</summary>
+    public int DemandDays { get; set; } = 90;
+}

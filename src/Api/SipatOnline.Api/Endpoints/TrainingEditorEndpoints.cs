@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Api.Endpoints;
@@ -85,7 +84,7 @@ public static partial class PlatformCourseCatalogEndpoints
 
         editor.MapPut("/courses/{courseId:guid}/structure", async (
             Guid courseId, SetPlatformCourseStructureRequest request, HttpContext context, PlatformCourseCatalogService catalogService,
-            SipatPlanService plan, PlatformDbContext db, CancellationToken token) =>
+            SipatOnline.BuildingBlocks.Application.IUseCase<SipatOnline.Learning.Application.Programs.BlockedVideosQuery, IReadOnlySet<Guid>> plan, PlatformDbContext db, CancellationToken token) =>
         {
             var (_, _, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditGrid, token);
             if (denied is not null) return denied;
@@ -94,7 +93,7 @@ public static partial class PlatformCourseCatalogEndpoints
                     (item.Videos ?? []).Select(video => new CourseLessonVideoDraft(video.VideoId, video.Title)).ToArray()))
                 .ToArray();
             // only the videos the company can use, the same rule the days follow
-            var blocked = await plan.BlockedVideosAsync(token);
+            var blocked = (await plan.HandleAsync(new SipatOnline.Learning.Application.Programs.BlockedVideosQuery(), token)).Value;
             if (lessons is not null && lessons.SelectMany(lesson => lesson.Videos).Any(video => blocked.Contains(video.VideoId)))
                 return Denied(StatusCodes.Status400BadRequest, "sipat.subject_not_allowed", "Um dos vídeos não está disponível para a sua empresa.");
             var before = await db.PlatformCourseVideoLinks.AsNoTracking().Where(link => link.CourseId == courseId).Select(link => link.VideoId).ToListAsync(token);
@@ -149,33 +148,31 @@ public static partial class PlatformCourseCatalogEndpoints
         .WithName("GetTrainingEditorCover");
 
         editor.MapPut("/courses/{courseId:guid}/modules", async (
-            Guid courseId, SetCourseModulesRequest request, HttpContext context, GameModuleService moduleService, CancellationToken token) =>
+            Guid courseId, SetCourseModulesRequest request, HttpContext context, SipatOnline.BuildingBlocks.Application.IUseCase<PlaceCourseGamesCommand, PlatformCourse> placeGames, CancellationToken token) =>
         {
             var (_, _, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditActivities, token);
             if (denied is not null) return denied;
             if (!await CanPlaceGamesAsync(context, (request.Items ?? []).Select(item => item.ModuleId), token))
                 return Denied(StatusCodes.Status404NotFound, "learning.game_module.not_found", "O jogo não foi encontrado.");
-            var result = await moduleService.SetCourseModulesAsync(courseId,
-                request.Items?.Select(item => new CourseModulePlacement(item.ModuleId, item.AfterVideoCount)).ToArray(), token);
+            var result = await placeGames.HandleAsync(new PlaceCourseGamesCommand(courseId, request.Items?.Select(item => new CourseModulePlacement(item.ModuleId, item.AfterVideoCount)).ToArray()), token);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
         .WithName("SetTrainingEditorModules");
 
         editor.MapPut("/courses/{courseId:guid}/videos/{videoId:guid}/checkpoints", async (
-            Guid courseId, Guid videoId, SetVideoCheckpointsRequest request, HttpContext context, GameModuleService moduleService, CancellationToken token) =>
+            Guid courseId, Guid videoId, SetVideoCheckpointsRequest request, HttpContext context, SipatOnline.BuildingBlocks.Application.IUseCase<PlaceVideoCheckpointsCommand, PlatformCourseVideo> placeCheckpoints, CancellationToken token) =>
         {
             var (_, _, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditActivities, token);
             if (denied is not null) return denied;
             if (!await CanPlaceGamesAsync(context, (request.Items ?? []).Select(item => item.ModuleId), token))
                 return Denied(StatusCodes.Status404NotFound, "learning.game_module.not_found", "O jogo não foi encontrado.");
-            var result = await moduleService.SetVideoCheckpointsAsync(courseId, videoId,
-                request.Items?.Select(item => new VideoCheckpoint(item.TimeMilliseconds, item.ModuleId)).ToArray(), token);
+            var result = await placeCheckpoints.HandleAsync(new PlaceVideoCheckpointsCommand(courseId, videoId, request.Items?.Select(item => new VideoCheckpoint(item.TimeMilliseconds, item.ModuleId)).ToArray()), token);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
         .WithName("SetTrainingEditorCheckpoints");
 
         // the games the company may place: the operation's library and its own, on the plan that has quizzes
-        editor.MapGet("/modules", async (TenantPlanService plans, ITenantContext tenantContext, ICompanyReach companyReach, ICurrentActor actor,
+        editor.MapGet("/modules", async (ICompanyPlans plans, ITenantContext tenantContext, ICompanyReach companyReach, ICurrentActor actor,
             IGameModuleStore modules, CancellationToken token) =>
         {
             var tenant = tenantContext.CurrentTenantId?.Value;
@@ -188,37 +185,37 @@ public static partial class PlatformCourseCatalogEndpoints
         .WithName("ListTrainingEditorModules");
 
         // the company's own games: made, changed and deleted by it, private to it (the operation's are used as they are)
-        editor.MapPost("/modules", async (SaveGameModuleRequest request, HttpContext context, GameModuleService moduleService, CancellationToken token) =>
+        editor.MapPost("/modules", async (SaveGameModuleRequest request, HttpContext context, SipatOnline.BuildingBlocks.Application.IUseCase<CreateGameModuleCommand, GameModule> createGame, CancellationToken token) =>
         {
             var (tenant, denied) = await OwnGamesAsync(context, null, token);
             if (denied is not null) return denied;
             if (!TryParseGameType(request.GameType, out var gameType)) return ToProblem(GameTypeInvalid);
-            var result = await moduleService.CreateAsync(request.Title, gameType, ToQuestions(request.Questions), token, request.Content, tenant, request.CountsForRanking ?? false, request.Level ?? GameDifficulty.Medium);
+            var result = await createGame.HandleAsync(new CreateGameModuleCommand(new GameDefinition(request.Title, gameType, ToQuestions(request.Questions), request.Content), tenant, request.CountsForRanking ?? false, request.Level ?? GameDifficulty.Medium), token);
             return result.IsSuccess ? Results.Created($"/api/admin/training-editor/modules/{result.Value.Id:D}", ToResponse(result.Value, 0)) : ToProblem(result.Error);
         })
         .WithName("CreateCompanyGame");
 
-        editor.MapPut("/modules/{moduleId:guid}", async (Guid moduleId, SaveGameModuleRequest request, HttpContext context, GameModuleService moduleService, CancellationToken token) =>
+        editor.MapPut("/modules/{moduleId:guid}", async (Guid moduleId, SaveGameModuleRequest request, HttpContext context, SipatOnline.BuildingBlocks.Application.IUseCase<UpdateGameModuleCommand, GameModule> updateGame, CancellationToken token) =>
         {
             var (_, denied) = await OwnGamesAsync(context, moduleId, token);
             if (denied is not null) return denied;
             if (!TryParseGameType(request.GameType, out var gameType)) return ToProblem(GameTypeInvalid);
-            var result = await moduleService.UpdateAsync(moduleId, request.Title, gameType, ToQuestions(request.Questions), token, request.Content, request.CountsForRanking, request.Level);
+            var result = await updateGame.HandleAsync(new UpdateGameModuleCommand(moduleId, new GameDefinition(request.Title, gameType, ToQuestions(request.Questions), request.Content), request.CountsForRanking, request.Level), token);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value, 0)) : ToProblem(result.Error);
         })
         .WithName("UpdateCompanyGame");
 
-        editor.MapDelete("/modules/{moduleId:guid}", async (Guid moduleId, HttpContext context, GameModuleService moduleService, CancellationToken token) =>
+        editor.MapDelete("/modules/{moduleId:guid}", async (Guid moduleId, HttpContext context, SipatOnline.BuildingBlocks.Application.IUseCase<DeleteGameModuleCommand, bool> deleteGame, CancellationToken token) =>
         {
             var (_, denied) = await OwnGamesAsync(context, moduleId, token);
             if (denied is not null) return denied;
-            var result = await moduleService.DeleteAsync(moduleId, token);
+            var result = await deleteGame.HandleAsync(new DeleteGameModuleCommand(moduleId), token);
             return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
         })
         .WithName("DeleteCompanyGame");
 
         // a copy of a game the company can use (the operation's, or its own), to change as its own
-        editor.MapPost("/modules/{moduleId:guid}/duplicate", async (Guid moduleId, HttpContext context, IGameModuleStore modules, GameModuleService moduleService, CancellationToken token) =>
+        editor.MapPost("/modules/{moduleId:guid}/duplicate", async (Guid moduleId, HttpContext context, IGameModuleStore modules, SipatOnline.BuildingBlocks.Application.IUseCase<CreateGameModuleCommand, GameModule> createGame, CancellationToken token) =>
         {
             var (tenant, denied) = await OwnGamesAsync(context, null, token);
             if (denied is not null) return denied;
@@ -226,7 +223,7 @@ public static partial class PlatformCourseCatalogEndpoints
             if (source is null || (source.TenantId is not null && source.TenantId != tenant))
                 return Denied(StatusCodes.Status404NotFound, "learning.game_module.not_found", "O jogo não foi encontrado.");
             var title = $"{source.Title} (cópia)";
-            var result = await moduleService.CreateAsync(title.Length > 200 ? title[..200] : title, source.GameType, source.Questions, token, source.Content, tenant, source.CountsForRanking, source.Difficulty);
+            var result = await createGame.HandleAsync(new CreateGameModuleCommand(new GameDefinition(title.Length > 200 ? title[..200] : title, source.GameType, source.Questions, source.Content), tenant, source.CountsForRanking, source.Difficulty), token);
             return result.IsSuccess ? Results.Created($"/api/admin/training-editor/modules/{result.Value.Id:D}", ToResponse(result.Value, 0)) : ToProblem(result.Error);
         })
         .WithName("DuplicateCompanyGame");
@@ -243,11 +240,11 @@ public static partial class PlatformCourseCatalogEndpoints
 
         // the preview of a video the company can use
         editor.MapGet("/videos/{videoId:guid}/file", async (
-            Guid videoId, string? quality, string? via, SipatPlanService plan, CatalogAccessGrant grant, PlatformCourseCatalogService catalogService,
+            Guid videoId, string? quality, string? via, SipatOnline.BuildingBlocks.Application.IUseCase<SipatOnline.Learning.Application.Programs.BlockedVideosQuery, IReadOnlySet<Guid>> plan, CatalogAccessGrant grant, PlatformCourseCatalogService catalogService,
             IPlatformCourseVideoStorage storage, CancellationToken token) =>
         {
             if (VideoRenditions.FromQuality(quality) is not { } rendition) return Results.NotFound();
-            if ((await plan.BlockedVideosAsync(token)).Contains(videoId)) return Results.NotFound();
+            if ((await plan.HandleAsync(new SipatOnline.Learning.Application.Programs.BlockedVideosQuery(), token)).Value.Contains(videoId)) return Results.NotFound();
             grant.Grant();
             // ?via=server: the player did not reach the storage, so the file comes through the API (see VideoRelay)
             var throughServer = VideoRelay.Asked(via);
@@ -279,7 +276,7 @@ public static partial class PlatformCourseCatalogEndpoints
         if (sipat is null)
             return (null, null, Denied(StatusCodes.Status404NotFound, "sipat.not_found", "O treinamento não foi encontrado."));
 
-        var plan = await services.GetRequiredService<TenantPlanService>().CurrentAsync(token);
+        var plan = await services.GetRequiredService<ICompanyPlans>().CurrentAsync(token);
         var capabilities = CompanyCapabilities.For(plan);
         // on Bronze the training is the operation's: the company sees it and does not change it. The activities follow the plan for both
         var builds = capabilities.CustomizeGrid || services.GetRequiredService<ICurrentActor>().IsInRole(PlatformRoles.PlatformOperator);
@@ -304,7 +301,7 @@ public static partial class PlatformCourseCatalogEndpoints
     /// <summary>The videos of the training that the company can no longer use.</summary>
     private static async Task<IReadOnlyList<Guid>> UnavailableAsync(HttpContext context, PlatformCourse course, CancellationToken token)
     {
-        var blocked = await context.RequestServices.GetRequiredService<SipatPlanService>().BlockedVideosAsync(token);
+        var blocked = (await context.RequestServices.GetRequiredService<SipatOnline.BuildingBlocks.Application.IUseCase<SipatOnline.Learning.Application.Programs.BlockedVideosQuery, IReadOnlySet<Guid>>>().HandleAsync(new SipatOnline.Learning.Application.Programs.BlockedVideosQuery(), token)).Value;
         return course.Videos.Select(video => video.Id).Where(blocked.Contains).ToArray();
     }
 
@@ -318,7 +315,7 @@ public static partial class PlatformCourseCatalogEndpoints
         var services = context.RequestServices;
         if (services.GetRequiredService<ITenantContext>().CurrentTenantId is not { IsEmpty: false } tenant)
             return (default, Denied(StatusCodes.Status400BadRequest, "tenant.context.required", "Não foi possível identificar a empresa."));
-        if (!(await services.GetRequiredService<TenantPlanService>().CapabilitiesAsync(token)).Quizzes)
+        if (!(await services.GetRequiredService<ICompanyPlans>().CapabilitiesAsync(token)).Quizzes)
             return (tenant.Value, PlanGate.Refused(PlanFeature.Games));
         if (moduleId is { } id)
         {
@@ -354,7 +351,7 @@ public static partial class PlatformCourseCatalogEndpoints
         var ids = moduleIds.Distinct().ToArray();
         if (ids.Length == 0) return true;
         var tenant = context.RequestServices.GetRequiredService<ITenantContext>().CurrentTenantId?.Value;
-        return !await context.RequestServices.GetRequiredService<PlatformDbContext>().GameModules.AsNoTracking()
+        return !await context.RequestServices.GetRequiredService<PlatformDbContext>().GameModules.AsNoTracking().AcrossCompanies()
             .AnyAsync(module => ids.Contains(module.Id) && module.TenantId != null && module.TenantId != tenant, token);
     }
 

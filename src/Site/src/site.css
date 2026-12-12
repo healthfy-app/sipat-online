@@ -1,0 +1,163 @@
+/*
+ * The site's type, colours and motion, as Tailwind tokens. The screens are made of utility classes: only what Tailwind
+ * cannot say lives here (the keyframes, and the two animations tied to the scroll). Everything that moves stops with
+ * "reduce motion": the screens ask for it with motion-safe:.
+ *
+ * Keyframes move with `transform`; Tailwind's own translate-*, scale-* and rotate-* use the separate properties, so a
+ * class and an animation on the same element add up instead of fighting.
+ */
+@import "tailwindcss";
+
+/* Dark mode follows the page's data-theme, not the system: the person picks it on the header's button. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Schibsted Grotesk', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+
+  /* the participant's forest green, the SIPAT green and the yellow of a safety sign */
+  --color-forest-950: #071a16;
+  --color-forest-900: #0b241f;
+  --color-forest-800: #12332c;
+  --color-forest-700: #1f4038;
+  --color-brand: #14694b;
+  --color-brand-deep: #0f5a40;
+  --color-leaf: #14683a;
+  --color-mint-50: #edf7f0;
+  --color-mint-100: #e2f1e7;
+  --color-mint-300: #7fe0a6;
+  --color-signal: #ffd166;
+  --color-signal-deep: #e0a100;
+  --color-signal-soft: #fff5d9;
+  --color-signal-ink: #705300;
+  --color-ink: #0e2a22;
+  --color-ink-soft: #3f524a;
+  --color-muted: #52635b;
+  --color-line: #d5dbd8;
+  --color-line-strong: #b7c9be;
+  --color-hairline: #e3e8e5;
+  --color-canvas: #f3f5f4;
+  --color-surface: #ffffff;
+  --color-danger: #b3261e;
+
+  /* strong curves: an ease-out that answers at once, an ease-in-out for what travels across the screen */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --animate-rise: rise 900ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-word: word 1000ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-fade: fade 600ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-caption: caption 560ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-pop: pop 560ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-ring: ring 1200ms 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-step-next: step-next 420ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-step-back: step-back 420ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-grow-x: grow-x 1600ms 500ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-grow-y: grow-y 1100ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-upload: upload 5.2s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+  --animate-marquee: marquee 52s linear infinite;
+  --animate-marquee-up: marquee-up 34s linear infinite;
+  --animate-marquee-up-slow: marquee-up 46s linear infinite;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-float-late: float 8s ease-in-out 1.2s infinite;
+  --animate-drift: drift 26s ease-in-out infinite alternate;
+  --animate-drift-late: drift 32s ease-in-out -9s infinite alternate-reverse;
+  --animate-nudge: nudge 2.2s ease-in-out infinite;
+  --animate-pulse-dot: pulse-dot 1.6s ease-in-out infinite;
+  --animate-gleam: gleam 4.2s ease-in-out 1.5s infinite;
+  --animate-beat: beat 2.8s ease-in-out infinite;
+  --animate-turn: turn 7s linear infinite;
+  --animate-dialog: dialog 260ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-backdrop: fade 220ms ease-out both;
+  --animate-drop: drop 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); filter: blur(8px); } }
+  @keyframes word { from { transform: translateY(110%); } }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes caption { from { opacity: 0; transform: translateY(6px); filter: blur(4px); } }
+  @keyframes pop { from { opacity: 0; transform: scale(0.6); } }
+  @keyframes ring { from { opacity: 0.8; transform: scale(0.85); } to { opacity: 0; transform: scale(1.9); } }
+  @keyframes step-next { from { opacity: 0; transform: translateX(20px); } }
+  @keyframes step-back { from { opacity: 0; transform: translateX(-20px); } }
+  @keyframes grow-x { from { transform: scaleX(0); } }
+  @keyframes grow-y { from { transform: scaleY(0); } }
+  @keyframes upload { 0% { transform: scaleX(0); } 72%, 100% { transform: scaleX(1); } }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+  @keyframes marquee-up { to { transform: translateY(-50%); } }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  @keyframes drift { from { transform: translate3d(-6%, -4%, 0) scale(1); } to { transform: translate3d(8%, 7%, 0) scale(1.18); } }
+  @keyframes nudge { 50% { transform: translateY(5px); } }
+  @keyframes pulse-dot { 50% { opacity: 0.35; transform: scale(0.75); } }
+  @keyframes gleam { 0%, 55% { transform: translateX(-160%) skewX(-18deg); } 100% { transform: translateX(380%) skewX(-18deg); } }
+  @keyframes beat { 0%, 70%, 100% { transform: scale(1); } 78% { transform: scale(1.18); } 86% { transform: scale(0.96); } }
+  @keyframes turn { to { transform: rotate(1turn); } }
+  @keyframes scroll-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes settle { from { transform: scale(1.12); } to { transform: scale(1); } }
+  @keyframes dialog { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
+  @keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
+}
+
+/*
+ * Dark mode swaps the light colours for the forest of the participant's screen. The dark sections (bg-forest-*) and
+ * the yellow stay as they are. A piece marked data-theme="light" (the phone in the first screen) keeps the light
+ * colours inside a dark page, because it shows the app as it is.
+ */
+@layer base {
+  [data-theme=dark] {
+    color-scheme: dark;
+    --color-surface: #0d2822;
+    --color-canvas: #071a16;
+    --color-ink: #e6f1ea;
+    --color-ink-soft: #c3d6cb;
+    --color-muted: #9fbcae;
+    --color-line: #2a4c43;
+    --color-line-strong: #2f5249;
+    --color-hairline: #163a31;
+    --color-brand: #7fe0a6;
+    --color-leaf: #7fe0a6;
+    --color-mint-50: #0f3029;
+    --color-mint-100: #143a31;
+    --color-signal-soft: #3a3115;
+    --color-signal-ink: #ffd166;
+    --color-danger: #ff8a80;
+  }
+
+  [data-theme=light] {
+    color-scheme: light;
+    --color-surface: #ffffff;
+    --color-canvas: #f3f5f4;
+    --color-ink: #0e2a22;
+    --color-ink-soft: #3f524a;
+    --color-muted: #52635b;
+    --color-line: #d5dbd8;
+    --color-line-strong: #b7c9be;
+    --color-hairline: #e3e8e5;
+    --color-brand: #14694b;
+    --color-leaf: #14683a;
+    --color-mint-50: #edf7f0;
+    --color-mint-100: #e2f1e7;
+    --color-signal-soft: #fff5d9;
+    --color-signal-ink: #705300;
+    --color-danger: #b3261e;
+  }
+}
+
+/*
+ * Two animations follow the scroll instead of the clock. The shorthand `animation` resets the timeline, so both have to
+ * be said together, in this order: that is why they are utilities here and not classes on the element. A browser that
+ * does not know scroll timelines keeps the element still.
+ */
+@utility scroll-progress {
+  @supports (animation-timeline: scroll()) {
+    animation: scroll-line linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+@utility scroll-settle {
+  @supports (animation-timeline: view()) {
+    animation: settle linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 50%;
+  }
+}

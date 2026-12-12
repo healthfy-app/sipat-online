@@ -1,0 +1,85 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Npgsql;
+using SipatOnline.Identity.Application.Signup.Links;
+using SipatOnline.Identity.Infrastructure.Signup;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Signup;
+
+namespace SipatOnline.Identity.Infrastructure.Persistence;
+
+/// <summary>
+/// The links read here stay tracked until they are saved, and every save forgets what the login page was told about the
+/// company's ways in, so a closed link closes at once.
+/// </summary>
+public sealed class EfSignupLinkStore(PlatformDbContext db, IMemoryCache cache) : ISignupLinkStore
+{
+    private readonly Dictionary<Guid, SignupLinkEntity> tracked = [];
+
+    public Task<int> CountLinksAsync(Guid tenant, CancellationToken cancellationToken) =>
+        db.SignupLinks.CountAsync(item => item.TenantId == tenant && !item.AtLogin, cancellationToken);
+
+    public async Task<SignupLinkRecord?> FindAsync(Guid tenant, Guid linkId, CancellationToken cancellationToken)
+    {
+        var row = await db.SignupLinks.SingleOrDefaultAsync(item => item.Id == linkId && item.TenantId == tenant && !item.AtLogin, cancellationToken);
+        return row is null ? null : Track(row);
+    }
+
+    public async Task<SignupLinkRecord> KeptDoorAsync(Guid tenant, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await SignupDoorRows.KeepAsync(db, tenant, now, cancellationToken);
+        return Track(await db.SignupLinks.SingleAsync(item => item.TenantId == tenant && item.AtLogin, cancellationToken));
+    }
+
+    public Task<bool> KeyTakenAsync(string keyHash, Guid exceptLinkId, CancellationToken cancellationToken) =>
+        db.SignupLinks.AcrossCompanies().AnyAsync(item => item.KeyHash == keyHash && item.Id != exceptLinkId, cancellationToken);
+
+    public async Task SaveAsync(SignupLinkRecord link, CancellationToken cancellationToken)
+    {
+        Put(link);
+        await db.SaveChangesAsync(cancellationToken);
+        cache.Remove(SignupCache.AvailabilityKey(link.TenantId));
+    }
+
+    public async Task<bool> SaveKeyAsync(SignupLinkRecord link, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SaveAsync(link, cancellationToken);
+            return true;
+        }
+        // another link took the same key a moment before
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            db.ChangeTracker.Clear();
+            tracked.Clear();
+            return false;
+        }
+    }
+
+    public async Task RemoveAsync(SignupLinkRecord link, CancellationToken cancellationToken)
+    {
+        db.SignupLinks.Remove(tracked[link.Id]);
+        await db.SaveChangesAsync(cancellationToken);
+        cache.Remove(SignupCache.AvailabilityKey(link.TenantId));
+    }
+
+    private SignupLinkRecord Track(SignupLinkEntity row)
+    {
+        tracked[row.Id] = row;
+        return SignupLinkRows.ToRecord(row);
+    }
+
+    private void Put(SignupLinkRecord link)
+    {
+        if (tracked.TryGetValue(link.Id, out var row))
+        {
+            SignupLinkRows.CopyTo(link, row);
+            return;
+        }
+
+        row = SignupLinkRows.NewRow(link);
+        tracked[link.Id] = row;
+        db.SignupLinks.Add(row);
+    }
+}

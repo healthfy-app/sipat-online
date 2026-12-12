@@ -1,0 +1,6 @@
+namespace SipatOnline.Engagement.Application.Help;
+
+/// <summary>A request in a list.</summary>
+/// <param name="Unread">There is an answer the side that asked has not read.</param>
+public sealed record HelpRow(long Id, string Subject, string Status, string Excerpt, string Requester, string? Picture, string? Unit, string? Company,
+    Guid CompanyId, bool ToOperation, DateTimeOffset OpenedAt, DateTimeOffset LastMessageAt, DateTimeOffset? WaitingSince, bool Unread);

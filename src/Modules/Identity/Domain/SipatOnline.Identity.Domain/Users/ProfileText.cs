@@ -50,14 +50,14 @@ public static class ProfileText
         if (IsScientificNotation(value))
         {
             return Result<OptionalText>.Failure(
-                new DomainError("profile.registration.invalid", ScientificNotationMessage));
+                UserErrors.RegistrationInvalidBecause(ScientificNotationMessage));
         }
 
         var cleaned = new string(value.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
         if (cleaned.Length == 0 || cleaned.Length > MaximumRegistrationLength)
         {
             return Result<OptionalText>.Failure(
-                new DomainError("profile.registration.invalid", "A matrícula informada não é válida."));
+                UserErrors.RegistrationInvalid);
         }
 
         return Result<OptionalText>.Success(new OptionalText(cleaned));
@@ -79,7 +79,7 @@ public static class ProfileText
         if (digits.Length is not (10 or 11))
         {
             return Result<OptionalText>.Failure(
-                new DomainError("profile.phone.invalid", "O telefone precisa ter DDD e 8 ou 9 dígitos."));
+                UserErrors.PhoneInvalid);
         }
 
         return Result<OptionalText>.Success(new OptionalText(digits));
@@ -107,7 +107,7 @@ public static class ProfileText
         return valid
             ? Result<OptionalText>.Success(new OptionalText(email))
             : Result<OptionalText>.Failure(
-                new DomainError("profile.email.invalid", "O e-mail informado não é válido."));
+                UserErrors.EmailInvalid);
     }
 
     public static string CatalogKey(string value) =>

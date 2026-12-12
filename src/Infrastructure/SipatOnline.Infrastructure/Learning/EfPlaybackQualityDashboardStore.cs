@@ -26,7 +26,7 @@ public sealed class EfPlaybackQualityDashboardStore(PlatformDbContext dbContext)
         }
 
         var sipats = await dbContext.SipatEvents.AsNoTracking()
-            .Where(item => item.TenantId == companyId)
+            .OfCompany(companyId)
             .OrderByDescending(item => item.StartsAt)
             .Select(item => new
             {
@@ -51,7 +51,7 @@ public sealed class EfPlaybackQualityDashboardStore(PlatformDbContext dbContext)
         Guid companyId, Guid sipatId, int? day, CancellationToken cancellationToken)
     {
         var sessions = dbContext.PlaybackQualitySessions.AsNoTracking()
-            .Where(item => item.TenantId == companyId && item.SipatEventId == sipatId);
+            .OfCompany(companyId).Where(item => item.SipatEventId == sipatId);
         var filtered = day is null ? sessions : sessions.Where(item => item.DayPosition == day);
 
         var totals = await TotalsAsync(filtered, cancellationToken);

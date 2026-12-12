@@ -27,14 +27,6 @@ internal static class VideoRelay
     private static readonly Counter<long> Bytes = Meter.CreateCounter<long>(
         "sipat.video.relay.bytes", unit: "By", description: "Bytes of video the API passed on from the storage");
 
-    /// <summary>
-    /// Scheme and host of the storage the video links point to, or null when the API serves the files itself. The
-    /// session answers with it, so the app checks that the viewer's network reaches the storage as soon as somebody
-    /// is signed in, long before a video is opened. It is no secret: every link to a video shows it.
-    /// </summary>
-    public static string? StorageOrigin(IPlatformCourseVideoStorage storage) =>
-        storage.PlaybackOrigin?.GetLeftPart(UriPartial.Authority);
-
     /// <summary>True only for <c>via=server</c>: any other value keeps the usual answer (the link to the storage).</summary>
     public static bool Asked(string? via) => string.Equals(via, "server", StringComparison.Ordinal);
 

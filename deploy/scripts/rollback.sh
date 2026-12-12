@@ -37,5 +37,9 @@ compose=(docker compose --env-file deploy/.env.production --file deploy/compose.
 if "${compose[@]}" config --services < /dev/null | grep -qx libras; then
   "${compose[@]}" up -d --no-build libras < /dev/null || echo "Libras did not start: the site goes on without its own avatar." >&2
 fi
+# the public site comes back with the release that had it; going back to one without it, --remove-orphans took it away
+if "${compose[@]}" config --services < /dev/null | grep -qx site && sudo grep -q '^SITE_HOST=' deploy/.env.production; then
+  "${compose[@]}" up -d --no-build site < /dev/null || echo "The public site did not start: the platform goes on without it." >&2
+fi
 "${compose[@]}" ps < /dev/null
 echo "ROLLBACK-DONE"

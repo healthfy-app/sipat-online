@@ -1,10 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Certificates;
 
 namespace SipatOnline.Api.Endpoints;
 
@@ -17,142 +15,77 @@ public static class CertificateTemplateEndpoints
     {
         var group = endpoints.MapGroup("/api/tenant/certificate-template").RequireAuthorization("ManageCompany");
 
-        group.MapGet("", async (ITenantContext tenant, PlatformDbContext db, CancellationToken token) =>
+        group.MapGet("", async (ITenantContext tenant, IUseCase<CertificateTemplateQuery, CertificateTemplateView> get, CancellationToken token) =>
         {
             if (tenant.CurrentTenantId is not { } companyId) return Results.Forbid();
-            return Results.Ok(Response(await CurrentAsync(db, companyId.Value, token), await LogoAsync(db, companyId.Value, token)));
+            return Results.Ok(Response((await get.HandleAsync(new CertificateTemplateQuery(companyId.Value), token)).Value));
         });
 
         // the logo the operation set for the company's certificates, so the preview shows it where the PDF does
-        group.MapGet("/logo", async (ITenantContext tenant, PlatformDbContext db, HttpContext context, CancellationToken token) =>
+        group.MapGet("/logo", async (ITenantContext tenant, IUseCase<CertificateLogoQuery, byte[]> logo, HttpContext context, CancellationToken token) =>
         {
             if (tenant.CurrentTenantId is not { } companyId) return Results.Forbid();
-            var data = await db.Tenants.AsNoTracking().Where(item => item.Id == companyId.Value)
-                .Select(item => item.CertificateLogoData).SingleOrDefaultAsync(token);
-            if (data is null) return Results.NotFound();
+            var data = await logo.HandleAsync(new CertificateLogoQuery(companyId.Value), token);
+            if (!data.IsSuccess) return Results.NotFound();
             context.Response.Headers.CacheControl = "no-cache";
             context.Response.Headers.XContentTypeOptions = "nosniff";
-            return Results.File(data, "image/png");
+            return Results.File(data.Value, "image/png");
         });
 
         group.MapGet("/{templateId:guid}/{slot}", async (Guid templateId, string slot, ITenantContext tenant,
-            PlatformDbContext db, HttpContext context, CancellationToken token) =>
+            IUseCase<CertificatePictureQuery, CertificateLogo> picture, HttpContext context, CancellationToken token) =>
         {
-            if (tenant.CurrentTenantId is not { } companyId) return Results.Forbid();
-            var row = await db.CertificateTemplates.AsNoTracking()
-                .SingleOrDefaultAsync(item => item.Id == templateId && item.TenantId == companyId.Value, token);
-            var (data, contentType) = slot switch
-            {
-                "cover" => (row?.CoverData, row?.CoverContentType),
-                "emblem" => (row?.EmblemData, row?.EmblemContentType),
-                "footer" => (row?.FooterData, row?.FooterContentType),
-                _ => (null, null)
-            };
-            if (data is null || contentType is null) return Results.NotFound();
+            if (tenant.CurrentTenantId is null) return Results.Forbid();
+            var found = await picture.HandleAsync(new CertificatePictureQuery(templateId, slot), token);
+            if (!found.IsSuccess) return Results.NotFound();
             // a template row never changes, so its pictures can be kept by the browser
             context.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
             context.Response.Headers.XContentTypeOptions = "nosniff";
-            return Results.File(data, contentType);
+            return Results.File(found.Value.Data, found.Value.ContentType);
         });
 
         // the certificate as it will be issued, with a made-up participant
-        group.MapGet("/preview", async (ITenantContext tenant, PlatformDbContext db, TenantPlanService plans,
-            ICertificatePdfRenderer renderer, TimeProvider clock, CancellationToken token) =>
+        group.MapGet("/preview", async (ITenantContext tenant, IUseCase<CertificatePreviewQuery, byte[]> preview, CancellationToken token) =>
         {
             if (tenant.CurrentTenantId is not { } companyId) return Results.Forbid();
-            var company = await db.Tenants.AsNoTracking().Where(item => item.Id == companyId.Value)
-                .Select(item => new { item.Name, item.CertificateLogoData, item.CertificateLogoContentType }).SingleAsync(token);
-            var personalized = (await plans.CapabilitiesAsync(token)).CustomCertificate;
-            var row = personalized ? await CurrentAsync(db, companyId.Value, token) : null;
-            var logo = personalized && company.CertificateLogoData is not null && company.CertificateLogoContentType is not null
-                ? new CertificateLogo(company.CertificateLogoData, company.CertificateLogoContentType) : null;
-            var now = clock.GetUtcNow();
-            var sample = new ParticipationCertificate(Guid.Empty, companyId.Value, Guid.Empty, Guid.Empty, "Maria Aparecida da Silva",
-                company.Name, "SIPAT " + now.Year, now.AddDays(-4), now, 50 * 60 * 1000, now, false, "",
-                logo, row?.Id, row is null ? null : CertificateTemplates.From(row),
-                ["Segurança em primeiro lugar", "Ergonomia no dia a dia", "Saúde e bem-estar", "Prevenção de acidentes", "Primeiros socorros"]);
-            return Results.File(renderer.Render(sample), "application/pdf");
+            return Results.File((await preview.HandleAsync(new CertificatePreviewQuery(companyId.Value), token)).Value, "application/pdf");
         });
 
-        group.MapPut("", async (CertificateTemplateRequest request, ITenantContext tenant, ICurrentActor actor,
-            PlatformDbContext db, TenantPlanService plans, IAuditTrail audit, TimeProvider clock, CancellationToken token) =>
+        group.MapPut("", async (CertificateTemplateRequest request, ITenantContext tenant, ICurrentActor actor, ICompanyPlans plans,
+            IUseCase<SaveCertificateTemplateCommand, CertificateTemplateView> save, CancellationToken token) =>
         {
             if (!(await plans.CapabilitiesAsync(token)).CustomCertificate)
-                return PlanGate.Refused(PlanFeature.Certificate, "O certificado personalizado está disponível a partir do plano Ouro.", "tenant.certificate.unavailable");
+                return PlanGate.Refused(PlanFeature.Certificate, $"O certificado personalizado está disponível a partir do plano {PlanFeatures.From(PlanFeature.Certificate)}.", "tenant.certificate.unavailable");
             if (tenant.CurrentTenantId is not { } companyId || string.IsNullOrWhiteSpace(actor.UserId)) return Results.Forbid();
 
-            var sent = new (string? Base64, bool Remove, int Maximum, string Name)[]
-            {
-                (request.CoverBase64, request.RemoveCover, CertificateTemplates.MaximumCoverBytes, "A capa"),
-                (request.EmblemBase64, request.RemoveEmblem, CertificateTemplates.MaximumSmallPictureBytes, "O emblema"),
-                (request.FooterBase64, request.RemoveFooter, CertificateTemplates.MaximumSmallPictureBytes, "A imagem do rodapé"),
-            };
-            var pictures = new (byte[] Data, string ContentType)?[sent.Length];
-            for (var index = 0; index < sent.Length; index++)
-            {
-                var (base64, remove, maximum, name) = sent[index];
-                if (base64 is null) continue;
-                var limit = maximum >= 1_000_000 ? "1 MB" : "256 KB";
-                if (remove) return Results.Problem(statusCode: 400, detail: $"{name}: escolha entre enviar uma imagem ou remover a atual.");
-                if (base64.Length > maximum * 4 / 3 + 4) return Results.Problem(statusCode: 413, detail: $"{name} deve ter até {limit}.");
-                byte[] data;
-                try { data = Convert.FromBase64String(base64); }
-                catch (FormatException) { return Results.Problem(statusCode: 400, detail: $"{name}: o arquivo não é válido."); }
-                var contentType = CertificateTemplates.DetectContentType(data, maximum, out var refusal);
-                if (contentType is null)
-                    return Results.Problem(statusCode: 400, detail: $"{name} {refusal}");
-                pictures[index] = (data, contentType);
-            }
-
-            var company = await db.Tenants.SingleOrDefaultAsync(item => item.Id == companyId.Value && item.IsActive, token);
-            if (company is null) return Results.NotFound();
-            var current = company.CertificateTemplateId is { } currentId
-                ? await db.CertificateTemplates.AsNoTracking().SingleOrDefaultAsync(item => item.Id == currentId && item.TenantId == company.Id, token)
-                : null;
-            // a new row every time: the certificates already issued keep the one they were issued with
-            var next = new CertificateTemplateEntity { Id = Guid.CreateVersion7(), TenantId = company.Id, CreatedAt = clock.GetUtcNow() };
-            (next.CoverData, next.CoverContentType) = Chosen(0, current?.CoverData, current?.CoverContentType);
-            (next.EmblemData, next.EmblemContentType) = Chosen(1, current?.EmblemData, current?.EmblemContentType);
-            (next.FooterData, next.FooterContentType) = Chosen(2, current?.FooterData, current?.FooterContentType);
-            var empty = next.CoverData is null && next.EmblemData is null && next.FooterData is null;
-
-            await using var transaction = await db.Database.BeginTransactionAsync(token);
-            if (!empty) db.CertificateTemplates.Add(next);
-            company.CertificateTemplateId = empty ? null : next.Id;
-            await audit.WriteAsync(new AuditRecord(actor.UserId, companyId, "tenant.certificate_template.updated",
-                "tenant", company.Id.ToString("D"), clock.GetUtcNow()), token);
-            await db.SaveChangesAsync(token);
-            await transaction.CommitAsync(token);
-            return Results.Ok(Response(empty ? null : next, await LogoAsync(db, company.Id, token)));
-
-            (byte[]?, string?) Chosen(int index, byte[]? data, string? contentType) =>
-                pictures[index] is { } picture ? (picture.Data, picture.ContentType)
-                : sent[index].Remove ? (null, null) : (data, contentType);
+            var result = await save.HandleAsync(new SaveCertificateTemplateCommand(companyId.Value, actor.UserId,
+                new SentPicture(request.CoverBase64, request.RemoveCover),
+                new SentPicture(request.EmblemBase64, request.RemoveEmblem),
+                new SentPicture(request.FooterBase64, request.RemoveFooter)), token);
+            return result.IsSuccess ? Results.Ok(Response(result.Value)) : Refused(result.Error);
         })
         .WithMetadata(new RequestSizeLimitAttribute(2_400_000));
         return endpoints;
     }
 
-    private static async Task<CertificateTemplateEntity?> CurrentAsync(PlatformDbContext db, Guid companyId, CancellationToken token)
+    /// <summary>The refusals as this route always gave them: the message alone, with its status.</summary>
+    private static IResult Refused(DomainError error) => error.Kind switch
     {
-        var templateId = await db.Tenants.AsNoTracking().Where(item => item.Id == companyId)
-            .Select(item => item.CertificateTemplateId).SingleOrDefaultAsync(token);
-        return templateId is null ? null
-            : await db.CertificateTemplates.AsNoTracking().SingleOrDefaultAsync(item => item.Id == templateId && item.TenantId == companyId, token);
+        ErrorKind.NotFound => Results.NotFound(),
+        ErrorKind.TooLarge => Results.Problem(statusCode: 413, detail: error.Message),
+        _ => Results.Problem(statusCode: 400, detail: error.Message),
+    };
+
+    private static CertificateTemplateResponse Response(CertificateTemplateView view)
+    {
+        var logo = view.LogoSize is { } size ? $"/api/tenant/certificate-template/logo?v={size}" : null;
+        var template = view.Template;
+        return new(Reference(template, 0, template?.Pictures.Cover), Reference(template, 1, template?.Pictures.Emblem),
+            Reference(template, 2, template?.Pictures.Footer), logo);
     }
 
-    private static async Task<string?> LogoAsync(PlatformDbContext db, Guid companyId, CancellationToken token)
-    {
-        var size = await db.Tenants.AsNoTracking().Where(item => item.Id == companyId && item.CertificateLogoData != null)
-            .Select(item => (int?)item.CertificateLogoData!.Length).SingleOrDefaultAsync(token);
-        return size is null ? null : $"/api/tenant/certificate-template/logo?v={size}";
-    }
-
-    private static CertificateTemplateResponse Response(CertificateTemplateEntity? row, string? logoReference) => new(
-        Reference(row, 0, row?.CoverData), Reference(row, 1, row?.EmblemData), Reference(row, 2, row?.FooterData), logoReference);
-
-    private static string? Reference(CertificateTemplateEntity? row, int slot, byte[]? data) =>
-        row is null || data is null ? null : $"/api/tenant/certificate-template/{row.Id:D}/{Slots[slot]}";
+    private static string? Reference(StoredCertificateTemplate? template, int slot, CertificateLogo? picture) =>
+        template is null || picture is null ? null : $"/api/tenant/certificate-template/{template.Id:D}/{Slots[slot]}";
 }
 
 public sealed record CertificateTemplateRequest(

@@ -1,3 +1,4 @@
+using SipatOnline.Learning.Infrastructure.Captions;
 using SipatOnline.Infrastructure.Learning;
 
 namespace SipatOnline.IntegrationTests;

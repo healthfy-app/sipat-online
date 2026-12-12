@@ -67,7 +67,7 @@ public sealed class EfLearningStore(
         CancellationToken cancellationToken)
     {
         var summaries = await dbContext.LearningTracks.AsNoTracking()
-            .Where(track => track.TenantId == tenantId.Value)
+            .OfCompany(tenantId.Value)
             .OrderBy(track => track.Title)
             .ThenBy(track => track.Id)
             .Select(track => new LearningTrackSummary(
@@ -153,7 +153,7 @@ public sealed class EfLearningStore(
         revisionEntity.Status = revision.Status.ToString();
         revisionEntity.PublishedAt = revision.PublishedAt;
         var existingLessonIds = await dbContext.LearningLessons
-            .Where(lesson => lesson.TenantId == track.TenantId.Value && lesson.RevisionId == revision.Id)
+            .OfCompany(track.TenantId.Value).Where(lesson => lesson.RevisionId == revision.Id)
             .Select(lesson => lesson.Id)
             .ToListAsync(cancellationToken);
         var newLessons = revision.Lessons
@@ -261,7 +261,7 @@ public sealed class EfLearningStore(
         if (!scope.IsEveryone)
         {
             // the filter runs in the database, so the others never leave it
-            var within = dbContext.Users.Where(user => user.TenantId == tenantId.Value).Within(scope).Select(user => user.Id);
+            var within = dbContext.Users.OfCompany(tenantId.Value).Within(scope).Select(user => user.Id);
             assignmentQuery = assignmentQuery.Where(assignment => within.Contains(assignment.ParticipantId));
         }
 
@@ -275,16 +275,16 @@ public sealed class EfLearningStore(
         var trackIds = assignments.Select(assignment => assignment.TrackId).Distinct().ToArray();
         // only the two columns the rows show, not the whole account (hash, stamps)
         var users = await dbContext.Users.AsNoTracking()
-            .Where(user => user.TenantId == tenantId.Value && participantIds.Contains(user.Id))
+            .OfCompany(tenantId.Value).Where(user => participantIds.Contains(user.Id))
             .Select(user => new { user.Id, user.EmployeeIdentifier, user.DisplayName })
             .ToDictionaryAsync(user => user.Id, cancellationToken);
         var tracks = await dbContext.LearningTracks.AsNoTracking()
-            .Where(track => track.TenantId == tenantId.Value && trackIds.Contains(track.Id))
+            .OfCompany(tenantId.Value).Where(track => trackIds.Contains(track.Id))
             .ToDictionaryAsync(track => track.Id, cancellationToken);
         // the training of each row, for the pages that pick one among what people actually have
         var rowSipatIds = tracks.Values.Select(track => track.SipatEventId).Distinct().ToArray();
         var rowSipats = await dbContext.SipatEvents.AsNoTracking()
-            .Where(item => item.TenantId == tenantId.Value && rowSipatIds.Contains(item.Id))
+            .OfCompany(tenantId.Value).Where(item => rowSipatIds.Contains(item.Id))
             .Select(item => new { item.Id, item.Title, item.StartsAt, item.EndsAt, item.Status })
             .ToDictionaryAsync(item => item.Id, cancellationToken);
         var revisionIds = tracks.Values
@@ -306,7 +306,7 @@ public sealed class EfLearningStore(
             .ToArrayAsync(cancellationToken);
         // extras are left out of every number: only house lessons and their progress count
         var lessons = await dbContext.LearningLessons.AsNoTracking()
-            .Where(lesson => lesson.TenantId == tenantId.Value && publishedRevisionIds.Contains(lesson.RevisionId) && !lesson.IsBonus)
+            .OfCompany(tenantId.Value).Where(lesson => publishedRevisionIds.Contains(lesson.RevisionId) && !lesson.IsBonus)
             .ToListAsync(cancellationToken);
         var countedLessonIds = lessons.Select(lesson => lesson.Id).ToHashSet();
         var progress = (await dbContext.LearningProgress.AsNoTracking()
@@ -422,7 +422,7 @@ public sealed class EfLearningStore(
 
         var distinctTrackIds = trackIds.Distinct().ToArray();
         var tracks = await dbContext.LearningTracks.AsNoTracking()
-            .Where(track => track.TenantId == tenant && distinctTrackIds.Contains(track.Id))
+            .OfCompany(tenant).Where(track => distinctTrackIds.Contains(track.Id))
             .ToDictionaryAsync(track => track.Id, cancellationToken);
         var currentRevisionIds = tracks.Values
             .Where(track => track.CurrentRevisionId is not null)
@@ -447,7 +447,7 @@ public sealed class EfLearningStore(
 
         var revisionIds = revisions.Keys.ToArray();
         var lessonsByRevision = (await dbContext.LearningLessons.AsNoTracking()
-                .Where(lesson => lesson.TenantId == tenant && revisionIds.Contains(lesson.RevisionId))
+                .OfCompany(tenant).Where(lesson => revisionIds.Contains(lesson.RevisionId))
                 .ToListAsync(cancellationToken))
             .GroupBy(lesson => lesson.RevisionId)
             .ToDictionary(group => group.Key, group => group.OrderBy(lesson => lesson.Position).ToArray());
@@ -468,14 +468,14 @@ public sealed class EfLearningStore(
                 .Where(video => catalogVideoIds.Contains(video.Id) && video.ThumbnailUpdatedAt != null)
                 .ToDictionaryAsync(video => video.Id, video => video.ThumbnailUpdatedAt!.Value, cancellationToken);
         var revisionsWithCover = (await dbContext.LearningContentSnapshots.AsNoTracking()
-                .Where(item => item.TenantId == tenant && revisionIds.Contains(item.RevisionId) && item.CoverData != null)
+                .OfCompany(tenant).Where(item => revisionIds.Contains(item.RevisionId) && item.CoverData != null)
                 .Select(item => item.RevisionId)
                 .Distinct()
                 .ToListAsync(cancellationToken))
             .ToHashSet();
         var sipatIds = tracks.Values.Select(track => track.SipatEventId).Distinct().ToArray();
         var sipats = await dbContext.SipatEvents.AsNoTracking()
-            .Where(item => item.TenantId == tenant && sipatIds.Contains(item.Id))
+            .OfCompany(tenant).Where(item => sipatIds.Contains(item.Id))
             .Select(item => new
             {
                 item.Id,
@@ -660,7 +660,7 @@ public sealed class EfLearningStore(
         CancellationToken cancellationToken)
     {
         var lessonEntities = await dbContext.LearningLessons.AsNoTracking()
-            .Where(lesson => lesson.TenantId == entity.TenantId && lesson.RevisionId == entity.Id)
+            .OfCompany(entity.TenantId).Where(lesson => lesson.RevisionId == entity.Id)
             .OrderBy(lesson => lesson.Position)
             .ToListAsync(cancellationToken);
         var lessons = lessonEntities.Select(ToDomain).ToArray();

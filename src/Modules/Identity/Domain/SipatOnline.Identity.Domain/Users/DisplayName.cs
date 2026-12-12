@@ -15,16 +15,14 @@ public sealed record DisplayName
         if (string.IsNullOrWhiteSpace(value))
         {
             return Result<DisplayName>.Failure(
-                new DomainError("user.display_name.required", "O nome de exibição é obrigatório."));
+                UserErrors.DisplayNameRequired);
         }
 
         var normalizedValue = value.Trim();
         if (normalizedValue.Length > MaximumLength)
         {
             return Result<DisplayName>.Failure(
-                new DomainError(
-                    "user.display_name.maximum_length",
-                    $"O nome de exibição deve ter no máximo {MaximumLength} caracteres."));
+                UserErrors.DisplayNameTooLong);
         }
 
         return Result<DisplayName>.Success(new DisplayName(normalizedValue));

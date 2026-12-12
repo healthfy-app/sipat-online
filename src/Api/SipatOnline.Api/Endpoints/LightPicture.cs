@@ -1,3 +1,4 @@
+using SipatOnline.Learning.Infrastructure.Conversion;
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Diagnostics;
@@ -16,9 +17,6 @@ namespace SipatOnline.Api.Endpoints;
 internal sealed class LightPicture(byte[] data, string contentType, int maximumWidth) : IResult
 {
     public const int CoverWidth = 1600;
-
-    /// <summary>A logo is shown small; this still prints well on the sign-up poster.</summary>
-    public const int LogoWidth = 640;
 
     public async Task ExecuteAsync(HttpContext context)
     {

@@ -140,7 +140,7 @@ public sealed class UnitCoordinationApiTests
     private static async Task<HttpClient> SignInAsync(TrainingAudienceScenario company, string login)
     {
         var client = company.Factory.CreateClient(new() { BaseAddress = new Uri("https://integration-test.localhost"), AllowAutoRedirect = false });
-        await CoordinatorScenario.SendAsync(client, HttpMethod.Post, "/api/identity/login", new SipatOnline.Api.Endpoints.LoginRequest(login, CoordinatorScenario.Password), HttpStatusCode.NoContent);
+        await CoordinatorScenario.SendAsync(client, HttpMethod.Post, "/api/identity/login", new SipatOnline.Identity.Endpoints.Sessions.LoginRequest(login, CoordinatorScenario.Password), HttpStatusCode.NoContent);
         return client;
     }
 

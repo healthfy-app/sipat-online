@@ -16,6 +16,91 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.47.0', date: '12/12/2026', title: 'Curtidas e comentários de todas as empresas',
+    changes: [
+      { kind: 'novo', text: '"Curtidas e comentários", no menu da operação: as curtidas dos vídeos de todas as empresas juntas, ou de uma só, por período. Cada feedback e comentário diz de que empresa é.' },
+      { kind: 'novo', text: 'A aba Comentários lista todas as empresas, com as perguntas sem resposta e as denúncias de cada uma. Quem tem algo esperando vem primeiro, e "Abrir" leva direto aos comentários da empresa.' },
+      { kind: 'melhoria', text: 'Dentro de uma empresa, na operação, Curtidas e Comentários são um item só do menu, com uma aba para cada.' },
+    ],
+  },
+  {
+    version: '1.46.0', date: '12/12/2026', title: 'Orçamento do site por e-mail',
+    changes: [
+      { kind: 'novo', text: 'No orçamento do site, "Receber por e-mail" envia o orçamento para o e-mail de quem pediu, com o visual da SIPAT Online: plano, participantes, valor, validade e um botão que abre a contratação já preenchida. Está pronto para encaminhar a quem aprova a compra, e o PDF é baixado junto.' },
+      { kind: 'correcao', text: 'O site não abre mais um rascunho no programa de e-mail do visitante: ele saía só em texto, com um endereço comprido no meio da frase, e citava um anexo que não ia junto.' },
+    ],
+  },
+  {
+    version: '1.45.0', date: '12/12/2026', title: 'Vendas e Financeiro numa tela só',
+    changes: [
+      { kind: 'melhoria', text: '"Vendas do site" e "Financeiro", no menu da operação, viraram uma tela só, "Financeiro", com quatro abas: Resumo, Vendas, Orçamentos e Recebimento.' },
+      { kind: 'novo', text: 'Vendas: o histórico do ano numa lista só, com as compras do site e as vendas registradas por fora. Dá para buscar por empresa, comprador, pedido ou CNPJ, filtrar por origem e situação e exportar o que está na lista, com os dados de quem comprou.' },
+      { kind: 'novo', text: 'Recebimento: mostra se o PicPay está funcionando, com a última resposta, o último aviso de pagamento e a última falha. "Testar agora" confere as credenciais na hora, sem cobrar nada, e uma falha aparece em qualquer aba do Financeiro.' },
+    ],
+  },
+  {
+    version: '1.44.0', date: '12/12/2026', title: 'Pagamento do site pelo PicPay',
+    changes: [
+      { kind: 'novo', text: '"Pagamento", em Vendas do site: a operação conecta ali a conta do PicPay que recebe as vendas, em produção ou em teste. As credenciais ficam cifradas no servidor, não aparecem de novo na tela, e conectar ou desconectar pede a senha de quem está fazendo.' },
+      { kind: 'novo', text: 'O site cobra por Pix. O código vale por 1 hora e, se vencer, o comprador gera outro na página do pedido.' },
+      { kind: 'melhoria', text: 'Clicar duas vezes em pagar, ou tentar de novo depois de uma falha de conexão, não gera dois pedidos nem duas cobranças.' },
+      { kind: 'melhoria', text: 'O servidor confere sozinho, a cada poucos minutos, os pedidos que ainda esperam o pagamento: um aviso perdido não deixa quem pagou sem o acesso.' },
+    ],
+  },
+  {
+    version: '1.43.0', date: '12/12/2026', title: 'E-mail de boas-vindas para quem compra pelo site',
+    changes: [
+      { kind: 'novo', text: 'Quem compra pelo site recebe um e-mail de boas-vindas quando o portal da empresa entra no ar: o endereço do portal, por onde começar (montar a programação, cadastrar as pessoas, divulgar com o cartaz de QR Code e acompanhar) e o resumo do que foi contratado.' },
+      { kind: 'melhoria', text: 'Os e-mails do site (pagamento confirmado, boas-vindas, aviso de venda e pedido de orçamento) ganharam o visual da SIPAT Online, sempre claro. Não usam imagens, então chegam inteiros mesmo quando o programa de e-mail bloqueia imagens, e levam junto a versão só em texto.' },
+      { kind: 'melhoria', text: 'Cada e-mail do site espera numa fila própria: não se perde se o servidor reiniciar, não sai duas vezes quando o aviso de pagamento chega repetido e, se o servidor de e-mail falhar, é tentado de novo sozinho.' },
+      { kind: 'correcao', text: 'O endereço da operação não pode mais ser escolhido como endereço do portal na hora de criar a senha; antes só era recusado no momento da compra.' },
+    ],
+  },
+  {
+    version: '1.42.0', date: '12/12/2026', title: 'Edição do treinamento mais compacta',
+    changes: [
+      { kind: 'melhoria', text: 'A página do treinamento cabe melhor em notebook: nome, datas, liberação e ações ficam em duas linhas, e os dias aparecem mais acima na tela.' },
+      { kind: 'melhoria', text: 'Cada vídeo da lista mostra a miniatura, que também acompanha o mouse enquanto o vídeo é arrastado para um dia. Clicar na miniatura assiste ao vídeo.' },
+      { kind: 'melhoria', text: '"Editar treinamento" virou "Mais opções" e fica junto da lista de vídeos. A liberação dos dias agora se chama "Liberação dos conteúdos": "Todos liberados" ou "Liberação progressiva".' },
+      { kind: 'melhoria', text: 'No cadastro do colaborador, matrícula e telefone ficam lado a lado.' },
+    ],
+  },
+  {
+    version: '1.41.0', date: '12/12/2026', title: 'Financeiro da operação',
+    changes: [
+      { kind: 'novo', text: '"Financeiro", no menu da operação: o que cada empresa pagou, pelo site ou por fora, com as pessoas, o valor por pessoa e o que a tabela do site pediria.' },
+      { kind: 'novo', text: 'As vendas feitas por fora do site são registradas, alteradas e excluídas ali mesmo, com o valor, as pessoas, a data e se já foi recebido. As pagas pelo site entram sozinhas.' },
+      { kind: 'novo', text: 'Gráfico e tabela mês a mês com o que entrou, o que falta receber e as renovações previstas, e a projeção dos próximos doze meses, pelo mesmo valor ou pela tabela do site.' },
+      { kind: 'novo', text: 'As vendas do ano saem em planilha, e o que passou da data sem ser marcado como recebido aparece como em atraso.' },
+    ],
+  },
+  {
+    version: '1.40.1', date: '12/12/2026', title: 'Curtidas dos vídeos dentro de cada empresa',
+    changes: [
+      { kind: 'melhoria', text: 'Na operação, "Curtidas dos vídeos" saiu do menu geral e passou para dentro de cada empresa, ao lado de Comentários: a tela já abre só com as curtidas, os feedbacks e os comentários daquela empresa.' },
+      { kind: 'novo', text: 'O administrador da empresa também tem "Curtidas dos vídeos" no menu: os vídeos mais curtidos, as curtidas por dia e o que as pessoas acharam. O feedback mostra quem escreveu.' },
+    ],
+  },
+  {
+    version: '1.40.0', date: '12/12/2026', title: 'Compra pelo site, com pagamento de verdade',
+    changes: [
+      { kind: 'novo', text: 'O site cobra de verdade, pelo Asaas: Pix com QR Code e código para copiar, cartão de crédito à vista na página segura do Asaas, ou boleto. O preço cobrado é sempre o do servidor.' },
+      { kind: 'novo', text: 'Assim que o pagamento é confirmado, quem comprou cria a própria senha e o portal da empresa entra no ar, com o plano e o limite de pessoas que foram pagos. O link também vai por e-mail, sem senha escrita.' },
+      { kind: 'novo', text: '"Pedidos de orçamento", no menu da operação, virou "Vendas do site": uma aba com as compras (quem comprou, o valor, a forma de pagamento e se o portal já foi criado) e outra com os orçamentos.' },
+      { kind: 'novo', text: 'A SIPAT Online recebe um e-mail a cada venda, com os dados para emitir a nota fiscal.' },
+    ],
+  },
+  {
+    version: '1.39.0', date: '11/12/2026', title: 'Pedidos de orçamento do site',
+    changes: [
+      { kind: 'novo', text: 'No site, o orçamento em PDF só sai depois que a pessoa escreve o nome e o e-mail, tanto para baixar quanto para enviar por e-mail.' },
+      { kind: 'novo', text: 'Cada orçamento gerado no site aparece em "Pedidos de orçamento", no menu da operação: quem pediu, o e-mail, a empresa, o plano, quantas pessoas, o valor, o dia e a hora, e se baixou o PDF ou pediu por e-mail.' },
+      { kind: 'novo', text: 'A SIPAT Online também recebe cada pedido por e-mail, assim que o servidor de e-mail estiver configurado; responder o e-mail responde direto a quem pediu.' },
+      { kind: 'novo', text: 'O site e o orçamento mostram a razão social, o CNPJ e o endereço, e a página "Dados cadastrais" traz o que o setor de compras pede para cadastrar a SIPAT Online.' },
+      { kind: 'melhoria', text: 'O aviso de privacidade diz quem é o encarregado de dados da SIPAT Online e o e-mail dele.' },
+    ],
+  },
+  {
     version: '1.38.1', date: '11/12/2026', title: 'Certificado emitido assim que a pessoa conclui',
     changes: [
       { kind: 'correcao', text: 'O certificado passa a ser emitido sozinho quando o colaborador conclui todos os vídeos do treinamento, sem precisar abrir a aba Certificados. Em Colaboradores › Certificados a empresa vê todo mundo que concluiu, inclusive quem concluiu antes desta versão, com a data em que terminou o último vídeo.' },

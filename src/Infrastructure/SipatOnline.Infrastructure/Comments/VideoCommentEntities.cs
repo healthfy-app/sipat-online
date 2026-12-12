@@ -1,3 +1,5 @@
+using SipatOnline.Engagement.Domain.Comments;
+using SipatOnline.Engagement.Domain.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -49,7 +51,7 @@ public sealed class VideoCommentEntity
     public DateTimeOffset? PreservedAt { get; set; }
 }
 
-/// <summary>Someone told the moderation about a comment. The categories are the chat's (see <c>ChatReportCategory</c>).</summary>
+/// <summary>Someone told the moderation about a comment. The categories are the chat's (see <c>ReportCategory</c>).</summary>
 public sealed class VideoCommentReportEntity
 {
     public Guid Id { get; set; }
@@ -78,7 +80,7 @@ public sealed class VideoCommentEntityConfiguration : IEntityTypeConfiguration<V
         builder.Property(comment => comment.Id).UseIdentityByDefaultColumn();
         builder.Property(comment => comment.VideoReference).HasMaxLength(256).IsRequired();
         builder.Property(comment => comment.VideoTitle).HasMaxLength(200).IsRequired();
-        builder.Property(comment => comment.Body).HasMaxLength(CommentRules.MaximumLength).IsRequired();
+        builder.Property(comment => comment.Body).HasMaxLength(CommentLimits.MaximumLength).IsRequired();
         // the comments of a video, the newest first: what every participant who reaches the section asks
         builder.HasIndex(comment => new { comment.TenantId, comment.SipatEventId, comment.VideoReference, comment.Id })
             .HasFilter("\"ParentId\" IS NULL");

@@ -1,0 +1,77 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Endpoints;
+using SipatOnline.Tenancy.Application.Companies;
+using SipatOnline.Tenancy.Application.Provisioning;
+
+namespace SipatOnline.Tenancy.Endpoints.Platform;
+
+/// <summary>The operation's companies: the list, a new one, and the plan, the people limit, the 3D character and the status of each.</summary>
+public static class PlatformCompanyEndpoints
+{
+    public static IEndpointRouteBuilder MapPlatformCompanyEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        var companies = endpoints.MapGroup("/api/platform")
+            .WithTags("Platform operations")
+            .MapGroup("/companies")
+            .WithTags("Company provisioning")
+            .RequireAuthorization("ManagePlatform");
+
+        companies.MapGet("/", async (
+                IUseCase<ListCompaniesQuery, IReadOnlyList<TenantSummary>> listCompanies,
+                CancellationToken cancellationToken) =>
+            (await listCompanies.HandleAsync(new ListCompaniesQuery(), cancellationToken)).ToHttp(list => Results.Ok(list)))
+            .WithName("ListCompanies");
+
+        companies.MapPost("/", async (
+                CreateTenantRequest request,
+                IUseCase<CreateTenantRequest, TenantSummary> createCompany,
+                CancellationToken cancellationToken) =>
+            (await createCompany.HandleAsync(request, cancellationToken))
+                .ToHttp(company => Results.Created($"/api/platform/companies/{company.Id:D}", company)))
+            .WithName("ProvisionCompany");
+
+        companies.MapPut("/{tenantId:guid}/plan", async (
+                Guid tenantId,
+                ChangeCompanyPlanRequest request,
+                IUseCase<ChangeCompanyPlanCommand, CompanyPlan> changePlan,
+                CancellationToken cancellationToken) =>
+            (await changePlan.HandleAsync(new ChangeCompanyPlanCommand(tenantId, request.Plan), cancellationToken))
+                .ToHttp(plan => Results.Ok(new { plan = plan.ToString() })))
+            .WithName("ChangeCompanyPlan");
+
+        // how many participants the company may have, as it was sold; null takes the limit away
+        companies.MapPut("/{tenantId:guid}/people-limit", async (
+                Guid tenantId,
+                ChangePeopleLimitRequest request,
+                IUseCase<ChangeCompanyPeopleLimitCommand, bool> changePeopleLimit,
+                CancellationToken cancellationToken) =>
+            (await changePeopleLimit.HandleAsync(new ChangeCompanyPeopleLimitCommand(tenantId, request.MaxPeople), cancellationToken))
+                .ToHttp(_ => Results.Ok(new { request.MaxPeople })))
+            .WithName("ChangePeopleLimit");
+
+        // the 3D character of the company's people: on, as it starts, it is alive where the device draws it; off, it is its picture
+        companies.MapPut("/{tenantId:guid}/avatar-3d", async (
+                Guid tenantId,
+                ChangeAvatar3dRequest request,
+                IUseCase<ChangeCompanyAvatar3dCommand, bool> changeAvatar3d,
+                CancellationToken cancellationToken) =>
+            (await changeAvatar3d.HandleAsync(new ChangeCompanyAvatar3dCommand(tenantId, request.Enabled), cancellationToken))
+                .ToHttp(enabled => Results.Ok(new { avatar3d = enabled })))
+            .WithName("ChangeCompanyAvatar3d");
+
+        // off: the company's address stops answering at once; on: it answers again (HTTPS returns with the next certificate run)
+        companies.MapPut("/{tenantId:guid}/status", async (
+                Guid tenantId,
+                ChangeCompanyStatusRequest request,
+                IUseCase<ChangeCompanyStatusCommand, bool> changeStatus,
+                CancellationToken cancellationToken) =>
+            (await changeStatus.HandleAsync(new ChangeCompanyStatusCommand(tenantId, request.IsActive), cancellationToken))
+                .ToHttp(isActive => Results.Ok(new { isActive })))
+            .WithName("ChangeCompanyStatus");
+
+        return endpoints;
+    }
+}

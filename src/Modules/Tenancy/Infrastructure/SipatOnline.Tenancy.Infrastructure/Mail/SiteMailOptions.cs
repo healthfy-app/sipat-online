@@ -1,0 +1,44 @@
+namespace SipatOnline.Tenancy.Infrastructure.Mail;
+
+/// <summary>
+/// The e-mails of the site, under <c>SipatOnline:SiteOrders</c> (the name the environments already have); the mail server
+/// is the one of <see cref="Quotes.QuoteMailOptions"/>.
+/// </summary>
+public sealed class SiteMailOptions
+{
+    public const string SectionName = "SipatOnline:SiteOrders";
+
+    /// <summary>The site, as https://sipatonline.com. Empty, it is the base domain itself, where the site answers outside production.</summary>
+    public string SiteUrl { get; set; } = string.Empty;
+
+    /// <summary>How often the server looks for e-mails that are due, and how many it takes each time.</summary>
+    public TimeSpan Interval { get; set; } = TimeSpan.FromSeconds(15);
+
+    public int Batch { get; set; } = 20;
+
+    /// <summary>How long an e-mail is held by the server that took it; one that dies gives it back after this.</summary>
+    public TimeSpan Hold { get; set; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>The wait after the first failure; it doubles after each one, up to the longest. Thirty tries are about a day.</summary>
+    public TimeSpan FirstRetry { get; set; } = TimeSpan.FromMinutes(1);
+
+    public TimeSpan LongestRetry { get; set; } = TimeSpan.FromHours(1);
+
+    public int Attempts { get; set; } = 30;
+
+    /// <summary>An e-mail older than this is no longer news and does not leave, as after days with the mail server off.</summary>
+    public TimeSpan Shelf { get; set; } = TimeSpan.FromDays(3);
+
+    /// <summary>
+    /// The welcome waits this long after the portal is created: the certificate of a new address comes by a timer that
+    /// runs every ten minutes (deploy/systemd/sipat-certificates.timer), and the link of the e-mail must open.
+    /// </summary>
+    public TimeSpan WelcomeAfter { get; set; } = TimeSpan.FromMinutes(12);
+
+    /// <summary>What the foot of every e-mail says: the WhatsApp of SIPAT Online and who is behind it.</summary>
+    public string Whatsapp { get; set; } = "https://api.whatsapp.com/send?phone=5511932264036";
+
+    public string WhatsappNumber { get; set; } = "(11) 93226-4036";
+
+    public string LegalLine { get; set; } = "MS Serviços de Qualidade de Vida LTDA · CNPJ 15.556.212/0001-27";
+}

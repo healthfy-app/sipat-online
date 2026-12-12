@@ -113,4 +113,4 @@ export const upgradeLink = (plan: CompanyPlan, companyName?: string): string =>
 
 /** The same conversation, about anything else. */
 export const talkLink = (text: string, companyName?: string): string =>
-  `https://api.whatsapp.com/send?phone=5521993222401&text=${encodeURIComponent(`${text}${companyName ? ` Empresa: ${companyName}.` : ''}`)}`;
+  `https://api.whatsapp.com/send?phone=5511932264036&text=${encodeURIComponent(`${text}${companyName ? ` Empresa: ${companyName}.` : ''}`)}`;

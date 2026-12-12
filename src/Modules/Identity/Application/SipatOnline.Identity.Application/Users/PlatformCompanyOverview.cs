@@ -1,0 +1,20 @@
+using SipatOnline.BuildingBlocks.Application.Plans;
+
+namespace SipatOnline.Identity.Application.Users;
+
+public sealed record PlatformCompanyOverview(
+    Guid Id,
+    string Key,
+    string Name,
+    bool IsActive,
+    DateTimeOffset CreatedAt,
+    int EmployeeCount,
+    int AdministratorCount,
+    int TotalUserCount,
+    string Plan = nameof(CompanyPlan.Diamante),
+    // the company's portal logo, so the operator recognizes it in the list; null when it has none
+    string? LogoReference = null,
+    // how many participants the company may have, as it was sold; null is no limit
+    int? MaxPeople = null,
+    // the company has the 3D character on, as every company starts; off, each person's avatar is its picture
+    bool Avatar3d = false);

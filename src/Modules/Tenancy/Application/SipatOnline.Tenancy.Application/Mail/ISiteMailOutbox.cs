@@ -1,0 +1,19 @@
+namespace SipatOnline.Tenancy.Application.Mail;
+
+/// <summary>
+/// The e-mails that still have to leave, kept in the database. Asked in the same transaction as the fact they tell, none is
+/// lost in a restart and none leaves for something that did not happen. The same e-mail asked twice is one e-mail.
+/// </summary>
+public interface ISiteMailOutbox
+{
+    /// <summary>Asks for an e-mail, due after a wait (none, for most). Asked again for the same subject, it is still one e-mail.</summary>
+    Task AddAsync(SiteMailKind kind, Guid reference, TimeSpan after, CancellationToken cancellationToken);
+
+    /// <summary>Takes the ones that are due, each held until <paramref name="heldUntil"/>: two servers never take the same one, and one that dies gives it back.</summary>
+    Task<IReadOnlyList<SiteMail>> TakeDueAsync(DateTimeOffset now, DateTimeOffset heldUntil, int take, CancellationToken cancellationToken);
+
+    Task MarkSentAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken);
+
+    /// <summary>Another try at <paramref name="until"/>, or none ever when it is null; the reason is kept for whoever looks.</summary>
+    Task PutOffAsync(Guid id, DateTimeOffset? until, string reason, CancellationToken cancellationToken);
+}

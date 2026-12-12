@@ -1,0 +1,297 @@
+using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Passwords;
+using SipatOnline.Identity.Application.Sessions;
+using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Domain.Users;
+
+namespace SipatOnline.Application.UnitTests.Signup;
+
+/// <summary>
+/// One company at its own address: a link, its login page, its HR list, who has an account and who waits, and what the
+/// signup counted, saved and asked of the trainings, in the order it did it. A password is kept as "hash:" and the
+/// password; what is saved stays only when the transaction commits.
+/// </summary>
+internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUnitOfWork, IApplicationTransaction, ISignupLinks, ISignupDirectory,
+    ISignupRequestQueries, ISignupEntryStore, ISignupArrival, IPasswordRules, ILoginAttemptCounter
+{
+    public const string Key = "ABCDE-FGHJK-MNPQR";
+    public const string Receipt = "recibo-do-aparelho-com-quarenta-caracteres-ou-mais";
+    public const string Address = "203.0.113.7";
+    public const string Password = "Senha123";
+    public static readonly DateTimeOffset Now = new(2026, 12, 9, 13, 0, 0, TimeSpan.Zero);
+    private readonly List<(Guid Id, NewSignupAccount Account)> stagedAccounts = [];
+    private readonly List<AuditRecord> stagedAudit = [];
+    private SignupRequestRecord? stagedRequest;
+
+    public SignupWorld()
+    {
+        Link = new SignupLinkState(Guid.NewGuid(), Tenant, "Obra Norte", SignupKey.Hash(SignupKey.Normalize(Key)!), false, true, Now.AddDays(7), 0, 100,
+            SignupGate.Approval, false, false, null, null, SignupField.Required, SignupField.None, SignupField.None, SignupField.None);
+        Door = new SignupLinkState(Guid.Empty, Tenant, SignupDoor.Name, "", true, true, DateTimeOffset.MaxValue, 0, int.MaxValue,
+            SignupGate.Approval, false, false, null, null, SignupField.Required, SignupField.None, SignupField.None, SignupField.Optional);
+        var clock = new FixedClock(Now);
+        var finder = new SignupLinkFinder(this, this, clock);
+        var refusals = new SignupRefusalCounter(this, clock);
+        var people = new SignupPersonCheck(this);
+        var receipts = new SignupReceipts(this);
+        var screening = new SignupScreening(new SignupFormReader(this), this, people, this, refusals);
+        var enrollment = new SignupEnrollment(this, finder, new SignupEntryWriter(this, this, finder, new SignupFreeLogins(this), this, clock), people, this, receipts);
+        Register = new RegisterSignup(this, receipts, finder, refusals, screening, enrollment);
+        Open = new OpenSignup(finder, this);
+        Availability = new GetSignupAvailability(this, this, clock);
+        Status = new GetSignupStatus(this, receipts);
+        Pending = new PendingSignups(this, this, this);
+    }
+
+    public Guid Tenant { get; } = Guid.NewGuid();
+    public bool InACompany { get; set; } = true;
+    public TenantId? CurrentTenantId => InACompany ? new TenantId(Tenant) : null;
+    public RegisterSignup Register { get; }
+    public OpenSignup Open { get; }
+    public GetSignupAvailability Availability { get; }
+    public GetSignupStatus Status { get; }
+    public PendingSignups Pending { get; }
+
+    public SignupLinkState Link { get; set; }
+    public SignupLinkState Door { get; set; }
+    /// <summary>What happens to the link between finding it and taking a place in it; with it, no place is taken.</summary>
+    public Func<SignupLinkState, SignupLinkState>? Meanwhile { get; set; }
+    public SignupAvailability Offered { get; set; } = new(false, true);
+    public List<SignupUnit> Units { get; } = [];
+    public Dictionary<Guid, SignupPlace> Sectors { get; } = [];
+    public Dictionary<string, SignupRosterLine> Roster { get; } = [];
+    public List<(string NormalizedLogin, string Registration, string Name)> People { get; } = [];
+    public List<(string NormalizedLogin, string? Registration, string PasswordHash)> Waiting { get; } = [];
+    public HashSet<string> Taken { get; } = new(StringComparer.Ordinal);
+    public int? MaxPeople { get; set; } = 50;
+    public int DoorWaiting { get; set; }
+    public int LinkMisses { get; set; }
+    public int CountedMisses { get; private set; }
+    public bool HasSeat { get; set; } = true;
+    public bool ClaimWorks { get; set; } = true;
+    public Queue<SignupSaveOutcome> Outcomes { get; } = new();
+    /// <summary>The request the same device got in with at the same moment, when a save finds its receipt taken.</summary>
+    public SignupRequestFacts? Twin { get; set; }
+    public Dictionary<(string Key, DateTimeOffset Window), int> Attempts { get; } = [];
+    public Dictionary<string, SignupRequestFacts> Requests { get; } = new(StringComparer.Ordinal);
+    public Dictionary<Guid, SignupAccountFacts> Accounts { get; } = [];
+    public Dictionary<Guid, string> PlaceNames { get; } = [];
+    public List<SignupRequestRecord> Saved { get; } = [];
+    public List<NewSignupAccount> Created { get; } = [];
+    public List<(Guid Line, Guid Account)> Claimed { get; } = [];
+    public List<AuditRecord> Audit { get; } = [];
+    public List<Guid> Arrived { get; } = [];
+    public List<string> Steps { get; } = [];
+
+    public static string ReceiptHash => SignupKey.ReceiptHash(Receipt)!;
+
+    public static string Normalized(string login) => LoginIdentifier.Create(login).Value.NormalizedValue;
+
+    public static RegisterSignupCommand Form(string name = "Maria Souza", string? registration = "4521", string? password = Password, bool door = false,
+        Guid? unitId = null, Guid? sectorId = null, string? key = Key, string? receipt = Receipt) =>
+        new(door ? null : key, receipt, name, registration, null, null, unitId, sectorId, password, null, door, Address);
+
+    public Task<Result<SignupReceipt>> RegisterAsync(RegisterSignupCommand form) => Register.HandleAsync(form, CancellationToken.None);
+
+    public int Counted((string Key, DateTimeOffset Minute) window) => Attempts.GetValueOrDefault(window);
+
+    // ITenantContext, IAuditTrail, IApplicationUnitOfWork, IApplicationTransaction
+    public Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
+    {
+        Steps.Add("audit");
+        stagedAudit.Add(record);
+        return Task.CompletedTask;
+    }
+
+    public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken)
+    {
+        Steps.Add("begin");
+        return Task.FromResult<IApplicationTransaction>(this);
+    }
+
+    public Task CommitAsync(CancellationToken cancellationToken)
+    {
+        Steps.Add("commit");
+        if (stagedRequest is { } request)
+        {
+            Saved.Add(request);
+            Requests[request.ReceiptHash] = new SignupRequestFacts(request.Status, request.UserId, request.Waiting?.Login ?? "", request.Waiting?.Name ?? "",
+                request.Waiting?.UnitId, request.Waiting?.SectorId);
+        }
+
+        foreach (var (id, account) in stagedAccounts)
+        {
+            Created.Add(account);
+            Accounts[id] = new SignupAccountFacts(account.Login.Value, account.Name, account.UnitId, account.SectorId);
+        }
+
+        Audit.AddRange(stagedAudit);
+        Discard();
+        return Task.CompletedTask;
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        Steps.Add("dispose");
+        Discard();
+        return ValueTask.CompletedTask;
+    }
+
+    private void Discard()
+    {
+        stagedRequest = null;
+        stagedAccounts.Clear();
+        stagedAudit.Clear();
+    }
+
+    // ISignupLinks
+    public Task<SignupAvailability> AvailabilityAsync(Guid tenant, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Offered);
+
+    public Task<SignupLinkState?> ByKeyAsync(Guid tenant, string keyHash, CancellationToken cancellationToken) =>
+        Task.FromResult(Link.TenantId == tenant && Link.KeyHash == keyHash && !Link.AtLogin ? Link : null);
+
+    public Task<SignupLinkState?> ByIdAsync(Guid linkId, string keyHash, CancellationToken cancellationToken) =>
+        Task.FromResult(Link.Id == linkId && Link.KeyHash == keyHash ? Link : Door.Id == linkId ? Door : null);
+
+    public Task<SignupLinkState> DoorAsync(Guid tenant, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Door);
+
+    public Task KeepDoorAsync(Guid tenant, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        Steps.Add("keep-door");
+        if (Door.Id == Guid.Empty) Door = Door with { Id = Guid.NewGuid() };
+        return Task.CompletedTask;
+    }
+
+    public Task CountMissAsync(Guid linkId, CancellationToken cancellationToken)
+    {
+        CountedMisses++;
+        return Task.CompletedTask;
+    }
+
+    // ISignupDirectory
+    public Task<string> CompanyNameAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult("Damare");
+
+    public Task<IReadOnlyList<SignupUnit>> UnitsAsync(Guid tenant, Guid? onlyUnit, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<SignupUnit>>(Units.Where(unit => onlyUnit is null || unit.Id == onlyUnit).ToArray());
+
+    public Task<SignupPlace?> SectorAsync(Guid sectorId, CancellationToken cancellationToken) => Task.FromResult(Sectors.GetValueOrDefault(sectorId));
+
+    public Task<SignupRosterLine?> RosterLineAsync(Guid tenant, string registration, CancellationToken cancellationToken) =>
+        Task.FromResult(Roster.GetValueOrDefault(registration));
+
+    public Task<bool> HasRosterAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult(Roster.Count > 0);
+
+    public Task<IReadOnlyList<string>> OwnerNamesAsync(Guid tenant, string normalizedLogin, string registration, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<string>>(People.Where(person => person.NormalizedLogin == normalizedLogin || person.Registration == registration)
+            .Select(person => person.Name).ToArray());
+
+    public Task<bool> IsWaitingAsync(Guid tenant, string normalizedLogin, string registration, CancellationToken cancellationToken) =>
+        Task.FromResult(Waiting.Any(person => person.NormalizedLogin == normalizedLogin || person.Registration == registration));
+
+    public Task<string?> WaitingPasswordHashAsync(Guid tenant, string normalizedLogin, CancellationToken cancellationToken) =>
+        Task.FromResult(Waiting.Where(person => person.NormalizedLogin == normalizedLogin).Select(person => person.PasswordHash).FirstOrDefault());
+
+    // ISignupRequestQueries
+    public Task<SignupRequestFacts?> RequestAsync(Guid tenant, string receiptHash, CancellationToken cancellationToken) =>
+        Task.FromResult(Requests.GetValueOrDefault(receiptHash));
+
+    public Task<SignupAccountFacts?> ActiveAccountAsync(Guid? userId, CancellationToken cancellationToken) =>
+        Task.FromResult(userId is { } id ? Accounts.GetValueOrDefault(id) : null);
+
+    public Task<(string? Unit, string? Sector)> PlaceNamesAsync(Guid? unitId, Guid? sectorId, CancellationToken cancellationToken) =>
+        Task.FromResult((unitId is { } unit ? PlaceNames.GetValueOrDefault(unit) : null, sectorId is { } sector ? PlaceNames.GetValueOrDefault(sector) : null));
+
+    // ISignupEntryStore
+    public Task<bool> TakePlaceAsync(Guid linkId, string keyHash, bool missed, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        Steps.Add(missed ? "take:missed" : "take");
+        if (Meanwhile is null) return Task.FromResult(true);
+        Link = Meanwhile(Link);
+        return Task.FromResult(false);
+    }
+
+    public Task<SignupDoorLine> DoorLineAsync(Guid tenant, Guid linkId, CancellationToken cancellationToken)
+    {
+        Steps.Add("door-line");
+        return Task.FromResult(new SignupDoorLine(DoorWaiting, MaxPeople));
+    }
+
+    public Task<ISet<string>> LoginsTakenAsync(Guid tenant, string prefix, CancellationToken cancellationToken)
+    {
+        Steps.Add("logins");
+        return Task.FromResult<ISet<string>>(Taken.Where(login => login.StartsWith(prefix, StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal));
+    }
+
+    public Task<SignupLinkMisses> MissesAsync(Guid linkId, CancellationToken cancellationToken)
+    {
+        Steps.Add("misses");
+        return Task.FromResult(new SignupLinkMisses(LinkMisses, Link.MaxPeople));
+    }
+
+    public Task<bool> HasSeatAsync(Guid tenant, CancellationToken cancellationToken)
+    {
+        Steps.Add("seat");
+        return Task.FromResult(HasSeat);
+    }
+
+    public Task<Guid> AddAccountAsync(NewSignupAccount account, CancellationToken cancellationToken)
+    {
+        Steps.Add("account");
+        var id = Guid.NewGuid();
+        stagedAccounts.Add((id, account));
+        return Task.FromResult(id);
+    }
+
+    public Task<bool> ClaimAsync(Guid rosterLineId, Guid accountId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        Steps.Add("claim");
+        // somebody took the line first: the account added for it is not saved
+        if (!ClaimWorks) stagedAccounts.Clear();
+        else Claimed.Add((rosterLineId, accountId));
+        return Task.FromResult(ClaimWorks);
+    }
+
+    public Task<SignupSaveOutcome> SaveAsync(SignupRequestRecord request, CancellationToken cancellationToken)
+    {
+        var outcome = Outcomes.Count > 0 ? Outcomes.Dequeue() : SignupSaveOutcome.Saved;
+        Steps.Add($"save:{outcome}");
+        if (outcome == SignupSaveOutcome.ReceiptTaken && Twin is { } twin) Requests[request.ReceiptHash] = twin;
+        if (outcome == SignupSaveOutcome.Saved) stagedRequest = request;
+        else Discard();
+        return Task.FromResult(outcome);
+    }
+
+    // ISignupArrival
+    public Task ArrivedAsync(Guid tenant, Guid userId, CancellationToken cancellationToken)
+    {
+        Steps.Add("arrived");
+        Arrived.Add(userId);
+        return Task.CompletedTask;
+    }
+
+    // IPasswordRules
+    public Task<bool> AcceptsAsync(string password) => Task.FromResult(password.Length >= 6);
+
+    public IReadOnlyList<string> Hash(IReadOnlyList<string> passwords) => passwords.Select(password => "hash:" + password).ToArray();
+
+    public IReadOnlyList<bool> Differ(IReadOnlyList<PasswordCheck> checks) => checks.Select(check => check.Hash != "hash:" + check.Password).ToArray();
+
+    public Task<string> HashAsync(string password, CancellationToken cancellationToken)
+    {
+        Steps.Add("hash");
+        return Task.FromResult("hash:" + password);
+    }
+
+    public Task<bool> MatchesAsync(string hash, string password, CancellationToken cancellationToken) => Task.FromResult(hash == "hash:" + password);
+
+    // ILoginAttemptCounter
+    public Task<int> IncrementAsync(string key, DateTimeOffset windowStart, CancellationToken cancellationToken) =>
+        Task.FromResult(Attempts[(key, windowStart)] = Attempts.GetValueOrDefault((key, windowStart)) + 1);
+
+    public Task<int> CountAsync(string key, DateTimeOffset windowStart, CancellationToken cancellationToken) =>
+        Task.FromResult(Attempts.GetValueOrDefault((key, windowStart)));
+
+    public Task<int> PurgeBeforeAsync(DateTimeOffset cutoff, CancellationToken cancellationToken) => Task.FromResult(0);
+}

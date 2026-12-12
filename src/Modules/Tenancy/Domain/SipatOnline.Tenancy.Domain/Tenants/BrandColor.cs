@@ -18,7 +18,7 @@ public sealed record BrandColor
         if (string.IsNullOrWhiteSpace(value) || !HexColorPattern.IsMatch(value.Trim()))
         {
             return Result<BrandColor>.Failure(
-                new DomainError("tenant.brand_color.invalid", "A cor deve estar no formato hexadecimal #RRGGBB."));
+                TenantErrors.BrandColorInvalid);
         }
 
         return Result<BrandColor>.Success(new BrandColor(value.Trim().ToUpperInvariant()));

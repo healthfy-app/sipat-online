@@ -1,39 +1,4 @@
-using System.Text.Json.Serialization;
-
 namespace SipatOnline.BuildingBlocks.Application;
-
-/// <summary>What an account is in a company. Each level is above the ones before it, and everyone is also a collaborator.</summary>
-[JsonConverter(typeof(JsonStringEnumConverter<CompanyLevel>))]
-public enum CompanyLevel
-{
-    Collaborator = 0,
-
-    /// <summary>Takes care of some units.</summary>
-    Coordinator = 1,
-
-    /// <summary>Takes care of the whole company.</summary>
-    Administrator = 2,
-
-    /// <summary>SIPAT Online, which takes care of every company.</summary>
-    Operation = 3,
-}
-
-/// <summary>What one account may do about another. Each one brings the ones before it.</summary>
-[JsonConverter(typeof(JsonStringEnumConverter<AccountPower>))]
-public enum AccountPower
-{
-    /// <summary>It is as if the other did not exist.</summary>
-    None = 0,
-
-    /// <summary>To see them, and how far they got.</summary>
-    See = 1,
-
-    /// <summary>To change their record: name, registration, contact, unit and sector.</summary>
-    Record = 2,
-
-    /// <summary>To change their account: login, password, access and deletion.</summary>
-    Account = 3,
-}
 
 /// <summary>
 /// How far whoever is asking reaches in the company of the request: their level, and the units it covers. It is the one
@@ -111,10 +76,4 @@ public sealed class CompanyReach
             : self || other >= CompanyLevel.Coordinator ? AccountPower.See : AccountPower.Account,
         _ => AccountPower.None,
     };
-}
-
-/// <summary>Reads how far whoever is asking reaches. One answer per request.</summary>
-public interface ICompanyReach
-{
-    ValueTask<CompanyReach> CurrentAsync(CancellationToken cancellationToken);
 }

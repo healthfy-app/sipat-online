@@ -1,0 +1,22 @@
+namespace SipatOnline.Tenancy.Application.Mail;
+
+/// <summary>
+/// What an e-mail says, before it has a form. The page and the plain text are both written from it, so they never differ,
+/// and it has no picture: a mail program that blocks pictures shows it whole.
+/// </summary>
+public sealed record MailContent(string Preview, string Eyebrow, string Title, string TitleAccent, IReadOnlyList<string> Opening)
+{
+    /// <summary>The one thing to do, as a button and as an address to copy.</summary>
+    public MailAction? Action { get; init; }
+
+    public string? StepsTitle { get; init; }
+
+    public IReadOnlyList<MailStep> Steps { get; init; } = [];
+
+    public string? FactsTitle { get; init; }
+
+    public IReadOnlyList<MailFact> Facts { get; init; } = [];
+
+    /// <summary>The last lines, after everything else.</summary>
+    public IReadOnlyList<string> Closing { get; init; } = [];
+}

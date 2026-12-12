@@ -15,14 +15,12 @@ public sealed record SipatEventTitle
         var normalizedValue = value?.Trim();
         if (string.IsNullOrWhiteSpace(normalizedValue))
         {
-            return Result<SipatEventTitle>.Failure(
-                new DomainError("sipat.title.required", "O título do treinamento é obrigatório."));
+            return Result<SipatEventTitle>.Failure(SipatEventErrors.TitleRequired);
         }
 
         if (normalizedValue.Length > MaximumLength)
         {
-            return Result<SipatEventTitle>.Failure(
-                new DomainError("sipat.title.too_long", $"O título do treinamento não pode exceder {MaximumLength} caracteres."));
+            return Result<SipatEventTitle>.Failure(SipatEventErrors.TitleTooLong);
         }
 
         return Result<SipatEventTitle>.Success(new SipatEventTitle(normalizedValue));

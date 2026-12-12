@@ -1,0 +1,94 @@
+# ADR 0001 — Padrão de acesso a dados
+
+- **Situação:** aceito em 09/12/2026, na Fase 1 da refatoração. Tenancy é o módulo piloto; os outros entram na Fase 3.
+- **Roteiro:** `docs/superpowers/specs/2026-12-09-refatoracao-solid-design.md` (seções 4 a 6).
+
+## Contexto
+
+Medido em `origin/dev` `01c45636`:
+
+- 11 arquivos de rota usam o `PlatformDbContext` direto, com 83 usos. Somam 142 das cerca de 340 rotas.
+- 37 serviços da `Infrastructure` misturam regra e banco.
+- 183 filtros de empresa são escritos à mão, em 43 arquivos.
+- 16 cópias do tradutor de erro para HTTP (`ToProblem`), uma em cada arquivo de rota, cada uma com a sua tabela de status.
+- 66 prazos fixos fora de configuração.
+- 77 nomes de plano escritos à mão.
+
+O fluxo de Treinamentos já segue um caminho limpo: rota → serviço de aplicação → porta → EF. Esta decisão leva esse caminho para o sistema inteiro e o deixa mais fino.
+
+## Decisão
+
+### Caminho de toda requisição
+
+```
+Rota ............ SipatOnline.<Módulo>.Endpoints       lê o pedido, chama UM caso de uso, devolve o Result como HTTP
+Caso de uso ..... SipatOnline.<Módulo>.Application     valida, aplica a regra do Domain, devolve Result<T>
+Porta ........... interface no Application              I<Agregado>Store (escrita) e I<Assunto>Queries (leitura, DTO)
+Implementação ... SipatOnline.<Módulo>.Infrastructure  Ef<Agregado>Store, Ef<Assunto>Queries
+Banco ........... PlatformDbContext, em SipatOnline.Infrastructure
+```
+
+### Regras
+
+| # | Regra | Quem garante |
+| --- | --- | --- |
+| P1 | A rota não usa `PlatformDbContext`, entidade nem `IQueryable` | O projeto `<Módulo>.Endpoints` não referencia a `Infrastructure` (o compilador barra). Antes da mudança de projeto, a trava `endpoint-database` |
+| P2 | Um caso de uso por classe, `sealed`, com nome de ação e `HandleAsync(pedido, ct)` → `Result<T>` | `IUseCase<TRequest, TResponse>`, teste de forma dos casos de uso, travas `file-lines` e `constructor-dependencies` |
+| P3 | Escrita só por `I<Agregado>Store`, até 8 métodos | Trava `interface-methods` |
+| P4 | Leitura por `I<Assunto>Queries`, que devolve DTO; entidade não sai da `Infrastructure` | O Application não referencia a `Infrastructure` |
+| P5 | A empresa é filtrada por um filtro global; desligá-lo só numa lista fechada de consultas da operação | Fase 2: trava `tenant-filters` e a sonda entre empresas |
+| P6 | Erro de regra é `Result` com um `DomainError` do catálogo do módulo (`<Módulo>Errors`), e o `ErrorKind` decide o status HTTP num tradutor só (`ErrorResults`) | Teste de que os erros moram nos catálogos |
+| P7 | Valor ajustável fica em `Options` com `ValidateOnStart`; constante de negócio fica num tipo só (`PlatformRoles`, `PlanCatalog`) | Travas `timespans`, `urls` e `plan-names` |
+| P8 | Um módulo não usa o interior de outro; quando precisar, usa `<Outro>.Contracts` | `ModuleDependencyTests` |
+| P9 | Até 300 linhas, um tipo por arquivo, namespace igual à pasta, até 6 dependências no construtor | Travas `file-lines`, `file-types` e `constructor-dependencies` |
+
+### Peças comuns
+
+- **`BuildingBlocks.Domain`:** `Result<T>`, `DomainError(Code, Message, Kind)` e `ErrorKind`. Os tipos são `Validation` (400), `Forbidden` (403), `NotFound` (404), `Conflict` (409), `Gone` (410), `TooLarge` (413), `Unprocessable` (422), `TooManyRequests` (429) e `Unavailable` (503). Sem tipo, um erro é `Validation`.
+- **`BuildingBlocks.Application`:**
+  - `IUseCase<TRequest, TResponse>`;
+  - as portas que todos os módulos usam (`ITenantContext`, `ICurrentActor`, `IAuditTrail`, `IApplicationUnitOfWork`, `IPlatformHost`);
+  - o vocabulário dos planos em `Plans/` (`CompanyPlan`, `PlanFeature`, `PlanFeatures`, `CompanyCapabilities`, `PlanCatalog`) e a porta de leitura `ICompanyPlans`. Sipats, Learning e o host leem o plano; se ele morasse num módulo, os outros dependeriam do interior dele.
+- **`BuildingBlocks.Endpoints`:**
+  - `ErrorResults.Problem(DomainError)`: status pelo tipo, `title` com o código, `detail` com a mensagem e a extensão `code`;
+  - `ResultHttp.ToHttp`;
+  - o `PlanGate`, cujo `RequirePlan` grava o recurso do plano como metadado da rota, para o contrato de rotas mostrá-lo.
+- **Registro:** `AddUseCases(assembly)` registra como `Scoped` cada caso de uso do assembly, por ele mesmo e pela interface.
+- **Entrada de cada módulo:** `Add<Módulo>Module(configuration)` registra casos de uso, portas e `Options`; `Map<Módulo>Endpoints()` mapeia as rotas. O host só compõe os módulos.
+
+### Nomes
+
+| Peça | Nome | Exemplo |
+| --- | --- | --- |
+| Caso de uso | verbo + objeto | `ChangeCompanyPlan`, `GetCompanyBranding` |
+| Pedido | `<Caso>Command` (escrita) ou `<Caso>Query` (leitura) | `ChangeCompanyPlanCommand` |
+| Porta de escrita | `I<Agregado>Store` | `ICompanySettingsStore` |
+| Porta de leitura | `I<Assunto>Queries` | `ICompanyBrandingQueries` |
+| Implementação | `Ef<Porta sem o I>` | `EfCompanySettingsStore` |
+| Erros | `<Módulo>Errors` no Application, `<Agregado>Errors` no Domain | `TenancyErrors`, `TenantErrors` |
+| Configuração | `<Módulo>Options`, seção `SipatOnline:<Módulo>` | `TenancyOptions` |
+
+## Alternativas descartadas
+
+- **MediatR.** Virou comercial em 02/07/2025. Uma classe de caso de uso resolvida pelo contêiner faz o mesmo sem custo e sem a indireção do envio por mensagem.
+- **Repositório genérico (`IRepository<T>`).** Expõe `IQueryable` ou obriga a recriar o LINQ, e esconde quais consultas cada tela faz. O guia da Microsoft recomenda um repositório por agregado.
+- **Manter os serviços de hoje e só organizar pastas.** É barato, mas a rota continua podendo abrir o banco, e um teste esquecido deixa passar.
+- **Um `DbContext` por módulo.** É a fronteira mais forte, mas divide 64 tabelas e 74 migrations, quebra os relatórios que juntam módulos e exige migration em produção. Fica para depois, só se o caminho escolhido não bastar.
+
+## Consequências
+
+- Mais arquivos e mais projetos: cada ação vira uma classe, e cada módulo ganha `Infrastructure` e `Endpoints`. Em troca, cada arquivo cabe numa leitura e o compilador barra a rota que tentar ver o banco.
+- Os erros passam a ter a mesma forma em todas as rotas, com `code` no corpo. Onde a rota não mandava o `code`, ele aparece; o `detail` não muda, e é o que o front mostra.
+- Enquanto um módulo não migra, os dois estilos convivem. As travas do placar não deixam o estilo antigo crescer.
+- Um caso de uso que não resolve no contêiner quebraria só na primeira chamada; um teste resolve todos na subida.
+
+## Fontes
+
+- Microsoft, guia de arquitetura .NET:
+  - [desenho da persistência](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/infrastructure-persistence-layer-design);
+  - [persistência com EF Core](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/infrastructure-persistence-layer-implementation-entity-framework-core);
+  - [leituras](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/cqrs-microservice-reads);
+  - [CQRS simplificado](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/apply-simplified-microservice-cqrs-ddd-patterns).
+- Microsoft, outros: [Options](https://learn.microsoft.com/aspnet/core/fundamentals/configuration/options), [exceções](https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions), [filtros globais do EF Core](https://learn.microsoft.com/en-us/ef/core/querying/filters).
+- Projetos reais: [modular-monolith-with-ddd](https://github.com/kgrzybek/modular-monolith-with-ddd), [dotnet/eShop](https://github.com/dotnet/eShop), [Wolfix.Server](https://www.mintlify.com/Dmytro-Butnyk/Wolfix.Server/architecture), [PMart.Modular.Api.Template](https://www.nuget.org/packages/PMart.Modular.Api.Template).
+- MediatR comercial: [anúncio de 02/07/2025](https://www.jimmybogard.com/automapper-and-mediatr-commercial-editions-launch-today/).

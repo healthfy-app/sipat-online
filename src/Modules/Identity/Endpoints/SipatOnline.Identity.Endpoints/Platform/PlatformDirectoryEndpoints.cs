@@ -1,0 +1,36 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Endpoints;
+using SipatOnline.Identity.Application.Platform;
+using SipatOnline.Identity.Application.Users;
+
+namespace SipatOnline.Identity.Endpoints.Platform;
+
+/// <summary>The operation's lists of every company and of the people in them.</summary>
+public static class PlatformDirectoryEndpoints
+{
+    public static IEndpointRouteBuilder MapPlatformDirectoryEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        var platform = endpoints.MapGroup("/api/platform").WithTags("Platform operations");
+        var companies = platform.MapGroup("/companies").WithTags("Company provisioning").RequireAuthorization("ManagePlatform");
+        companies.MapGet("/{tenantId:guid}/employees", async (Guid tenantId, Guid? unitId, bool? unplaced, string? search, bool? includeInactive, int? offset, int? limit,
+                IUseCase<ListPlatformEmployeesQuery, PlatformCompanyEmployeePage> list, CancellationToken cancellationToken) =>
+                (await list.HandleAsync(new ListPlatformEmployeesQuery(tenantId, PeopleScope.Asked(unitId, unplaced), search, includeInactive ?? false, offset ?? 0, limit ?? 50),
+                    cancellationToken)).ToHttp(value => Results.Ok(value)))
+            .WithName("ListPlatformCompanyEmployees");
+        companies.MapPut("/{tenantId:guid}/employees/status", async (Guid tenantId, ChangeEmployeesStatusRequest request,
+                IUseCase<ChangePlatformEmployeesCommand, PlatformEmployeeStatusChange> change, CancellationToken cancellationToken) =>
+                (await change.HandleAsync(new ChangePlatformEmployeesCommand(tenantId, request.UserIds, request.IsActive), cancellationToken)).ToHttp(value => Results.Ok(value)))
+            .WithName("ChangePlatformCompanyEmployeesStatus");
+        platform.MapGet("/dashboard", async (IUseCase<ListPlatformCompaniesQuery, IReadOnlyList<PlatformCompanyOverview>> list, CancellationToken cancellationToken) =>
+                (await list.HandleAsync(new ListPlatformCompaniesQuery(), cancellationToken)).ToHttp(value => Results.Ok(value)))
+            .RequireAuthorization("ManagePlatform").WithName("GetPlatformDashboard");
+        platform.MapGet("/users", async (int? offset, int? limit, Guid? tenantId, string? search, string? role,
+                IUseCase<ListPlatformUsersQuery, PlatformUserDirectoryPage> list, CancellationToken cancellationToken) =>
+                (await list.HandleAsync(new ListPlatformUsersQuery(tenantId, search, role, offset ?? 0, limit ?? 50), cancellationToken)).ToHttp(value => Results.Ok(value)))
+            .RequireAuthorization("ManagePlatform").WithName("ListPlatformUsers");
+        return endpoints;
+    }
+}

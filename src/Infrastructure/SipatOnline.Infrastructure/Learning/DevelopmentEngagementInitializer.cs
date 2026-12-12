@@ -9,7 +9,7 @@ namespace SipatOnline.Infrastructure.Learning;
 
 public sealed class DevelopmentEngagementInitializer(PlatformDbContext db, IConfiguration configuration,
     IHostEnvironment environment, IPlatformCourseCatalogStore catalog, IGameModuleStore moduleStore,
-    LearningDistributionService distribution, TimeProvider clock, ILogger<DevelopmentEngagementInitializer> logger)
+    CourseSnapshots distribution, TimeProvider clock, ILogger<DevelopmentEngagementInitializer> logger)
 {
     public async Task InitializeAsync(CancellationToken token)
     {

@@ -134,6 +134,8 @@ public sealed class UserTests
 
         Assert.False(result.IsSuccess);
         Assert.Equal("user.inactive", result.Error.Code);
+        // the person exists and the name is fine: what stands in the way is the state, as the route always answered (409)
+        Assert.Equal(ErrorKind.Conflict, result.Error.Kind);
         Assert.Equal("Ana Silva", user.DisplayName.Value);
     }
 

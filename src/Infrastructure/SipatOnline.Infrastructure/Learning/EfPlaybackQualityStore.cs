@@ -15,7 +15,7 @@ public sealed class EfPlaybackQualityStore(PlatformDbContext dbContext, TimeProv
         CancellationToken cancellationToken)
     {
         var lesson = await dbContext.LearningLessons.AsNoTracking()
-            .Where(item => item.TenantId == tenantId && item.Id == report.LessonId && !item.IsBonus)
+            .OfCompany(tenantId).Where(item => item.Id == report.LessonId && !item.IsBonus)
             .Select(item => new { item.TrackId, item.ProviderAssetReference })
             .FirstOrDefaultAsync(cancellationToken);
         if (lesson is null)
@@ -24,7 +24,7 @@ public sealed class EfPlaybackQualityStore(PlatformDbContext dbContext, TimeProv
         }
 
         var track = await dbContext.LearningTracks.AsNoTracking()
-            .Where(item => item.TenantId == tenantId && item.Id == lesson.TrackId)
+            .OfCompany(tenantId).Where(item => item.Id == lesson.TrackId)
             .Select(item => new { item.SipatEventId, item.DayPosition })
             .FirstOrDefaultAsync(cancellationToken);
         if (track is null)
@@ -39,7 +39,7 @@ public sealed class EfPlaybackQualityStore(PlatformDbContext dbContext, TimeProv
 
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            var existing = await dbContext.PlaybackQualitySessions
+            var existing = await dbContext.PlaybackQualitySessions.AcrossCompanies()
                 .SingleOrDefaultAsync(item => item.Id == report.Id, cancellationToken);
             if (existing is not null && (existing.TenantId != tenantId || existing.ParticipantId != participantId))
             {

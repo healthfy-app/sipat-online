@@ -7,8 +7,8 @@ namespace SipatOnline.Infrastructure.Learning;
 /// <summary>Reads a company's certificate template and checks the pictures sent for it.</summary>
 public static class CertificateTemplates
 {
-    public const int MaximumCoverBytes = 1_000_000;
-    public const int MaximumSmallPictureBytes = 256 * 1024;
+    public const int MaximumCoverBytes = SipatOnline.Learning.Application.Certificates.CertificatePictureLimits.MaximumCoverBytes;
+    public const int MaximumSmallPictureBytes = SipatOnline.Learning.Application.Certificates.CertificatePictureLimits.MaximumSmallPictureBytes;
 
     public static CertificateTemplate From(CertificateTemplateEntity row) => new(
         Picture(row.CoverData, row.CoverContentType),
@@ -33,8 +33,8 @@ public static class CertificateTemplates
         if (issued is { Cover: not null, Emblem: not null, Footer: not null }) return issued;
         var company = await db.Tenants.AsNoTracking().Where(item => item.Id == tenantId)
             .Select(item => new { item.Plan, item.CertificateTemplateId }).SingleAsync(token);
-        if (!Enum.IsDefined(typeof(Tenancy.CompanyPlan), company.Plan) ||
-            !Tenancy.CompanyCapabilities.For((Tenancy.CompanyPlan)company.Plan).CustomCertificate) return issued;
+        if (!Enum.IsDefined(typeof(CompanyPlan), company.Plan) ||
+            !CompanyCapabilities.For((CompanyPlan)company.Plan).CustomCertificate) return issued;
         var current = await FindAsync(db, tenantId, company.CertificateTemplateId, token);
         if (current is null || issued is null) return current ?? issued;
         return new CertificateTemplate(issued.Cover ?? current.Cover, issued.Emblem ?? current.Emblem, issued.Footer ?? current.Footer);
@@ -52,7 +52,7 @@ public static class CertificateTemplates
         refusal = null;
         if (data.Length > maximumBytes)
         {
-            refusal = $"deve ter até {(maximumBytes >= 1_000_000 ? "1 MB" : "256 KB")}.";
+            refusal = $"deve ter até {SipatOnline.Learning.Application.Certificates.CertificatePictureLimits.Words(maximumBytes)}.";
             return null;
         }
 

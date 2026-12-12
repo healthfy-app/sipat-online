@@ -1,4 +1,4 @@
-using SipatOnline.Infrastructure.Signup;
+using SipatOnline.Identity.Application.Signup;
 
 namespace SipatOnline.IntegrationTests;
 
