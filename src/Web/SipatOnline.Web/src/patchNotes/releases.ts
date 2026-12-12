@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.41.0', date: '12/12/2026', title: 'Financeiro da operação',
+    changes: [
+      { kind: 'novo', text: '"Financeiro", no menu da operação: o que cada empresa pagou, pelo site ou por fora, com as pessoas, o valor por pessoa e o que a tabela do site pediria.' },
+      { kind: 'novo', text: 'As vendas feitas por fora do site são registradas, alteradas e excluídas ali mesmo, com o valor, as pessoas, a data e se já foi recebido. As pagas pelo site entram sozinhas.' },
+      { kind: 'novo', text: 'Gráfico e tabela mês a mês com o que entrou, o que falta receber e as renovações previstas, e a projeção dos próximos doze meses, pelo mesmo valor ou pela tabela do site.' },
+      { kind: 'novo', text: 'As vendas do ano saem em planilha, e o que passou da data sem ser marcado como recebido aparece como em atraso.' },
+    ],
+  },
+  {
     version: '1.40.1', date: '12/12/2026', title: 'Curtidas dos vídeos dentro de cada empresa',
     changes: [
       { kind: 'melhoria', text: 'Na operação, "Curtidas dos vídeos" saiu do menu geral e passou para dentro de cada empresa, ao lado de Comentários: a tela já abre só com as curtidas, os feedbacks e os comentários daquela empresa.' },

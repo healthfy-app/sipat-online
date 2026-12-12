@@ -17,6 +17,7 @@ CompanyUnitSectorEntity | TenantId | required
 CompanyVideoEntity | TenantId | required
 CourseCategoryEntity | - | none | via -
 DataProtectionKey | - | none | via -
+DirectSaleEntity | CompanyId | required
 GameImageEntity | - | none | via -
 GameModuleEntity | TenantId | optional
 GameQuestionAnswerEntity | TenantId | required
