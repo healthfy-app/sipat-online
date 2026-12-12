@@ -21,6 +21,8 @@ export const releases: Release[] = [
       { kind: 'novo', text: 'No site, o orçamento em PDF só sai depois que a pessoa escreve o nome e o e-mail, tanto para baixar quanto para enviar por e-mail.' },
       { kind: 'novo', text: 'Cada orçamento gerado no site aparece em "Pedidos de orçamento", no menu da operação: quem pediu, o e-mail, a empresa, o plano, quantas pessoas, o valor, o dia e a hora, e se baixou o PDF ou pediu por e-mail.' },
       { kind: 'novo', text: 'A SIPAT Online também recebe cada pedido por e-mail, assim que o servidor de e-mail estiver configurado; responder o e-mail responde direto a quem pediu.' },
+      { kind: 'novo', text: 'O site e o orçamento mostram a razão social, o CNPJ e o endereço, e a página "Dados cadastrais" traz o que o setor de compras pede para cadastrar a SIPAT Online.' },
+      { kind: 'melhoria', text: 'O aviso de privacidade diz quem é o encarregado de dados da SIPAT Online e o e-mail dele.' },
     ],
   },
   {

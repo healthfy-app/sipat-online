@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 /** The date the text below was last changed; change both together. */
-const UPDATED = '30/11/2026';
+const UPDATED = '12/12/2026';
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -99,7 +99,7 @@ export default function LegalPage({ tenantName, back }: { tenantName: string; ba
             <p>Se não for atendido, você pode procurar a Autoridade Nacional de Proteção de Dados (ANPD).</p>
           </Part>
           <Part title="Contato">
-            <p>Fale primeiro com a administração ou o RH de {tenantName}, por exemplo em “Pedir ajuda”, no chat. Para falar com a SIPAT Online sobre privacidade, use os canais de atendimento em sipatonline.com.br.</p>
+            <p>Fale primeiro com a administração ou o RH de {tenantName}, por exemplo em “Pedir ajuda”, no chat. Para falar com a SIPAT Online sobre privacidade, escreva para <a className="font-semibold text-primary" href="mailto:contato@sipatonline.com.br">contato@sipatonline.com.br</a>, aos cuidados do encarregado de dados, Rafael Abreu Palma.</p>
           </Part>
         </div>
       </div>
