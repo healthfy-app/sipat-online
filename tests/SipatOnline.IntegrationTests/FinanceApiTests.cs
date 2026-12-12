@@ -61,12 +61,13 @@ public sealed class FinanceApiTests
         Assert.Equal(DateOnly.Parse(today, CultureInfo.InvariantCulture).AddYears(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), renewal.GetProperty("day").GetString());
         Assert.Equal((1250.50m, 909m), (renewal.GetProperty("amount").GetProperty("sameValue").GetDecimal(), renewal.GetProperty("amount").GetProperty("sitePrice").GetDecimal()));
 
-        // the finance is the operation's alone: not the company's administrator, not the operation working inside a company
+        // the finance is the operation's alone. On a company's address the routes of the operation do not even exist, so its
+        // administrator finds nothing there; and the operation working inside a company is refused
         using var admin = Client(factory, "acme-caixa.localhost");
         await Send(admin, HttpMethod.Post, "/api/identity/login", new LoginRequest("caixa-admin", "AdminPassword123"), HttpStatusCode.NoContent);
-        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync(Finance)).StatusCode);
-        await Send(admin, HttpMethod.Put, $"{Finance}/sales/{saleId}", sale with { value = 1m }, HttpStatusCode.Forbidden);
-        await Send(admin, HttpMethod.Delete, $"{Finance}/sales/{saleId}", new { }, HttpStatusCode.Forbidden);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync(Finance)).StatusCode);
+        await Send(admin, HttpMethod.Put, $"{Finance}/sales/{saleId}", sale with { value = 1m }, HttpStatusCode.NotFound);
+        await Send(admin, HttpMethod.Delete, $"{Finance}/sales/{saleId}", new { }, HttpStatusCode.NotFound);
         using (var inside = new HttpRequestMessage(HttpMethod.Get, Finance))
         {
             inside.Headers.Add(PlatformCompanyContextMiddleware.HeaderName, companyId.ToString());

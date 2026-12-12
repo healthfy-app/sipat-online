@@ -16,12 +16,21 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.42.0', date: '12/12/2026', title: 'E-mail de boas-vindas para quem compra pelo site',
+    version: '1.43.0', date: '12/12/2026', title: 'E-mail de boas-vindas para quem compra pelo site',
     changes: [
       { kind: 'novo', text: 'Quem compra pelo site recebe um e-mail de boas-vindas quando o portal da empresa entra no ar: o endereço do portal, por onde começar (montar a programação, cadastrar as pessoas, divulgar com o cartaz de QR Code e acompanhar) e o resumo do que foi contratado.' },
       { kind: 'melhoria', text: 'Os e-mails do site (pagamento confirmado, boas-vindas, aviso de venda e pedido de orçamento) ganharam o visual da SIPAT Online, sempre claro. Não usam imagens, então chegam inteiros mesmo quando o programa de e-mail bloqueia imagens, e levam junto a versão só em texto.' },
       { kind: 'melhoria', text: 'Cada e-mail do site espera numa fila própria: não se perde se o servidor reiniciar, não sai duas vezes quando o aviso de pagamento chega repetido e, se o servidor de e-mail falhar, é tentado de novo sozinho.' },
       { kind: 'correcao', text: 'O endereço da operação não pode mais ser escolhido como endereço do portal na hora de criar a senha; antes só era recusado no momento da compra.' },
+    ],
+  },
+  {
+    version: '1.42.0', date: '12/12/2026', title: 'Edição do treinamento mais compacta',
+    changes: [
+      { kind: 'melhoria', text: 'A página do treinamento cabe melhor em notebook: nome, datas, liberação e ações ficam em duas linhas, e os dias aparecem mais acima na tela.' },
+      { kind: 'melhoria', text: 'Cada vídeo da lista mostra a miniatura, que também acompanha o mouse enquanto o vídeo é arrastado para um dia. Clicar na miniatura assiste ao vídeo.' },
+      { kind: 'melhoria', text: '"Editar treinamento" virou "Mais opções" e fica junto da lista de vídeos. A liberação dos dias agora se chama "Liberação dos conteúdos": "Todos liberados" ou "Liberação progressiva".' },
+      { kind: 'melhoria', text: 'No cadastro do colaborador, matrícula e telefone ficam lado a lado.' },
     ],
   },
   {

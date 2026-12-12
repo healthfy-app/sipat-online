@@ -100,8 +100,8 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
     }
   }
 
-  return <Dialog busy={busy} description={account ? `Corrija os dados do ${who}. A senha só muda se você preencher o campo.` : 'Corrija o cadastro. O login, a senha e o acesso de um administrador são da SIPAT Online.'} onClose={onClose} title={`Editar ${who}`}>
-    <form className="grid gap-4" onSubmit={save}>
+  return <Dialog busy={busy} description={account ? undefined : 'Corrija o cadastro. O login, a senha e o acesso de um administrador são da SIPAT Online.'} onClose={onClose} title={`Editar ${who}`}>
+    <form className="grid gap-3" onSubmit={save}>
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
       <Field htmlFor="edit-name" label="Nome">
         <Input autoComplete="off" data-autofocus id="edit-name" maxLength={200} onChange={event => setName(event.target.value)} value={name} />
@@ -110,14 +110,16 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
         <Input autoCapitalize="none" autoComplete="off" id="edit-login" maxLength={128} onChange={event => setLogin(event.target.value)} value={login} />
       </Field>}
       {profile && <>
-        <Field htmlFor="edit-registration" label={`Matrícula${mark(rules?.requireRegistration)}`}>
-          <Input autoCapitalize="characters" autoComplete="off" id="edit-registration" maxLength={64} onChange={event => setRegistration(event.target.value)} value={registration} />
-        </Field>
+        <div className="grid grid-cols-[2fr_3fr] items-end gap-3 max-[480px]:grid-cols-1">
+          <Field htmlFor="edit-registration" label={`Matrícula${mark(rules?.requireRegistration)}`}>
+            <Input autoCapitalize="characters" autoComplete="off" id="edit-registration" maxLength={64} onChange={event => setRegistration(event.target.value)} value={registration} />
+          </Field>
+          <Field htmlFor="edit-phone" label={`Telefone${mark(rules?.requirePhone)}`}>
+            <Input autoComplete="off" id="edit-phone" inputMode="tel" maxLength={32} onChange={event => setPhone(event.target.value)} type="tel" value={phone} />
+          </Field>
+        </div>
         <Field htmlFor="edit-email" label={`E-mail${mark(rules?.requireEmail)}`}>
           <Input autoCapitalize="none" autoComplete="off" id="edit-email" maxLength={200} onChange={event => setEmail(event.target.value)} type="email" value={email} />
-        </Field>
-        <Field htmlFor="edit-phone" label={`Telefone${mark(rules?.requirePhone)}`}>
-          <Input autoComplete="off" id="edit-phone" inputMode="tel" maxLength={32} onChange={event => setPhone(event.target.value)} type="tel" value={phone} />
         </Field>
         <Field htmlFor="edit-unit" label={`Unidade${mark(rules?.requireUnit)}`}>
           <NativeSelect id="edit-unit" onChange={event => chooseUnit(event.target.value)} value={unit}>
@@ -141,9 +143,8 @@ export default function EditCollaboratorDialog({ person, profile, registry, onCl
         </div>
       </Field>}
       {account && !administrator && <label className="m-0 flex cursor-pointer items-center gap-2.5 text-sm font-medium">
-        <input checked={active} className="size-4 accent-[var(--brand-primary)]" onChange={event => setActive(event.target.checked)} type="checkbox" />
-        Acesso ativo
-        <span className="font-normal text-muted-foreground">· desmarque para impedir a entrada, mantendo o histórico</span>
+        <input checked={active} className="size-4 shrink-0 accent-[var(--brand-primary)]" onChange={event => setActive(event.target.checked)} type="checkbox" />
+        <span>Acesso ativo <span className="font-normal text-muted-foreground">· desmarque para impedir a entrada, mantendo o histórico</span></span>
       </label>}
       <DialogActions>
         <Button disabled={busy} onClick={onClose} type="button" variant="outline">Cancelar</Button>
