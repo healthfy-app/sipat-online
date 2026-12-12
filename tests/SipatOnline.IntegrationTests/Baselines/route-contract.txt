@@ -128,6 +128,7 @@ GET /api/platform/catalog/videos/{videoId:guid}/thumbnail | auth=policy:ManagePl
 GET /api/platform/chat/companies | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/chat/companies/{companyId:guid}/exports | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid
 GET /api/platform/chat/words | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/platform/comments | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/companies/ | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/companies/{companyId:guid}/learning/ | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid
 GET /api/platform/companies/{companyId:guid}/learning/certificate-logo | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid

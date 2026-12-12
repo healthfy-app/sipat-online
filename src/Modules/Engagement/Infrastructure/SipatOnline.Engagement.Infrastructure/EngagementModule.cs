@@ -51,6 +51,7 @@ public static class EngagementModule
         services.AddScoped<CommentPageReading>();
         services.AddScoped<CommentDeskReading>();
         services.AddScoped<ICommentQueries, EfCommentQueries>();
+        services.AddScoped<ICompanyCommentsReport, CompanyCommentsReport>();
         services.AddScoped<ICommentDirectory, EfCommentDirectory>();
         services.AddScoped<ICommentStore, EfCommentStore>();
         services.AddScoped<ICommentReports, EfCommentReports>();

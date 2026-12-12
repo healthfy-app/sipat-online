@@ -67,6 +67,11 @@ public static class CommentEndpoints
             EngagementHttp.Fresh(context, await conversation.HandleAsync(new VideoLikeConversationQuery(reference ?? string.Empty, CompanyOf(companyId)), token)))
             .RequireAuthorization("ManagePlatform").WithTags("Video likes");
 
+        // the comments of every company in numbers: which one has a question or a report waiting
+        endpoints.MapGet("/api/platform/comments", async (HttpContext context, IUseCase<CompanyCommentsQuery, IReadOnlyList<CompanyComments>> list,
+            CancellationToken token) => EngagementHttp.Fresh(context, await list.HandleAsync(new CompanyCommentsQuery(), token)))
+            .RequireAuthorization("ManagePlatform").WithTags("Comments");
+
         // the company's administrator reads the likes of their own company: no company is asked for, it is the session's
         var companyLikes = endpoints.MapGroup("/api/admin/video-likes").RequireAuthorization("ManageCompany").WithTags("Video likes");
         companyLikes.MapGet("", async (string? days, HttpContext context, IUseCase<CompanyVideoLikeReportQuery, VideoLikeReport> report, CancellationToken token) =>

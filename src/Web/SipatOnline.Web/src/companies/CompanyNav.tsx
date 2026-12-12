@@ -71,8 +71,8 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/colaboradores`}>Colaboradores</NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/administracao`}>Administração</NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/autocadastro`}>Autocadastro<SignupBadge key={companyId} /></NavLink>
-    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/comentarios`}>Comentários{beyond('comments') || <CommentsBadge key={companyId} />}</NavLink>
-    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/curtidas`}>Curtidas dos vídeos</NavLink>
+    {/* the likes are of every plan, so the item opens on them; the comments are the tab beside */}
+    <NavLink className={({ isActive }) => link(isActive || pathname === `${base}/comentarios`)} to={`${base}/curtidas`}>Curtidas e comentários<CommentsBadge key={companyId} /></NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/ranking`}>Ranking dos jogos{beyond('ranking')}</NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/qualidade`}>Monitor de Desempenho</NavLink>
 

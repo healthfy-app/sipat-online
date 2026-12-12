@@ -222,6 +222,12 @@ public sealed class VideoLikeApiTests
         Assert.Equal(4, report.GetProperty("commentLikes").GetInt32());
         Assert.Equal(2, report.GetProperty("comments").GetInt32());
         Assert.Equal(1, report.GetProperty("replies").GetInt32());
+        // every company side by side, the one with nothing written too; only for the operation
+        var companies = (await GetAsync(operation, "/api/platform/comments")).EnumerateArray().ToArray();
+        Assert.Equal(2, Assert.Single(companies, item => item.GetProperty("id").GetGuid() == SipatOnlineApiFactory.DefaultTenantId).GetProperty("comments").GetInt32());
+        var silent = Assert.Single(companies, item => item.GetProperty("name").GetString() == "Outra Empresa");
+        Assert.Equal((0, 0, true), (silent.GetProperty("comments").GetInt32(), silent.GetProperty("reported").GetInt32(), silent.GetProperty("enabled").GetBoolean()));
+        await GetAsync(other, "/api/platform/comments", HttpStatusCode.NotFound);
         var ranking = report.GetProperty("topComments").EnumerateArray().ToArray();
         Assert.Equal(3, ranking.Length);
         Assert.Equal("Usem o protetor auricular", ranking[0].GetProperty("body").GetString());

@@ -20,7 +20,7 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
         everything = reach.Of(everything, viewer, viewer.Reach.Narrow(filter.Scope));
 
         var roots = everything.Where(item => item.ParentId == null && item.RemovedAt == null && item.HiddenAt == null);
-        var questions = Unanswered(roots);
+        var questions = roots.Unanswered(db);
         var reported = everything.Where(item => db.VideoCommentReports.Any(report => report.CommentId == item.Id && report.ResolvedAt == null));
         var removed = everything.Where(item => item.RemovedAt != null);
 
@@ -101,7 +101,7 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
         var roots = mine.Where(item => item.ParentId == null && item.RemovedAt == null && item.HiddenAt == null);
         return new CommentAttention(
             await mine.CountAsync(item => db.VideoCommentReports.Any(report => report.CommentId == item.Id && report.ResolvedAt == null), cancellationToken),
-            viewer.Enabled ? await Unanswered(roots).CountAsync(cancellationToken) : 0);
+            viewer.Enabled ? await roots.Unanswered(db).CountAsync(cancellationToken) : 0);
     }
 
     public async Task<IReadOnlyList<CommentMuted>> MutedAsync(CommentViewer viewer, CancellationToken cancellationToken) =>
@@ -109,9 +109,4 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
                join user in db.Users.AsNoTracking().Within(viewer.Reach.Narrow(PeopleScope.Everyone)) on mute.UserId equals user.Id
                orderby user.DisplayName
                select new CommentMuted(user.Id, user.DisplayName, mute.MutedAt)).ToListAsync(cancellationToken);
-
-    /// <summary>The questions of the participants that nobody of the company, nor the operation, answered yet.</summary>
-    private IQueryable<VideoCommentEntity> Unanswered(IQueryable<VideoCommentEntity> roots) =>
-        roots.Where(item => !item.FromCompany && !item.FromOperation && item.Body.Contains("?") &&
-            !db.VideoComments.Any(reply => reply.ParentId == item.Id && (reply.FromCompany || reply.FromOperation) && reply.RemovedAt == null));
 }
