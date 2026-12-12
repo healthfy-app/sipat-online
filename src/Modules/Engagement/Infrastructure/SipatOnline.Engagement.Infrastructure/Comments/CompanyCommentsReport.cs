@@ -23,11 +23,12 @@ public sealed class CompanyCommentsReport(PlatformDbContext db) : ICompanyCommen
 
         return companies.Select(company =>
         {
-            var enabled = !company.CommentsDisabled && CompanyCapabilities.Of(company.Plan).Comments;
+            var enabled = company.IsActive && !company.CommentsDisabled && CompanyCapabilities.Of(company.Plan).Comments;
             var said = written.GetValueOrDefault(company.Id);
-            // with the comments off nobody waits for an answer: the same rule as the number in the company's menu
+            // with the comments off nobody waits for an answer: the same rule as the number in the company's menu; and a
+            // company that is not active cannot be opened, so nothing of it is left waiting for ever
             return new CompanyComments(company.Id, company.Name, company.IsActive, enabled, said?.Count ?? 0,
-                enabled ? questions.GetValueOrDefault(company.Id) : 0, reported.GetValueOrDefault(company.Id), said?.Last);
+                enabled ? questions.GetValueOrDefault(company.Id) : 0, company.IsActive ? reported.GetValueOrDefault(company.Id) : 0, said?.Last);
         }).ToArray();
     }
 }
