@@ -1,14 +1,16 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Tenancy.Application.Mail;
 
 namespace SipatOnline.Tenancy.Application.Quotes;
 
 /// <summary>
 /// The site keeps the quote a visitor made and tells SIPAT Online about it. The visitor gives a name and an e-mail before
 /// the PDF is made (Rafael Palma, 11/12/2026: RAFA-0004), so each quote that leaves the site has someone to call back.
-/// It needs no session: anyone on the site makes a quote.
+/// It needs no session: anyone on the site makes a quote. The e-mail is asked with the quote, in one transaction, and leaves
+/// afterwards: the visitor's PDF never waits for a mail server.
 /// </summary>
-public sealed class RegisterQuoteRequest(IQuoteRequestStore store, IQuoteRequestAlert alert, TimeProvider clock)
+public sealed class RegisterQuoteRequest(IQuoteRequestStore store, ISiteMailOutbox mails, IApplicationUnitOfWork unitOfWork, TimeProvider clock)
     : IUseCase<RegisterQuoteRequestCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(RegisterQuoteRequestCommand command, CancellationToken cancellationToken)
@@ -36,8 +38,10 @@ public sealed class RegisterQuoteRequest(IQuoteRequestStore store, IQuoteRequest
 
         var request = new QuoteRequest(Guid.CreateVersion7(), clock.GetUtcNow(), name, email, company, cnpj, plan, command.People,
             decimal.Round(command.Value, 2), number, command.Delivery, command.Origin);
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         await store.AddAsync(request, cancellationToken);
-        alert.Raise(request);
+        await mails.AddAsync(SiteMailKind.QuoteRequested, request.Id, TimeSpan.Zero, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return Result<Guid>.Success(request.Id);
     }
 }

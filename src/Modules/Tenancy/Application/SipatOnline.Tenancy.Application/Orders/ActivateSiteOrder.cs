@@ -1,13 +1,16 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application.Mail;
 
 namespace SipatOnline.Tenancy.Application.Orders;
 
 /// <summary>
 /// A paid order becomes a company. The order is taken first, inside the transaction: of two clicks only one creates, and a
-/// refusal (an address taken, a short password) gives the order back as it was.
+/// refusal (an address taken, a short password) gives the order back as it was. The welcome is asked in the same transaction,
+/// to leave once the new address has its certificate.
 /// </summary>
-public sealed class ActivateSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tickets, IApplicationUnitOfWork unitOfWork, SiteCompanyOpener opener)
+public sealed class ActivateSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tickets, IApplicationUnitOfWork unitOfWork, SiteCompanyOpener opener,
+    ISiteMailOutbox mails, ISiteMailDesk desk)
     : IUseCase<ActivateSiteOrderCommand, SiteOrderView>
 {
     public async Task<Result<SiteOrderView>> HandleAsync(ActivateSiteOrderCommand command, CancellationToken cancellationToken)
@@ -24,6 +27,7 @@ public sealed class ActivateSiteOrder(ISiteOrderStore orders, ISiteOrderTickets 
         if (!opened.IsSuccess) return Result<SiteOrderView>.Failure(opened.Error);
 
         await orders.SetCompanyAsync(id, opened.Value.Id.Value, opened.Value.Key.Value, cancellationToken);
+        await mails.AddAsync(SiteMailKind.PortalOpened, id, desk.WelcomeAfter, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result<SiteOrderView>.Success(new SiteOrderView(command.Ticket!, order with
         {

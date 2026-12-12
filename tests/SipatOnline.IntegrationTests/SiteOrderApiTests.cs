@@ -82,7 +82,9 @@ public sealed class SiteOrderApiTests
             var company = await db.Tenants.SingleAsync(tenant => tenant.Key == "boa-safra");
             Assert.Equal(((int)CompanyPlan.Ouro, (int?)150, true), ((int)company.Plan, company.MaxPeople, company.IsActive));
             var kept = await db.SiteOrders.SingleAsync();
-            Assert.Equal(((Guid?)company.Id, true), (kept.OpenedCompanyId, kept.MailDueAt is not null));
+            Assert.Equal((Guid?)company.Id, kept.OpenedCompanyId);
+            // three notices of one payment and one portal created: the buyer's e-mail, the operation's and the welcome, one of each
+            Assert.Equal(new[] { 0, 1, 2 }, await db.SiteMails.OrderBy(mail => mail.Kind).Select(mail => mail.Kind).ToArrayAsync());
         }
 
         using var portal = Client(factory, "https://boa-safra.localhost");
