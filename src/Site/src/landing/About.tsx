@@ -14,7 +14,7 @@ const ways: { icon: LucideIcon; title: string; text: string }[] = [
  */
 export function About() {
   return (
-    <section id="sobre" aria-labelledby="sobre-titulo" className="bg-canvas py-24 lg:py-32">
+    <section id="sobre" aria-labelledby="sobre-titulo" className="bg-canvas pt-16 pb-12 lg:pt-20 lg:pb-14">
       <div className={`${container} grid gap-12 lg:grid-cols-2 lg:gap-20`}>
         <Reveal className="flex flex-col gap-5">
           <p className={eyebrow}>Sobre nós</p>

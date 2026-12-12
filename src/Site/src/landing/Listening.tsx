@@ -20,7 +20,7 @@ const loved = [
  */
 export function Listening() {
   return (
-    <section className="overflow-hidden bg-canvas py-24 lg:py-32">
+    <section className="overflow-hidden bg-canvas py-16 lg:py-20">
       <div className={cn(container, 'grid items-center gap-14 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16')}>
         <div className="flex flex-col gap-8">
           <Heading eyebrow="Curtidas e comentários" parts={[{ text: 'Saiba o que o seu time achou ' }, { text: 'de cada vídeo.', accent: true }]}
