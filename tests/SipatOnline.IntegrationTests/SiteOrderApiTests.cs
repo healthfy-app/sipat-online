@@ -64,7 +64,8 @@ public sealed class SiteOrderApiTests
         var ticket = order.GetProperty("ticket").GetString();
         var charge = Assert.Single(picpay.Charges.Keys);
         Assert.Equal(("Pending", $"00020126-{charge}"), (order.GetProperty("status").GetString(), order.GetProperty("pixCode").GetString()));
-        Assert.Equal(ticket, (await Post(site, "/api/site/orders", purchase)).GetProperty("ticket").GetString());
+        // the same request is the same order; its ticket is sealed anew each time, and any of them opens it
+        Assert.Equal(order.GetProperty("number").GetString(), (await Post(site, "/api/site/orders", purchase)).GetProperty("number").GetString());
         Assert.Single(picpay.Charges);
         await Post(site, "/api/site/orders/activate", new { ticket, password = "senha-da-ana" }, HttpStatusCode.Conflict);
 
