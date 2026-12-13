@@ -5,7 +5,7 @@ import { About } from './About';
 import { Ai } from './Ai';
 import { Audiences } from './Audiences';
 import { Builder } from './Builder';
-import { Clients, ClientStrip } from './Clients';
+import { Clients } from './Clients';
 import { Closing } from './Closing';
 import { Contact } from './Contact';
 import { Content } from './Content';
@@ -32,7 +32,7 @@ export default function HomePage() {
       <SiteHeader />
       <main id="conteudo">
         <Hero people={people} onPeople={setPeople} />
-        <ClientStrip />
+        <Clients />
         <Numbers />
         <Subjects />
         <HowItWorks />
@@ -47,10 +47,9 @@ export default function HomePage() {
         <Showcase />
         <Contact />
         <Faq />
-        {/* who we are, who speaks and who already hired close the page, apart from what explains the product (asked on 12/12/2026) */}
+        {/* who we are and who speaks close the page, apart from what explains the product (asked on 12/12/2026) */}
         <About />
         <Speakers />
-        <Clients />
         <Closing />
       </main>
       <SiteFooter />
