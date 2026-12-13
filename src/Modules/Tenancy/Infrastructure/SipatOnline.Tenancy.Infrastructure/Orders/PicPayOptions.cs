@@ -25,6 +25,32 @@ public sealed class PicPayOptions
     /// <summary>How long a Pix may be paid; after it the buyer asks for a new code on the order's page.</summary>
     public TimeSpan PixLifetime { get; set; } = TimeSpan.FromHours(1);
 
+    /// <summary>
+    /// The calls that may come between the moment an order starts to wait for a card and the moment PicPay is known to have
+    /// it or not: the sign-in, a Pix taken back, the card itself and the charge read again.
+    /// </summary>
+    public const int CallsOfACard = 4;
+
+    /// <summary>
+    /// How long an order waits for the answer of a card that was sent, past <see cref="CallsOfACard"/> times
+    /// <see cref="Timeout"/>: PicPay undoes by itself an authorization it could not finish. Nothing else is charged for the
+    /// order in the meantime.
+    /// </summary>
+    public TimeSpan CardHold { get; set; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>What the statement of the card shows for the purchase.</summary>
+    public string CardStatement { get; set; } = "SIPAT ONLINE";
+
+    /// <summary>
+    /// How many cards are sent to PicPay in each stretch of time: by the whole site, and from one address, which gets less so
+    /// that it alone cannot use up the site's. An order has its own limit.
+    /// </summary>
+    public int CardCeiling { get; set; } = 30;
+
+    public int CardCeilingEach { get; set; } = 8;
+
+    public TimeSpan CardCeilingEvery { get; set; } = TimeSpan.FromHours(1);
+
     /// <summary>How often the orders are asked about, for how long after their Pix ended, and how many each time.</summary>
     public TimeSpan WatchEvery { get; set; } = TimeSpan.FromMinutes(3);
 

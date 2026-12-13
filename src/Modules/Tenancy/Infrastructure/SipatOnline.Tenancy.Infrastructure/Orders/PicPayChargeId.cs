@@ -14,13 +14,13 @@ internal static class PicPayChargeId
     /// <summary>PicPay takes 36 characters: the order, the hyphen and three digits.</summary>
     private const int MostCharges = 999;
 
-    public static string Next(SiteOrder order)
+    /// <summary>The id of the charge after the order's last one, or null when it had as many as these ids tell apart.</summary>
+    public static string? Next(SiteOrder order)
     {
         var last = order.Charge is { } charge && OrderOf(charge.Id) == order.Id
             ? int.Parse(charge.Id.AsSpan(OrderLength + 1), CultureInfo.InvariantCulture)
             : 0;
-        if (last >= MostCharges) throw new PaymentGatewayException("The order was charged too many times.");
-        return string.Create(CultureInfo.InvariantCulture, $"{order.Id:N}-{last + 1}");
+        return last >= MostCharges ? null : string.Create(CultureInfo.InvariantCulture, $"{order.Id:N}-{last + 1}");
     }
 
     /// <summary>The order of a charge, or null when the charge is not the site's.</summary>

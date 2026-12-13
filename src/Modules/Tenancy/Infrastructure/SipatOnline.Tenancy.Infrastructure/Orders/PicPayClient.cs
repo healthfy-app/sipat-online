@@ -22,19 +22,55 @@ public sealed partial class PicPayClient(HttpClient http, PicPayTokens tokens, I
     public async Task<bool> AcceptsAsync(PaymentAccount account, CancellationToken cancellationToken) =>
         await AskTokenAsync(account, cancellationToken) is not null;
 
-    internal async Task<T?> SendAsync<T>(PaymentAccount account, HttpMethod method, string path, object? body, CancellationToken cancellationToken)
+    internal Task<T?> SendAsync<T>(PaymentAccount account, HttpMethod method, string path, object? body, CancellationToken cancellationToken)
+        where T : class =>
+        // the documentation does not say how a charge that does not exist is answered: these two mean "not this one", not "not now"
+        SendAsync<T>(account, method, path, body,
+            status => method == HttpMethod.Get && status is (HttpStatusCode.NotFound or HttpStatusCode.UnprocessableEntity), cancellationToken);
+
+    /// <summary>
+    /// A request PicPay may refuse for what it carries, as a card: the refusal, a 4xx, is the answer null. What throws is a
+    /// silence, a failure of PicPay's own or a 4xx that says "not now", after which nobody knows whether it was done.
+    /// </summary>
+    internal Task<T?> TryAsync<T>(PaymentAccount account, string path, object body, CancellationToken cancellationToken)
+        where T : class =>
+        SendAsync<T>(account, HttpMethod.Post, path, body,
+            status => status is >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError and not
+                (HttpStatusCode.RequestTimeout or HttpStatusCode.Conflict or HttpStatusCode.TooManyRequests), cancellationToken);
+
+    /// <summary>
+    /// Whether the account is signed in, with the sign-in already kept when there is one. For what must not be left in doubt:
+    /// asked first, a request of an account PicPay does not take never leaves, and nobody has to wonder what became of it.
+    /// </summary>
+    internal async Task<bool> IsInAsync(PaymentAccount account, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await TokenAsync(account, cancellationToken);
+            return true;
+        }
+        catch (PaymentGatewayException)
+        {
+            return false;
+        }
+    }
+
+    private Task<string> TokenAsync(PaymentAccount account, CancellationToken cancellationToken) =>
+        tokens.OfAsync(account, async () => await AskTokenAsync(account, cancellationToken) ??
+            throw new PaymentGatewayException("PicPay refused the account."), cancellationToken);
+
+    private async Task<T?> SendAsync<T>(PaymentAccount account, HttpMethod method, string path, object? body, Func<HttpStatusCode, bool> isNone,
+        CancellationToken cancellationToken)
         where T : class
     {
-        var token = await tokens.OfAsync(account, async () => await AskTokenAsync(account, cancellationToken) ??
-            throw new PaymentGatewayException("PicPay refused the account."), cancellationToken);
+        var token = await TokenAsync(account, cancellationToken);
         using var request = new HttpRequestMessage(method, new Uri(new Uri(account.IsTest ? options.Value.TestApiUrl : options.Value.ApiUrl), path));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         if (body is not null) request.Content = JsonContent.Create(body, body.GetType(), options: Json);
         return await AnswerAsync<T>(request, status =>
         {
             if (status == HttpStatusCode.Unauthorized) tokens.Forget(token);
-            // the documentation does not say how a charge that does not exist is answered: these two mean "not this one", not "not now"
-            return method == HttpMethod.Get && status is (HttpStatusCode.NotFound or HttpStatusCode.UnprocessableEntity);
+            return isNone(status);
         }, cancellationToken);
     }
 
@@ -73,12 +109,21 @@ public sealed partial class PicPayClient(HttpClient http, PicPayTokens tokens, I
         try
         {
             var refusal = await response.Content.ReadFromJsonAsync<PicPayRefusal>(Json, cancellationToken);
-            return $"{refusal?.BusinessCode} {refusal?.Message}".Trim();
+            return $"{refusal?.BusinessCode} {Told(refusal?.Message)}".Trim();
         }
         catch (Exception error) when (error is JsonException or NotSupportedException)
         {
             return "sem motivo legível";
         }
+    }
+
+    /// <summary>PicPay's own words, without any that may repeat what it was sent: a document, a phone, an e-mail, the token of a card.</summary>
+    private static string Told(string? message)
+    {
+        const int longest = 200;
+        var told = string.Join(' ', (message ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Select(word => word.Any(letter => char.IsDigit(letter) || letter is '@' or '_') ? "…" : word));
+        return told.Length > longest ? told[..longest] : told;
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "O PicPay recusou {Method} {Step} com {Status}: {Reason}")]

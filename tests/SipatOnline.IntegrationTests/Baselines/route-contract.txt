@@ -281,6 +281,7 @@ POST /api/platform/help/requests/{id:long}/close | auth=policy:ManagePlatform | 
 POST /api/platform/help/requests/{id:long}/messages | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64,message:Body:{text:String}
 POST /api/platform/identity/login | auth=anonymous | rate=identity-auth | csrf=- | limits=- | meta=- | in=request:Body:{loginIdentifier:String,password:String}
 POST /api/platform/identity/logout | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
+POST /api/platform/payment-account/card/off | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:4096 | meta=- | in=command:Body:{password:String}
 POST /api/platform/payment-account/check | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 POST /api/platform/payment-account/disconnect | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:4096 | meta=- | in=command:Body:{password:String}
 POST /api/platform/users | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{displayName:String,initialPassword:String,loginIdentifier:String,role:String,tenantId:Guid}
@@ -289,6 +290,7 @@ POST /api/signup/register | auth=anonymous | rate=signup-register | csrf=- | lim
 POST /api/signup/status | auth=anonymous | rate=signup-status | csrf=- | limits=body:4096 | meta=- | in=request:Body:{receipt:String}
 POST /api/site/orders | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=command:Body:{cnpj:String,company:String,email:String,key:String,method:String,name:String,people:Int32,phone:String,plan:String,request:Guid?,value:Decimal}
 POST /api/site/orders/activate | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=command:Body:{key:String,password:String,ticket:String}
+POST /api/site/orders/card | auth=anonymous | rate=site-card-payments | csrf=- | limits=body:4096 | meta=- | in=card:Body:{installments:Int32,ticket:String,token:String}
 POST /api/site/orders/method | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=command:Body:{method:String,ticket:String}
 POST /api/site/orders/status | auth=anonymous | rate=site-order-status | csrf=- | limits=body:4096 | meta=- | in=query:Body:{check:Boolean,ticket:String}
 POST /api/site/payments/picpay | auth=anonymous | rate=site-payment-notices | csrf=- | limits=body:65536 | meta=- | in=notice:Body:{data:PicPayNoticeData}
@@ -369,6 +371,7 @@ PUT /api/platform/finance/sales/{id:guid} | auth=policy:ManagePlatform | rate=- 
 PUT /api/platform/help/faq/order | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:65536 | meta=- | in=order:Body:{ids:IReadOnlyList<Guid>}
 PUT /api/platform/help/faq/{id:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Guid,draft:Body:{answer:String,audience:String,published:Boolean,question:String,sourceRequestId:Int64?,subject:String}
 PUT /api/platform/payment-account | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:4096 | meta=- | in=command:Body:{clientId:String,clientSecret:String,noticeToken:String,password:String,test:Boolean}
+PUT /api/platform/payment-account/card | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:4096 | meta=- | in=command:Body:{installments:Int32,merchant:String,password:String,token:String}
 PUT /api/profile/avatar | auth=user | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{look:String}
 PUT /api/profile/picture | auth=user | rate=- | csrf=- | limits=body:700000 | meta=- | in=request:Body:{pictureBase64:String}
 PUT /api/tenant/branding | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{customDomain:String,logoReference:String,primaryColor:String,secondaryColor:String}

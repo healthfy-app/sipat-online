@@ -91,6 +91,13 @@ public static class TenancyModule
             .Bind(configuration.GetSection(PicPayOptions.SectionName))
             .Validate(options => options.WatchEvery > TimeSpan.Zero && options.PixLifetime > TimeSpan.Zero,
                 $"{PicPayOptions.SectionName}: {nameof(PicPayOptions.WatchEvery)} and {nameof(PicPayOptions.PixLifetime)} must be greater than zero.")
+            // an order waits for a card longer than PicPay is waited for: a second card is never sent while the first may still be charged
+            .Validate(options => options.Timeout > TimeSpan.Zero && options.CardHold > options.Timeout * PicPayOptions.CallsOfACard,
+                $"{PicPayOptions.SectionName}: {nameof(PicPayOptions.CardHold)} must be longer than {PicPayOptions.CallsOfACard} times " +
+                $"{nameof(PicPayOptions.Timeout)}, which must be greater than zero.")
+            .Validate(options => options.CardCeilingEach > 0 && options.CardCeiling >= options.CardCeilingEach && options.CardCeilingEvery > TimeSpan.Zero,
+                $"{PicPayOptions.SectionName}: {nameof(PicPayOptions.CardCeilingEach)} and {nameof(PicPayOptions.CardCeilingEvery)} must be greater " +
+                $"than zero, and {nameof(PicPayOptions.CardCeiling)} not less than {nameof(PicPayOptions.CardCeilingEach)}.")
             .ValidateOnStart();
         services.AddSingleton<PicPayTokens>();
         services.AddHttpClient<PicPayClient>((provider, client) =>
@@ -98,7 +105,14 @@ public static class TenancyModule
             client.Timeout = provider.GetRequiredService<IOptions<PicPayOptions>>().Value.Timeout;
             client.DefaultRequestHeaders.UserAgent.ParseAdd("SipatOnline");
         });
+        services.AddSingleton<SiteAddress>();
+        services.AddScoped<PicPayCards>();
         services.AddScoped<IPaymentGateway, PicPayPaymentGateway>();
+        services.AddScoped<LastCharge>();
+        services.AddScoped<SiteKeys>();
+        services.AddScoped<ICardAttempts, EfCardAttempts>();
+        services.AddSingleton<ICardCeiling, CardCeiling>();
+        services.AddSingleton<IPaidTwiceAlarm, LoggedPaidTwiceAlarm>();
         services.AddScoped<IWaitingOrders, EfWaitingOrders>();
         services.AddHostedService<SiteOrderWatch>();
         services.AddSingleton<ISiteOrderTickets, ProtectedOrderTickets>();

@@ -6,11 +6,12 @@ import { PixCode } from './PixCode';
 
 /**
  * An order waiting for its payment: the Pix to read or copy. The page itself notices when the payment enters; "Já paguei"
- * asks right away.
+ * asks right away. Where the platform takes a card too, the way to the card's page is here.
  */
-export function Charging({ order, busy, error, onCheck, onRenew, heading }: {
-  order: Order; busy: boolean; error: string | null; onCheck: () => void; onRenew: () => void; heading: RefObject<HTMLHeadingElement | null>;
+export function Charging({ order, busy, error, onCheck, onRenew, onCard, heading }: {
+  order: Order; busy: boolean; error: string | null; onCheck: () => void; onRenew: () => void; onCard?: () => void; heading: RefObject<HTMLHeadingElement | null>;
 }) {
+  const link = 'min-h-11 rounded-lg font-bold text-brand underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand disabled:opacity-60';
   const [copied, setCopied] = useState(false);
   const copy = () => navigator.clipboard?.writeText(order.pixCode ?? '').then(() => setCopied(true), () => setCopied(false));
 
@@ -40,12 +41,17 @@ export function Charging({ order, busy, error, onCheck, onRenew, heading }: {
       </div>
       {error && <p role="alert" className={errorText}>{error}</p>}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px]">
-        <span className="text-muted">O código vale por 1 hora. O seu venceu?</span>
-        <button type="button" disabled={busy} onClick={onRenew}
-          className="min-h-11 rounded-lg font-bold text-brand underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand disabled:opacity-60">
-          Gerar um novo código
-        </button>
+      <div className="flex flex-col text-[15px]">
+        <div className="flex flex-wrap items-center gap-x-4">
+          <span className="text-muted">O código vale por 1 hora. O seu venceu?</span>
+          <button type="button" disabled={busy} onClick={onRenew} className={link}>Gerar um novo código</button>
+        </div>
+        {onCard && (
+          <div className="flex flex-wrap items-center gap-x-4">
+            <span className="text-muted">Prefere o cartão de crédito?</span>
+            <button type="button" disabled={busy} onClick={onCard} className={link}>Pagar com cartão</button>
+          </div>
+        )}
       </div>
     </div>
   );

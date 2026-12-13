@@ -5,6 +5,12 @@
  */
 export const orderPage = '/pedido';
 
+/**
+ * Where a card is typed: a document of its own (cartao/index.html), not a page of the app. It is opened by a full load,
+ * so that nothing the rest of the site carries is there with the card.
+ */
+export const cardPage = '/cartao/';
+
 const name = 'sipat-pedido';
 /** For a browser that keeps nothing: the ticket lasts while the page is open. */
 let current: string | null = null;
@@ -23,9 +29,22 @@ export function forgetTicket() {
   try { localStorage.removeItem(name); } catch { /* nothing was kept */ }
 }
 
-/** Takes the ticket out of the address the e-mail opened. Runs before the app starts. */
+/** Takes the ticket out of the address the e-mail, or the other page of the order, opened. Runs before the app starts. */
 export function takeTicketFromAddress() {
-  if (window.location.pathname !== orderPage || window.location.hash.length < 2) return;
-  keepTicket(window.location.hash.slice(1));
-  window.history.replaceState(window.history.state, '', orderPage);
+  const { pathname, hash } = window.location;
+  if ((pathname !== orderPage && !pathname.startsWith(cardPage)) || hash.length < 2) return;
+  keepTicket(hash.slice(1));
+  window.history.replaceState(window.history.state, '', pathname);
 }
+
+/**
+ * From the order to the page of its card. It is another document, so the ticket travels after the #, for the browser
+ * that keeps nothing between two pages: no server sees it there, and the page that arrives takes it out of the address.
+ */
+export const openCardPage = (ticket: string) => window.location.assign(`${cardPage}#${ticket}`);
+
+/**
+ * From the card back to the order, which takes the card's place in the history: going back from a paid order does not
+ * return to a form. Without a ticket, the order's page says there is no order here.
+ */
+export const backToOrder = (ticket?: string) => window.location.replace(ticket ? `${orderPage}#${ticket}` : orderPage);

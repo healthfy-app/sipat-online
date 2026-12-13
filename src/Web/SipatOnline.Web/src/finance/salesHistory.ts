@@ -1,10 +1,10 @@
 import type { FinanceCompanyRow, FinanceReport, FinanceSale, SiteOrderRow } from '@/api';
 import { cnpjText, dayOf, phoneText, saleStatus, statusNames, type SaleStatus } from './format';
 
-/** Where a sale of the history stands: as in the finance, or a purchase on the site still waiting for the Pix, or given back. */
+/** Where a sale of the history stands: as in the finance, or a purchase on the site still waiting for the payment, or given back. */
 export type HistoryStatus = SaleStatus | 'waiting' | 'refunded';
 
-export const historyStatusNames: Record<HistoryStatus, string> = { ...statusNames, waiting: 'Aguardando o Pix', refunded: 'Devolvido' };
+export const historyStatusNames: Record<HistoryStatus, string> = { ...statusNames, waiting: 'Aguardando o pagamento', refunded: 'Devolvido' };
 
 /** One sale, whatever it came from. `direct` is there for one written by hand, the only kind that is changed here. */
 export interface HistorySale {

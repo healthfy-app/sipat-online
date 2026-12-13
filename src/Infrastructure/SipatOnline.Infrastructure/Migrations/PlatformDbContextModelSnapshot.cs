@@ -1941,6 +1941,9 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<int>("CardAttempts")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ChargeId")
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
