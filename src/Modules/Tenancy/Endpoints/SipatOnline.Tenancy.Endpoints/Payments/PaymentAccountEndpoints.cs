@@ -36,6 +36,18 @@ public static class PaymentAccountEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("DisconnectPaymentAccount");
 
+        platform.MapPut("/payment-account/card", async (
+                TurnCardOnCommand command, IUseCase<TurnCardOnCommand, PaymentAccountView> turnOn, CancellationToken cancellationToken) =>
+            (await turnOn.HandleAsync(command, cancellationToken)).ToHttp(Answer))
+            .WithMetadata(new RequestSizeLimitAttribute(4_096))
+            .WithName("TurnCardOn");
+
+        platform.MapPost("/payment-account/card/off", async (
+                TurnCardOffCommand command, IUseCase<TurnCardOffCommand, PaymentAccountView> turnOff, CancellationToken cancellationToken) =>
+            (await turnOff.HandleAsync(command, cancellationToken)).ToHttp(Answer))
+            .WithMetadata(new RequestSizeLimitAttribute(4_096))
+            .WithName("TurnCardOff");
+
         return endpoints;
     }
 
@@ -46,6 +58,7 @@ public static class PaymentAccountEndpoints
         view.Test,
         view.ClientIdEnd,
         view.ConnectedAt,
+        Card = view.Card is { } card ? new { card.Merchant, card.TokenEnd, card.Installments } : null,
         view.Pulse?.NoticeAt,
         view.Pulse?.AnsweredAt,
         view.Pulse?.ChargedAt,

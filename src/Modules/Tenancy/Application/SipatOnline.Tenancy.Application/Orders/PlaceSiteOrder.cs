@@ -9,6 +9,7 @@ namespace SipatOnline.Tenancy.Application.Orders;
 /// <summary>
 /// The buyer asks to pay. The price is the server's, and the order is kept before the charge is made: a payment always finds
 /// the order it belongs to, even if the answer never reaches the browser. The same request sent again finds the order it made.
+/// An order to be paid with a card typed on the site is kept without a charge: its page makes one when the card comes.
 /// </summary>
 public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tickets, IPaymentGateway gateway, ITenantStore tenants,
     IPortalAddresses addresses, TimeProvider clock)
@@ -16,12 +17,16 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
 {
     public async Task<Result<SiteOrderView>> HandleAsync(PlaceSiteOrderCommand command, CancellationToken cancellationToken)
     {
-        if (!(await gateway.StateAsync(cancellationToken)).On) return Result<SiteOrderView>.Failure(SiteOrderErrors.PaymentsOff);
+        var state = await gateway.StateAsync(cancellationToken);
+        if (!state.On) return Result<SiteOrderView>.Failure(SiteOrderErrors.PaymentsOff);
         if (!PlanCatalog.TryParse(command.Plan, out var plan) || PlanPrices.Of(plan, command.People) is not { } price ||
-            !Enum.TryParse<PaymentMethod>(command.Method, true, out var method) || !gateway.Methods.Contains(method))
+            !Enum.TryParse<PaymentMethod>(command.Method, true, out var method))
         {
             return Result<SiteOrderView>.Failure(SiteOrderErrors.Invalid);
         }
+
+        var typed = method == PaymentMethod.Card && state.Card is not null;
+        if (!typed && !gateway.Methods.Contains(method)) return Result<SiteOrderView>.Failure(SiteOrderErrors.Invalid);
 
         if (price.Value != command.Value) return Result<SiteOrderView>.Failure(SiteOrderErrors.PriceChanged);
 
@@ -33,30 +38,35 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
 
         var order = new SiteOrder(SiteOrderId.Of(command.Request), clock.GetUtcNow(), SiteOrderStatus.Pending, plan, price.Top, price.Value,
             buyer.Value with { Key = key.Value.Value }, method);
-        if (await orders.FindAsync(order.Id, cancellationToken) is { } made) return await AgainAsync(made, order, cancellationToken);
+        if (await orders.FindAsync(order.Id, cancellationToken) is { } made) return await AgainAsync(made, order, typed, cancellationToken);
         if (addresses.IsOperation(key.Value.Value) || await tenants.FindByKeyAsync(key.Value, cancellationToken) is not null)
             return Result<SiteOrderView>.Failure(SiteOrderErrors.KeyTaken);
 
-        if (await orders.AddAsync(order, cancellationToken)) return await ChargeAsync(order, cancellationToken);
+        if (await orders.AddAsync(order, cancellationToken)) return await OpenAsync(order, typed, cancellationToken);
 
         // two of the same request at once: whoever comes second goes on with the order of the first, and the gateway gives both one charge
         return await orders.FindAsync(order.Id, cancellationToken) is { } first
-            ? await AgainAsync(first, order, cancellationToken)
+            ? await AgainAsync(first, order, typed, cancellationToken)
             : Result<SiteOrderView>.Failure(SiteOrderErrors.Invalid);
     }
 
-    /// <summary>The order this request already made, charged now if the gateway was away then. A request that changed is not the same.</summary>
-    private async Task<Result<SiteOrderView>> AgainAsync(SiteOrder made, SiteOrder asked, CancellationToken cancellationToken)
+    /// <summary>
+    /// The order this request already made, charged now if the gateway was away then, by the way to pay asked for now. A
+    /// request that changed is not the same.
+    /// </summary>
+    private async Task<Result<SiteOrderView>> AgainAsync(SiteOrder made, SiteOrder asked, bool typed, CancellationToken cancellationToken)
     {
         if ((made.Plan, made.People, made.Value, made.Buyer) != (asked.Plan, asked.People, asked.Value, asked.Buyer))
             return Result<SiteOrderView>.Failure(SiteOrderErrors.Invalid);
         return made.Charge is null && made.Status == SiteOrderStatus.Pending
-            ? await ChargeAsync(made, cancellationToken)
+            ? await OpenAsync(made with { Method = asked.Method }, typed, cancellationToken)
             : Result<SiteOrderView>.Success(new SiteOrderView(tickets.Issue(made.Id), made));
     }
 
-    private async Task<Result<SiteOrderView>> ChargeAsync(SiteOrder order, CancellationToken cancellationToken)
+    /// <summary>The order with its way to pay: a charge made now, or none yet for a card, which is typed on its own page.</summary>
+    private async Task<Result<SiteOrderView>> OpenAsync(SiteOrder order, bool typed, CancellationToken cancellationToken)
     {
+        if (typed) return Result<SiteOrderView>.Success(new SiteOrderView(tickets.Issue(order.Id), order));
         try
         {
             var charge = await gateway.ChargeAsync(order, cancellationToken);

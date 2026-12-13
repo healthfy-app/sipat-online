@@ -12,5 +12,11 @@ public interface IPaymentAccountStore
     /// <summary>Saved together with the audit record written before it, in the place of the one there was.</summary>
     Task SaveAsync(PaymentAccount account, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The card of the account that is there: on with these terms, or off with null. The signs of the account stay as they
+    /// were. Saved together with the audit record written before it.
+    /// </summary>
+    Task SetCardAsync(CardTerms? card, CancellationToken cancellationToken);
+
     Task RemoveAsync(CancellationToken cancellationToken);
 }

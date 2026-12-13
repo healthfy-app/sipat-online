@@ -27,6 +27,8 @@ public static class SignupEndpoints
         Add(SiteOrderEndpoints.WritePolicy, 30);
         Add(SiteOrderEndpoints.ReadPolicy, 300);
         Add(SiteOrderEndpoints.NoticePolicy, 600);
+        // a buyer mistypes a card once or twice; many in a minute from one address is somebody testing cards that are not theirs
+        Add(SiteOrderEndpoints.CardPolicy, 10);
 
         void Add(string policy, int perMinute) => options.AddPolicy(policy, context => RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",

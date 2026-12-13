@@ -282,16 +282,18 @@ public sealed class SitePurchaseTests
 
     private SettlePayment Settler => new(orders, gateway, mails, new FakeUnitOfWork(journal), clock);
 
+    private LastCharge Last => new(orders, gateway, Settler, clock);
+
     private Task<Result<SiteOrderView>> Place(PlaceSiteOrderCommand command) =>
         new PlaceSiteOrder(orders, tickets, gateway, tenants, addresses, clock).HandleAsync(command, CancellationToken.None);
 
     private Task<Result<bool>> Settle(string chargeId) => Settler.HandleAsync(new SettlePaymentCommand(chargeId), CancellationToken.None);
 
     private Task<Result<SiteOrderView>> Change(string ticket, string method) =>
-        new ChangePaymentMethod(orders, tickets, gateway, Settler, clock).HandleAsync(new ChangePaymentMethodCommand(ticket, method), CancellationToken.None);
+        new ChangePaymentMethod(orders, tickets, gateway, Last).HandleAsync(new ChangePaymentMethodCommand(ticket, method), CancellationToken.None);
 
     private Task<Result<SiteOrderView>> Find(string ticket, bool check) =>
-        new GetSiteOrder(orders, tickets, Settler).HandleAsync(new GetSiteOrderQuery(ticket, check), CancellationToken.None);
+        new GetSiteOrder(orders, tickets, Last).HandleAsync(new GetSiteOrderQuery(ticket, check), CancellationToken.None);
 
     private Task<Result<SiteOrderView>> Activate(string ticket, string? key = null, FakeTenantStore? store = null) =>
         new ActivateSiteOrder(orders, tickets, new FakeUnitOfWork(journal),

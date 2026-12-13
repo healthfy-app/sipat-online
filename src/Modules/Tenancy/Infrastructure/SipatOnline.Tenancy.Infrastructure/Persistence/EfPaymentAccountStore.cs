@@ -32,6 +32,20 @@ public sealed class EfPaymentAccountStore(PlatformDbContext db, PaymentVault vau
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task SetCardAsync(CardTerms? card, CancellationToken cancellationToken)
+    {
+        if (await RowAsync(cancellationToken) is not { } row || vault.Open(row.Seal) is not { } text ||
+            JsonSerializer.Deserialize<PaymentAccount>(text) is not { } account)
+        {
+            return;
+        }
+
+        // the terms go inside the seal with the rest of the account; the signs of the account stay as they were
+        row.Seal = vault.Seal(JsonSerializer.Serialize(account with { Card = card }));
+        // one save for the card and the audit written before it
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task RemoveAsync(CancellationToken cancellationToken)
     {
         if (await RowAsync(cancellationToken) is { } row) db.PaymentAccounts.Remove(row);

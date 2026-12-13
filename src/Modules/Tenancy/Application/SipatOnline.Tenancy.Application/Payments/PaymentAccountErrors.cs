@@ -19,4 +19,10 @@ public static class PaymentAccountErrors
 
     public static DomainError Refused { get; } =
         new("payment.account.refused", "O PicPay não aceitou essas credenciais. Confira se são do ambiente escolhido e se o Checkout está habilitado na conta.");
+
+    public static DomainError NoAccount { get; } =
+        new("payment.card.no_account", "Conecte a conta do PicPay antes de ligar o cartão.", ErrorKind.Conflict);
+
+    public static DomainError CardInvalid { get; } =
+        new("payment.card.invalid", "Preencha o CNPJ da conta no PicPay, o token do checkout transparente, sem espaços, e em quantas vezes o site parcela, de 1 a 12.");
 }

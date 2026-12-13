@@ -32,8 +32,9 @@ public sealed class SettlePayment(ISiteOrderStore orders, IPaymentGateway gatewa
 
         if (payment.State == PaymentState.Paid && payment.Value >= order.Value)
             await PayAsync(id, cancellationToken);
-        // a first charge given back after the buyer paid by another one does not undo the purchase
-        else if (payment.State == PaymentState.Returned && payment.Id == order.Charge?.Id)
+        // a first charge given back after the buyer paid by another one does not undo the purchase; and an order that was
+        // never paid has nothing to undo, as with a card the bank took and gave back by itself: it goes on waiting
+        else if (payment.State == PaymentState.Returned && payment.Id == order.Charge?.Id && order.Status != SiteOrderStatus.Pending)
             await orders.MarkRefundedAsync(id, cancellationToken);
         return Result<bool>.Success(true);
     }

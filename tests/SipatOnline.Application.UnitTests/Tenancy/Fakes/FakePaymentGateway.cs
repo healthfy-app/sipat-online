@@ -6,17 +6,34 @@ namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 /// <summary>A gateway in memory: it numbers the charges, and a test says what became of each one.</summary>
 internal sealed class FakePaymentGateway : IPaymentGateway
 {
+    /// <summary>How long an order waits for the answer of a card.</summary>
+    public static readonly TimeSpan CardHold = TimeSpan.FromMinutes(2);
+
     private readonly Dictionary<string, GatewayPayment> payments = [];
     private int made;
 
     public bool IsOn { get; set; } = true;
 
-    public IReadOnlyList<PaymentMethod> Methods => Enum.GetValues<PaymentMethod>();
+    public IReadOnlyList<PaymentMethod> Methods { get; set; } = Enum.GetValues<PaymentMethod>();
 
     /// <summary>Whether it lets an account in.</summary>
     public bool Accepts { get; set; } = true;
 
-    public Task<PaymentsState> StateAsync(CancellationToken cancellationToken) => Task.FromResult(new PaymentsState(IsOn, IsOn));
+    /// <summary>The terms of a card typed on the site; without them the site takes none.</summary>
+    public CardTerms? Card { get; set; }
+
+    /// <summary>What it says of the next card. A silence keeps nothing; a test says later whether the charge came to be.</summary>
+    public CardAnswer CardAnswer { get; set; } = CardAnswer.Paid;
+
+    /// <summary>How much a card is charged, when it is not what the order costs.</summary>
+    public decimal? CardCharged { get; set; }
+
+    /// <summary>The cards it was sent, by the charge each one was to pay.</summary>
+    public List<(string ChargeId, CardPayment Card)> Cards { get; } = [];
+
+    public TimeProvider Clock { get; set; } = TimeProvider.System;
+
+    public Task<PaymentsState> StateAsync(CancellationToken cancellationToken) => Task.FromResult(new PaymentsState(IsOn, IsOn, Card));
 
     /// <summary>While true, no call is answered.</summary>
     public bool Down { get; set; }
@@ -33,8 +50,24 @@ internal sealed class FakePaymentGateway : IPaymentGateway
         return Task.FromResult(new PaymentCharge(id, "pagina", null, order.Method == PaymentMethod.Pix ? "codigo" : null));
     }
 
+    public PaymentCharge? NextCardCharge(SiteOrder order) => new($"pay_{++made}", null, null, null, Clock.GetUtcNow() + CardHold);
+
+    public Task<CardAnswer> ChargeCardAsync(SiteOrder order, CardPayment card, CancellationToken cancellationToken)
+    {
+        // as a call over the network: one that is given up is not made
+        cancellationToken.ThrowIfCancellationRequested();
+        var id = order.Charge!.Id;
+        Cards.Add((id, card));
+        if (Down) return Task.FromResult(CardAnswer.Unknown);
+        // a card the bank refused is a charge that ended; one the gateway did not take is no charge at all
+        if (CardAnswer.Outcome == CardOutcome.Paid) Keep(id, order, PaymentState.Paid);
+        else if (CardAnswer is { Outcome: CardOutcome.Refused, Refusal: not CardRefusal.NotTaken }) Keep(id, order, PaymentState.Ended);
+        return Task.FromResult(CardAnswer);
+    }
+
     public Task<GatewayPayment?> FindAsync(string chargeId, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         Answer();
         return Task.FromResult(payments.GetValueOrDefault(chargeId));
     }
@@ -56,6 +89,10 @@ internal sealed class FakePaymentGateway : IPaymentGateway
 
     /// <summary>Another account took the place of this one: the charge is not known any more.</summary>
     public void Forget(string chargeId) => payments.Remove(chargeId);
+
+    /// <summary>A charge the gateway came to have, as a card whose answer was lost on the way.</summary>
+    public void Keep(string chargeId, SiteOrder order, PaymentState state) =>
+        payments[chargeId] = new GatewayPayment(chargeId, order.Id, CardCharged ?? order.Value, state);
 
     public void Set(string chargeId, PaymentState state, decimal? value = null, Guid? orderId = null)
     {

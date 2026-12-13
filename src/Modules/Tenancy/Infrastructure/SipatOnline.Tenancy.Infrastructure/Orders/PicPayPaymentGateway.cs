@@ -7,11 +7,12 @@ using SipatOnline.Tenancy.Application.Payments;
 namespace SipatOnline.Tenancy.Infrastructure.Orders;
 
 /// <summary>
-/// PicPay charges for the site, by Pix. Not by card: its page takes no reference of ours and its answer brings none, so a card
-/// paid there could not be tied to its order. PicPay has no boleto in this product.
+/// PicPay charges for the site: by Pix, with the order alone, and by a card typed on the site, when the account has the
+/// terms for it (<see cref="PicPayCards"/>). Not by the card page PicPay hosts: it takes no reference of ours and its answer
+/// brings none, so a card paid there could not be tied to its order. PicPay has no boleto in this product.
 /// </summary>
-public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayClient picpay, IPaymentPulse pulse, IOptions<PicPayOptions> options,
-    TimeProvider clock)
+public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayClient picpay, PicPayCards cards, IPaymentPulse pulse,
+    IOptions<PicPayOptions> options, TimeProvider clock)
     : IPaymentGateway
 {
     private const decimal Cents = 100m;
@@ -26,7 +27,7 @@ public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayCl
     public async Task<PaymentsState> StateAsync(CancellationToken cancellationToken)
     {
         var account = await accounts.FindAsync(cancellationToken);
-        return new PaymentsState(account is not null, account is { IsTest: true });
+        return new PaymentsState(account is not null, account is { IsTest: true }, account?.Card);
     }
 
     public async Task<PaymentCharge> ChargeAsync(SiteOrder order, CancellationToken cancellationToken)
@@ -51,9 +52,9 @@ public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayCl
         for (var tried = 0; tried < Tries; tried++)
         {
             var until = clock.GetUtcNow() + options.Value.PixLifetime;
-            var id = PicPayChargeId.Next(order);
+            var id = PicPayChargeId.Next(order) ?? throw new PaymentGatewayException("The order was charged too many times.");
             var charge = await MakeAsync(account, id, order, cancellationToken);
-            if (charge is not null && State(charge) != PaymentState.Ended)
+            if (charge is not null && charge.State != PaymentState.Ended)
             {
                 return charge.Transactions is [{ Pix.QrCode: { Length: > 0 } code }, ..]
                     ? new PaymentCharge(id, null, null, code, until)
@@ -83,12 +84,20 @@ public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayCl
         }
     }
 
+    public PaymentCharge? NextCardCharge(SiteOrder order) =>
+        PicPayChargeId.Next(order) is { } id ? new PaymentCharge(id, null, null, null, clock.GetUtcNow() + options.Value.CardHold) : null;
+
+    public async Task<CardAnswer> ChargeCardAsync(SiteOrder order, CardPayment card, CancellationToken cancellationToken) =>
+        await accounts.FindAsync(cancellationToken) is { } account
+            ? await cards.ChargeAsync(account, order, card, cancellationToken)
+            : CardAnswer.Refused(CardRefusal.NotTaken);
+
     public async Task<GatewayPayment?> FindAsync(string chargeId, CancellationToken cancellationToken)
     {
         // a notice of something else the account sells is not asked about
         if (PicPayChargeId.OrderOf(chargeId) is not { } order || await accounts.FindAsync(cancellationToken) is not { } account) return null;
         return await ReadAsync(account, chargeId, cancellationToken) is { } charge
-            ? new GatewayPayment(chargeId, order, Whole(charge) / Cents, State(charge))
+            ? new GatewayPayment(chargeId, order, charge.Whole / Cents, charge.State)
             : null;
     }
 
@@ -100,21 +109,6 @@ public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayCl
         CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(token), Encoding.UTF8.GetBytes(account.NoticeToken));
 
     public Task<bool> AcceptsAsync(PaymentAccount account, CancellationToken cancellationToken) => picpay.AcceptsAsync(account, cancellationToken);
-
-    /// <summary>The charge and its payment read together. A Pix given back may go on as PAID: the money returned tells.</summary>
-    private static PaymentState State(PicPayCharge charge)
-    {
-        var payment = charge.Transactions is [{ TransactionStatus: var status }, ..] ? status : null;
-        if (charge.ChargeStatus == "REFUNDED" || payment is "REFUNDED" or "CHARGEBACK" || (charge.RefundedAmount > 0 && charge.RefundedAmount >= Whole(charge)))
-            return PaymentState.Returned;
-        if (charge.ChargeStatus == "PAID") return PaymentState.Paid;
-        return charge.ChargeStatus is "CANCELED" or "DENIED" or "ERROR" || payment is "CANCELED" or "EXPIRED" or "DENIED" or "ERROR"
-            ? PaymentState.Ended
-            : PaymentState.Waiting;
-    }
-
-    /// <summary>What was charged, before anything given back.</summary>
-    private static int Whole(PicPayCharge charge) => charge.OriginalAmount is > 0 and var whole ? whole : charge.Amount ?? 0;
 
     private Task<PicPayCharge?> ReadAsync(PaymentAccount account, string chargeId, CancellationToken cancellationToken) =>
         picpay.SendAsync<PicPayCharge>(account, HttpMethod.Get, $"charge/{chargeId}", null, cancellationToken);

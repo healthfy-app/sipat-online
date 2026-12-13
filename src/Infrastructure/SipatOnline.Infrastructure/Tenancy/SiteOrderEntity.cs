@@ -41,8 +41,11 @@ public sealed class SiteOrderEntity
 
     public string? PixCode { get; set; }
 
-    /// <summary>Until when the last charge can be paid.</summary>
+    /// <summary>Until when the last charge can be paid; for a card typed on the site, until when its answer is waited for.</summary>
     public DateTimeOffset? ChargeUntil { get; set; }
+
+    /// <summary>How many times a card typed on the site was sent to the gateway for the order.</summary>
+    public int CardAttempts { get; set; }
 
     public DateTimeOffset? PaidAt { get; set; }
 
