@@ -20,7 +20,7 @@ import { marketTone, perHundredThousand, sizeOf } from './marketNumbers';
 import { MapLegend } from './MapLegend';
 import { MarketCompanies } from './MarketCompanies';
 import { MarketCompanyDialog } from './MarketCompanyDialog';
-import { MarketFilters } from './MarketFilters';
+import { FilterResult, isFiltering, MarketFilters } from './MarketFilters';
 import { CitiesByMarket, MarketSummary, StatesByMarket } from './MarketPanels';
 import { companiesByState, placesOf, spotsOf } from './places';
 import { Sources } from './Sources';
@@ -175,6 +175,7 @@ export function MapTab() {
     name={name} prospects={atMarket ? prospects.get(code) ?? 0 : 0} uf={uf} />;
   // the lists under the map open a place on it, so the page goes back up to show it
   const showMap = () => document.getElementById('map-title')?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const found = [...prospects.values()].reduce((sum, each) => sum + each, 0);
   const back = () => { setFocus(null); setChosen(null); };
   const row = (company: PlatformCompanyOverview, unit: UnitPlace | null, city: City | null) => <ClientRow city={city} company={company} key={unit?.id ?? company.id} last={letters.get(company.id)}
     onPlace={() => setPlacing({ company, unit })} onWrite={() => setWriting({ id: company.id, name: company.name, isClient: true, contact: unit?.contact ?? company.contact ?? null })} unit={unit} />;
@@ -211,27 +212,27 @@ export function MapTab() {
 
   return <div className="grid gap-4">
     {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
-    {atMarket && <MarketFilters filter={filter} found={[...prospects.values()].reduce((sum, each) => sum + each, 0)} onChange={setFilter} />}
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-      <section aria-labelledby="map-title" className="grid gap-3 rounded-lg bg-card p-5 shadow-card">
+    {atMarket && <MarketFilters filter={filter} onChange={setFilter} />}
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <section aria-labelledby="map-title" className="grid gap-3 rounded-lg bg-card px-5 py-4 shadow-card">
         <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2">
           {state && <Button aria-label="Voltar ao Brasil" onClick={back} size="icon" title="Voltar ao Brasil" variant="outline"><ArrowLeft aria-hidden="true" /></Button>}
           <div className="grid min-w-0 flex-[1_1_13rem]">
             <h2 className="m-0 truncate text-base font-semibold" id="map-title">{state ? state.name : 'Brasil'}</h2>
-            <p className="m-0 text-xs text-muted-foreground">
+            {atMarket && isFiltering(filter) ? <FilterResult filter={filter} found={found} onChange={setFilter} /> : <p className="m-0 text-xs text-muted-foreground">
               {atMarket
                 ? state ? 'Clique em uma bola para aproximar ou ver a cidade' : 'Clique em um estado ou em uma bola para aproximar'
                 : state
                 ? `${companiesText(perState.get(state.uf) ?? 0)} neste estado`
                 : onMap === 0 ? 'Nenhuma empresa no mapa ainda' : `${companiesText(onMap)} em ${plural(spots.length, 'cidade', 'cidades')}, ${plural(ranked.length, 'estado', 'estados')}`}
-            </p>
+            </p>}
           </div>
           <div aria-label="O que o mapa mostra" className="flex rounded-md bg-muted p-0.5" role="group">
             {(Object.keys(layers) as Layer[]).map(key => <button aria-pressed={layer === key} className={cn('cursor-pointer rounded-[5px] border-0 bg-transparent px-3 py-1 text-[0.8125rem] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground',
               layer === key && 'bg-card text-foreground shadow-card')} key={key} onClick={() => setLayer(key)} type="button">{layers[key]}</button>)}
           </div>
         </div>
-        <BrazilMap card={card} chosen={chosen} className="mx-auto max-w-[640px]" describe={describe} focus={focus} onChoose={setChosen} onFocus={setFocus} density={atMarket ? discs : none} prospects={atMarket ? rings : none} spots={spots} toneOf={toneOf} />
+        <BrazilMap card={card} chosen={chosen} className="mx-auto max-w-[640px] lg:max-w-[clamp(22rem,calc(100dvh-26.5rem),640px)]" describe={describe} focus={focus} onChoose={setChosen} onFocus={setFocus} density={atMarket ? discs : none} prospects={atMarket ? rings : none} spots={spots} toneOf={toneOf} />
         <MapLegend market={atMarket} state={state !== null} />
       </section>
 

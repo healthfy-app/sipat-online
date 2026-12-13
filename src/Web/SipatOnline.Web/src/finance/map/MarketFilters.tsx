@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { MarketFilter, MarketSector } from '@/api';
-import { Button } from '@/components/ui/button';
+import { countMarketCompanies, type MarketFilter, type MarketSector } from '@/api';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { plural } from '../format';
+import { plural, whole } from '../format';
 
 const sectors: Record<MarketSector, string> = {
   food: 'Alimentos e bebidas', clothing: 'Têxtil, roupas e calçados', wood: 'Madeira, papel e móveis', chemistry: 'Química e plástico', minerals: 'Cerâmica, vidro e cimento',
@@ -20,6 +19,12 @@ const typing = 400;
 /** One end of the range of people. It answers a moment after the typing stops, so a number is not asked for digit by digit. */
 function People({ label, value, onChange }: { label: string; value?: number; onChange: (value?: number) => void }) {
   const [typed, setTyped] = useState(value ? String(value) : '');
+  // cleared from outside: what was typed goes too
+  const [known, setKnown] = useState(value);
+  if (known !== value) {
+    setKnown(value);
+    if (value === undefined) setTyped('');
+  }
   useEffect(() => {
     const next = Number(typed) || undefined;
     if (next === value) return;
@@ -34,18 +39,14 @@ function People({ label, value, onChange }: { label: string; value?: number; onC
  * The filters of the companies to prospect. They work on the map and on the list together, so the circles left on the
  * map are the ones worth a message today.
  */
-export function MarketFilters({ filter, found, onChange }: { filter: MarketFilter; found: number; onChange: (change: (now: MarketFilter) => MarketFilter) => void }) {
-  // a new number starts the two typed fields over
-  const [round, setRound] = useState(0);
+export function MarketFilters({ filter, onChange }: { filter: MarketFilter; onChange: (change: (now: MarketFilter) => MarketFilter) => void }) {
   const set = (part: MarketFilter) => onChange(now => ({ ...now, ...part }));
   const [from] = useState(() => (peopleFrom?: number) => onChange(now => ({ ...now, peopleFrom })));
   const [to] = useState(() => (peopleTo?: number) => onChange(now => ({ ...now, peopleTo })));
-  const people = filter.peopleFrom !== undefined || filter.peopleTo !== undefined;
-  const active = Object.entries(filter).some(([name, value]) => name !== 'peopleUnknown' && value !== undefined);
   const capital = capitals.findIndex(([, range]) => range.capitalFrom === filter.capitalFrom && range.capitalTo === filter.capitalTo);
   const year = new Date().getFullYear();
 
-  return <section aria-label="Filtros das empresas para prospectar" className="grid gap-3 rounded-lg bg-card p-5 shadow-card">
+  return <section aria-label="Filtros das empresas para prospectar" className="rounded-lg bg-card px-5 py-4 shadow-card">
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       <Field htmlFor="filter-sector" label="Setor">
         <NativeSelect id="filter-sector" onChange={event => set({ sector: (event.target.value || undefined) as MarketSector | undefined })} value={filter.sector ?? ''}>
@@ -55,7 +56,7 @@ export function MarketFilters({ filter, found, onChange }: { filter: MarketFilte
       </Field>
       <div className="grid min-w-0 content-start gap-1.5" role="group" aria-labelledby="filter-people">
         <span className="text-[0.8125rem] font-semibold leading-snug" id="filter-people">Funcionários</span>
-        <div className="grid grid-cols-2 gap-1.5" key={round}>
+        <div className="grid grid-cols-2 gap-1.5">
           <People label="de" onChange={from} value={filter.peopleFrom} />
           <People label="até" onChange={to} value={filter.peopleTo} />
         </div>
@@ -87,13 +88,32 @@ export function MarketFilters({ filter, found, onChange }: { filter: MarketFilte
         </NativeSelect>
       </Field>
     </div>
-    {active && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-sm">
-      <p className="m-0" role="status"><strong className="font-semibold tabular-nums">{plural(found, 'empresa', 'empresas')}</strong> no Brasil com estes filtros</p>
-      {people && <label className="m-0 flex cursor-pointer items-center gap-2">
-        <input checked={filter.peopleUnknown ?? false} className="m-0 size-4 accent-primary" onChange={event => set({ peopleUnknown: event.target.checked })} type="checkbox" />
-        Incluir as de porte a confirmar
-      </label>}
-      <Button className="ml-auto" onClick={() => { onChange(() => ({})); setRound(value => value + 1); }} size="sm" variant="outline">Limpar filtros</Button>
-    </div>}
   </section>;
+}
+
+/** Whether any filter is on: asking for the ones with no number, alone, filters nothing. */
+export const isFiltering = (filter: MarketFilter) => Object.entries(filter).some(([name, value]) => name !== 'peopleUnknown' && value !== undefined);
+
+/** What the filters found, in one line over the map, and the way to take them all off. */
+export function FilterResult({ filter, found, onChange }: { filter: MarketFilter; found: number; onChange: (change: (now: MarketFilter) => MarketFilter) => void }) {
+  const people = filter.peopleFrom !== undefined || filter.peopleTo !== undefined;
+  // few companies have their number of people written down: the range says how many it leaves out for not knowing
+  const [withUnknown, setWithUnknown] = useState<{ filter: MarketFilter; count: number } | null>(null);
+  useEffect(() => {
+    if (!people || filter.peopleUnknown) return;
+    let current = true;
+    countMarketCompanies({ ...filter, peopleUnknown: true }).then(
+      cities => { if (current) setWithUnknown({ filter, count: cities.reduce((sum, city) => sum + city.count, 0) }); }, () => undefined);
+    return () => { current = false; };
+  }, [filter, people]);
+  const unknown = withUnknown?.filter === filter ? withUnknown.count - found : 0;
+
+  return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+    <p className="m-0" role="status"><strong className="font-semibold tabular-nums">{plural(found, 'empresa', 'empresas')}</strong>{people && !filter.peopleUnknown && ' com o número anotado'}</p>
+    {people && <label className="m-0 flex cursor-pointer items-center gap-1.5">
+      <input checked={filter.peopleUnknown ?? false} className="m-0 size-3.5 accent-primary" onChange={event => onChange(now => ({ ...now, peopleUnknown: event.target.checked }))} type="checkbox" />
+      {unknown > 0 ? `mais ${whole(unknown)} sem número` : 'com as sem número'}
+    </label>}
+    <button className="min-h-0 cursor-pointer border-0 bg-transparent p-0 text-xs font-medium text-primary underline-offset-2 hover:underline" onClick={() => onChange(() => ({}))} type="button">Limpar filtros</button>
+  </div>;
 }
