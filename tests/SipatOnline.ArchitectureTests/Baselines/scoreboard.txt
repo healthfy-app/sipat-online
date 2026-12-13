@@ -42,7 +42,7 @@ file-lines	src/Web/SipatOnline.Web/src/collaborators/CollaboratorsPage.tsx	391
 file-lines	src/Web/SipatOnline.Web/src/collaborators/importSheet.ts	335
 file-lines	src/Web/SipatOnline.Web/src/comments/CommentsPage.tsx	335
 file-lines	src/Web/SipatOnline.Web/src/comments/VideoComments.tsx	406
-file-lines	src/Web/SipatOnline.Web/src/companies/CompaniesPage.tsx	361
+file-lines	src/Web/SipatOnline.Web/src/companies/CompaniesPage.tsx	354
 file-lines	src/Web/SipatOnline.Web/src/companies/CompanyPage.tsx	409
 file-lines	src/Web/SipatOnline.Web/src/courseCatalog/CourseCatalog.tsx	452
 file-lines	src/Web/SipatOnline.Web/src/courseEditor/CourseEditor.tsx	472
