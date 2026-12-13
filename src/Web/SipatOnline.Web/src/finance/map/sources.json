@@ -4,37 +4,43 @@
     "reference": "IBGE. Cadastro Central de Empresas (CEMPRE) 2024. Tabela 9529: unidades locais, por seção, divisão e grupo da CNAE 2.0, faixas de pessoal ocupado total e natureza jurídica (entidades empresariais), por Unidade da Federação. Rio de Janeiro: IBGE, Sistema IBGE de Recuperação Automática (SIDRA).",
     "url": "https://sidra.ibge.gov.br/tabela/9529",
     "data": "https://apisidra.ibge.gov.br/values/t/9529/n3/all/v/706/p/last%201/c12762/all/c319/{faixa}/c2703/107316",
-    "read": "13 dez. 2026"
+    "read": "13 dez. 2026",
+    "use": "O número de estabelecimentos de cada estado, por atividade (grupo da CNAE) e por tamanho (20 a 499 pessoas ocupadas). É a base da conta."
   },
   "norm": {
     "title": "Quem é obrigado a ter CIPA",
     "reference": "BRASIL. Ministério do Trabalho e Emprego. Norma Regulamentadora n.º 5 (NR-5): Comissão Interna de Prevenção de Acidentes e de Assédio (CIPA). Quadro I: dimensionamento da CIPA. Redação da Portaria MTP n.º 4.219, de 20 dez. 2022.",
     "url": "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/NR05atualizada2023.pdf",
-    "read": "13 dez. 2026"
+    "read": "13 dez. 2026",
+    "use": "A regra de quem é obrigado: o Quadro I diz a partir de quantos empregados cada grau de risco precisa de CIPA (20 nos graus 3 e 4, 51 no grau 2, 81 no grau 1)."
   },
   "risk": {
     "title": "Grau de risco de cada atividade",
     "reference": "BRASIL. Ministério do Trabalho e Emprego. Norma Regulamentadora n.º 4 (NR-4): Serviços Especializados em Segurança e em Medicina do Trabalho. Quadro I: relação da CNAE 2.0 com o correspondente grau de risco.",
     "url": "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/arquivos/normas-regulamentadoras/nr-04.pdf",
-    "read": "13 dez. 2026"
+    "read": "13 dez. 2026",
+    "use": "O grau de risco, de 1 a 4, de cada uma das 673 atividades da CNAE. É o que separa, por exemplo, uma metalúrgica de uma loja."
   },
   "cityMarket": {
     "title": "Mercado por cidade",
     "reference": "IBGE. Cadastro Central de Empresas (CEMPRE) 2024. Tabela 9582: empresas e outras organizações, por seção da CNAE 2.0, faixas de pessoal ocupado total e ano de fundação, por município. Rio de Janeiro: IBGE, Sistema IBGE de Recuperação Automática (SIDRA).",
     "url": "https://sidra.ibge.gov.br/tabela/9582",
     "data": "https://apisidra.ibge.gov.br/values/t/9582/n6/in%20n3%20{uf}/v/2585/p/last%201/c12762/{secoes}/c319/101226,96894,7827,7828,99734/c12386/0",
-    "read": "13 dez. 2026"
+    "read": "13 dez. 2026",
+    "use": "O número de empresas de cada cidade, por seção de atividade e tamanho. Dá o disco de cada cidade no mapa."
   },
   "outline": {
     "title": "Contorno dos estados",
     "reference": "IBGE. Malhas territoriais: Brasil por Unidade da Federação. API de malhas geográficas, versão 3.",
     "url": "https://servicodados.ibge.gov.br/api/docs/malhas?versao=3",
-    "read": "13 dez. 2026"
+    "read": "13 dez. 2026",
+    "use": "O desenho dos estados no mapa."
   },
   "cities": {
     "title": "Posição das cidades",
     "reference": "KELVINS. Municípios brasileiros: código IBGE, nome, latitude e longitude dos municípios. GitHub, licença MIT.",
     "url": "https://github.com/kelvins/municipios-brasileiros",
-    "read": "13 dez. 2026"
+    "read": "13 dez. 2026",
+    "use": "A latitude e a longitude de cada cidade, para pôr empresas e discos no lugar certo."
   }
 }

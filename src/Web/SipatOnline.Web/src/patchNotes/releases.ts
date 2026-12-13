@@ -20,6 +20,7 @@ export const releases: Release[] = [
     changes: [
       { kind: 'melhoria', text: 'No mapa do Gestor financeiro, o mercado deixou de ser todo estabelecimento de 20 a 499 pessoas e passou a ser só os obrigados a ter CIPA pela NR-5, conforme o grau de risco de cada atividade (NR-4). O número de cada estado mostra quanto isso é do total e as atividades em que mais há.' },
       { kind: 'novo', text: 'O mapa mostra o mercado de cada cidade: um disco por cidade, do tamanho da quantidade de empresas obrigadas. Com um estado aberto, a lista ao lado traz as cidades com mais mercado.' },
+      { kind: 'novo', text: 'O botão “Ver referências”, abaixo do mapa, abre as fontes e o método: cada referência do IBGE e das normas, para que serviu, como a conta é feita, o que ela não diz e a referência de cada empresa do mercado.' },
     ],
   },
   {

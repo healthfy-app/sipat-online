@@ -278,7 +278,7 @@ export function MapTab() {
           <ul className={cn('m-0 list-none divide-y divide-border p-0', missing.length > 8 && 'max-h-[26rem] overflow-y-auto pr-1')}>{missing.map(company => row(company, null))}</ul>
         </section>}
 
-        <Sources market={atMarket} />
+        <Sources companies={prospects} market={atMarket} />
         <Switch checked={demos} description="Elas não são clientes; ficam fora do mapa e das contas." id="map-demos" label="Mostrar empresas de demonstração" onChange={event => setDemos(event.target.checked)} />
       </div>
     </div>
