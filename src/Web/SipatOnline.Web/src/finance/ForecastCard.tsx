@@ -1,8 +1,6 @@
-import { CalendarClock } from 'lucide-react';
 import type { FinanceReport } from '@/api';
-import CompanyAvatar from '@/companies/CompanyAvatar';
 import { cn } from '@/lib/utils';
-import { dayText, money, monthNames, monthText, plural, shortMonths, type Scenario } from './format';
+import { money, monthNames, shortMonths, type Scenario } from './format';
 import { Legend, StackedColumns, type Column } from './StackedColumns';
 
 const scenarios: { key: Scenario; label: string; means: string }[] = [
@@ -10,15 +8,12 @@ const scenarios: { key: Scenario; label: string; means: string }[] = [
   { key: 'sitePrice', label: 'Tabela do site', means: 'Cada empresa renova pelo preço do site, no plano dela, para as pessoas da última venda.' },
 ];
 
-/** How many renewals are listed before the rest is only counted. */
-const listed = 6;
-
 /**
  * What is still to come in from this month to the same month of next year: what was sold and not paid yet, and the
  * renewal each sale is expected to bring a year later, by the value paid or by the site's table.
  */
 export function ForecastCard({ report, scenario, onScenario }: { report: FinanceReport; scenario: Scenario; onScenario: (scenario: Scenario) => void }) {
-  const { months, renewals } = report.forecast;
+  const { months } = report.forecast;
   const due = months.reduce((sum, month) => sum + month.toReceive, 0);
   const expected = months.reduce((sum, month) => sum + month.renewal[scenario], 0);
   const last = months[months.length - 1];
@@ -59,21 +54,5 @@ export function ForecastCard({ report, scenario, onScenario }: { report: Finance
         </tr>)}
       </tbody>
     </table>
-    <div className="grid gap-2 border-t border-border pt-4">
-      <h3 className="m-0 flex items-center gap-1.5 text-[0.8125rem] font-semibold"><CalendarClock aria-hidden="true" className="size-4 text-muted-foreground" />Próximas renovações</h3>
-      {renewals.length === 0
-        ? <p className="m-0 text-[0.8125rem] text-muted-foreground">Nenhuma renovação à vista. Cada venda passa a esperar a próxima doze meses depois.</p>
-        : <ul className="m-0 grid list-none gap-1.5 p-0">
-          {renewals.slice(0, listed).map(renewal => <li className="flex items-center gap-3 text-sm" key={`${renewal.companyId}-${renewal.day}`}>
-            <CompanyAvatar className="size-7 text-xs" name={renewal.company} />
-            <span className="grid min-w-0 flex-1">
-              <strong className="truncate font-semibold">{renewal.company}</strong>
-              <span className="text-xs text-muted-foreground">{dayText(renewal.day)} · {plural(renewal.people, 'pessoa', 'pessoas')}</span>
-            </span>
-            <span className="font-semibold tabular-nums">{money(renewal.amount[scenario])}</span>
-          </li>)}
-        </ul>}
-      {renewals.length > listed && <p className="m-0 text-xs text-muted-foreground">e mais {plural(renewals.length - listed, 'renovação', 'renovações')} até {last ? monthText(last.year, last.month) : 'o fim do período'}.</p>}
-    </div>
   </section>;
 }

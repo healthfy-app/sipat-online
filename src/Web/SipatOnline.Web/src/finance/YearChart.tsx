@@ -19,7 +19,7 @@ export function YearChart({ report, scenario }: { report: FinanceReport; scenari
   const best = report.months.reduce((found, month) => (month.received + month.toReceive > found.received + found.toReceive ? month : found), report.months[0]);
   const sold = best ? best.received + best.toReceive : 0;
 
-  return <section aria-labelledby="finance-chart" className="grid content-start gap-4 rounded-lg bg-card p-5 shadow-card">
+  return <section aria-labelledby="finance-chart" className="flex flex-col gap-4 rounded-lg bg-card p-5 shadow-card">
     <header className="flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="m-0 text-base font-semibold" id="finance-chart">Mês a mês · {report.year}</h2>
       <p className="m-0 text-[0.8125rem] text-muted-foreground">
@@ -29,6 +29,6 @@ export function YearChart({ report, scenario }: { report: FinanceReport; scenari
       </p>
     </header>
     <Legend keys={['received', 'toReceive', 'renewal']} />
-    <StackedColumns ariaLabel={`Recebido, a receber e renovação prevista em cada mês de ${report.year}. Os números estão na tabela mês a mês.`} columns={columns} />
+    <StackedColumns ariaLabel={`Recebido, a receber e renovação prevista em cada mês de ${report.year}. Os números estão na tabela mês a mês.`} className="flex-1" columns={columns} height="min-h-44" />
   </section>;
 }

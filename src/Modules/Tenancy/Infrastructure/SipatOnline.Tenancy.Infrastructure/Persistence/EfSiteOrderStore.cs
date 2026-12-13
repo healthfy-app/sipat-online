@@ -82,7 +82,12 @@ public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
         One(id).ExecuteUpdateAsync(set => set.SetProperty(item => item.Status, (int)SiteOrderStatus.Refunded), cancellationToken);
 
     public async Task<IReadOnlyList<SiteOrder>> LatestAsync(int take, CancellationToken cancellationToken) =>
-        await db.SiteOrders.AsNoTracking().OrderByDescending(item => item.CreatedAt).Take(take).Select(ToOrder).ToListAsync(cancellationToken);
+        await db.SiteOrders.AsNoTracking()
+            .Where(item => !db.Tenants.Any(company => company.Id == item.OpenedCompanyId && company.IsDemo))
+            .OrderByDescending(item => item.CreatedAt)
+            .Take(take)
+            .Select(ToOrder)
+            .ToListAsync(cancellationToken);
 
     private IQueryable<SiteOrderEntity> One(Guid id) => db.SiteOrders.Where(item => item.Id == id);
 }
