@@ -27,6 +27,8 @@ export interface PlatformCompanyOverview extends PlatformCompany {
   avatar3d?: boolean;
   /** A demonstration company: not a client, so it is out of the operation's numbers. */
   isDemo?: boolean;
+  /** The IBGE code of the company's city; absent or null until the operation says where it is. */
+  cityCode?: number | null;
 }
 
 export interface PlatformCompanyEmployee {
@@ -134,6 +136,11 @@ export function changeCompanyAvatar3d(companyId: string, enabled: boolean): Prom
 /** The operator says whether a company is a demonstration. */
 export function changeCompanyDemo(companyId: string, isDemo: boolean): Promise<{ isDemo: boolean }> {
   return requestJson<{ isDemo: boolean }>(`/api/platform/companies/${companyId}/demo`, { method: 'PUT', body: JSON.stringify({ isDemo }) });
+}
+
+/** The operator says in which city a company is (its IBGE code), or takes it off the map with null. */
+export function changeCompanyCity(companyId: string, cityCode: number | null): Promise<{ cityCode: number | null }> {
+  return requestJson<{ cityCode: number | null }>(`/api/platform/companies/${companyId}/city`, { method: 'PUT', body: JSON.stringify({ cityCode }) });
 }
 
 /** The operator turns a company off (its address stops answering) or back on. */

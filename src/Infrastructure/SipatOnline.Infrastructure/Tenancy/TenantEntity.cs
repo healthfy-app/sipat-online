@@ -75,4 +75,7 @@ public sealed class TenantEntity
 
     /// <summary>A company of the operation's own, to show or test the platform: it is not a client, so the operation's numbers leave it out.</summary>
     public bool IsDemo { get; set; }
+
+    /// <summary>Where the company is: the IBGE code of its city, seven digits. Null until the operation says it.</summary>
+    public int? CityCode { get; set; }
 }

@@ -19,4 +19,6 @@ public sealed record PlatformCompanyOverview(
     // the company has the 3D character on, as every company starts; off, each person's avatar is its picture
     bool Avatar3d = false,
     // a demonstration, not a client
-    bool IsDemo = false);
+    bool IsDemo = false,
+    // the IBGE code of the company's city; null until the operation says where it is
+    int? CityCode = null);

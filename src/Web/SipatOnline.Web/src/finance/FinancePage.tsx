@@ -1,5 +1,5 @@
 import { Plus, TriangleAlert } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getFinanceReport, getPaymentAccount, type FinanceCompanyRow, type FinanceReport, type FinanceSale, type PaymentAccount } from '@/api';
 import { Button } from '@/components/ui/button';
@@ -15,13 +15,16 @@ import { QuoteRequestsTab } from './QuoteRequestsTab';
 import { RemoveSaleDialog, SaleDialog, type SaleTarget } from './SaleDialog';
 import { SalesTab } from './SalesTab';
 
-const tabs = { resumo: 'Resumo', vendas: 'Vendas', orcamentos: 'Orçamentos', recebimento: 'Recebimento' } as const;
+// the map brings the outline of every state: it is only read by who opens its tab
+const MapTab = lazy(() => import('./map/MapTab').then(module => ({ default: module.MapTab })));
+
+const tabs = { resumo: 'Resumo', vendas: 'Vendas', orcamentos: 'Orçamentos', mapa: 'Mapa', recebimento: 'Recebimento' } as const;
 type Tab = keyof typeof tabs;
 const isTab = (value: string | null): value is Tab => value !== null && value in tabs;
 
 /**
  * The operation's finance, in one place: the year, every sale (paid on the site or written by hand), the quotes asked on
- * the site and the account that receives its payments. The tab is in the address, so each one can be linked to.
+ * the site, the map of where the companies are and the account that receives its payments. The tab is in the address, so each one can be linked to.
  */
 export default function FinancePage() {
   const [params, setParams] = useSearchParams();
@@ -79,7 +82,7 @@ export default function FinancePage() {
           </Field>
           <Button className="self-end" onClick={newSale}><Plus aria-hidden="true" />Registrar venda</Button>
         </>}
-        description="As vendas, pelo site ou por fora, os orçamentos pedidos e a conta que recebe os pagamentos."
+        description="As vendas, pelo site ou por fora, os orçamentos pedidos, o mapa das empresas e a conta que recebe os pagamentos."
         eyebrow="OPERAÇÃO"
         title="Gestor financeiro"
       />
@@ -103,6 +106,7 @@ export default function FinancePage() {
           <TabsContent value="vendas"><SalesTab actions={actions} report={report} /></TabsContent>
         </>}
         <TabsContent value="orcamentos"><QuoteRequestsTab /></TabsContent>
+        <TabsContent value="mapa">{tab === 'mapa' && <Suspense fallback={<LoadingState className="list-state">Carregando o mapa...</LoadingState>}><MapTab /></Suspense>}</TabsContent>
         <TabsContent value="recebimento"><PaymentAccountTab account={account} error={accountError} onChange={setAccount} /></TabsContent>
       </Tabs>
 
