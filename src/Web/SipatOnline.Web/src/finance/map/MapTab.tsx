@@ -16,7 +16,7 @@ import { CityCard } from './CityCard';
 import { CityDialog } from './CityDialog';
 import { ClientRow } from './ClientRow';
 import { LetterDialog, type LetterTarget } from './LetterDialog';
-import { citiesOnCountry, country, marketTone, ringsOnCountry, sizeOf } from './marketNumbers';
+import { country, marketTone, perHundredThousand, sizeOf } from './marketNumbers';
 import { MapLegend } from './MapLegend';
 import { MarketCompanies } from './MarketCompanies';
 import { MarketCompanyDialog } from './MarketCompanyDialog';
@@ -27,16 +27,17 @@ import { Sources } from './Sources';
 type Layer = 'clientes' | 'mercado';
 const layers: Record<Layer, string> = { clientes: 'Clientes', mercado: 'Mercado' };
 
+const none: CitySpot[] = [];
 const companiesText = (count: number) => plural(count, 'empresa', 'empresas');
 
 /**
  * Where the companies are. The map shows Brazil with a circle on every city that has a company; a state opens when it
  * is chosen, on the map or in the list beside it, and the list then shows the companies of that state. A company is on
  * the map once the operation says its city, or the city of each of its units, here. Demonstration companies stay out unless asked for. The other layer
- * paints the states by their market: the small and medium establishments the IBGE counts in each, with the clients'
+ * paints the states by their market: the small and medium establishments for every hundred thousand who live there, with the clients'
  * circles over it, so a strong state with no circle is market still to reach. Every number says where it comes from.
  * The market is the establishments the NR-5 obliges to keep a CIPA, counted by the risk grade of each activity; with a
- * state open, each city of it shows how many it has. On that layer the companies the operation wrote down as market are rings on the map, each with its contact and its
+ * state open, each city of it shows how many it has. On that layer the companies the operation wrote down as market are yellow circles on the map, each with its contact and its
  * reference in the list beside it.
  */
 export function MapTab() {
@@ -130,7 +131,7 @@ export function MapTab() {
     return count === 0 ? 0 : count / most > 0.66 ? 4 : count / most > 0.33 ? 3 : 2;
   };
   const describe = (item: MapState) => atMarket
-    ? `${item.name}: ${whole(sizeOf(item.uf).obliged)} empresas precisam fazer SIPAT; ${companiesText(perState.get(item.uf) ?? 0)} já clientes`
+    ? `${item.name}: ${whole(sizeOf(item.uf).obliged)} empresas precisam fazer SIPAT, ${whole(Math.round(perHundredThousand(item.uf)))} a cada 100 mil habitantes; ${companiesText(perState.get(item.uf) ?? 0)} já clientes`
     : `${item.name}: ${(perState.get(item.uf) ?? 0) === 0 ? 'nenhuma empresa' : companiesText(perState.get(item.uf) ?? 0)}`;
   const here = placed.filter(item => item.city.uf === focus && (chosen === null || item.city.code === chosen))
     .sort((a, b) => a.city.name.localeCompare(b.city.name, 'pt-BR') || a.company.name.localeCompare(b.company.name, 'pt-BR'));
@@ -138,9 +139,7 @@ export function MapTab() {
   const stateCode = focus ? Math.floor((cities.find(city => city.uf === focus)?.code ?? 0) / 100_000) || null : null;
   const chosenCity = chosen ? byCode.get(chosen) ?? null : null;
   const chosenMarket = chosen ? cityMarket?.get(chosen) ?? null : null;
-  const density = !atMarket ? [] : focus ? discs.filter(disc => disc.uf === focus) : discs.slice(0, citiesOnCountry);
   const topCities = focus ? discs.filter(disc => disc.uf === focus).slice(0, 8) : [];
-  const ringsHere = !atMarket ? [] : focus ? rings : rings.slice(0, ringsOnCountry);
   const count = (code: number, by: number) => setProspects(now => new Map(now).set(code, Math.max(0, (now.get(code) ?? 0) + by)));
   const added = (company: MarketCompany, city: City) => {
     count(city.code, 1); setVersion(value => value + 1);
@@ -174,11 +173,11 @@ export function MapTab() {
       <section aria-labelledby="map-title" className="grid gap-3 rounded-lg bg-card p-5 shadow-card">
         <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2">
           {state && <Button aria-label="Voltar ao Brasil" onClick={back} size="icon" title="Voltar ao Brasil" variant="outline"><ArrowLeft aria-hidden="true" /></Button>}
-          <div className="grid min-w-0 flex-1">
+          <div className="grid min-w-0 flex-[1_1_13rem]">
             <h2 className="m-0 truncate text-base font-semibold" id="map-title">{state ? state.name : 'Brasil'}</h2>
             <p className="m-0 text-xs text-muted-foreground">
               {atMarket
-                ? state ? 'Clique em uma cidade para ver o mercado dela' : 'Clique em um estado para ver as cidades'
+                ? state ? 'Clique em uma bola para aproximar ou ver a cidade' : 'Clique em um estado ou em uma bola para aproximar'
                 : state
                 ? `${companiesText(perState.get(state.uf) ?? 0)} neste estado`
                 : onMap === 0 ? 'Nenhuma empresa no mapa ainda' : `${companiesText(onMap)} em ${plural(spots.length, 'cidade', 'cidades')}, ${plural(ranked.length, 'estado', 'estados')}`}
@@ -189,8 +188,8 @@ export function MapTab() {
               layer === key && 'bg-card text-foreground shadow-card')} key={key} onClick={() => setLayer(key)} type="button">{layers[key]}</button>)}
           </div>
         </div>
-        <BrazilMap card={card} chosen={chosen} className="mx-auto max-w-[640px]" describe={describe} focus={focus} onChoose={setChosen} onFocus={setFocus} density={density} prospects={ringsHere} spots={spots} toneOf={toneOf} />
-        <MapLegend market={atMarket} />
+        <BrazilMap card={card} chosen={chosen} className="mx-auto max-w-[640px]" describe={describe} focus={focus} onChoose={setChosen} onFocus={setFocus} density={atMarket ? discs : none} prospects={atMarket ? rings : none} spots={spots} toneOf={toneOf} />
+        <MapLegend market={atMarket} state={state !== null} />
       </section>
 
       <div className="grid gap-4">
