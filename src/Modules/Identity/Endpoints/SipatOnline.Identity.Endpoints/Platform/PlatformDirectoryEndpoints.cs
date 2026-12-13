@@ -30,7 +30,7 @@ public static class PlatformDirectoryEndpoints
             .RequireAuthorization("ManagePlatform").WithName("ListUnitPlaces");
         companies.MapPut("/{tenantId:guid}/units/{unitId:guid}/city", async (Guid tenantId, Guid unitId, ChangeUnitCityRequest request,
                 IUseCase<ChangeUnitCityCommand, UnitCity> change, CancellationToken cancellationToken) =>
-                (await change.HandleAsync(new ChangeUnitCityCommand(tenantId, unitId, request.CityCode), cancellationToken)).ToHttp(value => Results.Ok(value)))
+                (await change.HandleAsync(new ChangeUnitCityCommand(tenantId, unitId, request.CityCode, request.Contact, request.Address), cancellationToken)).ToHttp(value => Results.Ok(value)))
             .WithName("ChangeUnitCity");
         platform.MapGet("/dashboard", async (IUseCase<ListPlatformCompaniesQuery, IReadOnlyList<PlatformCompanyOverview>> list, CancellationToken cancellationToken) =>
                 (await list.HandleAsync(new ListPlatformCompaniesQuery(), cancellationToken)).ToHttp(value => Results.Ok(value)))

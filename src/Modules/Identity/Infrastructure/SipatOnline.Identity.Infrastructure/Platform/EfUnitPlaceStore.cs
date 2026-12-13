@@ -10,14 +10,14 @@ public sealed class EfUnitPlaceStore(PlatformDbContext db) : IUnitPlaceStore
         await db.CompanyUnits.AsNoTracking()
             .Where(unit => unit.IsActive)
             .OrderBy(unit => unit.Name)
-            .Select(unit => new UnitPlace(unit.Id, unit.TenantId, unit.Name, unit.CityCode))
+            .Select(unit => new UnitPlace(unit.Id, unit.TenantId, unit.Name, unit.CityCode, unit.Contact, unit.Address))
             .ToListAsync(cancellationToken);
 
-    public async Task<bool> ChangeCityAsync(Guid companyId, Guid unitId, int? cityCode, CancellationToken cancellationToken)
+    public async Task<bool> ChangeCityAsync(Guid companyId, Guid unitId, UnitCity city, CancellationToken cancellationToken)
     {
         var unit = await db.CompanyUnits.SingleOrDefaultAsync(item => item.Id == unitId && item.TenantId == companyId, cancellationToken);
         if (unit is null) return false;
-        unit.CityCode = cityCode;
+        (unit.CityCode, unit.Contact, unit.Address) = (city.CityCode, city.Contact, city.Address);
         await db.SaveChangesAsync(cancellationToken);
         return true;
     }

@@ -1,4 +1,7 @@
 namespace SipatOnline.Tenancy.Application.Market;
 
-/// <summary>The companies of the market, for the operation's map.</summary>
-public sealed record ListMarketCompaniesQuery;
+/// <summary>
+/// A page of the companies of the market: of one city, of one state (the two digits its cities' codes start with) or of
+/// the whole country, and only those whose name has what was typed.
+/// </summary>
+public sealed record ListMarketCompaniesQuery(int? State, int? CityCode, string? Search, int Skip);

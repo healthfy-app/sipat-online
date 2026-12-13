@@ -12,6 +12,12 @@ public interface ISiteMailDesk
     /// <summary>The hour written in an e-mail is Brasília's.</summary>
     TimeSpan ClockOffset { get; }
 
+    /// <summary>Where a WhatsApp conversation opens, before the number.</summary>
+    string ChatAddress { get; }
+
+    /// <summary>The site itself.</summary>
+    string Site { get; }
+
     /// <summary>The page of an order on the site, opened by its ticket.</summary>
     string OrderPage(string ticket);
 

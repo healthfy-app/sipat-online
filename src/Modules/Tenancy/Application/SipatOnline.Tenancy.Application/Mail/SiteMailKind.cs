@@ -17,4 +17,7 @@ public enum SiteMailKind
 
     /// <summary>To who asked for the quote by e-mail: the quote itself, to forward to whoever approves.</summary>
     QuoteSent = 4,
+
+    /// <summary>To a company of the operation's map: what an operator wrote to it.</summary>
+    CompanyLetter = 5,
 }

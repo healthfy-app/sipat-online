@@ -4,15 +4,15 @@ using SipatOnline.Tenancy.Application.Companies;
 
 namespace SipatOnline.Tenancy.Application.Market;
 
-/// <summary>The operation reads the companies it wrote down as market, to draw them on its map.</summary>
+/// <summary>The operation reads the companies it wrote down as market, a page at a time.</summary>
 public sealed class ListMarketCompanies(ICurrentActor actor, ITenantContext tenantContext, IMarketCompanyStore store)
-    : IUseCase<ListMarketCompaniesQuery, IReadOnlyList<MarketCompany>>
+    : IUseCase<ListMarketCompaniesQuery, MarketCompanyPage>
 {
-    public async Task<Result<IReadOnlyList<MarketCompany>>> HandleAsync(ListMarketCompaniesQuery query, CancellationToken cancellationToken)
+    public async Task<Result<MarketCompanyPage>> HandleAsync(ListMarketCompaniesQuery query, CancellationToken cancellationToken)
     {
         if (!PlatformOperation.IsAsking(actor, tenantContext))
-            return Result<IReadOnlyList<MarketCompany>>.Failure(TenancyErrors.MarketForbidden);
+            return Result<MarketCompanyPage>.Failure(TenancyErrors.MarketForbidden);
 
-        return Result<IReadOnlyList<MarketCompany>>.Success(await store.ListAsync(MarketCompanyRules.Listed, cancellationToken));
+        return Result<MarketCompanyPage>.Success(await store.ListAsync(query with { Skip = Math.Max(0, query.Skip) }, MarketCompanyRules.Page, cancellationToken));
     }
 }

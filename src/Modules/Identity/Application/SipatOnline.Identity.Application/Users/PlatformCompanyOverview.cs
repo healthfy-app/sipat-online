@@ -21,4 +21,7 @@ public sealed record PlatformCompanyOverview(
     // a demonstration, not a client
     bool IsDemo = false,
     // the IBGE code of the company's city; null until the operation says where it is
-    int? CityCode = null);
+    int? CityCode = null,
+    // how to reach the company and where it is, for the operation's map
+    string? Contact = null,
+    string? Address = null);

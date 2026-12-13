@@ -1,6 +1,4 @@
-import type { MarketCompany } from '@/api';
 import type { Tone } from './BrazilMap';
-import type { City } from './cities';
 import { market } from './market';
 
 const none = { small: 0, medium: 0, obliged: { small: 0, medium: 0 }, top: [] };
@@ -17,7 +15,7 @@ export const country = Object.keys(market).reduce((sum, uf) => {
 export const marketTone = new Map(Object.keys(market).sort((a, b) => sizeOf(a).obliged - sizeOf(b).obliged).map((uf, index, list) => [uf, (1 + Math.floor((index / list.length) * 4)) as Tone]));
 /** How many cities of the whole country the map draws: more than this and the discs hide the states. */
 export const citiesOnCountry = 250;
+/** And how many rings of companies to go after: the cities with the most. A state shows all of its own. */
+export const ringsOnCountry = 60;
 
-/** A company to go after and the city it is in. */
-export interface PlacedMarketCompany { company: MarketCompany; city: City }
 export const marketSizes = { small: 'Pequena · 20 a 99 pessoas', medium: 'Média · 100 a 499 pessoas', unknown: 'Porte a confirmar' };

@@ -29,7 +29,13 @@ export interface PlatformCompanyOverview extends PlatformCompany {
   isDemo?: boolean;
   /** The IBGE code of the company's city; absent or null until the operation says where it is. */
   cityCode?: number | null;
+  /** How to reach the company (e-mail, telephone, or both) and its street address, for the map. */
+  contact?: string | null;
+  address?: string | null;
 }
+
+/** Where a company or one of its units is, as the operation says it on the map. */
+export interface PlaceDraft { cityCode: number | null; contact: string | null; address: string | null }
 
 export interface PlatformCompanyEmployee {
   id: string;
@@ -138,22 +144,22 @@ export function changeCompanyDemo(companyId: string, isDemo: boolean): Promise<{
   return requestJson<{ isDemo: boolean }>(`/api/platform/companies/${companyId}/demo`, { method: 'PUT', body: JSON.stringify({ isDemo }) });
 }
 
-/** The operator says in which city a company is (its IBGE code), or takes it off the map with null. */
-export function changeCompanyCity(companyId: string, cityCode: number | null): Promise<{ cityCode: number | null }> {
-  return requestJson<{ cityCode: number | null }>(`/api/platform/companies/${companyId}/city`, { method: 'PUT', body: JSON.stringify({ cityCode }) });
+/** The operator says where a company is and how to reach it, or takes it off the map with no city. */
+export function changeCompanyCity(companyId: string, place: PlaceDraft): Promise<PlaceDraft> {
+  return requestJson<PlaceDraft>(`/api/platform/companies/${companyId}/city`, { method: 'PUT', body: JSON.stringify(place) });
 }
 
 /** An active unit of a company and the city it is in, null until the operation says it. */
-export interface UnitPlace { id: string; companyId: string; name: string; cityCode: number | null }
+export interface UnitPlace extends PlaceDraft { id: string; companyId: string; name: string }
 
 /** Every active unit of every company, for the operation's map. */
 export function listUnitPlaces(): Promise<UnitPlace[]> {
   return requestJson<UnitPlace[]>('/api/platform/units');
 }
 
-/** The operator says in which city a unit is, or takes it off the map with null. */
-export function changeUnitCity(companyId: string, unitId: string, cityCode: number | null): Promise<{ cityCode: number | null }> {
-  return requestJson<{ cityCode: number | null }>(`/api/platform/companies/${companyId}/units/${unitId}/city`, { method: 'PUT', body: JSON.stringify({ cityCode }) });
+/** The same for one unit. */
+export function changeUnitCity(companyId: string, unitId: string, place: PlaceDraft): Promise<PlaceDraft> {
+  return requestJson<PlaceDraft>(`/api/platform/companies/${companyId}/units/${unitId}/city`, { method: 'PUT', body: JSON.stringify(place) });
 }
 
 /** The operator turns a company off (its address stops answering) or back on. */

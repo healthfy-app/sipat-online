@@ -49,6 +49,7 @@ public sealed class CompanyFilterTests
         ["PlaybackGrantEntity"] = "one person's grant, found by its id and the person",
         ["QuoteRequestEntity"] = "platform: the quotes made on the public site, before there is a company",
         ["MarketCompanyEntity"] = "platform: the companies of the market the operation notes on its map, none of them a client",
+        ["CompanyLetterEntity"] = "platform: what the operation wrote to the companies of its map, the market's included",
         ["PaymentAccountEntity"] = "platform: the account that charges for the public site, sealed",
         ["SiteMailEntity"] = "platform: the e-mails of the public site, about an order or a quote that has no company yet",
         ["SiteOrderEntity"] = "platform: the purchases made on the public site; each one opens its company",

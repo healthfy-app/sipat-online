@@ -13,6 +13,10 @@ internal sealed class FakeMailDesk : ISiteMailDesk
 
     public TimeSpan WelcomeAfter => TimeSpan.FromMinutes(12);
 
+    public string ChatAddress => "https://chat.test";
+
+    public string Site => "https://sipat.test";
+
     public string OrderPage(string ticket) => $"https://sipat.test/pedido#{ticket}";
 
     public string BuyPage(string plan, int people) => $"https://sipat.test/contratar?plano={plan}&pessoas={people}";

@@ -19,4 +19,7 @@ public sealed record MailContent(string Preview, string Eyebrow, string Title, s
 
     /// <summary>The last lines, after everything else.</summary>
     public IReadOnlyList<string> Closing { get; init; } = [];
+
+    /// <summary>Why the e-mail came, at its foot; null for the ones the site sends by itself.</summary>
+    public string? Why { get; init; }
 }

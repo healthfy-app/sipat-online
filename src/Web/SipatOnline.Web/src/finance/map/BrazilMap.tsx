@@ -108,13 +108,14 @@ export function BrazilMap({ spots, prospects, density, toneOf, describe, focus, 
     </g>
     <g>
       {[...around].sort((a, b) => b.count - a.count).map(spot => {
-        const radius = (4.5 + 2.5 * Math.sqrt(spot.count)) * unit;
+        // it grows slowly and stops: a capital has hundreds, and its ring must not cover the state
+        const radius = Math.min(15, 2.2 + 1.9 * Math.log2(1 + spot.count)) * unit;
         const label = `${spot.name}, ${spot.uf}: ${spot.count === 1 ? '1 empresa para prospectar' : `${spot.count} empresas para prospectar`}`;
         return <g {...watched(spot)} aria-label={label} aria-pressed={spot.code === chosen} className="group cursor-pointer outline-none" key={spot.code} onClick={() => pick(spot)}
           onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(spot); } }} role="button" tabIndex={0}>
           {spot.code === chosen && <circle className="fill-warning/20" cx={spot.x} cy={spot.y} r={radius * 1.8} />}
           <circle className={`fill-warning-soft stroke-warning ${grows} group-hover:fill-warning group-focus-visible:fill-warning`} cx={spot.x} cy={spot.y} r={radius} strokeWidth={2} vectorEffect="non-scaling-stroke" />
-          {spot.count > 1 && <text className="pointer-events-none fill-warning font-semibold group-hover:fill-warning-soft group-focus-visible:fill-warning-soft" dominantBaseline="central" fontSize={radius * 1.05} textAnchor="middle" x={spot.x} y={spot.y}>{spot.count}</text>}
+          {spot.count > 4 && <text className="pointer-events-none fill-warning font-semibold group-hover:fill-warning-soft group-focus-visible:fill-warning-soft" dominantBaseline="central" fontSize={radius * (spot.count > 99 ? 0.8 : 0.95)} textAnchor="middle" x={spot.x} y={spot.y}>{spot.count}</text>}
         </g>;
       })}
     </g>
