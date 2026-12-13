@@ -4,16 +4,17 @@ import { container } from '../components/ui';
 import { cn } from '../lib/cn';
 import { prefersLessMotion, Reveal, useCycle, useOnScreen } from '../lib/motion';
 import { FromPlan, Heading, Point } from './parts';
+import { weekVideos, type LibraryVideo } from './videos';
 
-type Piece = { kind: 'video'; title: string; cover: string; minutes: number } | { kind: 'game'; title: string; icon: LucideIcon };
+type Piece = ({ kind: 'video' } & LibraryVideo) | { kind: 'game'; title: string; icon: LucideIcon };
 
 /** A week as an administrator builds it: Monday 07/12/2026 to Friday, a video and a game each day. */
 const week: { day: string; date: string; pieces: Piece[] }[] = [
-  { day: 'Dia 1', date: 'seg, 07/12', pieces: [{ kind: 'video', title: 'Uso correto de EPI', cover: '/covers/safety.jpg', minutes: 6 }, { kind: 'game', title: 'Caça aos riscos', icon: Search }] },
-  { day: 'Dia 2', date: 'ter, 08/12', pieces: [{ kind: 'video', title: 'Postura no trabalho', cover: '/covers/ergonomics.jpg', minutes: 6 }, { kind: 'game', title: 'Quiz', icon: MessageCircleQuestion }] },
-  { day: 'Dia 3', date: 'qua, 09/12', pieces: [{ kind: 'video', title: 'Ansiedade no dia a dia', cover: '/covers/wellbeing.jpg', minutes: 7 }, { kind: 'game', title: 'Seguro ou arriscado?', icon: Layers }] },
-  { day: 'Dia 4', date: 'qui, 10/12', pieces: [{ kind: 'video', title: 'Comer bem no turno', cover: '/covers/nutrition.jpg', minutes: 5 }, { kind: 'game', title: 'Jogo da memória', icon: Brain }] },
-  { day: 'Dia 5', date: 'sex, 11/12', pieces: [{ kind: 'video', title: 'Liderança que previne', cover: '/covers/leadership.jpg', minutes: 8 }, { kind: 'game', title: 'Quebra-cabeça', icon: Puzzle }] },
+  { day: 'Dia 1', date: 'seg, 07/12', pieces: [{ kind: 'video', ...weekVideos[0] }, { kind: 'game', title: 'Caça aos riscos', icon: Search }] },
+  { day: 'Dia 2', date: 'ter, 08/12', pieces: [{ kind: 'video', ...weekVideos[1] }, { kind: 'game', title: 'Quiz', icon: MessageCircleQuestion }] },
+  { day: 'Dia 3', date: 'qua, 09/12', pieces: [{ kind: 'video', ...weekVideos[2] }, { kind: 'game', title: 'Seguro ou arriscado?', icon: Layers }] },
+  { day: 'Dia 4', date: 'qui, 10/12', pieces: [{ kind: 'video', ...weekVideos[3] }, { kind: 'game', title: 'Jogo da memória', icon: Brain }] },
+  { day: 'Dia 5', date: 'sex, 11/12', pieces: [{ kind: 'video', ...weekVideos[4] }, { kind: 'game', title: 'Quebra-cabeça', icon: Puzzle }] },
 ];
 const total = week.reduce((sum, day) => sum + day.pieces.length, 0);
 
@@ -99,7 +100,7 @@ function PieceCard({ piece, shown, landed }: { piece: Piece; shown: boolean; lan
       {landed && <span className="pointer-events-none absolute -inset-1 rounded-[14px] border-2 border-brand motion-safe:animate-ring" />}
       {piece.kind === 'video' ? (
         <div className="overflow-hidden rounded-xl bg-surface shadow-[0_2px_8px_-4px_rgba(14,42,34,0.25)] ring-1 ring-hairline">
-          <img src={piece.cover} alt="" className="block h-12 w-full object-cover sm:h-14" />
+          <img src={piece.cover} alt="" width={480} height={270} loading="lazy" decoding="async" className="block aspect-video w-full object-cover" />
           <div className="p-2">
             <p className="line-clamp-2 text-[11px] font-bold leading-tight">{piece.title}</p>
             <p className="mt-0.5 text-[10px] text-muted">{piece.minutes} min</p>
@@ -107,7 +108,7 @@ function PieceCard({ piece, shown, landed }: { piece: Piece; shown: boolean; lan
         </div>
       ) : (
         <div className="flex items-center gap-1.5 rounded-xl bg-signal-soft p-2 ring-1 ring-signal/50">
-          <piece.icon className="size-3.5 shrink-0 text-signal-ink" />
+          <piece.icon className="size-3.5 shrink-0 text-signal-ink @max-md:hidden" />
           <p className="text-[11px] font-bold leading-tight text-signal-ink">{piece.title}</p>
         </div>
       )}

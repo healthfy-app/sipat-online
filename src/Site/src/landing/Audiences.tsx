@@ -15,7 +15,7 @@ const chapters: { label: string; shot: Shot; chip: string; title: string; text: 
     points: ['Treinamentos prontos ou montados do zero', 'Cada dia na sua data, ou tudo aberto', 'Cadastro das pessoas por planilha', 'Relatório por dia e certificados em PDF'],
   },
   {
-    label: 'Para quem assiste', shot: { kind: 'phone', src: '/produto/celular-colaborador.webp', width: 780, height: 1688 }, chip: 'Dia 2 de 5 · Continuar vídeo',
+    label: 'Para quem assiste', shot: { kind: 'phone', src: '/produto/celular-video.webp', width: 780, height: 1688 }, chip: 'Dia 3 de 5 · o vídeo volta de onde parou',
     title: 'Vídeo curto, no celular, sem instalar nada.',
     text: 'A pessoa entra pelo link da empresa, assiste no tempo dela e continua de onde parou. O botão Próximo segue a ordem do dia.',
     points: ['Abre no navegador do celular', 'Continua de onde parou', 'Jogos e quiz entre os vídeos', 'Certificado no fim'],
