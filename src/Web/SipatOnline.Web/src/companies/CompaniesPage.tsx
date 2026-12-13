@@ -1,10 +1,9 @@
-import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, EllipsisVertical, Gem, LogIn, PersonStanding, Plus, Power, PowerOff, Search, UserPlus, Users } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, EllipsisVertical, FlaskConical, Gem, LogIn, PersonStanding, Plus, Power, PowerOff, Search, UserPlus, Users } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { changeCompanyAvatar3d, changeCompanyStatus, getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
+import { changeCompanyAvatar3d, changeCompanyDemo, getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog } from '@/components/ui/dialog';
 import { PlanBadge } from './PlanSelect';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input, NativeSelect } from '@/components/ui/input';
@@ -20,6 +19,7 @@ import CompanyAddress from './CompanyAddress';
 import CompanyAvatar from './CompanyAvatar';
 import CompanyContractDialog from './CompanyContractDialog';
 import CompanyPlanDialog from './CompanyPlanDialog';
+import CompanyStatusDialog from './CompanyStatusDialog';
 import CreateCompanyDialog from './CreateCompanyDialog';
 import PeopleLimitDialog, { limitText, PeopleCount } from './PeopleLimitDialog';
 
@@ -45,25 +45,6 @@ export default function CompaniesPage() {
   const [planTarget, setPlanTarget] = useState<PlatformCompanyOverview | null>(null);
   const [limitTarget, setLimitTarget] = useState<PlatformCompanyOverview | null>(null);
   const [statusTarget, setStatusTarget] = useState<PlatformCompanyOverview | null>(null);
-  const [statusBusy, setStatusBusy] = useState(false);
-  const [statusError, setStatusError] = useState('');
-
-  /** Turns the chosen company off or back on, then reads the list again. */
-  async function changeStatus() {
-    if (!statusTarget) return;
-    const activate = !statusTarget.isActive;
-    setStatusBusy(true); setStatusError('');
-    try {
-      await changeCompanyStatus(statusTarget.id, activate);
-      setNotice(activate
-        ? `${statusTarget.name} foi reativada. O endereço volta a abrir em até 10 minutos.`
-        : `${statusTarget.name} foi inativada. O portal dela não abre mais.`);
-      setStatusTarget(null);
-      await load();
-    } catch (failure) {
-      setStatusError(failure instanceof Error ? failure.message : 'Não foi possível alterar a empresa.');
-    } finally { setStatusBusy(false); }
-  }
   const isCreating = searchParams.get('nova-empresa') === '1';
 
   /** Turns the 3D character of the company's people off or back on, then reads the list again. Nothing is lost either way. */
@@ -78,6 +59,21 @@ export default function CompaniesPage() {
       await load();
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Não foi possível alterar o personagem 3D.');
+    }
+  }
+
+  /** Marks a company as a demonstration, or back as a client, then reads the list again. */
+  async function changeDemo(company: PlatformCompanyOverview) {
+    const isDemo = !company.isDemo;
+    setError(''); setNotice('');
+    try {
+      await changeCompanyDemo(company.id, isDemo);
+      setNotice(isDemo
+        ? `${company.name} é uma empresa de demonstração: não conta como cliente.`
+        : `${company.name} volta a contar como cliente.`);
+      await load();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Não foi possível alterar a empresa.');
     }
   }
 
@@ -109,8 +105,10 @@ export default function CompaniesPage() {
     && (statusFilter === 'all' || (statusFilter === 'active' ? company.isActive : !company.isActive))), [companies, statusFilter, term]);
 
   // the numbers of the top speak of what is running: an inactive company and its people are out of them
-  const running = useMemo(() => companies.filter((company) => company.isActive), [companies]);
-  const stopped = companies.length - running.length;
+  // a demonstration is no client: it has a count of its own
+  const running = useMemo(() => companies.filter((company) => company.isActive && !company.isDemo), [companies]);
+  const demos = companies.filter((company) => company.isActive && company.isDemo).length;
+  const stopped = companies.filter((company) => !company.isActive).length;
   const participants = running.reduce((sum, company) => sum + company.employeeCount, 0);
 
   const sorted = useMemo(() => [...visible].sort((a, b) => {
@@ -163,6 +161,7 @@ export default function CompaniesPage() {
             {!isLoading && <ul aria-label="Resumo das empresas" className="ops-hero-stats">
               <li><strong><CountUp value={running.length} /></strong> {running.length === 1 ? 'empresa ativa' : 'empresas ativas'}</li>
               <li><strong><CountUp value={participants} /></strong> {participants === 1 ? 'participante' : 'participantes'}</li>
+              {demos > 0 && <li className="opacity-70"><strong><CountUp value={demos} /></strong> de demonstração</li>}
               {stopped > 0 && <li className="opacity-70"><strong><CountUp value={stopped} /></strong> {stopped === 1 ? 'inativa' : 'inativas'}</li>}
             </ul>}
           </div>
@@ -219,6 +218,7 @@ export default function CompaniesPage() {
                           {company.name}
                         </Link>
                         <CompanyAddress companyKey={company.key} inactive={!company.isActive} />
+                        {company.isDemo && <Badge className="mt-1 w-max" variant="neutral">Demonstração</Badge>}
                       </div>
                     </div>
                   </TableCell>
@@ -256,10 +256,11 @@ export default function CompaniesPage() {
                           <DropdownMenuItem onSelect={() => setPlanTarget(company)}><Gem /> Mudar plano</DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => setLimitTarget(company)}><Users /> Mudar limite de pessoas</DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => void changeAvatar3d(company)}><PersonStanding /> {company.avatar3d ? 'Desligar personagem 3D' : 'Ligar personagem 3D'}</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => void changeDemo(company)}><FlaskConical /> {company.isDemo ? 'Não é demonstração' : 'Marcar como demonstração'}</DropdownMenuItem>
                           <DropdownMenuSeparator />
                           {company.isActive
-                            ? <DropdownMenuItem onSelect={() => { setStatusError(''); setStatusTarget(company); }} variant="destructive"><PowerOff /> Inativar empresa</DropdownMenuItem>
-                            : <DropdownMenuItem onSelect={() => { setStatusError(''); setStatusTarget(company); }}><Power /> Reativar empresa</DropdownMenuItem>}
+                            ? <DropdownMenuItem onSelect={() => { setStatusTarget(company); }} variant="destructive"><PowerOff /> Inativar empresa</DropdownMenuItem>
+                            : <DropdownMenuItem onSelect={() => { setStatusTarget(company); }}><Power /> Reativar empresa</DropdownMenuItem>}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
@@ -349,33 +350,11 @@ export default function CompaniesPage() {
       )}
 
       {statusTarget && (
-        <Dialog
-          description={statusTarget.isActive
-            ? 'A empresa continua cadastrada, com participantes, treinamentos, progresso e certificados guardados.'
-            : 'A empresa volta a funcionar como antes, com tudo o que tinha.'}
-          onClose={() => { if (!statusBusy) setStatusTarget(null); }}
-          title={statusTarget.isActive ? `Inativar ${statusTarget.name}?` : `Reativar ${statusTarget.name}?`}
-        >
-          <div className="grid gap-4">
-            {statusTarget.isActive
-              ? <ul className="m-0 grid list-disc gap-1.5 pl-5 text-sm text-muted-foreground">
-                <li>O portal da empresa para de abrir na hora, para participantes e administradores.</li>
-                <li>Ninguém entra, assiste ou emite certificado enquanto ela estiver inativa.</li>
-                <li>Nada é apagado: reativar devolve tudo.</li>
-              </ul>
-              : <ul className="m-0 grid list-disc gap-1.5 pl-5 text-sm text-muted-foreground">
-                <li>O portal volta a abrir para participantes e administradores.</li>
-                <li>O endereço seguro (HTTPS) pode levar até 10 minutos para voltar.</li>
-              </ul>}
-            {statusError && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{statusError}</p>}
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button disabled={statusBusy} onClick={() => setStatusTarget(null)} variant="outline">Cancelar</Button>
-              <Button disabled={statusBusy} onClick={() => void changeStatus()} variant={statusTarget.isActive ? 'destructive' : 'default'}>
-                {statusBusy ? 'Salvando...' : statusTarget.isActive ? 'Inativar empresa' : 'Reativar empresa'}
-              </Button>
-            </div>
-          </div>
-        </Dialog>
+        <CompanyStatusDialog
+          company={statusTarget}
+          onChanged={(message) => { setNotice(message); setStatusTarget(null); void load(); }}
+          onClose={() => setStatusTarget(null)}
+        />
       )}
     </div>
   );
