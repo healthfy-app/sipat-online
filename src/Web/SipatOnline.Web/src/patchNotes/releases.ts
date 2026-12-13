@@ -16,6 +16,29 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.55.0', date: '13/12/2026', title: 'O mapa aproxima até a cidade',
+    changes: [
+      { kind: 'novo', text: 'O mapa tem zoom do Brasil até a cidade: botões de aproximar e afastar, dois cliques, Ctrl com a rolagem, arrastar e, no celular, dois dedos.' },
+      { kind: 'melhoria', text: 'As bolas não se cobrem mais: as que ficariam juntas viram uma só, com a soma, e se separam ao aproximar. São cinco tamanhos, explicados na legenda.' },
+      { kind: 'melhoria', text: 'As nossas empresas são pinos verdes e as para prospectar são bolas amarelas.' },
+      { kind: 'melhoria', text: 'A cor do estado agora leva em conta a população: mais escuro é onde há mais empresas que precisam de SIPAT por habitante.' },
+      { kind: 'novo', text: 'As referências do mapa incluem os estudos que orientaram o desenho.' },
+    ],
+  },
+  {
+    version: '1.54.0', date: '13/12/2026', title: 'O mapa com contato, endereço e mensagem para cada empresa',
+    changes: [
+      { kind: 'novo', text: 'Uma empresa com unidades aparece no mapa na cidade de cada uma delas. A operação diz a cidade de cada unidade no próprio mapa.' },
+      { kind: 'novo', text: 'Ao passar o mouse em uma bolinha do mapa, ela cresce e abre uma caixa com as empresas da cidade, o plano e o que o Gestor financeiro tem de cada uma no ano.' },
+      { kind: 'melhoria', text: 'O mercado do mapa ficou mais fácil de ler: uma legenda desenhada, menos texto e o total de empresas que precisam fazer SIPAT em destaque.' },
+      { kind: 'melhoria', text: 'Uma empresa para prospectar pode ser anotada com o porte a confirmar.' },
+      { kind: 'novo', text: 'A operação escreve para cada empresa do mapa, cliente ou não: por e-mail, no formato da SIPAT Online e com a prévia antes de enviar, ou pelo WhatsApp, que abre com a mensagem pronta. O cartão mostra quando foi a última mensagem.' },
+      { kind: 'melhoria', text: 'Os e-mails da SIPAT Online, inclusive os do site, ficaram mais sóbrios: fundo cinza-claro, com o verde e o amarelo só nos detalhes. Na mensagem para uma empresa dá para escolher entre o cinza e o verde-escuro.' },
+      { kind: 'novo', text: 'Cada empresa e cada unidade do mapa pode ter contato e endereço.' },
+      { kind: 'melhoria', text: 'O mapa aguenta milhares de empresas para prospectar: a lista mostra só as do estado ou da cidade aberta, aos poucos, e tem busca pelo nome. As nossas empresas ficam em verde e as outras em amarelo.' },
+    ],
+  },
+  {
     version: '1.52.0', date: '13/12/2026', title: 'O mapa ganhou lugar próprio no menu',
     changes: [
       { kind: 'melhoria', text: 'O mapa das empresas e do mercado saiu de dentro do Gestor financeiro e virou a página “Mapa”, no menu da operação, logo acima do Gestor financeiro. Ele também ficou maior na tela. O endereço antigo leva à página nova.' },

@@ -17,6 +17,7 @@ export function MarketCompanyDialog({ cities, onClose, onSaved }: { cities: City
   const [city, setCity] = useState<City | null>(null);
   const [size, setSize] = useState<MarketCompanySize>('small');
   const [contact, setContact] = useState('');
+  const [address, setAddress] = useState('');
   const [source, setSource] = useState('');
   const [sourceUrl, setSourceUrl] = useState('');
   const [note, setNote] = useState('');
@@ -28,7 +29,7 @@ export function MarketCompanyDialog({ cities, onClose, onSaved }: { cities: City
     event.preventDefault();
     if (!ready || !city) return;
     setBusy(true); setError('');
-    const draft = { name: name.trim(), cityCode: city.code, size, contact: contact.trim() || null, source: source.trim(), sourceUrl: sourceUrl.trim() || null, note: note.trim() || null };
+    const draft = { name: name.trim(), cityCode: city.code, size, contact: contact.trim() || null, source: source.trim(), sourceUrl: sourceUrl.trim() || null, note: note.trim() || null, address: address.trim() || null };
     try {
       const { id } = await registerMarketCompany(draft);
       onSaved({ ...draft, id, registeredAt: new Date().toISOString() }, city);
@@ -38,7 +39,7 @@ export function MarketCompanyDialog({ cities, onClose, onSaved }: { cities: City
     }
   }
 
-  return <Dialog busy={busy} description="Uma empresa que pode fazer SIPAT e ainda não é cliente. Ela vira um pino no mapa do mercado." onClose={onClose} title="Empresa do mercado">
+  return <Dialog busy={busy} description="Uma empresa que pode fazer SIPAT e ainda não é cliente. Ela aparece no mapa como um anel amarelo." onClose={onClose} title="Empresa para prospectar">
     <form className="grid gap-4" noValidate onSubmit={event => void submit(event)}>
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
       <Field htmlFor="market-name" label="Nome da empresa">
@@ -50,10 +51,14 @@ export function MarketCompanyDialog({ cities, onClose, onSaved }: { cities: City
         <NativeSelect id="market-size" onChange={event => setSize(event.target.value as MarketCompanySize)} value={size}>
           <option value="small">Pequena: 20 a 99 pessoas</option>
           <option value="medium">Média: 100 a 499 pessoas</option>
+          <option value="unknown">Porte a confirmar</option>
         </NativeSelect>
       </Field>
-      <Field hint="E-mail ou telefone publicado pela própria empresa." htmlFor="market-contact" label="Contato">
+      <Field hint="E-mail, telefone ou os dois, separados por vírgula, como a empresa publicou." htmlFor="market-contact" label="Contato">
         <Input autoComplete="off" id="market-contact" maxLength={200} onChange={event => setContact(event.target.value)} placeholder="contato@empresa.com.br ou (19) 3000-0000" value={contact} />
+      </Field>
+      <Field htmlFor="market-address" label="Endereço">
+        <Input autoComplete="off" id="market-address" maxLength={300} onChange={event => setAddress(event.target.value)} value={address} />
       </Field>
       <Field hint="De onde veio a informação: quem publicou, o título e a data de acesso." htmlFor="market-source" label="Referência">
         <Textarea id="market-source" maxLength={500} onChange={event => setSource(event.target.value)} rows={2} value={source} />

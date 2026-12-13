@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Tenancy.Application.Market;
 
 namespace SipatOnline.Infrastructure.Tenancy;
@@ -16,6 +17,7 @@ public sealed class MarketCompanyEntityConfiguration : IEntityTypeConfiguration<
         builder.Property(company => company.Source).HasMaxLength(MarketCompanyRules.SourceLength).IsRequired();
         builder.Property(company => company.SourceUrl).HasMaxLength(MarketCompanyRules.SourceUrlLength);
         builder.Property(company => company.Note).HasMaxLength(MarketCompanyRules.NoteLength);
+        builder.Property(company => company.Address).HasMaxLength(PlaceText.AddressLength);
         builder.HasIndex(company => company.CityCode);
     }
 }

@@ -1,34 +1,70 @@
-import { Mail, Phone, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import { removeMarketCompany, type MarketCompany } from '@/api';
+import { Plus, Search, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { listMarketCompanies, removeMarketCompany, type LastLetter, type MarketCompany } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
-import { cn } from '@/lib/utils';
+import { whole } from '../format';
 import type { City } from './cities';
+import { ContactLines } from './ContactLines';
+import type { LetterTarget } from './LetterDialog';
+import { marketSizes } from './marketNumbers';
 
-export interface PlacedMarketCompany { company: MarketCompany; city: City }
-
-const sizes = { small: 'Pequena · 20 a 99 pessoas', medium: 'Média · 100 a 499 pessoas' };
-const isMail = (contact: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
-const dial = (contact: string) => contact.replace(/[^\d+]/g, '');
 const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
+const typing = 300;
 
 /**
- * The companies of the market that are in view, one card each: who it is, how to reach it, and the reference of where
- * that was read, with its address. The operation adds one here and takes one away.
+ * The companies of the market of the place that is open, one card each: who it is, where, how to reach it, and the
+ * reference of where that was read. They are thousands, so they come from the server a page at a time, and only those of
+ * the place on the map. The operation adds one here, takes one away and writes to it.
  */
-export function MarketCompanies({ title, items, onAdd, onRemoved }: { title: string; items: PlacedMarketCompany[]; onAdd: () => void; onRemoved: (company: MarketCompany) => void }) {
+export function MarketCompanies({ title, state, city, cityOf, letters, version, onAdd, onRemoved, onWrite }: {
+  title: string; state: number | null; city: number | null; cityOf: (code: number) => City | undefined; letters: Map<string, LastLetter>; version: number;
+  onAdd: () => void; onRemoved: (company: MarketCompany) => void; onWrite: (target: LetterTarget) => void;
+}) {
+  const [typed, setTyped] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState<{ total: number; items: MarketCompany[] } | null>(null);
+  const [loading, setLoading] = useState(false);
   const [leaving, setLeaving] = useState<MarketCompany | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(typed.trim()), typing);
+    return () => window.clearTimeout(timer);
+  }, [typed]);
+
+  useEffect(() => {
+    let current = true;
+    listMarketCompanies({ state, city, search, skip: 0 }).then(
+      found => { if (current) { setPage(found); setError(''); } },
+      (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
+    return () => { current = false; };
+  }, [state, city, search, version]);
+
+  async function more() {
+    if (!page) return;
+    setLoading(true);
+    try {
+      const next = await listMarketCompanies({ state, city, search, skip: page.items.length });
+      // another place may have been opened meanwhile: then this page is of a list that is gone
+      setPage(now => (now === page ? { total: next.total, items: [...page.items, ...next.items] } : now));
+    } catch (failure) {
+      setError(getErrorMessage(failure));
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function remove(company: MarketCompany) {
     setBusy(true); setError('');
     try {
       await removeMarketCompany(company.id);
       setLeaving(null);
+      setPage(now => now && { total: now.total - 1, items: now.items.filter(item => item.id !== company.id) });
       onRemoved(company);
     } catch (failure) {
       setError(getErrorMessage(failure));
@@ -37,39 +73,48 @@ export function MarketCompanies({ title, items, onAdd, onRemoved }: { title: str
     }
   }
 
-  return <section aria-labelledby="map-prospects" className="grid gap-2 rounded-lg bg-card p-5 shadow-card">
+  return <section aria-labelledby="map-prospects" className="grid gap-3 rounded-lg bg-card p-5 shadow-card">
     <div className="flex flex-wrap items-center gap-2">
-      <h2 className="m-0 flex flex-1 items-center gap-2 text-base font-semibold" id="map-prospects">{title}<Badge variant="outline">{items.length}</Badge></h2>
+      <h2 className="m-0 flex flex-1 items-center gap-2 text-base font-semibold" id="map-prospects">{title}{page && <Badge variant="outline">{whole(page.total)}</Badge>}</h2>
       <Button onClick={onAdd} size="sm" variant="outline"><Plus aria-hidden="true" />Adicionar empresa</Button>
     </div>
-    {items.length > 0
-      ? <ul className={cn('m-0 list-none divide-y divide-border p-0', items.length > 4 && 'max-h-[30rem] overflow-y-auto pr-1')}>
-        {items.map(({ company, city }) => <li className="grid gap-1.5 py-3" key={company.id}>
-          <div className="flex min-w-0 items-start gap-2">
-            <span className="grid min-w-0 flex-1 gap-0.5">
-              <strong className="truncate text-sm font-semibold">{company.name}</strong>
-              <span className="text-xs text-muted-foreground">{city.name}, {city.uf} · {sizes[company.size]}</span>
-            </span>
-            <Button aria-label={`Tirar a ${company.name} do mercado`} onClick={() => { setError(''); setLeaving(company); }} size="icon-sm" title="Tirar do mercado" variant="ghost"><Trash2 aria-hidden="true" /></Button>
-          </div>
-          {company.contact && <a className="inline-flex w-fit max-w-full items-center gap-1.5 text-sm font-medium text-primary underline-offset-2 hover:underline"
-            href={isMail(company.contact) ? `mailto:${company.contact}` : `tel:${dial(company.contact)}`}>
-            {isMail(company.contact) ? <Mail aria-hidden="true" className="size-3.5 shrink-0" /> : <Phone aria-hidden="true" className="size-3.5 shrink-0" />}
-            <span className="truncate">{company.contact}</span>
-          </a>}
-          {company.note && <p className="m-0 text-xs leading-relaxed">{company.note}</p>}
-          <p className="m-0 text-xs leading-relaxed text-muted-foreground">
-            <span className="font-semibold text-foreground">Referência.</span>{' '}{company.source}
-            {company.sourceUrl && <>{' '}Disponível em:{' '}<a className="text-primary underline-offset-2 hover:underline" href={company.sourceUrl} rel="noreferrer" target="_blank">{host(company.sourceUrl)}</a>.</>}
-          </p>
-        </li>)}
-      </ul>
-      : <p className="m-0 py-2 text-sm text-muted-foreground">Nenhuma empresa do mercado aqui ainda.</p>}
-    {leaving && <Dialog busy={busy} description="Ela sai do mapa do mercado. As empresas clientes não mudam." onClose={() => setLeaving(null)} size="sm" title={`Tirar a ${leaving.name}?`}>
+    <label className="relative block">
+      <span className="sr-only">Buscar pelo nome</span>
+      <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input autoComplete="off" className="pl-9" onChange={event => setTyped(event.target.value)} placeholder="Buscar pelo nome" type="search" value={typed} />
+    </label>
+    {error && !leaving && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
+    {page && (page.items.length > 0
+      ? <div className="max-h-[34rem] overflow-y-auto pr-1">
+        <ul className="m-0 list-none divide-y divide-border p-0">
+          {page.items.map(company => {
+            const place = cityOf(company.cityCode);
+            return <li className="grid gap-1.5 py-3" key={company.id}>
+              <div className="flex min-w-0 items-start gap-2">
+                <span className="grid min-w-0 flex-1 gap-0.5">
+                  <strong className="truncate text-sm font-semibold" title={company.name}>{company.name}</strong>
+                  <span className="text-xs text-muted-foreground">{place ? `${place.name}, ${place.uf} · ` : ''}{marketSizes[company.size]}</span>
+                </span>
+                <Button aria-label={`Tirar a ${company.name} da lista`} onClick={() => { setError(''); setLeaving(company); }} size="icon-sm" title="Tirar da lista" variant="ghost"><Trash2 aria-hidden="true" /></Button>
+              </div>
+              {company.note && <p className="m-0 text-xs leading-relaxed">{company.note}</p>}
+              <ContactLines address={company.address} contact={company.contact} last={letters.get(company.id)} name={company.name}
+                onWrite={() => onWrite({ id: company.id, name: company.name, isClient: false, contact: company.contact })} />
+              <p className="m-0 text-xs leading-relaxed text-muted-foreground">
+                <span className="font-semibold text-foreground">Referência.</span>{' '}{company.source}
+                {company.sourceUrl && <>{' '}Disponível em:{' '}<a className="text-primary underline-offset-2 hover:underline" href={company.sourceUrl} rel="noreferrer" target="_blank">{host(company.sourceUrl)}</a>.</>}
+              </p>
+            </li>;
+          })}
+        </ul>
+        {page.items.length < page.total && <Button className="my-2 w-full" disabled={loading} onClick={() => void more()} size="sm" variant="outline">{loading ? 'Carregando...' : `Mostrar mais (${whole(page.total - page.items.length)})`}</Button>}
+      </div>
+      : <p className="m-0 py-2 text-sm text-muted-foreground">{search ? 'Nenhuma empresa com esse nome aqui.' : 'Nenhuma empresa anotada aqui ainda.'}</p>)}
+    {leaving && <Dialog busy={busy} description="Ela sai do mapa e da lista para prospectar. As empresas clientes não mudam." onClose={() => setLeaving(null)} size="sm" title={`Tirar a ${leaving.name}?`}>
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
       <DialogActions>
         <Button disabled={busy} onClick={() => setLeaving(null)} type="button" variant="outline">Cancelar</Button>
-        <Button disabled={busy} onClick={() => void remove(leaving)} type="button" variant="destructive">{busy ? 'Tirando...' : 'Tirar do mercado'}</Button>
+        <Button disabled={busy} onClick={() => void remove(leaving)} type="button" variant="destructive">{busy ? 'Tirando...' : 'Tirar da lista'}</Button>
       </DialogActions>
     </Dialog>}
   </section>;

@@ -8,6 +8,8 @@ internal static class MailPalette
 {
     public const string Canvas = "#f3f5f4";
     public const string Surface = "#ffffff";
+    public const string Gray = "#e6eae8";
+    public const string GrayLine = "#d3dad6";
     public const string Forest = "#0b241f";
     public const string ForestBox = "#12332c";
     public const string ForestLine = "#1f4038";

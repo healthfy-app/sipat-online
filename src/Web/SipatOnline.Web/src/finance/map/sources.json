@@ -27,7 +27,7 @@
     "url": "https://sidra.ibge.gov.br/tabela/9582",
     "data": "https://apisidra.ibge.gov.br/values/t/9582/n6/in%20n3%20{uf}/v/2585/p/last%201/c12762/{secoes}/c319/101226,96894,7827,7828,99734/c12386/0",
     "read": "13 dez. 2026",
-    "use": "O número de empresas de cada cidade, por seção de atividade e tamanho. Dá o disco de cada cidade no mapa."
+    "use": "O número de empresas de cada cidade, por seção de atividade e tamanho. Dá o disco claro de cada cidade, com o estado aberto."
   },
   "outline": {
     "title": "Contorno dos estados",
@@ -42,5 +42,61 @@
     "url": "https://github.com/kelvins/municipios-brasileiros",
     "read": "13 dez. 2026",
     "use": "A latitude e a longitude de cada cidade, para pôr empresas e discos no lugar certo."
-  }
+  },
+  "registry": {
+    "title": "Empresas para prospectar",
+    "use": "Nome, atividade, ano de abertura, endereço, e-mail e telefone da maior parte das empresas da lista. Entraram só as ativas, da indústria, da construção, do transporte, da armazenagem e do tratamento de resíduos, com e-mail de setor no domínio da própria empresa e telefone.",
+    "reference": "BRASIL. Receita Federal. Cadastro Nacional da Pessoa Jurídica (CNPJ): dados abertos. Brasília, nov. 2026.",
+    "url": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/dados-abertos",
+    "read": "13 dez. 2026"
+  },
+  "registryCopy": {
+    "title": "Cópia usada dos dados do CNPJ",
+    "use": "De onde os arquivos da Receita foram baixados, por ser mais rápida. O tamanho de quatro arquivos foi conferido com o do repositório oficial, e é igual.",
+    "reference": "CASA DOS DADOS. Dados abertos do CNPJ: cópia dos arquivos da Receita Federal, 16 nov. 2026.",
+    "url": "https://dados-abertos-rf-cnpj.casadosdados.com.br/arquivos/2026-11-16/",
+    "read": "13 dez. 2026"
+  },
+  "maps": {
+    "title": "Empresas achadas no mapa",
+    "use": "Nome, cidade, telefone e endereço de parte das empresas, cruzados com o site de cada uma quando ele abriu.",
+    "reference": "GOOGLE. Google Maps. 2026.",
+    "url": "https://www.google.com/maps",
+    "read": "13 dez. 2026"
+  },
+  "population": {
+    "title": "Habitantes de cada estado",
+    "use": "Dá a cor do estado: quantas empresas precisam de SIPAT a cada 100 mil habitantes.",
+    "reference": "IBGE. Estimativas da população 2026. Tabela 6579: população residente estimada, por Unidade da Federação. Rio de Janeiro: IBGE, Sistema IBGE de Recuperação Automática (SIDRA).",
+    "url": "https://sidra.ibge.gov.br/tabela/6579",
+    "data": "https://apisidra.ibge.gov.br/values/t/6579/n3/all/v/9324/p/last%201",
+    "read": "13 dez. 2026"
+  },
+  "drawing": [
+    {
+      "why": "Cor no estado com círculos por cima: entre oito tipos de mapa testados com 55 pessoas, foi o que elas acharam mais fácil de ler.",
+      "reference": "ELMER, Martin E. Symbol considerations for bivariate thematic mapping. Dissertação (mestrado), University of Wisconsin-Madison, 2012.",
+      "url": "https://geography.wisc.edu/cartography/projects/StudentTheses/Elmer_2012_SymbolConsiderationsForBivariateThematicMapping.pdf"
+    },
+    {
+      "why": "Círculos que se tocariam viram um só: um símbolo com metade coberta demora mais para ser reconhecido.",
+      "reference": "KORPI, Jari; HAYBATOLLAHI, Mohammad; AHONEN-RAINIO, Paula. Identification of partially occluded map symbols. Cartographic Perspectives, n. 76, 2013.",
+      "url": "https://cartographicperspectives.org/index.php/journal/article/download/cp76-korpi-et-al/1298/5919"
+    },
+    {
+      "why": "Cinco tamanhos de círculo, com legenda: as pessoas percebem a diferença entre áreas menor do que ela é.",
+      "reference": "AXIS MAPS. Cartography guide: proportional symbols.",
+      "url": "https://axismaps.com/guide/proportional-symbols"
+    },
+    {
+      "why": "Primeiro o todo, depois aproximar e, por fim, o detalhe quando se pede.",
+      "reference": "SHNEIDERMAN, Ben. The eyes have it: a task by data type taxonomy for information visualizations. In: IEEE Symposium on Visual Languages, 1996.",
+      "url": "https://drum.lib.umd.edu/items/cd983adb-568a-47d3-b43a-1d8d8b8c72f4/full"
+    },
+    {
+      "why": "Área de toque de pelo menos 24 pontos, por menor que seja o círculo.",
+      "reference": "W3C. Web Content Accessibility Guidelines (WCAG) 2.2: target size (minimum).",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html"
+    }
+  ]
 }

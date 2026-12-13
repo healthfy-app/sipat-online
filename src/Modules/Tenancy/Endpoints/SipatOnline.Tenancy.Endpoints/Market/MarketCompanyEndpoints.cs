@@ -17,27 +17,43 @@ public static class MarketCompanyEndpoints
     {
         var market = endpoints.MapGroup("/api/platform").RequireAuthorization("ManagePlatform").WithTags("Platform operations");
 
-        market.MapGet("/market-companies", async (IUseCase<ListMarketCompaniesQuery, IReadOnlyList<MarketCompany>> list, CancellationToken cancellationToken) =>
-            (await list.HandleAsync(new ListMarketCompaniesQuery(), cancellationToken)).ToHttp(companies => Results.Ok(companies.Select(company => new
+        // the map draws this: a few hundred numbers, however many companies there are
+        market.MapGet("/market-companies/cities", async (IUseCase<CountMarketCompaniesQuery, IReadOnlyList<MarketCityCount>> count, CancellationToken cancellationToken) =>
+            (await count.HandleAsync(new CountMarketCompaniesQuery(), cancellationToken)).ToHttp(cities => Results.Ok(cities)))
+            .WithName("CountMarketCompanies");
+
+        market.MapGet("/market-companies", async (
+                int? state, int? city, string? search, int? skip, IUseCase<ListMarketCompaniesQuery, MarketCompanyPage> list, CancellationToken cancellationToken) =>
+            (await list.HandleAsync(new ListMarketCompaniesQuery(state, city, search, skip ?? 0), cancellationToken)).ToHttp(page => Results.Ok(new
             {
-                company.Id,
-                company.RegisteredAt,
-                company.Name,
-                company.CityCode,
-                Size = company.Size == MarketCompanySize.Medium ? "medium" : "small",
-                company.Contact,
-                company.Source,
-                company.SourceUrl,
-                company.Note,
-            }))))
+                page.Total,
+                Items = page.Items.Select(company => new
+                {
+                    company.Id,
+                    company.RegisteredAt,
+                    company.Name,
+                    company.CityCode,
+                    Size = company.Size.ToString().ToLowerInvariant(),
+                    company.Contact,
+                    company.Source,
+                    company.SourceUrl,
+                    company.Note,
+                    company.Address,
+                }),
+            })))
             .WithName("ListMarketCompanies");
 
         market.MapPost("/market-companies", async (
                 MarketCompanyRequest request, IUseCase<RegisterMarketCompanyCommand, Guid> register, CancellationToken cancellationToken) =>
-            (await register.HandleAsync(
-                new RegisterMarketCompanyCommand(request.Name, request.CityCode, request.Size, request.Contact, request.Source, request.SourceUrl, request.Note),
-                cancellationToken)).ToHttp(id => Results.Ok(new { id })))
+            (await register.HandleAsync(request.Command(), cancellationToken)).ToHttp(id => Results.Ok(new { id })))
             .WithName("RegisterMarketCompany");
+
+        // many at once; the ones on the map already are passed over
+        market.MapPost("/market-companies/batch", async (
+                MarketCompaniesRequest request, IUseCase<RegisterMarketCompaniesCommand, MarketCompaniesAdded> register, CancellationToken cancellationToken) =>
+            (await register.HandleAsync(new RegisterMarketCompaniesCommand((request.Companies ?? []).Select(company => company.Command()).ToArray()), cancellationToken))
+                .ToHttp(added => Results.Ok(added)))
+            .WithName("RegisterMarketCompanies");
 
         market.MapDelete("/market-companies/{id:guid}", async (Guid id, IUseCase<RemoveMarketCompanyCommand, bool> remove, CancellationToken cancellationToken) =>
             (await remove.HandleAsync(new RemoveMarketCompanyCommand(id), cancellationToken)).ToHttp(_ => Results.NoContent()))

@@ -9,7 +9,7 @@ internal static class MailPageBody
     public static string Of(MailContent content)
     {
         var html = new StringBuilder($$"""
-            <tr><td class="pad" bgcolor="{{MailPalette.Surface}}" style="background-color:{{MailPalette.Surface}};border-radius:0 0 20px 20px;padding:36px 40px 40px;">
+            <tr><td class="pad" bgcolor="{{MailPalette.Surface}}" style="background-color:{{MailPalette.Surface}};border-radius:0 0 14px 14px;padding:36px 40px 40px;">
 
             """);
         if (content.Steps.Count > 0) html.Append(Steps(content));

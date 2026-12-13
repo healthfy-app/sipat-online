@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Infrastructure.Identity;
@@ -22,6 +23,13 @@ public sealed class CompanyUnitEntity
 
     /// <summary>The operation left this unit out of the company's chat: it has no group of its own.</summary>
     public bool ChatDisabled { get; set; }
+
+    /// <summary>The IBGE code of the city the unit is in, for the operation's map; none until the operation says it.</summary>
+    public int? CityCode { get; set; }
+
+    public string? Contact { get; set; }
+
+    public string? Address { get; set; }
 }
 
 /// <summary>A sector of one company; picked from a list, never created by the HR import.</summary>
@@ -65,6 +73,8 @@ public sealed class CompanyUnitEntityConfiguration : IEntityTypeConfiguration<Co
         builder.HasKey(unit => unit.Id);
         builder.Property(unit => unit.Id).ValueGeneratedNever();
         builder.Property(unit => unit.Name).HasMaxLength(100).IsRequired();
+        builder.Property(unit => unit.Contact).HasMaxLength(PlaceText.ContactLength);
+        builder.Property(unit => unit.Address).HasMaxLength(PlaceText.AddressLength);
         builder.Property(unit => unit.NameKey).HasMaxLength(100).IsRequired();
         builder.Property(unit => unit.IsActive).IsRequired();
         builder.Property(unit => unit.CreatedAt).IsRequired();

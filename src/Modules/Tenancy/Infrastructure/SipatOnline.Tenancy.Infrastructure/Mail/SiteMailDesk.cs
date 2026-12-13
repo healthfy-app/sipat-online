@@ -16,6 +16,10 @@ public sealed class SiteMailDesk(IOptions<QuoteMailOptions> server, IOptions<Sit
 
     public TimeSpan WelcomeAfter => site.Value.WelcomeAfter;
 
+    public string ChatAddress => site.Value.ChatAddress;
+
+    public string Site => address.Value;
+
     public string OrderPage(string ticket) => $"{address.Value}/pedido#{ticket}";
 
     public string BuyPage(string plan, int people) => $"{address.Value}/contratar?plano={Uri.EscapeDataString(plan)}&pessoas={people}";
