@@ -2,6 +2,7 @@ using System.Net.Mail;
 using System.Net.Mime;
 using System.Text;
 using Microsoft.Extensions.Options;
+using MimeKit;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Infrastructure.Mail;
 
@@ -27,6 +28,14 @@ public sealed class SiteMailEnvelopeTests
         Assert.Equal(2, message.To.Count);
         Assert.Equal($"<{id:N}@sipat.test>", message.Headers["Message-ID"]);
         Assert.Equal([MediaTypeNames.Text.Plain, MediaTypeNames.Text.Html], message.AlternateViews.Select(view => view.ContentType.MediaType));
+        // as it goes to the mail server
+        using var posted = MimeMessage.CreateFromMailMessage(message);
+        Assert.Equal($"{id:N}@sipat.test", posted.MessageId);
+        Assert.Equal("auto-generated", posted.Headers[HeaderId.AutoSubmitted]);
+        Assert.Null(posted.Headers[HeaderId.Bcc]);
+        Assert.Equal(message.Subject, posted.Subject);
+        Assert.Contains("&lt;script&gt;", posted.HtmlBody, StringComparison.Ordinal);
+        Assert.NotNull(posted.TextBody);
         using var reader = new StreamReader(message.AlternateViews[1].ContentStream, Encoding.UTF8);
         var page = reader.ReadToEnd();
         Assert.Contains("&lt;script&gt;", page, StringComparison.Ordinal);
