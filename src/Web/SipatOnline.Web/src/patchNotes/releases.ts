@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.52.0', date: '13/12/2026', title: 'O mapa ganhou lugar próprio no menu',
+    changes: [
+      { kind: 'melhoria', text: 'O mapa das empresas e do mercado saiu de dentro do Gestor financeiro e virou a página “Mapa”, no menu da operação, logo acima do Gestor financeiro. Ele também ficou maior na tela. O endereço antigo leva à página nova.' },
+    ],
+  },
+  {
     version: '1.51.0', date: '13/12/2026', title: 'O mercado do mapa conta só quem é obrigado a ter CIPA',
     changes: [
       { kind: 'melhoria', text: 'No mapa do Gestor financeiro, o mercado deixou de ser todo estabelecimento de 20 a 499 pessoas e passou a ser só os obrigados a ter CIPA pela NR-5, conforme o grau de risco de cada atividade (NR-4). O número de cada estado mostra quanto isso é do total e as atividades em que mais há.' },
