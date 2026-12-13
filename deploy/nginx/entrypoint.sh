@@ -59,6 +59,11 @@ EOF
     # HTTPS. A host that is not a plain DNS name is ignored.
     site_host="${SITE_HOST:-}"
     if printf '%s' "$site_host" | grep -Eq '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'; then
+        # search engines keep only the site in production (SITE_INDEXED, set by deploy-vm.sh), never a copy of it
+        site_robots='add_header X-Robots-Tag "noindex, nofollow" always;'
+        if [ "${SITE_INDEXED:-}" = "true" ]; then
+            site_robots=''
+        fi
         cat > "$site_config" <<EOF
 server {
     listen 443 ssl;
@@ -70,8 +75,7 @@ server {
     ssl_protocols TLSv1.2 TLSv1.3;
 
     add_header Strict-Transport-Security "max-age=31536000" always;
-    # still a prototype: no search engine keeps it before the site is launched
-    add_header X-Robots-Tag "noindex, nofollow" always;
+    $site_robots
 
     # looked up on each request: nginx starts, and the platform works, while the site container is down
     resolver 127.0.0.11 valid=30s ipv6=off;

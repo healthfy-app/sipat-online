@@ -243,6 +243,8 @@ services:
       ASPIRE_HOST: ${ASPIRE_HOST:-}
       # host of the public site, answered by the site container (empty = no site): see deploy/nginx/entrypoint.sh
       SITE_HOST: ${SITE_HOST:-}
+      # "true" lets search engines keep the site; anything else answers noindex
+      SITE_INDEXED: ${SITE_INDEXED:-}
     ports:
       - "80:80"
       - "443:443"
