@@ -5,7 +5,7 @@ import { About } from './About';
 import { Ai } from './Ai';
 import { Audiences } from './Audiences';
 import { Builder } from './Builder';
-import { Clients } from './Clients';
+import { Clients, ClientStrip } from './Clients';
 import { Closing } from './Closing';
 import { Contact } from './Contact';
 import { Content } from './Content';
@@ -32,6 +32,7 @@ export default function HomePage() {
       <SiteHeader />
       <main id="conteudo">
         <Hero people={people} onPeople={setPeople} />
+        <ClientStrip />
         <Numbers />
         <Subjects />
         <HowItWorks />
