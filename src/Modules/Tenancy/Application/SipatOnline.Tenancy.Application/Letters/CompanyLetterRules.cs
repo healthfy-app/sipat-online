@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Quotes;
 
 namespace SipatOnline.Tenancy.Application.Letters;
@@ -21,6 +22,7 @@ public static class CompanyLetterRules
     {
         if (!Enum.TryParse<LetterChannel>(draft.Channel, ignoreCase: true, out var channel) || !Enum.IsDefined(channel))
             return Result<CompanyLetter>.Failure(TenancyErrors.LetterInvalid);
+        var look = Enum.TryParse<MailLook>(draft.Look, ignoreCase: true, out var asked) && Enum.IsDefined(asked) ? asked : MailLook.Gray;
 
         var name = PlaceText.Clean(draft.CompanyName);
         var text = PlaceText.Clean(draft.Text);
@@ -40,6 +42,6 @@ public static class CompanyLetterRules
         }
 
         return Result<CompanyLetter>.Success(new CompanyLetter(
-            Guid.CreateVersion7(), now, author, draft.CompanyId, name, draft.IsClient, channel, to, subject ?? string.Empty, text));
+            Guid.CreateVersion7(), now, author, draft.CompanyId, name, draft.IsClient, channel, to, subject ?? string.Empty, text, look));
     }
 }

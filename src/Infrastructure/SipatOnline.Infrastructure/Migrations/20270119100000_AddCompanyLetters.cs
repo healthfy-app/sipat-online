@@ -28,7 +28,8 @@ namespace SipatOnline.Infrastructure.Migrations
                     Channel = table.Column<int>(type: "integer", nullable: false),
                     To = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
                     Subject = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
-                    Text = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: false)
+                    Text = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: false),
+                    Look = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {

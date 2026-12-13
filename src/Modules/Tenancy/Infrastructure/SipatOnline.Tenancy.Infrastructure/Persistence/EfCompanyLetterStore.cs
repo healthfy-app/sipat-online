@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Tenancy.Application.Letters;
+using SipatOnline.Tenancy.Application.Mail;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
@@ -21,6 +22,7 @@ public sealed class EfCompanyLetterStore(PlatformDbContext db) : ICompanyLetterS
             To = letter.To,
             Subject = letter.Subject,
             Text = letter.Text,
+            Look = (int)letter.Look,
         });
         await db.SaveChangesAsync(cancellationToken);
     }
@@ -28,7 +30,7 @@ public sealed class EfCompanyLetterStore(PlatformDbContext db) : ICompanyLetterS
     public Task<CompanyLetter?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         db.CompanyLetters.AsNoTracking().Where(item => item.Id == id)
             .Select(item => new CompanyLetter(item.Id, item.WrittenAt, item.WrittenBy, item.CompanyId, item.CompanyName, item.IsClient,
-                (LetterChannel)item.Channel, item.To, item.Subject, item.Text))
+                (LetterChannel)item.Channel, item.To, item.Subject, item.Text, (MailLook)item.Look))
             .SingleOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<LastLetter>> LastAsync(CancellationToken cancellationToken) =>

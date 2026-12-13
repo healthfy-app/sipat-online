@@ -1818,6 +1818,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<bool>("IsClient")
                         .HasColumnType("boolean");
 
+                    b.Property<int>("Look")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Subject")
                         .IsRequired()
                         .HasMaxLength(150)

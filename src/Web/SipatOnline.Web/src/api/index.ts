@@ -22,5 +22,5 @@ export { type QuoteRequestRow, listQuoteRequests } from './quotes';
 export { type CardTerms, type PaymentAccount, type PaymentCredentials, checkPaymentAccount, connectPaymentAccount, disconnectPaymentAccount, turnCardOff, turnCardOn, getPaymentAccount } from './paymentAccount';
 export { type SiteOrderRow, listSiteOrders } from './siteOrders';
 export { type RenewalAmount, type FinanceTotals, type FinanceMonth, type ForecastMonth, type ExpectedRenewal, type FinanceSale, type FinanceCompanyRow, type PriceBracket, type FinanceReport, type DirectSaleData, getFinanceReport, registerDirectSale, changeDirectSale, removeDirectSale } from './finance';
-export { type CompanyLetterDraft, type LastLetter, type LetterChannel, listLastLetters, previewCompanyLetter, sendCompanyLetter } from './letters';
+export { type CompanyLetterDraft, type LastLetter, type LetterChannel, type MailLook, listLastLetters, previewCompanyLetter, sendCompanyLetter } from './letters';
 export { type MarketCompany, type MarketCompanyDraft, type MarketCompanySize, countMarketCompanies, listMarketCompanies, registerMarketCompany, removeMarketCompany } from './market';

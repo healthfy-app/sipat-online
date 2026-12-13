@@ -1,9 +1,11 @@
 import { requestJson } from './http';
 
 export type LetterChannel = 'email' | 'whatsapp';
+/** The look of an e-mail: light grey, or opened on dark green. */
+export type MailLook = 'gray' | 'forest';
 
 /** What the operation writes to a company of its map: a client, or one it wants as a client. A WhatsApp has no subject. */
-export interface CompanyLetterDraft { companyId: string; companyName: string; isClient: boolean; channel: LetterChannel; to: string; subject: string; text: string }
+export interface CompanyLetterDraft { companyId: string; companyName: string; isClient: boolean; channel: LetterChannel; to: string; subject: string; text: string; look: MailLook }
 
 /** The last time the operation wrote to a company. */
 export interface LastLetter { companyId: string; writtenAt: string; channel: LetterChannel; to: string }

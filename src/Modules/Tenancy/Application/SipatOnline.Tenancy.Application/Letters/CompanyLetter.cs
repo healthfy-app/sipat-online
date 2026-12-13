@@ -1,3 +1,5 @@
+using SipatOnline.Tenancy.Application.Mail;
+
 namespace SipatOnline.Tenancy.Application.Letters;
 
 /// <summary>
@@ -14,4 +16,5 @@ public sealed record CompanyLetter(
     LetterChannel Channel,
     string To,
     string Subject,
-    string Text);
+    string Text,
+    MailLook Look);

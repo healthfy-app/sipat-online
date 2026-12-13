@@ -1,6 +1,6 @@
 import { Mail, MessageCircle } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { previewCompanyLetter, sendCompanyLetter, type CompanyLetterDraft, type LastLetter, type LetterChannel } from '@/api';
+import { previewCompanyLetter, sendCompanyLetter, type CompanyLetterDraft, type LastLetter, type LetterChannel, type MailLook } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
@@ -14,7 +14,11 @@ import { firstWords } from './firstWords';
 /** Who is written to: a client, or a company the operation wants as one. */
 export interface LetterTarget { id: string; name: string; isClient: boolean; contact: string | null }
 
+const group = 'flex w-fit rounded-md bg-muted p-0.5';
+const choice = 'inline-flex cursor-pointer items-center gap-1.5 rounded-[5px] border-0 bg-transparent px-3 py-1.5 text-[0.8125rem] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground';
+const on = 'bg-card text-foreground shadow-card';
 const channels = [{ key: 'email', label: 'E-mail', icon: Mail }, { key: 'whatsapp', label: 'WhatsApp', icon: MessageCircle }] as const;
+const looks = [{ key: 'gray', label: 'Cinza', color: 'bg-[#e6eae8]' }, { key: 'forest', label: 'Verde-escuro', color: 'bg-[#0b241f]' }] as const;
 const typing = 450;
 
 /**
@@ -31,6 +35,7 @@ export function LetterDialog({ target, last, chatAddress, onClose, onSent }: { t
   const [subject, setSubject] = useState(words.subject);
   const [mail, setMail] = useState(words.email);
   const [chat, setChat] = useState(words.whatsapp);
+  const [look, setLook] = useState<MailLook>('gray');
   const [page, setPage] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -39,7 +44,7 @@ export function LetterDialog({ target, last, chatAddress, onClose, onSent }: { t
   const ready = byEmail ? /^\S+@\S+\.\S+$/.test(email.trim()) && subject.trim() !== '' && mail.trim() !== '' : number !== null && chat.trim() !== '';
   const draft: CompanyLetterDraft = {
     companyId: target.id, companyName: target.name, isClient: target.isClient, channel,
-    to: byEmail ? email.trim() : number ?? '', subject: byEmail ? subject.trim() : '', text: (byEmail ? mail : chat).trim(),
+    to: byEmail ? email.trim() : number ?? '', subject: byEmail ? subject.trim() : '', text: (byEmail ? mail : chat).trim(), look,
   };
 
   // the preview is the same whoever it goes to, so it does not wait for the address to be typed
@@ -47,11 +52,11 @@ export function LetterDialog({ target, last, chatAddress, onClose, onSent }: { t
     if (!byEmail || subject.trim() === '' || mail.trim() === '') return;
     let current = true;
     const timer = window.setTimeout(() => {
-      previewCompanyLetter({ companyId: target.id, companyName: target.name, isClient: target.isClient, channel: 'email', to: 'previa@sipatonline.com', subject, text: mail })
+      previewCompanyLetter({ companyId: target.id, companyName: target.name, isClient: target.isClient, channel: 'email', to: 'previa@sipatonline.com', subject, text: mail, look })
         .then(({ html }) => { if (current) setPage(html); }, (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
     }, typing);
     return () => { current = false; window.clearTimeout(timer); };
-  }, [byEmail, subject, mail, target]);
+  }, [byEmail, subject, mail, look, target]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -71,9 +76,8 @@ export function LetterDialog({ target, last, chatAddress, onClose, onSent }: { t
     description={last ? `Última mensagem: ${last.channel === 'email' ? 'e-mail' : 'WhatsApp'} em ${when.format(new Date(last.writtenAt))}, para ${last.to}.` : 'Ninguém escreveu para esta empresa por aqui ainda.'}>
     <form className="grid gap-4" noValidate onSubmit={event => void submit(event)}>
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
-      <div aria-label="Por onde" className="flex w-fit rounded-md bg-muted p-0.5" role="group">
-        {channels.map(({ key, label, icon: Icon }) => <button aria-pressed={channel === key} className={cn('inline-flex cursor-pointer items-center gap-1.5 rounded-[5px] border-0 bg-transparent px-3 py-1.5 text-[0.8125rem] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground',
-          channel === key && 'bg-card text-foreground shadow-card')} key={key} onClick={() => { setChannel(key); setError(''); }} type="button"><Icon aria-hidden="true" className="size-4" />{label}</button>)}
+      <div aria-label="Por onde" className={group} role="group">
+        {channels.map(({ key, label, icon: Icon }) => <button aria-pressed={channel === key} className={cn(choice, channel === key && on)} key={key} onClick={() => { setChannel(key); setError(''); }} type="button"><Icon aria-hidden="true" className="size-4" />{label}</button>)}
       </div>
       {byEmail
         ? <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
@@ -89,7 +93,12 @@ export function LetterDialog({ target, last, chatAddress, onClose, onSent }: { t
             </Field>
           </div>
           <div className="grid min-w-0 content-start gap-1.5">
-            <span className="text-sm font-medium">Como vai chegar</span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-medium">Como vai chegar</span>
+              <div aria-label="Visual do e-mail" className={group} role="group">
+                {looks.map(({ key, label, color }) => <button aria-pressed={look === key} className={cn(choice, 'py-1', look === key && on)} key={key} onClick={() => setLook(key)} type="button"><span aria-hidden="true" className={cn('size-3 rounded-full border border-border', color)} />{label}</button>)}
+              </div>
+            </div>
             {/* the page has no script to run and gets no right to: it is only looked at */}
             <iframe className="h-[min(34rem,60vh)] w-full rounded-lg border border-border bg-white" sandbox="" srcDoc={page} title="Prévia do e-mail" />
           </div>

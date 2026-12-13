@@ -36,6 +36,6 @@ public sealed class CompanyLetterWriter(ICompanyLetterStore letters, ISiteMailDe
                 Closing = ["Quer ver por dentro? Responda a este e-mail ou chame no WhatsApp."],
                 Why = $"Escrevemos para o contato público da {letter.CompanyName}. Se não quiser receber outros e-mails nossos, responda com a palavra SAIR.",
             };
-        return new MailLetter(letter.To, desk.Answers, null, letter.Subject, content);
+        return new MailLetter(letter.To, desk.Answers, null, letter.Subject, content with { Look = letter.Look });
     }
 }

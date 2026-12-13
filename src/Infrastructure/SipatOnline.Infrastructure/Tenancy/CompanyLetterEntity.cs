@@ -25,4 +25,7 @@ public sealed class CompanyLetterEntity
     public string Subject { get; set; } = string.Empty;
 
     public string Text { get; set; } = string.Empty;
+
+    /// <summary>The look of the e-mail: 0 is grey, 1 is dark green.</summary>
+    public int Look { get; set; }
 }

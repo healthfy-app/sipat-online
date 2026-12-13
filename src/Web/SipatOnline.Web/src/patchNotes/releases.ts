@@ -23,6 +23,7 @@ export const releases: Release[] = [
       { kind: 'melhoria', text: 'O mercado do mapa ficou mais fácil de ler: uma legenda desenhada, menos texto e o total de empresas que precisam fazer SIPAT em destaque.' },
       { kind: 'melhoria', text: 'Uma empresa para prospectar pode ser anotada com o porte a confirmar.' },
       { kind: 'novo', text: 'A operação escreve para cada empresa do mapa, cliente ou não: por e-mail, no formato da SIPAT Online e com a prévia antes de enviar, ou pelo WhatsApp, que abre com a mensagem pronta. O cartão mostra quando foi a última mensagem.' },
+      { kind: 'melhoria', text: 'Os e-mails da SIPAT Online, inclusive os do site, ficaram mais sóbrios: fundo cinza-claro, com o verde e o amarelo só nos detalhes. Na mensagem para uma empresa dá para escolher entre o cinza e o verde-escuro.' },
       { kind: 'novo', text: 'Cada empresa e cada unidade do mapa pode ter contato e endereço.' },
       { kind: 'melhoria', text: 'O mapa aguenta milhares de empresas para prospectar: a lista mostra só as do estado ou da cidade aberta, aos poucos, e tem busca pelo nome.' },
     ],
