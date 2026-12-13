@@ -27,11 +27,11 @@ const limits = [
  */
 export function Sources({ market }: { market: boolean }) {
   const [open, setOpen] = useState(false);
-  const listed = market ? [sources.market, sources.norm, sources.risk, sources.cityMarket, sources.outline, sources.cities] : [sources.outline, sources.cities];
+  const listed = market ? [sources.market, sources.norm, sources.risk, sources.cityMarket, sources.registry, sources.registryCopy, sources.maps, sources.outline, sources.cities] : [sources.outline, sources.cities];
   return <section aria-labelledby="map-sources" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-card p-5 shadow-card">
     <div className="grid min-w-0 gap-0.5">
       <h2 className="m-0 text-base font-semibold" id="map-sources">Fontes e método</h2>
-      <p className="m-0 text-xs text-muted-foreground">{market ? 'IBGE, NR-5 e NR-4: de onde vem cada número e como a conta foi feita.' : 'De onde vêm o mapa e as cidades.'}</p>
+      <p className="m-0 text-xs text-muted-foreground">{market ? 'IBGE, NR-5, NR-4 e Receita Federal: de onde vem cada número e como a conta foi feita.' : 'De onde vêm o mapa e as cidades.'}</p>
     </div>
     <Button onClick={() => setOpen(true)} size="sm" type="button" variant="outline"><BookOpenText aria-hidden="true" className="size-4" />Ver referências</Button>
     {open && <Dialog description="Tudo o que o mapa mostra, com a referência para conferir e citar." onClose={() => setOpen(false)} size="lg" title="Fontes e método">
@@ -57,11 +57,11 @@ export function Sources({ market }: { market: boolean }) {
         </section>}
         {market && <section className="grid gap-1">
           <h3 className={heading}>Empresas para prospectar</h3>
-          <p className="m-0">Cada uma traz a própria referência no cartão dela, na lista ao lado do mapa. O porte só aparece quando foi publicado; nas outras está “a confirmar”.</p>
+          <p className="m-0">Cada uma traz a própria referência no cartão dela, na lista ao lado do mapa. As do estudo e do Google Maps citam também o site da própria empresa. A Receita não publica o número de empregados, por isso o porte quase sempre está “a confirmar”; e o e-mail ou o telefone do cadastro pode ser de quem cuida da contabilidade.</p>
         </section>}
         <section className="grid gap-1">
           <h3 className={heading}>Empresas clientes</h3>
-          <p className="m-0">Cadastro da própria SIPAT Online, com a cidade informada pela operação.</p>
+          <p className="m-0">Cadastro da própria SIPAT Online, com a cidade informada pela operação. O contato e o endereço vêm do CNPJ, na Receita Federal, e do site de cada uma.</p>
         </section>
       </div>
     </Dialog>}
