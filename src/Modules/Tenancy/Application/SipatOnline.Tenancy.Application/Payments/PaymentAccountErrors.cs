@@ -23,6 +23,10 @@ public static class PaymentAccountErrors
     public static DomainError NoAccount { get; } =
         new("payment.card.no_account", "Conecte a conta do PicPay antes de ligar o cartão.", ErrorKind.Conflict);
 
+    /// <summary>The token of the card goes to every buyer's browser: a credential pasted there by mistake would be published.</summary>
+    public static DomainError CardTokenIsSecret { get; } =
+        new("payment.card.secret", "Este valor é uma credencial secreta da conta, e o token do cartão é público. Cole o token do checkout transparente (transparentToken).");
+
     public static DomainError CardInvalid { get; } =
         new("payment.card.invalid", "Preencha o CNPJ da conta no PicPay, o token do checkout transparente, sem espaços, e em quantas vezes o site parcela, de 1 a 12.");
 }

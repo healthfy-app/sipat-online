@@ -17,6 +17,8 @@ public sealed class TurnCardOn(PaymentAccountDoor door, IPaymentAccountStore acc
         if (CardTerms.Of(command.Merchant, command.Token, command.Installments) is not { } terms)
             return Result<PaymentAccountView>.Failure(PaymentAccountErrors.CardInvalid);
         if (await accounts.FindAsync(cancellationToken) is not { } account) return Result<PaymentAccountView>.Failure(PaymentAccountErrors.NoAccount);
+        if (terms.Token == account.ClientSecret || terms.Token == account.NoticeToken || terms.Token == account.ClientId)
+            return Result<PaymentAccountView>.Failure(PaymentAccountErrors.CardTokenIsSecret);
 
         await door.WriteAsync("payment.card.on", cancellationToken);
         await accounts.SetCardAsync(terms, cancellationToken);

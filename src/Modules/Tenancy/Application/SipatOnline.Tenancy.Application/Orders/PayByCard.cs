@@ -37,12 +37,20 @@ public sealed class PayByCard(ISiteOrderStore orders, ISiteOrderTickets tickets,
             return Result<SiteOrderView>.Failure(CardErrors.Spent);
         if (!ceiling.TryTake(card.Address)) return Result<SiteOrderView>.Failure(CardErrors.Crowded);
 
-        // two clicks, two tabs: only the call that keeps the try goes on to charge the card
-        if (!await attempts.BeginAsync(id, order.Charge?.Id, charge, MostAttempts, cancellationToken)) return Waiting(command.Ticket!, order);
-        // the try is kept. From here on a buyer who closes the page stops nothing: the card is charged or it is not, and the order is told
+        // from here on a buyer who closes the page stops nothing: the card is charged or it is not, and the order is told
         var whatever = CancellationToken.None;
-        // the Pix the buyer still holds must not be paid on top of the card
-        if (standing.Value == ChargeStanding.Open) await last.TakeBackAsync(order.Charge!.Id, whatever);
+        // the Pix the buyer still holds must not be paid on top of the card: it is over before the card is touched
+        if (standing.Value == ChargeStanding.Open)
+        {
+            var released = await last.ReleaseAsync(order, whatever);
+            if (!released.IsSuccess) return Result<SiteOrderView>.Failure(released.Error);
+            if (released.Value.Status != SiteOrderStatus.Pending) return Result<SiteOrderView>.Success(new SiteOrderView(command.Ticket!, released.Value));
+            // the wait for the card's answer begins now, not before the Pix was given back
+            charge = gateway.NextCardCharge(order) ?? charge;
+        }
+
+        // two clicks, two tabs: only the call that keeps the try goes on to charge the card
+        if (!await attempts.BeginAsync(id, order.Charge?.Id, charge, MostAttempts, whatever)) return await OvertakenAsync(command.Ticket!, order, whatever);
         return await ChargeAsync(command.Ticket!, order with { Method = PaymentMethod.Card, Charge = charge, CardAttempts = order.CardAttempts + 1 }, card,
             whatever);
     }
@@ -57,6 +65,15 @@ public sealed class PayByCard(ISiteOrderStore orders, ISiteOrderTickets tickets,
         }
 
         // charged, or not known yet: what counts is what the gateway says when asked again, and a gateway away now is asked later
+        var settled = await last.SettleAsync(order, cancellationToken);
+        return settled.IsSuccess && settled.Value.Status != SiteOrderStatus.Pending
+            ? Result<SiteOrderView>.Success(new SiteOrderView(ticket, settled.Value))
+            : Waiting(ticket, order);
+    }
+
+    /// <summary>The order moved on while this call was at it: another click has the card, or the Pix was paid just before it was given back.</summary>
+    private async Task<Result<SiteOrderView>> OvertakenAsync(string ticket, SiteOrder order, CancellationToken cancellationToken)
+    {
         var settled = await last.SettleAsync(order, cancellationToken);
         return settled.IsSuccess && settled.Value.Status != SiteOrderStatus.Pending
             ? Result<SiteOrderView>.Success(new SiteOrderView(ticket, settled.Value))

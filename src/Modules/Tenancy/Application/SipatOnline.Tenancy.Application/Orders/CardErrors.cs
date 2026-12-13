@@ -31,6 +31,10 @@ public static class CardErrors
 
     public static DomainError Invalid { get; } = new("order.card.invalid", "Não foi possível ler o cartão. Confira os dados e tente de novo.");
 
+    /// <summary>The Pix of the order could not be taken back: charged to a card as well, the purchase might be paid twice.</summary>
+    public static DomainError PixOpen { get; } =
+        new("order.card.pix_open", "O Pix deste pedido ainda vale, e não conseguimos cancelar agora. Pague com ele, ou tente o cartão quando ele vencer, em até 1 hora.", ErrorKind.Conflict);
+
     /// <summary>The order tried as many cards as one order may.</summary>
     public static DomainError Spent { get; } =
         new("order.card.spent", "Este pedido já teve muitas tentativas com cartão. Pague com Pix ou fale com a gente no WhatsApp.", ErrorKind.TooManyRequests);

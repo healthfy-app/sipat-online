@@ -56,6 +56,8 @@ internal sealed class PicPayStub : HttpMessageHandler
             return path == "charge/pix" ? Pix(id, body) : Card(id, body);
         }
 
+        if (path.EndsWith("/refund", StringComparison.Ordinal) && Charges.TryGetValue(path.Split('/')[1], out var back))
+            back["chargeStatus"] = (string?)back["chargeStatus"] == "PAID" ? "REFUNDED" : "CANCELED";
         return Charges.TryGetValue(path.Split('/')[1], out var found) ? Json(found) : Json(new JsonObject(), HttpStatusCode.UnprocessableEntity);
     }
 

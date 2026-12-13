@@ -40,23 +40,27 @@ internal sealed class FakePaymentGateway : IPaymentGateway
 
     public List<string> Cancelled { get; } = [];
 
+    /// <summary>Whether it takes back a charge when asked; when not, the charge goes on as it was.</summary>
+    public bool TakesBack { get; set; } = true;
+
     public IReadOnlyCollection<GatewayPayment> Payments => payments.Values;
 
     public Task<PaymentCharge> ChargeAsync(SiteOrder order, CancellationToken cancellationToken)
     {
         Answer();
         var id = $"pay_{++made}";
-        payments[id] = new GatewayPayment(id, order.Id, order.Value, PaymentState.Waiting);
+        payments[id] = new GatewayPayment(id, order.Id, order.Value, PaymentState.Waiting, order.Method == PaymentMethod.Pix);
         return Task.FromResult(new PaymentCharge(id, "pagina", null, order.Method == PaymentMethod.Pix ? "codigo" : null));
     }
 
-    public PaymentCharge? NextCardCharge(SiteOrder order) => new($"pay_{++made}", null, null, null, Clock.GetUtcNow() + CardHold);
+    public PaymentCharge? NextCardCharge(SiteOrder order) => new($"pay_{made + 1}", null, null, null, Clock.GetUtcNow() + CardHold);
 
     public Task<CardAnswer> ChargeCardAsync(SiteOrder order, CardPayment card, CancellationToken cancellationToken)
     {
         // as a call over the network: one that is given up is not made
         cancellationToken.ThrowIfCancellationRequested();
         var id = order.Charge!.Id;
+        made++;
         Cards.Add((id, card));
         if (Down) return Task.FromResult(CardAnswer.Unknown);
         // a card the bank refused is a charge that ended; one the gateway did not take is no charge at all
@@ -75,7 +79,11 @@ internal sealed class FakePaymentGateway : IPaymentGateway
     public Task CancelAsync(string chargeId, CancellationToken cancellationToken)
     {
         Answer();
+        if (!TakesBack) throw new PaymentGatewayException("not now");
         Cancelled.Add(chargeId);
+        // one already paid is given back, as at PicPay
+        if (payments.GetValueOrDefault(chargeId) is { } payment)
+            payments[chargeId] = payment with { State = payment.State == PaymentState.Paid ? PaymentState.Returned : PaymentState.Ended };
         return Task.CompletedTask;
     }
 

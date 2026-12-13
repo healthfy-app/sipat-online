@@ -8,6 +8,8 @@ internal sealed record PicPayCharge(string? ChargeStatus, int? Amount, int? Orig
     /// <summary>What was charged, before anything given back.</summary>
     public int Whole => OriginalAmount is > 0 and var whole ? whole : Amount ?? 0;
 
+    public bool IsPix => Transactions is [{ Pix: not null }, ..];
+
     /// <summary>The charge and its payment read together. A Pix given back may go on as PAID: the money returned tells.</summary>
     public PaymentState State
     {

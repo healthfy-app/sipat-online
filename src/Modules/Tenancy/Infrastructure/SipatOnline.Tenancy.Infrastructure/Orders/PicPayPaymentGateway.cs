@@ -97,7 +97,7 @@ public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayCl
         // a notice of something else the account sells is not asked about
         if (PicPayChargeId.OrderOf(chargeId) is not { } order || await accounts.FindAsync(cancellationToken) is not { } account) return null;
         return await ReadAsync(account, chargeId, cancellationToken) is { } charge
-            ? new GatewayPayment(chargeId, order, charge.Whole / Cents, charge.State)
+            ? new GatewayPayment(chargeId, order, charge.Whole / Cents, charge.State, charge.IsPix)
             : null;
     }
 

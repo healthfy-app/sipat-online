@@ -69,6 +69,8 @@ public sealed partial class PicPayCards(PicPayClient picpay, IPaymentPulse pulse
         try
         {
             var kept = await picpay.SendAsync<PicPayCharge>(account, HttpMethod.Get, $"charge/{id}", null, cancellationToken);
+            // the id was already of a Pix whose answer was lost before the order kept it: the card was not charged
+            if (kept is { IsPix: true }) return (null, true);
             // nothing there after a silence is not a no yet: the charge may still be on its way
             return (kept, kept is null && refused);
         }

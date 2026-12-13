@@ -111,6 +111,7 @@ public static class TenancyModule
         services.AddScoped<LastCharge>();
         services.AddScoped<ICardAttempts, EfCardAttempts>();
         services.AddSingleton<ICardCeiling, CardCeiling>();
+        services.AddSingleton<IPaidTwiceAlarm, LoggedPaidTwiceAlarm>();
         services.AddScoped<IWaitingOrders, EfWaitingOrders>();
         services.AddHostedService<SiteOrderWatch>();
         services.AddSingleton<ISiteOrderTickets, ProtectedOrderTickets>();

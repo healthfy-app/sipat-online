@@ -59,10 +59,15 @@ public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
             .SetProperty(item => item.PixCode, charge.PixCode)
             .SetProperty(item => item.ChargeUntil, charge.Until), cancellationToken);
 
-    public async Task<bool> MarkPaidAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken) =>
-        await One(id).Where(item => item.Status == (int)SiteOrderStatus.Pending).ExecuteUpdateAsync(set => set
+    public async Task<bool> MarkPaidAsync(Guid id, string? seen, GatewayPayment by, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        var (another, method) = (by.Id != seen, (int)(by.IsPix ? PaymentMethod.Pix : PaymentMethod.Card));
+        return await One(id).Where(item => item.Status == (int)SiteOrderStatus.Pending && item.ChargeId == seen).ExecuteUpdateAsync(set => set
             .SetProperty(item => item.Status, (int)SiteOrderStatus.Paid)
-            .SetProperty(item => item.PaidAt, at), cancellationToken) == 1;
+            .SetProperty(item => item.PaidAt, at)
+            .SetProperty(item => item.ChargeId, by.Id)
+            .SetProperty(item => item.Method, item => another ? method : item.Method), cancellationToken) == 1;
+    }
 
     public async Task<bool> MarkActiveAsync(Guid id, CancellationToken cancellationToken) =>
         await One(id).Where(item => item.Status == (int)SiteOrderStatus.Paid)

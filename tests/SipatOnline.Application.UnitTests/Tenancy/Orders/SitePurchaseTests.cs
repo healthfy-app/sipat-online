@@ -252,8 +252,8 @@ public sealed class SitePurchaseTests
         await Settle("pay_1");
         await Settle("pay_1");
 
-        // only the notice that took the order to paid asks for the e-mails, inside its transaction
-        Assert.Equal(new[] { "begin", "mail:OrderPaid", "mail:OrderSold", "commit", "begin", "commit", "begin", "commit" }, journal);
+        // only the notice that took the order to paid asks for the e-mails, inside its transaction; the others find it paid and change nothing
+        Assert.Equal(new[] { "begin", "mail:OrderPaid", "mail:OrderSold", "commit" }, journal);
         Assert.Equal(new[] { SiteMailKind.OrderPaid, SiteMailKind.OrderSold }, mails.Rows.Select(row => row.Kind));
     }
 
@@ -280,7 +280,7 @@ public sealed class SitePurchaseTests
         Assert.Equal(SiteOrderStatus.Paid, (await Find(ticket, check: true)).Value.Order.Status);
     }
 
-    private SettlePayment Settler => new(orders, gateway, mails, new FakeUnitOfWork(journal), clock);
+    private SettlePayment Settler => new(orders, gateway, mails, new FakeUnitOfWork(journal), new FakePaidTwiceAlarm(), clock);
 
     private LastCharge Last => new(orders, gateway, Settler, clock);
 

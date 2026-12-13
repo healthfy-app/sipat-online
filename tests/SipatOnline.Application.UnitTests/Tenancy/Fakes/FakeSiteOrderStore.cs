@@ -27,8 +27,25 @@ internal sealed class FakeSiteOrderStore(TimeProvider? clock = null) : ISiteOrde
     public Task SetChargeAsync(Guid id, PaymentMethod method, PaymentCharge charge, CancellationToken cancellationToken) =>
         Change(id, order => order with { Method = method, Charge = charge });
 
-    public Task<bool> MarkPaidAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken) =>
-        Move(id, SiteOrderStatus.Pending, order => order with { Status = SiteOrderStatus.Paid, PaidAt = at });
+    /// <summary>What happens between a payment being read and the order being marked, once.</summary>
+    public Func<Task>? BeforePaid { get; set; }
+
+    public async Task<bool> MarkPaidAsync(Guid id, string? seen, GatewayPayment by, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        if (BeforePaid is { } other)
+        {
+            BeforePaid = null;
+            await other();
+        }
+
+        return rows[id].Charge?.Id == seen && await Move(id, SiteOrderStatus.Pending, order => order with
+        {
+            Status = SiteOrderStatus.Paid,
+            PaidAt = at,
+            Method = by.Id == seen ? order.Method : by.IsPix ? PaymentMethod.Pix : PaymentMethod.Card,
+            Charge = by.Id == seen ? order.Charge : new PaymentCharge(by.Id, null, null, null),
+        });
+    }
 
     public Task<bool> MarkActiveAsync(Guid id, CancellationToken cancellationToken) =>
         Move(id, SiteOrderStatus.Paid, order => order with { Status = SiteOrderStatus.Active });

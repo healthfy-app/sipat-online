@@ -198,6 +198,17 @@ public sealed class PicPayPaymentGatewayTests : IDisposable
         Assert.Equal(PaymentFailure.Charge, signs.Last);
     }
 
+    [Fact]
+    public async Task A_card_under_the_id_of_a_pix_whose_answer_was_lost_was_not_charged()
+    {
+        await gateway.ChargeAsync(Order, default);
+
+        var answer = await gateway.ChargeCardAsync(Order with { Method = PaymentMethod.Card, Charge = gateway.NextCardCharge(Order) },
+            new CardPayment("card_t/AIChh82EgN440hTW8vQq", 1, null), default);
+
+        Assert.Equal(CardAnswer.Refused(CardRefusal.NotTaken), answer);
+    }
+
     [Theory]
     [InlineData("PRE_AUTHORIZED", "PENDING", 0, PaymentState.Waiting)]
     [InlineData("PRE_AUTHORIZED", "EXPIRED", 0, PaymentState.Ended)]
@@ -214,7 +225,7 @@ public sealed class PicPayPaymentGatewayTests : IDisposable
         kept["refundedAmount"] = refunded;
         kept["transactions"]![0]!["transactionStatus"] = transaction;
 
-        Assert.Equal(new GatewayPayment(id, Order.Id, 981m, expected), await gateway.FindAsync(id, default));
+        Assert.Equal(new GatewayPayment(id, Order.Id, 981m, expected, IsPix: true), await gateway.FindAsync(id, default));
     }
 
     [Fact]

@@ -260,6 +260,70 @@ public sealed class CardPaymentTests
         Assert.Empty(gateway.Cards);
     }
 
+    [Fact]
+    public async Task While_the_pix_cannot_be_taken_back_no_card_is_charged()
+    {
+        var ticket = (await Place(Good with { Method = "pix" })).Value.Ticket;
+        gateway.TakesBack = false;
+
+        Refused.With(await Pay(ticket), "order.card.pix_open", ErrorKind.Conflict);
+        Assert.Equal((0, "pay_1", PaymentMethod.Pix), (gateway.Cards.Count, orders.Only.Charge!.Id, orders.Only.Method));
+
+        // and the Pix the buyer holds still pays the order
+        gateway.Set("pay_1", PaymentState.Paid);
+        Assert.Equal(SiteOrderStatus.Paid, (await Find(ticket, check: true)).Value.Order.Status);
+    }
+
+    [Fact]
+    public async Task A_notice_read_before_the_pix_was_given_back_does_not_pay_the_order_after_the_card_took_its_place()
+    {
+        var ticket = (await Place(Good with { Method = "pix" })).Value.Ticket;
+        gateway.CardAnswer = CardAnswer.Refused(CardRefusal.Declined);
+        gateway.Set("pay_1", PaymentState.Paid);
+        // the notice read the Pix as paid; before it marks the order, the Pix is given back and a card, refused, takes its place
+        orders.BeforePaid = async () =>
+        {
+            gateway.Set("pay_1", PaymentState.Waiting);
+            Refused.With(await Pay(ticket), "order.card.declined", ErrorKind.Unprocessable);
+        };
+
+        await Settler.HandleAsync(new SettlePaymentCommand("pay_1"), CancellationToken.None);
+
+        Assert.Equal((SiteOrderStatus.Pending, "pay_2"), (orders.Only.Status, orders.Only.Charge!.Id));
+    }
+
+    [Fact]
+    public async Task A_pix_paid_on_top_of_the_card_is_reported_and_one_payment_told_twice_is_not()
+    {
+        var ticket = (await Place(Good with { Method = "pix" })).Value.Ticket;
+        Assert.Equal(SiteOrderStatus.Paid, (await Pay(ticket)).Value.Order.Status);
+        await Settler.HandleAsync(new SettlePaymentCommand("pay_2"), CancellationToken.None);
+        Assert.Empty(alarm.Raised);
+
+        gateway.Set("pay_1", PaymentState.Paid);
+        await Settler.HandleAsync(new SettlePaymentCommand("pay_1"), CancellationToken.None);
+
+        Assert.Equal(new[] { "pay_1" }, alarm.Raised);
+        Assert.Equal((SiteOrderStatus.Paid, "pay_2"), (orders.Only.Status, orders.Only.Charge!.Id));
+    }
+
+    [Fact]
+    public async Task The_charge_that_paid_is_the_orders_from_then_on_and_given_back_it_undoes_the_purchase()
+    {
+        var ticket = (await Place(Good with { Method = "pix" })).Value.Ticket;
+        gateway.CardAnswer = CardAnswer.Refused(CardRefusal.Declined);
+        await Pay(ticket);
+        // against what it said, the gateway lets the first Pix be paid
+        gateway.Set("pay_1", PaymentState.Paid);
+
+        await Settler.HandleAsync(new SettlePaymentCommand("pay_1"), CancellationToken.None);
+        Assert.Equal((SiteOrderStatus.Paid, PaymentMethod.Pix, "pay_1"), (orders.Only.Status, orders.Only.Method, orders.Only.Charge!.Id));
+
+        gateway.Set("pay_1", PaymentState.Returned);
+        await Settler.HandleAsync(new SettlePaymentCommand("pay_1"), CancellationToken.None);
+        Assert.Equal(SiteOrderStatus.Refunded, orders.Only.Status);
+    }
+
     [Theory]
     [InlineData(null, 1)]
     [InlineData("", 1)]
@@ -297,7 +361,9 @@ public sealed class CardPaymentTests
         Assert.DoesNotContain(Address, written, StringComparison.Ordinal);
     }
 
-    private SettlePayment Settler => new(orders, gateway, mails, new FakeUnitOfWork(journal), clock);
+    private readonly FakePaidTwiceAlarm alarm = new();
+
+    private SettlePayment Settler => new(orders, gateway, mails, new FakeUnitOfWork(journal), alarm, clock);
 
     private LastCharge Last => new(orders, gateway, Settler, clock);
 

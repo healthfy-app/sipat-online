@@ -70,7 +70,8 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
         try
         {
             var charge = await gateway.ChargeAsync(order, cancellationToken);
-            await orders.SetChargeAsync(order.Id, order.Method, charge, cancellationToken);
+            // the charge is made: the order keeps it even if the buyer has left
+            await orders.SetChargeAsync(order.Id, order.Method, charge, CancellationToken.None);
             return Result<SiteOrderView>.Success(new SiteOrderView(tickets.Issue(order.Id), order with { Charge = charge }));
         }
         catch (PaymentGatewayException)

@@ -24,6 +24,7 @@ public sealed class ConnectPaymentAccount(PaymentAccountDoor door, IPaymentAccou
 
         // the card is of the account: the same one typed again, as after a new secret, keeps it; another one starts without
         var card = await accounts.FindAsync(cancellationToken) is { } before && before.ClientId == id && before.IsTest == command.Test ? before.Card : null;
+        if (card is not null && (card.Token == secret || card.Token == token)) card = null;
         var account = new PaymentAccount(id, secret, token, command.Test, clock.GetUtcNow(), card);
         try
         {

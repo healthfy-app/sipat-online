@@ -118,6 +118,9 @@ public sealed class PaymentAccountTests
         Refused.With(await TurnOn(Card with { Token = "com espaço" }), "payment.card.invalid", ErrorKind.Validation);
         Refused.With(await TurnOn(Card with { Installments = 0 }), "payment.card.invalid", ErrorKind.Validation);
         Refused.With(await TurnOn(Card with { Installments = 13 }), "payment.card.invalid", ErrorKind.Validation);
+        // the token of the card is published: neither secret of the account may take its place
+        Refused.With(await TurnOn(Card with { Token = "segredo" }), "payment.card.secret", ErrorKind.Validation);
+        Refused.With(await TurnOn(Card with { Token = "aviso" }), "payment.card.secret", ErrorKind.Validation);
         accounts.CanKeep = false;
         Refused.With(await TurnOn(Card), "payment.account.no_vault", ErrorKind.Unavailable);
         Assert.Empty(journal);

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Infrastructure.Orders;
@@ -44,6 +45,16 @@ public sealed class CardCeilingTests
     }
 
     [Fact]
+    public void The_addresses_of_one_IPv6_network_count_as_one()
+    {
+        var ceiling = Ceiling(all: 5, each: 1);
+
+        Assert.True(ceiling.TryTake("2001:db8:1:2::1"));
+        Assert.False(ceiling.TryTake("2001:db8:1:2:ffff::9"));
+        Assert.True(ceiling.TryTake("2001:db8:1:3::1"));
+    }
+
+    [Fact]
     public void Requests_without_an_address_share_one_count()
     {
         var ceiling = Ceiling(all: 5, each: 1);
@@ -62,7 +73,7 @@ public sealed class CardCeilingTests
         Assert.True(options.CardCeilingEach >= PayByCard.MostAttempts);
     }
 
-    private CardCeiling Ceiling(int all, int each) => new(Options.Create(new PicPayOptions { CardCeiling = all, CardCeilingEach = each }), clock);
+    private CardCeiling Ceiling(int all, int each) => new(Options.Create(new PicPayOptions { CardCeiling = all, CardCeilingEach = each }), clock, NullLogger<CardCeiling>.Instance);
 
     private sealed class Clock : TimeProvider
     {

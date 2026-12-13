@@ -39,8 +39,9 @@ public sealed class ChangePaymentMethod(ISiteOrderStore orders, ISiteOrderTicket
             return Result<SiteOrderView>.Failure(SiteOrderErrors.GatewayDown);
         }
 
-        await orders.SetChargeAsync(id, method, charge, cancellationToken);
-        if (standing.Value == ChargeStanding.Open) await last.TakeBackAsync(order.Charge!.Id, cancellationToken);
+        // the charge is made: the order keeps it even if the buyer has left
+        await orders.SetChargeAsync(id, method, charge, CancellationToken.None);
+        if (standing.Value == ChargeStanding.Open) await last.TakeBackAsync(order.Charge!.Id, CancellationToken.None);
         return Result<SiteOrderView>.Success(new SiteOrderView(command.Ticket!, order with { Method = method, Charge = charge }));
     }
 }
