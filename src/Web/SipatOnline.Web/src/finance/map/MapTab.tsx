@@ -165,7 +165,7 @@ export function MapTab() {
 
   return <div className="grid gap-4">
     {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <section aria-labelledby="map-title" className="grid gap-3 rounded-lg bg-card p-5 shadow-card">
         <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2">
           {state && <Button aria-label="Voltar ao Brasil" onClick={back} size="icon" title="Voltar ao Brasil" variant="outline"><ArrowLeft aria-hidden="true" /></Button>}
