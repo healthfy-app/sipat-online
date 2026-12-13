@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.56.1', date: '13/12/2026', title: 'Filtros do mapa mais claros',
+    changes: [
+      { kind: 'melhoria', text: 'O filtro de funcionários diz quantas empresas têm o número anotado e quantas ainda não têm, com um clique para mostrar todas.' },
+      { kind: 'correcao', text: 'O mapa inteiro cabe na primeira tela, e o resultado dos filtros fica em cima dele.' },
+    ],
+  },
+  {
     version: '1.56.0', date: '13/12/2026', title: 'Filtros para achar a próxima empresa',
     changes: [
       { kind: 'novo', text: 'No Mercado do mapa, as empresas para prospectar têm filtros: setor, funcionários de tanto até tanto, capital social, tempo de empresa, contato e mensagens. O mapa e a lista mudam juntos.' },
