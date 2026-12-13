@@ -19,6 +19,23 @@ export function loadCities(): Promise<City[]> {
   return reading;
 }
 
+let readingMarket: Promise<Map<number, { small: number; medium: number }>> | null = null;
+
+/**
+ * How many establishments each city has that the NR-5 obliges to keep a CIPA, small and medium: an estimate made by
+ * scripts/market-required.mjs from the IBGE's count by city (public/geo/cidades-mercado.json). Read once, when asked.
+ */
+export function loadCityMarket(): Promise<Map<number, { small: number; medium: number }>> {
+  readingMarket ??= fetch('/geo/cidades-mercado.json')
+    .then(response => {
+      if (!response.ok) throw new Error('O mercado por cidade não pôde ser carregado.');
+      return response.json() as Promise<[code: number, small: number, medium: number][]>;
+    })
+    .then(rows => new Map(rows.map(([code, small, medium]) => [code, { small, medium }])))
+    .catch((failure: unknown) => { readingMarket = null; throw failure; });
+  return readingMarket;
+}
+
 const radians = Math.PI / 180;
 
 /** Where a city falls on the map, in the frame the states are drawn in: the same Mercator the outlines were made with. */

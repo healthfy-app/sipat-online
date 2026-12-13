@@ -41,11 +41,11 @@ const tones: Record<Tone, string> = { 0: 'fill-muted', 1: 'fill-primary/15', 2: 
 /**
  * Brazil, state by state, with a circle on every city that has a company. A state opens when it is chosen: the map
  * goes to it and the others fade. The companies of the market are rings, not full circles, so a client is never taken
- * for one of them. The outlines are the IBGE's, drawn once into brazil.ts, so there is no map service
+ * for one of them. Under both, the market of each city is a pale disc, as large as how many establishments it has. The outlines are the IBGE's, drawn once into brazil.ts, so there is no map service
  * behind this and nothing to pay per view.
  */
-export function BrazilMap({ spots, prospects, toneOf, describe, focus, onFocus, chosen, onChoose, className }: {
-  spots: CitySpot[]; prospects: CitySpot[]; toneOf: (uf: string) => Tone; describe: (state: MapState) => string; focus: string | null; onFocus: (uf: string | null) => void;
+export function BrazilMap({ spots, prospects, density, toneOf, describe, focus, onFocus, chosen, onChoose, className }: {
+  spots: CitySpot[]; prospects: CitySpot[]; density: CitySpot[]; toneOf: (uf: string) => Tone; describe: (state: MapState) => string; focus: string | null; onFocus: (uf: string | null) => void;
   chosen: number | null; onChoose: (code: number | null) => void; className?: string;
 }) {
   const focused = focus ? states.find(state => state.uf === focus) ?? null : null;
@@ -66,6 +66,8 @@ export function BrazilMap({ spots, prospects, toneOf, describe, focus, onFocus, 
   const unit = view[2] / width;
   const visible = focus ? spots.filter(spot => spot.uf === focus) : spots;
   const around = focus ? prospects.filter(spot => spot.uf === focus) : prospects;
+  const cloud = focus ? density.filter(spot => spot.uf === focus) : density;
+  const most = cloud.reduce((top, spot) => Math.max(top, spot.count), 1);
   const pick = (spot: CitySpot) => { onChoose(spot.code === chosen ? null : spot.code); if (!focus) onFocus(spot.uf); };
   const open = (state: MapState) => { onChoose(null); onFocus(state.uf === focus ? null : state.uf); };
 
@@ -82,6 +84,16 @@ export function BrazilMap({ spots, prospects, toneOf, describe, focus, onFocus, 
           onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(state); } }}
           role="button" strokeLinejoin="round" strokeWidth={1} tabIndex={0} vectorEffect="non-scaling-stroke"
         ><title>{label}</title></path>;
+      })}
+    </g>
+    <g>
+      {[...cloud].sort((a, b) => b.count - a.count).map(spot => {
+        // the area follows the count, so a city with four times as many is twice as wide
+        const radius = Math.max(2.5, 30 * Math.sqrt(spot.count / most)) * unit;
+        const label = `${spot.name}, ${spot.uf}: cerca de ${spot.count.toLocaleString('pt-BR')} obrigadas a ter CIPA`;
+        return <circle aria-label={label} className={cn('cursor-pointer fill-primary/25 stroke-primary/60 outline-none transition-[fill] duration-150 hover:fill-primary/45 focus-visible:fill-primary/45', spot.code === chosen && 'fill-primary/45 stroke-primary')}
+          cx={spot.x} cy={spot.y} key={spot.code} onClick={() => pick(spot)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(spot); } }}
+          r={radius} role="button" strokeWidth={1} tabIndex={-1} vectorEffect="non-scaling-stroke"><title>{label}</title></circle>;
       })}
     </g>
     <g>
