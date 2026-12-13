@@ -24,7 +24,7 @@ export function Games() {
     <section id="jogos" className="relative isolate overflow-hidden bg-forest-950 py-16 text-white lg:py-20">
       <div aria-hidden="true" className="pointer-events-none absolute -top-40 left-1/2 -z-10 size-[900px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(31,140,96,0.28),transparent)]" />
       <div className={container}>
-        <Heading light eyebrow="Gamificação" parts={[{ text: 'Jogos que fazem pensar. ' }, { text: 'Um ranking que movimenta a empresa.', accent: true }]}
+        <Heading light eyebrow="Gamificação" parts={[{ text: 'Jogos que fazem pensar e ' }, { text: 'um ranking que movimenta a empresa.', accent: true }]}
           lead="Mais de 200 jogos prontos entram entre os vídeos, em três níveis. Cada acerto vale pontos, e o ranking mostra quem está na frente: pessoas, setores e unidades." />
         <ul className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:mt-12 lg:grid-cols-4">
           {kinds.map((kind, index) => (
