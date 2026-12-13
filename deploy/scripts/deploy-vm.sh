@@ -134,6 +134,10 @@ if [ -n "$site_host" ]; then
   # read by compose (the site container and the web container's route to it) and by issue-certificates.sh
   put SITE_HOST "$site_host"
   put SIPAT_SITE_IMAGE "sipat-online-site:$tag"
+  # the site of the dev VM is a copy: search engines keep only the one in production
+  if [ "$environment" = "production" ]; then
+    put SITE_INDEXED true
+  fi
 fi
 put CERTIFICATE_MODE "${CERTIFICATE_MODE:-manual}"
 put ACME_EMAIL "${ACME_EMAIL:-}"
