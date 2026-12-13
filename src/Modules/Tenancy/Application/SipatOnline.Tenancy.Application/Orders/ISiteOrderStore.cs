@@ -11,7 +11,11 @@ public interface ISiteOrderStore
 
     Task<SiteOrder?> FindAsync(Guid id, CancellationToken cancellationToken);
 
-    Task SetChargeAsync(Guid id, PaymentMethod method, PaymentCharge charge, CancellationToken cancellationToken);
+    /// <summary>
+    /// Gives the order a new charge in the place of the one it had (<paramref name="seen"/>, or null). False when the order no
+    /// longer waits or its charge is another by now, unless it is this very one, which two clicks share.
+    /// </summary>
+    Task<bool> SetChargeAsync(Guid id, string? seen, PaymentMethod method, PaymentCharge charge, CancellationToken cancellationToken);
 
     /// <summary>
     /// From waiting to paid, and from then on its charge is the one that paid it (<paramref name="by"/>): that one, given back,

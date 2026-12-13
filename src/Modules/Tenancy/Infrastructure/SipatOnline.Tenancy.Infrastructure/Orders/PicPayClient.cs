@@ -29,13 +29,14 @@ public sealed partial class PicPayClient(HttpClient http, PicPayTokens tokens, I
             status => method == HttpMethod.Get && status is (HttpStatusCode.NotFound or HttpStatusCode.UnprocessableEntity), cancellationToken);
 
     /// <summary>
-    /// A request PicPay may refuse for what it carries, as a card: the refusal, any 4xx, is the answer null. What throws is a
-    /// silence or a failure of PicPay's own, after which nobody knows whether it was done.
+    /// A request PicPay may refuse for what it carries, as a card: the refusal, a 4xx, is the answer null. What throws is a
+    /// silence, a failure of PicPay's own or a 4xx that says "not now", after which nobody knows whether it was done.
     /// </summary>
     internal Task<T?> TryAsync<T>(PaymentAccount account, string path, object body, CancellationToken cancellationToken)
         where T : class =>
         SendAsync<T>(account, HttpMethod.Post, path, body,
-            status => status is >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError, cancellationToken);
+            status => status is >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError and not
+                (HttpStatusCode.RequestTimeout or HttpStatusCode.Conflict or HttpStatusCode.TooManyRequests), cancellationToken);
 
     /// <summary>
     /// Whether the account is signed in, with the sign-in already kept when there is one. For what must not be left in doubt:

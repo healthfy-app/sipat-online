@@ -51,11 +51,12 @@ public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayCl
     {
         for (var tried = 0; tried < Tries; tried++)
         {
-            var until = clock.GetUtcNow() + options.Value.PixLifetime;
             var id = PicPayChargeId.Next(order) ?? throw new PaymentGatewayException("The order was charged too many times.");
             var charge = await MakeAsync(account, id, order, cancellationToken);
             if (charge is not null && charge.State != PaymentState.Ended)
             {
+                // counted from PicPay's answer: the order must not take for over a Pix that can still be paid there
+                var until = clock.GetUtcNow() + options.Value.PixLifetime;
                 return charge.Transactions is [{ Pix.QrCode: { Length: > 0 } code }, ..]
                     ? new PaymentCharge(id, null, null, code, until)
                     : throw new PaymentGatewayException("PicPay answered without the Pix code.");

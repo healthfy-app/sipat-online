@@ -25,8 +25,9 @@ public sealed class EfCardAttempts(PlatformDbContext db, TimeProvider clock) : I
     public Task EndAsync(Guid orderId, string chargeId, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
+        // only the card's: a Pix asked at the same moment may have taken the id first, and it is still to be paid
         return db.SiteOrders
-            .Where(item => item.Id == orderId && item.Status == (int)SiteOrderStatus.Pending && item.ChargeId == chargeId)
+            .Where(item => item.Id == orderId && item.Status == (int)SiteOrderStatus.Pending && item.ChargeId == chargeId && item.Method == (int)PaymentMethod.Card)
             .ExecuteUpdateAsync(set => set.SetProperty(item => item.ChargeUntil, now), cancellationToken);
     }
 }

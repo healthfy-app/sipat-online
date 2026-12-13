@@ -258,6 +258,23 @@ public sealed class SitePurchaseTests
     }
 
     [Fact]
+    public async Task A_pix_paid_while_another_was_being_made_settles_the_order_and_the_new_one_is_taken_back()
+    {
+        var ticket = (await Place(Good)).Value.Ticket;
+        var other = orders.Only.Method == PaymentMethod.Pix ? "boleto" : "pix";
+        orders.BeforeCharge = async () =>
+        {
+            gateway.Set("pay_1", PaymentState.Paid);
+            await Settle("pay_1");
+        };
+
+        var changed = await Change(ticket, other);
+
+        Assert.Equal((SiteOrderStatus.Paid, "pay_1"), (changed.Value.Order.Status, orders.Only.Charge!.Id));
+        Assert.Equal(new[] { "pay_2" }, gateway.Cancelled);
+    }
+
+    [Fact]
     public async Task Money_given_back_closes_the_order()
     {
         var ticket = (await Place(Good)).Value.Ticket;
@@ -285,7 +302,7 @@ public sealed class SitePurchaseTests
     private LastCharge Last => new(orders, gateway, Settler, clock);
 
     private Task<Result<SiteOrderView>> Place(PlaceSiteOrderCommand command) =>
-        new PlaceSiteOrder(orders, tickets, gateway, tenants, addresses, clock).HandleAsync(command, CancellationToken.None);
+        new PlaceSiteOrder(orders, tickets, gateway, new SiteKeys(tenants, addresses), Last, clock).HandleAsync(command, CancellationToken.None);
 
     private Task<Result<bool>> Settle(string chargeId) => Settler.HandleAsync(new SettlePaymentCommand(chargeId), CancellationToken.None);
 

@@ -50,14 +50,14 @@ public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
     public Task<SiteOrder?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         One(id).AsNoTracking().Select(ToOrder).SingleOrDefaultAsync(cancellationToken);
 
-    public Task SetChargeAsync(Guid id, PaymentMethod method, PaymentCharge charge, CancellationToken cancellationToken) =>
-        One(id).ExecuteUpdateAsync(set => set
+    public async Task<bool> SetChargeAsync(Guid id, string? seen, PaymentMethod method, PaymentCharge charge, CancellationToken cancellationToken) =>
+        await One(id).Where(item => item.Status == (int)SiteOrderStatus.Pending && (item.ChargeId == seen || item.ChargeId == charge.Id)).ExecuteUpdateAsync(set => set
             .SetProperty(item => item.Method, (int)method)
             .SetProperty(item => item.ChargeId, charge.Id)
             .SetProperty(item => item.ChargePageUrl, charge.PageUrl)
             .SetProperty(item => item.BoletoUrl, charge.BoletoUrl)
             .SetProperty(item => item.PixCode, charge.PixCode)
-            .SetProperty(item => item.ChargeUntil, charge.Until), cancellationToken);
+            .SetProperty(item => item.ChargeUntil, charge.Until), cancellationToken) == 1;
 
     public async Task<bool> MarkPaidAsync(Guid id, string? seen, GatewayPayment by, DateTimeOffset at, CancellationToken cancellationToken)
     {

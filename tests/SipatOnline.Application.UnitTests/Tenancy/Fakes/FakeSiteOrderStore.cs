@@ -24,8 +24,20 @@ internal sealed class FakeSiteOrderStore(TimeProvider? clock = null) : ISiteOrde
 
     public Task<SiteOrder?> FindAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(rows.GetValueOrDefault(id));
 
-    public Task SetChargeAsync(Guid id, PaymentMethod method, PaymentCharge charge, CancellationToken cancellationToken) =>
-        Change(id, order => order with { Method = method, Charge = charge });
+    /// <summary>What happens between the gateway making a charge and the order keeping it, once.</summary>
+    public Func<Task>? BeforeCharge { get; set; }
+
+    public async Task<bool> SetChargeAsync(Guid id, string? seen, PaymentMethod method, PaymentCharge charge, CancellationToken cancellationToken)
+    {
+        if (BeforeCharge is { } other)
+        {
+            BeforeCharge = null;
+            await other();
+        }
+
+        return (rows[id].Charge?.Id == seen || rows[id].Charge?.Id == charge.Id) &&
+            await Move(id, SiteOrderStatus.Pending, order => order with { Method = method, Charge = charge });
+    }
 
     /// <summary>What happens between a payment being read and the order being marked, once.</summary>
     public Func<Task>? BeforePaid { get; set; }
@@ -73,7 +85,7 @@ internal sealed class FakeSiteOrderStore(TimeProvider? clock = null) : ISiteOrde
     }
 
     public Task EndAsync(Guid orderId, string chargeId, CancellationToken cancellationToken) =>
-        rows[orderId] is { Status: SiteOrderStatus.Pending, Charge: { } charge } && charge.Id == chargeId
+        rows[orderId] is { Status: SiteOrderStatus.Pending, Method: PaymentMethod.Card, Charge: { } charge } && charge.Id == chargeId
             ? Change(orderId, row => row with { Charge = charge with { Until = (clock ?? TimeProvider.System).GetUtcNow() } })
             : Task.CompletedTask;
 

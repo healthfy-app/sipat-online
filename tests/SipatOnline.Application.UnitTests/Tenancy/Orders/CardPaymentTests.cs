@@ -275,6 +275,17 @@ public sealed class CardPaymentTests
     }
 
     [Fact]
+    public async Task A_refused_card_does_not_end_a_pix_that_took_its_id_first()
+    {
+        var ticket = (await Place(Good with { Method = "pix" })).Value.Ticket;
+
+        await orders.EndAsync(orders.Only.Id, "pay_1", CancellationToken.None);
+
+        Assert.Null(orders.Only.Charge!.Until);
+        Assert.Equal(SiteOrderStatus.Pending, (await Find(ticket, check: true)).Value.Order.Status);
+    }
+
+    [Fact]
     public async Task A_notice_read_before_the_pix_was_given_back_does_not_pay_the_order_after_the_card_took_its_place()
     {
         var ticket = (await Place(Good with { Method = "pix" })).Value.Ticket;
@@ -368,7 +379,7 @@ public sealed class CardPaymentTests
     private LastCharge Last => new(orders, gateway, Settler, clock);
 
     private Task<Result<SiteOrderView>> Place(PlaceSiteOrderCommand command) =>
-        new PlaceSiteOrder(orders, tickets, gateway, new FakeTenantStore(journal), new FakePortalAddresses(), clock).HandleAsync(command, CancellationToken.None);
+        new PlaceSiteOrder(orders, tickets, gateway, new SiteKeys(new FakeTenantStore(journal), new FakePortalAddresses()), Last, clock).HandleAsync(command, CancellationToken.None);
 
     private Task<Result<SiteOrderView>> Pay(string ticket, string? token = Token, int installments = 1) =>
         new PayByCard(orders, tickets, gateway, Last, orders, ceiling)

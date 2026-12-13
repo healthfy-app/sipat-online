@@ -109,6 +109,7 @@ public static class TenancyModule
         services.AddScoped<PicPayCards>();
         services.AddScoped<IPaymentGateway, PicPayPaymentGateway>();
         services.AddScoped<LastCharge>();
+        services.AddScoped<SiteKeys>();
         services.AddScoped<ICardAttempts, EfCardAttempts>();
         services.AddSingleton<ICardCeiling, CardCeiling>();
         services.AddSingleton<IPaidTwiceAlarm, LoggedPaidTwiceAlarm>();

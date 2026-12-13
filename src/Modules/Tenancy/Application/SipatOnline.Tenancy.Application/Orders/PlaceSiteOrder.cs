@@ -11,8 +11,8 @@ namespace SipatOnline.Tenancy.Application.Orders;
 /// the order it belongs to, even if the answer never reaches the browser. The same request sent again finds the order it made.
 /// An order to be paid with a card typed on the site is kept without a charge: its page makes one when the card comes.
 /// </summary>
-public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tickets, IPaymentGateway gateway, ITenantStore tenants,
-    IPortalAddresses addresses, TimeProvider clock)
+public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tickets, IPaymentGateway gateway, SiteKeys keys,
+    LastCharge last, TimeProvider clock)
     : IUseCase<PlaceSiteOrderCommand, SiteOrderView>
 {
     public async Task<Result<SiteOrderView>> HandleAsync(PlaceSiteOrderCommand command, CancellationToken cancellationToken)
@@ -39,8 +39,7 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
         var order = new SiteOrder(SiteOrderId.Of(command.Request), clock.GetUtcNow(), SiteOrderStatus.Pending, plan, price.Top, price.Value,
             buyer.Value with { Key = key.Value.Value }, method);
         if (await orders.FindAsync(order.Id, cancellationToken) is { } made) return await AgainAsync(made, order, typed, cancellationToken);
-        if (addresses.IsOperation(key.Value.Value) || await tenants.FindByKeyAsync(key.Value, cancellationToken) is not null)
-            return Result<SiteOrderView>.Failure(SiteOrderErrors.KeyTaken);
+        if (await keys.IsTakenAsync(key.Value, cancellationToken)) return Result<SiteOrderView>.Failure(SiteOrderErrors.KeyTaken);
 
         if (await orders.AddAsync(order, cancellationToken)) return await OpenAsync(order, typed, cancellationToken);
 
@@ -70,9 +69,8 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
         try
         {
             var charge = await gateway.ChargeAsync(order, cancellationToken);
-            // the charge is made: the order keeps it even if the buyer has left
-            await orders.SetChargeAsync(order.Id, order.Method, charge, CancellationToken.None);
-            return Result<SiteOrderView>.Success(new SiteOrderView(tickets.Issue(order.Id), order with { Charge = charge }));
+            var kept = await last.KeepAsync(order, order.Method, charge);
+            return Result<SiteOrderView>.Success(new SiteOrderView(tickets.Issue(order.Id), kept, last.AwaitsCard(kept)));
         }
         catch (PaymentGatewayException)
         {

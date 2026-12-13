@@ -45,6 +45,19 @@ public sealed class LastCharge(ISiteOrderStore orders, IPaymentGateway gateway, 
     }
 
     /// <summary>
+    /// The order with the charge the gateway has just made for it, kept even if the buyer has left. An order that moved on
+    /// meanwhile, as one whose last Pix was paid, stays as it is: the new charge is taken back, so that nobody pays twice.
+    /// </summary>
+    public async Task<SiteOrder> KeepAsync(SiteOrder order, PaymentMethod method, PaymentCharge charge)
+    {
+        var whatever = CancellationToken.None;
+        if (await orders.SetChargeAsync(order.Id, order.Charge?.Id, method, charge, whatever)) return order with { Method = method, Charge = charge };
+        var now = await orders.FindAsync(order.Id, whatever) ?? order;
+        if (now.Charge?.Id != charge.Id) await TakeBackAsync(charge.Id, whatever);
+        return now;
+    }
+
+    /// <summary>
     /// Takes back the charge the buyer could still pay, before another is made, and settles the order by what the gateway then
     /// says of it: paid or given back in the meantime, the order comes back so. Still waiting, and the buyer could pay twice:
     /// that is refused.
