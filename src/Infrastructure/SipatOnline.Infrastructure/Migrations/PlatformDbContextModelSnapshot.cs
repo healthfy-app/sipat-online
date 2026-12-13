@@ -1788,6 +1788,49 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("DirectSales", "tenancy");
                 });
 
+            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.MarketCompanyEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("CityCode")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Contact")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("RegisteredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Size")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CityCode");
+
+                    b.ToTable("MarketCompanies", "tenancy");
+                });
+
             modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.PaymentAccountEntity", b =>
                 {
                     b.Property<int>("Id")
@@ -2915,6 +2958,9 @@ namespace SipatOnline.Infrastructure.Migrations
 
                     b.Property<Guid?>("CertificateTemplateId")
                         .HasColumnType("uuid");
+
+                    b.Property<int?>("CityCode")
+                        .HasColumnType("integer");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");

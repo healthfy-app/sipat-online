@@ -9,6 +9,7 @@ using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Finance;
 using SipatOnline.Tenancy.Application.Mail;
+using SipatOnline.Tenancy.Application.Market;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Payments;
 using SipatOnline.Tenancy.Application.Quotes;
@@ -43,6 +44,7 @@ public static class TenancyModule
         services.AddScoped<IValidator<UpdateTenantBrandingRequest>, UpdateTenantBrandingRequestValidator>();
         // the quotes of the site: kept by the request, with the e-mail to SIPAT Online asked in the same transaction
         services.AddScoped<IQuoteRequestStore, EfQuoteRequestStore>();
+        services.AddScoped<IMarketCompanyStore, EfMarketCompanyStore>();
         AddSiteMail(services, configuration);
         AddSiteOrders(services, configuration);
         // the operation's finance: the sales written by hand, read beside the site's paid orders

@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.50.0', date: '13/12/2026', title: 'Mapa das empresas e do mercado',
+    changes: [
+      { kind: 'novo', text: 'O Gestor financeiro ganhou a aba "Mapa": o Brasil por estado, com um círculo em cada cidade que tem empresa cliente. Clicar em um estado aproxima o mapa e mostra as empresas dele. A operação informa a cidade de cada empresa ali mesmo.' },
+      { kind: 'novo', text: 'No mapa, a camada "Mercado" pinta cada estado pela quantidade de estabelecimentos de pequeno e médio porte (20 a 499 pessoas), com os números do IBGE e a fonte ao lado de cada um.' },
+      { kind: 'novo', text: 'A operação anota empresas do mercado, que ainda não são clientes: nome, cidade, porte, contato e a referência de onde a informação veio. Cada uma vira um pino no mapa, e a referência é obrigatória.' },
+    ],
+  },
+  {
     version: '1.49.3', date: '13/12/2026', title: 'Os e-mails do site agora saem',
     changes: [
       { kind: 'correcao', text: 'O servidor de e-mail recusava as mensagens do site: o orçamento pedido por e-mail, o aviso de novo pedido e os e-mails da compra. A plataforma agora se identifica do jeito que o servidor exige.' },
