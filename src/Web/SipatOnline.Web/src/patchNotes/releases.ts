@@ -16,6 +16,16 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.55.0', date: '13/12/2026', title: 'O mapa aproxima até a cidade',
+    changes: [
+      { kind: 'novo', text: 'O mapa tem zoom do Brasil até a cidade: botões de aproximar e afastar, dois cliques, Ctrl com a rolagem, arrastar e, no celular, dois dedos.' },
+      { kind: 'melhoria', text: 'As bolas não se cobrem mais: as que ficariam juntas viram uma só, com a soma, e se separam ao aproximar. São cinco tamanhos, explicados na legenda.' },
+      { kind: 'melhoria', text: 'As nossas empresas são pinos verdes e as para prospectar são bolas amarelas.' },
+      { kind: 'melhoria', text: 'A cor do estado agora leva em conta a população: mais escuro é onde há mais empresas que precisam de SIPAT por habitante.' },
+      { kind: 'novo', text: 'As referências do mapa incluem os estudos que orientaram o desenho.' },
+    ],
+  },
+  {
     version: '1.54.0', date: '13/12/2026', title: 'O mapa com contato, endereço e mensagem para cada empresa',
     changes: [
       { kind: 'novo', text: 'Uma empresa com unidades aparece no mapa na cidade de cada uma delas. A operação diz a cidade de cada unidade no próprio mapa.' },

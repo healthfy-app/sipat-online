@@ -61,25 +61,27 @@ export function searchCities(cities: City[], text: string, limit = 8): City[] {
   return found.sort((a, b) => starts(a) - starts(b) || a.name.length - b.name.length || a.name.localeCompare(b.name, 'pt-BR')).slice(0, limit);
 }
 
-/** The whole of Brazil, as a view of the map. */
-export const wholeView: View = [0, 0, frame.width, frame.height];
+/** The whole of Brazil, as a view of the map, with room at the edges for the mark of a city on the coast. */
+export const wholeView: View = [-0.045 * frame.width, -0.045 * frame.height, 1.09 * frame.width, 1.09 * frame.height];
 
 /** What the map shows: a rectangle of the frame, left, top, width and height. */
 export type View = [x: number, y: number, width: number, height: number];
 
-/** How far in the map goes: a state never fills more than this many times the size it has in the whole country. */
+/** How far in the map goes by hand: some seventy kilometres from side to side, a city and its neighbours. */
+export const closest = 64;
+/** How far in it goes by itself: a state never fills more than this many times the size it has in the whole country. */
 const deepest = 14;
 /** The air left around a state, as a share of its own size. */
 const air = 0.14;
 
 /** The view that frames a state: its box with air around it, in the shape of the frame, and never deeper than the limit. */
-export function viewOf(box: readonly [number, number, number, number]): View {
+export function viewOf(box: readonly [number, number, number, number], limit = deepest): View {
   const [x0, y0, x1, y1] = box;
   const shape = frame.width / frame.height;
   let width = (x1 - x0) * (1 + air * 2);
   let height = (y1 - y0) * (1 + air * 2);
   if (width / height > shape) height = width / shape; else width = height * shape;
-  width = Math.max(width, frame.width / deepest);
+  width = Math.max(width, frame.width / limit);
   height = width / shape;
   return [(x0 + x1) / 2 - width / 2, (y0 + y1) / 2 - height / 2, width, height];
 }

@@ -27,7 +27,7 @@ const limits = [
  */
 export function Sources({ market }: { market: boolean }) {
   const [open, setOpen] = useState(false);
-  const listed = market ? [sources.market, sources.norm, sources.risk, sources.cityMarket, sources.registry, sources.registryCopy, sources.maps, sources.outline, sources.cities] : [sources.outline, sources.cities];
+  const listed = market ? [sources.market, sources.norm, sources.risk, sources.cityMarket, sources.population, sources.registry, sources.registryCopy, sources.maps, sources.outline, sources.cities] : [sources.outline, sources.cities];
   return <section aria-labelledby="map-sources" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-card p-5 shadow-card">
     <div className="grid min-w-0 gap-0.5">
       <h2 className="m-0 text-base font-semibold" id="map-sources">Fontes e método</h2>
@@ -55,6 +55,13 @@ export function Sources({ market }: { market: boolean }) {
           <h3 className={heading}>O que a conta não diz</h3>
           <ul className="m-0 grid list-disc gap-1.5 pl-5">{limits.map(limit => <li key={limit}>{limit}</li>)}</ul>
         </section>}
+        <section className="grid gap-2">
+          <h3 className={heading}>Por que o mapa é desenhado assim</h3>
+          <ul className="m-0 grid list-disc gap-2 pl-5">{sources.drawing.map(item => <li key={item.url}>
+            {item.why}
+            <span className="mt-0.5 block text-xs text-muted-foreground">{item.reference} Disponível em:{' '}<a className={link} href={item.url} rel="noreferrer" target="_blank">{shown(item.url)}</a>. Acesso em: 13 dez. 2026.</span>
+          </li>)}</ul>
+        </section>
         {market && <section className="grid gap-1">
           <h3 className={heading}>Empresas para prospectar</h3>
           <p className="m-0">Cada uma traz a própria referência no cartão dela, na lista ao lado do mapa. As do estudo e do Google Maps citam também o site da própria empresa. A Receita não publica o número de empregados, por isso o porte quase sempre está “a confirmar”; e o e-mail ou o telefone do cadastro pode ser de quem cuida da contabilidade.</p>
