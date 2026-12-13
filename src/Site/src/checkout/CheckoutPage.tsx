@@ -2,7 +2,8 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { button, errorText, field, stepTitle } from '../components/ui';
-import { isKey, keyFrom, portalDomain, privacyAddress, reservedKeys } from '../lib/address';
+import { isKey, keyFrom, portalDomain, reservedKeys } from '../lib/address';
+import { privacyPage } from '../lib/company';
 import { cn } from '../lib/cn';
 import { cnpjKey, displayName, isCnpj, isEmail, isPhone, maskCnpj, maskPhone } from '../lib/forms';
 import { isPlanName, peopleFrom, priceOf, type PlanName } from '../plans';
@@ -210,7 +211,7 @@ export default function CheckoutPage() {
                 <label className="flex cursor-pointer items-start gap-3 text-[15px] leading-normal">
                   <input id="campo-terms" type="checkbox" checked={terms} onChange={event => { setTerms(event.target.checked); clear('terms'); }}
                     aria-invalid={!!errors.terms} aria-describedby={described('terms')} className="mt-0.5 size-5 shrink-0 accent-brand" />
-                  <span>Li e aceito a <a href={privacyAddress()} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4">política de privacidade</a> e os termos de uso da SIPAT Online.</span>
+                  <span>Li e aceito a <a href={privacyPage} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4">política de privacidade</a> e os termos de uso da SIPAT Online.</span>
                 </label>
                 {errors.terms && <p id="campo-terms-erro" className={errorText}>{errors.terms}</p>}
               </div>

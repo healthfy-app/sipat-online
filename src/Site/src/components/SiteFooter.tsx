@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { cn } from '../lib/cn';
-import { privacyAddress } from '../lib/address';
-import { company, companyPage } from '../lib/company';
+import { company, companyPage, privacyPage } from '../lib/company';
 import { contactEmail, mailTo, phone, phoneNumber, serviceHours, whatsapp, whatsappNumber } from '../lib/contact';
 import { Logo } from './Logo';
 import { PartLink } from './PartLink';
@@ -24,7 +23,7 @@ export function SiteFooter() {
           <PartLink part="sobre" className={link}>Sobre nós</PartLink>
           <Link to={guideAddress} className={link}>O que é SIPAT</Link>
           <Link to={companyPage} className={link}>Dados cadastrais</Link>
-          <a href={privacyAddress()} className={link}>Privacidade</a>
+          <Link to={privacyPage} className={link}>Privacidade</Link>
         </nav>
         <div className="flex flex-col gap-2 text-sm">
           <a href={whatsapp()} target="_blank" rel="noopener noreferrer" className={cn(link, 'font-semibold')}>WhatsApp {whatsappNumber}</a>
