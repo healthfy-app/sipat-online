@@ -21,11 +21,12 @@ export function Closing() {
             <span className="text-[clamp(1.5rem,3vw,2.25rem)] tracking-[-0.02em] text-[#d6e6de]">jogos</span>
           </span>
         </div>
-        <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+        {/* the two buttons go beside the heading only where both fit in one line; below that they sit under it */}
+        <div className="flex flex-col justify-between gap-8 xl:flex-row xl:items-end">
           <h2 className="max-w-[720px] font-display text-[clamp(2.25rem,4.6vw,3.5rem)] font-extrabold leading-[1.02] tracking-[-0.03em] text-balance">
             <Words accentClassName="text-signal" parts={[{ text: 'Uma semana que a empresa ' }, { text: 'inteira assiste.', accent: true }]} />
           </h2>
-          <Reveal delay={200} className="flex flex-wrap gap-3">
+          <Reveal delay={200} className="flex flex-wrap gap-3 xl:shrink-0 xl:flex-nowrap">
             <Link to="/contratar" className={button('signal')}>Contratar agora <ArrowRight aria-hidden="true" className="size-[18px]" /></Link>
             <a href={whatsapp()} target="_blank" rel="noopener noreferrer" className={button('outlineLight')}><MessageCircle aria-hidden="true" className="size-[18px]" />Falar no WhatsApp</a>
           </Reveal>
