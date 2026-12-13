@@ -93,6 +93,9 @@
 
 @media (max-width: 860px) {
   .portal-layout-company-context { --shell-top: 4.5rem; }
+  /* the strip has to fit the room the page leaves for it, or it covers what comes under it */
+  .company-context-banner { min-height: var(--shell-top); flex-wrap: nowrap; }
+  .company-context-banner > span > span { display: none; }
   .portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .portal-body { display: flex; flex-direction: column; }
   .portal-layout:not(.portal-layout-learner):not(.portal-layout-course-editor) .portal-body .sidebar {
     z-index: 10; width: 100%; height: auto; min-height: 3.25rem; flex-direction: row; align-items: center; gap: 0.25rem;
