@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { EmptyState } from '@/components/ui/page';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
+import { CardPaymentCard } from './CardPaymentCard';
 import { when } from './format';
 import { ConnectAccountDialog, DisconnectAccountDialog } from './PaymentAccountDialogs';
 
@@ -43,8 +44,8 @@ export function PaymentAccountTab({ account, error, onChange }: { account: Payme
           </div>
           <CardDescription>
             {!account.connected ? 'Sem uma conta conectada, o site vende por orçamento e pelo WhatsApp.'
-              : account.test ? 'O site mostra o Pix do ambiente de teste: nenhum dinheiro é movimentado.'
-                : 'O site recebe por Pix nesta conta.'}
+              : account.test ? 'O site cobra no ambiente de teste: nenhum dinheiro é movimentado.'
+                : `O site recebe por Pix${account.card ? ' e cartão' : ''} nesta conta.`}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
@@ -65,10 +66,11 @@ export function PaymentAccountTab({ account, error, onChange }: { account: Payme
           </div>
         </CardContent>
       </Card>
+      {account.connected && <CardPaymentCard account={account} onChange={changed} />}
       <Card>
         <CardHeader>
           <CardTitle as="h2">Endereço de notificação</CardTitle>
-          <CardDescription>Cadastre este endereço no painel do PicPay, em Ajustes, Meu checkout. É por ele que o PicPay avisa que um Pix foi pago.</CardDescription>
+          <CardDescription>Cadastre este endereço no painel do PicPay, em Ajustes, Meu checkout. É por ele que o PicPay avisa que um pagamento foi feito.</CardDescription>
         </CardHeader>
         <CardContent><NoticeAddress /></CardContent>
       </Card>
@@ -81,7 +83,7 @@ export function PaymentAccountTab({ account, error, onChange }: { account: Payme
 const failures = {
   Silent: 'O PicPay não respondeu. Se continuar, confira se ele está fora do ar.',
   Refused: 'O PicPay não aceitou as credenciais. Confira no painel dele e troque aqui.',
-  Charge: 'Um comprador não conseguiu gerar o Pix. Se as credenciais estiverem certas, confira se o Checkout E-commerce está habilitado no PicPay.',
+  Charge: 'Uma cobrança não pôde ser feita no PicPay. Se as credenciais estiverem certas, confira se o Checkout E-commerce está habilitado no PicPay.',
 } as const;
 
 const moment = (at: string | null) => (at ? when.format(new Date(at)) : null);
@@ -103,8 +105,8 @@ function Signs({ account, onChange }: { account: PaymentAccount; onChange: (acco
       <dl className="m-0 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
         <dt className="text-muted-foreground">Última resposta do PicPay</dt>
         <dd className="m-0 font-medium tabular-nums">{moment(account.answeredAt) ?? 'Nenhuma ainda'}</dd>
-        <dt className="text-muted-foreground">Último Pix gerado</dt>
-        <dd className="m-0 font-medium tabular-nums">{moment(account.chargedAt) ?? 'Nenhum ainda. Só uma compra no site confirma que o PicPay gera o Pix.'}</dd>
+        <dt className="text-muted-foreground">Última cobrança feita</dt>
+        <dd className="m-0 font-medium tabular-nums">{moment(account.chargedAt) ?? 'Nenhuma ainda. Só uma compra no site confirma que o PicPay cobra.'}</dd>
         <dt className="text-muted-foreground">Último aviso de pagamento</dt>
         <dd className="m-0 font-medium tabular-nums">{moment(account.noticeAt) ?? 'Nenhum ainda. O primeiro chega com a primeira venda paga.'}</dd>
         <dt className="text-muted-foreground">Última falha</dt>
