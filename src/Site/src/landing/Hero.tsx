@@ -23,7 +23,7 @@ export function Hero({ people, onPeople }: { people: string; onPeople: (value: s
             <Words immediate delay={0} step={35} accentClassName="text-signal" parts={[{ text: 'A SIPAT da sua empresa, ' }, { text: 'no ar hoje.', accent: true }]} />
           </h1>
           <p className="max-w-[560px] text-lg leading-relaxed text-pretty text-[#c9dbd2] motion-safe:animate-rise sm:text-[19px]" style={{ animationDelay: '140ms' }}>
-            Treinamentos em vídeo, jogos com ranking, certificado de participação e relatórios diários, na palma da sua mão. Escolha seu plano, pague com Pix e crie o acesso assim que o pagamento for aprovado.
+            Vídeos, jogos com ranking, certificado e relatório diário no celular de cada pessoa. Escolha o plano e comece hoje.
           </p>
           <form onSubmit={showPlans} className="flex max-w-[560px] flex-col gap-3 rounded-3xl bg-white/[0.07] p-5 ring-1 ring-white/15 motion-safe:animate-rise" style={{ animationDelay: '200ms' }}>
             <label htmlFor="pessoas-topo" className="text-[15px] font-bold">Quantas pessoas vão participar?</label>
@@ -34,7 +34,7 @@ export function Hero({ people, onPeople }: { people: string; onPeople: (value: s
             </div>
             <p className="text-sm text-[#b9cfc4]" aria-live="polite">Faixa: {bracketText(peopleFrom(people))}</p>
           </form>
-          <ul className="flex flex-wrap gap-x-6 gap-y-2.5 text-sm font-semibold text-[#d6e6de] motion-safe:animate-rise" style={{ animationDelay: '260ms' }}>
+          <ul className="grid grid-cols-1 justify-start gap-x-6 gap-y-2.5 sm:grid-cols-[auto_auto] text-sm font-semibold text-[#d6e6de] motion-safe:animate-rise" style={{ animationDelay: '260ms' }}>
             {proof.map(item => (
               <li key={item} className="inline-flex items-center gap-2"><Check aria-hidden="true" className="size-[18px] text-mint-300" />{item}</li>
             ))}
@@ -63,27 +63,27 @@ function Backdrop() {
 /** What a participant sees on the phone: the day, the video to continue, the day done and the day still closed. */
 function Phone() {
   return (
-    <div aria-hidden="true" className="relative mx-auto w-full max-w-[460px] py-3">
+    <div aria-hidden="true" className="relative mx-auto w-full max-w-[520px] py-3">
       <div className="motion-safe:animate-rise" style={{ animationDelay: '100ms' }}>
-        <div className="mx-auto w-[282px] motion-safe:animate-float sm:w-[300px]">
+        <div className="mx-auto w-[282px] motion-safe:animate-float sm:w-[300px] lg:w-[320px] xl:w-[340px]">
           <div className="rounded-[46px] bg-forest-700 p-2.5 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.75)] ring-1 ring-white/10">
             <img src="/produto/celular-colaborador.webp" width={780} height={1688} fetchPriority="high" alt="" className="block h-auto w-full rounded-[37px]" />
           </div>
         </div>
       </div>
-      <Floating className="top-[16%] left-0 max-sm:scale-90" delay={500}>
+      <Floating className="-bottom-4 left-0 origin-bottom-left max-sm:-bottom-12 max-sm:-left-2 max-sm:scale-90 lg:max-xl:-left-4 lg:max-xl:scale-85" delay={500}>
         <span className="flex items-center gap-3 rounded-[18px] bg-surface px-4 py-3 text-ink shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)]">
           <span className="grid size-9 place-items-center rounded-xl bg-mint-100 text-brand"><Award className="size-[18px]" /></span>
           <span><span className="block text-sm font-extrabold">Certificado emitido</span><span className="block text-xs text-muted">Maria Souza · SIPAT 2026</span></span>
         </span>
       </Floating>
-      <Floating className="top-[3%] right-0 max-sm:hidden" delay={600} late>
+      <Floating className="top-[3%] right-0 origin-top-right sm:-right-4 lg:-right-6 max-sm:hidden lg:max-xl:scale-85" delay={600} late>
         <span className="flex items-center gap-3 rounded-[18px] bg-forest-950/80 px-4 py-3 text-white shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)] ring-1 ring-white/15 backdrop-blur-md">
           <span className="grid size-9 place-items-center rounded-xl bg-white/10 text-mint-300"><Captions className="size-[18px]" /></span>
           <span><span className="block text-sm font-extrabold">Legendas automáticas</span><span className="block text-xs text-[#b9cfc4]">geradas por IA</span></span>
         </span>
       </Floating>
-      <Floating className="right-0 bottom-[17%] max-sm:scale-90" delay={700} late>
+      <Floating className="right-0 top-[51%] origin-top-right lg:-right-6 max-sm:-top-8 max-sm:-right-2 max-sm:scale-90 lg:max-xl:scale-85" delay={700} late>
         <span className="flex items-center gap-3 rounded-[18px] bg-signal px-4 py-3 text-forest-900 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)]">
           <Trophy className="size-[22px]" />
           <span><span className="block text-sm font-extrabold">1º lugar no ranking</span><span className="block text-xs">Setor Expedição</span></span>
