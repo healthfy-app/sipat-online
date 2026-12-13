@@ -9,3 +9,6 @@ export const company = {
 
 /** The page with the company's registration, for whoever registers a supplier (src/company). */
 export const companyPage = '/dados-cadastrais';
+
+/** The site's own privacy notice (src/privacy). */
+export const privacyPage = '/privacidade';
