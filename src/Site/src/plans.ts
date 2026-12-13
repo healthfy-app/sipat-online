@@ -18,7 +18,7 @@ export interface Plan {
  */
 export const plans: Plan[] = [
   {
-    name: 'Bronze', pitch: 'Treinamentos prontos da SIPAT Online, no ar na data que você escolher.', cta: 'Começar no Bronze', head: 'Para começar:',
+    name: 'Bronze', pitch: 'Treinamentos prontos, no ar na data que você escolher.', cta: 'Começar no Bronze', head: 'Para começar:',
     features: [
       { icon: BookOpenCheck, text: 'Treinamentos prontos da SIPAT Online' },
       { icon: CalendarClock, text: 'Escolha a data e publique na hora' },
