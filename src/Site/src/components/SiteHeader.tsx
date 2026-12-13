@@ -22,9 +22,9 @@ export const guideAddress = '/o-que-e-sipat';
 const navLink = 'relative py-1 whitespace-nowrap text-ink-soft transition-colors duration-150 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-brand after:transition-[scale] after:duration-300 after:ease-out hover:text-ink hover:after:scale-x-100 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand';
 
 /**
- * The site's bar: it stays at the top, and a yellow line under it fills as the page is read. It is dark in both themes,
- * the green of the first screen, so the page opens as one piece and the eye goes to the title; everything in it takes
- * the dark theme's colours. Its links go to the parts of the home page from any page. The guide is not one of them: it
+ * The site's bar: it stays at the top, and a yellow line under it fills as the page is read. It is white on the light
+ * theme and the green of the first screen on the dark one: the first screen is dark in both, so the bar is what shows
+ * the choice there. Its links go to the parts of the home page from any page. The guide is not one of them: it
  * is in the phone's menu and the footer. A link never breaks in two lines: on the narrowest screen that shows the bar's
  * links they sit closer together instead.
  */
@@ -33,7 +33,7 @@ export function SiteHeader() {
   const [menu, setMenu] = useState(false);
   return (
     <>
-    <header data-theme="dark" className="sticky top-0 z-40 border-b border-white/10 bg-forest-900">
+    <header className="sticky top-0 z-40 border-b border-hairline bg-surface/90 backdrop-blur-lg dark:border-white/10 dark:bg-forest-900">
       <div className={cn(container, 'flex h-[72px] items-center gap-3 sm:gap-6 xl:gap-10')}>
         <PartLink part="topo" label="SIPAT Online, início da página" className="shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
           <Logo />
