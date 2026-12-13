@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Identity.Application.Platform;
@@ -17,6 +18,8 @@ public static class PlatformDirectoryErrors
     public static DomainError CannotPlaceUnits { get; } = Forbidden("Você não tem permissão para dizer a cidade de uma unidade.");
 
     public static DomainError CityInvalid { get; } = new("identity.unit.city_invalid", "Escolha uma cidade da lista.");
+    public static DomainError PlaceTextTooLong { get; } = new("identity.unit.place_text_too_long",
+        $"O contato pode ter até {PlaceText.ContactLength} caracteres e o endereço até {PlaceText.AddressLength}.");
     public static DomainError UnitNotFound { get; } = new("identity.unit.not_found", "A unidade não foi encontrada.", ErrorKind.NotFound);
 
     public static DomainError UsersPageInvalid { get; } = Invalid(

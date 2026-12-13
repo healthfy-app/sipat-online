@@ -78,4 +78,9 @@ public sealed class TenantEntity
 
     /// <summary>Where the company is: the IBGE code of its city, seven digits. Null until the operation says it.</summary>
     public int? CityCode { get; set; }
+
+    /// <summary>How to reach the company, for the operation's map: an e-mail, a telephone, or both.</summary>
+    public string? Contact { get; set; }
+
+    public string? Address { get; set; }
 }

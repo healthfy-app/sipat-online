@@ -12,7 +12,7 @@ public sealed class MarketCompanyEntity
     /// <summary>The IBGE code of the city, seven digits.</summary>
     public int CityCode { get; set; }
 
-    /// <summary>0 is small (20 to 99 people), 1 is medium (100 to 499).</summary>
+    /// <summary>0 is small (20 to 99 people), 1 is medium (100 to 499), 2 is not known.</summary>
     public int Size { get; set; }
 
     /// <summary>An e-mail or a telephone, as it was published.</summary>
@@ -24,4 +24,6 @@ public sealed class MarketCompanyEntity
     public string? SourceUrl { get; set; }
 
     public string? Note { get; set; }
+
+    public string? Address { get; set; }
 }

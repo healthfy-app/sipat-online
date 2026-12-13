@@ -1,12 +1,10 @@
-import { ArrowLeft, MapPin, Pencil } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { getFinanceReport, getPlatformDashboard, listMarketCompanies, listUnitPlaces, type FinanceReport, type MarketCompany, type PlatformCompanyOverview, type UnitPlace } from '@/api';
+import { countMarketCompanies, getFinanceReport, getPlatformDashboard, listLastLetters, listUnitPlaces, type FinanceReport, type LastLetter, type MarketCompany, type PlaceDraft, type PlatformCompanyOverview, type UnitPlace } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/field';
 import { EmptyState } from '@/components/ui/page';
-import CompanyAvatar from '@/companies/CompanyAvatar';
-import { CompanyName } from '@/companies/CompanyName';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import { cn } from '@/lib/utils';
@@ -16,7 +14,9 @@ import { BrazilMap, type CitySpot, type Tone } from './BrazilMap';
 import { loadCities, loadCityMarket, place, type City } from './cities';
 import { CityCard } from './CityCard';
 import { CityDialog } from './CityDialog';
-import { citiesOnCountry, country, marketTone, sizeOf } from './marketNumbers';
+import { ClientRow } from './ClientRow';
+import { LetterDialog, type LetterTarget } from './LetterDialog';
+import { citiesOnCountry, country, marketTone, ringsOnCountry, sizeOf } from './marketNumbers';
 import { MapLegend } from './MapLegend';
 import { MarketCompanies } from './MarketCompanies';
 import { MarketCompanyDialog } from './MarketCompanyDialog';
@@ -43,7 +43,12 @@ export function MapTab() {
   const [companies, setCompanies] = useState<PlatformCompanyOverview[] | null>(null);
   const [units, setUnits] = useState<UnitPlace[]>([]);
   const [cities, setCities] = useState<City[] | null>(null);
-  const [prospects, setProspects] = useState<MarketCompany[]>([]);
+  // how many each city has, not who: the companies are thousands, and the list reads them a page at a time
+  const [prospects, setProspects] = useState<Map<number, number>>(new Map());
+  const [version, setVersion] = useState(0);
+  const [letters, setLetters] = useState<Map<string, LastLetter>>(new Map());
+  const [chatAddress, setChatAddress] = useState('');
+  const [writing, setWriting] = useState<LetterTarget | null>(null);
   const [finance, setFinance] = useState<FinanceReport | null>(null);
   const [adding, setAdding] = useState(false);
   const [cityMarket, setCityMarket] = useState<Map<number, { small: number; medium: number }> | null>(null);
@@ -58,8 +63,13 @@ export function MapTab() {
 
   useEffect(() => {
     let current = true;
-    Promise.all([getPlatformDashboard(), loadCities(), listMarketCompanies(), listUnitPlaces()]).then(
-      ([loaded, list, found, places]) => { if (current) { setCompanies(loaded); setUnits(places); setCities(list); setProspects(found); setError(''); } },
+    Promise.all([getPlatformDashboard(), loadCities(), countMarketCompanies(), listUnitPlaces(), listLastLetters()]).then(
+      ([loaded, list, found, places, book]) => {
+        if (!current) return;
+        setCompanies(loaded); setUnits(places); setCities(list); setError('');
+        setProspects(new Map(found.map(item => [item.cityCode, item.count])));
+        setChatAddress(book.chatAddress); setLetters(new Map(book.last.map(letter => [letter.companyId, letter])));
+      },
       (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
     return () => { current = false; };
   }, [turn]);
@@ -85,8 +95,10 @@ export function MapTab() {
   const missing = useMemo(() => { const there = new Set(placed.map(item => item.company.id)); return counted.filter(company => !there.has(company.id))
     .sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.name.localeCompare(b.name, 'pt-BR')); }, [counted, placed]);
   const spots = useMemo(() => spotsOf(placed), [placed]);
-  const sought = useMemo(() => prospects.flatMap(company => { const city = byCode.get(company.cityCode); return city ? [{ company, city }] : []; }), [prospects, byCode]);
-  const rings = useMemo(() => spotsOf(sought), [sought]);
+  const rings = useMemo(() => [...prospects].flatMap(([code, count]): CitySpot[] => {
+    const city = byCode.get(code);
+    return city && count > 0 ? [{ code, name: city.name, uf: city.uf, ...place(city), count }] : [];
+  }).sort((a, b) => b.count - a.count), [prospects, byCode]);
   const discs = useMemo(() => {
     if (!cityMarket) return [];
     const found: CitySpot[] = [];
@@ -122,42 +134,39 @@ export function MapTab() {
     : `${item.name}: ${(perState.get(item.uf) ?? 0) === 0 ? 'nenhuma empresa' : companiesText(perState.get(item.uf) ?? 0)}`;
   const here = placed.filter(item => item.city.uf === focus && (chosen === null || item.city.code === chosen))
     .sort((a, b) => a.city.name.localeCompare(b.city.name, 'pt-BR') || a.company.name.localeCompare(b.company.name, 'pt-BR'));
+  // a state's cities share the first two digits of their codes
+  const stateCode = focus ? Math.floor((cities.find(city => city.uf === focus)?.code ?? 0) / 100_000) || null : null;
   const chosenCity = chosen ? byCode.get(chosen) ?? null : null;
   const chosenMarket = chosen ? cityMarket?.get(chosen) ?? null : null;
   const density = !atMarket ? [] : focus ? discs.filter(disc => disc.uf === focus) : discs.slice(0, citiesOnCountry);
   const topCities = focus ? discs.filter(disc => disc.uf === focus).slice(0, 8) : [];
-  const soughtHere = sought.filter(item => (!focus || item.city.uf === focus) && (chosen === null || item.city.code === chosen))
-    .sort((a, b) => a.city.uf.localeCompare(b.city.uf) || a.city.name.localeCompare(b.city.name, 'pt-BR') || a.company.name.localeCompare(b.company.name, 'pt-BR'));
+  const ringsHere = !atMarket ? [] : focus ? rings : rings.slice(0, ringsOnCountry);
+  const count = (code: number, by: number) => setProspects(now => new Map(now).set(code, Math.max(0, (now.get(code) ?? 0) + by)));
   const added = (company: MarketCompany, city: City) => {
-    setProspects(list => [...list, company]);
+    count(city.code, 1); setVersion(value => value + 1);
     setAdding(false);
     setNotice(`${company.name} está na lista para prospectar, em ${city.name}, ${city.uf}.`);
     setFocus(city.uf); setChosen(city.code);
   };
-  const removed = (company: MarketCompany) => { setProspects(list => list.filter(item => item.id !== company.id)); setNotice(`${company.name} saiu da lista para prospectar.`); };
-  const saved = (company: PlatformCompanyOverview, unit: UnitPlace | null, city: City | null) => {
-    if (unit) setUnits(list => list.map(item => (item.id === unit.id ? { ...item, cityCode: city?.code ?? null } : item)));
-    else setCompanies(list => (list ?? []).map(item => (item.id === company.id ? { ...item, cityCode: city?.code ?? null } : item)));
+  const removed = (company: MarketCompany) => { count(company.cityCode, -1); setNotice(`${company.name} saiu da lista para prospectar.`); };
+  const sent = (letter: LastLetter) => {
+    setLetters(now => new Map(now).set(letter.companyId, letter));
+    setNotice(letter.channel === 'email' ? `E-mail para a ${writing?.name}, em ${letter.to}: sai em instantes.` : `WhatsApp da ${writing?.name} aberto com a mensagem pronta.`);
+    setWriting(null);
+  };
+  const saved = (company: PlatformCompanyOverview, unit: UnitPlace | null, city: City | null, spot: PlaceDraft) => {
+    if (unit) setUnits(list => list.map(item => (item.id === unit.id ? { ...item, ...spot } : item)));
+    else setCompanies(list => (list ?? []).map(item => (item.id === company.id ? { ...item, ...spot } : item)));
     setPlacing(null);
     const who = unit ? `A unidade ${unit.name} da ${company.name}` : company.name;
     setNotice(city ? `${who} está em ${city.name}, ${city.uf}.` : `${who} saiu do mapa.`);
     if (city) { setFocus(city.uf); setChosen(city.code); }
   };
   const card = ({ code, name, uf }: CitySpot) => <CityCard clients={placed.filter(item => item.city.code === code)} finance={finance} market={atMarket ? cityMarket?.get(code) ?? null : null}
-    name={name} prospects={atMarket ? sought.filter(item => item.city.code === code) : []} uf={uf} />;
+    name={name} prospects={atMarket ? prospects.get(code) ?? 0 : 0} uf={uf} />;
   const back = () => { setFocus(null); setChosen(null); };
-  const row = (company: PlatformCompanyOverview, unit: UnitPlace | null, city: City | null) => <li className="flex min-w-0 items-center gap-3 py-2.5" key={unit?.id ?? company.id}>
-    <CompanyAvatar className="size-8 text-xs" logo={company.logoReference} name={company.name} />
-    <span className="grid min-w-0 flex-1 gap-0.5">
-      <CompanyName company={company} />
-      <span className="truncate text-xs text-muted-foreground">
-        {unit ? `Unidade ${unit.name} · ` : ''}{city && city.name !== unit?.name ? `${city.name} · ` : ''}{plural(company.employeeCount, 'pessoa', 'pessoas')}{company.plan ? ` · ${company.plan}` : ''}{company.isActive ? '' : ' · inativa'}
-      </span>
-    </span>
-    {city
-      ? <Button aria-label={`Mudar a cidade da ${company.name}${unit ? `, unidade ${unit.name}` : ''}`} onClick={() => setPlacing({ company, unit })} size="icon" title="Mudar a cidade" variant="ghost"><Pencil aria-hidden="true" /></Button>
-      : <Button onClick={() => setPlacing({ company, unit })} size="sm" variant="outline"><MapPin aria-hidden="true" />Definir cidade</Button>}
-  </li>;
+  const row = (company: PlatformCompanyOverview, unit: UnitPlace | null, city: City | null) => <ClientRow city={city} company={company} key={unit?.id ?? company.id} last={letters.get(company.id)}
+    onPlace={() => setPlacing({ company, unit })} onWrite={() => setWriting({ id: company.id, name: company.name, isClient: true, contact: unit?.contact ?? company.contact ?? null })} unit={unit} />;
 
   return <div className="grid gap-4">
     {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
@@ -180,7 +189,7 @@ export function MapTab() {
               layer === key && 'bg-card text-foreground shadow-card')} key={key} onClick={() => setLayer(key)} type="button">{layers[key]}</button>)}
           </div>
         </div>
-        <BrazilMap card={card} chosen={chosen} className="mx-auto max-w-[640px]" describe={describe} focus={focus} onChoose={setChosen} onFocus={setFocus} density={density} prospects={atMarket ? rings : []} spots={spots} toneOf={toneOf} />
+        <BrazilMap card={card} chosen={chosen} className="mx-auto max-w-[640px]" describe={describe} focus={focus} onChoose={setChosen} onFocus={setFocus} density={density} prospects={ringsHere} spots={spots} toneOf={toneOf} />
         <MapLegend market={atMarket} />
       </section>
 
@@ -202,7 +211,7 @@ export function MapTab() {
             Estimativa com dados do IBGE e das normas de segurança (NR-4 e NR-5). Como a conta é feita está em “Ver referências”.
           </p>
         </section>}
-        {atMarket && <MarketCompanies items={soughtHere} onAdd={() => setAdding(true)} onRemoved={removed}
+        {atMarket && <MarketCompanies city={chosen} cityOf={code => byCode.get(code)} letters={letters} onAdd={() => setAdding(true)} onRemoved={removed} onWrite={setWriting} state={stateCode} version={version}
           title={chosenCity ? `Para prospectar em ${chosenCity.name}, ${chosenCity.uf}` : state ? `Para prospectar em ${state.name}` : 'Empresas para prospectar'} />}
         {atMarket && chosenCity && chosenMarket && <section aria-labelledby="map-city-market" className="grid gap-1 rounded-lg bg-card p-5 shadow-card">
           <h2 className="m-0 text-base font-semibold" id="map-city-market">Mercado de {chosenCity.name}, {chosenCity.uf}</h2>
@@ -269,11 +278,12 @@ export function MapTab() {
           <ul className={cn('m-0 list-none divide-y divide-border p-0', missing.length > 8 && 'max-h-[26rem] overflow-y-auto pr-1')}>{missing.map(company => row(company, null, null))}</ul>
         </section>}
 
-        <Sources companies={prospects} market={atMarket} />
+        <Sources market={atMarket} />
         <Switch checked={demos} description="Elas não são clientes; ficam fora do mapa e das contas." id="map-demos" label="Mostrar empresas de demonstração" onChange={event => setDemos(event.target.checked)} />
       </div>
     </div>
     {adding && <MarketCompanyDialog cities={cities} onClose={() => setAdding(false)} onSaved={added} />}
+    {writing && <LetterDialog chatAddress={chatAddress} key={writing.id} last={letters.get(writing.id)} onClose={() => setWriting(null)} onSent={sent} target={writing} />}
     {placing && <CityDialog cities={cities} company={placing.company} units={units.filter(unit => unit.companyId === placing.company.id)} unit={placing.unit} onClose={() => setPlacing(null)} onSaved={saved} />}
   </div>;
 }

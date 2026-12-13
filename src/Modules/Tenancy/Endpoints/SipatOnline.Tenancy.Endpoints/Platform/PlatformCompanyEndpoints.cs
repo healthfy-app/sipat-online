@@ -78,8 +78,8 @@ public static class PlatformCompanyEndpoints
                 ChangeCityRequest request,
                 IUseCase<ChangeCompanyCityCommand, CompanyCity> changeCity,
                 CancellationToken cancellationToken) =>
-            (await changeCity.HandleAsync(new ChangeCompanyCityCommand(tenantId, request.CityCode), cancellationToken))
-                .ToHttp(city => Results.Ok(new { cityCode = city.CityCode })))
+            (await changeCity.HandleAsync(new ChangeCompanyCityCommand(tenantId, request.CityCode, request.Contact, request.Address), cancellationToken))
+                .ToHttp(city => Results.Ok(city)))
             .WithName("ChangeCompanyCity");
 
         // off: the company's address stops answering at once; on: it answers again (HTTPS returns with the next certificate run)

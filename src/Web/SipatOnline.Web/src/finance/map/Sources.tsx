@@ -1,6 +1,5 @@
 import { BookOpenText } from 'lucide-react';
 import { useState } from 'react';
-import type { MarketCompany } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import sources from './sources.json';
@@ -26,14 +25,13 @@ const limits = [
  * written to be quoted, what each one was used for and how the count was made. The references are data
  * (sources.json): a new year of the IBGE's numbers changes the file, not the screen.
  */
-export function Sources({ market, companies }: { market: boolean; companies: MarketCompany[] }) {
+export function Sources({ market }: { market: boolean }) {
   const [open, setOpen] = useState(false);
-  const listed = market ? [sources.market, sources.norm, sources.risk, sources.cityMarket, sources.outline, sources.cities] : [sources.outline, sources.cities];
-  const quoted = [...companies].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  const listed = market ? [sources.market, sources.norm, sources.risk, sources.cityMarket, sources.registry, sources.registryCopy, sources.maps, sources.outline, sources.cities] : [sources.outline, sources.cities];
   return <section aria-labelledby="map-sources" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-card p-5 shadow-card">
     <div className="grid min-w-0 gap-0.5">
       <h2 className="m-0 text-base font-semibold" id="map-sources">Fontes e método</h2>
-      <p className="m-0 text-xs text-muted-foreground">{market ? 'IBGE, NR-5 e NR-4: de onde vem cada número e como a conta foi feita.' : 'De onde vêm o mapa e as cidades.'}</p>
+      <p className="m-0 text-xs text-muted-foreground">{market ? 'IBGE, NR-5, NR-4 e Receita Federal: de onde vem cada número e como a conta foi feita.' : 'De onde vêm o mapa e as cidades.'}</p>
     </div>
     <Button onClick={() => setOpen(true)} size="sm" type="button" variant="outline"><BookOpenText aria-hidden="true" className="size-4" />Ver referências</Button>
     {open && <Dialog description="Tudo o que o mapa mostra, com a referência para conferir e citar." onClose={() => setOpen(false)} size="lg" title="Fontes e método">
@@ -57,20 +55,13 @@ export function Sources({ market, companies }: { market: boolean; companies: Mar
           <h3 className={heading}>O que a conta não diz</h3>
           <ul className="m-0 grid list-disc gap-1.5 pl-5">{limits.map(limit => <li key={limit}>{limit}</li>)}</ul>
         </section>}
-        {market && <section className="grid gap-2">
-          <h3 className={heading}>Empresas para prospectar ({quoted.length})</h3>
-          {quoted.length === 0
-            ? <p className="m-0 text-muted-foreground">Nenhuma anotada ainda. Cada uma entra com a própria referência.</p>
-            : <ul className="m-0 grid list-none gap-2 p-0">
-              {quoted.map(company => <li key={company.id}>
-                <strong className="font-semibold">{company.name}.</strong>{' '}
-                <span className="text-xs text-muted-foreground">{company.source}{company.sourceUrl && <>{' '}Disponível em:{' '}<a className={link} href={company.sourceUrl} rel="noreferrer" target="_blank">{shown(company.sourceUrl)}</a>.</>}</span>
-              </li>)}
-            </ul>}
+        {market && <section className="grid gap-1">
+          <h3 className={heading}>Empresas para prospectar</h3>
+          <p className="m-0">Cada uma traz a própria referência no cartão dela, na lista ao lado do mapa. As do estudo e do Google Maps citam também o site da própria empresa. A Receita não publica o número de empregados, por isso o porte quase sempre está “a confirmar”; e o e-mail ou o telefone do cadastro pode ser de quem cuida da contabilidade.</p>
         </section>}
         <section className="grid gap-1">
           <h3 className={heading}>Empresas clientes</h3>
-          <p className="m-0">Cadastro da própria SIPAT Online, com a cidade informada pela operação.</p>
+          <p className="m-0">Cadastro da própria SIPAT Online, com a cidade informada pela operação. O contato e o endereço vêm do CNPJ, na Receita Federal, e do site de cada uma.</p>
         </section>
       </div>
     </Dialog>}

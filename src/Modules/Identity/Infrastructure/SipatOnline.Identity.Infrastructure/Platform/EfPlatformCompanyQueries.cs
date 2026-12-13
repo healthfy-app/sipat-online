@@ -49,7 +49,9 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
                 tenant.MaxPeople,
                 tenant.Avatar3dDisabled,
                 tenant.IsDemo,
-                tenant.CityCode
+                tenant.CityCode,
+                tenant.Contact,
+                tenant.Address
             })
             .OrderByDescending(company => company.EmployeeCount)
             .ThenBy(company => company.Name)
@@ -70,6 +72,8 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
             company.MaxPeople,
             !company.Avatar3dDisabled,
             company.IsDemo,
-            company.CityCode)).ToArray();
+            company.CityCode,
+            company.Contact,
+            company.Address)).ToArray();
     }
 }

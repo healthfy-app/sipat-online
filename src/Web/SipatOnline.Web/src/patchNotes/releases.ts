@@ -16,12 +16,16 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.53.0', date: '13/12/2026', title: 'Cada unidade no mapa',
+    version: '1.54.0', date: '13/12/2026', title: 'O mapa com contato, endereço e mensagem para cada empresa',
     changes: [
       { kind: 'novo', text: 'Uma empresa com unidades aparece no mapa na cidade de cada uma delas. A operação diz a cidade de cada unidade no próprio mapa.' },
       { kind: 'novo', text: 'Ao passar o mouse em uma bolinha do mapa, ela cresce e abre uma caixa com as empresas da cidade, o plano e o que o Gestor financeiro tem de cada uma no ano.' },
       { kind: 'melhoria', text: 'O mercado do mapa ficou mais fácil de ler: uma legenda desenhada, menos texto e o total de empresas que precisam fazer SIPAT em destaque.' },
       { kind: 'melhoria', text: 'Uma empresa para prospectar pode ser anotada com o porte a confirmar.' },
+      { kind: 'novo', text: 'A operação escreve para cada empresa do mapa, cliente ou não: por e-mail, no formato da SIPAT Online e com a prévia antes de enviar, ou pelo WhatsApp, que abre com a mensagem pronta. O cartão mostra quando foi a última mensagem.' },
+      { kind: 'melhoria', text: 'Os e-mails da SIPAT Online, inclusive os do site, ficaram mais sóbrios: fundo cinza-claro, com o verde e o amarelo só nos detalhes. Na mensagem para uma empresa dá para escolher entre o cinza e o verde-escuro.' },
+      { kind: 'novo', text: 'Cada empresa e cada unidade do mapa pode ter contato e endereço.' },
+      { kind: 'melhoria', text: 'O mapa aguenta milhares de empresas para prospectar: a lista mostra só as do estado ou da cidade aberta, aos poucos, e tem busca pelo nome. As nossas empresas ficam em verde e as outras em amarelo.' },
     ],
   },
   {

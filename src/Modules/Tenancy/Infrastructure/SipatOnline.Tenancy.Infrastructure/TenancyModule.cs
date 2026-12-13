@@ -8,6 +8,7 @@ using SipatOnline.Tenancy.Application.Appearance;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Finance;
+using SipatOnline.Tenancy.Application.Letters;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Market;
 using SipatOnline.Tenancy.Application.Orders;
@@ -45,6 +46,8 @@ public static class TenancyModule
         // the quotes of the site: kept by the request, with the e-mail to SIPAT Online asked in the same transaction
         services.AddScoped<IQuoteRequestStore, EfQuoteRequestStore>();
         services.AddScoped<IMarketCompanyStore, EfMarketCompanyStore>();
+        services.AddScoped<ICompanyLetterStore, EfCompanyLetterStore>();
+        services.AddScoped<CompanyLetterOutbox>();
         AddSiteMail(services, configuration);
         AddSiteOrders(services, configuration);
         // the operation's finance: the sales written by hand, read beside the site's paid orders
@@ -69,6 +72,7 @@ public static class TenancyModule
         services.AddScoped<ISiteMailOutbox, EfSiteMailOutbox>();
         services.AddSingleton<ISiteMailDesk, SiteMailDesk>();
         services.AddSingleton<MailPage>();
+        services.AddSingleton<IMailDrawing>(provider => provider.GetRequiredService<MailPage>());
         services.AddSingleton<MailPlainText>();
         services.AddSingleton<MailEnvelope>();
         services.AddSingleton<ISiteMailPost, SmtpSiteMailPost>();
@@ -77,6 +81,7 @@ public static class TenancyModule
         services.AddScoped<ISiteMailWriter, PortalOpenedLetter>();
         services.AddScoped<ISiteMailWriter, QuoteRequestedLetter>();
         services.AddScoped<ISiteMailWriter, QuoteSentLetter>();
+        services.AddScoped<ISiteMailWriter, CompanyLetterWriter>();
         services.AddHostedService<SiteMailWorker>();
     }
 

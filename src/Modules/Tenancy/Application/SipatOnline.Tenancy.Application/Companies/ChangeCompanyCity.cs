@@ -15,15 +15,18 @@ public sealed class ChangeCompanyCity(ICurrentActor actor, ITenantContext tenant
     {
         if (!PlatformOperation.IsAsking(actor, tenantContext)) return Result<CompanyCity>.Failure(TenancyErrors.CityForbidden);
         if (command.CityCode is < MarketCompanyRules.FirstCityCode or > MarketCompanyRules.LastCityCode) return Result<CompanyCity>.Failure(TenancyErrors.CityInvalid);
+        var (contact, address) = (PlaceText.Clean(command.Contact), PlaceText.Clean(command.Address));
+        if (!PlaceText.Fits(contact, address)) return Result<CompanyCity>.Failure(TenancyErrors.MarketTextTooLong);
         if (await companies.FindAsync(command.CompanyId, cancellationToken) is not { } company)
             return Result<CompanyCity>.Failure(TenancyErrors.CityNotFound);
 
-        if (company.CityCode != command.CityCode)
+        var changed = company with { CityCode = command.CityCode, Contact = contact, Address = address };
+        if (company != changed)
         {
             await audit.WriteCompanyChangeAsync(actor, company.Id, command.CityCode is null ? "tenant.city.cleared" : "tenant.city.changed", clock, cancellationToken);
-            await companies.SaveAsync(company with { CityCode = command.CityCode }, cancellationToken);
+            await companies.SaveAsync(changed, cancellationToken);
         }
 
-        return Result<CompanyCity>.Success(new CompanyCity(command.CityCode));
+        return Result<CompanyCity>.Success(new CompanyCity(command.CityCode, contact, address));
     }
 }

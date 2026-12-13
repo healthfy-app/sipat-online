@@ -1,6 +1,5 @@
 import type { FinanceReport } from '@/api';
 import { money, plural, whole } from '../format';
-import { marketSizes, type PlacedMarketCompany } from './marketNumbers';
 import type { ClientPlace } from './places';
 
 const heading = 'm-0 text-xs font-semibold';
@@ -29,7 +28,7 @@ function Client({ places, finance }: { places: ClientPlace[]; finance: FinanceRe
 
 /** What opens over a city when the mouse is on its circle: its clients with their finance, the companies to go after and its market. */
 export function CityCard({ name, uf, clients, finance, prospects, market }: {
-  name: string; uf: string; clients: ClientPlace[]; finance: FinanceReport | null; prospects: PlacedMarketCompany[]; market: { small: number; medium: number } | null;
+  name: string; uf: string; clients: ClientPlace[]; finance: FinanceReport | null; prospects: number; market: { small: number; medium: number } | null;
 }) {
   const byCompany = [...new Set(clients.map(item => item.company.id))].map(id => clients.filter(item => item.company.id === id));
   return <div className="grid gap-3 p-3 text-left">
@@ -41,15 +40,10 @@ export function CityCard({ name, uf, clients, finance, prospects, market }: {
         <More count={byCompany.length} />
       </ul>
     </div>}
-    {prospects.length > 0 && <div className="grid gap-1">
+    {prospects > 0 && <div className="grid gap-0.5">
       <p className={`${heading} text-warning`}>Para prospectar</p>
-      <ul className="m-0 grid list-none gap-1.5 p-0">
-        {prospects.slice(0, shown).map(({ company }) => <li className="grid" key={company.id}>
-          <span className="text-sm font-medium">{company.name}</span>
-          <span className="text-xs text-muted-foreground">{marketSizes[company.size]}</span>
-        </li>)}
-        <More count={prospects.length} />
-      </ul>
+      <p className="m-0 text-sm"><strong className="font-semibold tabular-nums">{whole(prospects)}</strong> {prospects === 1 ? 'empresa, com o contato' : 'empresas, com o contato de cada uma'}</p>
+      <p className="m-0 text-xs text-muted-foreground">Clique para ver a lista</p>
     </div>}
     {market && <p className="m-0 text-xs leading-relaxed">
       <strong className="font-semibold">{whole(market.small + market.medium)}</strong> empresas precisam fazer SIPAT aqui: {whole(market.small)} pequenas e {whole(market.medium)} médias.

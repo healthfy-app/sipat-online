@@ -42,5 +42,26 @@
     "url": "https://github.com/kelvins/municipios-brasileiros",
     "read": "13 dez. 2026",
     "use": "A latitude e a longitude de cada cidade, para pôr empresas e discos no lugar certo."
+  },
+  "registry": {
+    "title": "Empresas para prospectar",
+    "use": "Nome, atividade, ano de abertura, endereço, e-mail e telefone da maior parte das empresas da lista. Entraram só as ativas, da indústria, da construção, do transporte, da armazenagem e do tratamento de resíduos, com e-mail de setor no domínio da própria empresa e telefone.",
+    "reference": "BRASIL. Receita Federal. Cadastro Nacional da Pessoa Jurídica (CNPJ): dados abertos. Brasília, nov. 2026.",
+    "url": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/dados-abertos",
+    "read": "13 dez. 2026"
+  },
+  "registryCopy": {
+    "title": "Cópia usada dos dados do CNPJ",
+    "use": "De onde os arquivos da Receita foram baixados, por ser mais rápida. O tamanho de quatro arquivos foi conferido com o do repositório oficial, e é igual.",
+    "reference": "CASA DOS DADOS. Dados abertos do CNPJ: cópia dos arquivos da Receita Federal, 16 nov. 2026.",
+    "url": "https://dados-abertos-rf-cnpj.casadosdados.com.br/arquivos/2026-11-16/",
+    "read": "13 dez. 2026"
+  },
+  "maps": {
+    "title": "Empresas achadas no mapa",
+    "use": "Nome, cidade, telefone e endereço de parte das empresas, cruzados com o site de cada uma quando ele abriu.",
+    "reference": "GOOGLE. Google Maps. 2026.",
+    "url": "https://www.google.com/maps",
+    "read": "13 dez. 2026"
   }
 }

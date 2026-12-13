@@ -38,6 +38,9 @@ public sealed class SiteMailOptions
     /// <summary>What the foot of every e-mail says: the WhatsApp of SIPAT Online and who is behind it.</summary>
     public string Whatsapp { get; set; } = "https://api.whatsapp.com/send?phone=5511932264036";
 
+    /// <summary>Where a conversation with any number opens, as https://wa.me/5511932264036.</summary>
+    public string ChatAddress { get; set; } = "https://wa.me";
+
     public string WhatsappNumber { get; set; } = "(11) 93226-4036";
 
     public string LegalLine { get; set; } = "MS Serviços de Qualidade de Vida LTDA · CNPJ 15.556.212/0001-27";

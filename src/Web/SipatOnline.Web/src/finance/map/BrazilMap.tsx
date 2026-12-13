@@ -43,8 +43,9 @@ const grows = 'origin-center [transform-box:fill-box] transition-[fill,scale] du
 
 /**
  * Brazil, state by state, with a circle on every city that has a company. A state opens when it is chosen: the map
- * goes to it and the others fade. The companies of the market are rings, not full circles, so a client is never taken
- * for one of them. Under both, the market of each city is a pale disc, as large as how many establishments it has. The outlines are the IBGE's, drawn once into brazil.ts, so there is no map service
+ * goes to it and the others fade. Our companies are green, with a white ring, and stay on top; the ones of the market
+ * are yellow, so one is never taken for the other. Under both, the market of each city is a pale disc, as large as how
+ * many establishments it has. The outlines are the IBGE's, drawn once into brazil.ts, so there is no map service
  * behind this and nothing to pay per view. With the mouse on a circle it grows and a box opens over its city.
  */
 export function BrazilMap({ spots, prospects, density, toneOf, describe, focus, onFocus, chosen, onChoose, card, className }: {
@@ -108,25 +109,27 @@ export function BrazilMap({ spots, prospects, density, toneOf, describe, focus, 
     </g>
     <g>
       {[...around].sort((a, b) => b.count - a.count).map(spot => {
-        const radius = (4.5 + 2.5 * Math.sqrt(spot.count)) * unit;
+        // it grows slowly and stops: a capital has hundreds, and its ring must not cover the state
+        const radius = Math.min(15, 2.2 + 1.9 * Math.log2(1 + spot.count)) * unit;
         const label = `${spot.name}, ${spot.uf}: ${spot.count === 1 ? '1 empresa para prospectar' : `${spot.count} empresas para prospectar`}`;
         return <g {...watched(spot)} aria-label={label} aria-pressed={spot.code === chosen} className="group cursor-pointer outline-none" key={spot.code} onClick={() => pick(spot)}
           onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(spot); } }} role="button" tabIndex={0}>
           {spot.code === chosen && <circle className="fill-warning/20" cx={spot.x} cy={spot.y} r={radius * 1.8} />}
-          <circle className={`fill-warning-soft stroke-warning ${grows} group-hover:fill-warning group-focus-visible:fill-warning`} cx={spot.x} cy={spot.y} r={radius} strokeWidth={2} vectorEffect="non-scaling-stroke" />
-          {spot.count > 1 && <text className="pointer-events-none fill-warning font-semibold group-hover:fill-warning-soft group-focus-visible:fill-warning-soft" dominantBaseline="central" fontSize={radius * 1.05} textAnchor="middle" x={spot.x} y={spot.y}>{spot.count}</text>}
+          <circle className={`fill-signal stroke-warning ${grows} group-hover:fill-warning group-focus-visible:fill-warning`} cx={spot.x} cy={spot.y} r={radius} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+          {spot.count > 4 && <text className="pointer-events-none fill-foreground font-semibold group-hover:fill-card group-focus-visible:fill-card" dominantBaseline="central" fontSize={radius * (spot.count > 99 ? 0.8 : 0.95)} textAnchor="middle" x={spot.x} y={spot.y}>{spot.count}</text>}
         </g>;
       })}
     </g>
     <g>
       {[...visible].sort((a, b) => b.count - a.count).map(spot => {
-        const radius = (5 + 3 * Math.sqrt(spot.count)) * unit;
+        const radius = (6 + 3 * Math.sqrt(spot.count)) * unit;
         const on = spot.code === chosen;
         return <g {...watched(spot)} aria-label={`${spot.name}, ${spot.uf}: ${spot.count === 1 ? '1 empresa' : `${spot.count} empresas`}`} aria-pressed={on} className="group cursor-pointer outline-none" key={spot.code}
           onClick={() => pick(spot)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(spot); } }}
           role="button" tabIndex={0}>
           {on && <circle className="fill-primary/20" cx={spot.x} cy={spot.y} r={radius * 1.7} />}
-          <circle className={`fill-primary stroke-card ${grows} group-hover:fill-foreground group-focus-visible:fill-foreground`} cx={spot.x} cy={spot.y} r={radius} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+          <circle className="fill-none stroke-primary" cx={spot.x} cy={spot.y} r={radius + 2.5 * unit} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+          <circle className={`fill-primary stroke-card ${grows} group-hover:fill-foreground group-focus-visible:fill-foreground`} cx={spot.x} cy={spot.y} r={radius} strokeWidth={3} vectorEffect="non-scaling-stroke" />
           {spot.count > 1 && <text className="pointer-events-none fill-primary-foreground font-semibold" dominantBaseline="central" fontSize={radius * 1.05} textAnchor="middle" x={spot.x} y={spot.y}>{spot.count}</text>}
         </g>;
       })}
