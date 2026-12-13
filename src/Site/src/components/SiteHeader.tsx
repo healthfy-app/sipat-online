@@ -56,7 +56,7 @@ export function SiteHeader() {
             ))}
             <Link to={guideAddress} onClick={() => setMenu(false)} className="rounded-xl px-2 py-3 text-lg font-bold text-ink hover:bg-canvas">O que é SIPAT</Link>
             <div className="mt-2 sm:hidden">
-              <ThemeToggle className="size-14 rounded-[20px] border-[1.5px] border-line-strong" />
+              <ThemeToggle className="size-14 rounded-[20px]" />
             </div>
           </div>
         </nav>
