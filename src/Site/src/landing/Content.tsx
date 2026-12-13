@@ -5,23 +5,18 @@ import { cn } from '../lib/cn';
 import { CountUp, Reveal } from '../lib/motion';
 import { FromPlan, Heading } from './parts';
 import { subjects } from './Subjects';
+import { shelf, type LibraryVideo } from './videos';
 
-const shelf = [
-  { title: 'Uso correto de EPI', subject: 'Segurança no trabalho', cover: '/covers/safety.jpg', minutes: 6 },
-  { title: 'Postura no trabalho', subject: 'Ergonomia', cover: '/covers/ergonomics.jpg', minutes: 6 },
-  { title: 'Ansiedade no dia a dia', subject: 'Saúde mental', cover: '/covers/wellbeing.jpg', minutes: 7 },
-  { title: 'Comer bem no turno', subject: 'Alimentação', cover: '/covers/nutrition.jpg', minutes: 5 },
-  { title: 'Liderança que previne', subject: 'Liderança', cover: '/covers/leadership.jpg', minutes: 8 },
-  { title: 'Organização do posto', subject: 'Ambiente de trabalho', cover: '/covers/workplace.jpg', minutes: 4 },
-];
-
-function VideoCard({ video }: { video: (typeof shelf)[number] }) {
+function VideoCard({ video }: { video: LibraryVideo }) {
   return (
     <div className="mb-3 shrink-0 overflow-hidden rounded-2xl bg-forest-800 ring-1 ring-white/10">
-      <img src={video.cover} alt="" className="block h-24 w-full object-cover" />
+      <div className="relative">
+        <img src={video.cover} alt="" width={480} height={270} decoding="async" className="block aspect-video w-full object-cover" />
+        <span className="absolute right-1.5 bottom-1.5 rounded-md bg-forest-950/80 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">{video.minutes} min</span>
+      </div>
       <div className="p-3">
         <p className="text-[13px] font-bold leading-tight text-white">{video.title}</p>
-        <p className="mt-1 text-[11px] text-[#9fbcae]">{video.subject} · {video.minutes} min</p>
+        <p className="mt-1 text-[11px] text-[#9fbcae]">{video.subject}</p>
       </div>
     </div>
   );
@@ -31,9 +26,9 @@ function VideoCard({ video }: { video: (typeof shelf)[number] }) {
  * A column of videos that rises without end: the list twice, moved by half its height. It keeps the height of its
  * cards (self-start): stretched to the frame, the cards would be squeezed and the loop would jump.
  */
-function Column({ videos, slow = false, paused, className }: { videos: typeof shelf; slow?: boolean; paused: boolean; className?: string }) {
+function Column({ videos, slow = false, paused, className }: { videos: LibraryVideo[]; slow?: boolean; paused: boolean; className?: string }) {
   return (
-    <div className={cn('flex w-[136px] shrink-0 flex-col self-start group-hover:[animation-play-state:paused] @sm:w-[150px]', slow ? 'motion-safe:animate-marquee-up-slow' : 'motion-safe:animate-marquee-up', className)}
+    <div className={cn('flex w-[148px] shrink-0 flex-col self-start group-hover:[animation-play-state:paused] @sm:w-[158px]', slow ? 'motion-safe:animate-marquee-up-slow' : 'motion-safe:animate-marquee-up', className)}
       style={paused ? { animationPlayState: 'paused' } : undefined}>
       {[...videos, ...videos].map((video, index) => <VideoCard key={index} video={video} />)}
     </div>
@@ -52,7 +47,7 @@ export function Content() {
       <div className={container}>
         <Heading eyebrow="Conteúdos" parts={[{ text: 'Biblioteca de conteúdos. ' }, { text: 'E os vídeos da sua empresa.', accent: true }]}
           lead="Utilize a nossa biblioteca de conteúdos, organizada por assunto, e adicione os seus próprios vídeos: treinamentos internos, mensagem da diretoria e o que mais a empresa quiser mostrar." />
-        <div className="mt-10 grid gap-5 lg:mt-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="mt-10 grid gap-5 lg:mt-12 lg:grid-cols-[minmax(0,1.48fr)_minmax(0,1fr)]">
           {/* the card measures itself: beside the text there are two columns of videos, one, or (narrow) they go below it */}
           <Reveal className="group @container overflow-hidden rounded-[32px] bg-forest-900 text-white">
             <div className="grid h-full @md:grid-cols-[minmax(0,1fr)_auto]">
@@ -68,10 +63,10 @@ export function Content() {
                   {paused ? <Play aria-hidden="true" className="size-4" /> : <Pause aria-hidden="true" className="size-4" />}
                 </button>
               </div>
-              <div aria-hidden="true" className="relative h-[340px] @md:h-auto @md:w-[190px] @2xl:w-[352px]">
+              <div aria-hidden="true" className="relative h-[340px] @md:h-auto @md:w-[198px] @2xl:w-[368px]">
                 <div className="absolute inset-0 flex justify-center gap-3 px-4 [mask-image:linear-gradient(transparent,black_14%,black_86%,transparent)] @md:justify-end @md:pr-6">
-                  <Column videos={shelf} paused={paused} />
-                  <Column videos={[...shelf.slice(3), ...shelf.slice(0, 3)]} slow paused={paused} className="@md:hidden @2xl:flex" />
+                  <Column videos={shelf[0]} paused={paused} />
+                  <Column videos={shelf[1]} slow paused={paused} className="@md:hidden @2xl:flex" />
                 </div>
               </div>
             </div>

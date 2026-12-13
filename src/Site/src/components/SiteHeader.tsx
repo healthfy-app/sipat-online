@@ -22,23 +22,24 @@ export const guideAddress = '/o-que-e-sipat';
 const navLink = 'relative py-1 whitespace-nowrap text-ink-soft transition-colors duration-150 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-brand after:transition-[scale] after:duration-300 after:ease-out hover:text-ink hover:after:scale-x-100 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand';
 
 /**
- * The site's bar: it stays at the top, and a yellow line under it fills as the page is read. Its links go to the parts
- * of the home page from any page. The guide shows in the bar from xl, where there is room for a sixth link; below that,
- * in the phone's menu and the footer. A link never breaks in two lines: on the narrowest screen that shows the bar's
+ * The site's bar: it stays at the top, and a yellow line under it fills as the page is read. It is dark in both themes,
+ * the green of the first screen, so the page opens as one piece and the eye goes to the title; everything in it takes
+ * the dark theme's colours. Its links go to the parts of the home page from any page. The guide is not one of them: it
+ * is in the phone's menu and the footer. A link never breaks in two lines: on the narrowest screen that shows the bar's
  * links they sit closer together instead.
  */
 export function SiteHeader() {
   const [entering, setEntering] = useState(false);
   const [menu, setMenu] = useState(false);
   return (
-    <header className="sticky top-0 z-40 border-b border-hairline bg-surface/85 backdrop-blur-lg">
+    <>
+    <header data-theme="dark" className="sticky top-0 z-40 border-b border-white/10 bg-forest-900">
       <div className={cn(container, 'flex h-[72px] items-center gap-3 sm:gap-6 xl:gap-10')}>
         <PartLink part="topo" label="SIPAT Online, início da página" className="shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
           <Logo />
         </PartLink>
         <nav aria-label="Partes do site" className="hidden items-center gap-4 text-[15px] font-semibold lg:flex min-[1100px]:gap-7">
           {parts.map(item => <PartLink key={item.part} part={item.part} className={navLink}>{item.label}</PartLink>)}
-          <Link to={guideAddress} className={cn(navLink, 'hidden xl:inline')}>O que é SIPAT</Link>
         </nav>
         <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
           <ThemeToggle className="max-sm:hidden" />
@@ -59,13 +60,14 @@ export function SiteHeader() {
             <Link to={guideAddress} onClick={() => setMenu(false)} className="rounded-xl px-2 py-3 text-lg font-bold text-ink hover:bg-canvas">O que é SIPAT</Link>
             <div className="mt-2 flex items-center gap-2.5 sm:hidden">
               <button type="button" onClick={() => { setMenu(false); setEntering(true); }} className={button('outline', 'md', 'flex-1')}>Entrar</button>
-              <ThemeToggle className="size-14 rounded-[20px]" />
+              <ThemeToggle className="size-14 rounded-[20px] border-[1.5px] border-line-strong" />
             </div>
           </div>
         </nav>
       )}
       <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 -bottom-px hidden h-0.5 origin-left bg-signal scroll-progress motion-safe:supports-[animation-timeline:scroll()]:block" />
-      <EnterDialog open={entering} onClose={() => setEntering(false)} />
     </header>
+    <EnterDialog open={entering} onClose={() => setEntering(false)} />
+    </>
   );
 }

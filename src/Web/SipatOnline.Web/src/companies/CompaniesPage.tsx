@@ -17,6 +17,7 @@ import { CountUp } from '@/components/ui/count-up';
 import AddAdministratorDialog from './AddAdministratorDialog';
 import CompanyAddress from './CompanyAddress';
 import CompanyAvatar from './CompanyAvatar';
+import { CompanyName } from './CompanyName';
 import CompanyContractDialog from './CompanyContractDialog';
 import CompanyPlanDialog from './CompanyPlanDialog';
 import CompanyStatusDialog from './CompanyStatusDialog';
@@ -209,17 +210,7 @@ export default function CompaniesPage() {
                     <div className={cn('flex min-w-0 items-center gap-3', !company.isActive && 'opacity-60')}>
                       <CompanyAvatar logo={company.logoReference} name={company.name} />
                       <div className="grid min-w-0">
-                        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                          <Link
-                            aria-label={`Abrir empresa ${company.name}`}
-                            className="min-w-0 truncate font-extrabold tracking-[-0.01em] text-foreground no-underline hover:underline"
-                            onClick={(event) => event.stopPropagation()}
-                            to={`/platform/companies/${company.id}`}
-                          >
-                            {company.name}
-                          </Link>
-                          {company.isDemo && <Badge variant="outline">Demonstração</Badge>}
-                        </div>
+                        <CompanyName company={company} />
                         <CompanyAddress companyKey={company.key} inactive={!company.isActive} />
                       </div>
                     </div>
