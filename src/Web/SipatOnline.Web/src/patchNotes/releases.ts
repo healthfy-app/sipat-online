@@ -18,7 +18,7 @@ export const releases: Release[] = [
   {
     version: '1.52.0', date: '13/12/2026', title: 'O mapa ganhou lugar próprio no menu',
     changes: [
-      { kind: 'melhoria', text: 'O mapa das empresas e do mercado saiu de dentro do Gestor financeiro e virou a página “Mapa”, no menu da operação, logo abaixo de Empresas. Ele também ficou maior na tela. O endereço antigo leva à página nova.' },
+      { kind: 'melhoria', text: 'O mapa das empresas e do mercado saiu de dentro do Gestor financeiro e virou a página “Mapa”, no menu da operação, logo acima do Gestor financeiro. Ele também ficou maior na tela. O endereço antigo leva à página nova.' },
     ],
   },
   {
