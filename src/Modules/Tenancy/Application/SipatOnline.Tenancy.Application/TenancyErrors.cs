@@ -105,6 +105,9 @@ public static class TenancyErrors
     public static DomainError LetterSubjectInvalid { get; } = new("letter.subject.invalid", $"Escreva o assunto, com até {Letters.CompanyLetterRules.SubjectLength} letras.", ErrorKind.Validation);
     public static DomainError LetterMailOff { get; } = new("letter.mail.off", "Este ambiente não tem o envio de e-mail ligado. A mensagem não saiu.", ErrorKind.Validation);
     public static DomainError MarketBatchInvalid { get; } = new("market.batch.invalid", $"Envie de 1 a {Market.MarketCompanyRules.Batch} empresas de cada vez.", ErrorKind.Validation);
+    public static DomainError MarketFiguresInvalid { get; } =
+        new("market.figures.invalid", "Confira os números da empresa: atividade, capital social, ano de abertura e funcionários.", ErrorKind.Validation);
+
     public static DomainError MarketSizeInvalid { get; } = new("market.size.invalid", "Diga se a empresa é pequena, média ou de porte a confirmar.", ErrorKind.Validation);
 
     public static DomainError MarketSourceInvalid { get; } =

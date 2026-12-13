@@ -1,3 +1,4 @@
 namespace SipatOnline.Tenancy.Application.Market;
 
-public sealed record CountMarketCompaniesQuery;
+/// <summary>How many of the companies the filter lets through each city has.</summary>
+public sealed record CountMarketCompaniesQuery(MarketFilter Filter);

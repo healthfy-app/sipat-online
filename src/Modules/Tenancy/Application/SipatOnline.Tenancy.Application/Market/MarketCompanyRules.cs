@@ -12,6 +12,12 @@ public static class MarketCompanyRules
     public const int SourceUrlLength = 500;
     public const int NoteLength = 500;
 
+    public const int MostEmployees = 1_000_000;
+    public const int OldestYear = 1800;
+
+    /// <summary>A company written to longer ago than this, with no answer noted, is one to write to again.</summary>
+    public const int WaitingDays = 7;
+
     /// <summary>How many companies the screen reads at a time.</summary>
     public const int Page = 30;
 
@@ -26,6 +32,20 @@ public static class MarketCompanyRules
     public const int LastCityCode = CityCodes.Last;
 
     public static string? Optional(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    /// <summary>The size that goes with a number of people; a number out of the two sizes the market counts keeps none.</summary>
+    public static MarketCompanySize SizeOf(int? employees) => employees switch
+    {
+        >= 20 and <= 99 => MarketCompanySize.Small,
+        >= 100 and <= 499 => MarketCompanySize.Medium,
+        _ => MarketCompanySize.Unknown,
+    };
+
+    private static bool Holds(MarketFigures figures, int year) =>
+        (figures.Activity is null or (>= 100_000 and <= 9_999_999))
+        && (figures.Capital is null or >= 0)
+        && (figures.OpenedIn is null || (figures.OpenedIn >= OldestYear && figures.OpenedIn <= year))
+        && (figures.Employees is null or (>= 1 and <= MostEmployees));
 
     /// <summary>The company as it is kept, or what is wrong with it. It always says where it was read.</summary>
     public static Result<MarketCompany> Check(RegisterMarketCompanyCommand command, DateTimeOffset now)
@@ -48,7 +68,11 @@ public static class MarketCompanyRules
         if (contact?.Length > ContactLength || note?.Length > NoteLength || address?.Length > PlaceText.AddressLength)
             return Result<MarketCompany>.Failure(TenancyErrors.MarketTextTooLong);
 
-        return Result<MarketCompany>.Success(new MarketCompany(Guid.CreateVersion7(), now, name, command.CityCode, size, contact, source, sourceUrl, note, address));
+        var figures = command.Figures ?? new MarketFigures();
+        if (!Holds(figures, now.Year)) return Result<MarketCompany>.Failure(TenancyErrors.MarketFiguresInvalid);
+        if (figures.Employees is not null) size = SizeOf(figures.Employees);
+
+        return Result<MarketCompany>.Success(new MarketCompany(Guid.CreateVersion7(), now, name, command.CityCode, size, contact, source, sourceUrl, note, address, figures));
     }
 
     /// <summary>A reference's address opens in the browser, so it is an http or https one and nothing else.</summary>
