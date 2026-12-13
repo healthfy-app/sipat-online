@@ -72,6 +72,16 @@ public static class PlatformCompanyEndpoints
                 .ToHttp(isDemo => Results.Ok(new { isDemo })))
             .WithName("ChangeCompanyDemo");
 
+        // where the company is, for the operation's map; null takes it off the map
+        companies.MapPut("/{tenantId:guid}/city", async (
+                Guid tenantId,
+                ChangeCityRequest request,
+                IUseCase<ChangeCompanyCityCommand, CompanyCity> changeCity,
+                CancellationToken cancellationToken) =>
+            (await changeCity.HandleAsync(new ChangeCompanyCityCommand(tenantId, request.CityCode), cancellationToken))
+                .ToHttp(city => Results.Ok(new { cityCode = city.CityCode })))
+            .WithName("ChangeCompanyCity");
+
         // off: the company's address stops answering at once; on: it answers again (HTTPS returns with the next certificate run)
         companies.MapPut("/{tenantId:guid}/status", async (
                 Guid tenantId,

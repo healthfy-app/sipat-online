@@ -23,6 +23,7 @@ DELETE /api/platform/catalog/videos/{videoId:guid}/thumbnail | auth=policy:Manag
 DELETE /api/platform/chat/words/{wordId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=wordId:Path:Guid
 DELETE /api/platform/finance/sales/{id:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid
 DELETE /api/platform/help/faq/{id:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Guid
+DELETE /api/platform/market-companies/{id:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid
 DELETE /api/profile/picture | auth=user | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/admin/capabilities | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/admin/chat/audit | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
@@ -145,6 +146,7 @@ GET /api/platform/help/faq | auth=policy:ManagePlatform | rate=- | csrf=- | limi
 GET /api/platform/help/requests | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:65536 | meta=- | in=view:Query:String,status:Query:String,companyId:Query:Guid?,subject:Query:String,q:Query:String,offset:Query:Int32?
 GET /api/platform/help/requests/{id:long} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64
 GET /api/platform/identity/session | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/platform/market-companies | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/payment-account | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/playback-quality | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=from:Query:DateOnly?,to:Query:DateOnly?
 GET /api/platform/quote-requests | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
@@ -281,6 +283,7 @@ POST /api/platform/help/requests/{id:long}/close | auth=policy:ManagePlatform | 
 POST /api/platform/help/requests/{id:long}/messages | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64,message:Body:{text:String}
 POST /api/platform/identity/login | auth=anonymous | rate=identity-auth | csrf=- | limits=- | meta=- | in=request:Body:{loginIdentifier:String,password:String}
 POST /api/platform/identity/logout | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
+POST /api/platform/market-companies | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{cityCode:Int32,contact:String,name:String,note:String,size:String,source:String,sourceUrl:String}
 POST /api/platform/payment-account/card/off | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:4096 | meta=- | in=command:Body:{password:String}
 POST /api/platform/payment-account/check | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 POST /api/platform/payment-account/disconnect | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:4096 | meta=- | in=command:Body:{password:String}
@@ -362,6 +365,7 @@ PUT /api/platform/chat/companies/{companyId:guid}/units/{unitId:guid} | auth=pol
 PUT /api/platform/companies/{companyId:guid}/learning/certificate-logo | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid
 PUT /api/platform/companies/{companyId:guid}/video-quota | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,request:Body:{gigabytes:Int32?}
 PUT /api/platform/companies/{tenantId:guid}/avatar-3d | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{enabled:Boolean}
+PUT /api/platform/companies/{tenantId:guid}/city | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{cityCode:Int32?}
 PUT /api/platform/companies/{tenantId:guid}/demo | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{isDemo:Boolean}
 PUT /api/platform/companies/{tenantId:guid}/employees/status | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{isActive:Boolean,userIds:IReadOnlyList<Guid>}
 PUT /api/platform/companies/{tenantId:guid}/people-limit | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{maxPeople:Int32?}

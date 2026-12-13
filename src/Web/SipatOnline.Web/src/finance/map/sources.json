@@ -1,0 +1,27 @@
+{
+  "market": {
+    "title": "Estabelecimentos por porte",
+    "reference": "IBGE. Cadastro Central de Empresas (CEMPRE) 2024. Tabela 9529: número de unidades locais, por faixas de pessoal ocupado total, entidades empresariais, por Unidade da Federação. Rio de Janeiro: IBGE, Sistema IBGE de Recuperação Automática (SIDRA).",
+    "url": "https://sidra.ibge.gov.br/tabela/9529",
+    "data": "https://apisidra.ibge.gov.br/values/t/9529/n3/all/v/706/p/last%201/c12762/117897/c319/101226,96894,7827,7828,99734/c2703/107316",
+    "read": "13 dez. 2026"
+  },
+  "norm": {
+    "title": "Quem faz SIPAT",
+    "reference": "BRASIL. Ministério do Trabalho e Previdência. Norma Regulamentadora n.º 5 (NR-5): Comissão Interna de Prevenção de Acidentes e de Assédio (CIPA). Redação da Portaria MTP n.º 4.219, de 20 dez. 2022.",
+    "url": "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/norma-regulamentadora-no-5-nr-5",
+    "read": "13 dez. 2026"
+  },
+  "outline": {
+    "title": "Contorno dos estados",
+    "reference": "IBGE. Malhas territoriais: Brasil por Unidade da Federação. API de malhas geográficas, versão 3.",
+    "url": "https://servicodados.ibge.gov.br/api/docs/malhas?versao=3",
+    "read": "13 dez. 2026"
+  },
+  "cities": {
+    "title": "Posição das cidades",
+    "reference": "KELVINS. Municípios brasileiros: código IBGE, nome, latitude e longitude dos municípios. GitHub, licença MIT.",
+    "url": "https://github.com/kelvins/municipios-brasileiros",
+    "read": "13 dez. 2026"
+  }
+}

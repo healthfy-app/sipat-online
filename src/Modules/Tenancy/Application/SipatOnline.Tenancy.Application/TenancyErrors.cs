@@ -45,6 +45,13 @@ public static class TenancyErrors
 
     public static DomainError DemoNotFound { get; } = new("tenant.demo.not_found", CompanyNotFound, ErrorKind.NotFound);
 
+    public static DomainError CityForbidden { get; } =
+        new("tenant.city.forbidden", "Somente a operação pode dizer em que cidade uma empresa fica.", ErrorKind.Forbidden);
+
+    public static DomainError CityInvalid { get; } = new("tenant.city.invalid", "Escolha uma cidade da lista.", ErrorKind.Validation);
+
+    public static DomainError CityNotFound { get; } = new("tenant.city.not_found", CompanyNotFound, ErrorKind.NotFound);
+
     public static DomainError StatusForbidden { get; } =
         new("tenant.status.forbidden", "Somente a operação pode inativar ou reativar uma empresa.", ErrorKind.Forbidden);
 
@@ -83,6 +90,24 @@ public static class TenancyErrors
 
     public static DomainError QuoteInvalid { get; } =
         new("quote.invalid", "Não foi possível registrar este orçamento. Recarregue a página e tente de novo.");
+
+    public static DomainError MarketForbidden { get; } =
+        new("market.forbidden", "Somente a operação vê e escreve as empresas do mercado.", ErrorKind.Forbidden);
+
+    public static DomainError MarketNotFound { get; } = new("market.not_found", "Empresa do mercado não encontrada.", ErrorKind.NotFound);
+
+    public static DomainError MarketNameInvalid { get; } = new("market.name.invalid", "Escreva o nome da empresa, com até 200 letras.", ErrorKind.Validation);
+
+    public static DomainError MarketSizeInvalid { get; } = new("market.size.invalid", "Diga se a empresa é pequena ou média.", ErrorKind.Validation);
+
+    public static DomainError MarketSourceInvalid { get; } =
+        new("market.source.invalid", "Escreva a referência: de onde veio a informação, com até 500 letras.", ErrorKind.Validation);
+
+    public static DomainError MarketSourceUrlInvalid { get; } =
+        new("market.source_url.invalid", "O endereço da referência precisa começar com http ou https.", ErrorKind.Validation);
+
+    public static DomainError MarketTextTooLong { get; } =
+        new("market.text.too_long", "O contato tem até 200 letras e a observação, até 500.", ErrorKind.Validation);
 
     public static DomainError QuotesForbidden { get; } =
         new("quote.list.forbidden", "Somente a operação pode ver os pedidos de orçamento.", ErrorKind.Forbidden);
