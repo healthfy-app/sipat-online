@@ -7,7 +7,7 @@ namespace SipatOnline.Infrastructure.Migrations
 {
     /// <summary>How many times a card typed on the site was sent to the gateway for an order: an order tries a few cards, not a list of them.</summary>
     [DbContext(typeof(PlatformDbContext))]
-    [Migration("20270113100000_AddCardAttempts")]
+    [Migration("20270114100000_AddCardAttempts")]
     public partial class AddCardAttempts : Migration
     {
         /// <inheritdoc />

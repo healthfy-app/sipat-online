@@ -52,7 +52,8 @@ internal static class FinanceReportBuilder
     private static List<FinanceCompanyRow> Rows(IReadOnlyList<FinanceCompany> companies, HashSet<Guid> known, List<LedgerEntry> inYear)
     {
         var bySeller = inYear.ToLookup(entry => entry.CompanyId is { } id && known.Contains(id) ? id : Guid.Empty);
-        var own = companies.Select(company => Row(company.Id, company.Name, company.Plan, company.IsActive, [.. bySeller[company.Id]]));
+        var own = companies.Select(company =>
+            Row(company.Id, company.Name, company.Plan, company.IsActive, [.. bySeller[company.Id]]) with { IsDemo = company.IsDemo });
         var gone = bySeller[Guid.Empty]
             .GroupBy(entry => entry.Company.Trim(), StringComparer.OrdinalIgnoreCase)
             .Select(sales => Row(null, sales.Key, null, false, [.. sales]));

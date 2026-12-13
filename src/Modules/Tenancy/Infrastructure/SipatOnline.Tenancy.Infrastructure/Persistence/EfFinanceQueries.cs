@@ -10,7 +10,7 @@ namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 public sealed class EfFinanceQueries(PlatformDbContext db) : IFinanceQueries
 {
     private static readonly Expression<Func<TenantEntity, FinanceCompany>> ToCompany = item =>
-        new FinanceCompany(item.Id, item.Name, (CompanyPlan)item.Plan, item.IsActive);
+        new FinanceCompany(item.Id, item.Name, (CompanyPlan)item.Plan, item.IsActive, item.IsDemo);
 
     public async Task<IReadOnlyList<FinanceCompany>> CompaniesAsync(CancellationToken cancellationToken) =>
         await db.Tenants.AsNoTracking().OrderBy(item => item.Name).Select(ToCompany).ToListAsync(cancellationToken);
