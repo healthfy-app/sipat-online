@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.51.0', date: '13/12/2026', title: 'O mercado do mapa conta só quem é obrigado a ter CIPA',
+    changes: [
+      { kind: 'melhoria', text: 'No mapa do Gestor financeiro, o mercado deixou de ser todo estabelecimento de 20 a 499 pessoas e passou a ser só os obrigados a ter CIPA pela NR-5, conforme o grau de risco de cada atividade (NR-4). O número de cada estado mostra quanto isso é do total e as atividades em que mais há.' },
+      { kind: 'novo', text: 'O mapa mostra o mercado de cada cidade: um disco por cidade, do tamanho da quantidade de empresas obrigadas. Com um estado aberto, a lista ao lado traz as cidades com mais mercado.' },
+      { kind: 'novo', text: 'O botão “Ver referências”, abaixo do mapa, abre as fontes e o método: cada referência do IBGE e das normas, para que serviu, como a conta é feita, o que ela não diz e a referência de cada empresa do mercado.' },
+    ],
+  },
+  {
     version: '1.50.0', date: '13/12/2026', title: 'Mapa das empresas e do mercado',
     changes: [
       { kind: 'novo', text: 'O Gestor financeiro ganhou a aba "Mapa": o Brasil por estado, com um círculo em cada cidade que tem empresa cliente. Clicar em um estado aproxima o mapa e mostra as empresas dele. A operação informa a cidade de cada empresa ali mesmo.' },
