@@ -81,7 +81,7 @@ export default function FinancePage() {
         </>}
         description="As vendas, pelo site ou por fora, os orçamentos pedidos e a conta que recebe os pagamentos."
         eyebrow="OPERAÇÃO"
-        title="Financeiro"
+        title="Gestor financeiro"
       />
       {account?.connected && account.failing && tab !== 'recebimento' && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
         <p className="m-0 flex items-center gap-2 text-sm font-medium text-destructive"><TriangleAlert aria-hidden="true" className="size-4 shrink-0" />O pagamento pelo site está com falha.</p>
@@ -90,7 +90,7 @@ export default function FinancePage() {
       {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
 
       <Tabs onValueChange={open} value={tab}>
-        <TabsList aria-label="Financeiro">
+        <TabsList aria-label="Gestor financeiro">
           {(Object.keys(tabs) as Tab[]).map(key => <TabsTrigger key={key} value={key}>{tabs[key]}</TabsTrigger>)}
         </TabsList>
         {yearly && error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">

@@ -1349,6 +1349,7 @@ const es: Dictionary = {
   "Filtrar por unidade": "Filtrar por unidad",
   "Filtrar vídeos das legendas": "Filtrar videos de los subtítulos",
   "Financeiro": "Finanzas",
+  "Gestor financeiro": "Gestor financiero",
   "Fixa para todos deste link.": "Fija para todos los de este enlace.",
   "Fiz agora no café. O jogo da memória é difícil": "Lo hice ahora en el café. El juego de memoria es difícil",
   "Fontes: LGPD (Lei 13.709/2018), Lei 7.716/1989, Lei 14.457/2022 e Marco Civil (Lei 12.965/2014), em planalto.gov.br; tese do STF sobre o art. 19 do Marco Civil, em noticias.stf.jus.br. Consultadas em 29/11/2026.": "Fuentes: LGPD (Ley 13.709/2018), Ley 7.716/1989, Ley 14.457/2022 y Marco Civil (Ley 12.965/2014), en planalto.gov.br; tesis del STF sobre el art. 19 del Marco Civil, en noticias.stf.jus.br. Consultadas el 29/11/2026.",
