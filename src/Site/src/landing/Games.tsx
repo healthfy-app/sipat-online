@@ -57,31 +57,36 @@ const boardNames: Board[] = ['Pessoas', 'Setores', 'Unidades'];
 
 interface Entry { name: string; group?: string; points: number; tone?: number; hair?: number; outfit?: Outfit }
 
+/**
+ * The example company's ranking. The people are the ones of the real podium in the picture beside it (podio-ranking.webp),
+ * with the same places, points and sectors, and "você" is who the picture marks: the two cards tell one story. A sector
+ * or a unit scores the average of its people, so its points stay below the best person's.
+ */
 const boards: Record<Board, { entries: Entry[]; mine: { place: number; name: string; points: number } }> = {
   Pessoas: {
     entries: [
-      { name: 'Maria Souza', group: 'Expedição', points: 5240, tone: 1, hair: 2, outfit: 'fabrica' },
-      { name: 'João Lima', group: 'Manutenção', points: 5110, tone: 3, hair: 4, outfit: 'fabrica' },
-      { name: 'Ana Costa', group: 'Qualidade', points: 4980, tone: 0, hair: 0, outfit: 'escritorio' },
-      { name: 'Pedro Alves', group: 'Produção', points: 4720 },
-      { name: 'Carla Dias', group: 'RH', points: 4655 },
+      { name: 'Carlos Lima', group: 'Produção', points: 1020, tone: 3, hair: 4, outfit: 'fabrica' },
+      { name: 'Paula Rocha', group: 'Expedição', points: 910, tone: 0, hair: 0, outfit: 'fabrica' },
+      { name: 'Maria Souza', group: 'Qualidade', points: 840, tone: 1, hair: 1, outfit: 'escritorio' },
+      { name: 'Pedro Alves', group: 'Produção', points: 795 },
+      { name: 'Carla Dias', group: 'RH', points: 760 },
     ],
-    mine: { place: 12, name: 'Você', points: 3980 },
+    mine: { place: 3, name: 'Você', points: 840 },
   },
   Setores: {
     entries: [
-      { name: 'Expedição', group: 'Fábrica', points: 5120 }, { name: 'RH', group: 'Escritório', points: 4880 },
-      { name: 'Manutenção', group: 'Fábrica', points: 4310 }, { name: 'Qualidade', group: 'Fábrica', points: 3640 },
-      { name: 'Financeiro', group: 'Escritório', points: 2890 },
+      { name: 'Expedição', group: 'Fábrica', points: 812 }, { name: 'RH', group: 'Escritório', points: 774 },
+      { name: 'Qualidade', group: 'Fábrica', points: 683 }, { name: 'Manutenção', group: 'Fábrica', points: 577 },
+      { name: 'Financeiro', group: 'Escritório', points: 458 },
     ],
-    mine: { place: 3, name: 'Seu setor: Manutenção', points: 4310 },
+    mine: { place: 3, name: 'Seu setor: Qualidade', points: 683 },
   },
   Unidades: {
     entries: [
-      { name: 'Campinas', points: 4420 }, { name: 'Betim', points: 4180 }, { name: 'Recife', points: 3910 },
-      { name: 'Joinville', points: 3760 }, { name: 'Manaus', points: 3420 },
+      { name: 'Campinas', points: 701 }, { name: 'Betim', points: 663 }, { name: 'Recife', points: 620 },
+      { name: 'Joinville', points: 596 }, { name: 'Manaus', points: 542 },
     ],
-    mine: { place: 2, name: 'Sua unidade: Betim', points: 4180 },
+    mine: { place: 2, name: 'Sua unidade: Betim', points: 663 },
   },
 };
 
