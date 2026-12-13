@@ -3,8 +3,9 @@ using SipatOnline.Tenancy.Application.Mail;
 namespace SipatOnline.Tenancy.Application.Orders;
 
 /// <summary>
-/// The welcome: to the buyer, once the company's portal exists. It is the e-mail people keep, so it carries the address, the
-/// user, where to start and what was bought, and never the password.
+/// The welcome: to the buyer, once the company's portal exists and is open. It is the e-mail people keep, so it carries the
+/// address, the user, where to start and what was bought, and never the password. A company let in before it paid reads here
+/// that the boleto still waits.
 /// </summary>
 public sealed class PortalOpenedLetter(ISiteOrderStore orders, ISiteMailDesk desk, IPortalAddresses addresses) : ISiteMailWriter
 {
@@ -12,7 +13,11 @@ public sealed class PortalOpenedLetter(ISiteOrderStore orders, ISiteMailDesk des
 
     public async Task<MailLetter?> WriteAsync(Guid reference, CancellationToken cancellationToken)
     {
-        if (await orders.FindAsync(reference, cancellationToken) is not { Status: SiteOrderStatus.Active } order) return null;
+        if (await orders.FindAsync(reference, cancellationToken) is not { IsLetIn: true } order ||
+            order is not ({ Status: SiteOrderStatus.Active } or { Status: SiteOrderStatus.Pending, CompanyId: not null }))
+        {
+            return null;
+        }
 
         var company = order.Buyer.Company;
         var portal = addresses.Of(order.Buyer.Key);
@@ -37,9 +42,15 @@ public sealed class PortalOpenedLetter(ISiteOrderStore orders, ISiteMailDesk des
                 new("Acompanhe", "Veja quem assistiu, quando e em qual dia. O certificado em PDF sai para cada pessoa que conclui."),
             ],
             FactsTitle = "O que você contratou",
-            Facts = [.. OrderWords.Summary(order).Take(1), new("Endereço", portal), .. OrderWords.Summary(order).Skip(1)],
+            Facts = [.. OrderWords.Summary(order).Take(1), new("Endereço", portal), .. OrderWords.Summary(order).Skip(1), .. Owed(order)],
             Closing = ["Precisa de ajuda para começar? É só responder a este e-mail."],
         };
         return new MailLetter(order.Buyer.Email, desk.Answers, null, $"Boas-vindas à SIPAT Online: o portal da {company} está no ar", content);
+    }
+
+    private static IEnumerable<MailFact> Owed(SiteOrder order)
+    {
+        if (order is { Payment: OrderPaymentStatus.Pending, Charge.Boleto: { } boleto })
+            yield return new("Pagamento", $"Boleto com vencimento em {OrderWords.Day(boleto.DueOn)}, ainda não confirmado pelo banco");
     }
 }

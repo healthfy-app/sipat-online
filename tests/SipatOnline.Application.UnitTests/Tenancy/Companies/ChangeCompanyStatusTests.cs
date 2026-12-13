@@ -1,6 +1,10 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Companies;
+using SipatOnline.Tenancy.Application.Entries;
+using SipatOnline.Tenancy.Application.Mail;
+using SipatOnline.Tenancy.Application.Orders;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Companies;
 
@@ -51,7 +55,28 @@ public sealed class ChangeCompanyStatusTests
         Assert.Equal(new[] { "audit:" + action, "save" }, scene.Journal);
     }
 
-    private static Task<Result<bool>> Handle(CompanyScene scene, bool isActive) =>
-        new ChangeCompanyStatus(scene.Actor, scene.TenantContext, scene.Store, scene.Audit, scene.Clock)
+    [Theory]
+    [InlineData(true, EntryStatus.Allowed)]
+    [InlineData(false, EntryStatus.Blocked)]
+    public async Task The_entry_of_a_company_of_the_site_says_the_same_as_its_screen(bool isActive, EntryStatus expected)
+    {
+        var scene = CompanyScene.Operation(CompanyScene.Company with { IsActive = !isActive });
+        await orders.AddAsync(new SiteOrder(Guid.CreateVersion7(), CompanyScene.Now, SiteOrderStatus.Pending, CompanyPlan.Prata, 50, 400m,
+            new SiteBuyer("11222333000181", "Aurora", "aurora", "Ana Lima", "ana@aurora.test", "11988887777"), PaymentMethod.Boleto,
+            CompanyId: CompanyScene.CompanyId, Entry: EntryStatus.Waiting), CancellationToken.None);
+
+        await Handle(scene, isActive);
+
+        Assert.Equal((expected, OrderPaymentStatus.Pending), (orders.Only.Entry, orders.Only.Payment));
+        // who is let in hears of it, wherever the operation did it
+        Assert.Equal(isActive ? [SiteMailKind.PortalOpened] : Array.Empty<SiteMailKind>(), mails.Rows.Select(row => row.Kind));
+    }
+
+    private readonly FakeSiteOrderStore orders = new();
+    private readonly FakeSiteMailOutbox mails = new([], new FixedClock(CompanyScene.Now));
+
+    private Task<Result<bool>> Handle(CompanyScene scene, bool isActive) =>
+        new ChangeCompanyStatus(scene.Actor, scene.TenantContext, scene.Store, scene.Audit,
+                new EntryDoor(new FakeSiteEntryStore(orders), scene.Store, scene.Audit, mails, new FakeMailDesk(), scene.Clock), scene.Clock)
             .HandleAsync(new ChangeCompanyStatusCommand(CompanyScene.CompanyId, isActive), CancellationToken.None);
 }

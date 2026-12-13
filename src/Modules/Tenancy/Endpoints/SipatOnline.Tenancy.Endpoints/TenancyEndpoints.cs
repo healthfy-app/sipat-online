@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.Tenancy.Endpoints.Appearance;
 using SipatOnline.Tenancy.Endpoints.Branding;
+using SipatOnline.Tenancy.Endpoints.Entries;
 using SipatOnline.Tenancy.Endpoints.Finance;
 using SipatOnline.Tenancy.Endpoints.Letters;
 using SipatOnline.Tenancy.Endpoints.Market;
@@ -23,5 +24,7 @@ public static class TenancyEndpoints
         .MapCompanyLetterEndpoints()
         .MapSiteOrderEndpoints()
         .MapFinanceEndpoints()
-        .MapPaymentAccountEndpoints();
+        .MapPaymentAccountEndpoints()
+        .MapBoletoAccountEndpoints()
+        .MapEntryEndpoints();
 }

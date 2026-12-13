@@ -19,7 +19,8 @@ public sealed class SettleWaitingOrdersTests
         Assert.Equal(1, await Round(Broken, Broken, "pay_1", Broken, Broken, Broken, "pay_2"));
         Assert.Equal(["pay_1"], settled);
 
-        gateway.IsOn = false;
+        // a site that only issues boletos has no Pix to ask about
+        gateway.Pix = false;
         Assert.Equal(0, await Round("pay_3"));
     }
 
@@ -32,6 +33,12 @@ public sealed class SettleWaitingOrdersTests
     {
         public Task<IReadOnlyList<string>> ChargesAsync(DateTimeOffset since, int take, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<string>>(charges);
+
+        public Task<IReadOnlyList<string>> BoletosAsync(DateTimeOffset since, int take, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("The boletos have rounds of their own.");
+
+        public Task<IReadOnlyList<string>> UnsettledAsync(IReadOnlyList<string> charges, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("The boletos have rounds of their own.");
     }
 
     private sealed class Settling(List<string?> settled) : IUseCase<SettlePaymentCommand, bool>

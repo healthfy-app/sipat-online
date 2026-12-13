@@ -33,43 +33,60 @@ public static class SiteOrderEndpoints
         var site = endpoints.MapGroup(SitePath).AllowAnonymous().WithTags("Site");
 
         site.MapGet("/payments", async (IPaymentGateway gateway, CancellationToken cancellationToken) =>
-            Answer(await gateway.StateAsync(cancellationToken)))
+            SiteOrderAnswer.Of(await gateway.StateAsync(cancellationToken)))
             .RequireRateLimiting(ReadPolicy)
             .WithName("SitePaymentsState");
 
         site.MapPost("/orders", async (
-                PlaceSiteOrderCommand command, IUseCase<PlaceSiteOrderCommand, SiteOrderView> place, CancellationToken cancellationToken) =>
-            (await place.HandleAsync(command, cancellationToken)).ToHttp(Answer))
+                SiteOrderRequest command, HttpContext context, IUseCase<PlaceSiteOrderCommand, SiteOrderView> place, TimeProvider clock,
+                CancellationToken cancellationToken) =>
+            (await place.HandleAsync(command.From(Address(context)), cancellationToken)).ToHttp(order => SiteOrderAnswer.Of(order, clock)))
             .RequireRateLimiting(WritePolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("PlaceSiteOrder");
 
         site.MapPost("/orders/status", async (
-                GetSiteOrderQuery query, IUseCase<GetSiteOrderQuery, SiteOrderView> find, CancellationToken cancellationToken) =>
-            (await find.HandleAsync(query, cancellationToken)).ToHttp(Answer))
+                GetSiteOrderQuery query, IUseCase<GetSiteOrderQuery, SiteOrderView> find, TimeProvider clock, CancellationToken cancellationToken) =>
+            (await find.HandleAsync(query, cancellationToken)).ToHttp(order => SiteOrderAnswer.Of(order, clock)))
             .RequireRateLimiting(ReadPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("SiteOrderStatus");
 
         site.MapPost("/orders/method", async (
-                ChangePaymentMethodCommand command, IUseCase<ChangePaymentMethodCommand, SiteOrderView> change, CancellationToken cancellationToken) =>
-            (await change.HandleAsync(command, cancellationToken)).ToHttp(Answer))
+                PaymentMethodRequest command, HttpContext context, IUseCase<ChangePaymentMethodCommand, SiteOrderView> change, TimeProvider clock,
+                CancellationToken cancellationToken) =>
+            (await change.HandleAsync(new ChangePaymentMethodCommand(command.Ticket, command.Method, Address(context)), cancellationToken))
+                .ToHttp(order => SiteOrderAnswer.Of(order, clock)))
             .RequireRateLimiting(WritePolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("ChangeSiteOrderMethod");
 
+        // the gateway gives the file to the account only, so it comes through here, for whoever holds the order's ticket
+        site.MapPost("/orders/boleto", async (
+                GetBoletoFileQuery query, HttpContext context, IUseCase<GetBoletoFileQuery, BoletoFile> find, CancellationToken cancellationToken) =>
+            (await find.HandleAsync(query, cancellationToken)).ToHttp(file =>
+            {
+                context.Response.Headers.CacheControl = "private, no-store";
+                return Results.File(file.Content, "application/pdf", file.Name);
+            }))
+            .RequireRateLimiting(WritePolicy)
+            .WithMetadata(new RequestSizeLimitAttribute(4_096))
+            .WithName("SiteOrderBoleto");
+
         // the card itself goes from the buyer's browser to the gateway; what comes here is the token the gateway gave for it
         site.MapPost("/orders/card", async (
-                SiteCardRequest card, HttpContext context, IUseCase<PayByCardCommand, SiteOrderView> pay, CancellationToken cancellationToken) =>
+                SiteCardRequest card, HttpContext context, IUseCase<PayByCardCommand, SiteOrderView> pay, TimeProvider clock,
+                CancellationToken cancellationToken) =>
             (await pay.HandleAsync(new PayByCardCommand(card.Ticket, card.Token, card.Installments, Address(context)), cancellationToken))
-                .ToHttp(Answer))
+                .ToHttp(order => SiteOrderAnswer.Of(order, clock)))
             .RequireRateLimiting(CardPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("PaySiteOrderByCard");
 
         site.MapPost("/orders/activate", async (
-                ActivateSiteOrderCommand command, IUseCase<ActivateSiteOrderCommand, SiteOrderView> activate, CancellationToken cancellationToken) =>
-            (await activate.HandleAsync(command, cancellationToken)).ToHttp(Answer))
+                ActivateSiteOrderCommand command, IUseCase<ActivateSiteOrderCommand, SiteOrderView> activate, TimeProvider clock,
+                CancellationToken cancellationToken) =>
+            (await activate.HandleAsync(command, cancellationToken)).ToHttp(order => SiteOrderAnswer.Of(order, clock)))
             .RequireRateLimiting(WritePolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("ActivateSiteOrder");
@@ -104,6 +121,9 @@ public static class SiteOrderEndpoints
                 Method = order.Method.ToString(),
                 order.PaidAt,
                 order.CompanyId,
+                // a company let in before its boleto was paid owes it, by this day
+                LetIn = order is { Entry: EntryStatus.Allowed, CompanyId: not null },
+                DueOn = order.Charge?.Boleto?.DueOn,
             }))))
             .RequireAuthorization("ManagePlatform")
             .WithTags("Platform operations")
@@ -121,38 +141,8 @@ public static class SiteOrderEndpoints
 
     /// <summary>
     /// The address the request came from, as the proxy in front tells it (UseForwardedHeaders): the gateway's fraud check asks
-    /// for it. It is never one the page sends.
+    /// for it, and the ceilings count by it. It is never one the page sends.
     /// </summary>
     private static string? Address(HttpContext context) =>
         context.Connection.RemoteIpAddress is { } address ? (address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address).ToString() : null;
-
-    /// <summary>
-    /// What the site may know of the payments, field by field: the card's terms travel to every buyer's browser and are no
-    /// secret, and nothing else of the account ever comes along by accident.
-    /// </summary>
-    private static IResult Answer(PaymentsState state) => Results.Ok(new
-    {
-        state.On,
-        state.Test,
-        Card = state.Card is { } card ? new { card.Merchant, card.Token, card.Installments } : null,
-    });
-
-    /// <summary>What the buyer's page shows; the CNPJ and the phone stay here.</summary>
-    private static IResult Answer(SiteOrderView view) => Results.Ok(new
-    {
-        view.Ticket,
-        view.Order.Number,
-        Status = view.Order.Status.ToString(),
-        Plan = view.Order.Plan.ToString(),
-        view.Order.People,
-        view.Order.Value,
-        view.Order.Buyer.Company,
-        view.Order.Buyer.Key,
-        view.Order.Buyer.Email,
-        Method = view.Order.Method.ToString(),
-        view.Order.Charge?.PageUrl,
-        view.Order.Charge?.BoletoUrl,
-        view.Order.Charge?.PixCode,
-        view.Confirming,
-    });
 }

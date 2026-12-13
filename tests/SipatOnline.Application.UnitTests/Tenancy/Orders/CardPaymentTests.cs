@@ -1,5 +1,6 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Payments;
 
@@ -31,7 +32,7 @@ public sealed class CardPaymentTests
     {
         orders = new FakeSiteOrderStore(clock);
         // as PicPay: by itself it charges a Pix, and a card only with the terms the operation gave
-        gateway = new FakePaymentGateway { Card = Terms, Clock = clock, Methods = [PaymentMethod.Pix] };
+        gateway = new FakePaymentGateway { Card = Terms, Clock = clock, Boletos = false };
         mails = new FakeSiteMailOutbox(journal, clock);
     }
 
@@ -374,19 +375,23 @@ public sealed class CardPaymentTests
 
     private readonly FakePaidTwiceAlarm alarm = new();
 
-    private SettlePayment Settler => new(orders, gateway, mails, new FakeUnitOfWork(journal), alarm, clock);
+    private SettlePayment Settler => new(orders, gateway, new PaidOrder(Door, mails), new FakeUnitOfWork(journal), alarm, clock);
+
+    private EntryDoor Door => new(new FakeSiteEntryStore(orders), new BoughtCompanies(journal), new FakeAuditTrail(journal), mails, new FakeMailDesk(), clock);
 
     private LastCharge Last => new(orders, gateway, Settler, clock);
 
+    private NextCharge Next => new(gateway, Last, new FakeBoletoCeiling(), mails);
+
     private Task<Result<SiteOrderView>> Place(PlaceSiteOrderCommand command) =>
-        new PlaceSiteOrder(orders, tickets, gateway, new SiteKeys(new FakeTenantStore(journal), new FakePortalAddresses()), Last, clock).HandleAsync(command, CancellationToken.None);
+        new PlaceSiteOrder(orders, tickets, gateway, new SiteKeys(new FakeTenantStore(journal), new FakePortalAddresses()), Next, clock).HandleAsync(command, CancellationToken.None);
 
     private Task<Result<SiteOrderView>> Pay(string ticket, string? token = Token, int installments = 1) =>
         new PayByCard(orders, tickets, gateway, Last, orders, ceiling)
             .HandleAsync(new PayByCardCommand(ticket, token, installments, Address), CancellationToken.None);
 
     private Task<Result<SiteOrderView>> Change(string ticket, string method) =>
-        new ChangePaymentMethod(orders, tickets, gateway, Last).HandleAsync(new ChangePaymentMethodCommand(ticket, method), CancellationToken.None);
+        new ChangePaymentMethod(orders, tickets, gateway, Last, Next).HandleAsync(new ChangePaymentMethodCommand(ticket, method), CancellationToken.None);
 
     private Task<Result<SiteOrderView>> Find(string ticket, bool check) =>
         new GetSiteOrder(orders, tickets, Last).HandleAsync(new GetSiteOrderQuery(ticket, check), CancellationToken.None);

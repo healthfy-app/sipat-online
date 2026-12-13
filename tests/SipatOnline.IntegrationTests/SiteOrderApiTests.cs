@@ -133,7 +133,7 @@ public sealed class SiteOrderApiTests
 
         // the site learns the terms of the card, which are no secret, and nothing else of the account
         var state = await site.GetFromJsonAsync<JsonElement>("/api/site/payments");
-        Assert.Equal(new[] { "card", "on", "test" }, state.EnumerateObject().Select(property => property.Name).Order());
+        Assert.Equal(new[] { "boleto", "card", "on", "pix", "test" }, state.EnumerateObject().Select(property => property.Name).Order());
         var terms = state.GetProperty("card");
         Assert.Equal(("98765432000198", "tok-do-checkout", 3),
             (terms.GetProperty("merchant").GetString(), terms.GetProperty("token").GetString(), terms.GetProperty("installments").GetInt32()));

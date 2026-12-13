@@ -60,32 +60,35 @@ public sealed class LastCharge(ISiteOrderStore orders, IPaymentGateway gateway, 
     /// <summary>
     /// Takes back the charge the buyer could still pay, before another is made, and settles the order by what the gateway then
     /// says of it: paid or given back in the meantime, the order comes back so. Still waiting, and the buyer could pay twice:
-    /// that is refused.
+    /// that is refused. A boleto whose end the gateway took on is over, though it goes on listed until the banks know it.
     /// </summary>
     public async Task<Result<SiteOrder>> ReleaseAsync(SiteOrder order, CancellationToken cancellationToken)
     {
-        await TakeBackAsync(order.Charge!.Id, cancellationToken);
+        var isBoleto = order.Charge is { Boleto: not null };
+        var isTaken = await TakeBackAsync(order.Charge!.Id, cancellationToken);
         var settled = await SettleAsync(order, cancellationToken);
-        if (!settled.IsSuccess || settled.Value.Status != SiteOrderStatus.Pending) return settled;
+        if (!settled.IsSuccess || settled.Value.Status != SiteOrderStatus.Pending || (isBoleto && isTaken)) return settled;
         var standing = await StandingAsync(order, cancellationToken);
         if (!standing.IsSuccess) return Result<SiteOrder>.Failure(standing.Error);
-        return standing.Value == ChargeStanding.Over ? settled : Result<SiteOrder>.Failure(CardErrors.PixOpen);
+        return standing.Value == ChargeStanding.Over ? settled : Result<SiteOrder>.Failure(isBoleto ? BoletoErrors.StillOpen : CardErrors.PixOpen);
     }
 
     /// <summary>Whether the order waits for the answer of a card, by the clock alone: the buyer's page asks it every few seconds.</summary>
     public bool AwaitsCard(SiteOrder order) =>
         order is { Status: SiteOrderStatus.Pending, HasTypedCard: true, Charge.Until: { } until } && until > clock.GetUtcNow();
 
-    /// <summary>Takes back a charge that another one replaced. One that could not be taken back is still settled if somebody pays it.</summary>
-    public async Task TakeBackAsync(string chargeId, CancellationToken cancellationToken)
+    /// <summary>Takes back a charge that another one replaces; false when the gateway did not. One that could not be taken back is still settled if somebody pays it.</summary>
+    public async Task<bool> TakeBackAsync(string chargeId, CancellationToken cancellationToken)
     {
         try
         {
             await gateway.CancelAsync(chargeId, cancellationToken);
+            return true;
         }
         catch (PaymentGatewayException)
         {
             // the gateway's client logs it; the buyer already has the charge that took its place
+            return false;
         }
     }
 }

@@ -7,19 +7,29 @@ using SipatOnline.Tenancy.Application.Orders;
 
 namespace SipatOnline.Tenancy.Infrastructure.Orders;
 
-/// <summary>Every few minutes, one round over the orders still waiting. What a round does is <see cref="SettleWaitingOrders"/>'s.</summary>
+/// <summary>
+/// The rounds over the orders still waiting: every few minutes over the Pix and the cards, and at their own, slower pace over
+/// the boletos. What a round does is <see cref="SettleWaitingOrders"/>'s and <see cref="SettleWaitingBoletos"/>'s.
+/// </summary>
 public sealed partial class SiteOrderWatch(IServiceScopeFactory scopes, IOptions<PicPayOptions> options, ILogger<SiteOrderWatch> logger) : BackgroundService
 {
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var command = new SettleWaitingOrdersCommand(options.Value.WatchWindow, options.Value.WatchBatch);
-        using var timer = new PeriodicTimer(options.Value.WatchEvery);
+        var terms = options.Value;
+        return Task.WhenAll(
+            GoRoundAsync(new SettleWaitingOrdersCommand(terms.WatchWindow, terms.WatchBatch), terms.WatchEvery, stoppingToken),
+            GoRoundAsync(new SettleWaitingBoletosCommand(terms.BoletoWatchWindow, terms.WatchBatch), terms.BoletoWatchEvery, stoppingToken));
+    }
+
+    private async Task GoRoundAsync<TCommand>(TCommand command, TimeSpan every, CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(every);
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
-                await scope.ServiceProvider.GetRequiredService<IUseCase<SettleWaitingOrdersCommand, int>>().HandleAsync(command, stoppingToken);
+                await scope.ServiceProvider.GetRequiredService<IUseCase<TCommand, int>>().HandleAsync(command, stoppingToken);
             }
             catch (Exception error) when (!stoppingToken.IsCancellationRequested)
             {

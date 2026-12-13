@@ -17,6 +17,11 @@ public sealed class PicPayOptions
 
     public string TestApiUrl { get; set; } = "https://ecommerce-api.svcp.ppay.me/sandbox/v1/";
 
+    /// <summary>The boletos are a product apart, with credentials and an address of their own, and no test environment.</summary>
+    public string BoletoSignInUrl { get; set; } = "https://api.picpay.com/oauth2/token";
+
+    public string BoletoApiUrl { get; set; } = "https://api.picpay.com/api/v1/bank-slip-platform/";
+
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(20);
 
     /// <summary>A token lasts five minutes; it is changed this long before its end.</summary>
@@ -57,4 +62,25 @@ public sealed class PicPayOptions
     public TimeSpan WatchWindow { get; set; } = TimeSpan.FromDays(2);
 
     public int WatchBatch { get; set; } = 200;
+
+    /// <summary>For how many days after it falls due a boleto can still be paid; after them the buyer asks for another on the order's page.</summary>
+    public int BoletoGraceDays { get; set; } = 30;
+
+    /// <summary>How many boletos are issued in each stretch of time: by the whole site, and at the request of one address.</summary>
+    public int BoletoCeiling { get; set; } = 40;
+
+    public int BoletoCeilingEach { get; set; } = 6;
+
+    public TimeSpan BoletoCeilingEvery { get; set; } = TimeSpan.FromHours(1);
+
+    /// <summary>For how long a boleto just issued is remembered: much longer than two clicks, or a click and the page opened again, are apart.</summary>
+    public TimeSpan BoletoRemembered { get; set; } = TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// How often the boletos are asked about, and for how long after the last day they can be paid: a bank tells a payment
+    /// days after it, and nobody stares at the page meanwhile.
+    /// </summary>
+    public TimeSpan BoletoWatchEvery { get; set; } = TimeSpan.FromMinutes(15);
+
+    public TimeSpan BoletoWatchWindow { get; set; } = TimeSpan.FromDays(7);
 }

@@ -225,7 +225,7 @@ public sealed class PicPayPaymentGatewayTests : IDisposable
         kept["refundedAmount"] = refunded;
         kept["transactions"]![0]!["transactionStatus"] = transaction;
 
-        Assert.Equal(new GatewayPayment(id, Order.Id, 981m, expected, IsPix: true), await gateway.FindAsync(id, default));
+        Assert.Equal(new GatewayPayment(id, Order.Id, 981m, expected, PaymentMethod.Pix), await gateway.FindAsync(id, default));
     }
 
     [Fact]

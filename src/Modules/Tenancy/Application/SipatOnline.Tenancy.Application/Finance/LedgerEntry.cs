@@ -1,6 +1,6 @@
 namespace SipatOnline.Tenancy.Application.Finance;
 
-/// <summary>A sale as the report counts it, whether written by hand or paid on the site.</summary>
+/// <summary>A sale as the report counts it, whether written by hand or made on the site.</summary>
 internal sealed record LedgerEntry(
     Guid Id,
     FinanceSaleOrigin Origin,

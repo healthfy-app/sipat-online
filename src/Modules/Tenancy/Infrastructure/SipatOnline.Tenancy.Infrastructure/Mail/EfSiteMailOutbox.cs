@@ -23,6 +23,19 @@ public sealed class EfSiteMailOutbox(PlatformDbContext db, TimeProvider clock) :
             """, cancellationToken);
     }
 
+    public async Task AgainAsync(SiteMailKind kind, Guid reference, TimeSpan after, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var due = now + after;
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO tenancy."SiteMails" ("Id", "Kind", "Reference", "CreatedAt", "DueAt", "Attempts")
+            VALUES ({Guid.CreateVersion7()}, {(int)kind}, {reference}, {now}, {due}, 0)
+            ON CONFLICT ("Kind", "Reference") DO UPDATE
+            SET "CreatedAt" = EXCLUDED."CreatedAt", "DueAt" = EXCLUDED."DueAt", "Attempts" = 0, "SentAt" = NULL, "LastError" = NULL
+            """, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<SiteMail>> TakeDueAsync(DateTimeOffset now, DateTimeOffset heldUntil, int take, CancellationToken cancellationToken)
     {
         var rows = await db.Database.SqlQuery<Taken>(

@@ -20,6 +20,12 @@ internal sealed class FakeSiteMailOutbox(List<string> journal, TimeProvider cloc
         return Task.CompletedTask;
     }
 
+    public Task AgainAsync(SiteMailKind kind, Guid reference, TimeSpan after, CancellationToken cancellationToken)
+    {
+        rows.RemoveAll(row => row.Kind == kind && row.Reference == reference);
+        return AddAsync(kind, reference, after, cancellationToken);
+    }
+
     public Task<IReadOnlyList<SiteMail>> TakeDueAsync(DateTimeOffset now, DateTimeOffset heldUntil, int take, CancellationToken cancellationToken)
     {
         var due = rows.Where(row => row.DueAt <= now).OrderBy(row => row.DueAt).Take(take).ToList();

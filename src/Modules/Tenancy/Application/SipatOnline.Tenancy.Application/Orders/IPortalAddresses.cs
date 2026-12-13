@@ -10,4 +10,7 @@ public interface IPortalAddresses
     string Of(string key);
 
     bool IsOperation(string key);
+
+    /// <summary>The address of the operation itself.</summary>
+    string Operation { get; }
 }

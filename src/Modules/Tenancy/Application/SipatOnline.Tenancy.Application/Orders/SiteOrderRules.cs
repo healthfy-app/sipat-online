@@ -8,6 +8,7 @@ public static class SiteOrderRules
     public const int ChargeIdLength = 80;
     public const int AddressLength = 500;
     public const int PixCodeLength = 1_000;
+    public const int BoletoLineLength = 60;
 
     private static readonly int[] Weights = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
 

@@ -10,6 +10,8 @@ public static class OrderWords
 
     public static string Money(decimal value) => value.ToString("C", Brazil);
 
+    public static string Day(DateOnly day) => day.ToString("dd/MM/yyyy", Brazil);
+
     public static string Plan(SiteOrder order) => $"{order.Plan}, até {order.People.ToString("N0", Brazil)} pessoas";
 
     /// <summary>"Ana Lima" is greeted as Ana; a name that starts with a title, as "Dr. João", is kept whole.</summary>
