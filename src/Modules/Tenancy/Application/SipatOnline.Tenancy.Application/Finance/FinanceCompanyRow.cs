@@ -15,5 +15,4 @@ public sealed record FinanceCompanyRow(
     decimal Received,
     decimal ToReceive,
     decimal? SitePrice,
-    IReadOnlyList<FinanceSale> Sales,
-    bool IsDemo = false);
+    IReadOnlyList<FinanceSale> Sales);

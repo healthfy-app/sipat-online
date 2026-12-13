@@ -53,7 +53,7 @@ internal static class FinanceReportBuilder
     {
         var bySeller = inYear.ToLookup(entry => entry.CompanyId is { } id && known.Contains(id) ? id : Guid.Empty);
         var own = companies.Select(company =>
-            Row(company.Id, company.Name, company.Plan, company.IsActive, [.. bySeller[company.Id]]) with { IsDemo = company.IsDemo });
+            Row(company.Id, company.Name, company.Plan, company.IsActive, [.. bySeller[company.Id]]));
         var gone = bySeller[Guid.Empty]
             .GroupBy(entry => entry.Company.Trim(), StringComparer.OrdinalIgnoreCase)
             .Select(sales => Row(null, sales.Key, null, false, [.. sales]));

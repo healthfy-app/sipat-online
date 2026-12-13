@@ -30,6 +30,6 @@ public interface ISiteOrderStore
 
     Task MarkRefundedAsync(Guid id, CancellationToken cancellationToken);
 
-    /// <summary>The newest ones, up to <paramref name="take"/>.</summary>
+    /// <summary>The newest ones, up to <paramref name="take"/>, without those of the demonstration companies.</summary>
     Task<IReadOnlyList<SiteOrder>> LatestAsync(int take, CancellationToken cancellationToken);
 }

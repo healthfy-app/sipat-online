@@ -15,7 +15,7 @@ export function FinanceHero({ report, scenario }: { report: FinanceReport; scena
   const renewals = totals.renewal[scenario];
   // with nothing the year before, or nothing yet in this one, a percentage would mean nothing
   const change = totals.previousReceived > 0 && totals.received > 0 ? Math.round((totals.received - totals.previousReceived) / totals.previousReceived * 100) : null;
-  const active = report.companies.filter(company => company.id && company.isActive && !company.isDemo).length;
+  const active = report.companies.filter(company => company.id && company.isActive).length;
   const each = perPerson(sold, totals.people);
 
   return <section aria-label={`Números de ${year}`}
