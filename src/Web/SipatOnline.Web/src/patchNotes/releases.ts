@@ -19,6 +19,7 @@ export const releases: Release[] = [
     version: '1.49.2', date: '13/12/2026', title: 'Financeiro sem as empresas de demonstração',
     changes: [
       { kind: 'melhoria', text: 'No Resumo do Financeiro, "Próximas renovações" ganhou um cartão próprio embaixo dos gráficos, e não sobra mais um espaço vazio na tela.' },
+      { kind: 'melhoria', text: 'Em Empresas, o selo "Demonstração" fica ao lado do nome da empresa.' },
       { kind: 'correcao', text: 'Empresa marcada como demonstração não aparece mais no Financeiro: ela e as vendas dela saem dos totais, dos meses, da previsão, da lista de empresas e do histórico de vendas.' },
     ],
   },
