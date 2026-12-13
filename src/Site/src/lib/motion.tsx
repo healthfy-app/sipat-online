@@ -110,7 +110,8 @@ export function CountUp({ to, prefix = '', suffix = '', duration = 1600 }: { to:
     let frame = 0;
     const start = performance.now();
     const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
+      // the first frame can carry a time slightly before the start, which would count from below zero
+      const progress = Math.min(1, Math.max(0, (now - start) / duration));
       setValue(Math.round(to * (1 - Math.pow(1 - progress, 4))));
       if (progress < 1) frame = requestAnimationFrame(tick);
     };
