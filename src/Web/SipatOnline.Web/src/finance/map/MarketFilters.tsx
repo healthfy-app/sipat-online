@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { MarketFilter, MarketSector } from '@/api';
+import { countMarketCompanies, type MarketFilter, type MarketSector } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
-import { plural } from '../format';
+import { plural, whole } from '../format';
 
 const sectors: Record<MarketSector, string> = {
   food: 'Alimentos e bebidas', clothing: 'Têxtil, roupas e calçados', wood: 'Madeira, papel e móveis', chemistry: 'Química e plástico', minerals: 'Cerâmica, vidro e cimento',
@@ -44,6 +44,17 @@ export function MarketFilters({ filter, found, onChange }: { filter: MarketFilte
   const active = Object.entries(filter).some(([name, value]) => name !== 'peopleUnknown' && value !== undefined);
   const capital = capitals.findIndex(([, range]) => range.capitalFrom === filter.capitalFrom && range.capitalTo === filter.capitalTo);
   const year = new Date().getFullYear();
+
+  // few companies have their number of people written down: the range says how many it leaves out for not knowing
+  const [withUnknown, setWithUnknown] = useState<{ filter: MarketFilter; count: number } | null>(null);
+  useEffect(() => {
+    if (!people || filter.peopleUnknown) return;
+    let current = true;
+    countMarketCompanies({ ...filter, peopleUnknown: true }).then(
+      cities => { if (current) setWithUnknown({ filter, count: cities.reduce((sum, city) => sum + city.count, 0) }); }, () => undefined);
+    return () => { current = false; };
+  }, [filter, people]);
+  const unknown = withUnknown?.filter === filter ? withUnknown.count - found : 0;
 
   return <section aria-label="Filtros das empresas para prospectar" className="grid gap-3 rounded-lg bg-card p-5 shadow-card">
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
@@ -87,13 +98,13 @@ export function MarketFilters({ filter, found, onChange }: { filter: MarketFilte
         </NativeSelect>
       </Field>
     </div>
-    {active && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-sm">
-      <p className="m-0" role="status"><strong className="font-semibold tabular-nums">{plural(found, 'empresa', 'empresas')}</strong> no Brasil com estes filtros</p>
+    <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-sm">
+      <p className="m-0" role="status"><strong className="font-semibold tabular-nums">{plural(found, 'empresa', 'empresas')}</strong> {people && !filter.peopleUnknown ? 'com esse número de funcionários anotado' : active ? 'no Brasil com estes filtros' : 'para prospectar no Brasil'}</p>
       {people && <label className="m-0 flex cursor-pointer items-center gap-2">
         <input checked={filter.peopleUnknown ?? false} className="m-0 size-4 accent-primary" onChange={event => set({ peopleUnknown: event.target.checked })} type="checkbox" />
-        Incluir as de porte a confirmar
+        {unknown > 0 ? `Mostrar também ${whole(unknown)} que ainda não têm o número` : 'Mostrar também as que ainda não têm o número'}
       </label>}
-      <Button className="ml-auto" onClick={() => { onChange(() => ({})); setRound(value => value + 1); }} size="sm" variant="outline">Limpar filtros</Button>
-    </div>}
+      <Button className="ml-auto" disabled={!active} onClick={() => { onChange(() => ({})); setRound(value => value + 1); }} size="sm" variant="outline">Limpar filtros</Button>
+    </div>
   </section>;
 }

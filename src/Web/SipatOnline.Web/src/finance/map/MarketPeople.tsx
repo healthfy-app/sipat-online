@@ -29,7 +29,7 @@ export function MarketPeople({ company, onSaved }: { company: MarketCompany; onS
   }
 
   if (typed === null) return <button aria-label={`Anotar quantos funcionários a ${company.name} tem`} onClick={() => setTyped(company.employees ? String(company.employees) : '')} title="Anotar funcionários" type="button"
-    className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-sm border-0 bg-transparent p-0 text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground">
+    className="inline-flex min-h-0 w-fit cursor-pointer items-center gap-1.5 rounded-sm border-0 bg-transparent p-0 text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground">
     {company.employees ? plural(company.employees, 'funcionário', 'funcionários') : marketSizes[company.size]}<Pencil aria-hidden="true" className="size-3" />
   </button>;
 

@@ -5,7 +5,7 @@ import { country, sizeOf } from './marketNumbers';
 
 const box = 'rounded-lg bg-card p-5 shadow-card';
 const heading = 'm-0 text-base font-semibold';
-const line = 'flex w-full cursor-pointer items-center gap-3 rounded-md border-0 bg-transparent px-2 py-1 text-left text-sm transition-colors duration-150 hover:bg-muted';
+const line = 'flex min-h-0 w-full cursor-pointer items-center gap-3 rounded-md border-0 bg-transparent px-2 py-1 text-left text-sm transition-colors duration-150 hover:bg-muted';
 
 /** The size of the market of the country or of the state that is open, in three numbers. */
 export function MarketSummary({ state, clients }: { state: { uf: string; name: string } | null; clients: number }) {
