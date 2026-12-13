@@ -28,6 +28,3 @@ export const portalAddress = (key: string) => portals().origin(key);
 
 /** The domain the screens write after a company's name: boa-safra + .sipatonline.com */
 export const portalDomain = () => portals().shown;
-
-/** The legal notice and privacy policy of the platform (LGPD), on the operation's address. */
-export const privacyAddress = () => `${portals().origin('ops')}/privacidade`;
