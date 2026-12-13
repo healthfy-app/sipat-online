@@ -26,6 +26,13 @@ export const eyebrow = 'text-sm font-extrabold uppercase tracking-[0.08em] text-
 export const display = 'font-display text-[clamp(2.25rem,5vw,3.625rem)] font-extrabold leading-[1.02] tracking-[-0.03em] text-balance';
 export const lead = 'text-lg leading-relaxed text-pretty text-muted';
 
+/**
+ * The label and the lead over a dark part of the page. They are whole lists of their own because `cn` only joins: a
+ * second colour written after the first does not win, the style sheet's order does.
+ */
+export const eyebrowLight = 'text-sm font-extrabold uppercase tracking-[0.08em] text-mint-300';
+export const leadLight = 'text-lg leading-relaxed text-pretty text-[#c9dbd2]';
+
 /** The heading of a checkout step. It takes the focus when the step changes, so it draws no outline. */
 export const stepTitle = 'font-display text-[clamp(1.875rem,4vw,2.25rem)] font-extrabold leading-tight tracking-[-0.02em] outline-none';
 

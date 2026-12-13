@@ -1,17 +1,17 @@
 import { Check, Copy } from 'lucide-react';
 import { useState, type RefObject } from 'react';
-import { button, errorText, field, stepTitle } from '../components/ui';
-import { cn } from '../lib/cn';
+import { button, errorText, stepTitle } from '../components/ui';
 import type { Order } from './payment';
 import { PixCode } from './PixCode';
 
 /**
  * An order waiting for its payment: the Pix to read or copy. The page itself notices when the payment enters; "Já paguei"
- * asks right away.
+ * asks right away. Where the platform takes a card too, the way to the card's page is here.
  */
-export function Charging({ order, busy, error, onCheck, onRenew, heading }: {
-  order: Order; busy: boolean; error: string | null; onCheck: () => void; onRenew: () => void; heading: RefObject<HTMLHeadingElement | null>;
+export function Charging({ order, busy, error, onCheck, onRenew, onCard, heading }: {
+  order: Order; busy: boolean; error: string | null; onCheck: () => void; onRenew: () => void; onCard?: () => void; heading: RefObject<HTMLHeadingElement | null>;
 }) {
+  const link = 'min-h-11 rounded-lg font-bold text-brand underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand disabled:opacity-60';
   const [copied, setCopied] = useState(false);
   const copy = () => navigator.clipboard?.writeText(order.pixCode ?? '').then(() => setCopied(true), () => setCopied(false));
 
@@ -23,7 +23,9 @@ export function Charging({ order, busy, error, onCheck, onRenew, heading }: {
           <h1 ref={heading} tabIndex={-1} className={stepTitle}>Pague com Pix</h1>
           <p className="text-base leading-relaxed text-muted">Abra o app do banco, escolha Pix e leia o QR Code, ou copie o código.</p>
           <div className="flex flex-wrap gap-2">
-            <input readOnly value={order.pixCode ?? ''} aria-label="Código Pix" onFocus={event => event.target.select()} className={cn(field, 'h-12 flex-[1_1_200px] font-mono text-sm')} />
+            {/* the field's look at the height of the button beside it; `cn` only joins, so the list is written whole */}
+            <input readOnly value={order.pixCode ?? ''} aria-label="Código Pix" onFocus={event => event.target.select()}
+              className="h-12 min-w-0 flex-[1_1_200px] rounded-[14px] border-[1.5px] border-line-strong bg-surface px-3.5 font-mono text-sm font-semibold text-ink outline-none transition-[border-color,box-shadow] duration-150 focus:border-brand focus:ring-4 focus:ring-brand/15" />
             <button type="button" onClick={() => void copy()} className={button('outline', 'sm', 'h-12')}>
               {copied ? <><Check aria-hidden="true" className="size-[18px] text-brand" />Copiado</> : <><Copy aria-hidden="true" className="size-[18px]" />Copiar código</>}
             </button>
@@ -39,12 +41,17 @@ export function Charging({ order, busy, error, onCheck, onRenew, heading }: {
       </div>
       {error && <p role="alert" className={errorText}>{error}</p>}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px]">
-        <span className="text-muted">O código vale por 1 hora. O seu venceu?</span>
-        <button type="button" disabled={busy} onClick={onRenew}
-          className="min-h-11 rounded-lg font-bold text-brand underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand disabled:opacity-60">
-          Gerar um novo código
-        </button>
+      <div className="flex flex-col text-[15px]">
+        <div className="flex flex-wrap items-center gap-x-4">
+          <span className="text-muted">O código vale por 1 hora. O seu venceu?</span>
+          <button type="button" disabled={busy} onClick={onRenew} className={link}>Gerar um novo código</button>
+        </div>
+        {onCard && (
+          <div className="flex flex-wrap items-center gap-x-4">
+            <span className="text-muted">Prefere o cartão de crédito?</span>
+            <button type="button" disabled={busy} onClick={onCard} className={link}>Pagar com cartão</button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -74,7 +74,7 @@ export function DisconnectAccountDialog({ onClose, onDisconnected }: { onClose: 
   </Dialog>;
 }
 
-function PasswordField({ value, onChange, autoFocused }: { value: string; onChange: (value: string) => void; autoFocused?: boolean }) {
+export function PasswordField({ value, onChange, autoFocused }: { value: string; onChange: (value: string) => void; autoFocused?: boolean }) {
   return (
     <Field hint="A senha com que você entra na operação, para confirmar." htmlFor="payment-password" label="Sua senha">
       <Input autoComplete="current-password" data-autofocus={autoFocused} id="payment-password" onChange={event => onChange(event.target.value)} type="password" value={value} />
@@ -82,12 +82,12 @@ function PasswordField({ value, onChange, autoFocused }: { value: string; onChan
   );
 }
 
-function Refusal({ children }: { children: string }) {
+export function Refusal({ children }: { children: string }) {
   return children ? <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{children}</p> : null;
 }
 
 /** One change at a time: what was refused is said in the dialog, which stays open with what was typed. */
-function useSending() {
+export function useSending() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const send = async (work: () => Promise<PaymentAccount>, done: (account: PaymentAccount) => void) => {

@@ -8,7 +8,7 @@ import FinancePage from './FinancePage';
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal<typeof import('@/api')>()),
   getFinanceReport: vi.fn(), registerDirectSale: vi.fn(), changeDirectSale: vi.fn(), removeDirectSale: vi.fn(),
-  listSiteOrders: vi.fn(), getPaymentAccount: vi.fn(),
+  listSiteOrders: vi.fn(), getPaymentAccount: vi.fn(), turnCardOn: vi.fn(),
 }));
 
 const none = { sameValue: 0, sitePrice: 0 };
@@ -35,7 +35,7 @@ const report = (): api.FinanceReport => ({
 });
 
 const account: api.PaymentAccount = {
-  canKeep: true, connected: true, test: false, clientIdEnd: '1234', connectedAt: '2026-12-01T12:00:00Z',
+  canKeep: true, connected: true, test: false, clientIdEnd: '1234', connectedAt: '2026-12-01T12:00:00Z', card: null,
   noticeAt: null, answeredAt: '2026-12-01T12:00:00Z', chargedAt: null, failedAt: '2026-12-12T12:00:00Z', failure: 'Refused', failing: true,
 };
 const order: api.SiteOrderRow = {
@@ -89,11 +89,31 @@ describe("the operation's finance", () => {
     expect(screen.getByText(/1 compra paga ainda sem o acesso criado/)).toBeVisible();
     await user.type(screen.getByLabelText('Buscar'), 'beto');
     expect(table.getAllByRole('row')).toHaveLength(2);
-    expect(table.getByText('Aguardando o Pix')).toBeVisible();
+    expect(table.getByText('Aguardando o pagamento')).toBeVisible();
 
     await user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Ver o recebimento' }));
     expect(await screen.findByText('Com falha')).toBeVisible();
     expect(screen.getByRole('alert')).toHaveTextContent('O PicPay não aceitou as credenciais.');
+  });
+
+  it('turns the card on with the operator\'s password, split in up to three unless told otherwise', async () => {
+    vi.mocked(api.getFinanceReport).mockResolvedValue(report());
+    vi.mocked(api.listSiteOrders).mockResolvedValue([]);
+    vi.mocked(api.turnCardOn).mockResolvedValue({ ...account, failing: false, card: { merchant: '98765432000198', tokenEnd: 'oken', installments: 3 } });
+    const user = userEvent.setup();
+    show('/?aba=recebimento');
+
+    await user.click(await screen.findByRole('button', { name: 'Ligar o cartão' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByRole('button', { name: 'Ligar o cartão' })).toBeDisabled();
+    await user.type(dialog.getByLabelText('CNPJ da conta no PicPay'), '98.765.432/0001-98');
+    await user.type(dialog.getByLabelText('Token do checkout transparente'), 'a-token');
+    await user.type(dialog.getByLabelText('Sua senha'), 'the password');
+    await user.click(dialog.getByRole('button', { name: 'Ligar o cartão' }));
+
+    expect(api.turnCardOn).toHaveBeenCalledWith({ merchant: '98.765.432/0001-98', token: 'a-token', installments: 3, password: 'the password' });
+    expect(await screen.findByText('Em até 3x sem juros')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Desligar' })).toBeVisible();
   });
 
   it('writes down a sale made outside the site, with the value for each person beside it', async () => {

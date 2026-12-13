@@ -32,6 +32,7 @@ export default function HomePage() {
       <SiteHeader />
       <main id="conteudo">
         <Hero people={people} onPeople={setPeople} />
+        <Clients />
         <Numbers />
         <Subjects />
         <HowItWorks />
@@ -46,10 +47,9 @@ export default function HomePage() {
         <Showcase />
         <Contact />
         <Faq />
-        {/* who we are, who speaks and who already hired close the page, apart from what explains the product (asked on 12/12/2026) */}
+        {/* who we are and who speaks close the page, apart from what explains the product (asked on 12/12/2026) */}
         <About />
         <Speakers />
-        <Clients />
         <Closing />
       </main>
       <SiteFooter />

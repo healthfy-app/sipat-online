@@ -74,7 +74,7 @@ function Phone() {
       <Floating className="top-[16%] left-0 max-sm:scale-90" delay={500}>
         <span className="flex items-center gap-3 rounded-[18px] bg-surface px-4 py-3 text-ink shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)]">
           <span className="grid size-9 place-items-center rounded-xl bg-mint-100 text-brand"><Award className="size-[18px]" /></span>
-          <span><span className="block text-sm font-extrabold">Certificado emitido</span><span className="block text-xs text-muted">Maria Souza · Dia 1</span></span>
+          <span><span className="block text-sm font-extrabold">Certificado emitido</span><span className="block text-xs text-muted">Maria Souza · SIPAT 2026</span></span>
         </span>
       </Floating>
       <Floating className="top-[3%] right-0 max-sm:hidden" delay={600} late>

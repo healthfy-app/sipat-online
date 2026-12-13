@@ -25,6 +25,8 @@ export interface PlatformCompanyOverview extends PlatformCompany {
   maxPeople?: number | null;
   /** The company has the 3D character on, as every company starts. */
   avatar3d?: boolean;
+  /** A demonstration company: not a client, so it is out of the operation's numbers. */
+  isDemo?: boolean;
 }
 
 export interface PlatformCompanyEmployee {
@@ -127,6 +129,11 @@ export function changePeopleLimit(companyId: string, maxPeople: number | null): 
 /** The operator turns the 3D character of a company's people off or back on; off, each avatar is its picture. */
 export function changeCompanyAvatar3d(companyId: string, enabled: boolean): Promise<{ avatar3d: boolean }> {
   return requestJson<{ avatar3d: boolean }>(`/api/platform/companies/${companyId}/avatar-3d`, { method: 'PUT', body: JSON.stringify({ enabled }) });
+}
+
+/** The operator says whether a company is a demonstration. */
+export function changeCompanyDemo(companyId: string, isDemo: boolean): Promise<{ isDemo: boolean }> {
+  return requestJson<{ isDemo: boolean }>(`/api/platform/companies/${companyId}/demo`, { method: 'PUT', body: JSON.stringify({ isDemo }) });
 }
 
 /** The operator turns a company off (its address stops answering) or back on. */

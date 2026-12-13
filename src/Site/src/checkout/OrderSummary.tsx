@@ -11,8 +11,10 @@ import type { Client } from '../quote/quote';
  * "Seu pedido": the plan and the number of people, which can change until the order is placed, and the quote in PDF with the
  * company the buyer has typed so far. A placed order has its own page (OrderPage).
  */
-export function OrderSummary({ plan, onPlan, people, onPeople, locked, client }: {
-  plan: PlanName; onPlan: (plan: PlanName) => void; people: string; onPeople: (value: string) => void; locked: boolean; client: Client;
+export function OrderSummary({ plan, onPlan, people, onPeople, locked, card, client }: {
+  plan: PlanName; onPlan: (plan: PlanName) => void; people: string; onPeople: (value: string) => void; locked: boolean;
+  /** Whether the purchase can be paid with a card too. */
+  card: boolean; client: Client;
 }) {
   const count = peopleFrom(people);
   const price = priceOf(plan, count);
@@ -49,7 +51,7 @@ export function OrderSummary({ plan, onPlan, people, onPeople, locked, client }:
         </div>
       </dl>
       <ul className="flex flex-col gap-2.5 text-sm text-ink-soft">
-        {['Pagamento por Pix', 'Sem reunião e sem esperar', 'Certificado e relatório por dia em todos os planos'].map(item => (
+        {[card ? 'Pagamento por Pix ou cartão de crédito' : 'Pagamento por Pix', 'Sem reunião e sem esperar', 'Certificado e relatório por dia em todos os planos'].map(item => (
           <li key={item} className="flex items-start gap-2"><Check aria-hidden="true" className="mt-px size-[18px] shrink-0 text-brand" />{item}</li>
         ))}
       </ul>

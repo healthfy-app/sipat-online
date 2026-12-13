@@ -12,16 +12,20 @@ namespace SipatOnline.Tenancy.Application.Payments;
 public sealed class ConnectPaymentAccount(PaymentAccountDoor door, IPaymentAccountStore accounts, IPaymentGateway gateway, TimeProvider clock)
     : IUseCase<ConnectPaymentAccountCommand, PaymentAccountView>
 {
-    private const int Longest = 500;
-
     public async Task<Result<PaymentAccountView>> HandleAsync(ConnectPaymentAccountCommand command, CancellationToken cancellationToken)
     {
         if (await door.RefusalAsync(command.Password, cancellationToken) is { } refusal) return Result<PaymentAccountView>.Failure(refusal);
         if (!accounts.CanKeep) return Result<PaymentAccountView>.Failure(PaymentAccountErrors.NoVault);
-        if (Clean(command.ClientId) is not { } id || Clean(command.ClientSecret) is not { } secret || Clean(command.NoticeToken) is not { } token)
+        if (PastedWord.Of(command.ClientId) is not { } id || PastedWord.Of(command.ClientSecret) is not { } secret ||
+            PastedWord.Of(command.NoticeToken) is not { } token)
+        {
             return Result<PaymentAccountView>.Failure(PaymentAccountErrors.Invalid);
+        }
 
-        var account = new PaymentAccount(id, secret, token, command.Test, clock.GetUtcNow());
+        // the card is of the account: the same one typed again, as after a new secret, keeps it; another one starts without
+        var card = await accounts.FindAsync(cancellationToken) is { } before && before.ClientId == id && before.IsTest == command.Test ? before.Card : null;
+        if (card is not null && (card.Token == secret || card.Token == token)) card = null;
+        var account = new PaymentAccount(id, secret, token, command.Test, clock.GetUtcNow(), card);
         try
         {
             if (!await gateway.AcceptsAsync(account, cancellationToken)) return Result<PaymentAccountView>.Failure(PaymentAccountErrors.Refused);
@@ -34,12 +38,5 @@ public sealed class ConnectPaymentAccount(PaymentAccountDoor door, IPaymentAccou
         await door.WriteAsync(command.Test ? "payment.account.connected_test" : "payment.account.connected", cancellationToken);
         await accounts.SaveAsync(account, cancellationToken);
         return Result<PaymentAccountView>.Success(PaymentAccountView.Of(true, account, new PaymentPulse(null, account.ConnectedAt, null, null)));
-    }
-
-    /// <summary>What was pasted, without the spaces around it; null when it is empty, too long or not one printable word.</summary>
-    private static string? Clean(string? value)
-    {
-        var text = value?.Trim();
-        return text is { Length: > 0 and <= Longest } && text.All(character => character is > ' ' and < '\x7f') ? text : null;
     }
 }

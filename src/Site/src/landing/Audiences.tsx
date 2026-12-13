@@ -51,7 +51,7 @@ export function Audiences() {
   return (
     <section id="para-quem" className="bg-mint-50 py-16 lg:py-20">
       <div className={container}>
-        <Heading eyebrow="Para quem é" parts={[{ text: 'Uma plataforma, ' }, { text: 'quatro jeitos de ganhar.', accent: true }]} />
+        <Heading eyebrow="Para quem é" parts={[{ text: 'O que cada um ganha ' }, { text: 'com a SIPAT Online.', accent: true }]} />
         {/* one column no wider than the screen: the row of tabs scrolls inside it instead of widening the page */}
         <div className="mt-10 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:mt-12 lg:grid-cols-[minmax(0,0.36fr)_minmax(0,1fr)] lg:gap-8">
           <Reveal>

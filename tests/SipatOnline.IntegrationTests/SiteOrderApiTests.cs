@@ -26,11 +26,7 @@ public sealed class SiteOrderApiTests
         await postgres.StartAsync();
         using var picpay = new PicPayStub();
         await using var source = new SipatOnlineApiFactory(postgres.GetConnectionString());
-        await using var factory = source.WithWebHostBuilder(builder =>
-        {
-            builder.UseSetting("SipatOnline:PaymentVault:Key", Convert.ToBase64String(new byte[32]));
-            builder.ConfigureServices(services => services.AddHttpClient(nameof(PicPayClient)).ConfigurePrimaryHttpMessageHandler(() => picpay));
-        });
+        await using var factory = WithPicPay(source, picpay);
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
@@ -115,6 +111,82 @@ public sealed class SiteOrderApiTests
         using var signedIn = await portal.SendAsync(login);
         Assert.Equal(HttpStatusCode.NoContent, signedIn.StatusCode);
     }
+
+    [DockerFact]
+    public async Task A_card_typed_on_the_site_pays_the_order_once_and_one_the_bank_denies_leaves_it_to_be_paid()
+    {
+        const string approved = "card_t/AIChh82EgN440hTW8vQq";
+        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
+        await postgres.StartAsync();
+        using var picpay = new PicPayStub();
+        await using var source = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        await using var factory = WithPicPay(source, picpay);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
+            var accounts = scope.ServiceProvider.GetRequiredService<IPaymentAccountStore>();
+            await accounts.SaveAsync(new PaymentAccount(PicPayStub.ClientId, PicPayStub.ClientSecret, Token, true, DateTimeOffset.UtcNow), CancellationToken.None);
+            await accounts.SetCardAsync(new CardTerms("98765432000198", "tok-do-checkout", 3), CancellationToken.None);
+        }
+
+        using var site = Client(factory, "https://localhost");
+
+        // the site learns the terms of the card, which are no secret, and nothing else of the account
+        var state = await site.GetFromJsonAsync<JsonElement>("/api/site/payments");
+        Assert.Equal(new[] { "card", "on", "test" }, state.EnumerateObject().Select(property => property.Name).Order());
+        var terms = state.GetProperty("card");
+        Assert.Equal(("98765432000198", "tok-do-checkout", 3),
+            (terms.GetProperty("merchant").GetString(), terms.GetProperty("token").GetString(), terms.GetProperty("installments").GetInt32()));
+
+        var order = await Post(site, "/api/site/orders", new
+        {
+            request = Guid.NewGuid(),
+            plan = "Ouro",
+            people = 120,
+            value = 981,
+            cnpj = "98765432000198",
+            company = "Boa Safra",
+            key = "boa-safra",
+            name = "Ana Lima",
+            email = "ana@boasafra.com.br",
+            phone = "(11) 98888-7777",
+            method = "card",
+        });
+        var ticket = order.GetProperty("ticket").GetString();
+        Assert.Equal(("Pending", "Card", false), (order.GetProperty("status").GetString(), order.GetProperty("method").GetString(), order.GetProperty("confirming").GetBoolean()));
+        // nothing is charged until the card comes
+        Assert.Empty(picpay.Charges);
+
+        await Post(site, "/api/site/orders/card", new { ticket, token = approved, installments = 4 }, HttpStatusCode.BadRequest);
+        await Post(site, "/api/site/orders/card", new { ticket = ticket + "x", token = approved, installments = 1 }, HttpStatusCode.NotFound);
+        Assert.Empty(picpay.Charges);
+
+        // the bank denies the first card: the order goes on waiting, and may be paid at once
+        await Post(site, "/api/site/orders/card", new { ticket, token = PicPayStub.DeniedToken, installments = 1 }, HttpStatusCode.UnprocessableEntity);
+        Assert.Equal("Pending", await Status(site, ticket));
+
+        var paid = await Post(site, "/api/site/orders/card", new { ticket, token = approved, installments = 3 });
+        Assert.Equal(("Paid", false), (paid.GetProperty("status").GetString(), paid.GetProperty("confirming").GetBoolean()));
+        // a click that comes after finds the order paid and sends no card
+        Assert.Equal("Paid", (await Post(site, "/api/site/orders/card", new { ticket, token = approved, installments = 3 })).GetProperty("status").GetString());
+        Assert.Equal(2, picpay.Charges.Count);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var kept = await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().SiteOrders.SingleAsync();
+            Assert.Equal((2, $"{kept.Id:N}-2", (string?)null), (kept.CardAttempts, kept.ChargeId, kept.PixCode));
+            var pulse = await scope.ServiceProvider.GetRequiredService<IPaymentPulse>().ReadAsync(CancellationToken.None);
+            Assert.True(pulse is { ChargedAt: not null, IsFailing: false });
+        }
+
+        Assert.Equal("Active", (await Post(site, "/api/site/orders/activate", new { ticket, password = "senha-da-ana" })).GetProperty("status").GetString());
+    }
+
+    private static WebApplicationFactory<Program> WithPicPay(SipatOnlineApiFactory source, PicPayStub picpay) => source.WithWebHostBuilder(builder =>
+    {
+        builder.UseSetting("SipatOnline:PaymentVault:Key", Convert.ToBase64String(new byte[32]));
+        builder.ConfigureServices(services => services.AddHttpClient(nameof(PicPayClient)).ConfigurePrimaryHttpMessageHandler(() => picpay));
+    });
 
     private static HttpClient Client(WebApplicationFactory<Program> factory, string address) =>
         factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(address), AllowAutoRedirect = false });

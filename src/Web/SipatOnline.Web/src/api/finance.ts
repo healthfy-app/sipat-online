@@ -28,6 +28,8 @@ export interface FinanceSale {
 export interface FinanceCompanyRow {
   id: string | null; name: string; plan: CompanyPlan | null; isActive: boolean;
   people: number; received: number; toReceive: number; sitePrice: number | null; sales: FinanceSale[];
+  /** A demonstration company: not a client. */
+  isDemo?: boolean;
 }
 
 /** A bracket of the site's table: up to `top` people, and what each plan asks. */

@@ -10,9 +10,9 @@ import { CheckoutHeader } from './CheckoutHeader';
 import { CompanyRecord, useCompanyRecord } from './CompanyRecord';
 import { Field } from './Field';
 import { OrderSummary } from './OrderSummary';
-import { PaymentChoice } from './PaymentChoice';
+import { PaymentChoice, type Way } from './PaymentChoice';
 import { OrderError, paymentsState, newRequest, placeOrder, type NewOrder, type PaymentsState } from './payment';
-import { keepTicket, orderPage } from './ticket';
+import { keepTicket, openCardPage, orderPage } from './ticket';
 
 type Step = 1 | 2 | 3;
 type Errors = Partial<Record<'cnpj' | 'company' | 'key' | 'name' | 'email' | 'phone' | 'terms', string>>;
@@ -21,7 +21,8 @@ const stepNames = ['Empresa', 'Administrador', 'Pagamento'];
 
 /**
  * The purchase, in three steps beside the order. It starts from the plan and people the home page chose, and ends when the
- * server takes the order: the payment and the portal are on the order's own page (OrderPage).
+ * server takes the order: the payment and the portal are on the order's own page (OrderPage), and a card is typed on a
+ * page of its own (cartao/index.html).
  */
 export default function CheckoutPage() {
   const [params] = useSearchParams();
@@ -47,6 +48,7 @@ export default function CheckoutPage() {
   const [terms, setTerms] = useState(false);
 
   const [payments, setPayments] = useState<PaymentsState | null>(null);
+  const [way, setWay] = useState<Way>('pix');
   const [placing, setPlacing] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -63,6 +65,10 @@ export default function CheckoutPage() {
   useEffect(() => {
     document.title = 'Contratar · SIPAT Online';
     void paymentsState().then(setPayments);
+    // the back button from the card's page may bring this one back whole, as it was left: in the middle of opening it
+    const back = (event: PageTransitionEvent) => { if (event.persisted) setPlacing(false); };
+    window.addEventListener('pageshow', back);
+    return () => window.removeEventListener('pageshow', back);
   }, []);
 
   // Each new step is announced by its heading, and brought into view on a phone where the form starts above the screen.
@@ -110,9 +116,12 @@ export default function CheckoutPage() {
       const purchase: Omit<NewOrder, 'request'> = { plan, people: count, value: price.value, cnpj: cnpjKey(cnpj), company: company.trim(), key: address, name: name.trim(), email: email.trim(), phone };
       const content = JSON.stringify(purchase);
       if (sent.current.content !== content) sent.current = { content, request: newRequest() };
-      const order = await placeOrder({ ...purchase, request: sent.current.request });
+      const method: Way = payments?.card ? way : 'pix';
+      const order = await placeOrder({ ...purchase, request: sent.current.request }, method);
       keepTicket(order.ticket);
-      navigate(orderPage);
+      // the card has a page of its own, loaded whole; an order that came back already paid has nothing to type
+      if (method === 'card' && order.status === 'Pending') openCardPage(order.ticket);
+      else navigate(orderPage);
     } catch (problem) {
       setPlacing(false);
       const message = problem instanceof Error ? problem.message : 'Não foi possível gerar a cobrança. Tente de novo.';
@@ -214,11 +223,12 @@ export default function CheckoutPage() {
 
           {step === 3 && (
             <PaymentChoice key="pagamento" proposal={price.kind === 'proposal'} off={payments !== null && !payments.on}
-              busy={placing || payments === null} error={refusal} plan={plan} people={count} onBack={() => go(2, false)} onPay={() => void pay()} heading={heading} className={motion} />
+              busy={placing || payments === null} error={refusal} plan={plan} people={count} card={payments?.card ?? null} way={way} onWay={setWay}
+              onBack={() => go(2, false)} onPay={() => void pay()} heading={heading} className={motion} />
           )}
         </main>
 
-        <OrderSummary plan={plan} onPlan={setPlan} people={people} onPeople={setPeople} locked={placing}
+        <OrderSummary plan={plan} onPlan={setPlan} people={people} onPeople={setPeople} locked={placing} card={!!payments?.card}
           client={{ company: lookup.state === 'found' ? lookup.legal : company.trim(), cnpj, name: name.trim(), email: email.trim() }} />
       </div>
     </div>

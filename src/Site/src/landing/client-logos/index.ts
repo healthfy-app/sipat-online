@@ -28,13 +28,13 @@ export interface Client { name: string; logo: string }
 /**
  * Some of the clients, as the old site (sipatonline.com.br, "Conheça alguns dos nossos clientes") shows them. Every
  * logo is on a clear canvas of the same size (320x128), each sized by its area so that none looks bigger than the rest;
- * the order mixes the wide ones with the square ones. They are imported, so the build breaks if one goes away, and
- * none is written into the JavaScript.
+ * the best known come first, and the order mixes the wide ones with the square ones. They are imported, so the build
+ * breaks if one goes away, and none is written into the JavaScript.
  */
 export const clients: Client[] = [
-  { name: 'Nordson', logo: nordson }, { name: 'Ball', logo: ball }, { name: 'Gestamp', logo: gestamp }, { name: 'Lycra', logo: lycra },
-  { name: 'Valmet', logo: valmet }, { name: 'Portonave', logo: portonave }, { name: 'SPTrans', logo: sptrans }, { name: 'CGG', logo: cgg },
-  { name: 'Nuclep', logo: nuclep }, { name: 'Vetnil', logo: vetnil }, { name: 'Grupo Centroflora', logo: centroflora }, { name: 'Grupo Marquise', logo: marquise },
+  { name: 'Ball', logo: ball }, { name: 'Gestamp', logo: gestamp }, { name: 'Lycra', logo: lycra }, { name: 'SPTrans', logo: sptrans },
+  { name: 'Portonave', logo: portonave }, { name: 'Nuclep', logo: nuclep }, { name: 'Nordson', logo: nordson }, { name: 'Valmet', logo: valmet },
+  { name: 'CGG', logo: cgg }, { name: 'Vetnil', logo: vetnil }, { name: 'Grupo Centroflora', logo: centroflora }, { name: 'Grupo Marquise', logo: marquise },
   { name: 'Damare', logo: damare }, { name: 'Leal Embalagens de Papel', logo: leal }, { name: 'Transul', logo: transul }, { name: 'Tecnosulfur', logo: tecnosulfur },
   { name: 'Rede Adventista Silvestre de Saúde', logo: silvestre }, { name: 'Ilha Hospital e Maternidade', logo: ilha }, { name: 'Vitapart', logo: vitapart }, { name: 'Instituto Pasquini', logo: pasquini },
   { name: 'Fertion', logo: fertion }, { name: 'Andorinha Farma', logo: andorinha }, { name: 'Grupo Disbral', logo: disbral }, { name: 'Gaúcha', logo: gaucha },

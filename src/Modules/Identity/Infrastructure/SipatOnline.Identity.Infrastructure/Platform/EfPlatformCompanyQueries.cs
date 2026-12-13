@@ -47,7 +47,8 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
                 tenant.Plan,
                 tenant.LogoReference,
                 tenant.MaxPeople,
-                tenant.Avatar3dDisabled
+                tenant.Avatar3dDisabled,
+                tenant.IsDemo
             })
             .OrderByDescending(company => company.EmployeeCount)
             .ThenBy(company => company.Name)
@@ -66,6 +67,7 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
             Enum.IsDefined(typeof(CompanyPlan), company.Plan) ? ((CompanyPlan)company.Plan).ToString() : nameof(CompanyPlan.Bronze),
             company.LogoReference,
             company.MaxPeople,
-            !company.Avatar3dDisabled)).ToArray();
+            !company.Avatar3dDisabled,
+            company.IsDemo)).ToArray();
     }
 }

@@ -72,4 +72,7 @@ public sealed class TenantEntity
     /// every plan: the avatar is its picture first, and comes alive where the device draws it.
     /// </summary>
     public bool Avatar3dDisabled { get; set; }
+
+    /// <summary>A company of the operation's own, to show or test the platform: it is not a client, so the operation's numbers leave it out.</summary>
+    public bool IsDemo { get; set; }
 }

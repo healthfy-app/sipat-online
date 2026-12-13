@@ -62,6 +62,16 @@ public static class PlatformCompanyEndpoints
                 .ToHttp(enabled => Results.Ok(new { avatar3d = enabled })))
             .WithName("ChangeCompanyAvatar3d");
 
+        // a demonstration company works as any other; the operation only stops counting it as a client
+        companies.MapPut("/{tenantId:guid}/demo", async (
+                Guid tenantId,
+                ChangeDemoRequest request,
+                IUseCase<ChangeCompanyDemoCommand, bool> changeDemo,
+                CancellationToken cancellationToken) =>
+            (await changeDemo.HandleAsync(new ChangeCompanyDemoCommand(tenantId, request.IsDemo), cancellationToken))
+                .ToHttp(isDemo => Results.Ok(new { isDemo })))
+            .WithName("ChangeCompanyDemo");
+
         // off: the company's address stops answering at once; on: it answers again (HTTPS returns with the next certificate run)
         companies.MapPut("/{tenantId:guid}/status", async (
                 Guid tenantId,

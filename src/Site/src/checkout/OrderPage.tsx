@@ -1,20 +1,20 @@
-import { ArrowRight, Check, LoaderCircle, MessageCircle } from 'lucide-react';
+import { ArrowRight, LoaderCircle, MessageCircle } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { button, stepTitle } from '../components/ui';
 import { whatsapp } from '../lib/contact';
-import { bracketText } from '../plans';
+import { CardPending } from './CardPending';
 import { Charging } from './Charging';
 import { CheckoutHeader } from './CheckoutHeader';
+import { Confirming } from './Confirming';
 import { CreateAccess } from './CreateAccess';
 import { Done } from './Done';
-import { OrderError, paymentsState, readOrder, renewPix, type Order } from './payment';
-import { forgetTicket, takeTicketFromAddress, ticket } from './ticket';
+import { OrderReceipt } from './OrderReceipt';
+import { OrderError, paymentsState, readOrder, renewPix, type Order, type PaymentsState } from './payment';
+import { forgetTicket, openCardPage, takeTicketFromAddress, ticket } from './ticket';
 
 /** How often the page asks whether the payment entered. */
 const every = 5_000;
-
-const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 /** An order, from the payment to the portal. It opens by the ticket this device holds, after the checkout or from the e-mail. */
 export default function OrderPage() {
@@ -22,10 +22,12 @@ export default function OrderPage() {
   const [missing, setMissing] = useState(() => ticket() === null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [test, setTest] = useState(false);
+  const [payments, setPayments] = useState<PaymentsState | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const seen = useRef<Order['status'] | null>(null);
   const status = order?.status;
+  /** A card was sent from its own page and the bank's answer has not come back. */
+  const confirming = order?.confirming ?? false;
 
   const show = useCallback((next: Order) => {
     seen.current = next.status;
@@ -33,24 +35,26 @@ export default function OrderPage() {
     setOrder(next);
   }, []);
 
-  const load = useCallback(async (check: boolean) => {
+  /** `check` has the server ask the gateway; `asked` is the person pressing "Já paguei", who is told what came of it. */
+  const load = useCallback(async (check: boolean, asked = check) => {
     const mine = ticket();
     if (!mine) return;
     try {
-      const next = await readOrder(mine, check);
+      // with the gateway away, what the server itself knows still tells a round nobody asked for
+      const next = await readOrder(mine, check).catch(refusal => (check && !asked ? readOrder(mine) : Promise.reject(refusal)));
       show(next);
       setMissing(false);
-      setError(check && next.status === 'Pending' ? 'O pagamento ainda não apareceu. O Pix costuma levar alguns segundos; esta página avisa sozinha.' : null);
+      setError(asked && next.status === 'Pending' ? 'O pagamento ainda não apareceu. O Pix costuma levar alguns segundos; esta página avisa sozinha.' : null);
     } catch (refusal) {
       if (refusal instanceof OrderError && refusal.code === 'order.not_found') { forgetTicket(); setMissing(true); }
       // a round that fails while waiting is followed by another one: only what the person asked for says so
-      else if (check || !seen.current) setError(refusal instanceof Error ? refusal.message : null);
+      else if (asked || !seen.current) setError(refusal instanceof Error ? refusal.message : null);
     }
   }, [show]);
 
   useEffect(() => {
     document.title = 'Seu pedido · SIPAT Online';
-    void paymentsState().then(state => setTest(state.test));
+    void paymentsState().then(setPayments);
     void load(false);
     // the link of the e-mail, opened over this same page
     const arrived = () => { takeTicketFromAddress(); void load(false); };
@@ -60,13 +64,14 @@ export default function OrderPage() {
 
   useEffect(() => {
     if (status !== 'Pending') return;
-    const timer = window.setInterval(() => { if (!document.hidden) void load(false); }, every);
-    const back = () => { if (!document.hidden) void load(false); };
-    document.addEventListener('visibilitychange', back);
-    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', back); };
-  }, [status, load]);
+    // a Pix tells the server when it is paid; a card whose answer did not come is asked of the gateway itself
+    const again = () => { if (!document.hidden) void load(confirming, false); };
+    const timer = window.setInterval(again, every);
+    document.addEventListener('visibilitychange', again);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', again); };
+  }, [status, confirming, load]);
 
-  useEffect(() => { if (status) heading.current?.focus({ preventScroll: true }); }, [status]);
+  useEffect(() => { if (status) heading.current?.focus({ preventScroll: true }); }, [status, confirming]);
 
   const act = async (work: () => Promise<void>) => {
     setBusy(true);
@@ -74,53 +79,43 @@ export default function OrderPage() {
     try { await work(); } catch (refusal) { setError(refusal instanceof Error ? refusal.message : null); } finally { setBusy(false); }
   };
 
+  const opening = <><LoaderCircle aria-hidden="true" className="size-9 text-brand motion-safe:animate-spin" /><p className="text-xl font-extrabold">Abrindo o seu pedido…</p></>;
+
   return (
     <div className="min-h-dvh bg-canvas">
-      <CheckoutHeader test={test} />
+      <CheckoutHeader test={payments?.test ?? false} />
       <div className="mx-auto grid max-w-[1180px] items-start gap-6 px-5 pt-8 pb-16 sm:px-8 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_360px]">
         <main className="flex min-w-0 flex-col gap-7 rounded-[28px] bg-surface p-6 sm:p-9">
           {missing ? <Missing /> : !order ? (
             <div className="flex min-h-[260px] flex-col items-center justify-center gap-4 text-center" role="status">
               {error ? <><p className="text-base text-muted">{error}</p><button type="button" onClick={() => { setError(null); void load(false); }} className={button('outline', 'sm')}>Tentar de novo</button></>
-                : <><LoaderCircle aria-hidden="true" className="size-9 text-brand motion-safe:animate-spin" /><p className="text-xl font-extrabold">Abrindo o seu pedido…</p></>}
+                : opening}
             </div>
           ) : order.status === 'Pending' ? (
-            <Charging key={order.pixCode} order={order} busy={busy} error={error} heading={heading} onCheck={() => void act(() => load(true))}
-              onRenew={() => void act(async () => {
-                const next = await renewPix(order.ticket);
-                show(next);
-                if (next.status === 'Pending' && next.pixCode === order.pixCode) setError('Este código ainda vale: pode pagar com ele.');
-              })} />
+            order.confirming ? <Confirming heading={heading} />
+              // the buyer chose the card and has not typed one that paid: whether a card is still taken is asked first
+              : order.method === 'Card' && !order.pixCode ? (
+                payments
+                  ? <CardPending card={payments.card} busy={busy} error={error} heading={heading} onCard={() => openCardPage(order.ticket)}
+                    onPix={() => void act(async () => show(await renewPix(order.ticket)))} />
+                  : <div className="flex min-h-[260px] flex-col items-center justify-center gap-4 text-center" role="status">{opening}</div>
+              ) : (
+                <Charging key={order.pixCode} order={order} busy={busy} error={error} heading={heading} onCheck={() => void act(() => load(true))}
+                  onCard={payments?.card ? () => openCardPage(order.ticket) : undefined}
+                  onRenew={() => void act(async () => {
+                    const next = await renewPix(order.ticket);
+                    show(next);
+                    if (next.status === 'Pending' && !next.confirming && next.pixCode === order.pixCode) setError('Este código ainda vale: pode pagar com ele.');
+                  })} />
+              )
           ) : order.status === 'Paid' ? <CreateAccess order={order} onCreated={show} heading={heading} />
             : order.status === 'Active' ? <Done order={order} heading={heading} />
               : <Refunded number={order.number} />}
         </main>
-        {order && (
-          <aside aria-labelledby="pedido-titulo" className="flex flex-col gap-5 rounded-[28px] bg-surface p-6 sm:p-7 lg:sticky lg:top-6">
-            <div className="flex items-center justify-between gap-3">
-              <h2 id="pedido-titulo" className="text-xl font-extrabold">Seu pedido</h2>
-              {(status === 'Paid' || status === 'Active') && <span className="inline-flex items-center gap-1.5 rounded-full bg-mint-100 px-3 py-1.5 text-[13px] font-extrabold text-leaf motion-safe:animate-pop"><Check aria-hidden="true" className="size-4" />Pago</span>}
-            </div>
-            <dl className="flex flex-col gap-2.5 text-[15px]">
-              <Line label="Número" value={order.number} />
-              <Line label="Empresa" value={order.company} />
-              <Line label="Plano" value={order.plan} />
-              <Line label="Pessoas" value={bracketText(order.people)} />
-              <Line label="Validade" value="uma SIPAT, 30 dias de acesso" />
-              <div className="mt-1 flex items-baseline justify-between gap-3 border-t border-hairline pt-3.5">
-                <dt className="text-[17px] font-extrabold">Total</dt>
-                <dd className="font-display text-3xl font-extrabold tracking-[-0.02em]">{money(order.value)}</dd>
-              </div>
-            </dl>
-          </aside>
-        )}
+        {order && <OrderReceipt order={order} />}
       </div>
     </div>
   );
-}
-
-function Line({ label, value }: { label: string; value: string }) {
-  return <div className="flex justify-between gap-3"><dt className="text-muted">{label}</dt><dd className="text-right font-bold break-words">{value}</dd></div>;
 }
 
 function Missing() {

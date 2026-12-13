@@ -252,9 +252,26 @@ public sealed class SitePurchaseTests
         await Settle("pay_1");
         await Settle("pay_1");
 
-        // only the notice that took the order to paid asks for the e-mails, inside its transaction
-        Assert.Equal(new[] { "begin", "mail:OrderPaid", "mail:OrderSold", "commit", "begin", "commit", "begin", "commit" }, journal);
+        // only the notice that took the order to paid asks for the e-mails, inside its transaction; the others find it paid and change nothing
+        Assert.Equal(new[] { "begin", "mail:OrderPaid", "mail:OrderSold", "commit" }, journal);
         Assert.Equal(new[] { SiteMailKind.OrderPaid, SiteMailKind.OrderSold }, mails.Rows.Select(row => row.Kind));
+    }
+
+    [Fact]
+    public async Task A_pix_paid_while_another_was_being_made_settles_the_order_and_the_new_one_is_taken_back()
+    {
+        var ticket = (await Place(Good)).Value.Ticket;
+        var other = orders.Only.Method == PaymentMethod.Pix ? "boleto" : "pix";
+        orders.BeforeCharge = async () =>
+        {
+            gateway.Set("pay_1", PaymentState.Paid);
+            await Settle("pay_1");
+        };
+
+        var changed = await Change(ticket, other);
+
+        Assert.Equal((SiteOrderStatus.Paid, "pay_1"), (changed.Value.Order.Status, orders.Only.Charge!.Id));
+        Assert.Equal(new[] { "pay_2" }, gateway.Cancelled);
     }
 
     [Fact]
@@ -280,18 +297,20 @@ public sealed class SitePurchaseTests
         Assert.Equal(SiteOrderStatus.Paid, (await Find(ticket, check: true)).Value.Order.Status);
     }
 
-    private SettlePayment Settler => new(orders, gateway, mails, new FakeUnitOfWork(journal), clock);
+    private SettlePayment Settler => new(orders, gateway, mails, new FakeUnitOfWork(journal), new FakePaidTwiceAlarm(), clock);
+
+    private LastCharge Last => new(orders, gateway, Settler, clock);
 
     private Task<Result<SiteOrderView>> Place(PlaceSiteOrderCommand command) =>
-        new PlaceSiteOrder(orders, tickets, gateway, tenants, addresses, clock).HandleAsync(command, CancellationToken.None);
+        new PlaceSiteOrder(orders, tickets, gateway, new SiteKeys(tenants, addresses), Last, clock).HandleAsync(command, CancellationToken.None);
 
     private Task<Result<bool>> Settle(string chargeId) => Settler.HandleAsync(new SettlePaymentCommand(chargeId), CancellationToken.None);
 
     private Task<Result<SiteOrderView>> Change(string ticket, string method) =>
-        new ChangePaymentMethod(orders, tickets, gateway, Settler, clock).HandleAsync(new ChangePaymentMethodCommand(ticket, method), CancellationToken.None);
+        new ChangePaymentMethod(orders, tickets, gateway, Last).HandleAsync(new ChangePaymentMethodCommand(ticket, method), CancellationToken.None);
 
     private Task<Result<SiteOrderView>> Find(string ticket, bool check) =>
-        new GetSiteOrder(orders, tickets, Settler).HandleAsync(new GetSiteOrderQuery(ticket, check), CancellationToken.None);
+        new GetSiteOrder(orders, tickets, Last).HandleAsync(new GetSiteOrderQuery(ticket, check), CancellationToken.None);
 
     private Task<Result<SiteOrderView>> Activate(string ticket, string? key = null, FakeTenantStore? store = null) =>
         new ActivateSiteOrder(orders, tickets, new FakeUnitOfWork(journal),

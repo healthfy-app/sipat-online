@@ -40,6 +40,11 @@ public static class TenancyErrors
 
     public static DomainError Avatar3dNotFound { get; } = new("tenant.avatar_3d.not_found", CompanyNotFound, ErrorKind.NotFound);
 
+    public static DomainError DemoForbidden { get; } =
+        new("tenant.demo.forbidden", "Somente a operação pode marcar uma empresa como demonstração.", ErrorKind.Forbidden);
+
+    public static DomainError DemoNotFound { get; } = new("tenant.demo.not_found", CompanyNotFound, ErrorKind.NotFound);
+
     public static DomainError StatusForbidden { get; } =
         new("tenant.status.forbidden", "Somente a operação pode inativar ou reativar uma empresa.", ErrorKind.Forbidden);
 

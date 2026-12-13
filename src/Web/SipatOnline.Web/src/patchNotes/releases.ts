@@ -16,6 +16,20 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.49.0', date: '13/12/2026', title: 'Cartão de crédito no site',
+    changes: [
+      { kind: 'novo', text: 'No site, o comprador escolhe entre Pix e cartão de crédito. O cartão é digitado em uma página separada, que entrega os dados direto ao PicPay: o número não passa pelo servidor da SIPAT Online nem fica guardado.' },
+      { kind: 'novo', text: '"Cartão de crédito", em Financeiro, Recebimento: a operação liga e desliga o cartão e define em até quantas vezes o site parcela. Enquanto estiver desligado, o site cobra só por Pix, como antes.' },
+      { kind: 'melhoria', text: 'Se a resposta do banco demorar, o pedido mostra que o pagamento está sendo confirmado e não deixa enviar o cartão duas vezes. Quem tiver o cartão recusado pode tentar outro ou pagar com Pix no mesmo pedido.' },
+    ],
+  },
+  {
+    version: '1.48.0', date: '13/12/2026', title: 'Empresas de demonstração',
+    changes: [
+      { kind: 'novo', text: 'Em Empresas, o menu de cada uma tem "Marcar como demonstração". A empresa funciona como as outras, ganha o selo "Demonstração" e deixa de contar como cliente: sai do total de empresas e de participantes e, no Financeiro, da lista de quem ainda não comprou.' },
+    ],
+  },
+  {
     version: '1.47.0', date: '12/12/2026', title: 'Curtidas e comentários de todas as empresas',
     changes: [
       { kind: 'novo', text: '"Curtidas e comentários", no menu da operação: as curtidas dos vídeos de todas as empresas juntas, ou de uma só, por período. Cada feedback e comentário diz de que empresa é.' },
