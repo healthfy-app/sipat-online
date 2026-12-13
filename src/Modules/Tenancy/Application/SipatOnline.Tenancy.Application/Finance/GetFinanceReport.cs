@@ -19,7 +19,7 @@ public sealed class GetFinanceReport(ICurrentActor actor, ITenantContext tenantC
         var demos = everyone.Where(company => company.IsDemo).Select(company => company.Id).ToHashSet();
         var companies = everyone.Where(company => !company.IsDemo).ToList();
         var entries = Ledger.Of(await sales.AllAsync(cancellationToken), await finance.PaidSiteOrdersAsync(cancellationToken))
-            .Where(entry => entry.CompanyId is not { } id || !demos.Contains(id))
+            .Where(entry => !entry.IsOfAny(demos))
             .ToList();
         return Result<FinanceReport>.Success(FinanceReportBuilder.Build(companies, entries, FinanceCalendar.Today(clock), query.Year));
     }

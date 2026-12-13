@@ -12,4 +12,8 @@ internal sealed record LedgerEntry(
     bool Received,
     string? Note,
     string? Number,
-    DateTimeOffset At);
+    DateTimeOffset At)
+{
+    /// <summary>Whether one of these companies bought it. A sale whose buyer has no portal yet is of none.</summary>
+    public bool IsOfAny(IReadOnlySet<Guid> companies) => CompanyId is { } id && companies.Contains(id);
+}
