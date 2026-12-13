@@ -73,7 +73,7 @@ export function MarketCompanies({ title, state, city, cityOf, letters, version, 
     }
   }
 
-  return <section aria-labelledby="map-prospects" className="grid gap-3 rounded-lg bg-card p-5 shadow-card">
+  return <section aria-labelledby="map-prospects" className="flex min-h-0 flex-col gap-3 rounded-lg bg-card p-5 shadow-card">
     <div className="flex flex-wrap items-center gap-2">
       <h2 className="m-0 flex flex-1 items-center gap-2 text-base font-semibold" id="map-prospects">{title}{page && <Badge variant="outline">{whole(page.total)}</Badge>}</h2>
       <Button onClick={onAdd} size="sm" variant="outline"><Plus aria-hidden="true" />Adicionar empresa</Button>
@@ -85,7 +85,7 @@ export function MarketCompanies({ title, state, city, cityOf, letters, version, 
     </label>
     {error && !leaving && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
     {page && (page.items.length > 0
-      ? <div className="max-h-[34rem] overflow-y-auto pr-1">
+      ? <div className="min-h-0 overflow-y-auto pr-1 max-lg:max-h-[30rem]">
         <ul className="m-0 list-none divide-y divide-border p-0">
           {page.items.map(company => {
             const place = cityOf(company.cityCode);
