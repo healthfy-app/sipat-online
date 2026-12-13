@@ -39,3 +39,6 @@ export const clients: Client[] = [
   { name: 'Rede Adventista Silvestre de Saúde', logo: silvestre }, { name: 'Ilha Hospital e Maternidade', logo: ilha }, { name: 'Vitapart', logo: vitapart }, { name: 'Instituto Pasquini', logo: pasquini },
   { name: 'Fertion', logo: fertion }, { name: 'Andorinha Farma', logo: andorinha }, { name: 'Grupo Disbral', logo: disbral }, { name: 'Gaúcha', logo: gaucha },
 ];
+
+/** The ones the strip under the top of the page shows, a few of them; the whole wall is at the end. */
+export const stripClients = ['Ball', 'Lycra', 'SPTrans', 'Gestamp', 'Portonave', 'Nuclep'].flatMap(name => clients.filter(client => client.name === name));
