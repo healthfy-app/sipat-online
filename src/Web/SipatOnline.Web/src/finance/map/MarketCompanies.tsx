@@ -6,11 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
-import type { City } from './cities';
+import { marketSizes, type PlacedMarketCompany } from './marketNumbers';
 
-export interface PlacedMarketCompany { company: MarketCompany; city: City }
-
-const sizes = { small: 'Pequena · 20 a 99 pessoas', medium: 'Média · 100 a 499 pessoas' };
 const isMail = (contact: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
 const dial = (contact: string) => contact.replace(/[^\d+]/g, '');
 const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
@@ -48,9 +45,9 @@ export function MarketCompanies({ title, items, onAdd, onRemoved }: { title: str
           <div className="flex min-w-0 items-start gap-2">
             <span className="grid min-w-0 flex-1 gap-0.5">
               <strong className="truncate text-sm font-semibold">{company.name}</strong>
-              <span className="text-xs text-muted-foreground">{city.name}, {city.uf} · {sizes[company.size]}</span>
+              <span className="text-xs text-muted-foreground">{city.name}, {city.uf} · {marketSizes[company.size]}</span>
             </span>
-            <Button aria-label={`Tirar a ${company.name} do mercado`} onClick={() => { setError(''); setLeaving(company); }} size="icon-sm" title="Tirar do mercado" variant="ghost"><Trash2 aria-hidden="true" /></Button>
+            <Button aria-label={`Tirar a ${company.name} da lista`} onClick={() => { setError(''); setLeaving(company); }} size="icon-sm" title="Tirar da lista" variant="ghost"><Trash2 aria-hidden="true" /></Button>
           </div>
           {company.contact && <a className="inline-flex w-fit max-w-full items-center gap-1.5 text-sm font-medium text-primary underline-offset-2 hover:underline"
             href={isMail(company.contact) ? `mailto:${company.contact}` : `tel:${dial(company.contact)}`}>
@@ -64,12 +61,12 @@ export function MarketCompanies({ title, items, onAdd, onRemoved }: { title: str
           </p>
         </li>)}
       </ul>
-      : <p className="m-0 py-2 text-sm text-muted-foreground">Nenhuma empresa do mercado aqui ainda.</p>}
-    {leaving && <Dialog busy={busy} description="Ela sai do mapa do mercado. As empresas clientes não mudam." onClose={() => setLeaving(null)} size="sm" title={`Tirar a ${leaving.name}?`}>
+      : <p className="m-0 py-2 text-sm text-muted-foreground">Nenhuma empresa anotada aqui ainda.</p>}
+    {leaving && <Dialog busy={busy} description="Ela sai do mapa e da lista para prospectar. As empresas clientes não mudam." onClose={() => setLeaving(null)} size="sm" title={`Tirar a ${leaving.name}?`}>
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
       <DialogActions>
         <Button disabled={busy} onClick={() => setLeaving(null)} type="button" variant="outline">Cancelar</Button>
-        <Button disabled={busy} onClick={() => void remove(leaving)} type="button" variant="destructive">{busy ? 'Tirando...' : 'Tirar do mercado'}</Button>
+        <Button disabled={busy} onClick={() => void remove(leaving)} type="button" variant="destructive">{busy ? 'Tirando...' : 'Tirar da lista'}</Button>
       </DialogActions>
     </Dialog>}
   </section>;

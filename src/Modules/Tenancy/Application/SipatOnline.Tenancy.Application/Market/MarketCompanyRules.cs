@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Application;
+
 namespace SipatOnline.Tenancy.Application.Market;
 
 /// <summary>What a company of the market may carry. The database keeps the same lengths.</summary>
@@ -13,8 +15,8 @@ public static class MarketCompanyRules
     public const int Listed = 5_000;
 
     // an IBGE city code has seven digits and starts with its state's two: 11 (Rondônia) to 53 (Distrito Federal)
-    public const int FirstCityCode = 1_100_000;
-    public const int LastCityCode = 5_399_999;
+    public const int FirstCityCode = CityCodes.First;
+    public const int LastCityCode = CityCodes.Last;
 
     public static string? Optional(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 

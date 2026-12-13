@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { frame, states, type MapState } from './brazil';
 import { viewOf, wholeView, type View } from './cities';
@@ -38,15 +38,18 @@ function useView(target: View): View {
 export type Tone = 0 | 1 | 2 | 3 | 4;
 const tones: Record<Tone, string> = { 0: 'fill-muted', 1: 'fill-primary/15', 2: 'fill-primary/28', 3: 'fill-primary/42', 4: 'fill-primary/58' };
 
+/** A circle under the mouse is a quarter larger, from its own middle. */
+const grows = 'origin-center [transform-box:fill-box] transition-[fill,scale] duration-150 ease-out group-hover:scale-125 group-focus-visible:scale-125';
+
 /**
  * Brazil, state by state, with a circle on every city that has a company. A state opens when it is chosen: the map
  * goes to it and the others fade. The companies of the market are rings, not full circles, so a client is never taken
  * for one of them. Under both, the market of each city is a pale disc, as large as how many establishments it has. The outlines are the IBGE's, drawn once into brazil.ts, so there is no map service
- * behind this and nothing to pay per view.
+ * behind this and nothing to pay per view. With the mouse on a circle it grows and a box opens over its city.
  */
-export function BrazilMap({ spots, prospects, density, toneOf, describe, focus, onFocus, chosen, onChoose, className }: {
+export function BrazilMap({ spots, prospects, density, toneOf, describe, focus, onFocus, chosen, onChoose, card, className }: {
   spots: CitySpot[]; prospects: CitySpot[]; density: CitySpot[]; toneOf: (uf: string) => Tone; describe: (state: MapState) => string; focus: string | null; onFocus: (uf: string | null) => void;
-  chosen: number | null; onChoose: (code: number | null) => void; className?: string;
+  chosen: number | null; onChoose: (code: number | null) => void; card: (spot: CitySpot) => ReactNode; className?: string;
 }) {
   const focused = focus ? states.find(state => state.uf === focus) ?? null : null;
   const box = focused?.box;
@@ -68,10 +71,17 @@ export function BrazilMap({ spots, prospects, density, toneOf, describe, focus, 
   const around = focus ? prospects.filter(spot => spot.uf === focus) : prospects;
   const cloud = focus ? density.filter(spot => spot.uf === focus) : density;
   const most = cloud.reduce((top, spot) => Math.max(top, spot.count), 1);
+  const [over, setOver] = useState<number | null>(null);
+  const pointed = over === null ? undefined : [visible, around, cloud].flatMap(list => list.filter(spot => spot.code === over))[0];
+  const watched = (spot: CitySpot) => ({
+    onPointerEnter: () => setOver(spot.code), onPointerLeave: () => setOver(null), onFocus: () => setOver(spot.code), onBlur: () => setOver(null),
+  });
+  const left = pointed ? ((pointed.x - view[0]) / view[2]) * 100 : 0;
+  const top = pointed ? ((pointed.y - view[1]) / view[3]) * 100 : 0;
   const pick = (spot: CitySpot) => { onChoose(spot.code === chosen ? null : spot.code); if (!focus) onFocus(spot.uf); };
   const open = (state: MapState) => { onChoose(null); onFocus(state.uf === focus ? null : state.uf); };
 
-  return <svg aria-label={focused ? `Mapa de ${focused.name}` : 'Mapa do Brasil'} className={cn('block h-auto w-full select-none', className)} ref={drawing} role="group" viewBox={view.join(' ')}>
+  return <div className={cn('relative w-full', className)}><svg aria-label={focused ? `Mapa de ${focused.name}` : 'Mapa do Brasil'} className="block h-auto w-full select-none" ref={drawing} role="group" viewBox={view.join(' ')}>
     <g>
       {states.map(state => {
         const label = describe(state);
@@ -90,21 +100,20 @@ export function BrazilMap({ spots, prospects, density, toneOf, describe, focus, 
       {[...cloud].sort((a, b) => b.count - a.count).map(spot => {
         // the area follows the count, so a city with four times as many is twice as wide
         const radius = Math.max(2.5, 30 * Math.sqrt(spot.count / most)) * unit;
-        const label = `${spot.name}, ${spot.uf}: cerca de ${spot.count.toLocaleString('pt-BR')} obrigadas a ter CIPA`;
-        return <circle aria-label={label} className={cn('cursor-pointer fill-primary/25 stroke-primary/60 outline-none transition-[fill] duration-150 hover:fill-primary/45 focus-visible:fill-primary/45', spot.code === chosen && 'fill-primary/45 stroke-primary')}
+        const label = `${spot.name}, ${spot.uf}: cerca de ${spot.count.toLocaleString('pt-BR')} empresas precisam fazer SIPAT`;
+        return <circle {...watched(spot)} aria-label={label} className={cn('cursor-pointer fill-primary/25 stroke-primary/60 outline-none transition-[fill] duration-150 hover:fill-primary/45 focus-visible:fill-primary/45', spot.code === chosen && 'fill-primary/45 stroke-primary')}
           cx={spot.x} cy={spot.y} key={spot.code} onClick={() => pick(spot)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(spot); } }}
-          r={radius} role="button" strokeWidth={1} tabIndex={-1} vectorEffect="non-scaling-stroke"><title>{label}</title></circle>;
+          r={radius} role="button" strokeWidth={1} tabIndex={-1} vectorEffect="non-scaling-stroke" />;
       })}
     </g>
     <g>
       {[...around].sort((a, b) => b.count - a.count).map(spot => {
         const radius = (4.5 + 2.5 * Math.sqrt(spot.count)) * unit;
-        const label = `${spot.name}, ${spot.uf}: ${spot.count === 1 ? '1 empresa do mercado' : `${spot.count} empresas do mercado`}`;
-        return <g aria-label={label} aria-pressed={spot.code === chosen} className="group cursor-pointer outline-none" key={spot.code} onClick={() => pick(spot)}
+        const label = `${spot.name}, ${spot.uf}: ${spot.count === 1 ? '1 empresa para prospectar' : `${spot.count} empresas para prospectar`}`;
+        return <g {...watched(spot)} aria-label={label} aria-pressed={spot.code === chosen} className="group cursor-pointer outline-none" key={spot.code} onClick={() => pick(spot)}
           onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(spot); } }} role="button" tabIndex={0}>
-          <title>{label}</title>
           {spot.code === chosen && <circle className="fill-warning/20" cx={spot.x} cy={spot.y} r={radius * 1.8} />}
-          <circle className="fill-warning-soft stroke-warning transition-[fill] duration-150 group-hover:fill-warning group-focus-visible:fill-warning" cx={spot.x} cy={spot.y} r={radius} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+          <circle className={`fill-warning-soft stroke-warning ${grows} group-hover:fill-warning group-focus-visible:fill-warning`} cx={spot.x} cy={spot.y} r={radius} strokeWidth={2} vectorEffect="non-scaling-stroke" />
           {spot.count > 1 && <text className="pointer-events-none fill-warning font-semibold group-hover:fill-warning-soft group-focus-visible:fill-warning-soft" dominantBaseline="central" fontSize={radius * 1.05} textAnchor="middle" x={spot.x} y={spot.y}>{spot.count}</text>}
         </g>;
       })}
@@ -113,15 +122,18 @@ export function BrazilMap({ spots, prospects, density, toneOf, describe, focus, 
       {[...visible].sort((a, b) => b.count - a.count).map(spot => {
         const radius = (5 + 3 * Math.sqrt(spot.count)) * unit;
         const on = spot.code === chosen;
-        return <g aria-label={`${spot.name}, ${spot.uf}: ${spot.count === 1 ? '1 empresa' : `${spot.count} empresas`}`} aria-pressed={on} className="group cursor-pointer outline-none" key={spot.code}
+        return <g {...watched(spot)} aria-label={`${spot.name}, ${spot.uf}: ${spot.count === 1 ? '1 empresa' : `${spot.count} empresas`}`} aria-pressed={on} className="group cursor-pointer outline-none" key={spot.code}
           onClick={() => pick(spot)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(spot); } }}
           role="button" tabIndex={0}>
-          <title>{spot.name}, {spot.uf}</title>
           {on && <circle className="fill-primary/20" cx={spot.x} cy={spot.y} r={radius * 1.7} />}
-          <circle className="fill-primary stroke-card transition-[fill] duration-150 group-hover:fill-foreground group-focus-visible:fill-foreground" cx={spot.x} cy={spot.y} r={radius} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+          <circle className={`fill-primary stroke-card ${grows} group-hover:fill-foreground group-focus-visible:fill-foreground`} cx={spot.x} cy={spot.y} r={radius} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
           {spot.count > 1 && <text className="pointer-events-none fill-primary-foreground font-semibold" dominantBaseline="central" fontSize={radius * 1.05} textAnchor="middle" x={spot.x} y={spot.y}>{spot.count}</text>}
         </g>;
       })}
     </g>
-  </svg>;
+  </svg>
+    {/* it leans away from the edge it is near, so it never leaves the map; it takes no click from the circles under it */}
+    {pointed && <div className="pointer-events-none absolute z-10 w-max max-w-64 rounded-lg border border-border bg-card shadow-lg transition-opacity duration-150 ease-out starting:opacity-0" key={pointed.code}
+      style={{ left: `${left}%`, top: `${top}%`, transform: `translate(${-Math.min(100, Math.max(0, left))}%, ${top > 45 ? 'calc(-100% - 20px)' : '20px'})` }}>{card(pointed)}</div>}
+  </div>;
 }

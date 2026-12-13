@@ -14,6 +14,11 @@ public static class PlatformDirectoryErrors
     public static DomainError CannotSeeEmployees { get; } = Forbidden("Você não tem permissão para consultar colaboradores da empresa.");
     public static DomainError CannotChangeEmployees { get; } = Forbidden("Você não tem permissão para alterar colaboradores da empresa.");
 
+    public static DomainError CannotPlaceUnits { get; } = Forbidden("Você não tem permissão para dizer a cidade de uma unidade.");
+
+    public static DomainError CityInvalid { get; } = new("identity.unit.city_invalid", "Escolha uma cidade da lista.");
+    public static DomainError UnitNotFound { get; } = new("identity.unit.not_found", "A unidade não foi encontrada.", ErrorKind.NotFound);
+
     public static DomainError UsersPageInvalid { get; } = Invalid(
         $"A empresa e o perfil devem ser válidos, a busca pode ter até {MaximumSearchLength} caracteres e a paginação deve ter deslocamento não negativo e limite entre 1 e {MaximumPageSize}.");
 

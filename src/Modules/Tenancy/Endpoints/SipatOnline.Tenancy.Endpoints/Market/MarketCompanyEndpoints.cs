@@ -24,7 +24,7 @@ public static class MarketCompanyEndpoints
                 company.RegisteredAt,
                 company.Name,
                 company.CityCode,
-                Size = company.Size == MarketCompanySize.Medium ? "medium" : "small",
+                Size = company.Size.ToString().ToLowerInvariant(),
                 company.Contact,
                 company.Source,
                 company.SourceUrl,
