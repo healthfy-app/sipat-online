@@ -20,6 +20,7 @@ function PlanTag({ company }: { company: FinanceCompanyRow }) {
   return <>
     {company.plan && <span className={cn('rounded-full px-2 py-0.5 text-[0.6875rem] leading-4 font-semibold', metal[company.plan])}>{company.plan}</span>}
     {!company.id ? <Badge variant="neutral">Sem portal</Badge> : !company.isActive && <Badge variant="neutral">Inativa</Badge>}
+    {company.isDemo && <Badge variant="neutral">Demonstração</Badge>}
   </>;
 }
 
@@ -31,7 +32,7 @@ function PlanTag({ company }: { company: FinanceCompanyRow }) {
 export function CompanyRows({ report, actions }: { report: FinanceReport; actions: SaleActions }) {
   const reduced = useReducedMotion();
   const sold = report.companies.filter(company => company.sales.length > 0);
-  const idle = report.companies.filter(company => company.sales.length === 0 && company.id);
+  const idle = report.companies.filter(company => company.sales.length === 0 && company.id && !company.isDemo);
   const [open, setOpen] = useState<string | null>(null);
   const [showIdle, setShowIdle] = useState<boolean | null>(null);
   // with nothing sold yet, the companies to sell to are what there is to see

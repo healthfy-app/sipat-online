@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.48.0', date: '13/12/2026', title: 'Empresas de demonstração',
+    changes: [
+      { kind: 'novo', text: 'Em Empresas, o menu de cada uma tem "Marcar como demonstração". A empresa funciona como as outras, ganha o selo "Demonstração" e deixa de contar como cliente: sai do total de empresas e de participantes e, no Financeiro, da lista de quem ainda não comprou.' },
+    ],
+  },
+  {
     version: '1.47.0', date: '12/12/2026', title: 'Curtidas e comentários de todas as empresas',
     changes: [
       { kind: 'novo', text: '"Curtidas e comentários", no menu da operação: as curtidas dos vídeos de todas as empresas juntas, ou de uma só, por período. Cada feedback e comentário diz de que empresa é.' },

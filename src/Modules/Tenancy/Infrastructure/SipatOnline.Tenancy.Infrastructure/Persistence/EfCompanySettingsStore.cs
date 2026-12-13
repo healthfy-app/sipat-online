@@ -8,7 +8,7 @@ public sealed class EfCompanySettingsStore(PlatformDbContext db, TenantHostCache
 {
     public Task<CompanySettings?> FindAsync(Guid companyId, CancellationToken cancellationToken) =>
         db.Tenants.AsNoTracking().Where(item => item.Id == companyId)
-            .Select(item => new CompanySettings(item.Id, item.Key, (CompanyPlan)item.Plan, item.MaxPeople, item.Avatar3dDisabled, item.IsActive))
+            .Select(item => new CompanySettings(item.Id, item.Key, (CompanyPlan)item.Plan, item.MaxPeople, item.Avatar3dDisabled, item.IsActive, item.IsDemo))
             .SingleOrDefaultAsync(cancellationToken);
 
     public async Task SaveAsync(CompanySettings settings, CancellationToken cancellationToken)
@@ -19,6 +19,7 @@ public sealed class EfCompanySettingsStore(PlatformDbContext db, TenantHostCache
         tenant.MaxPeople = settings.MaxPeople;
         tenant.Avatar3dDisabled = settings.Avatar3dDisabled;
         tenant.IsActive = settings.IsActive;
+        tenant.IsDemo = settings.IsDemo;
         // one save for the change and the audit written before it
         await db.SaveChangesAsync(cancellationToken);
         // a company turned off stops answering at once, and one turned on answers again
