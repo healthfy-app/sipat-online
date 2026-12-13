@@ -13,6 +13,6 @@ public sealed class CountMarketCompanies(ICurrentActor actor, ITenantContext ten
         if (!PlatformOperation.IsAsking(actor, tenantContext))
             return Result<IReadOnlyList<MarketCityCount>>.Failure(TenancyErrors.MarketForbidden);
 
-        return Result<IReadOnlyList<MarketCityCount>>.Success(await store.CountAsync(cancellationToken));
+        return Result<IReadOnlyList<MarketCityCount>>.Success(await store.CountAsync(query.Filter, cancellationToken));
     }
 }

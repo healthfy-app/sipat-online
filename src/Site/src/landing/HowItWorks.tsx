@@ -6,7 +6,7 @@ import { Heading } from './parts';
 
 const steps = [
   { title: 'Escolha o plano e a quantidade de participantes', text: 'Visualização prática de valores, sem segredos.' },
-  { title: 'Pague com Pix', text: 'Liberação imediata após a confirmação do pagamento.' },
+  { title: 'Pague com Pix ou cartão', text: 'Liberação imediata após a confirmação do pagamento.' },
   { title: 'Crie a senha e entre', text: 'Na página do pedido ou pelo link que chega no e-mail cadastrado, você cria a senha e o portal da SIPAT entra no ar.' },
 ];
 
@@ -14,7 +14,7 @@ const before = [
   { what: 'Preço', old: '“Sob consulta”, depois da reunião', now: 'Na página, pela quantidade de pessoas' },
   { what: 'Orçamento', old: 'Dias até a proposta chegar', now: 'Em PDF, na hora, para a aprovação da empresa' },
   { what: 'Para contratar', old: 'Formulário, reunião, proposta e contrato', now: 'Escolher o plano e pagar' },
-  { what: 'Para começar', old: 'Dias ou semanas de espera', now: 'Acesso na hora, com Pix' },
+  { what: 'Para começar', old: 'Dias ou semanas de espera', now: 'Acesso na hora, com Pix ou cartão' },
 ];
 
 export function HowItWorks() {

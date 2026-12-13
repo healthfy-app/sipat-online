@@ -63,8 +63,8 @@ export function included(plan: PlanName): string[] {
  * comes and until when the price holds. The 30 days of access are in the item, beside the price.
  */
 export const conditions = (quote: Quote): [string, string][] => [
-  ['Pagamento', 'Pix.'],
-  ['Liberação', 'O link para criar o acesso chega por e-mail assim que o Pix é confirmado, em geral em segundos.'],
+  ['Pagamento', 'Pix ou cartão de crédito.'],
+  ['Liberação', 'O link para criar o acesso chega por e-mail assim que o pagamento é confirmado, em geral em segundos.'],
   ['Validade', `Este orçamento vale até ${dateText(quote.validUntil)}.`],
 ];
 

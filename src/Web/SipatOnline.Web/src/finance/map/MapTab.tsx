@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { countMarketCompanies, getFinanceReport, getPlatformDashboard, listLastLetters, listUnitPlaces, type FinanceReport, type LastLetter, type MarketCompany, type PlaceDraft, type PlatformCompanyOverview, type UnitPlace } from '@/api';
+import { countMarketCompanies, getFinanceReport, getPlatformDashboard, listLastLetters, listUnitPlaces, type FinanceReport, type LastLetter, type MarketCompany, type MarketFilter, type PlaceDraft, type PlatformCompanyOverview, type UnitPlace } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/field';
@@ -20,6 +20,7 @@ import { marketTone, perHundredThousand, sizeOf } from './marketNumbers';
 import { MapLegend } from './MapLegend';
 import { MarketCompanies } from './MarketCompanies';
 import { MarketCompanyDialog } from './MarketCompanyDialog';
+import { MarketFilters } from './MarketFilters';
 import { CitiesByMarket, MarketSummary, StatesByMarket } from './MarketPanels';
 import { companiesByState, placesOf, spotsOf } from './places';
 import { Sources } from './Sources';
@@ -47,6 +48,7 @@ export function MapTab() {
   const [cities, setCities] = useState<City[] | null>(null);
   // how many each city has, not who: the companies are thousands, and the list reads them a page at a time
   const [prospects, setProspects] = useState<Map<number, number>>(new Map());
+  const [filter, setFilter] = useState<MarketFilter>({});
   const [version, setVersion] = useState(0);
   const [letters, setLetters] = useState<Map<string, LastLetter>>(new Map());
   const [chatAddress, setChatAddress] = useState('');
@@ -65,16 +67,24 @@ export function MapTab() {
 
   useEffect(() => {
     let current = true;
-    Promise.all([getPlatformDashboard(), loadCities(), countMarketCompanies(), listUnitPlaces(), listLastLetters()]).then(
-      ([loaded, list, found, places, book]) => {
+    Promise.all([getPlatformDashboard(), loadCities(), listUnitPlaces(), listLastLetters()]).then(
+      ([loaded, list, places, book]) => {
         if (!current) return;
         setCompanies(loaded); setUnits(places); setCities(list); setError('');
-        setProspects(new Map(found.map(item => [item.cityCode, item.count])));
         setChatAddress(book.chatAddress); setLetters(new Map(book.last.map(letter => [letter.companyId, letter])));
       },
       (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
     return () => { current = false; };
   }, [turn]);
+
+  // the circles follow the filters; the ones of before stay until the new ones come
+  useEffect(() => {
+    let current = true;
+    countMarketCompanies(filter).then(
+      found => { if (current) setProspects(new Map(found.map(item => [item.cityCode, item.count]))); },
+      (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
+    return () => { current = false; };
+  }, [filter, version, turn]);
 
   // the year's sales go in the box of a client's city; without them the map works the same
   useEffect(() => {
@@ -142,7 +152,7 @@ export function MapTab() {
   const topCities = focus ? discs.filter(disc => disc.uf === focus).slice(0, 8) : [];
   const count = (code: number, by: number) => setProspects(now => new Map(now).set(code, Math.max(0, (now.get(code) ?? 0) + by)));
   const added = (company: MarketCompany, city: City) => {
-    count(city.code, 1); setVersion(value => value + 1);
+    setFilter({}); setVersion(value => value + 1);
     setAdding(false);
     setNotice(`${company.name} está na lista para prospectar, em ${city.name}, ${city.uf}.`);
     setFocus(city.uf); setChosen(city.code);
@@ -201,6 +211,7 @@ export function MapTab() {
 
   return <div className="grid gap-4">
     {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
+    {atMarket && <MarketFilters filter={filter} found={[...prospects.values()].reduce((sum, each) => sum + each, 0)} onChange={setFilter} />}
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <section aria-labelledby="map-title" className="grid gap-3 rounded-lg bg-card p-5 shadow-card">
         <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2">
@@ -226,7 +237,7 @@ export function MapTab() {
 
       {atMarket ? <div className="lg:relative lg:self-stretch"><div className="grid gap-4 lg:absolute lg:inset-0 lg:grid-rows-[auto_minmax(0,1fr)]">
         <MarketSummary clients={clients} state={state} />
-        <MarketCompanies city={chosen} cityOf={code => byCode.get(code)} letters={letters} onAdd={() => setAdding(true)} onRemoved={removed} onWrite={setWriting} state={stateCode} version={version}
+        <MarketCompanies city={chosen} filter={filter} cityOf={code => byCode.get(code)} letters={letters} onAdd={() => setAdding(true)} onRemoved={removed} onWrite={setWriting} state={stateCode} version={version}
           title={chosenCity ? `Para prospectar em ${chosenCity.name}, ${chosenCity.uf}` : state ? `Para prospectar em ${state.name}` : 'Empresas para prospectar'} />
       </div></div> : <div className="grid gap-4">{state ? clientsHere : clientsByState}{withoutCity}</div>}
     </div>

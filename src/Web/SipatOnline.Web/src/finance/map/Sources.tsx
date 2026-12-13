@@ -17,6 +17,7 @@ const method = [
 const limits = [
   'O IBGE conta pessoas ocupadas, não empregados registrados, e em faixas: o grau 1 de 81 a 99 pessoas fica de fora.',
   'Por cidade é estimativa, e a soma das cidades é menor que a dos estados: lá a empresa conta uma vez, pela sede.',
+  'Setor, capital social e ano de abertura das empresas para prospectar vêm da Receita Federal. Nenhuma lista pública diz quantos funcionários cada uma tem: esse número é o que a operação anota.',
   'O número diz onde procurar, não quem é obrigado: o grau de risco de uma empresa se confirma pelo CNPJ dela.',
 ];
 

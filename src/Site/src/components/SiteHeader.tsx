@@ -2,7 +2,6 @@ import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '../lib/cn';
-import { EnterDialog } from './EnterDialog';
 import { Logo } from './Logo';
 import { PartLink } from './PartLink';
 import { ThemeToggle } from './ThemeToggle';
@@ -25,14 +24,13 @@ const navLink = 'relative py-1 whitespace-nowrap text-ink-soft transition-colors
  * The site's bar: it stays at the top, and a yellow line under it fills as the page is read. It is white on the light
  * theme and the green of the first screen on the dark one: the first screen is dark in both, so the bar is what shows
  * the choice there. Its links go to the parts of the home page from any page. The guide is not one of them: it
- * is in the phone's menu and the footer. A link never breaks in two lines: on the narrowest screen that shows the bar's
+ * is in the phone's menu and the footer. There is no way in to the portal: each company has its own address, and who
+ * uses it arrives by the link the company sent. A link never breaks in two lines: on the narrowest screen that shows the bar's
  * links they sit closer together instead.
  */
 export function SiteHeader() {
-  const [entering, setEntering] = useState(false);
   const [menu, setMenu] = useState(false);
   return (
-    <>
     <header className="sticky top-0 z-40 border-b border-hairline bg-surface/90 backdrop-blur-lg dark:border-white/10 dark:bg-forest-900">
       <div className={cn(container, 'flex h-[72px] items-center gap-3 sm:gap-6 xl:gap-10')}>
         <PartLink part="topo" label="SIPAT Online, início da página" className="shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
@@ -43,7 +41,6 @@ export function SiteHeader() {
         </nav>
         <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
           <ThemeToggle className="max-sm:hidden" />
-          <button type="button" onClick={() => setEntering(true)} className={button('outline', 'sm', 'max-sm:hidden')}>Entrar</button>
           <Link to="/contratar" className={button('signal', 'sm')}>Contratar</Link>
           <button type="button" onClick={() => setMenu(open => !open)} aria-expanded={menu} aria-controls="menu-do-celular" aria-label={menu ? 'Fechar o menu' : 'Abrir o menu'}
             className="grid size-11 place-items-center rounded-2xl border-[1.5px] border-line-strong text-ink transition-[scale,background-color] duration-150 hover:bg-canvas active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-brand lg:hidden">
@@ -58,8 +55,7 @@ export function SiteHeader() {
               <PartLink key={item.part} part={item.part} onClick={() => setMenu(false)} className="rounded-xl px-2 py-3 text-lg font-bold text-ink hover:bg-canvas">{item.label}</PartLink>
             ))}
             <Link to={guideAddress} onClick={() => setMenu(false)} className="rounded-xl px-2 py-3 text-lg font-bold text-ink hover:bg-canvas">O que é SIPAT</Link>
-            <div className="mt-2 flex items-center gap-2.5 sm:hidden">
-              <button type="button" onClick={() => { setMenu(false); setEntering(true); }} className={button('outline', 'md', 'flex-1')}>Entrar</button>
+            <div className="mt-2 sm:hidden">
               <ThemeToggle className="size-14 rounded-[20px] border-[1.5px] border-line-strong" />
             </div>
           </div>
@@ -67,7 +63,5 @@ export function SiteHeader() {
       )}
       <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 -bottom-px hidden h-0.5 origin-left bg-signal scroll-progress motion-safe:supports-[animation-timeline:scroll()]:block" />
     </header>
-    <EnterDialog open={entering} onClose={() => setEntering(false)} />
-    </>
   );
 }
