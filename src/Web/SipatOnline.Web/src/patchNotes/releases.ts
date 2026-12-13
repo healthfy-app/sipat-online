@@ -19,6 +19,7 @@ export const releases: Release[] = [
     version: '1.49.3', date: '13/12/2026', title: 'Os e-mails do site agora saem',
     changes: [
       { kind: 'correcao', text: 'O servidor de e-mail recusava as mensagens do site: o orçamento pedido por e-mail, o aviso de novo pedido e os e-mails da compra. A plataforma agora se identifica do jeito que o servidor exige.' },
+      { kind: 'melhoria', text: 'A tela "Financeiro", no menu da operação, passou a se chamar "Gestor financeiro".' },
     ],
   },
   {

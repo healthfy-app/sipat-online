@@ -54,7 +54,7 @@ describe("the operation's finance", () => {
     const user = userEvent.setup();
     show();
 
-    expect(await screen.findByRole('heading', { name: 'Financeiro' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Gestor financeiro' })).toBeVisible();
     expect(screen.getByRole('row', { name: /Total de 2026/ })).toHaveTextContent('R$ 3.900,00');
     const forecast = screen.getByRole('region', { name: /Projeção/ });
     expect(within(forecast).getByText('R$ 3.000,00', { selector: 'strong' })).toBeVisible();
