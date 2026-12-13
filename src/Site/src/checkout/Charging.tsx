@@ -1,7 +1,6 @@
 import { Check, Copy } from 'lucide-react';
 import { useState, type RefObject } from 'react';
-import { button, errorText, field, stepTitle } from '../components/ui';
-import { cn } from '../lib/cn';
+import { button, errorText, stepTitle } from '../components/ui';
 import type { Order } from './payment';
 import { PixCode } from './PixCode';
 
@@ -23,7 +22,9 @@ export function Charging({ order, busy, error, onCheck, onRenew, heading }: {
           <h1 ref={heading} tabIndex={-1} className={stepTitle}>Pague com Pix</h1>
           <p className="text-base leading-relaxed text-muted">Abra o app do banco, escolha Pix e leia o QR Code, ou copie o código.</p>
           <div className="flex flex-wrap gap-2">
-            <input readOnly value={order.pixCode ?? ''} aria-label="Código Pix" onFocus={event => event.target.select()} className={cn(field, 'h-12 flex-[1_1_200px] font-mono text-sm')} />
+            {/* the field's look at the height of the button beside it; `cn` only joins, so the list is written whole */}
+            <input readOnly value={order.pixCode ?? ''} aria-label="Código Pix" onFocus={event => event.target.select()}
+              className="h-12 min-w-0 flex-[1_1_200px] rounded-[14px] border-[1.5px] border-line-strong bg-surface px-3.5 font-mono text-sm font-semibold text-ink outline-none transition-[border-color,box-shadow] duration-150 focus:border-brand focus:ring-4 focus:ring-brand/15" />
             <button type="button" onClick={() => void copy()} className={button('outline', 'sm', 'h-12')}>
               {copied ? <><Check aria-hidden="true" className="size-[18px] text-brand" />Copiado</> : <><Copy aria-hidden="true" className="size-[18px]" />Copiar código</>}
             </button>

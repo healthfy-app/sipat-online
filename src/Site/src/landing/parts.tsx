@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { display, eyebrow as eyebrowClass, lead as leadClass } from '../components/ui';
+import { display, eyebrow as eyebrowClass, eyebrowLight, lead as leadClass, leadLight } from '../components/ui';
 import { cn } from '../lib/cn';
 import { Reveal, Words, type Phrase } from '../lib/motion';
 import { metal, type PlanName } from '../plans';
@@ -10,11 +10,11 @@ export function Heading({ eyebrow, parts, lead, light = false, center = false, c
   { eyebrow: string; parts: Phrase[]; lead?: ReactNode; light?: boolean; center?: boolean; className?: string }) {
   return (
     <div className={cn('flex max-w-[820px] flex-col gap-4', center && 'mx-auto items-center text-center', className)}>
-      <Reveal as="p" className={cn(eyebrowClass, light && 'text-mint-300')}>{eyebrow}</Reveal>
+      <Reveal as="p" className={light ? eyebrowLight : eyebrowClass}>{eyebrow}</Reveal>
       <h2 className={cn(display, light && 'text-white')}>
         <Words parts={parts} accentClassName={light ? 'text-signal' : 'text-brand'} />
       </h2>
-      {lead && <Reveal as="p" delay={140} className={cn(leadClass, 'max-w-[680px]', light && 'text-[#c9dbd2]')}>{lead}</Reveal>}
+      {lead && <Reveal as="p" delay={140} className={cn(light ? leadLight : leadClass, 'max-w-[680px]')}>{lead}</Reveal>}
     </div>
   );
 }

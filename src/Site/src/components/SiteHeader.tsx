@@ -19,12 +19,13 @@ const parts = [
 /** The guide to the SIPAT, a page of its own (src/sipat). */
 export const guideAddress = '/o-que-e-sipat';
 
-const navLink = 'relative py-1 text-ink-soft transition-colors duration-150 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-brand after:transition-[scale] after:duration-300 after:ease-out hover:text-ink hover:after:scale-x-100 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand';
+const navLink = 'relative py-1 whitespace-nowrap text-ink-soft transition-colors duration-150 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-brand after:transition-[scale] after:duration-300 after:ease-out hover:text-ink hover:after:scale-x-100 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand';
 
 /**
  * The site's bar: it stays at the top, and a yellow line under it fills as the page is read. Its links go to the parts
  * of the home page from any page. The guide shows in the bar from xl, where there is room for a sixth link; below that,
- * in the phone's menu and the footer.
+ * in the phone's menu and the footer. A link never breaks in two lines: on the narrowest screen that shows the bar's
+ * links they sit closer together instead.
  */
 export function SiteHeader() {
   const [entering, setEntering] = useState(false);
@@ -35,7 +36,7 @@ export function SiteHeader() {
         <PartLink part="topo" label="SIPAT Online, início da página" className="shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
           <Logo />
         </PartLink>
-        <nav aria-label="Partes do site" className="hidden items-center gap-7 text-[15px] font-semibold lg:flex">
+        <nav aria-label="Partes do site" className="hidden items-center gap-4 text-[15px] font-semibold lg:flex min-[1100px]:gap-7">
           {parts.map(item => <PartLink key={item.part} part={item.part} className={navLink}>{item.label}</PartLink>)}
           <Link to={guideAddress} className={cn(navLink, 'hidden xl:inline')}>O que é SIPAT</Link>
         </nav>
