@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.49.2', date: '13/12/2026', title: 'Financeiro sem as empresas de demonstração',
+    changes: [
+      { kind: 'melhoria', text: 'No Resumo do Financeiro, "Próximas renovações" ganhou um cartão próprio embaixo dos gráficos, e não sobra mais um espaço vazio na tela.' },
+      { kind: 'correcao', text: 'Empresa marcada como demonstração não aparece mais no Financeiro: ela e as vendas dela saem dos totais, dos meses, da previsão, da lista de empresas e do histórico de vendas.' },
+    ],
+  },
+  {
     version: '1.49.0', date: '13/12/2026', title: 'Cartão de crédito no site',
     changes: [
       { kind: 'novo', text: 'No site, o comprador escolhe entre Pix e cartão de crédito. O cartão é digitado em uma página separada, que entrega os dados direto ao PicPay: o número não passa pelo servidor da SIPAT Online nem fica guardado.' },

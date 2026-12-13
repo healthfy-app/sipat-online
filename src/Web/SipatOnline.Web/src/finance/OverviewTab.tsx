@@ -8,6 +8,7 @@ import { FinanceHero } from './FinanceHero';
 import { ForecastCard } from './ForecastCard';
 import { money, plural, type Scenario } from './format';
 import { MonthsTable } from './MonthsTable';
+import { RenewalsCard } from './RenewalsCard';
 import type { SaleActions } from './SaleLines';
 import { YearChart } from './YearChart';
 
@@ -24,10 +25,11 @@ export function OverviewTab({ report, actions, onNewSale }: { report: FinanceRep
       <span>{money(totals.overdue)} em atraso, em {plural(totals.overdueSales, 'venda', 'vendas')}: a data passou e o pagamento não foi marcado como recebido. Abra a empresa e edite a venda quando o dinheiro entrar.</span>
     </p>}
     <FinanceHero report={report} scenario={scenario} />
-    {(moved || ahead) && <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    {(moved || ahead) && <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <YearChart report={report} scenario={scenario} />
       <ForecastCard onScenario={setScenario} report={report} scenario={scenario} />
     </div>}
+    <RenewalsCard report={report} scenario={scenario} />
     {moved
       ? <MonthsTable report={report} scenario={scenario} />
       : <EmptyState action={<Button onClick={onNewSale}><Plus aria-hidden="true" />Registrar venda</Button>}
