@@ -147,7 +147,11 @@ function RankingStage() {
             <span className="text-sm font-extrabold tabular-nums text-signal">{points(mine.points)}</span>
           </div>
         </div>
-        <p className="text-[13px] text-[#9fbcae]">{groups ? 'Setores e unidades disputam pela média de pontos por pessoa: um grupo pequeno disputa de igual com um grande.' : 'Cada jogo guarda a melhor pontuação de cada pessoa.'}</p>
+        {/* both notes take their room on every tab: the tabs change by themselves, and the page below must not move */}
+        <div className="grid text-[13px] text-[#9fbcae]">
+          <p className={cn('col-start-1 row-start-1', groups && 'invisible')}>Cada jogo guarda a melhor pontuação de cada pessoa.</p>
+          <p className={cn('col-start-1 row-start-1', !groups && 'invisible')}>Setores e unidades disputam pela média de pontos por pessoa: um grupo pequeno disputa de igual com um grande.</p>
+        </div>
       </div>
 
       <p className="flex items-start gap-3 rounded-2xl bg-white/[0.06] p-4 text-sm leading-relaxed text-[#d6e6de]">
