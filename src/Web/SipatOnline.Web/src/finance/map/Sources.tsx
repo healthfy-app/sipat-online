@@ -7,7 +7,7 @@ const shown = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').split(/[/
  * references are data (sources.json): a new year of the IBGE's numbers changes the file, not the screen.
  */
 export function Sources({ market }: { market: boolean }) {
-  const listed = market ? [sources.market, sources.norm, sources.outline, sources.cities] : [sources.outline, sources.cities];
+  const listed = market ? [sources.market, sources.norm, sources.risk, sources.cityMarket, sources.outline, sources.cities] : [sources.outline, sources.cities];
   return <section aria-labelledby="map-sources" className="grid gap-2 rounded-lg bg-card p-5 shadow-card">
     <h2 className="m-0 text-base font-semibold" id="map-sources">Fontes</h2>
     <ol className="m-0 grid list-none gap-2 p-0 text-xs leading-relaxed text-muted-foreground">

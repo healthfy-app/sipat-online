@@ -1,15 +1,28 @@
 {
   "market": {
-    "title": "Estabelecimentos por porte",
-    "reference": "IBGE. Cadastro Central de Empresas (CEMPRE) 2024. Tabela 9529: número de unidades locais, por faixas de pessoal ocupado total, entidades empresariais, por Unidade da Federação. Rio de Janeiro: IBGE, Sistema IBGE de Recuperação Automática (SIDRA).",
+    "title": "Estabelecimentos por atividade e porte",
+    "reference": "IBGE. Cadastro Central de Empresas (CEMPRE) 2024. Tabela 9529: unidades locais, por seção, divisão e grupo da CNAE 2.0, faixas de pessoal ocupado total e natureza jurídica (entidades empresariais), por Unidade da Federação. Rio de Janeiro: IBGE, Sistema IBGE de Recuperação Automática (SIDRA).",
     "url": "https://sidra.ibge.gov.br/tabela/9529",
-    "data": "https://apisidra.ibge.gov.br/values/t/9529/n3/all/v/706/p/last%201/c12762/117897/c319/101226,96894,7827,7828,99734/c2703/107316",
+    "data": "https://apisidra.ibge.gov.br/values/t/9529/n3/all/v/706/p/last%201/c12762/all/c319/{faixa}/c2703/107316",
     "read": "13 dez. 2026"
   },
   "norm": {
-    "title": "Quem faz SIPAT",
-    "reference": "BRASIL. Ministério do Trabalho e Previdência. Norma Regulamentadora n.º 5 (NR-5): Comissão Interna de Prevenção de Acidentes e de Assédio (CIPA). Redação da Portaria MTP n.º 4.219, de 20 dez. 2022.",
-    "url": "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/norma-regulamentadora-no-5-nr-5",
+    "title": "Quem é obrigado a ter CIPA",
+    "reference": "BRASIL. Ministério do Trabalho e Emprego. Norma Regulamentadora n.º 5 (NR-5): Comissão Interna de Prevenção de Acidentes e de Assédio (CIPA). Quadro I: dimensionamento da CIPA. Redação da Portaria MTP n.º 4.219, de 20 dez. 2022.",
+    "url": "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/NR05atualizada2023.pdf",
+    "read": "13 dez. 2026"
+  },
+  "risk": {
+    "title": "Grau de risco de cada atividade",
+    "reference": "BRASIL. Ministério do Trabalho e Emprego. Norma Regulamentadora n.º 4 (NR-4): Serviços Especializados em Segurança e em Medicina do Trabalho. Quadro I: relação da CNAE 2.0 com o correspondente grau de risco.",
+    "url": "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/arquivos/normas-regulamentadoras/nr-04.pdf",
+    "read": "13 dez. 2026"
+  },
+  "cityMarket": {
+    "title": "Mercado por cidade",
+    "reference": "IBGE. Cadastro Central de Empresas (CEMPRE) 2024. Tabela 9582: empresas e outras organizações, por seção da CNAE 2.0, faixas de pessoal ocupado total e ano de fundação, por município. Rio de Janeiro: IBGE, Sistema IBGE de Recuperação Automática (SIDRA).",
+    "url": "https://sidra.ibge.gov.br/tabela/9582",
+    "data": "https://apisidra.ibge.gov.br/values/t/9582/n6/in%20n3%20{uf}/v/2585/p/last%201/c12762/{secoes}/c319/101226,96894,7827,7828,99734/c12386/0",
     "read": "13 dez. 2026"
   },
   "outline": {
