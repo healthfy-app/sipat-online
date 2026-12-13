@@ -64,6 +64,7 @@ public static class IdentityModule
         services.AddScoped<IUnitSectorStore, EfUnitSectorStore>();
         services.AddScoped<IProfileRulesStore, EfProfileRulesStore>();
         services.AddScoped<IPlatformCompanyQueries, EfPlatformCompanyQueries>();
+        services.AddScoped<IUnitPlaceStore, EfUnitPlaceStore>();
         services.AddScoped<IPlatformUserQueries, EfPlatformUserQueries>();
         services.AddScoped<IPlatformEmployeeQueries, EfPlatformEmployeeQueries>();
         services.AddScoped<IPlatformEmployeeStatusStore, EfPlatformEmployeeStatusStore>();

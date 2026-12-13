@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.53.0', date: '13/12/2026', title: 'Cada unidade no mapa',
+    changes: [
+      { kind: 'novo', text: 'Uma empresa com unidades aparece no mapa na cidade de cada uma delas. A operação diz a cidade de cada unidade no próprio mapa.' },
+      { kind: 'novo', text: 'Ao passar o mouse em uma bolinha do mapa, ela cresce e abre uma caixa com as empresas da cidade, o plano e o que o Gestor financeiro tem de cada uma no ano.' },
+      { kind: 'melhoria', text: 'O mercado do mapa ficou mais fácil de ler: uma legenda desenhada, menos texto e o total de empresas que precisam fazer SIPAT em destaque.' },
+      { kind: 'melhoria', text: 'Uma empresa para prospectar pode ser anotada com o porte a confirmar.' },
+    ],
+  },
+  {
     version: '1.52.0', date: '13/12/2026', title: 'O mapa ganhou lugar próprio no menu',
     changes: [
       { kind: 'melhoria', text: 'O mapa das empresas e do mercado saiu de dentro do Gestor financeiro e virou a página “Mapa”, no menu da operação, logo acima do Gestor financeiro. Ele também ficou maior na tela. O endereço antigo leva à página nova.' },

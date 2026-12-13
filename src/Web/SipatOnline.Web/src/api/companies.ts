@@ -143,6 +143,19 @@ export function changeCompanyCity(companyId: string, cityCode: number | null): P
   return requestJson<{ cityCode: number | null }>(`/api/platform/companies/${companyId}/city`, { method: 'PUT', body: JSON.stringify({ cityCode }) });
 }
 
+/** An active unit of a company and the city it is in, null until the operation says it. */
+export interface UnitPlace { id: string; companyId: string; name: string; cityCode: number | null }
+
+/** Every active unit of every company, for the operation's map. */
+export function listUnitPlaces(): Promise<UnitPlace[]> {
+  return requestJson<UnitPlace[]>('/api/platform/units');
+}
+
+/** The operator says in which city a unit is, or takes it off the map with null. */
+export function changeUnitCity(companyId: string, unitId: string, cityCode: number | null): Promise<{ cityCode: number | null }> {
+  return requestJson<{ cityCode: number | null }>(`/api/platform/companies/${companyId}/units/${unitId}/city`, { method: 'PUT', body: JSON.stringify({ cityCode }) });
+}
+
 /** The operator turns a company off (its address stops answering) or back on. */
 export function changeCompanyStatus(companyId: string, isActive: boolean): Promise<{ isActive: boolean }> {
   return requestJson<{ isActive: boolean }>(`/api/platform/companies/${companyId}/status`, { method: 'PUT', body: JSON.stringify({ isActive }) });

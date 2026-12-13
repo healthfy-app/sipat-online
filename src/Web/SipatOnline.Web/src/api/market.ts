@@ -1,7 +1,7 @@
 import { request, requestJson } from './http';
 
-/** Small has 20 to 99 people at work; medium, 100 to 499. */
-export type MarketCompanySize = 'small' | 'medium';
+/** Small has 20 to 99 people at work; medium, 100 to 499; unknown does not publish how many. */
+export type MarketCompanySize = 'small' | 'medium' | 'unknown';
 
 /** A company that could hold a SIPAT and is not a client: where it is, how to reach it, and where each thing was read. */
 export interface MarketCompany {

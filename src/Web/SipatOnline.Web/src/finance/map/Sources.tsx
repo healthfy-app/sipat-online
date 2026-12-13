@@ -58,7 +58,7 @@ export function Sources({ market, companies }: { market: boolean; companies: Mar
           <ul className="m-0 grid list-disc gap-1.5 pl-5">{limits.map(limit => <li key={limit}>{limit}</li>)}</ul>
         </section>}
         {market && <section className="grid gap-2">
-          <h3 className={heading}>Empresas do mercado ({quoted.length})</h3>
+          <h3 className={heading}>Empresas para prospectar ({quoted.length})</h3>
           {quoted.length === 0
             ? <p className="m-0 text-muted-foreground">Nenhuma anotada ainda. Cada uma entra com a própria referência.</p>
             : <ul className="m-0 grid list-none gap-2 p-0">

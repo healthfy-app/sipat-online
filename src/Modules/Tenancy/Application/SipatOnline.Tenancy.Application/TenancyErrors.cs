@@ -98,7 +98,7 @@ public static class TenancyErrors
 
     public static DomainError MarketNameInvalid { get; } = new("market.name.invalid", "Escreva o nome da empresa, com até 200 letras.", ErrorKind.Validation);
 
-    public static DomainError MarketSizeInvalid { get; } = new("market.size.invalid", "Diga se a empresa é pequena ou média.", ErrorKind.Validation);
+    public static DomainError MarketSizeInvalid { get; } = new("market.size.invalid", "Diga se a empresa é pequena, média ou de porte a confirmar.", ErrorKind.Validation);
 
     public static DomainError MarketSourceInvalid { get; } =
         new("market.source.invalid", "Escreva a referência: de onde veio a informação, com até 500 letras.", ErrorKind.Validation);

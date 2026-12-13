@@ -38,7 +38,7 @@ export function MarketCompanyDialog({ cities, onClose, onSaved }: { cities: City
     }
   }
 
-  return <Dialog busy={busy} description="Uma empresa que pode fazer SIPAT e ainda não é cliente. Ela vira um pino no mapa do mercado." onClose={onClose} title="Empresa do mercado">
+  return <Dialog busy={busy} description="Uma empresa que pode fazer SIPAT e ainda não é cliente. Ela aparece no mapa como um anel amarelo." onClose={onClose} title="Empresa para prospectar">
     <form className="grid gap-4" noValidate onSubmit={event => void submit(event)}>
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
       <Field htmlFor="market-name" label="Nome da empresa">
@@ -50,6 +50,7 @@ export function MarketCompanyDialog({ cities, onClose, onSaved }: { cities: City
         <NativeSelect id="market-size" onChange={event => setSize(event.target.value as MarketCompanySize)} value={size}>
           <option value="small">Pequena: 20 a 99 pessoas</option>
           <option value="medium">Média: 100 a 499 pessoas</option>
+          <option value="unknown">Porte a confirmar</option>
         </NativeSelect>
       </Field>
       <Field hint="E-mail ou telefone publicado pela própria empresa." htmlFor="market-contact" label="Contato">

@@ -280,6 +280,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<bool>("ChatDisabled")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("CityCode")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
