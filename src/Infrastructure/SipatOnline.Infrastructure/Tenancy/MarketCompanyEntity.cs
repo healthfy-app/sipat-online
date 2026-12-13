@@ -26,4 +26,15 @@ public sealed class MarketCompanyEntity
     public string? Note { get; set; }
 
     public string? Address { get; set; }
+
+    /// <summary>The CNAE code of its main activity, seven digits as a number.</summary>
+    public int? Activity { get; set; }
+
+    /// <summary>In whole reais, as the company registry has it.</summary>
+    public long? Capital { get; set; }
+
+    public int? OpenedIn { get; set; }
+
+    /// <summary>How many people work there, once the operation learned it.</summary>
+    public int? Employees { get; set; }
 }

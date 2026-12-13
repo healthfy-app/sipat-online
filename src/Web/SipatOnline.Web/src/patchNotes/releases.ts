@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.56.0', date: '13/12/2026', title: 'Filtros para achar a próxima empresa',
+    changes: [
+      { kind: 'novo', text: 'No Mercado do mapa, as empresas para prospectar têm filtros: setor, funcionários de tanto até tanto, capital social, tempo de empresa, contato e mensagens. O mapa e a lista mudam juntos.' },
+      { kind: 'novo', text: 'A operação anota quantos funcionários cada empresa tem, direto na lista. Nenhuma lista pública traz esse número.' },
+      { kind: 'novo', text: 'O filtro de mensagens separa quem ainda não recebeu nada e quem recebeu há 7 dias ou mais, para retomar o contato.' },
+      { kind: 'melhoria', text: 'As caixas do Mercado ficam lado a lado: a lista tem a altura do mapa e os estados aparecem todos, em colunas.' },
+    ],
+  },
+  {
     version: '1.55.0', date: '13/12/2026', title: 'O mapa aproxima até a cidade',
     changes: [
       { kind: 'novo', text: 'O mapa tem zoom do Brasil até a cidade: botões de aproximar e afastar, dois cliques, Ctrl com a rolagem, arrastar e, no celular, dois dedos.' },

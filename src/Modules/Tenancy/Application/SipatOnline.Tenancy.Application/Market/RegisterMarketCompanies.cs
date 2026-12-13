@@ -6,7 +6,8 @@ namespace SipatOnline.Tenancy.Application.Market;
 
 /// <summary>
 /// The operation brings many companies of the market at once. One that is wrong stops them all, so a list is never left
-/// half in; one that is on the map already, by name and city, is passed over, so the same list may be sent again.
+/// half in; one that is on the map already, by name and city, only gains the figures it lacked, so the same list may be
+/// sent again.
 /// </summary>
 public sealed class RegisterMarketCompanies(ICurrentActor actor, ITenantContext tenantContext, IMarketCompanyStore store, TimeProvider clock)
     : IUseCase<RegisterMarketCompaniesCommand, MarketCompaniesAdded>
@@ -28,7 +29,8 @@ public sealed class RegisterMarketCompanies(ICurrentActor actor, ITenantContext 
         var seen = there.Select(item => Key(item.Name, item.CityCode)).ToHashSet();
         var added = companies.Where(item => seen.Add(Key(item.Name, item.CityCode))).ToArray();
         await store.AddAsync(added, cancellationToken);
-        return Result<MarketCompaniesAdded>.Success(new MarketCompaniesAdded(added.Length, companies.Count - added.Length));
+        var completed = added.Length < companies.Count ? await store.CompleteAsync(companies.Except(added).ToArray(), cancellationToken) : 0;
+        return Result<MarketCompaniesAdded>.Success(new MarketCompaniesAdded(added.Length, companies.Count - added.Length, completed));
     }
 
     private static string Key(string name, int cityCode) => $"{cityCode}:{name.ToUpperInvariant()}";

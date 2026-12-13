@@ -14,4 +14,5 @@ public sealed record MarketCompany(
     string Source,
     string? SourceUrl,
     string? Note,
-    string? Address = null);
+    string? Address = null,
+    MarketFigures? Figures = null);

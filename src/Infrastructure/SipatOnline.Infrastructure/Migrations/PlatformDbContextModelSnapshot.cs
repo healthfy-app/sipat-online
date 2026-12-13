@@ -1856,9 +1856,15 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("Activity")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Address")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
+
+                    b.Property<long?>("Capital")
+                        .HasColumnType("bigint");
 
                     b.Property<int>("CityCode")
                         .HasColumnType("integer");
@@ -1866,6 +1872,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<string>("Contact")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<int?>("Employees")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1875,6 +1884,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<string>("Note")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<int?>("OpenedIn")
+                        .HasColumnType("integer");
 
                     b.Property<DateTimeOffset>("RegisteredAt")
                         .HasColumnType("timestamp with time zone");

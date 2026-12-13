@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { countMarketCompanies, getFinanceReport, getPlatformDashboard, listLastLetters, listUnitPlaces, type FinanceReport, type LastLetter, type MarketCompany, type PlaceDraft, type PlatformCompanyOverview, type UnitPlace } from '@/api';
+import { countMarketCompanies, getFinanceReport, getPlatformDashboard, listLastLetters, listUnitPlaces, type FinanceReport, type LastLetter, type MarketCompany, type MarketFilter, type PlaceDraft, type PlatformCompanyOverview, type UnitPlace } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/field';
@@ -16,10 +16,12 @@ import { CityCard } from './CityCard';
 import { CityDialog } from './CityDialog';
 import { ClientRow } from './ClientRow';
 import { LetterDialog, type LetterTarget } from './LetterDialog';
-import { country, marketTone, perHundredThousand, sizeOf } from './marketNumbers';
+import { marketTone, perHundredThousand, sizeOf } from './marketNumbers';
 import { MapLegend } from './MapLegend';
 import { MarketCompanies } from './MarketCompanies';
 import { MarketCompanyDialog } from './MarketCompanyDialog';
+import { MarketFilters } from './MarketFilters';
+import { CitiesByMarket, MarketSummary, StatesByMarket } from './MarketPanels';
 import { companiesByState, placesOf, spotsOf } from './places';
 import { Sources } from './Sources';
 
@@ -46,6 +48,7 @@ export function MapTab() {
   const [cities, setCities] = useState<City[] | null>(null);
   // how many each city has, not who: the companies are thousands, and the list reads them a page at a time
   const [prospects, setProspects] = useState<Map<number, number>>(new Map());
+  const [filter, setFilter] = useState<MarketFilter>({});
   const [version, setVersion] = useState(0);
   const [letters, setLetters] = useState<Map<string, LastLetter>>(new Map());
   const [chatAddress, setChatAddress] = useState('');
@@ -64,16 +67,24 @@ export function MapTab() {
 
   useEffect(() => {
     let current = true;
-    Promise.all([getPlatformDashboard(), loadCities(), countMarketCompanies(), listUnitPlaces(), listLastLetters()]).then(
-      ([loaded, list, found, places, book]) => {
+    Promise.all([getPlatformDashboard(), loadCities(), listUnitPlaces(), listLastLetters()]).then(
+      ([loaded, list, places, book]) => {
         if (!current) return;
         setCompanies(loaded); setUnits(places); setCities(list); setError('');
-        setProspects(new Map(found.map(item => [item.cityCode, item.count])));
         setChatAddress(book.chatAddress); setLetters(new Map(book.last.map(letter => [letter.companyId, letter])));
       },
       (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
     return () => { current = false; };
   }, [turn]);
+
+  // the circles follow the filters; the ones of before stay until the new ones come
+  useEffect(() => {
+    let current = true;
+    countMarketCompanies(filter).then(
+      found => { if (current) setProspects(new Map(found.map(item => [item.cityCode, item.count]))); },
+      (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
+    return () => { current = false; };
+  }, [filter, version, turn]);
 
   // the year's sales go in the box of a client's city; without them the map works the same
   useEffect(() => {
@@ -123,7 +134,6 @@ export function MapTab() {
   const most = ranked[0]?.count ?? 1;
   const atMarket = layer === 'mercado';
   const byMarket = states.map(item => ({ ...item, ...sizeOf(item.uf), count: perState.get(item.uf) ?? 0 })).sort((a, b) => b.obliged - a.obliged);
-  const size = state ? sizeOf(state.uf) : country;
   const clients = state ? perState.get(state.uf) ?? 0 : onMap;
   const toneOf = (uf: string): Tone => {
     if (atMarket) return marketTone.get(uf) ?? 0;
@@ -142,7 +152,7 @@ export function MapTab() {
   const topCities = focus ? discs.filter(disc => disc.uf === focus).slice(0, 8) : [];
   const count = (code: number, by: number) => setProspects(now => new Map(now).set(code, Math.max(0, (now.get(code) ?? 0) + by)));
   const added = (company: MarketCompany, city: City) => {
-    count(city.code, 1); setVersion(value => value + 1);
+    setFilter({}); setVersion(value => value + 1);
     setAdding(false);
     setNotice(`${company.name} está na lista para prospectar, em ${city.name}, ${city.uf}.`);
     setFocus(city.uf); setChosen(city.code);
@@ -163,12 +173,45 @@ export function MapTab() {
   };
   const card = ({ code, name, uf }: CitySpot) => <CityCard clients={placed.filter(item => item.city.code === code)} finance={finance} market={atMarket ? cityMarket?.get(code) ?? null : null}
     name={name} prospects={atMarket ? prospects.get(code) ?? 0 : 0} uf={uf} />;
+  // the lists under the map open a place on it, so the page goes back up to show it
+  const showMap = () => document.getElementById('map-title')?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   const back = () => { setFocus(null); setChosen(null); };
   const row = (company: PlatformCompanyOverview, unit: UnitPlace | null, city: City | null) => <ClientRow city={city} company={company} key={unit?.id ?? company.id} last={letters.get(company.id)}
     onPlace={() => setPlacing({ company, unit })} onWrite={() => setWriting({ id: company.id, name: company.name, isClient: true, contact: unit?.contact ?? company.contact ?? null })} unit={unit} />;
 
+  const clientsHere = state && <section aria-labelledby="map-here" className="grid gap-1 rounded-lg bg-card p-5 shadow-card">
+    <div className="flex flex-wrap items-center gap-2">
+      <h2 className="m-0 flex-1 text-base font-semibold" id="map-here">{chosenCity ? `Clientes em ${chosenCity.name}, ${chosenCity.uf}` : `Clientes em ${state.name}`}</h2>
+      {chosenCity && <Button onClick={() => setChosen(null)} size="sm" variant="outline">Ver o estado todo</Button>}
+    </div>
+    {here.length > 0
+      ? <ul className="m-0 list-none divide-y divide-border p-0">{here.map(item => row(item.company, item.unit, item.city))}</ul>
+      : <p className="m-0 py-3 text-sm text-muted-foreground">Nenhuma empresa aqui ainda.</p>}
+  </section>;
+  const clientsByState = <section aria-labelledby="map-states" className="grid gap-3 rounded-lg bg-card p-5 shadow-card">
+    <h2 className="m-0 text-base font-semibold" id="map-states">Por estado</h2>
+    {ranked.length > 0
+      ? <ul className="m-0 grid list-none gap-1 p-0">
+        {ranked.map(item => <li key={item.uf}>
+          <button className="grid w-full cursor-pointer grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-3 rounded-md border-0 bg-transparent px-2 py-1.5 text-left text-sm transition-colors duration-150 hover:bg-muted"
+            onClick={() => setFocus(item.uf)} type="button">
+            <span className="truncate font-medium">{item.name}</span>
+            <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(6, (item.count / most) * 100)}%` }} /></span>
+            <span className="font-semibold tabular-nums">{item.count}</span>
+          </button>
+        </li>)}
+      </ul>
+      : <EmptyState description="Diga a cidade de cada empresa na lista abaixo e ela aparece no mapa." title="Nenhuma empresa no mapa" />}
+  </section>;
+  const withoutCity = missing.length > 0 && <section aria-labelledby="map-missing" className="grid gap-1 rounded-lg bg-card p-5 shadow-card">
+    <h2 className="m-0 flex items-center gap-2 text-base font-semibold" id="map-missing">Sem cidade<Badge variant="outline">{missing.length}</Badge></h2>
+    <p className="m-0 text-xs text-muted-foreground">Estas empresas ainda não estão no mapa.</p>
+    <ul className={cn('m-0 list-none divide-y divide-border p-0', missing.length > 8 && 'max-h-[26rem] overflow-y-auto pr-1')}>{missing.map(company => row(company, null, null))}</ul>
+  </section>;
+
   return <div className="grid gap-4">
     {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
+    {atMarket && <MarketFilters filter={filter} found={[...prospects.values()].reduce((sum, each) => sum + each, 0)} onChange={setFilter} />}
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <section aria-labelledby="map-title" className="grid gap-3 rounded-lg bg-card p-5 shadow-card">
         <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2">
@@ -192,94 +235,21 @@ export function MapTab() {
         <MapLegend market={atMarket} state={state !== null} />
       </section>
 
-      <div className="grid gap-4">
-        {atMarket && <section aria-labelledby="map-market" className="grid gap-3 rounded-lg bg-card p-5 shadow-card">
-          <h2 className="m-0 text-base font-semibold" id="map-market">Mercado {state ? `em ${state.name}` : 'no Brasil'}</h2>
-          <p className="m-0 text-sm"><strong className="block text-3xl font-semibold tabular-nums">{whole(size.obliged)}</strong>empresas precisam fazer SIPAT</p>
-          <dl className="m-0 grid grid-cols-3 gap-x-4 gap-y-3">
-            {[['Pequenas', whole(size.obligedSmall), '20 a 99 pessoas'], ['Médias', whole(size.obligedMedium), '100 a 499 pessoas'], ['Já são clientes', whole(clients), 'no mapa']].map(([label, value, hint]) => <div className="grid gap-0.5" key={label}>
-              <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="m-0 text-xl font-semibold tabular-nums">{value}</dd>
-              <dd className="m-0 text-xs text-muted-foreground">{hint}</dd>
-            </div>)}
-          </dl>
-          {size.top.length > 0 && <p className="m-0 text-sm">
-            <span className="text-muted-foreground">Onde mais há: </span>{size.top.map(item => `${item.name} (${whole(item.count)})`).join(' · ')}
-          </p>}
-          <p className="m-0 text-xs leading-relaxed text-muted-foreground">
-            Estimativa com dados do IBGE e das normas de segurança (NR-4 e NR-5). Como a conta é feita está em “Ver referências”.
-          </p>
-        </section>}
-        {atMarket && <MarketCompanies city={chosen} cityOf={code => byCode.get(code)} letters={letters} onAdd={() => setAdding(true)} onRemoved={removed} onWrite={setWriting} state={stateCode} version={version}
-          title={chosenCity ? `Para prospectar em ${chosenCity.name}, ${chosenCity.uf}` : state ? `Para prospectar em ${state.name}` : 'Empresas para prospectar'} />}
-        {atMarket && chosenCity && chosenMarket && <section aria-labelledby="map-city-market" className="grid gap-1 rounded-lg bg-card p-5 shadow-card">
-          <h2 className="m-0 text-base font-semibold" id="map-city-market">Mercado de {chosenCity.name}, {chosenCity.uf}</h2>
-          <p className="m-0 text-sm">Cerca de <strong className="font-semibold">{whole(chosenMarket.small + chosenMarket.medium)}</strong> empresas precisam fazer SIPAT: {whole(chosenMarket.small)} pequenas e {whole(chosenMarket.medium)} médias.</p>
-          <p className="m-0 text-xs text-muted-foreground">Estimativa com dados do IBGE.</p>
-        </section>}
-        {atMarket && state && !chosenCity && topCities.length > 0 && <section aria-labelledby="map-top-cities" className="grid gap-2 rounded-lg bg-card p-5 shadow-card">
-          <h2 className="m-0 text-base font-semibold" id="map-top-cities">Cidades com mais mercado em {state.name}</h2>
-          <ul className="m-0 grid list-none gap-1 p-0">
-            {topCities.map(item => <li key={item.code}>
-              <button className="grid w-full cursor-pointer grid-cols-[minmax(0,10rem)_minmax(0,1fr)_auto] items-center gap-3 rounded-md border-0 bg-transparent px-2 py-1.5 text-left text-sm transition-colors duration-150 hover:bg-muted" onClick={() => setChosen(item.code)} type="button">
-                <span className="truncate font-medium">{item.name}</span>
-                <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(4, (item.count / topCities[0].count) * 100)}%` }} /></span>
-                <span className="font-semibold tabular-nums">{whole(item.count)}</span>
-              </button>
-            </li>)}
-          </ul>
-          <p className="m-0 text-xs text-muted-foreground">Quantas empresas precisam fazer SIPAT. Estimativa com dados do IBGE.</p>
-        </section>}
-        {atMarket && !state && <section aria-labelledby="map-ranking" className="grid gap-2 rounded-lg bg-card p-5 shadow-card">
-          <h2 className="m-0 text-base font-semibold" id="map-ranking">Estados por mercado</h2>
-          <div className="max-h-[24rem] overflow-y-auto pr-1">
-            <table className="w-full border-collapse text-sm">
-              <thead><tr className="text-left text-xs text-muted-foreground">
-                <th className="py-1.5 font-medium" scope="col">Estado</th><th className="py-1.5 text-right font-medium" scope="col">Precisam de SIPAT</th><th className="py-1.5 text-right font-medium" scope="col">Clientes</th>
-              </tr></thead>
-              <tbody>{byMarket.map(item => <tr className="cursor-pointer border-t border-border transition-colors duration-150 hover:bg-muted" key={item.uf} onClick={() => setFocus(item.uf)}>
-                <th className="py-1.5 text-left font-medium" scope="row"><button className="cursor-pointer border-0 bg-transparent p-0 text-left font-medium text-foreground hover:underline" onClick={() => setFocus(item.uf)} type="button">{item.name}</button></th>
-                <td className="py-1.5 text-right tabular-nums">{whole(item.obliged)}</td>
-                <td className={cn('py-1.5 text-right font-semibold tabular-nums', item.count === 0 && 'font-normal text-muted-foreground')}>{item.count}</td>
-              </tr>)}</tbody>
-            </table>
-          </div>
-        </section>}
-        {state
-          ? <section aria-labelledby="map-here" className="grid gap-1 rounded-lg bg-card p-5 shadow-card">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="m-0 flex-1 text-base font-semibold" id="map-here">{chosenCity ? `Clientes em ${chosenCity.name}, ${chosenCity.uf}` : `Clientes em ${state.name}`}</h2>
-              {chosenCity && <Button onClick={() => setChosen(null)} size="sm" variant="outline">Ver o estado todo</Button>}
-            </div>
-            {here.length > 0
-              ? <ul className="m-0 list-none divide-y divide-border p-0">{here.map(item => row(item.company, item.unit, item.city))}</ul>
-              : <p className="m-0 py-3 text-sm text-muted-foreground">Nenhuma empresa aqui ainda.</p>}
-          </section>
-          : !atMarket && <section aria-labelledby="map-states" className="grid gap-3 rounded-lg bg-card p-5 shadow-card">
-            <h2 className="m-0 text-base font-semibold" id="map-states">Por estado</h2>
-            {ranked.length > 0
-              ? <ul className="m-0 grid list-none gap-1 p-0">
-                {ranked.map(item => <li key={item.uf}>
-                  <button className="grid w-full cursor-pointer grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-3 rounded-md border-0 bg-transparent px-2 py-1.5 text-left text-sm transition-colors duration-150 hover:bg-muted"
-                    onClick={() => setFocus(item.uf)} type="button">
-                    <span className="truncate font-medium">{item.name}</span>
-                    <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(6, (item.count / most) * 100)}%` }} /></span>
-                    <span className="font-semibold tabular-nums">{item.count}</span>
-                  </button>
-                </li>)}
-              </ul>
-              : <EmptyState description="Diga a cidade de cada empresa na lista abaixo e ela aparece no mapa." title="Nenhuma empresa no mapa" />}
-          </section>}
-
-        {missing.length > 0 && <section aria-labelledby="map-missing" className="grid gap-1 rounded-lg bg-card p-5 shadow-card">
-          <h2 className="m-0 flex items-center gap-2 text-base font-semibold" id="map-missing">Sem cidade<Badge variant="outline">{missing.length}</Badge></h2>
-          <p className="m-0 text-xs text-muted-foreground">Estas empresas ainda não estão no mapa.</p>
-          <ul className={cn('m-0 list-none divide-y divide-border p-0', missing.length > 8 && 'max-h-[26rem] overflow-y-auto pr-1')}>{missing.map(company => row(company, null, null))}</ul>
-        </section>}
-
-        <Sources market={atMarket} />
-        <Switch checked={demos} description="Elas não são clientes; ficam fora do mapa e das contas." id="map-demos" label="Mostrar empresas de demonstração" onChange={event => setDemos(event.target.checked)} />
-      </div>
+      {atMarket ? <div className="lg:relative lg:self-stretch"><div className="grid gap-4 lg:absolute lg:inset-0 lg:grid-rows-[auto_minmax(0,1fr)]">
+        <MarketSummary clients={clients} state={state} />
+        <MarketCompanies city={chosen} filter={filter} cityOf={code => byCode.get(code)} letters={letters} onAdd={() => setAdding(true)} onRemoved={removed} onWrite={setWriting} state={stateCode} version={version}
+          title={chosenCity ? `Para prospectar em ${chosenCity.name}, ${chosenCity.uf}` : state ? `Para prospectar em ${state.name}` : 'Empresas para prospectar'} />
+      </div></div> : <div className="grid gap-4">{state ? clientsHere : clientsByState}{withoutCity}</div>}
+    </div>
+    {atMarket && !state && <StatesByMarket onOpen={uf => { setFocus(uf); showMap(); }} rows={byMarket} />}
+    {atMarket && state && <div className="grid gap-4 lg:grid-cols-2">
+      <CitiesByMarket cities={topCities} city={chosenCity && chosenMarket ? { name: chosenCity.name, ...chosenMarket } : null} onChoose={code => { setChosen(code); showMap(); }} state={state.name} />
+      {clientsHere}
+    </div>}
+    {atMarket && withoutCity}
+    <div className="grid items-stretch gap-4 lg:grid-cols-2">
+      <Sources market={atMarket} />
+      <Switch checked={demos} description="Elas não são clientes; ficam fora do mapa e das contas." id="map-demos" label="Mostrar empresas de demonstração" onChange={event => setDemos(event.target.checked)} />
     </div>
     {adding && <MarketCompanyDialog cities={cities} onClose={() => setAdding(false)} onSaved={added} />}
     {writing && <LetterDialog chatAddress={chatAddress} key={writing.id} last={letters.get(writing.id)} onClose={() => setWriting(null)} onSent={sent} target={writing} />}
