@@ -128,6 +128,28 @@ public sealed class FinanceReportTests
         Assert.Empty(report.Forecast.Renewals);
     }
 
+    [Fact]
+    public async Task A_demonstration_company_and_its_sales_stay_out_of_everything()
+    {
+        var scene = SalesOf2026();
+        var before = (await Read(scene, null)).Value;
+        var demo = new FinanceCompany(Guid.NewGuid(), "Vitrine", CompanyPlan.Ouro, IsActive: true, IsDemo: true);
+        scene.Finance.Companies.Add(demo);
+        scene.Sold(demo, "2026-12-01", 9_000m, 900);
+        scene.Sold(demo, "2025-12-20", 8_000m, 800);
+        scene.Sold(demo, "2026-11-01", 7_000m, 700, received: false);
+        scene.Ordered(demo, demo.Name, FinanceScene.Now, 6_000m, 600, SiteOrderStatus.Active);
+
+        var report = (await Read(scene, null)).Value;
+
+        Assert.Equal(before.Companies.Select(row => row.Name), report.Companies.Select(row => row.Name));
+        Assert.Equal(before.Totals, report.Totals);
+        Assert.Equal(before.Years, report.Years);
+        Assert.Equal(before.Months, report.Months);
+        Assert.Equal(before.Forecast.Months, report.Forecast.Months);
+        Assert.Equal(before.Forecast.Renewals, report.Forecast.Renewals);
+    }
+
     [Theory]
     [InlineData(1999)]
     [InlineData(2032)]

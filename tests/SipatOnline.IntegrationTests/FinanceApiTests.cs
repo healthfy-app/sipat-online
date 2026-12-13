@@ -61,6 +61,16 @@ public sealed class FinanceApiTests
         Assert.Equal(DateOnly.Parse(today, CultureInfo.InvariantCulture).AddYears(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), renewal.GetProperty("day").GetString());
         Assert.Equal((1250.50m, 909m), (renewal.GetProperty("amount").GetProperty("sameValue").GetDecimal(), renewal.GetProperty("amount").GetProperty("sitePrice").GetDecimal()));
 
+        // a demonstration is no client: it leaves with its sale, and both come back when it stops being one
+        var demo = $"/api/platform/companies/{companyId}/demo";
+        await Send(operation, HttpMethod.Put, demo, new { isDemo = true }, HttpStatusCode.OK);
+        report = await Get(operation, Finance);
+        Assert.DoesNotContain(report.GetProperty("companies").EnumerateArray(), item => item.GetProperty("name").GetString() == "Acme Caixa");
+        Assert.Equal(0, report.GetProperty("totals").GetProperty("sales").GetInt32());
+        Assert.Empty((await Get(operation, "/api/platform/site-orders")).EnumerateArray());
+        await Send(operation, HttpMethod.Put, demo, new { isDemo = false }, HttpStatusCode.OK);
+        Assert.Equal(1, (await Get(operation, Finance)).GetProperty("totals").GetProperty("sales").GetInt32());
+
         // the finance is the operation's alone. On a company's address the routes of the operation do not even exist, so its
         // administrator finds nothing there; and the operation working inside a company is refused
         using var admin = Client(factory, "acme-caixa.localhost");

@@ -42,8 +42,9 @@ export function Legend({ keys }: { keys: SeriesKey[] }) {
 /**
  * Thin columns, one per month, each a stack of its parts on a quiet grid. The month under the pointer, or the one the
  * keyboard is on, shows every part and the sum. A screen reader hears the label and reads the table beside the chart.
+ * With a `min-h` as its height, the plot grows with the chart.
  */
-export function StackedColumns({ columns, ariaLabel, height = 'h-44' }: { columns: Column[]; ariaLabel: string; height?: string }) {
+export function StackedColumns({ columns, ariaLabel, height = 'h-44', className }: { columns: Column[]; ariaLabel: string; height?: string; className?: string }) {
   const reduced = useReducedMotion();
   const [hover, setHover] = useState<number | null>(null);
   const sums = columns.map(column => column.parts.reduce((sum, part) => sum + part.value, 0));
@@ -53,49 +54,47 @@ export function StackedColumns({ columns, ariaLabel, height = 'h-44' }: { column
   // at the edges the tooltip opens inward, so it never leaves the card
   const side = hover === null ? '' : hover < 2 ? 'left-0' : hover > columns.length - 3 ? 'right-0' : '-translate-x-1/2';
 
-  return <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
+  return <div className={cn('grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[1fr_auto] gap-x-2', className)}>
     <div aria-hidden="true" className={cn('grid content-between text-right text-[0.6875rem] text-muted-foreground tabular-nums', height)}>
       {[top, top / 2, 0].map(tick => <span className="-my-1.5 leading-3" key={tick}>{tick === 0 ? '0' : roundMoney(tick)}</span>)}
     </div>
-    <div className="min-w-0">
-      <div className={cn('relative', height)}>
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid content-between">
-          <span className="border-t border-border/70" /><span className="border-t border-border/70" /><span className="border-t border-border" />
-        </div>
-        <div aria-label={ariaLabel} className="relative flex h-full items-end gap-1" role="img">
-          {columns.map((column, index) => {
-            const parts = column.parts.filter(part => part.value > 0);
-            return <div className="group flex h-full min-w-0 flex-1 cursor-default items-end justify-center outline-none" key={column.key}
-              onBlur={() => setHover(null)} onFocus={() => setHover(index)} onMouseEnter={() => setHover(index)} onMouseLeave={() => setHover(null)} tabIndex={0}>
-              <span className={cn('flex h-full w-full max-w-6 flex-col-reverse gap-0.5 rounded-t-[5px] transition-opacity duration-150 group-focus-visible:ring-2 group-focus-visible:ring-ring',
-                hover !== null && hover !== index && 'opacity-50')}>
-                {parts.map((part, position) => <motion.span animate={{ height: `${part.value / top * 100}%` }}
-                  className={cn('block min-h-[3px] w-full shrink', series[part.series].fill, position === parts.length - 1 && 'rounded-t-[4px]')}
-                  initial={reduced ? false : { height: 0 }} key={part.series}
-                  transition={{ duration: 0.6, delay: reduced ? 0 : Math.min(index * 0.03, 0.4), ease: [0.16, 1, 0.3, 1] }} />)}
-              </span>
-            </div>;
-          })}
-        </div>
-        {shown && hover !== null && <div className={cn('pointer-events-none absolute -top-2 z-10 grid -translate-y-full gap-1 rounded-lg bg-forest-deep px-3 py-2 text-xs whitespace-nowrap text-white shadow-overlay', side)}
-          role="tooltip" style={side === '-translate-x-1/2' ? { left: `${(hover + 0.5) / columns.length * 100}%` } : undefined}>
-          <span className="font-medium text-white/70 first-letter:uppercase">{shown.title}</span>
-          {filled.map(part => <span className="flex items-center gap-2" key={part.series}>
-            <span className={cn('h-0.5 w-3 rounded-full', series[part.series].fill)} />
-            <strong className="font-semibold tabular-nums">{money(part.value)}</strong>
-            <span className="text-white/70">{series[part.series].name}</span>
-          </span>)}
-          {filled.length === 0 && <span className="text-white/70">Nada neste mês</span>}
-          {filled.length > 1 && <span className="mt-0.5 border-t border-white/15 pt-1 text-white/70">
-            Soma <strong className="font-semibold text-white tabular-nums">{money(sums[hover])}</strong>
-          </span>}
-        </div>}
+    <div className={cn('relative min-w-0', height)}>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid content-between">
+        <span className="border-t border-border/70" /><span className="border-t border-border/70" /><span className="border-t border-border" />
       </div>
-      <div aria-hidden="true" className="mt-1.5 flex gap-1 text-[0.6875rem] text-muted-foreground">
-        {columns.map(column => <span className={cn('grid min-w-0 flex-1 justify-items-center whitespace-nowrap', column.strong && 'font-semibold text-foreground')} key={column.key}>
-          {column.label}{column.under && <span className="font-normal text-muted-foreground/80">{column.under}</span>}
+      <div aria-label={ariaLabel} className="absolute inset-0 flex items-end gap-1" role="img">
+        {columns.map((column, index) => {
+          const parts = column.parts.filter(part => part.value > 0);
+          return <div className="group flex h-full min-w-0 flex-1 cursor-default items-end justify-center outline-none" key={column.key}
+            onBlur={() => setHover(null)} onFocus={() => setHover(index)} onMouseEnter={() => setHover(index)} onMouseLeave={() => setHover(null)} tabIndex={0}>
+            <span className={cn('flex h-full w-full max-w-6 flex-col-reverse gap-0.5 rounded-t-[5px] transition-opacity duration-150 group-focus-visible:ring-2 group-focus-visible:ring-ring',
+              hover !== null && hover !== index && 'opacity-50')}>
+              {parts.map((part, position) => <motion.span animate={{ height: `${part.value / top * 100}%` }}
+                className={cn('block min-h-[3px] w-full shrink', series[part.series].fill, position === parts.length - 1 && 'rounded-t-[4px]')}
+                initial={reduced ? false : { height: 0 }} key={part.series}
+                transition={{ duration: 0.6, delay: reduced ? 0 : Math.min(index * 0.03, 0.4), ease: [0.16, 1, 0.3, 1] }} />)}
+            </span>
+          </div>;
+        })}
+      </div>
+      {shown && hover !== null && <div className={cn('pointer-events-none absolute -top-2 z-10 grid -translate-y-full gap-1 rounded-lg bg-forest-deep px-3 py-2 text-xs whitespace-nowrap text-white shadow-overlay', side)}
+        role="tooltip" style={side === '-translate-x-1/2' ? { left: `${(hover + 0.5) / columns.length * 100}%` } : undefined}>
+        <span className="font-medium text-white/70 first-letter:uppercase">{shown.title}</span>
+        {filled.map(part => <span className="flex items-center gap-2" key={part.series}>
+          <span className={cn('h-0.5 w-3 rounded-full', series[part.series].fill)} />
+          <strong className="font-semibold tabular-nums">{money(part.value)}</strong>
+          <span className="text-white/70">{series[part.series].name}</span>
         </span>)}
-      </div>
+        {filled.length === 0 && <span className="text-white/70">Nada neste mês</span>}
+        {filled.length > 1 && <span className="mt-0.5 border-t border-white/15 pt-1 text-white/70">
+          Soma <strong className="font-semibold text-white tabular-nums">{money(sums[hover])}</strong>
+        </span>}
+      </div>}
+    </div>
+    <div aria-hidden="true" className="col-start-2 mt-1.5 flex gap-1 text-[0.6875rem] text-muted-foreground">
+      {columns.map(column => <span className={cn('grid min-w-0 flex-1 justify-items-center whitespace-nowrap', column.strong && 'font-semibold text-foreground')} key={column.key}>
+        {column.label}{column.under && <span className="font-normal text-muted-foreground/80">{column.under}</span>}
+      </span>)}
     </div>
   </div>;
 }
