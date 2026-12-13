@@ -1,0 +1,22 @@
+<!doctype html>
+<!--
+  Where a card is typed. A document of its own, apart from the app (index.html): it loads only the site's own files, and
+  the server sends it with headers of its own (nginx.conf), under which this page talks to nobody but the site and PicPay.
+  No font, script or style comes from anywhere else, and nothing here is written inline.
+-->
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b241f" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script src="/theme.js"></script>
+    <title>Pagamento com cartão · SIPAT Online</title>
+  </head>
+  <body class="bg-surface font-sans text-ink antialiased selection:bg-signal selection:text-forest-900">
+    <div id="root"></div>
+    <script type="module" src="/src/card/main.tsx"></script>
+  </body>
+</html>
