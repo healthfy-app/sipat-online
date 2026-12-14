@@ -8,7 +8,7 @@ import FinancePage from './FinancePage';
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal<typeof import('@/api')>()),
   getFinanceReport: vi.fn(), registerDirectSale: vi.fn(), changeDirectSale: vi.fn(), removeDirectSale: vi.fn(),
-  listSiteOrders: vi.fn(), getPaymentAccount: vi.fn(), turnCardOn: vi.fn(), getBoletoAccount: vi.fn(), turnBoletoOn: vi.fn(), turnBoletoOff: vi.fn(),
+  listSiteOrders: vi.fn(), getPaymentAccount: vi.fn(), checkPaymentAccount: vi.fn(), connectPaymentAccount: vi.fn(), setPaymentWays: vi.fn(), disconnectPaymentAccount: vi.fn(),
 }));
 
 const none = { sameValue: 0, sitePrice: 0 };
@@ -35,20 +35,19 @@ const report = (): api.FinanceReport => ({
 });
 
 const account: api.PaymentAccount = {
-  canKeep: true, connected: true, test: false, clientIdEnd: '1234', connectedAt: '2026-12-01T12:00:00Z', card: null,
-  noticeAt: null, answeredAt: '2026-12-01T12:00:00Z', chargedAt: null, failedAt: '2026-12-12T12:00:00Z', failure: 'Refused', failing: true,
+  canKeep: true, connected: true, test: false, keyEnd: '1234', connectedAt: '2026-12-01T12:00:00Z', ways: { pix: true, boleto: true, card: false, dueInDays: 5 },
+  noticeAt: null, answeredAt: '2026-12-01T12:00:00Z', chargedAt: null, failedAt: '2026-12-12T12:00:00Z', failure: 'Refused', failing: true, standing: null,
 };
+const standing: api.PaymentStanding = { approval: 'Approved', hasPixKey: true, isNotified: true };
 const order: api.SiteOrderRow = {
   id: 'o1', number: '20261120-00000007', createdAt: '2026-11-20T12:00:00Z', status: 'Paid', plan: 'Prata', people: 50, value: 900, company: 'Aurora',
   cnpj: '98765432000198', key: 'aurora', name: 'Ana Lima', email: 'ana@aurora.com.br', phone: '11988887777', method: 'Pix', paidAt: '2026-11-20T12:05:00Z', companyId: null, letIn: false, keptOut: false, dueOn: null,
 };
-const boleto: api.BoletoAccount = { canKeep: true, connected: false, clientIdEnd: null, connectedAt: null, dueInDays: null, answeredAt: null, chargedAt: null, failedAt: null, failure: null, failing: false };
-const boletoOn: api.BoletoAccount = { ...boleto, connected: true, clientIdEnd: '9f3c', connectedAt: '2026-12-01T12:00:00Z', dueInDays: 5, answeredAt: '2026-12-01T12:00:00Z' };
 const show = (address = '/') => render(<MemoryRouter initialEntries={[address]}><FinancePage /></MemoryRouter>);
 
 beforeEach(() => {
   vi.mocked(api.getPaymentAccount).mockResolvedValue({ ...account, failing: false });
-  vi.mocked(api.getBoletoAccount).mockResolvedValue(boleto);
+  vi.mocked(api.checkPaymentAccount).mockResolvedValue({ ...account, failing: false, standing });
 });
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
@@ -82,6 +81,7 @@ describe("the operation's finance", () => {
     vi.mocked(api.getFinanceReport).mockResolvedValue(report());
     vi.mocked(api.listSiteOrders).mockResolvedValue([order, { ...order, id: 'o2', status: 'Pending', paidAt: null, company: 'Cedro', name: 'Beto' }]);
     vi.mocked(api.getPaymentAccount).mockResolvedValue(account);
+    vi.mocked(api.checkPaymentAccount).mockResolvedValue(account);
     const user = userEvent.setup();
     show('/?aba=vendas');
 
@@ -98,59 +98,57 @@ describe("the operation's finance", () => {
 
     await user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Ver o recebimento' }));
     expect(await screen.findByText('Com falha')).toBeVisible();
-    expect(screen.getByRole('alert')).toHaveTextContent('O PicPay não aceitou as credenciais.');
+    expect(screen.getByRole('alert')).toHaveTextContent('O Asaas não aceita mais a chave');
   });
 
-  it('turns the card on with the operator\'s password, and asks for no months: a card pays at once', async () => {
+  it('connects the account with one key, every way to pay already on, and says what is missing at Asaas', async () => {
     vi.mocked(api.getFinanceReport).mockResolvedValue(report());
-    vi.mocked(api.listSiteOrders).mockResolvedValue([]);
-    vi.mocked(api.turnCardOn).mockResolvedValue({ ...account, failing: false, card: { merchant: '98765432000198', tokenEnd: 'oken' } });
+    vi.mocked(api.getPaymentAccount).mockResolvedValue({ ...account, connected: false, failing: false, ways: null });
+    vi.mocked(api.connectPaymentAccount).mockResolvedValue({ ...account, failing: false, standing: { approval: 'Pending', hasPixKey: false, isNotified: true } });
     const user = userEvent.setup();
     show('/?aba=recebimento');
 
-    await user.click(await screen.findByRole('button', { name: 'Ligar o cartão' }));
+    await user.click(await screen.findByRole('button', { name: 'Conectar o Asaas' }));
     const dialog = within(screen.getByRole('dialog'));
-    expect(dialog.getByRole('button', { name: 'Ligar o cartão' })).toBeDisabled();
-    await user.type(dialog.getByLabelText('CNPJ da conta no PicPay'), '98.765.432/0001-98');
-    await user.type(dialog.getByLabelText('Token do checkout transparente'), 'a-token');
+    await user.type(dialog.getByLabelText('Chave de API'), 'a-key');
+    await user.click(dialog.getByRole('checkbox', { name: /Cartão de crédito/ }));
+    expect(dialog.getByRole('button', { name: 'Conectar' })).toBeDisabled();
     await user.type(dialog.getByLabelText('Sua senha'), 'the password');
-    await user.click(dialog.getByRole('button', { name: 'Ligar o cartão' }));
+    await user.click(dialog.getByRole('button', { name: 'Conectar' }));
 
-    expect(api.turnCardOn).toHaveBeenCalledWith({ merchant: '98.765.432/0001-98', token: 'a-token', password: 'the password' });
-    expect(await screen.findByText('termina em oken')).toBeVisible();
-    expect(screen.queryByText(/parcel/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Desligar' })).toBeVisible();
+    expect(api.connectPaymentAccount).toHaveBeenCalledWith({ apiKey: 'a-key', pix: true, boleto: true, card: false, dueInDays: 5, password: 'the password' });
+    const health = within(await screen.findByRole('list', { name: 'Situação da conta' }));
+    expect(health.getByText('Chave aceita pelo Asaas')).toBeVisible();
+    expect(health.getByText('Falta completar o cadastro no Asaas')).toBeVisible();
+    expect(health.getByText('Falta cadastrar uma chave Pix')).toBeVisible();
+    expect(health.getByText('Avisos de pagamento ligados')).toBeVisible();
+    // Asaas was asked while connecting, and is not asked again
+    expect(api.checkPaymentAccount).not.toHaveBeenCalled();
   });
 
-  it('turns the boleto on without the checkout, changes its days alone, and says what happens to the issued ones before turning it off', async () => {
+  it('asks Asaas as the tab opens, and changes the ways to pay without the key', async () => {
     vi.mocked(api.getFinanceReport).mockResolvedValue(report());
-    vi.mocked(api.getPaymentAccount).mockResolvedValue({ ...account, connected: false, failing: false });
-    vi.mocked(api.turnBoletoOn).mockResolvedValue(boletoOn);
+    vi.mocked(api.setPaymentWays).mockResolvedValue({ ...account, failing: false, ways: { pix: true, boleto: true, card: true, dueInDays: 10 } });
     const user = userEvent.setup();
     show('/?aba=recebimento');
 
-    await user.click(await screen.findByRole('button', { name: 'Ligar o boleto' }));
-    let dialog = within(screen.getByRole('dialog'));
-    await user.type(dialog.getByLabelText('client_id'), 'an-id');
-    await user.type(dialog.getByLabelText('Sua senha'), 'the password');
-    expect(dialog.getByRole('button', { name: 'Ligar o boleto' })).toBeDisabled();
-    await user.type(dialog.getByLabelText('client_secret'), 'a-secret');
-    await user.click(dialog.getByRole('button', { name: 'Ligar o boleto' }));
-    expect(api.turnBoletoOn).toHaveBeenCalledWith({ clientId: 'an-id', clientSecret: 'a-secret', dueInDays: 5, password: 'the password' });
-    expect(await screen.findByText('5 dias depois da compra')).toBeVisible();
+    expect(await screen.findByText('Conta aprovada')).toBeVisible();
+    expect(api.checkPaymentAccount).toHaveBeenCalledOnce();
 
-    await user.click(screen.getByRole('button', { name: 'Alterar o boleto' }));
-    dialog = within(screen.getByRole('dialog'));
-    await user.selectOptions(dialog.getByLabelText('Vencimento'), '10');
+    await user.click(screen.getByRole('button', { name: 'Mudar as formas de pagamento' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await user.click(dialog.getByRole('checkbox', { name: /Cartão de crédito/ }));
+    await user.selectOptions(dialog.getByLabelText('Vencimento do boleto'), '10');
     await user.type(dialog.getByLabelText('Sua senha'), 'the password');
     await user.click(dialog.getByRole('button', { name: 'Salvar' }));
-    expect(api.turnBoletoOn).toHaveBeenLastCalledWith({ clientId: '', clientSecret: '', dueInDays: 10, password: 'the password' });
 
-    await user.click(await screen.findByRole('button', { name: 'Desligar o boleto' }));
-    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/marque em Pendentes os que forem pagos\. Sem o boleto, o site volta a vender por orçamento/);
+    expect(api.setPaymentWays).toHaveBeenCalledWith({ pix: true, boleto: true, card: true, dueInDays: 10, password: 'the password' });
+    expect(await screen.findByText('Vence 10 dias depois da compra')).toBeVisible();
+    // what was asked before is still there
+    expect(screen.getByText('Conta aprovada')).toBeVisible();
   });
 
-  it('warns of the boletos too, and shows as owed the purchase of a company that came in before paying', async () => {
+  it('warns of a charge that was not made, and shows as owed the purchase of a company that came in before paying', async () => {
     const late: api.FinanceSale = { id: 'o3', origin: 'Site', day: '2026-12-10', value: 981, people: 120, received: false, note: null, number: '2026-000009' };
     vi.mocked(api.getFinanceReport).mockResolvedValue({ ...report(), totals: { ...report().totals, overdue: 981, overdueSales: 1 },
       companies: [{ ...report().companies[1], sales: [late] }] });
@@ -158,7 +156,8 @@ describe("the operation's finance", () => {
       { ...order, id: 'o3', status: 'Pending', method: 'Boleto', paidAt: null, company: 'Boreal', companyId: 'b', letIn: true, dueOn: '2026-12-10' },
       { ...order, id: 'o4', status: 'Pending', method: 'Boleto', paidAt: null, company: 'Cedro', dueOn: '2026-12-10' },
     ]);
-    vi.mocked(api.getBoletoAccount).mockResolvedValue({ ...boletoOn, failing: true, failure: 'Charge', failedAt: '2026-12-12T12:00:00Z' });
+    vi.mocked(api.getPaymentAccount).mockResolvedValue({ ...account, failure: 'Charge' });
+    vi.mocked(api.checkPaymentAccount).mockResolvedValue({ ...account, failure: 'Charge', standing });
     const user = userEvent.setup();
     show();
 
@@ -171,7 +170,7 @@ describe("the operation's finance", () => {
     expect(row.getByRole('link', { name: /Ver em Pendentes/ })).toHaveAttribute('href', '/platform/pendentes');
     expect(within(screen.getByRole('row', { name: /Cedro/ })).getByText('Aguardando o pagamento')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Ver o recebimento' }));
-    expect(await screen.findByText(/Um boleto não pôde ser emitido/)).toBeVisible();
+    expect(await screen.findByText(/Uma cobrança não pôde ser feita/)).toBeVisible();
   });
 
   it('writes down a sale made outside the site, with the value for each person beside it', async () => {

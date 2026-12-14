@@ -19,8 +19,8 @@ const texts: Record<Way, WayText> = {
   },
   card: {
     icon: CreditCard, title: 'Cartão de crédito', detail: 'À vista, no crédito', alone: 'Pague com cartão', lead: atOnce,
-    next: 'No próximo passo você digita o cartão em uma página separada, que fala direto com o PicPay. A SIPAT Online não recebe nem guarda o número.',
-    go: 'Continuar para o cartão', going: 'Abrindo…',
+    next: 'No próximo passo você abre a página do Asaas, que processa o pagamento, e digita o cartão lá. A SIPAT Online não recebe nem guarda o número.',
+    go: 'Continuar para o cartão', going: 'Preparando…',
   },
   boleto: {
     icon: ReceiptText, title: 'Boleto', detail: 'No CNPJ da empresa', alone: 'Pague por boleto', lead: 'Com o boleto gerado, você já cria a senha. Não precisa esperar o banco.',

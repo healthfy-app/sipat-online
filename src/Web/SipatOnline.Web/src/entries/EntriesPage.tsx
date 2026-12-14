@@ -1,7 +1,7 @@
 import { Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { changeEntry, getBoletoAccount, listEntries, sayEntryPayment, type EntryRow } from '@/api';
+import { changeEntry, getPaymentAccount, listEntries, sayEntryPayment, type EntryRow } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader, Stat } from '@/components/ui/page';
@@ -186,13 +186,13 @@ function Group({ title, count, urgent = false, children }: { title: string; coun
   </section>;
 }
 
-/** Nobody bought by boleto yet: either it is a matter of time, or the boletos are still to be turned on. */
+/** Nobody bought by boleto yet: either it is a matter of time, or the boletos are turned off. */
 function NoEntries() {
   const [isOff, setIsOff] = useState<boolean>();
   useEffect(() => {
     let current = true;
     const tell = (off: boolean) => { if (current) setIsOff(off); };
-    getBoletoAccount().then(account => tell(!account.connected), () => tell(false));
+    getPaymentAccount().then(account => tell(!account.ways?.boleto), () => tell(false));
     return () => { current = false; };
   }, []);
   // one answer, and not one that turns into the other
