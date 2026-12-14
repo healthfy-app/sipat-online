@@ -45,14 +45,15 @@ public sealed class PicPayPaymentGatewayTests : IDisposable
     {
         var order = Attempt();
 
-        Assert.Equal(CardAnswer.Paid, await gateway.ChargeCardAsync(order, Card(Approved, 3), default));
+        Assert.Equal(CardAnswer.Paid, await gateway.ChargeCardAsync(order, Card(Approved), default));
 
         var body = picpay.Calls.Single(call => call.Call == "POST charge/authorization").Body!;
         Assert.Equal(($"{Order.Id:N}-1", "GATEWAY", "https://loja.sipat.test"),
             ((string?)body["merchantChargeId"], (string?)body["paymentSource"], (string?)body["billingUrlAddress"]));
         var transaction = body["transactions"]![0]!;
         Assert.Equal(("CREDIT", 98_100, "SIPAT ONLINE"), ((string?)transaction["paymentType"], (int)transaction["amount"]!, (string?)transaction["softDescriptor"]));
-        Assert.Equal((Approved, 3, "MERCHANT"), ((string?)transaction["credit"]!["temporaryCardToken"], (int)transaction["credit"]!["installmentNumber"]!,
+        // the whole price at once, and not split in months
+        Assert.Equal((Approved, 1, "NONE"), ((string?)transaction["credit"]!["temporaryCardToken"], (int)transaction["credit"]!["installmentNumber"]!,
             (string?)transaction["credit"]!["installmentType"]));
         Assert.Equal(("CNPJ", "98765432000198", "Boa Safra S A"),
             ((string?)body["customer"]!["documentType"], (string?)body["customer"]!["document"], (string?)body["customer"]!["name"]));
@@ -60,18 +61,17 @@ public sealed class PicPayPaymentGatewayTests : IDisposable
         Assert.Equal(new GatewayPayment(order.Charge!.Id, Order.Id, 981m, PaymentState.Paid), await gateway.FindAsync(order.Charge.Id, default));
 
         // asked again for the same charge, as after an answer that never came: PicPay refuses the id, and what it keeps tells
-        Assert.Equal(CardAnswer.Paid, await gateway.ChargeCardAsync(order, Card(Approved, 3), default));
+        Assert.Equal(CardAnswer.Paid, await gateway.ChargeCardAsync(order, Card(Approved), default));
         Assert.Single(picpay.Charges);
         Assert.Null(signs.Last);
     }
 
     [Fact]
-    public async Task One_payment_is_not_split_and_a_request_without_an_address_sends_no_device()
+    public async Task A_request_without_an_address_sends_no_device()
     {
-        await gateway.ChargeCardAsync(Attempt(), new CardPayment(Approved, 1, null), default);
+        await gateway.ChargeCardAsync(Attempt(), new CardPayment(Approved, null), default);
 
         var body = picpay.Calls.Single(call => call.Call == "POST charge/authorization").Body!;
-        Assert.Equal((1, "NONE"), ((int)body["transactions"]![0]!["credit"]!["installmentNumber"]!, (string?)body["transactions"]![0]!["credit"]!["installmentType"]));
         Assert.False(body.ContainsKey("deviceInformation"));
     }
 
@@ -159,7 +159,7 @@ public sealed class PicPayPaymentGatewayTests : IDisposable
 
         // the site takes cards with the terms the account has, and none without
         Assert.Null((await gateway.StateAsync(default)).Card);
-        var terms = new CardTerms("98765432000198", "tok-do-checkout", 3);
+        var terms = new CardTerms("98765432000198", "tok-do-checkout");
         accounts.Kept = accounts.Kept! with { Card = terms };
         Assert.Equal(new PaymentsState(true, true, terms), await gateway.StateAsync(default));
     }
@@ -204,7 +204,7 @@ public sealed class PicPayPaymentGatewayTests : IDisposable
         await gateway.ChargeAsync(Order, default);
 
         var answer = await gateway.ChargeCardAsync(Order with { Method = PaymentMethod.Card, Charge = gateway.NextCardCharge(Order) },
-            new CardPayment("card_t/AIChh82EgN440hTW8vQq", 1, null), default);
+            new CardPayment("card_t/AIChh82EgN440hTW8vQq", null), default);
 
         Assert.Equal(CardAnswer.Refused(CardRefusal.NotTaken), answer);
     }
@@ -225,7 +225,7 @@ public sealed class PicPayPaymentGatewayTests : IDisposable
         kept["refundedAmount"] = refunded;
         kept["transactions"]![0]!["transactionStatus"] = transaction;
 
-        Assert.Equal(new GatewayPayment(id, Order.Id, 981m, expected, IsPix: true), await gateway.FindAsync(id, default));
+        Assert.Equal(new GatewayPayment(id, Order.Id, 981m, expected, PaymentMethod.Pix), await gateway.FindAsync(id, default));
     }
 
     [Fact]
@@ -281,7 +281,7 @@ public sealed class PicPayPaymentGatewayTests : IDisposable
         return order with { Method = PaymentMethod.Card, Charge = gateway.NextCardCharge(order) };
     }
 
-    private static CardPayment Card(string token, int installments = 1) => new(token, installments, Address);
+    private static CardPayment Card(string token) => new(token, Address);
 
     private sealed class Signs : IPaymentPulse
     {

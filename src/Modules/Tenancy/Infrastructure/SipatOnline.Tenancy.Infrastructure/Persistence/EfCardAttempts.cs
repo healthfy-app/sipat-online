@@ -19,6 +19,8 @@ public sealed class EfCardAttempts(PlatformDbContext db, TimeProvider clock) : I
                 .SetProperty(item => item.ChargePageUrl, (string?)null)
                 .SetProperty(item => item.BoletoUrl, (string?)null)
                 .SetProperty(item => item.PixCode, (string?)null)
+                .SetProperty(item => item.BoletoLine, (string?)null)
+                .SetProperty(item => item.BoletoDueOn, (DateOnly?)null)
                 .SetProperty(item => item.ChargeUntil, attempt.Until)
                 .SetProperty(item => item.CardAttempts, item => item.CardAttempts + 1), cancellationToken) == 1;
 

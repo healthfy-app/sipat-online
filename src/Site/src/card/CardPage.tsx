@@ -1,20 +1,22 @@
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle, QrCode, ReceiptText } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Confirming } from '../checkout/Confirming';
 import { OrderReceipt } from '../checkout/OrderReceipt';
-import { OrderError, payByCard, paymentsState, readOrder, renewPix, type Order, type PaymentsState } from '../checkout/payment';
+import { chargeBy, OrderError, payByCard, paymentsState, readOrder, type Order, type PaymentsState } from '../checkout/payment';
 import { homeLink, PurchaseBar } from '../checkout/PurchaseBar';
 import { backToOrder, forgetTicket, takeTicketFromAddress, ticket } from '../checkout/ticket';
 import { Logo } from '../components/Logo';
 import { button } from '../components/ui';
 import { CardClosed } from './CardClosed';
 import { CardForm } from './CardForm';
+import type { Instead } from './instead';
 import { tokenOf, type TypedCard } from './picpay';
 
 /** How often the page asks whether a card that was sent has been charged. */
 const every = 5_000;
 
 const closedNow = 'O pagamento com cartão não está disponível agora. Pague com Pix ou fale com a gente no WhatsApp.';
+const closedToBoleto = 'O pagamento com cartão não está disponível agora. O seu boleto continua valendo.';
 const unconfirmed = 'O pagamento com o cartão não foi confirmado. Tente de novo ou pague com Pix. Se a cobrança aparecer na fatura, fale com a gente no WhatsApp.';
 
 /**
@@ -86,12 +88,15 @@ export function CardPage() {
   const view = !order || !payments ? 'opening' : order.confirming ? 'confirming' : closed !== null || !payments.card ? 'closed' : 'form';
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [view]);
 
-  const pay = async (card: TypedCard, installments: number) => {
+  /** The boleto the buyer came from is good until a card is charged: going back to it changes nothing. */
+  const boleto = order?.method === 'Boleto' && order.boleto?.over === false;
+
+  const pay = async (card: TypedCard) => {
     if (!order || !payments?.card) return;
     setNotice(null);
     const token = await tokenOf(payments.card, card, payments.test);
     try {
-      const next = await payByCard(order.ticket, token, installments);
+      const next = await payByCard(order.ticket, token);
       // neither refused, nor paid, nor waiting for the bank: nothing the server says today, and not a payment
       if (next.status === 'Pending' && !next.confirming) throw new OrderError('order.card.unconfirmed', unconfirmed);
       show(next);
@@ -99,17 +104,24 @@ export function CardPage() {
       if (!(refusal instanceof OrderError)) throw refusal;
       if (refusal.code === 'order.not_found') gone();
       else if (refusal.code === 'order.card.off' || refusal.code === 'order.card.spent') setClosed(refusal.message);
-      else throw refusal;
+      else {
+        // the boleto is cancelled before the card is tried: what the page offers instead of the card follows the order
+        if (boleto) await readOrder(order.ticket).then(show, () => { /* the order's own page reads it again */ });
+        throw refusal;
+      }
     }
   };
 
   const pix = async () => {
     if (!order) return;
-    const next = await renewPix(order.ticket);
+    const next = await chargeBy(order.ticket, 'pix');
     // a card already sent may still be charged: the server gives no Pix meanwhile, and the page waits with it
     if (next.status === 'Pending' && next.confirming) setOrder(next);
     else backToOrder(next.ticket);
   };
+  const instead: Instead = boleto
+    ? { icon: ReceiptText, go: 'Voltar para o boleto', going: 'Voltando…', act: async () => backToOrder(order.ticket) }
+    : { icon: QrCode, go: 'Pagar com Pix', going: 'Gerando o Pix…', act: pix };
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -122,8 +134,8 @@ export function CardPage() {
                 : <><LoaderCircle aria-hidden="true" className="size-9 text-brand motion-safe:animate-spin" /><p className="text-xl font-extrabold">Abrindo o seu pedido…</p></>}
             </div>
           ) : order.confirming ? <Confirming heading={heading} />
-            : closed !== null || !payments.card ? <CardClosed message={closed ?? closedNow} number={order.number} heading={heading} onPix={pix} />
-              : <CardForm purchase={order} terms={payments.card} test={payments.test} notice={notice} heading={heading} onPay={pay} onPix={pix} />}
+            : closed !== null || !payments.card ? <CardClosed message={closed ?? (boleto ? closedToBoleto : closedNow)} number={order.number} heading={heading} instead={instead} />
+              : <CardForm purchase={order} test={payments.test} notice={notice} heading={heading} onPay={pay} instead={instead} />}
         </main>
         {order && <OrderReceipt order={order} />}
       </div>

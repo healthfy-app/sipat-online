@@ -11,7 +11,7 @@ import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import { downloadSales } from './exportSheet';
 import { dayText, money, perPerson, plural } from './format';
-import { StatusBadge, type SaleActions } from './SaleLines';
+import { PendingLink, StatusBadge, type SaleActions } from './SaleLines';
 import { filterSales, historyStatusNames, salesHistory, type HistoryFilter, type HistorySale, type HistoryStatus } from './salesHistory';
 
 const everything: HistoryFilter = { text: '', origin: '', status: '' };
@@ -37,7 +37,7 @@ export function SalesTab({ report, actions }: { report: FinanceReport; actions: 
 
   const shown = filterSales(sales, filter);
   // of any year: who paid on the last day of one is still waiting on the first of the next
-  const noAccess = (orders ?? []).filter(order => order.status === 'Paid').map(order => order.company);
+  const noAccess = (orders ?? []).filter(order => order.status === 'Paid' && !order.keptOut).map(order => order.company);
   const change = (part: Partial<HistoryFilter>) => setFilter(now => ({ ...now, ...part }));
 
   return <>
@@ -118,7 +118,7 @@ function SaleRow({ sale, actions }: { sale: HistorySale; actions: Pick<SaleActio
       {each !== null && <span className="text-sm text-muted-foreground">{money(each)} por pessoa</span>}
     </TableCell>
     <TableCell><span className="grid justify-items-start gap-1"><StatusBadge status={sale.status} />{sale.noAccess && <Badge variant="warning">Sem acesso criado</Badge>}</span></TableCell>
-    <TableCell>{direct && <span className="flex justify-end gap-2">
+    <TableCell>{!direct && (sale.status === 'due' || sale.status === 'late') && <span className="flex justify-end"><PendingLink what={what} /></span>}{direct && <span className="flex justify-end gap-2">
       <Button aria-label={`Alterar ${what}`} onClick={() => actions.onEdit(direct.company, direct.sale)} size="sm" variant="outline">Editar</Button>
       <Button aria-label={`Excluir ${what}`} onClick={() => actions.onRemove(direct.company, direct.sale)} size="sm" variant="destructive">Excluir</Button>
     </span>}</TableCell>

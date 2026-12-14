@@ -16,6 +16,6 @@ internal sealed class FakeFinanceQueries(IEnumerable<FinanceCompany> companies) 
     public Task<FinanceCompany?> CompanyAsync(Guid id, CancellationToken cancellationToken) =>
         Task.FromResult(Companies.SingleOrDefault(company => company.Id == id));
 
-    public Task<IReadOnlyList<SiteOrder>> PaidSiteOrdersAsync(CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<SiteOrder>> SiteSalesAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SiteOrder>>(Orders);
 }

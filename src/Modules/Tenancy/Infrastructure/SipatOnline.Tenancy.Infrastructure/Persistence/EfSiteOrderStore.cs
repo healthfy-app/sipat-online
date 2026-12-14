@@ -13,8 +13,11 @@ public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
     internal static readonly Expression<Func<SiteOrderEntity, SiteOrder>> ToOrder = item => new SiteOrder(
         item.Id, item.CreatedAt, (SiteOrderStatus)item.Status, (CompanyPlan)item.Plan, item.People, item.Value,
         new SiteBuyer(item.Cnpj, item.Company, item.Key, item.Name, item.Email, item.Phone), (PaymentMethod)item.Method,
-        item.ChargeId == null ? null : new PaymentCharge(item.ChargeId, item.ChargePageUrl, item.BoletoUrl, item.PixCode, item.ChargeUntil),
-        item.PaidAt, item.OpenedCompanyId, item.CardAttempts);
+        item.ChargeId == null
+            ? null
+            : new PaymentCharge(item.ChargeId, item.ChargePageUrl, item.BoletoUrl, item.PixCode, item.ChargeUntil,
+                item.BoletoLine == null || item.BoletoDueOn == null ? null : new BoletoSlip(item.BoletoLine, item.BoletoDueOn.Value)),
+        item.PaidAt, item.OpenedCompanyId, item.CardAttempts, (EntryStatus)item.Entry, item.EntryAt, item.PaidByHand);
 
     public async Task<bool> AddAsync(SiteOrder order, CancellationToken cancellationToken)
     {
@@ -50,33 +53,56 @@ public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
     public Task<SiteOrder?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         One(id).AsNoTracking().Select(ToOrder).SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<bool> SetChargeAsync(Guid id, string? seen, PaymentMethod method, PaymentCharge charge, CancellationToken cancellationToken) =>
-        await One(id).Where(item => item.Status == (int)SiteOrderStatus.Pending && (item.ChargeId == seen || item.ChargeId == charge.Id)).ExecuteUpdateAsync(set => set
+    public async Task<bool> SetChargeAsync(Guid id, string? seen, PaymentMethod method, PaymentCharge charge, CancellationToken cancellationToken)
+    {
+        var (line, dueOn, isBoleto) = (charge.Boleto?.Line, charge.Boleto?.DueOn, charge.Boleto is not null);
+        return await One(id).Where(item => item.Status == (int)SiteOrderStatus.Pending && (item.ChargeId == seen || item.ChargeId == charge.Id)).ExecuteUpdateAsync(set => set
             .SetProperty(item => item.Method, (int)method)
             .SetProperty(item => item.ChargeId, charge.Id)
             .SetProperty(item => item.ChargePageUrl, charge.PageUrl)
             .SetProperty(item => item.BoletoUrl, charge.BoletoUrl)
             .SetProperty(item => item.PixCode, charge.PixCode)
-            .SetProperty(item => item.ChargeUntil, charge.Until), cancellationToken) == 1;
+            .SetProperty(item => item.BoletoLine, line)
+            .SetProperty(item => item.BoletoDueOn, dueOn)
+            .SetProperty(item => item.ChargeUntil, charge.Until)
+            // what the operation already decided stays, whatever the next charge is
+            .SetProperty(item => item.Entry, item => isBoleto && item.Entry == (int)EntryStatus.None ? (int)EntryStatus.Waiting : item.Entry),
+            cancellationToken) == 1;
+    }
 
     public async Task<bool> MarkPaidAsync(Guid id, string? seen, GatewayPayment by, DateTimeOffset at, CancellationToken cancellationToken)
     {
-        var (another, method) = (by.Id != seen, (int)(by.IsPix ? PaymentMethod.Pix : PaymentMethod.Card));
-        return await One(id).Where(item => item.Status == (int)SiteOrderStatus.Pending && item.ChargeId == seen).ExecuteUpdateAsync(set => set
-            .SetProperty(item => item.Status, (int)SiteOrderStatus.Paid)
-            .SetProperty(item => item.PaidAt, at)
-            .SetProperty(item => item.ChargeId, by.Id)
-            .SetProperty(item => item.Method, item => another ? method : item.Method), cancellationToken) == 1;
+        var (another, method) = (by.Id != seen, (int)by.Method);
+        return await One(id)
+            .Where(item => item.ChargeId == seen && (item.Status == (int)SiteOrderStatus.Pending ||
+                (item.PaidByHand && (item.Status == (int)SiteOrderStatus.Paid || item.Status == (int)SiteOrderStatus.Active))))
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(item => item.Status, item => item.OpenedCompanyId == null ? (int)SiteOrderStatus.Paid : (int)SiteOrderStatus.Active)
+                // one marked by hand keeps its day: the sale does not change months because the bank took a while to tell
+                .SetProperty(item => item.PaidAt, item => item.PaidAt ?? at)
+                .SetProperty(item => item.PaidByHand, false)
+                .SetProperty(item => item.ChargeId, by.Id)
+                .SetProperty(item => item.Method, item => another ? method : item.Method)
+                // the line and the day are of the charge that was there, and it is not the one that was paid
+                .SetProperty(item => item.BoletoLine, item => another ? null : item.BoletoLine)
+                .SetProperty(item => item.BoletoDueOn, item => another ? null : item.BoletoDueOn), cancellationToken) == 1;
     }
 
     public async Task<bool> MarkActiveAsync(Guid id, CancellationToken cancellationToken) =>
-        await One(id).Where(item => item.Status == (int)SiteOrderStatus.Paid)
-            .ExecuteUpdateAsync(set => set.SetProperty(item => item.Status, (int)SiteOrderStatus.Active), cancellationToken) == 1;
+        await One(id)
+            .Where(item => item.OpenedCompanyId == null && (item.Status == (int)SiteOrderStatus.Paid ||
+                (item.Status == (int)SiteOrderStatus.Pending && item.Entry != (int)EntryStatus.None)))
+            .ExecuteUpdateAsync(set => set.SetProperty(item => item.Status,
+                item => item.Status == (int)SiteOrderStatus.Paid ? (int)SiteOrderStatus.Active : item.Status), cancellationToken) == 1;
 
-    public Task SetCompanyAsync(Guid id, Guid companyId, string key, CancellationToken cancellationToken) =>
-        One(id).ExecuteUpdateAsync(set => set
+    public Task SetCompanyAsync(Guid id, Guid companyId, string key, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        var since = at.ToUniversalTime();
+        return One(id).ExecuteUpdateAsync(set => set
             .SetProperty(item => item.OpenedCompanyId, companyId)
-            .SetProperty(item => item.Key, key), cancellationToken);
+            .SetProperty(item => item.Key, key)
+            .SetProperty(item => item.EntryAt, item => item.Entry == (int)EntryStatus.Waiting ? since : item.EntryAt), cancellationToken);
+    }
 
     public Task MarkRefundedAsync(Guid id, CancellationToken cancellationToken) =>
         One(id).ExecuteUpdateAsync(set => set.SetProperty(item => item.Status, (int)SiteOrderStatus.Refunded), cancellationToken);

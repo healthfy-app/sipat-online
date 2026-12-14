@@ -6,15 +6,16 @@ import { whatsapp } from '../lib/contact';
 import { bracketText, largest, metal, peopleFrom, planNames, priceOf, priceText, type PlanName } from '../plans';
 import { QuoteDialog } from '../quote/QuoteDialog';
 import type { Client } from '../quote/quote';
+import { inWords, type Way } from './ways';
 
 /**
  * "Seu pedido": the plan and the number of people, which can change until the order is placed, and the quote in PDF with the
  * company the buyer has typed so far. A placed order has its own page (OrderPage).
  */
-export function OrderSummary({ plan, onPlan, people, onPeople, locked, card, client }: {
+export function OrderSummary({ plan, onPlan, people, onPeople, locked, ways, slow, client }: {
   plan: PlanName; onPlan: (plan: PlanName) => void; people: string; onPeople: (value: string) => void; locked: boolean;
-  /** Whether the purchase can be paid with a card too. */
-  card: boolean; client: Client;
+  /** The ways the purchase can be paid, and whether the one chosen takes days to be confirmed: then the portal opens before it. */
+  ways: Way[]; slow: boolean; client: Client;
 }) {
   const count = peopleFrom(people);
   const price = priceOf(plan, count);
@@ -43,7 +44,7 @@ export function OrderSummary({ plan, onPlan, people, onPeople, locked, card, cli
       </div>
       <dl className="flex flex-col gap-2.5 border-t border-hairline pt-4 text-[15px]">
         <div className="flex justify-between gap-3"><dt className="text-muted">Plano {plan}</dt><dd className="font-bold">{priceText(price)}</dd></div>
-        <div className="flex justify-between gap-3"><dt className="text-muted">Acesso</dt><dd className="font-bold">assim que o pagamento cair</dd></div>
+        <div className="flex justify-between gap-3"><dt className="text-muted">Acesso</dt><dd className="text-right font-bold">{slow ? 'assim que a nossa equipe liberar' : 'assim que o pagamento cair'}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-muted">Validade</dt><dd className="font-bold">uma SIPAT, 30 dias de acesso</dd></div>
         <div className="mt-1 flex items-baseline justify-between gap-3 border-t border-hairline pt-3.5">
           <dt className="text-[17px] font-extrabold">Total</dt>
@@ -51,7 +52,7 @@ export function OrderSummary({ plan, onPlan, people, onPeople, locked, card, cli
         </div>
       </dl>
       <ul className="flex flex-col gap-2.5 text-sm text-ink-soft">
-        {[card ? 'Pagamento por Pix ou cartão de crédito' : 'Pagamento por Pix', 'Sem reunião e sem esperar', 'Certificado e relatório por dia em todos os planos'].map(item => (
+        {[`Pagamento por ${inWords(ways) || 'Pix'}`, slow ? 'Sem reunião e sem esperar o banco' : 'Sem reunião e sem esperar', 'Certificado e relatório por dia em todos os planos'].map(item => (
           <li key={item} className="flex items-start gap-2"><Check aria-hidden="true" className="mt-px size-[18px] shrink-0 text-brand" />{item}</li>
         ))}
       </ul>

@@ -20,9 +20,8 @@ public sealed class PayByCard(ISiteOrderStore orders, ISiteOrderTickets tickets,
     {
         if (tickets.Read(command.Ticket) is not { } id || await orders.FindAsync(id, cancellationToken) is not { } found)
             return Result<SiteOrderView>.Failure(SiteOrderErrors.NotFound);
-        if ((await gateway.StateAsync(cancellationToken)).Card is not { } terms) return Result<SiteOrderView>.Failure(CardErrors.Off);
-        if (CardPayment.Of(command.Token, command.Installments, terms, command.Address) is not { } card)
-            return Result<SiteOrderView>.Failure(CardErrors.Invalid);
+        if ((await gateway.StateAsync(cancellationToken)).Card is null) return Result<SiteOrderView>.Failure(CardErrors.Off);
+        if (CardPayment.Of(command.Token, command.Address) is not { } card) return Result<SiteOrderView>.Failure(CardErrors.Invalid);
 
         var settled = await last.SettleAsync(found, cancellationToken);
         if (!settled.IsSuccess) return Result<SiteOrderView>.Failure(settled.Error);

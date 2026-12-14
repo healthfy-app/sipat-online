@@ -20,4 +20,10 @@ public enum SiteMailKind
 
     /// <summary>To a company of the operation's map: what an operator wrote to it.</summary>
     CompanyLetter = 5,
+
+    /// <summary>To the buyer: the boleto, with the line to pay it.</summary>
+    BoletoIssued = 6,
+
+    /// <summary>To SIPAT Online: a company that did not wait for the payment asks to come in.</summary>
+    EntryRequested = 7,
 }

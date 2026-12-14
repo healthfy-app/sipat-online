@@ -7,7 +7,10 @@ using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Application.Orders;
 
-/// <summary>Opens the company of a paid order as it was sold: its address, its administrator, its plan and its limit of people.</summary>
+/// <summary>
+/// Opens the company of an order as it was sold: its address, its administrator, its plan and its limit of people. One that
+/// still waits to be let in is made whole and left turned off, as one the operation turned off: its address answers nobody.
+/// </summary>
 public sealed class SiteCompanyOpener(ITenantStore tenants, IInitialClientAdminProvisioner administrators, ICompanySettingsStore companies,
     IAuditTrail audit, IPortalAddresses addresses, TimeProvider clock)
 {
@@ -32,7 +35,7 @@ public sealed class SiteCompanyOpener(ITenantStore tenants, IInitialClientAdminP
             cancellationToken);
         var settings = await companies.FindAsync(tenant.Id.Value, cancellationToken)
             ?? throw new InvalidOperationException($"The company {tenant.Id.Value:D} was just created and is not there.");
-        await companies.SaveAsync(settings with { Plan = order.Plan, MaxPeople = order.People }, cancellationToken);
+        await companies.SaveAsync(settings with { Plan = order.Plan, MaxPeople = order.People, IsActive = order.IsLetIn }, cancellationToken);
         return created;
     }
 }

@@ -24,6 +24,7 @@ public sealed class SiteOrderEntityConfiguration : IEntityTypeConfiguration<Site
         builder.Property(order => order.ChargePageUrl).HasMaxLength(SiteOrderRules.AddressLength);
         builder.Property(order => order.BoletoUrl).HasMaxLength(SiteOrderRules.AddressLength);
         builder.Property(order => order.PixCode).HasMaxLength(SiteOrderRules.PixCodeLength);
+        builder.Property(order => order.BoletoLine).HasMaxLength(SiteOrderRules.BoletoLineLength);
         builder.HasIndex(order => order.CreatedAt);
     }
 }

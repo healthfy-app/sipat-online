@@ -2,6 +2,7 @@ import { FileDown, LoaderCircle, Mail, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { CompanyRecord, useCompanyRecord } from '../checkout/CompanyRecord';
 import { Field } from '../checkout/Field';
+import { useBoleto } from '../checkout/ways';
 import { button, field } from '../components/ui';
 import { cn } from '../lib/cn';
 import { converted } from '../lib/ads';
@@ -18,11 +19,6 @@ const pdf = () => import('./pdf');
 type Errors = { name?: string; email?: string; cnpj?: string };
 type Result = 'saved' | 'mail' | 'unsent' | 'failed' | null;
 
-const done: Record<'saved' | 'mail', string> = {
-  saved: 'Pronto: o PDF está nos seus downloads.',
-  mail: 'Pronto: o orçamento chega no seu e-mail em instantes, e o PDF já está nos seus downloads.',
-};
-
 /**
  * "Orçamento em PDF": the plan and the people chosen, the buyer's name and e-mail, the company if they want it on the
  * quote, and two ways out, the file or the file and an e-mail from SIPAT Online to the buyer's own address. It opens from a plan of the home page and from the order of the
@@ -33,12 +29,16 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
   open: boolean; onClose: () => void; plan: PlanName; people: number; client?: Client; from: 'planos' | 'compra';
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const boleto = useBoleto();
   const id = useId();
   const [data, setData] = useState<Client>(client);
   const companyTyped = useRef(false);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState<'pdf' | 'mail' | null>(null);
   const [result, setResult] = useState<Result>(null);
+  // the address the e-mail goes to, which the confirmation names so that a typo is seen. It is kept from the click: the
+  // field is still open while the request is on its way, and may say something else when the answer comes
+  const [sentTo, setSentTo] = useState('');
   // the Receita's legal name goes on the quote, unless the buyer wrote one
   const lookup = useCompanyRecord(data.cnpj, legal => { if (!companyTyped.current) setData(current => ({ ...current, company: legal })); });
 
@@ -77,10 +77,11 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
       document.getElementById(`${id}-${first}`)?.focus();
       return;
     }
-    const quote = makeQuote(plan, people, data);
+    const quote = makeQuote(plan, people, data, boleto);
     if (!quote) return;
     setBusy(how);
     setResult(null);
+    setSentTo(data.email.trim());
     const registered = register(quote, how === 'pdf' ? 'pdf' : 'email', from);
     void registered.then(taken => { if (taken) converted('quote', { id: quote.number }); });
     try {
@@ -150,7 +151,9 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
           {result === 'failed'
             ? <>Não deu para gerar o PDF agora. Tente de novo ou <a href={whatsapp('Oi, quero um orçamento da SIPAT Online.')} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">fale com a gente no WhatsApp</a>.</>
             : result === 'unsent' ? 'O PDF está nos seus downloads, mas não deu para enviar o e-mail agora. Tente de novo daqui a pouco.'
-            : result ? done[result] : 'Por e-mail, o orçamento chega no endereço acima, pronto para encaminhar a quem aprova a compra.'}
+            : result === 'mail' ? <>Pronto: o orçamento vai para <span className="break-words">{sentTo}</span> e chega em instantes. O PDF já está nos seus downloads.</>
+            : result === 'saved' ? 'Pronto: o PDF está nos seus downloads.'
+            : 'Por e-mail, o orçamento chega no endereço acima, pronto para encaminhar a quem aprova a compra.'}
         </p>
         <p className="-mt-2 text-[13px] leading-relaxed text-muted">Seu nome e e-mail vão no orçamento e chegam à SIPAT Online, só para respondermos ao seu pedido.</p>
         <button type="button" onClick={onClose} aria-label="Fechar"

@@ -2059,6 +2059,13 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("BoletoDueOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("BoletoLine")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
                     b.Property<string>("BoletoUrl")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -2095,6 +2102,12 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<int>("Entry")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("EntryAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Key")
                         .IsRequired()
                         .HasMaxLength(63)
@@ -2113,6 +2126,9 @@ namespace SipatOnline.Infrastructure.Migrations
 
                     b.Property<DateTimeOffset?>("PaidAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("PaidByHand")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("People")
                         .HasColumnType("integer");

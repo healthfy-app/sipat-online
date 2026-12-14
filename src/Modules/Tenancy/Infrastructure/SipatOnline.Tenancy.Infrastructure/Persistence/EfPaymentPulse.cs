@@ -6,8 +6,11 @@ using SipatOnline.Tenancy.Application.Payments;
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
 /// <summary>The signs are columns of the account's own row: without an account there is no row, and each write touches nothing.</summary>
-public sealed class EfPaymentPulse(PlatformDbContext db, TimeProvider clock) : IPaymentPulse
+public class EfPaymentPulse(PlatformDbContext db, TimeProvider clock) : IPaymentPulse
 {
+    /// <summary>Which of the accounts the signs are of.</summary>
+    protected virtual int Account => PaymentAccountEntity.CheckoutId;
+
     public Task<PaymentPulse?> ReadAsync(CancellationToken cancellationToken) => Row.AsNoTracking()
         .Select(row => new PaymentPulse(row.NoticeAt, row.AnsweredAt, row.FailedAt, (PaymentFailure?)row.Failure, row.ChargedAt,
             row.ChargeFailedAt))
@@ -39,5 +42,12 @@ public sealed class EfPaymentPulse(PlatformDbContext db, TimeProvider clock) : I
             : Row.ExecuteUpdateAsync(set => set.SetProperty(row => row.FailedAt, now).SetProperty(row => row.Failure, (int)failure), cancellationToken);
     }
 
-    private IQueryable<PaymentAccountEntity> Row => db.PaymentAccounts.Where(row => row.Id == PaymentAccountEntity.OnlyId);
+    private IQueryable<PaymentAccountEntity> Row
+    {
+        get
+        {
+            var account = Account;
+            return db.PaymentAccounts.Where(row => row.Id == account);
+        }
+    }
 }

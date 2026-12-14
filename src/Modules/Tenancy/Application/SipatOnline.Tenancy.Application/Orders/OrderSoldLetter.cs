@@ -18,7 +18,7 @@ public sealed class OrderSoldLetter(ISiteOrderStore orders, ISiteMailDesk desk) 
             "Venda no site",
             $"{buyer.Company} comprou:",
             OrderWords.Money(order.Value),
-            [$"O pedido {order.Number} foi pago no site. Falta emitir a nota fiscal; o comprador recebe à parte o link para criar o acesso."])
+            [$"{Paid(order)} {Next(order)}"])
         {
             FactsTitle = "Dados da venda",
             Facts =
@@ -37,4 +37,18 @@ public sealed class OrderSoldLetter(ISiteOrderStore orders, ISiteMailDesk desk) 
         return new MailLetter(desk.Operation, buyer.Email, buyer.Name,
             $"Venda no site: {buyer.Company} - {order.Plan}, {OrderWords.Money(order.Value)}", content);
     }
+
+    private static string Paid(SiteOrder order) => order switch
+    {
+        { PaidByHand: true } => $"O pedido {order.Number} foi marcado como pago pela operação.",
+        { Method: PaymentMethod.Boleto } => $"O boleto do pedido {order.Number} foi pago.",
+        _ => $"O pedido {order.Number} foi pago no site.",
+    };
+
+    private static string Next(SiteOrder order) => order switch
+    {
+        { IsLetIn: false } => "Falta emitir a nota fiscal. A entrada desta empresa está fechada: abra em Pendentes, se for o caso.",
+        { CompanyId: not null, Entry: not EntryStatus.None } => "Falta emitir a nota fiscal. A empresa já tem o portal.",
+        _ => "Falta emitir a nota fiscal; o comprador recebe à parte o link para criar o acesso.",
+    };
 }

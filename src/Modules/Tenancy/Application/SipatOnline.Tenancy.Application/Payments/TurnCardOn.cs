@@ -14,7 +14,7 @@ public sealed class TurnCardOn(PaymentAccountDoor door, IPaymentAccountStore acc
     {
         if (await door.RefusalAsync(command.Password, cancellationToken) is { } refusal) return Result<PaymentAccountView>.Failure(refusal);
         if (!accounts.CanKeep) return Result<PaymentAccountView>.Failure(PaymentAccountErrors.NoVault);
-        if (CardTerms.Of(command.Merchant, command.Token, command.Installments) is not { } terms)
+        if (CardTerms.Of(command.Merchant, command.Token) is not { } terms)
             return Result<PaymentAccountView>.Failure(PaymentAccountErrors.CardInvalid);
         if (await accounts.FindAsync(cancellationToken) is not { } account) return Result<PaymentAccountView>.Failure(PaymentAccountErrors.NoAccount);
         if (terms.Token == account.ClientSecret || terms.Token == account.NoticeToken || terms.Token == account.ClientId)

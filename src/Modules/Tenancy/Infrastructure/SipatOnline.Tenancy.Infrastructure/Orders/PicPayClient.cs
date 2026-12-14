@@ -109,21 +109,12 @@ public sealed partial class PicPayClient(HttpClient http, PicPayTokens tokens, I
         try
         {
             var refusal = await response.Content.ReadFromJsonAsync<PicPayRefusal>(Json, cancellationToken);
-            return $"{refusal?.BusinessCode} {Told(refusal?.Message)}".Trim();
+            return $"{refusal?.BusinessCode} {PicPayWords.Told(refusal?.Message)}".Trim();
         }
         catch (Exception error) when (error is JsonException or NotSupportedException)
         {
             return "sem motivo legível";
         }
-    }
-
-    /// <summary>PicPay's own words, without any that may repeat what it was sent: a document, a phone, an e-mail, the token of a card.</summary>
-    private static string Told(string? message)
-    {
-        const int longest = 200;
-        var told = string.Join(' ', (message ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-            .Select(word => word.Any(letter => char.IsDigit(letter) || letter is '@' or '_') ? "…" : word));
-        return told.Length > longest ? told[..longest] : told;
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "O PicPay recusou {Method} {Step} com {Status}: {Reason}")]

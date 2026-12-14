@@ -1,0 +1,128 @@
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application.Entries;
+using SipatOnline.Tenancy.Application.Mail;
+using SipatOnline.Tenancy.Application.Orders;
+
+namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
+
+/// <summary>
+/// The site and the operation around one purchase by boleto: the buyer issues it, chooses the password and pays, and the
+/// operation lets the company in and says where the money is, each whenever it wants.
+/// </summary>
+internal sealed class BoletoScene
+{
+    public const string Address = "203.0.113.7";
+
+    public static readonly PlaceSiteOrderCommand Good = new("Ouro", 120, 981, "11.222.333/0001-81", "Boa Safra", "boa-safra", "Ana Lima",
+        "ana@boasafra.com.br", "(11) 98888-7777", "boleto", Address: Address);
+
+    private readonly FakeOrderTickets tickets = new();
+    private readonly FakeMailDesk desk = new();
+
+    public BoletoScene(FakeCurrentActor? actor = null, Guid? workingIn = null)
+    {
+        Entries = new FakeSiteEntryStore(Orders);
+        Gateway = new FakePaymentGateway { Clock = Clock };
+        Tenants = new FakeTenantStore(Journal);
+        Companies = new BoughtCompanies(Journal);
+        Audit = new FakeAuditTrail(Journal);
+        Mails = new FakeSiteMailOutbox(Journal, Clock);
+        Work = new FakeUnitOfWork(Journal);
+        Door = new EntryDoor(Entries, Companies, Audit, Mails, desk, Clock);
+        Desk = new EntryDesk(actor ?? FakeCurrentActor.Operator, new FakeTenantContext(workingIn), Audit, Clock);
+    }
+
+    public List<string> Journal { get; } = [];
+
+    public SteppedClock Clock { get; } = new(CompanyScene.Now);
+
+    public FakeSiteOrderStore Orders { get; } = new();
+
+    public FakeSiteEntryStore Entries { get; }
+
+    public FakePaymentGateway Gateway { get; }
+
+    public FakeTenantStore Tenants { get; }
+
+    public BoughtCompanies Companies { get; }
+
+    public FakeAuditTrail Audit { get; }
+
+    public FakeSiteMailOutbox Mails { get; }
+
+    public FakeBoletoCeiling Ceiling { get; } = new();
+
+    public FakePaidTwiceAlarm Alarm { get; } = new();
+
+    public SiteOrder Order => Orders.Only;
+
+    public string Ticket => tickets.Issue(Order.Id);
+
+    private FakeUnitOfWork Work { get; }
+
+    private EntryDoor Door { get; }
+
+    private EntryDesk Desk { get; }
+
+    private PaidOrder Paid => new(Door, Mails);
+
+    private SettlePayment Settler => new(Orders, Gateway, Paid, Work, Alarm, Clock);
+
+    private LastCharge Last => new(Orders, Gateway, Settler, Clock);
+
+    private NextCharge Next => new(Gateway, Last, Ceiling, Mails);
+
+    /// <summary>A scene with the boleto already issued and nothing noted yet.</summary>
+    public static async Task<BoletoScene> IssuedAsync(FakeCurrentActor? actor = null, Guid? workingIn = null)
+    {
+        var scene = new BoletoScene(actor, workingIn);
+        Assert.True((await scene.PlaceAsync(Good)).IsSuccess);
+        scene.Journal.Clear();
+        return scene;
+    }
+
+    /// <summary>A scene with the password already created, the company waiting at the door, and nothing noted yet.</summary>
+    public static async Task<BoletoScene> WaitingAsync(FakeCurrentActor? actor = null, Guid? workingIn = null)
+    {
+        var scene = await IssuedAsync(actor, workingIn);
+        Assert.True((await scene.ActivateAsync()).IsSuccess);
+        scene.Journal.Clear();
+        return scene;
+    }
+
+    public Task<Result<SiteOrderView>> PlaceAsync(PlaceSiteOrderCommand command) =>
+        new PlaceSiteOrder(Orders, tickets, Gateway, new SiteKeys(Tenants, new FakePortalAddresses()), Next, Clock).HandleAsync(command, CancellationToken.None);
+
+    public Task<Result<SiteOrderView>> ChangeAsync(string method) => new ChangePaymentMethod(Orders, tickets, Gateway, Last, Next)
+        .HandleAsync(new ChangePaymentMethodCommand(Ticket, method, Address), CancellationToken.None);
+
+    public Task<Result<SiteOrderView>> PayByCardAsync() => new PayByCard(Orders, tickets, Gateway, Last, Orders, new FakeCardCeiling())
+        .HandleAsync(new PayByCardCommand(Ticket, "card_t/AIChh82EgN440hTW8vQq", Address), CancellationToken.None);
+
+    public Task<Result<SiteOrderView>> ActivateAsync() => new ActivateSiteOrder(Orders, tickets, Work,
+            new SiteCompanyOpener(Tenants, new FakeAdministrators(Journal), Companies, Audit, new FakePortalAddresses(), Clock), Mails, desk)
+        .HandleAsync(new ActivateSiteOrderCommand(Ticket, "senha-da-ana", null), CancellationToken.None);
+
+    public Task<Result<bool>> SettleAsync(string? charge = null) =>
+        Settler.HandleAsync(new SettlePaymentCommand(charge ?? Order.Charge!.Id), CancellationToken.None);
+
+    /// <summary>The bank told the gateway of the payment, and the server asked.</summary>
+    public Task<Result<bool>> BankPaysAsync()
+    {
+        Gateway.Set(Order.Charge!.Id, PaymentState.Paid);
+        return SettleAsync();
+    }
+
+    public Task<Result<BoletoFile>> FileAsync(IBoletoGateway boletos) =>
+        new GetBoletoFile(Orders, tickets, boletos).HandleAsync(new GetBoletoFileQuery(Ticket), CancellationToken.None);
+
+    public Task<Result<EntryLine>> MoveAsync(string entry) =>
+        new ChangeEntry(Desk, Orders, Door, Work, Clock).HandleAsync(new ChangeEntryCommand(Order.Id, entry), CancellationToken.None);
+
+    public Task<Result<EntryLine>> SayAsync(string payment) =>
+        new SayPayment(Desk, Orders, Entries, Paid, Work, Clock).HandleAsync(new SayPaymentCommand(Order.Id, payment), CancellationToken.None);
+
+    public Task<Result<EntryBook>> ListAsync() => new ListEntries(Desk, Entries, desk, Clock).HandleAsync(new ListEntriesQuery(), CancellationToken.None);
+
+    public Task<Result<int>> CountAsync() => new CountWaitingEntries(Desk, Entries).HandleAsync(new CountWaitingEntriesQuery(), CancellationToken.None);
+}
