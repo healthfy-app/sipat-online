@@ -5,17 +5,12 @@ namespace SipatOnline.Tenancy.Application.Orders;
 /// <summary>Who charges for SIPAT Online. Each call that the gateway does not answer throws <see cref="PaymentGatewayException"/>, but for the card.</summary>
 public interface IPaymentGateway
 {
-    /// <summary>
-    /// The ways to pay it charges with the order alone: the buyer gets a code or a page to pay with. A card typed on the
-    /// site is apart (<see cref="PaymentsState.Card"/>): it is charged once the buyer's browser brings its token.
-    /// </summary>
-    IReadOnlyList<PaymentMethod> Methods { get; }
-
     Task<PaymentsState> StateAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Charges the order. Asked again for the same order and the same last charge (two clicks, an answer that was lost), it
-    /// gives the charge already made instead of another.
+    /// Charges the order by a Pix or a boleto, as it says: the buyer gets a code or a slip to pay with. A card typed on the
+    /// site is apart (<see cref="ChargeCardAsync"/>). Asked again for the same order and the same last charge (two clicks, an
+    /// answer that was lost), it gives the charge already made instead of another.
     /// </summary>
     Task<PaymentCharge> ChargeAsync(SiteOrder order, CancellationToken cancellationToken);
 
@@ -35,7 +30,10 @@ public interface IPaymentGateway
     /// <summary>The payment, or null when the gateway does not know it.</summary>
     Task<GatewayPayment?> FindAsync(string chargeId, CancellationToken cancellationToken);
 
-    /// <summary>Takes back a charge nobody paid, so that it cannot be paid any more.</summary>
+    /// <summary>
+    /// Takes back a charge nobody paid, so that it cannot be paid any more. A boleto leaves the banks' system in its own time:
+    /// the gateway takes the request and may still call it waiting for a while.
+    /// </summary>
     Task CancelAsync(string chargeId, CancellationToken cancellationToken);
 
     /// <summary>Whether a notice carries the secret agreed with the gateway.</summary>

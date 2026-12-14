@@ -9,6 +9,12 @@ public interface ISiteMailOutbox
     /// <summary>Asks for an e-mail, due after a wait (none, for most). Asked again for the same subject, it is still one e-mail.</summary>
     Task AddAsync(SiteMailKind kind, Guid reference, TimeSpan after, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Asks for an e-mail whose subject changed, as a second boleto of the same order: sent before or not, it leaves, once, after
+    /// the wait.
+    /// </summary>
+    Task AgainAsync(SiteMailKind kind, Guid reference, TimeSpan after, CancellationToken cancellationToken);
+
     /// <summary>Takes the ones that are due, each held until <paramref name="heldUntil"/>: two servers never take the same one, and one that dies gives it back.</summary>
     Task<IReadOnlyList<SiteMail>> TakeDueAsync(DateTimeOffset now, DateTimeOffset heldUntil, int take, CancellationToken cancellationToken);
 

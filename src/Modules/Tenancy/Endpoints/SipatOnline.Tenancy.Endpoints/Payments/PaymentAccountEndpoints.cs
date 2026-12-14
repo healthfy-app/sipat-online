@@ -58,7 +58,7 @@ public static class PaymentAccountEndpoints
         view.Test,
         view.ClientIdEnd,
         view.ConnectedAt,
-        Card = view.Card is { } card ? new { card.Merchant, card.TokenEnd, card.Installments } : null,
+        Card = view.Card is { } card ? new { card.Merchant, card.TokenEnd } : null,
         view.Pulse?.NoticeAt,
         view.Pulse?.AnsweredAt,
         view.Pulse?.ChargedAt,

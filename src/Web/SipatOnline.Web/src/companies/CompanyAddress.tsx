@@ -11,8 +11,11 @@ export function companyAddress(key: string, host = window.location.host): string
   return `https://${key}.${base}`;
 }
 
-/** The company's address as a link, with a discreet copy, for the operator to hand to the client. */
-export default function CompanyAddress({ companyKey, className, inactive = false }: { companyKey: string; className?: string; inactive?: boolean }) {
+/**
+ * The company's address as a link, with a discreet copy, for the operator to hand to the client. `pending` is for a company
+ * still to come in: the address is already its own, and nobody answers there yet.
+ */
+export default function CompanyAddress({ companyKey, className, inactive = false, pending = false }: { companyKey: string; className?: string; inactive?: boolean; pending?: boolean }) {
   const [copied, setCopied] = useState(false);
   const url = companyAddress(companyKey);
   const shown = url.replace(/^https:\/\//, '');
@@ -24,9 +27,9 @@ export default function CompanyAddress({ companyKey, className, inactive = false
     } catch { /* no clipboard: the link is still there */ }
   };
   // an inactive company's address answers nobody: it is shown as what it was, not as a door to open
-  if (inactive) {
-    return <span className={cn('inline-flex min-w-0 max-w-full items-center text-xs text-muted-foreground line-through decoration-muted-foreground/50', className)}
-      title="O endereço não abre enquanto a empresa está inativa"><span className="min-w-0 truncate">{shown}</span></span>;
+  if (inactive || pending) {
+    return <span className={cn('inline-flex min-w-0 max-w-full items-center text-xs text-muted-foreground', inactive && 'line-through decoration-muted-foreground/50', className)}
+      title={inactive ? 'O endereço não abre enquanto a empresa está inativa' : 'O endereço ainda não abre'}><span className="min-w-0 truncate">{shown}</span></span>;
   }
   return (
     <span className={cn('group/address inline-flex min-w-0 max-w-full items-center gap-0.5 align-middle text-xs', className)}>

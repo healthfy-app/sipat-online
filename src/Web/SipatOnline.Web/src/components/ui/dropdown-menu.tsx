@@ -1,4 +1,5 @@
 import * as DropdownPrimitive from '@radix-ui/react-dropdown-menu';
+import { Check } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -23,19 +24,36 @@ export function DropdownMenuContent({ className, sideOffset = 6, align = 'end', 
   );
 }
 
+const item = [
+  'relative flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-2 text-sm outline-none',
+  'data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+  '[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground',
+];
+
 export function DropdownMenuItem({ className, variant = 'default', ...props }: ComponentProps<typeof DropdownPrimitive.Item> & { variant?: 'default' | 'destructive' }) {
   return (
     <DropdownPrimitive.Item
       className={cn(
-        'relative flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-2 text-sm outline-none',
-        'data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-        '[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground',
+        item,
         variant === 'destructive' && 'text-destructive data-[highlighted]:bg-destructive-soft data-[highlighted]:text-destructive [&_svg]:text-destructive',
         className,
       )}
       data-slot="dropdown-menu-item"
       {...props}
     />
+  );
+}
+
+/** A menu where one choice holds at a time. */
+export const DropdownMenuRadioGroup = DropdownPrimitive.RadioGroup;
+
+/** One of those choices; the one that holds has the check. */
+export function DropdownMenuRadioItem({ className, children, ...props }: ComponentProps<typeof DropdownPrimitive.RadioItem>) {
+  return (
+    <DropdownPrimitive.RadioItem className={cn(item, 'pr-9', className)} data-slot="dropdown-menu-radio-item" {...props}>
+      {children}
+      <DropdownPrimitive.ItemIndicator className="absolute top-1/2 right-2.5 -translate-y-1/2"><Check aria-hidden="true" className="text-primary!" /></DropdownPrimitive.ItemIndicator>
+    </DropdownPrimitive.RadioItem>
   );
 }
 

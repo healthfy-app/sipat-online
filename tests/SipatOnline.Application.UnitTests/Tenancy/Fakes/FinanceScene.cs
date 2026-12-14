@@ -62,11 +62,23 @@ internal sealed class FinanceScene
     }
 
     /// <summary>An order of the site as the store hands it over, paid at that moment unless it is still waiting.</summary>
-    public SiteOrder Ordered(FinanceCompany? company, string buyer, DateTimeOffset at, decimal value, int people, SiteOrderStatus status)
+    /// <param name="dueOn">The day its boleto falls due, for one bought by boleto, whose company was let in unless told otherwise.</param>
+    public SiteOrder Ordered(FinanceCompany? company, string buyer, DateTimeOffset at, decimal value, int people, SiteOrderStatus status,
+        string? dueOn = null, EntryStatus entry = EntryStatus.Allowed)
     {
         var order = new SiteOrder(Guid.NewGuid(), at.AddHours(-1), status, company?.Plan ?? CompanyPlan.Bronze, people, value,
             new SiteBuyer("11222333000181", buyer, "buyer", "Quem Comprou", "compras@example.com", "11999990000"), PaymentMethod.Pix,
             PaidAt: status == SiteOrderStatus.Pending ? null : at, CompanyId: company?.Id);
+        if (dueOn is not null)
+        {
+            order = order with
+            {
+                Method = PaymentMethod.Boleto,
+                Charge = new PaymentCharge("boleto", null, null, null, at.AddDays(40), new BoletoSlip("linha", DateOnly.Parse(dueOn))),
+                Entry = entry,
+            };
+        }
+
         Finance.Orders.Add(order);
         return order;
     }

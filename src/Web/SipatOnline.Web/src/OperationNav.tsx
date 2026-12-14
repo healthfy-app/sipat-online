@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { SupportBadge } from './chat/help/SupportBadge';
+import { EntriesBadge } from './entries/EntriesBadge';
 
 const link = ({ isActive }: { isActive: boolean }) => `sidebar-link${isActive ? ' active' : ''}`;
 
@@ -9,6 +10,7 @@ export function OperationNav() {
     <>
       <p className="sidebar-label sidebar-label-spaced">OPERAÇÃO</p>
       <NavLink className={link} to="/platform" end>Empresas</NavLink>
+      <NavLink className={link} to="/platform/pendentes">Pendentes<EntriesBadge /></NavLink>
       <NavLink className={link} to="/platform/courses">Conteúdos</NavLink>
       <NavLink className={link} to="/platform/videos">Biblioteca de vídeos</NavLink>
       <NavLink className={link} to="/platform/qualidade">Monitor de Desempenho</NavLink>

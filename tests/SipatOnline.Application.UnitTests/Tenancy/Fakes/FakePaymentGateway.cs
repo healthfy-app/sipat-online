@@ -14,7 +14,13 @@ internal sealed class FakePaymentGateway : IPaymentGateway
 
     public bool IsOn { get; set; } = true;
 
-    public IReadOnlyList<PaymentMethod> Methods { get; set; } = Enum.GetValues<PaymentMethod>();
+    /// <summary>Whether it issues boletos, which a site may have without the Pix or the other way round.</summary>
+    public bool Boletos { get; set; } = true;
+
+    public bool Pix { get; set; } = true;
+
+    /// <summary>The line and the day of every boleto it issues.</summary>
+    public static readonly BoletoSlip Slip = new("38090100060000112208433949490990511690000003199", new DateOnly(2026, 12, 14));
 
     /// <summary>Whether it lets an account in.</summary>
     public bool Accepts { get; set; } = true;
@@ -33,10 +39,14 @@ internal sealed class FakePaymentGateway : IPaymentGateway
 
     public TimeProvider Clock { get; set; } = TimeProvider.System;
 
-    public Task<PaymentsState> StateAsync(CancellationToken cancellationToken) => Task.FromResult(new PaymentsState(IsOn, IsOn, Card));
+    public Task<PaymentsState> StateAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(new PaymentsState(IsOn && Pix, IsOn && Pix, Card, IsOn && Boletos));
 
     /// <summary>While true, no call is answered.</summary>
     public bool Down { get; set; }
+
+    /// <summary>While false, no new charge is made; the ones there are still answer.</summary>
+    public bool Charges { get; set; } = true;
 
     public List<string> Cancelled { get; } = [];
 
@@ -48,9 +58,12 @@ internal sealed class FakePaymentGateway : IPaymentGateway
     public Task<PaymentCharge> ChargeAsync(SiteOrder order, CancellationToken cancellationToken)
     {
         Answer();
+        if (!Charges) throw new PaymentGatewayException("not now");
         var id = $"pay_{++made}";
-        payments[id] = new GatewayPayment(id, order.Id, order.Value, PaymentState.Waiting, order.Method == PaymentMethod.Pix);
-        return Task.FromResult(new PaymentCharge(id, "pagina", null, order.Method == PaymentMethod.Pix ? "codigo" : null));
+        payments[id] = new GatewayPayment(id, order.Id, order.Value, PaymentState.Waiting, order.Method);
+        return Task.FromResult(order.Method == PaymentMethod.Boleto
+            ? new PaymentCharge(id, null, null, null, Clock.GetUtcNow().AddDays(35), Slip)
+            : new PaymentCharge(id, "pagina", null, "codigo"));
     }
 
     public PaymentCharge? NextCardCharge(SiteOrder order) => new($"pay_{made + 1}", null, null, null, Clock.GetUtcNow() + CardHold);
@@ -81,8 +94,8 @@ internal sealed class FakePaymentGateway : IPaymentGateway
         Answer();
         if (!TakesBack) throw new PaymentGatewayException("not now");
         Cancelled.Add(chargeId);
-        // one already paid is given back, as at PicPay
-        if (payments.GetValueOrDefault(chargeId) is { } payment)
+        // one already paid is given back, as at PicPay; a boleto is only on its way out, and goes on waiting until the banks know
+        if (payments.GetValueOrDefault(chargeId) is { } payment && payment is not { Method: PaymentMethod.Boleto, State: PaymentState.Waiting })
             payments[chargeId] = payment with { State = payment.State == PaymentState.Paid ? PaymentState.Returned : PaymentState.Ended };
         return Task.CompletedTask;
     }

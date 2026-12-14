@@ -12,9 +12,16 @@ internal sealed partial record PicPayCustomer(string Name, string Email, string 
     /// <summary>The buyer, or null when PicPay would not take it: a Pix does not need one.</summary>
     public static PicPayCustomer? Of(SiteBuyer buyer)
     {
-        var name = NotInAName().Replace(buyer.Company.Normalize(NormalizationForm.FormC), " ").Trim();
+        var name = NameOf(buyer.Company, NameLength);
         if (name.Length == 0 || !Address().IsMatch(buyer.Email)) return null;
-        return new PicPayCustomer(name[..Math.Min(name.Length, NameLength)], buyer.Email, "CNPJ", buyer.Cnpj);
+        return new PicPayCustomer(name, buyer.Email, "CNPJ", buyer.Cnpj);
+    }
+
+    /// <summary>The name of a company with the characters PicPay takes, cut to a length.</summary>
+    public static string NameOf(string company, int length)
+    {
+        var name = NotInAName().Replace(company.Normalize(NormalizationForm.FormC), " ").Trim();
+        return name.Length <= length ? name : name[..length].TrimEnd();
     }
 
     [GeneratedRegex(@"[^\p{L}&0-9]+")]

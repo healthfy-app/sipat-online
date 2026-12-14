@@ -1,4 +1,5 @@
-import { Check, Clock, Plus, QrCode, TriangleAlert, Undo2, type LucideIcon } from 'lucide-react';
+import { Check, Clock, Hourglass, Plus, TriangleAlert, Undo2, type LucideIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import type { FinanceCompanyRow, FinanceReport, FinanceSale } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,9 +17,12 @@ const statusLook: Record<HistoryStatus, { variant: 'success' | 'warning' | 'dest
   received: { variant: 'success', icon: Check },
   due: { variant: 'warning', icon: Clock },
   late: { variant: 'destructive', icon: TriangleAlert },
-  waiting: { variant: 'neutral', icon: QrCode },
+  waiting: { variant: 'neutral', icon: Hourglass },
   refunded: { variant: 'neutral', icon: Undo2 },
 };
+
+/** To where a purchase by boleto is settled: it is the operation that says it was paid when the bank does not. */
+export const PendingLink = ({ what }: { what: string }) => <Button asChild size="sm" variant="outline"><Link aria-label={`Ver em Pendentes ${what}`} to="/platform/pendentes">Ver em Pendentes</Link></Button>;
 
 /** Where a sale stands, in a word and a sign: never by the colour alone. */
 export function StatusBadge({ status }: { status: HistoryStatus }) {
@@ -27,8 +31,8 @@ export function StatusBadge({ status }: { status: HistoryStatus }) {
 }
 
 /**
- * The sales of a company in the year, a line each. One written by hand can be changed or taken away; one paid on the
- * site is as the site charged it, and is only shown.
+ * The sales of a company in the year, a line each. One written by hand can be changed or taken away; one of the site is
+ * as the site charged it, and is only shown. A company that came in before paying is settled in its own page.
  */
 export function SaleLines({ company, report, actions }: { company: FinanceCompanyRow; report: FinanceReport; actions: SaleActions }) {
   return <div className="grid gap-3">
@@ -61,6 +65,7 @@ export function SaleLines({ company, report, actions }: { company: FinanceCompan
               <Button aria-label={`Alterar ${what}`} onClick={() => actions.onEdit(company, sale)} size="sm" variant="outline">Editar</Button>
               <Button aria-label={`Excluir ${what}`} onClick={() => actions.onRemove(company, sale)} size="sm" variant="destructive">Excluir</Button>
             </>}
+            {!direct && !sale.received && <PendingLink what={what} />}
           </div>
         </li>;
       })}

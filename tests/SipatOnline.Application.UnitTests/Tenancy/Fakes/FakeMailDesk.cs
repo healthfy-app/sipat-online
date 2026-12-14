@@ -17,6 +17,8 @@ internal sealed class FakeMailDesk : ISiteMailDesk
 
     public string Site => "https://sipat.test";
 
+    public string EntriesPage => "https://ops.sipat.test/platform/pendentes";
+
     public string OrderPage(string ticket) => $"https://sipat.test/pedido#{ticket}";
 
     public string BuyPage(string plan, int people) => $"https://sipat.test/contratar?plano={plan}&pessoas={people}";

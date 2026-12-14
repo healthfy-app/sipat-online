@@ -41,6 +41,11 @@ public sealed class SiteOrderEntity
 
     public string? PixCode { get; set; }
 
+    /// <summary>The line of digits of the boleto, and the day it falls due; null for any other charge.</summary>
+    public string? BoletoLine { get; set; }
+
+    public DateOnly? BoletoDueOn { get; set; }
+
     /// <summary>Until when the last charge can be paid; for a card typed on the site, until when its answer is waited for.</summary>
     public DateTimeOffset? ChargeUntil { get; set; }
 
@@ -48,6 +53,15 @@ public sealed class SiteOrderEntity
     public int CardAttempts { get; set; }
 
     public DateTimeOffset? PaidAt { get; set; }
+
+    /// <summary>The operation said it was paid, and the gateway did not say so yet.</summary>
+    public bool PaidByHand { get; set; }
+
+    /// <summary>Whether the operation lets the company in before the payment (EntryStatus): zero for an order that never asked for it.</summary>
+    public int Entry { get; set; }
+
+    /// <summary>Since when the entry stands as it is; null until the company exists or the operation decides.</summary>
+    public DateTimeOffset? EntryAt { get; set; }
 
     /// <summary>The company it opened. No foreign key: the sale outlives the company.</summary>
     public Guid? OpenedCompanyId { get; set; }

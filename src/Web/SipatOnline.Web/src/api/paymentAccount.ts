@@ -2,8 +2,8 @@ import { json, requestJson } from './http';
 
 // ---------- Conta que recebe os pagamentos do site ----------
 
-/** On what terms the site takes a card: the CNPJ of the account, the end of PicPay's token for the browser, and in how many months it splits. */
-export interface CardTerms { merchant: string; tokenEnd: string; installments: number }
+/** On what terms the site takes a card, always for the whole price at once: the CNPJ of the account and the end of PicPay's token for the browser. */
+export interface CardTerms { merchant: string; tokenEnd: string }
 
 /** The PicPay account as the server tells it: never a secret. `canKeep` is whether the server has the key that protects one. */
 export interface PaymentAccount {
@@ -28,7 +28,7 @@ export const connectPaymentAccount = (credentials: PaymentCredentials) => reques
 /** Asks PicPay now whether it lets the account in. Nothing is charged. */
 export const checkPaymentAccount = () => requestJson<PaymentAccount>(`${address}/check`, json('POST'));
 
-export const turnCardOn = (terms: { merchant: string; token: string; installments: number; password: string }) =>
+export const turnCardOn = (terms: { merchant: string; token: string; password: string }) =>
   requestJson<PaymentAccount>(`${address}/card`, json('PUT', terms));
 
 export const turnCardOff = (password: string) => requestJson<PaymentAccount>(`${address}/card/off`, json('POST', { password }));

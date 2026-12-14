@@ -27,6 +27,15 @@ public static class PaymentAccountErrors
     public static DomainError CardTokenIsSecret { get; } =
         new("payment.card.secret", "Este valor é uma credencial secreta da conta, e o token do cartão é público. Cole o token do checkout transparente (transparentToken).");
 
+    public static DomainError BoletoInvalid { get; } =
+        new("payment.boleto.invalid", "Cole o client_id e o client_secret da aba Boletos do painel do PicPay, sem espaços.");
+
+    public static DomainError BoletoTermInvalid { get; } =
+        new("payment.boleto.term", "Escolha em quantos dias o boleto vence, de 1 a 30.");
+
+    public static DomainError BoletoRefused { get; } =
+        new("payment.boleto.refused", "O PicPay não aceitou essas credenciais. Confira se são as da aba Boletos do painel: elas não são as mesmas do Checkout.");
+
     public static DomainError CardInvalid { get; } =
-        new("payment.card.invalid", "Preencha o CNPJ da conta no PicPay, o token do checkout transparente, sem espaços, e em quantas vezes o site parcela, de 1 a 12.");
+        new("payment.card.invalid", "Preencha o CNPJ da conta no PicPay e o token do checkout transparente, sem espaços.");
 }

@@ -9,7 +9,8 @@ namespace SipatOnline.Tenancy.Infrastructure.Orders;
 /// <summary>
 /// PicPay charges for the site: by Pix, with the order alone, and by a card typed on the site, when the account has the
 /// terms for it (<see cref="PicPayCards"/>). Not by the card page PicPay hosts: it takes no reference of ours and its answer
-/// brings none, so a card paid there could not be tied to its order. PicPay has no boleto in this product.
+/// brings none, so a card paid there could not be tied to its order. Its boletos are a product apart
+/// (<see cref="PicPayBoletos"/>), and <see cref="PicPaySiteGateway"/> puts the two together.
 /// </summary>
 public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayClient picpay, PicPayCards cards, IPaymentPulse pulse,
     IOptions<PicPayOptions> options, TimeProvider clock)
@@ -19,10 +20,6 @@ public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayCl
 
     /// <summary>How many ids are tried when PicPay already has the first ones, dead: expired or refused before the order kept them.</summary>
     private const int Tries = 3;
-
-    private static readonly PaymentMethod[] Offered = [PaymentMethod.Pix];
-
-    public IReadOnlyList<PaymentMethod> Methods => Offered;
 
     public async Task<PaymentsState> StateAsync(CancellationToken cancellationToken)
     {
@@ -98,7 +95,7 @@ public sealed class PicPayPaymentGateway(IPaymentAccountStore accounts, PicPayCl
         // a notice of something else the account sells is not asked about
         if (PicPayChargeId.OrderOf(chargeId) is not { } order || await accounts.FindAsync(cancellationToken) is not { } account) return null;
         return await ReadAsync(account, chargeId, cancellationToken) is { } charge
-            ? new GatewayPayment(chargeId, order, charge.Whole / Cents, charge.State, charge.IsPix)
+            ? new GatewayPayment(chargeId, order, charge.Whole / Cents, charge.State, charge.IsPix ? PaymentMethod.Pix : PaymentMethod.Card)
             : null;
     }
 

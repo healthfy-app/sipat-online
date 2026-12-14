@@ -16,6 +16,18 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.57.0', date: '14/12/2026', title: 'Boleto no site, e a empresa entra antes de pagar',
+    changes: [
+      { kind: 'novo', text: 'O site passa a aceitar boleto do PicPay, ao lado do Pix e do cartão. Assim que o boleto é gerado, quem comprou cria a senha e a empresa já nasce na plataforma, sem esperar o banco.' },
+      { kind: 'novo', text: '"Pendentes", no menu da operação: as empresas que compraram por boleto esperam ali a sua liberação, com os dados de quem comprou, o valor e o vencimento. O número no menu mostra quantas esperam.' },
+      { kind: 'novo', text: 'A entrada e o pagamento são dois status separados, e você muda cada um quando quiser: dá para liberar a entrada e a empresa pagar depois. Ela continua em Pendentes até pagar. Quando o PicPay confirma o pagamento, quem ainda esperava entra sozinho.' },
+      { kind: 'novo', text: '"Boleto", em Gestor financeiro, Recebimento: a operação liga e desliga o boleto e escolhe em quantos dias ele vence. As credenciais são as da aba Boletos do painel do PicPay, diferentes das do Checkout.' },
+      { kind: 'melhoria', text: 'No Gestor financeiro, a compra de uma empresa que entrou antes de pagar aparece como a receber e, passado o vencimento, em atraso.' },
+      { kind: 'melhoria', text: 'O cartão de crédito do site é cobrado sempre à vista. A escolha de parcelas saiu da página do cartão e do Recebimento.' },
+      { kind: 'correcao', text: 'Uma tabela mais larga que a tela rola dentro da própria caixa, sem empurrar a página para o lado.' },
+    ],
+  },
+  {
     version: '1.56.1', date: '13/12/2026', title: 'Filtros do mapa mais claros',
     changes: [
       { kind: 'melhoria', text: 'O filtro de funcionários diz quantas empresas têm o número anotado e quantas ainda não têm, com um clique para mostrar todas.' },

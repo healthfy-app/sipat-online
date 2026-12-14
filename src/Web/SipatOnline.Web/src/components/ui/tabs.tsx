@@ -36,8 +36,9 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsP
 }
 
 export function TabsContent({ className, ...props }: ComponentProps<typeof TabsPrimitive.Content>) {
-  // the tab that opens arrives softly instead of swapping in at once
-  return <TabsPrimitive.Content className={cn('grid min-w-0 gap-4 outline-none motion-safe:data-[state=active]:animate-arrive', className)} data-slot="tabs-content" {...props} />;
+  // the tab that opens arrives softly instead of swapping in at once, and the closed ones, empty, leave no gap above it;
+  // a table wider than the page scrolls inside its own box instead of widening everything
+  return <TabsPrimitive.Content className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 outline-none data-[state=inactive]:hidden motion-safe:data-[state=active]:animate-arrive', className)} data-slot="tabs-content" {...props} />;
 }
 
 export function TabCount({ className, ...props }: ComponentProps<'span'>) {

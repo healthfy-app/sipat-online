@@ -1,25 +1,24 @@
-import { MessageCircle, QrCode } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { useState, type RefObject } from 'react';
 import { button, errorText, stepTitle } from '../components/ui';
 import { whatsapp } from '../lib/contact';
+import type { Instead } from './instead';
 
 /**
  * No card is taken for this order: the card is off, or the order tried as many as one order may. What is left is the
- * Pix, and the people of SIPAT Online.
+ * other way to pay it, and the people of SIPAT Online.
  */
-export function CardClosed({ message, number, heading, onPix }: {
-  message: string; number: string; heading: RefObject<HTMLHeadingElement | null>;
-  /** Leaves this page when it works, and throws what the buyer should read when it does not. */
-  onPix: () => Promise<void>;
+export function CardClosed({ message, number, heading, instead }: {
+  message: string; number: string; heading: RefObject<HTMLHeadingElement | null>; instead: Instead;
 }) {
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
 
-  const pix = async () => {
+  const leave = async () => {
     setBusy(true);
     setRefusal(null);
     try {
-      await onPix();
+      await instead.act();
     } catch (problem) {
       setRefusal(problem instanceof Error && problem.message ? problem.message : 'Não foi possível gerar o Pix agora. Tente de novo em instantes.');
       setBusy(false);
@@ -34,8 +33,8 @@ export function CardClosed({ message, number, heading, onPix }: {
       </div>
       {refusal && <p role="alert" className={errorText}>{refusal}</p>}
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={() => void pix()} disabled={busy} className={button('signal')}>
-          <QrCode aria-hidden="true" className="size-[18px]" />{busy ? 'Gerando o Pix…' : 'Pagar com Pix'}
+        <button type="button" onClick={() => void leave()} disabled={busy} className={button('signal')}>
+          <instead.icon aria-hidden="true" className="size-[18px]" />{busy ? instead.going : instead.go}
         </button>
         <a href={whatsapp(`Oi, preciso de ajuda para pagar o pedido ${number}.`)} target="_blank" rel="noopener noreferrer" className={button('outline')}>
           <MessageCircle aria-hidden="true" className="size-[18px]" />Falar com a gente

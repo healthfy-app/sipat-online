@@ -36,6 +36,12 @@ export const leadLight = 'text-lg leading-relaxed text-pretty text-[#c9dbd2]';
 /** The heading of a checkout step. It takes the focus when the step changes, so it draws no outline. */
 export const stepTitle = 'font-display text-[clamp(1.875rem,4vw,2.25rem)] font-extrabold leading-tight tracking-[-0.02em] outline-none';
 
+/** The heading of another part of the same page, under the step's own. */
+export const partTitle = 'font-display text-[clamp(1.5rem,3.2vw,1.75rem)] font-extrabold leading-tight tracking-[-0.02em] text-balance outline-none';
+
+/** An action that reads as a link inside a line of text. */
+export const textButton = 'min-h-11 cursor-pointer rounded-lg font-bold text-brand underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand disabled:opacity-60';
+
 /** A text field: the border turns green and a soft ring shows where the person is typing; red when it needs fixing. */
 export const field = 'h-13 w-full min-w-0 rounded-[14px] border-[1.5px] border-line-strong bg-surface px-3.5 text-base font-semibold text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:font-medium placeholder:text-muted/70 focus:border-brand focus:ring-4 focus:ring-brand/15 aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/15';
 
