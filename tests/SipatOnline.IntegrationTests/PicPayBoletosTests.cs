@@ -92,6 +92,124 @@ public sealed class PicPayBoletosTests : IDisposable
     }
 
     [Fact]
+    public async Task A_boleto_that_never_reached_its_order_is_taken_back_and_never_given_again()
+    {
+        picpay.LineComesAfter = 1000;
+        await Assert.ThrowsAsync<PaymentGatewayException>(() => gateway.ChargeAsync(Order, default));
+        Assert.True(boletos.IsAsked(Order));
+        picpay.Failure = HttpStatusCode.InternalServerError;
+        Assert.False(await boletos.TakeBackAsync(Order));
+        picpay.Failure = null;
+
+        Assert.True(await boletos.TakeBackAsync(Order));
+        Assert.True((bool?)picpay.Only["leaving"]);
+        Assert.False(boletos.IsAsked(Order));
+
+        // PicPay goes on listing it as waiting: the next one the buyer asks for is another
+        var first = picpay.Boletos.Keys.Single();
+        picpay.LineComesAfter = 0;
+        Assert.DoesNotContain(first.ToString("N"), (await gateway.ChargeAsync(Order, default)).Id, StringComparison.Ordinal);
+        Assert.Equal(2, picpay.Boletos.Count);
+    }
+
+    [Fact]
+    public async Task A_boleto_with_its_line_is_its_order_s_and_loose_when_the_order_did_not_keep_it()
+    {
+        var charge = await gateway.ChargeAsync(Order, default);
+
+        // its order is about to keep it, or has it: nobody else takes it back
+        Assert.False(await boletos.TakeBackAsync(Order));
+        clock.Now += TimeSpan.FromMinutes(2);
+        Assert.True(await boletos.TakeBackAsync(Order with { Charge = charge }));
+        Assert.Null(picpay.Only["leaving"]);
+
+        // the order could not keep it, as when the database failed: it goes before a Pix
+        Assert.True(await boletos.TakeBackAsync(Order));
+        Assert.True((bool?)picpay.Only["leaving"]);
+    }
+
+    [Fact]
+    public async Task An_order_that_was_paid_leaves_no_boleto_behind_but_the_one_that_paid_it()
+    {
+        var charge = await gateway.ChargeAsync(Order, default);
+
+        Assert.True(await boletos.TakeBackAsync(Order, charge.Id));
+        Assert.Null(picpay.Only["leaving"]);
+        Assert.True(await boletos.TakeBackAsync(Order, $"{Order.Id:N}-1"));
+        Assert.True((bool?)picpay.Only["leaving"]);
+    }
+
+    [Fact]
+    public async Task A_boleto_its_order_took_back_holds_nobody()
+    {
+        await gateway.CancelAsync((await gateway.ChargeAsync(Order, default)).Id, default);
+        Assert.False(boletos.IsAsked(Order));
+        Assert.True(await boletos.TakeBackAsync(Order));
+    }
+
+    [Fact]
+    public async Task A_loose_boleto_is_remembered_while_it_can_be_paid_and_holds_nobody_once_its_account_is_gone()
+    {
+        picpay.LineComesAfter = 1000;
+        await Assert.ThrowsAsync<PaymentGatewayException>(() => gateway.ChargeAsync(Order, default));
+        picpay.Failure = HttpStatusCode.InternalServerError;
+        clock.Now += TimeSpan.FromDays(30);
+        Assert.False(await boletos.TakeBackAsync(Order));
+
+        var account = accounts.Kept!;
+        accounts.Kept = account with { ClientId = "outra-conta" };
+        Assert.True(await boletos.TakeBackAsync(Order));
+        accounts.Kept = null;
+        Assert.True(await boletos.TakeBackAsync(Order));
+
+        accounts.Kept = account;
+        picpay.Failure = null;
+        Assert.True(await boletos.TakeBackAsync(Order));
+        Assert.True((bool?)picpay.Only["leaving"]);
+    }
+
+    [Fact]
+    public async Task Only_a_boleto_known_to_be_there_holds_the_buyer_back()
+    {
+        // the answer was lost and PicPay does not say what came of it: the Pix goes on, and the boleto is asked about later
+        (picpay.LosesAnswer, picpay.SearchFailure) = (true, HttpStatusCode.InternalServerError);
+        await Assert.ThrowsAsync<PaymentGatewayException>(() => gateway.ChargeAsync(Order, default));
+        Assert.True(await boletos.TakeBackAsync(Order));
+        Assert.Null(picpay.Only["leaving"]);
+
+        picpay.SearchFailure = null;
+        Assert.True(await boletos.TakeBackAsync(Order with { Charge = new PaymentCharge($"{Order.Id:N}-1", null, null, "pix") }));
+        Assert.True((bool?)picpay.Only["leaving"]);
+    }
+
+    [Fact]
+    public async Task A_boleto_being_issued_at_this_moment_is_not_taken_back_from_who_asked_for_it()
+    {
+        var held = new TaskCompletionSource();
+        picpay.Held = held.Task;
+        var charge = gateway.ChargeAsync(Order, default);
+
+        Assert.False(await boletos.TakeBackAsync(Order));
+        held.SetResult();
+
+        Assert.NotNull((await charge).Boleto);
+        Assert.Null(picpay.Only["leaving"]);
+    }
+
+    [Fact]
+    public async Task A_boleto_the_banks_refuse_before_its_line_gives_way_to_another_at_once()
+    {
+        picpay.IssuedAs = "REJECTED";
+        picpay.LineComesAfter = 1000;
+        await Assert.ThrowsAsync<PaymentGatewayException>(() => gateway.ChargeAsync(Order, default));
+        Assert.False(boletos.IsAsked(Order));
+
+        (picpay.IssuedAs, picpay.LineComesAfter) = ("INITIAL", 0);
+        Assert.NotNull((await gateway.ChargeAsync(Order, default)).Boleto);
+        Assert.Equal(2, picpay.Boletos.Count);
+    }
+
+    [Fact]
     public async Task A_boleto_that_may_have_been_issued_is_asked_again_only_after_a_search_says_it_was_not()
     {
         // a first boleto leaves even when PicPay does not answer a search: nothing says that there is another
@@ -296,7 +414,9 @@ public sealed class PicPayBoletosTests : IDisposable
         /// <summary>Monday, 14/12/2026, noon in Brasília.</summary>
         public static readonly DateTimeOffset Monday = new(2026, 12, 14, 15, 0, 0, TimeSpan.Zero);
 
-        public override DateTimeOffset GetUtcNow() => Monday;
+        public DateTimeOffset Now { get; set; } = Monday;
+
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     private sealed class Lines : ILogger<PicPayBoletoClient>

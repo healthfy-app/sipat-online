@@ -17,6 +17,7 @@ const every = 5_000;
 
 const closedNow = 'O pagamento com cartão não está disponível agora. Pague com Pix ou fale com a gente no WhatsApp.';
 const closedToBoleto = 'O pagamento com cartão não está disponível agora. O seu boleto continua valendo.';
+const boletoGone = 'O seu boleto foi cancelado para a compra não ser paga duas vezes. Tente o cartão de novo ou pague com Pix.';
 const unconfirmed = 'O pagamento com o cartão não foi confirmado. Tente de novo ou pague com Pix. Se a cobrança aparecer na fatura, fale com a gente no WhatsApp.';
 
 /**
@@ -88,7 +89,7 @@ export function CardPage() {
   const view = !order || !payments ? 'opening' : order.confirming ? 'confirming' : closed !== null || !payments.card ? 'closed' : 'form';
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [view]);
 
-  /** The boleto the buyer came from is good until a card is charged: going back to it changes nothing. */
+  /** The boleto the buyer came from is good until a card is sent: going back to it changes nothing. */
   const boleto = order?.method === 'Boleto' && order.boleto?.over === false;
 
   const pay = async (card: TypedCard) => {
@@ -106,7 +107,12 @@ export function CardPage() {
       else if (refusal.code === 'order.card.off' || refusal.code === 'order.card.spent') setClosed(refusal.message);
       else {
         // the boleto is cancelled before the card is tried: what the page offers instead of the card follows the order
-        if (boleto) await readOrder(order.ticket).then(show, () => { /* the order's own page reads it again */ });
+        if (boleto) {
+          await readOrder(order.ticket).then(next => {
+            if (next.status === 'Pending' && !(next.method === 'Boleto' && next.boleto?.over === false)) setNotice(boletoGone);
+            show(next);
+          }, () => { /* the order's own page reads it again */ });
+        }
         throw refusal;
       }
     }

@@ -73,8 +73,17 @@ public sealed class PicPayOptions
 
     public TimeSpan BoletoCeilingEvery { get; set; } = TimeSpan.FromHours(1);
 
-    /// <summary>For how long a boleto just issued is remembered: much longer than two clicks, or a click and the page opened again, are apart.</summary>
-    public TimeSpan BoletoRemembered { get; set; } = TimeSpan.FromMinutes(10);
+    /// <summary>
+    /// For how long a boleto is remembered: as long as one may be paid, since one that never reached its order has to be
+    /// taken back whenever the buyer pays in another way.
+    /// </summary>
+    public TimeSpan BoletoRemembered { get; set; } = TimeSpan.FromDays(45);
+
+    /// <summary>How long an order takes, at most, to keep a boleto that came with its line.</summary>
+    public TimeSpan BoletoKeeping { get; set; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>How many days back a boleto whose answer was lost is looked for before another is issued.</summary>
+    public int BoletoLookBackDays { get; set; } = 7;
 
     /// <summary>
     /// How many times a boleto that came without its line is read again, and how long apart, while the buyer looks at the

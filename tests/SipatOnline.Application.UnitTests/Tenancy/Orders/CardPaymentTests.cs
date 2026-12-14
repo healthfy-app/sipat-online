@@ -373,11 +373,12 @@ public sealed class CardPaymentTests
 
     private readonly FakePaidTwiceAlarm alarm = new();
 
-    private SettlePayment Settler => new(orders, gateway, new PaidOrder(Door, mails), new FakeUnitOfWork(journal), alarm, clock);
+    private SettlePayment Settler => new(orders, gateway, new PaidOrder(Door, mails), new FakeUnitOfWork(journal),
+        new LeftCharges(gateway, new FakeLooseBoletos(), alarm), clock);
 
     private EntryDoor Door => new(new FakeSiteEntryStore(orders), new BoughtCompanies(journal), new FakeAuditTrail(journal), mails, new FakeMailDesk(), clock);
 
-    private LastCharge Last => new(orders, gateway, Settler, clock);
+    private LastCharge Last => new(orders, gateway, new FakeLooseBoletos(), Settler, clock);
 
     private NextCharge Next => new(gateway, Last, new FakeBoletoCeiling(), mails);
 
