@@ -3,29 +3,24 @@ import { turnCardOff, turnCardOn, type CardTerms, type PaymentAccount } from '@/
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
-import { Input, NativeSelect } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
 import { cnpjText } from './format';
 import { PasswordField, Refusal, useSending } from './PaymentAccountDialogs';
-
-/** The most PicPay splits a purchase in, and what the site begins with. */
-const mostInstallments = 12;
-const firstInstallments = 3;
 
 /** What lets the buyer's browser hand the card to PicPay. The token is not a secret, but it is only shown by its end: to change the terms is to paste it again. */
 export function TurnCardOnDialog({ card, onClose, onDone }: { card: CardTerms | null; onClose: () => void; onDone: (account: PaymentAccount) => void }) {
   const [merchant, setMerchant] = useState(card ? cnpjText(card.merchant) : '');
   const [token, setToken] = useState('');
-  const [installments, setInstallments] = useState(card?.installments ?? firstInstallments);
   const [password, setPassword] = useState('');
   const { busy, error, send } = useSending<PaymentAccount>();
   const ready = [merchant, token, password].every(value => value.trim());
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (ready) void send(() => turnCardOn({ merchant, token, installments, password }), onDone);
+    if (ready) void send(() => turnCardOn({ merchant, token, password }), onDone);
   };
 
-  return <Dialog busy={busy} description="O comprador digita o cartão no site e o navegador dele entrega os dados direto ao PicPay. O número não passa pelo nosso servidor."
+  return <Dialog busy={busy} description="O comprador digita o cartão no site e o navegador dele entrega os dados direto ao PicPay. O número não passa pelo nosso servidor. A cobrança é sempre à vista."
     onClose={onClose} size="md" title={card ? 'Alterar o cartão de crédito' : 'Ligar o cartão de crédito'}>
     <form className="grid gap-4" noValidate onSubmit={save}>
       <Refusal>{error}</Refusal>
@@ -35,11 +30,6 @@ export function TurnCardOnDialog({ card, onClose, onDone }: { card: CardTerms | 
       <Field hint={card ? `O atual termina em ${card.tokenEnd}. Cole de novo para salvar.` : 'O PicPay fornece este token (transparentToken) junto com a liberação do Checkout E-commerce.'}
         htmlFor="card-token" label="Token do checkout transparente">
         <Input autoComplete="off" id="card-token" onChange={event => setToken(event.target.value)} spellCheck={false} value={token} />
-      </Field>
-      <Field hint="Sem juros para o comprador." htmlFor="card-installments" label="Parcelar em até">
-        <NativeSelect id="card-installments" onChange={event => setInstallments(Number(event.target.value))} value={installments}>
-          {Array.from({ length: mostInstallments }, (_, index) => index + 1).map(count => <option key={count} value={count}>{count === 1 ? 'Só à vista' : `${count}x`}</option>)}
-        </NativeSelect>
       </Field>
       <PasswordField onChange={setPassword} value={password} />
       <DialogActions>

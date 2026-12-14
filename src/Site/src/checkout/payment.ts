@@ -61,10 +61,10 @@ export interface Order {
 }
 
 /**
- * What the site needs to take a card typed on it: the store at the gateway (its CNPJ), the token that lets a browser hand
- * the gateway a card, and in how many months a purchase may be split. None of it is a secret.
+ * What the site needs to take a card typed on it: the store at the gateway (its CNPJ) and the token that lets a browser
+ * hand the gateway a card. None of it is a secret. A card pays the whole price at once.
  */
-export interface CardTerms { merchant: string; token: string; installments: number }
+export interface CardTerms { merchant: string; token: string }
 
 /**
  * Whether the platform can charge, and by what: the Pix, the boleto, which has an account of its own, and the terms of a
@@ -122,5 +122,5 @@ export const boletoFile = async (ticket: string) => (await ask('/orders/boleto',
  * Pays with a card. What goes is the token the gateway gave this browser for the card, good for one charge within
  * minutes: the number, the date and the code never come to the site's server.
  */
-export const payByCard = (ticket: string, token: string, installments: number) => send<Order>('/orders/card', { ticket, token, installments });
+export const payByCard = (ticket: string, token: string) => send<Order>('/orders/card', { ticket, token });
 export const activateOrder = (ticket: string, password: string, key?: string) => send<Order>('/orders/activate', { ticket, password, key });

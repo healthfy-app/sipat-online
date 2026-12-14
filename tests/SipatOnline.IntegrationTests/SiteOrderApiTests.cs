@@ -126,7 +126,7 @@ public sealed class SiteOrderApiTests
             await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
             var accounts = scope.ServiceProvider.GetRequiredService<IPaymentAccountStore>();
             await accounts.SaveAsync(new PaymentAccount(PicPayStub.ClientId, PicPayStub.ClientSecret, Token, true, DateTimeOffset.UtcNow), CancellationToken.None);
-            await accounts.SetCardAsync(new CardTerms("98765432000198", "tok-do-checkout", 3), CancellationToken.None);
+            await accounts.SetCardAsync(new CardTerms("98765432000198", "tok-do-checkout"), CancellationToken.None);
         }
 
         using var site = Client(factory, "https://localhost");
@@ -135,8 +135,7 @@ public sealed class SiteOrderApiTests
         var state = await site.GetFromJsonAsync<JsonElement>("/api/site/payments");
         Assert.Equal(new[] { "boleto", "card", "on", "pix", "test" }, state.EnumerateObject().Select(property => property.Name).Order());
         var terms = state.GetProperty("card");
-        Assert.Equal(("98765432000198", "tok-do-checkout", 3),
-            (terms.GetProperty("merchant").GetString(), terms.GetProperty("token").GetString(), terms.GetProperty("installments").GetInt32()));
+        Assert.Equal(("98765432000198", "tok-do-checkout"), (terms.GetProperty("merchant").GetString(), terms.GetProperty("token").GetString()));
 
         var order = await Post(site, "/api/site/orders", new
         {
@@ -157,18 +156,18 @@ public sealed class SiteOrderApiTests
         // nothing is charged until the card comes
         Assert.Empty(picpay.Charges);
 
-        await Post(site, "/api/site/orders/card", new { ticket, token = approved, installments = 4 }, HttpStatusCode.BadRequest);
-        await Post(site, "/api/site/orders/card", new { ticket = ticket + "x", token = approved, installments = 1 }, HttpStatusCode.NotFound);
+        await Post(site, "/api/site/orders/card", new { ticket, token = "não é um token" }, HttpStatusCode.BadRequest);
+        await Post(site, "/api/site/orders/card", new { ticket = ticket + "x", token = approved }, HttpStatusCode.NotFound);
         Assert.Empty(picpay.Charges);
 
         // the bank denies the first card: the order goes on waiting, and may be paid at once
-        await Post(site, "/api/site/orders/card", new { ticket, token = PicPayStub.DeniedToken, installments = 1 }, HttpStatusCode.UnprocessableEntity);
+        await Post(site, "/api/site/orders/card", new { ticket, token = PicPayStub.DeniedToken }, HttpStatusCode.UnprocessableEntity);
         Assert.Equal("Pending", await Status(site, ticket));
 
-        var paid = await Post(site, "/api/site/orders/card", new { ticket, token = approved, installments = 3 });
+        var paid = await Post(site, "/api/site/orders/card", new { ticket, token = approved });
         Assert.Equal(("Paid", false), (paid.GetProperty("status").GetString(), paid.GetProperty("confirming").GetBoolean()));
         // a click that comes after finds the order paid and sends no card
-        Assert.Equal("Paid", (await Post(site, "/api/site/orders/card", new { ticket, token = approved, installments = 3 })).GetProperty("status").GetString());
+        Assert.Equal("Paid", (await Post(site, "/api/site/orders/card", new { ticket, token = approved })).GetProperty("status").GetString());
         Assert.Equal(2, picpay.Charges.Count);
 
         await using (var scope = factory.Services.CreateAsyncScope())

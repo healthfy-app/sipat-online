@@ -91,12 +91,12 @@ export function CardPage() {
   /** The boleto the buyer came from is good until a card is charged: going back to it changes nothing. */
   const boleto = order?.method === 'Boleto' && order.boleto?.over === false;
 
-  const pay = async (card: TypedCard, installments: number) => {
+  const pay = async (card: TypedCard) => {
     if (!order || !payments?.card) return;
     setNotice(null);
     const token = await tokenOf(payments.card, card, payments.test);
     try {
-      const next = await payByCard(order.ticket, token, installments);
+      const next = await payByCard(order.ticket, token);
       // neither refused, nor paid, nor waiting for the bank: nothing the server says today, and not a payment
       if (next.status === 'Pending' && !next.confirming) throw new OrderError('order.card.unconfirmed', unconfirmed);
       show(next);
@@ -135,7 +135,7 @@ export function CardPage() {
             </div>
           ) : order.confirming ? <Confirming heading={heading} />
             : closed !== null || !payments.card ? <CardClosed message={closed ?? (boleto ? closedToBoleto : closedNow)} number={order.number} heading={heading} instead={instead} />
-              : <CardForm purchase={order} terms={payments.card} test={payments.test} notice={notice} heading={heading} onPay={pay} instead={instead} />}
+              : <CardForm purchase={order} test={payments.test} notice={notice} heading={heading} onPay={pay} instead={instead} />}
         </main>
         {order && <OrderReceipt order={order} />}
       </div>

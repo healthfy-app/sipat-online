@@ -28,8 +28,8 @@ const questions = [
 /** How a purchase is paid. The boleto enters the answer the day the platform takes it. */
 function WaysToPay() {
   return useBoleto()
-    ? 'Pix, cartão de crédito ou boleto. No Pix e no cartão, a confirmação costuma sair em segundos, e o acesso é criado logo em seguida. No boleto, que sai no CNPJ da empresa, você cria a senha na hora e a nossa equipe libera o portal sem esperar o banco.'
-    : 'Pix ou cartão de crédito. A confirmação costuma sair em segundos, e o acesso é criado logo em seguida.';
+    ? 'Pix, cartão de crédito ou boleto, sempre à vista. No Pix e no cartão, a confirmação costuma sair em segundos, e o acesso é criado logo em seguida. No boleto, que sai no CNPJ da empresa, você cria a senha na hora e a nossa equipe libera o portal sem esperar o banco.'
+    : 'Pix ou cartão de crédito, sempre à vista. A confirmação costuma sair em segundos, e o acesso é criado logo em seguida.';
 }
 
 /** The questions, each opening smoothly where the browser can animate to the height of its answer. */

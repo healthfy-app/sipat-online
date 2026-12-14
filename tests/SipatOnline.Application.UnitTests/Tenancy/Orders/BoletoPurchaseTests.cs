@@ -236,7 +236,7 @@ public sealed class BoletoPurchaseTests
     public async Task A_card_waits_for_the_gateway_to_take_the_boleto_back_and_not_for_the_banks()
     {
         var scene = await BoletoScene.IssuedAsync();
-        scene.Gateway.Card = new CardTerms("98765432000198", "tok-do-checkout-9f3a", 3);
+        scene.Gateway.Card = new CardTerms("98765432000198", "tok-do-checkout-9f3a");
         scene.Gateway.TakesBack = false;
         Refused.With(await scene.PayByCardAsync(), "order.boleto.open", ErrorKind.Conflict);
         Assert.Empty(scene.Gateway.Cards);

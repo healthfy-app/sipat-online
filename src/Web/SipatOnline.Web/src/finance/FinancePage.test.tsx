@@ -101,10 +101,10 @@ describe("the operation's finance", () => {
     expect(screen.getByRole('alert')).toHaveTextContent('O PicPay não aceitou as credenciais.');
   });
 
-  it('turns the card on with the operator\'s password, split in up to three unless told otherwise', async () => {
+  it('turns the card on with the operator\'s password, and asks for no months: a card pays at once', async () => {
     vi.mocked(api.getFinanceReport).mockResolvedValue(report());
     vi.mocked(api.listSiteOrders).mockResolvedValue([]);
-    vi.mocked(api.turnCardOn).mockResolvedValue({ ...account, failing: false, card: { merchant: '98765432000198', tokenEnd: 'oken', installments: 3 } });
+    vi.mocked(api.turnCardOn).mockResolvedValue({ ...account, failing: false, card: { merchant: '98765432000198', tokenEnd: 'oken' } });
     const user = userEvent.setup();
     show('/?aba=recebimento');
 
@@ -116,8 +116,9 @@ describe("the operation's finance", () => {
     await user.type(dialog.getByLabelText('Sua senha'), 'the password');
     await user.click(dialog.getByRole('button', { name: 'Ligar o cartão' }));
 
-    expect(api.turnCardOn).toHaveBeenCalledWith({ merchant: '98.765.432/0001-98', token: 'a-token', installments: 3, password: 'the password' });
-    expect(await screen.findByText('Em até 3x sem juros')).toBeVisible();
+    expect(api.turnCardOn).toHaveBeenCalledWith({ merchant: '98.765.432/0001-98', token: 'a-token', password: 'the password' });
+    expect(await screen.findByText('termina em oken')).toBeVisible();
+    expect(screen.queryByText(/parcel/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Desligar' })).toBeVisible();
   });
 

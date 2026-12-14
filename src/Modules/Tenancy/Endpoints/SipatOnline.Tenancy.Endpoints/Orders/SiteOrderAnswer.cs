@@ -13,7 +13,7 @@ internal static class SiteOrderAnswer
         state.Pix,
         state.Boleto,
         state.Test,
-        Card = state.Card is { } card ? new { card.Merchant, card.Token, card.Installments } : null,
+        Card = state.Card is { } card ? new { card.Merchant, card.Token } : null,
     });
 
     /// <summary>What the buyer's page shows; the CNPJ and the phone stay here.</summary>

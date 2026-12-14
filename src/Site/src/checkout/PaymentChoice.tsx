@@ -4,7 +4,6 @@ import { button, errorText, stepTitle } from '../components/ui';
 import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
 import { largest, type PlanName } from '../plans';
-import type { CardTerms } from './payment';
 import type { Way } from './ways';
 
 interface WayText { icon: LucideIcon; title: string; detail: string; alone: string; lead: string; next: string; go: string; going: string }
@@ -12,14 +11,14 @@ interface WayText { icon: LucideIcon; title: string; detail: string; alone: stri
 const atOnce = 'Assim que o pagamento for aprovado, você cria a senha e o portal entra no ar.';
 
 /** What each way is, what happens next and what the button does. */
-const texts = (card: CardTerms | null): Record<Way, WayText> => ({
+const texts: Record<Way, WayText> = {
   pix: {
     icon: QrCode, title: 'Pix', detail: 'Aprovado em segundos', alone: 'Pague com Pix', lead: atOnce,
     next: 'No próximo passo aparece o QR Code, para ler com o app do banco, e o código para copiar e colar. A confirmação costuma sair em segundos.',
     go: 'Gerar o Pix', going: 'Gerando o Pix…',
   },
   card: {
-    icon: CreditCard, title: 'Cartão de crédito', detail: card && card.installments > 1 ? `Em até ${card.installments}x sem juros` : 'À vista, no crédito', alone: 'Pague com cartão', lead: atOnce,
+    icon: CreditCard, title: 'Cartão de crédito', detail: 'À vista, no crédito', alone: 'Pague com cartão', lead: atOnce,
     next: 'No próximo passo você digita o cartão em uma página separada, que fala direto com o PicPay. A SIPAT Online não recebe nem guarda o número.',
     go: 'Continuar para o cartão', going: 'Abrindo…',
   },
@@ -28,22 +27,21 @@ const texts = (card: CardTerms | null): Record<Way, WayText> => ({
     next: 'O boleto sai no nome e no CNPJ da empresa, com PDF e linha digitável. Depois que você cria a senha, a nossa equipe libera o portal e avisa por e-mail.',
     go: 'Gerar o boleto', going: 'Gerando o boleto…',
   },
-});
+};
 
 /**
  * The third step: the payment, by whichever way the platform takes now; with only one there is nothing to choose. Above
  * the largest bracket it asks for a proposal on WhatsApp, and while the platform cannot charge ("off") it closes the sale
  * there too.
  */
-export function PaymentChoice({ proposal, off, busy, error, plan, people, card, ways, way, onWay, onBack, onPay, heading, className }: {
+export function PaymentChoice({ proposal, off, busy, error, plan, people, ways, way, onWay, onBack, onPay, heading, className }: {
   proposal: boolean; off: boolean; busy: boolean; error: string | null; plan: PlanName; people: number;
-  card: CardTerms | null; ways: Way[]; way: Way; onWay: (way: Way) => void;
+  ways: Way[]; way: Way; onWay: (way: Way) => void;
   onBack: () => void; onPay: () => void; heading: RefObject<HTMLHeadingElement | null>; className: string;
 }) {
   const charging = !off && !proposal;
   const choosing = charging && ways.length > 1;
-  const all = texts(card);
-  const { icon: Icon, alone, lead, next, go, going } = all[way];
+  const { icon: Icon, alone, lead, next, go, going } = texts[way];
   return (
     <div className={cn('flex flex-col gap-5', className)}>
       <div>
@@ -53,7 +51,7 @@ export function PaymentChoice({ proposal, off, busy, error, plan, people, card, 
       {choosing && (
         <fieldset disabled={busy} className={cn('grid min-w-0 gap-3', ways.length > 2 ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
           <legend className="sr-only">Forma de pagamento</legend>
-          {ways.map(item => <Option key={item} text={all[item]} tall={ways.length > 2} checked={item === way} onChoose={() => onWay(item)} />)}
+          {ways.map(item => <Option key={item} text={texts[item]} tall={ways.length > 2} checked={item === way} onChoose={() => onWay(item)} />)}
         </fieldset>
       )}
       {charging && (

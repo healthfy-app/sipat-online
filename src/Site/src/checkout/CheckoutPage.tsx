@@ -227,7 +227,7 @@ export default function CheckoutPage() {
 
           {step === 3 && (
             <PaymentChoice key="pagamento" proposal={price.kind === 'proposal'} off={payments !== null && !payments.on}
-              busy={placing || payments === null} error={refusal} plan={plan} people={count} card={payments?.card ?? null} ways={ways} way={way} onWay={setChosen}
+              busy={placing || payments === null} error={refusal} plan={plan} people={count} ways={ways} way={way} onWay={setChosen}
               onBack={() => go(2, false)} onPay={() => void pay()} heading={heading} className={motion} />
           )}
         </main>

@@ -21,15 +21,13 @@ export function CardPaymentCard({ account, onChange }: { account: PaymentAccount
           <Badge variant={card ? 'success' : 'neutral'}>{card ? 'Ligado' : 'Desligado'}</Badge>
         </div>
         <CardDescription>
-          {card ? 'O comprador já pode pagar com cartão. Só a primeira compra confirma que o PicPay aceita o CNPJ e o token.'
+          {card ? 'O comprador já pode pagar com cartão, sempre à vista. Só a primeira compra confirma que o PicPay aceita o CNPJ e o token.'
             : 'O site ainda não aceita cartão. Para ligar, peça ao PicPay o token do checkout transparente.'}
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
         {card && (
           <Facts>
-            <dt className="text-muted-foreground">Parcelamento</dt>
-            <dd className="m-0 font-medium">{card.installments === 1 ? 'Só à vista' : `Em até ${card.installments}x sem juros`}</dd>
             <dt className="text-muted-foreground">CNPJ da conta</dt>
             <dd className="m-0 font-medium tabular-nums">{cnpjText(card.merchant)}</dd>
             <dt className="text-muted-foreground">Token</dt>

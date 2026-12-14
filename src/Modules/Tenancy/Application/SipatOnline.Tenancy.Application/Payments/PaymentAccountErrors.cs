@@ -37,5 +37,5 @@ public static class PaymentAccountErrors
         new("payment.boleto.refused", "O PicPay não aceitou essas credenciais. Confira se são as da aba Boletos do painel: elas não são as mesmas do Checkout.");
 
     public static DomainError CardInvalid { get; } =
-        new("payment.card.invalid", "Preencha o CNPJ da conta no PicPay, o token do checkout transparente, sem espaços, e em quantas vezes o site parcela, de 1 a 12.");
+        new("payment.card.invalid", "Preencha o CNPJ da conta no PicPay e o token do checkout transparente, sem espaços.");
 }

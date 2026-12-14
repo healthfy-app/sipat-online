@@ -65,7 +65,7 @@ export function included(plan: PlanName): string[] {
  * comes and until when the price holds. The 30 days of access are in the item, beside the price.
  */
 export const conditions = (quote: Quote): [string, string][] => [
-  ['Pagamento', quote.boleto ? 'Pix, cartão de crédito ou boleto.' : 'Pix ou cartão de crédito.'],
+  ['Pagamento', quote.boleto ? 'À vista, com Pix, cartão de crédito ou boleto.' : 'À vista, com Pix ou cartão de crédito.'],
   ['Liberação', quote.boleto
     ? 'Com Pix ou cartão, em segundos, com o link no seu e-mail. Com boleto, assim que a nossa equipe liberar.'
     : 'O link para criar o acesso chega por e-mail assim que o pagamento é confirmado, em geral em segundos.'],

@@ -21,8 +21,7 @@ public sealed partial class PicPayCards(PicPayClient picpay, IPaymentPulse pulse
         // PicPay refuses a card without the buyer, in the forms it takes
         if (order.Charge is not { } attempt || PicPayCustomer.Of(order.Buyer) is not { } customer) return CardAnswer.Refused(CardRefusal.NotTaken);
         var body = new PicPayCardCharge("GATEWAY", attempt.Id, site.Origin, customer, card.Address is { } address ? new PicPayDevice(address) : null,
-            [new PicPayCardTransaction("CREDIT", decimal.ToInt32(order.Value * Cents), options.Value.CardStatement,
-                new PicPayCard(card.Token, card.Installments, card.Installments > 1 ? "MERCHANT" : "NONE"))]);
+            [new PicPayCardTransaction("CREDIT", decimal.ToInt32(order.Value * Cents), options.Value.CardStatement, new PicPayCard(card.Token))]);
 
         var (charge, none) = await KeptAsync(account, attempt.Id, body, cancellationToken);
         if (charge is null)

@@ -66,10 +66,10 @@ public sealed class CardPaymentTests
     {
         var ticket = (await Place(Good)).Value.Ticket;
 
-        var paid = await Pay(ticket, installments: 3);
+        var paid = await Pay(ticket);
 
         Assert.Equal((SiteOrderStatus.Paid, false), (paid.Value.Order.Status, paid.Value.Confirming));
-        Assert.Equal(("pay_1", new CardPayment(Token, 3, Address)), Assert.Single(gateway.Cards));
+        Assert.Equal(("pay_1", new CardPayment(Token, Address)), Assert.Single(gateway.Cards));
         Assert.Equal((PaymentMethod.Card, 1, 981m), (orders.Only.Method, orders.Only.CardAttempts, Assert.Single(gateway.Payments).Value));
         Assert.Equal(new[] { "begin", "mail:OrderPaid", "mail:OrderSold", "commit" }, journal);
     }
@@ -233,7 +233,7 @@ public sealed class CardPaymentTests
         orders.Meanwhile = leaving.CancelAsync;
 
         var paid = await new PayByCard(orders, tickets, gateway, Last, orders, ceiling)
-            .HandleAsync(new PayByCardCommand(ticket, Token, 1, Address), leaving.Token);
+            .HandleAsync(new PayByCardCommand(ticket, Token, Address), leaving.Token);
 
         // the card was sent all the same, and the order knows it was paid: nobody has to come back for that
         Assert.Equal((SiteOrderStatus.Paid, 1), (paid.Value.Order.Status, gateway.Cards.Count));
@@ -337,17 +337,15 @@ public sealed class CardPaymentTests
     }
 
     [Theory]
-    [InlineData(null, 1)]
-    [InlineData("", 1)]
-    [InlineData("card_t/com espaço", 1)]
-    [InlineData("<script>alert(1)</script>", 1)]
-    [InlineData(Token, 0)]
-    [InlineData(Token, 4)]
-    public async Task What_is_not_a_token_or_months_the_site_does_not_offer_is_refused_before_anything(string? token, int installments)
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("card_t/com espaço")]
+    [InlineData("<script>alert(1)</script>")]
+    public async Task What_is_not_a_token_is_refused_before_anything(string? token)
     {
         var ticket = (await Place(Good)).Value.Ticket;
 
-        Refused.With(await Pay(ticket, token, installments), "order.card.invalid", ErrorKind.Validation);
+        Refused.With(await Pay(ticket, token), "order.card.invalid", ErrorKind.Validation);
         Refused.With(await Pay(ticket, new string('a', 201)), "order.card.invalid", ErrorKind.Validation);
         Assert.Equal((0, 0), (gateway.Cards.Count, orders.Only.CardAttempts));
     }
@@ -366,7 +364,7 @@ public sealed class CardPaymentTests
     [Fact]
     public void What_may_end_up_in_a_log_carries_neither_the_token_nor_the_ticket_nor_the_address()
     {
-        var written = $"{new PayByCardCommand("ticket-do-pedido", Token, 2, Address)} {new CardPayment(Token, 2, Address)}";
+        var written = $"{new PayByCardCommand("ticket-do-pedido", Token, Address)} {new CardPayment(Token, Address)}";
 
         Assert.DoesNotContain(Token, written, StringComparison.Ordinal);
         Assert.DoesNotContain("ticket-do-pedido", written, StringComparison.Ordinal);
@@ -386,9 +384,9 @@ public sealed class CardPaymentTests
     private Task<Result<SiteOrderView>> Place(PlaceSiteOrderCommand command) =>
         new PlaceSiteOrder(orders, tickets, gateway, new SiteKeys(new FakeTenantStore(journal), new FakePortalAddresses()), Next, clock).HandleAsync(command, CancellationToken.None);
 
-    private Task<Result<SiteOrderView>> Pay(string ticket, string? token = Token, int installments = 1) =>
+    private Task<Result<SiteOrderView>> Pay(string ticket, string? token = Token) =>
         new PayByCard(orders, tickets, gateway, Last, orders, ceiling)
-            .HandleAsync(new PayByCardCommand(ticket, token, installments, Address), CancellationToken.None);
+            .HandleAsync(new PayByCardCommand(ticket, token, Address), CancellationToken.None);
 
     private Task<Result<SiteOrderView>> Change(string ticket, string method) =>
         new ChangePaymentMethod(orders, tickets, gateway, Last, Next).HandleAsync(new ChangePaymentMethodCommand(ticket, method), CancellationToken.None);

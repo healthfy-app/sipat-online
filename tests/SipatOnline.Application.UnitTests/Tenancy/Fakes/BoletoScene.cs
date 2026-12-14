@@ -97,7 +97,7 @@ internal sealed class BoletoScene
         .HandleAsync(new ChangePaymentMethodCommand(Ticket, method, Address), CancellationToken.None);
 
     public Task<Result<SiteOrderView>> PayByCardAsync() => new PayByCard(Orders, tickets, Gateway, Last, Orders, new FakeCardCeiling())
-        .HandleAsync(new PayByCardCommand(Ticket, "card_t/AIChh82EgN440hTW8vQq", 1, Address), CancellationToken.None);
+        .HandleAsync(new PayByCardCommand(Ticket, "card_t/AIChh82EgN440hTW8vQq", Address), CancellationToken.None);
 
     public Task<Result<SiteOrderView>> ActivateAsync() => new ActivateSiteOrder(Orders, tickets, Work,
             new SiteCompanyOpener(Tenants, new FakeAdministrators(Journal), Companies, Audit, new FakePortalAddresses(), Clock), Mails, desk)

@@ -77,7 +77,7 @@ public static class SiteOrderEndpoints
         site.MapPost("/orders/card", async (
                 SiteCardRequest card, HttpContext context, IUseCase<PayByCardCommand, SiteOrderView> pay, TimeProvider clock,
                 CancellationToken cancellationToken) =>
-            (await pay.HandleAsync(new PayByCardCommand(card.Ticket, card.Token, card.Installments, Address(context)), cancellationToken))
+            (await pay.HandleAsync(new PayByCardCommand(card.Ticket, card.Token, Address(context)), cancellationToken))
                 .ToHttp(order => SiteOrderAnswer.Of(order, clock)))
             .RequireRateLimiting(CardPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
