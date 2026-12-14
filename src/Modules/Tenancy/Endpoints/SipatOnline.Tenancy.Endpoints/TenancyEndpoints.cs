@@ -25,6 +25,5 @@ public static class TenancyEndpoints
         .MapSiteOrderEndpoints()
         .MapFinanceEndpoints()
         .MapPaymentAccountEndpoints()
-        .MapBoletoAccountEndpoints()
         .MapEntryEndpoints();
 }

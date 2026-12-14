@@ -81,6 +81,7 @@ public static class TenancyModule
         services.AddSingleton<MailPlainText>();
         services.AddSingleton<MailEnvelope>();
         services.AddSingleton<ISiteMailPost, SmtpSiteMailPost>();
+        services.AddSingleton<IQuoteDocument, QuotePdf>();
         services.AddScoped<ISiteMailWriter, OrderPaidLetter>();
         services.AddScoped<ISiteMailWriter, OrderSoldLetter>();
         services.AddScoped<ISiteMailWriter, PortalOpenedLetter>();
@@ -101,34 +102,34 @@ public static class TenancyModule
         services.AddScoped<PaymentAccountDoor>();
         services.AddScoped<IPaymentPulse, EfPaymentPulse>();
         services.AddScoped<PaymentCheckup>();
-        services.AddOptions<PicPayOptions>()
-            .Bind(configuration.GetSection(PicPayOptions.SectionName))
-            .Validate(options => options.WatchEvery > TimeSpan.Zero && options.PixLifetime > TimeSpan.Zero,
-                $"{PicPayOptions.SectionName}: {nameof(PicPayOptions.WatchEvery)} and {nameof(PicPayOptions.PixLifetime)} must be greater than zero.")
-            // an order waits for a card longer than PicPay is waited for: a second card is never sent while the first may still be charged
-            .Validate(options => options.Timeout > TimeSpan.Zero && options.CardHold > options.Timeout * PicPayOptions.CallsOfACard,
-                $"{PicPayOptions.SectionName}: {nameof(PicPayOptions.CardHold)} must be longer than {PicPayOptions.CallsOfACard} times " +
-                $"{nameof(PicPayOptions.Timeout)}, which must be greater than zero.")
-            .Validate(options => options.CardCeilingEach > 0 && options.CardCeiling >= options.CardCeilingEach && options.CardCeilingEvery > TimeSpan.Zero,
-                $"{PicPayOptions.SectionName}: {nameof(PicPayOptions.CardCeilingEach)} and {nameof(PicPayOptions.CardCeilingEvery)} must be greater " +
-                $"than zero, and {nameof(PicPayOptions.CardCeiling)} not less than {nameof(PicPayOptions.CardCeilingEach)}.")
+        services.AddOptions<AsaasOptions>()
+            .Bind(configuration.GetSection(AsaasOptions.SectionName))
+            .Validate(options => options.Timeout > TimeSpan.Zero && options.WatchEvery > TimeSpan.Zero && options.PixLifetime > TimeSpan.Zero && options.CardDays > 0,
+                $"{AsaasOptions.SectionName}: {nameof(AsaasOptions.Timeout)}, {nameof(AsaasOptions.WatchEvery)}, {nameof(AsaasOptions.PixLifetime)} and " +
+                $"{nameof(AsaasOptions.CardDays)} must be greater than zero.")
+            .Validate(options => options.BoletoWatchEvery > TimeSpan.Zero && options.BoletoGraceDays >= 0,
+                $"{AsaasOptions.SectionName}: {nameof(AsaasOptions.BoletoWatchEvery)} must be greater than zero, and {nameof(AsaasOptions.BoletoGraceDays)} not less.")
+            .Validate(options => options.BoletoCeilingEach > 0 && options.BoletoCeiling >= options.BoletoCeilingEach && options.BoletoCeilingEvery > TimeSpan.Zero,
+                $"{AsaasOptions.SectionName}: {nameof(AsaasOptions.BoletoCeilingEach)} and {nameof(AsaasOptions.BoletoCeilingEvery)} must be greater " +
+                $"than zero, and {nameof(AsaasOptions.BoletoCeiling)} not less than {nameof(AsaasOptions.BoletoCeilingEach)}.")
             .ValidateOnStart();
-        services.AddSingleton<PicPayTokens>();
-        services.AddHttpClient<PicPayClient>((provider, client) =>
+        services.AddHttpClient<AsaasClient>((provider, client) =>
         {
-            client.Timeout = provider.GetRequiredService<IOptions<PicPayOptions>>().Value.Timeout;
+            client.Timeout = provider.GetRequiredService<IOptions<AsaasOptions>>().Value.Timeout;
+            client.MaxResponseContentBufferSize = LargestBoletoFile;
             client.DefaultRequestHeaders.UserAgent.ParseAdd("SipatOnline");
         });
         services.AddSingleton<SiteAddress>();
-        services.AddScoped<PicPayCards>();
-        services.AddScoped<PicPayPaymentGateway>();
-        services.AddScoped<IPaymentGateway, PicPaySiteGateway>();
+        services.AddSingleton<OrderTurns>();
+        services.AddScoped<IPaymentAccountDesk, AsaasAccountDesk>();
+        services.AddScoped<AsaasPaymentGateway>();
+        services.AddScoped<IPaymentGateway>(provider => provider.GetRequiredService<AsaasPaymentGateway>());
+        services.AddScoped<IBoletoGateway>(provider => provider.GetRequiredService<AsaasPaymentGateway>());
+        services.AddScoped<ILooseCharges>(provider => provider.GetRequiredService<AsaasPaymentGateway>());
         services.AddScoped<LastCharge>();
         services.AddScoped<NextCharge>();
         services.AddScoped<PaidOrder>();
         services.AddScoped<SiteKeys>();
-        services.AddScoped<ICardAttempts, EfCardAttempts>();
-        services.AddSingleton<ICardCeiling, CardCeiling>();
         services.AddSingleton<IPaidTwiceAlarm, LoggedPaidTwiceAlarm>();
         services.AddScoped<IWaitingOrders, EfWaitingOrders>();
         services.AddHostedService<SiteOrderWatch>();
@@ -138,32 +139,9 @@ public static class TenancyModule
         services.AddScoped<SiteCompanyOpener>();
     }
 
-    /// <summary>
-    /// The boletos, a product of PicPay apart from the Pix and the card, and the companies that come in before the boleto is
-    /// paid, once the operation says so.
-    /// </summary>
+    /// <summary>What the boletos need beyond any other charge: a ceiling, and the companies that come in before theirs is paid, once the operation says so.</summary>
     private static void AddSiteBoletos(IServiceCollection services)
     {
-        services.AddOptions<PicPayOptions>()
-            .Validate(options => options.BoletoWatchEvery > TimeSpan.Zero && options.BoletoGraceDays >= 0,
-                $"{PicPayOptions.SectionName}: {nameof(PicPayOptions.BoletoWatchEvery)} must be greater than zero, and {nameof(PicPayOptions.BoletoGraceDays)} not less.")
-            .Validate(options => options.BoletoCeilingEach > 0 && options.BoletoCeiling >= options.BoletoCeilingEach && options.BoletoCeilingEvery > TimeSpan.Zero,
-                $"{PicPayOptions.SectionName}: {nameof(PicPayOptions.BoletoCeilingEach)} and {nameof(PicPayOptions.BoletoCeilingEvery)} must be greater " +
-                $"than zero, and {nameof(PicPayOptions.BoletoCeiling)} not less than {nameof(PicPayOptions.BoletoCeilingEach)}.");
-        services.AddScoped<IBoletoAccountStore, EfBoletoAccountStore>();
-        services.AddScoped<IBoletoPulse, EfBoletoPulse>();
-        services.AddScoped<BoletoCheckup>();
-        services.AddSingleton<PicPayBoletoTokens>();
-        services.AddSingleton<PicPayBoletoPress>();
-        services.AddHttpClient<PicPayBoletoClient>((provider, client) =>
-        {
-            client.Timeout = provider.GetRequiredService<IOptions<PicPayOptions>>().Value.Timeout;
-            client.MaxResponseContentBufferSize = LargestBoletoFile;
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("SipatOnline");
-        });
-        services.AddScoped<PicPayBoletos>();
-        services.AddScoped<IBoletoGateway>(provider => provider.GetRequiredService<PicPayBoletos>());
-        services.AddScoped<ILooseBoletos>(provider => provider.GetRequiredService<PicPayBoletos>());
         services.AddScoped<LeftCharges>();
         services.AddSingleton<IBoletoCeiling, BoletoCeiling>();
         services.AddScoped<ISiteEntryStore, EfSiteEntryStore>();

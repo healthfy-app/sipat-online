@@ -37,10 +37,10 @@ export const entryChoices: StatusChoice<EntryState>[] = [
 ];
 
 export function paymentChoices(row: EntryRow): StatusChoice<EntryPayment>[] {
-  // what PicPay confirmed is a fact: its next round would say it again
+  // what Asaas confirmed is a fact: its next round would say it again
   const confirmed = row.paidAt !== null && !row.paidByHand;
   return [
-    { value: 'Pending', look: paymentLooks.Pending, says: 'O dinheiro ainda não entrou', refused: confirmed ? 'O PicPay confirmou que foi pago' : undefined },
+    { value: 'Pending', look: paymentLooks.Pending, says: 'O dinheiro ainda não entrou', refused: confirmed ? 'O Asaas confirmou que foi pago' : undefined },
     { value: 'Paid', look: paymentLooks.Paid, says: 'O dinheiro já entrou' },
     { value: 'Refunded', look: paymentLooks.Refunded, says: 'O dinheiro voltou para quem comprou', refused: row.payment === 'Pending' ? 'Só depois de pago' : undefined },
   ];
@@ -97,7 +97,7 @@ export function paymentHint(row: EntryRow): string {
     return `${row.overdue ? 'venceu' : 'vence'} em ${dayText(row.boleto.dueOn)}`;
   }
   if (!row.paidAt) return '';
-  return row.payment === 'Paid' ? `em ${dayAt(row.paidAt)}, ${row.paidByHand ? 'pela operação' : 'pelo PicPay'}` : `pago em ${dayAt(row.paidAt)}`;
+  return row.payment === 'Paid' ? `em ${dayAt(row.paidAt)}, ${row.paidByHand ? 'pela operação' : 'pelo Asaas'}` : `pago em ${dayAt(row.paidAt)}`;
 }
 
 /** What the two statuses do not say by themselves about this company, if anything. */

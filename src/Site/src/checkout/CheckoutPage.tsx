@@ -13,7 +13,7 @@ import { Field } from './Field';
 import { OrderSummary } from './OrderSummary';
 import { PaymentChoice } from './PaymentChoice';
 import { OrderError, paymentsState, newRequest, placeOrder, type NewOrder, type PaymentsState } from './payment';
-import { keepTicket, openCardPage, orderPage } from './ticket';
+import { keepTicket, orderPage } from './ticket';
 import { waysOf, type Way } from './ways';
 
 type Step = 1 | 2 | 3;
@@ -23,8 +23,7 @@ const stepNames = ['Empresa', 'Administrador', 'Pagamento'];
 
 /**
  * The purchase, in three steps beside the order. It starts from the plan and people the home page chose, and ends when the
- * server takes the order: the payment and the portal are on the order's own page (OrderPage), and a card is typed on a
- * page of its own (cartao/index.html).
+ * server takes the order: the payment and the portal are on the order's own page (OrderPage).
  */
 export default function CheckoutPage() {
   const [params] = useSearchParams();
@@ -69,10 +68,6 @@ export default function CheckoutPage() {
   useEffect(() => {
     document.title = 'Contratar · SIPAT Online';
     void paymentsState().then(setPayments);
-    // the back button from the card's page may bring this one back whole, as it was left: in the middle of opening it
-    const back = (event: PageTransitionEvent) => { if (event.persisted) setPlacing(false); };
-    window.addEventListener('pageshow', back);
-    return () => window.removeEventListener('pageshow', back);
   }, []);
 
   // Each new step is announced by its heading, and brought into view on a phone where the form starts above the screen.
@@ -122,9 +117,7 @@ export default function CheckoutPage() {
       if (sent.current.content !== content) sent.current = { content, request: newRequest() };
       const order = await placeOrder({ ...purchase, request: sent.current.request }, way);
       keepTicket(order.ticket);
-      // the card has a page of its own, loaded whole; an order that came back already paid has nothing to type
-      if (way === 'card' && order.status === 'Pending') openCardPage(order.ticket);
-      else navigate(orderPage);
+      navigate(orderPage);
     } catch (problem) {
       setPlacing(false);
       const message = problem instanceof Error ? problem.message : 'Não foi possível gerar a cobrança. Tente de novo.';
@@ -141,8 +134,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      {/* the gateway has no test environment for a boleto: that one is always true money */}
-      <CheckoutHeader test={(payments?.test ?? false) && !(step === 3 && way === 'boleto')} />
+      <CheckoutHeader test={payments?.test ?? false} />
       <div className="mx-auto grid max-w-[1180px] items-start gap-6 px-5 pt-8 pb-16 sm:px-8 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_360px]">
         <main ref={panel} className="flex min-w-0 scroll-mt-4 flex-col gap-7 rounded-[28px] bg-surface p-6 sm:p-9">
           <ol aria-label="Etapas da compra" className="flex flex-wrap gap-2 sm:gap-2.5">

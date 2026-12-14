@@ -25,16 +25,15 @@ public sealed class OpenDoorsTests
         // a quote of the public site goes in, with who asked for it; only its number comes out (RAFA-0004)
         "POST /api/site/quote-requests",
         // a purchase of the public site: an order goes in, and only its signed ticket opens it again; the gateway's notice
-        // carries the secret agreed with it. A card comes as the token the gateway gave to the buyer's browser, never as a number
+        // carries the secret agreed with it. A card is typed on the gateway's own page and never comes here
         "GET /api/site/payments",
         "POST /api/site/orders",
         "POST /api/site/orders/status",
         "POST /api/site/orders/method",
-        "POST /api/site/orders/card",
         "POST /api/site/orders/activate",
         // the boleto of the order as a PDF, for who has its ticket
         "POST /api/site/orders/boleto",
-        "POST /api/site/payments/picpay",
+        "POST /api/site/payments/asaas",
         "GET /api/training-links/{sipatId:guid}",
         "GET /api/identity/antiforgery",
         "GET /api/signup/available",

@@ -5,10 +5,10 @@ namespace SipatOnline.Tenancy.Application.Orders;
 
 /// <summary>
 /// Another way to pay the same order, or a new charge in the place of one that can no longer be paid. A charge paid in the
-/// meantime settles the order instead. A Pix that still could be paid is taken back once the new charge exists, so a gateway
-/// that fails halfway does not leave the buyer without a way to pay: forgotten, it ends within the hour. A boleto is paid for
-/// weeks, by whoever it was sent to: it is taken back first, and without that nothing takes its place. While a card that was
-/// sent may yet be charged, nothing else is.
+/// meantime settles the order instead. A Pix or a card's page that still could be paid is taken back once the new charge
+/// exists, so a gateway that fails halfway does not leave the buyer without a way to pay. A boleto is paid for weeks, by
+/// whoever it was sent to: it is taken back first, and without that nothing takes its place. While a card is being looked at
+/// by the gateway, nothing else is charged.
 /// </summary>
 public sealed class ChangePaymentMethod(ISiteOrderStore orders, ISiteOrderTickets tickets, IPaymentGateway gateway, LastCharge last, NextCharge next)
     : IUseCase<ChangePaymentMethodCommand, SiteOrderView>
@@ -19,8 +19,7 @@ public sealed class ChangePaymentMethod(ISiteOrderStore orders, ISiteOrderTicket
             return Result<SiteOrderView>.Failure(SiteOrderErrors.NotFound);
         var state = await gateway.StateAsync(cancellationToken);
         if (!state.On) return Result<SiteOrderView>.Failure(SiteOrderErrors.PaymentsOff);
-        // a card is not asked for here: the page sends it once it is typed
-        if (!Enum.TryParse<PaymentMethod>(command.Method, true, out var method) || method == PaymentMethod.Card || !state.Takes(method))
+        if (!Enum.TryParse<PaymentMethod>(command.Method, true, out var method) || !state.Takes(method))
             return Result<SiteOrderView>.Failure(SiteOrderErrors.Invalid);
 
         var settled = await last.SettleAsync(found, cancellationToken);
@@ -30,7 +29,7 @@ public sealed class ChangePaymentMethod(ISiteOrderStore orders, ISiteOrderTicket
 
         var standing = await last.StandingAsync(order, cancellationToken);
         if (!standing.IsSuccess) return Result<SiteOrderView>.Failure(standing.Error);
-        if (standing.Value == ChargeStanding.Held) return Result<SiteOrderView>.Success(new SiteOrderView(command.Ticket!, order, Confirming: true));
+        if (standing.Value == ChargeStanding.Held) return Result<SiteOrderView>.Failure(SiteOrderErrors.CardChecking);
         if (standing.Value == ChargeStanding.Open && order.Method == method)
             return Result<SiteOrderView>.Success(new SiteOrderView(command.Ticket!, order));
 

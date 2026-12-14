@@ -1,18 +1,23 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.People;
+using SipatOnline.Identity.Application.Users;
 
 namespace SipatOnline.Identity.Application.Signup.Links;
 
-/// <summary>The company opens or closes its door at the login page, and says what it asks. Nobody who is waiting by it leaves.</summary>
+/// <summary>
+/// The operation, inside a company, opens or closes the door of its login page and says what it asks. The company's
+/// administration sees how the door is and decides who waits by it, and changes nothing of it. Nobody who is waiting leaves.
+/// </summary>
 public sealed class ChangeSignupDoor(CompanyPeopleAccess people, ISignupLinkStore links, SignupLinkHistory history, ISignupDeskQueries desk, TimeProvider clock)
     : IUseCase<ChangeSignupDoorCommand, SignupDoorView>
 {
     public async Task<Result<SignupDoorView>> HandleAsync(ChangeSignupDoorCommand command, CancellationToken cancellationToken)
     {
-        var administrator = await people.AdministratorAsync(cancellationToken);
-        if (!administrator.IsSuccess) return Result<SignupDoorView>.Failure(administrator.Error);
-        var tenant = administrator.Value.Tenant.Value;
+        var manager = await people.AdministratorAsync(cancellationToken);
+        if (!manager.IsSuccess) return Result<SignupDoorView>.Failure(manager.Error);
+        if (manager.Value.Reach.Level != CompanyLevel.Operation) return Result<SignupDoorView>.Failure(SignupLinkErrors.DoorOfTheOperation);
+        var tenant = manager.Value.Tenant.Value;
         var change = command.Settings;
         if (SignupLinkFields.TryReadAll(change.Registration, change.Email, change.Phone, change.Picture) is not { } fields)
             return Result<SignupDoorView>.Failure(SignupLinkErrors.Fields);

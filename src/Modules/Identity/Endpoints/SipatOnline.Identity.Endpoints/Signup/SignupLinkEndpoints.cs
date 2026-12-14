@@ -29,7 +29,7 @@ public static class SignupLinkEndpoints
         admin.MapDelete("/links/{id:guid}", async (Guid id, IUseCase<RemoveSignupLinkCommand, bool> remove, CancellationToken cancellationToken) =>
             (await remove.HandleAsync(new RemoveSignupLinkCommand(id), cancellationToken)).ToHttp(_ => Results.NoContent()));
 
-        // the door of the login page: there is one, and it is only opened, closed, and told what to ask
+        // the door of the login page: there is one, and it is only opened, closed, and told what to ask, by the operation
         admin.MapPut("/door", async (SignupDoorSettings change, IUseCase<ChangeSignupDoorCommand, SignupDoorView> door, CancellationToken cancellationToken) =>
                 (await door.HandleAsync(new ChangeSignupDoorCommand(change), cancellationToken)).ToHttp(value => Results.Ok(value)))
             .RequireAuthorization("ManageCompany");

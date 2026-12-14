@@ -23,6 +23,8 @@ public sealed class MailEnvelope(MailPage page, MailPlainText plain)
         message.Headers.Add("X-Auto-Response-Suppress", "All");
         message.AlternateViews.Add(View(plain.Render(letter.Content), MediaTypeNames.Text.Plain));
         message.AlternateViews.Add(View(page.Render(letter.Subject, letter.Content), MediaTypeNames.Text.Html));
+        if (letter.Attachment is { } file)
+            message.Attachments.Add(new Attachment(new MemoryStream(file.Content.ToArray()), OneLine(file.Name), file.Type));
         return message;
     }
 

@@ -412,11 +412,11 @@ export default function App() {
             />
             <Route
               path="/admin/autocadastro"
-              element={managed(<SignupDeskPage company={state.tenant.tenantName} logo={state.tenant.logoReference} />)}
+              element={managed(<SignupDeskPage changesDoor={session?.can.operate} company={state.tenant.tenantName} logo={state.tenant.logoReference} />)}
             />
             <Route
               path="/platform/companies/:companyId/autocadastro"
-              element={operated(<CompanyContext>{companyId => <SignupDeskPage company="" companyId={companyId} logo={null} />}</CompanyContext>)}
+              element={operated(<CompanyContext>{companyId => <SignupDeskPage changesDoor company="" companyId={companyId} logo={null} />}</CompanyContext>)}
             />
             <Route
               path="/admin/cadastro"

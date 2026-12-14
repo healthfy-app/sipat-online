@@ -1,16 +1,15 @@
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getPlaybackQualityComparison, type PlaybackQualityComparison, type QualityIndicator, type QualityIndicators } from '@/api';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { SortHead, useSort, type SortDirection } from '@/components/ui/sort';
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingState from '@/LoadingState';
 import { Light } from './PlaybackQualityPage';
 import { formatPercent, formatSeconds } from './qualityLabels';
 
 type Company = PlaybackQualityComparison['companies'][number];
 type SortKey = 'name' | 'started' | 'neverStarted' | 'stalledSessions' | 'startup' | 'stalledTime';
-type Direction = 'ascending' | 'descending';
 
 const inputClass = 'h-9 rounded-md border border-input bg-card px-3 text-sm text-foreground';
 
@@ -41,7 +40,7 @@ function ErrorMessage({ children }: { children: string }) {
 }
 
 /** Companies without data always go last, whatever the direction. */
-function sortCompanies(companies: Company[], key: SortKey, direction: Direction): Company[] {
+function sortCompanies(companies: Company[], key: SortKey, direction: SortDirection): Company[] {
   const sign = direction === 'ascending' ? 1 : -1;
   return [...companies].sort((a, b) => {
     if (key === 'name') return sign * byName(a, b);
@@ -66,8 +65,7 @@ export default function PlaybackQualityComparisonPage() {
   const [data, setData] = useState<PlaybackQualityComparison | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [sortKey, setSortKey] = useState<SortKey>('stalledTime');
-  const [direction, setDirection] = useState<Direction>('descending');
+  const sort = useSort<SortKey>('stalledTime', 'descending', key => (key === 'name' ? 'ascending' : 'descending'));
   const navigate = useNavigate();
 
   const problem = period?.from && period.to ? periodProblem(period.from, period.to) : '';
@@ -88,31 +86,13 @@ export default function PlaybackQualityComparisonPage() {
     return () => { current = false; };
   }, [period, problem]);
 
-  const sorted = useMemo(() => (data ? sortCompanies(data.companies, sortKey, direction) : []), [data, sortKey, direction]);
+  const sorted = useMemo(() => (data ? sortCompanies(data.companies, sort.key, sort.direction) : []), [data, sort.key, sort.direction]);
 
   if (!data && !period) return <div className="page-content">{error ? <ErrorMessage>{error}</ErrorMessage> : <LoadingState>Carregando a comparação...</LoadingState>}</div>;
 
   const from = period?.from ?? data?.from ?? '';
   const to = period?.to ?? data?.to ?? '';
   const message = problem || error;
-
-  function sortBy(key: SortKey) {
-    setDirection(sortKey === key ? (direction === 'ascending' ? 'descending' : 'ascending') : key === 'name' ? 'ascending' : 'descending');
-    setSortKey(key);
-  }
-
-  const sortable = (key: SortKey, label: string) => (
-    <TableHead aria-sort={sortKey === key ? direction : 'none'} scope="col">
-      <button
-        className="m-0 inline-flex min-h-0 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-[inherit] font-[inherit] uppercase tracking-[inherit] text-[inherit] hover:text-foreground"
-        onClick={() => sortBy(key)}
-        type="button"
-      >
-        {label}
-        {sortKey !== key ? <ArrowUpDown aria-hidden="true" className="size-3 opacity-50" /> : direction === 'ascending' ? <ArrowUp aria-hidden="true" className="size-3" /> : <ArrowDown aria-hidden="true" className="size-3" />}
-      </button>
-    </TableHead>
-  );
 
   return (
     <div className="page-content">
@@ -136,12 +116,12 @@ export default function PlaybackQualityComparisonPage() {
               <Table aria-label="Monitor de Desempenho por empresa">
                 <TableHeader>
                   <TableRow>
-                    {sortable('name', 'Empresa')}
-                    {sortable('started', 'Vídeos assistidos')}
-                    {sortable('neverStarted', '% não começaram')}
-                    {sortable('stalledSessions', '% sessões com travamento')}
-                    {sortable('startup', 'Tempo médio para começar')}
-                    {sortable('stalledTime', '% tempo travado')}
+                    <SortHead column="name" sort={sort}>Empresa</SortHead>
+                    <SortHead column="started" sort={sort}>Vídeos assistidos</SortHead>
+                    <SortHead column="neverStarted" sort={sort}>% não começaram</SortHead>
+                    <SortHead column="stalledSessions" sort={sort}>% sessões com travamento</SortHead>
+                    <SortHead column="startup" sort={sort}>Tempo médio para começar</SortHead>
+                    <SortHead column="stalledTime" sort={sort}>% tempo travado</SortHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

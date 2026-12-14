@@ -10,6 +10,9 @@ namespace SipatOnline.Identity.Infrastructure.Platform;
 
 public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPlatformCompanyQueries
 {
+    public Task<bool> ExistsAsync(Guid companyId, CancellationToken cancellationToken) =>
+        dbContext.Tenants.AnyAsync(tenant => tenant.Id == companyId, cancellationToken);
+
     public async Task<IReadOnlyList<PlatformCompanyOverview>> ByEmployeeCountAsync(CancellationToken cancellationToken)
     {
         var participantRoleId = await dbContext.Roles.AsNoTracking()
@@ -51,7 +54,9 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
                 tenant.IsDemo,
                 tenant.CityCode,
                 tenant.Contact,
-                tenant.Address
+                tenant.Address,
+                // a door nobody used or changed is not in the table, and is open
+                LoginSignup = !dbContext.SignupLinks.Any(link => link.TenantId == tenant.Id && link.AtLogin && !link.IsOpen)
             })
             .OrderByDescending(company => company.EmployeeCount)
             .ThenBy(company => company.Name)
@@ -74,6 +79,7 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
             company.IsDemo,
             company.CityCode,
             company.Contact,
-            company.Address)).ToArray();
+            company.Address,
+            company.LoginSignup)).ToArray();
     }
 }

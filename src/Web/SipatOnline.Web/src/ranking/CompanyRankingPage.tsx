@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, ChevronRight, FileSpreadsheet, Gamepad2, Search, Star, ThumbsDown, ThumbsUp, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { ChevronDown, FileSpreadsheet, Gamepad2, Search, Star, ThumbsDown, ThumbsUp, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   getCompanyGameMetrics, getCompanyRanking, getCompanyRegistry, getRankingSettings, saveRankingSettings,
@@ -10,13 +10,13 @@ import { CountUp } from '@/components/ui/count-up';
 import { Field, Switch } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
+import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { gameTypeOptions } from '@/gamificationGames';
 import LoadingState from '@/LoadingState';
 import { cn } from '@/lib/utils';
 import { useUnitScope } from '@/trainings/unitScope';
 
-const pageSize = 50;
 const whole = (value: number) => value.toLocaleString('pt-BR');
 const plural = (count: number, one: string, many: string) => `${whole(count)} ${count === 1 ? one : many}`;
 const percent = (part: number, total: number) => (total > 0 ? Math.round(part / total * 100) : 0);
@@ -38,6 +38,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
+  const [size, setSize] = usePageSize();
   const [view, setView] = useState<View>('people');
   const [data, setData] = useState<CompanyRanking | null>(null);
   const [loading, setLoading] = useState(true);
@@ -67,10 +68,10 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
   const load = useCallback(() => {
     const turn = ++asked.current;
     setLoading(true); setError('');
-    getCompanyRanking({ place, sectorId: sectorId || null, period, q: search, skip: page * pageSize, take: pageSize }).then(
+    getCompanyRanking({ place, sectorId: sectorId || null, period, q: search, skip: page * size, take: size }).then(
       loaded => { if (turn === asked.current) { setData(loaded); setLoading(false); } },
       (failure: unknown) => { if (turn === asked.current) { setError(message(failure, 'Não foi possível carregar o ranking.')); setLoading(false); } });
-  }, [place, sectorId, period, search, page]);
+  }, [place, sectorId, period, search, page, size]);
   useEffect(() => { load(); }, [load]);
 
   async function exportSheet() {
@@ -97,7 +98,6 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
     } finally { setExporting(false); }
   }
 
-  const pages = data ? Math.max(1, Math.ceil(data.found / pageSize)) : 1;
   return <div className="page-content">
     <Page>
       <PageHeader
@@ -177,16 +177,8 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
                     </tbody>
                   </table>
                 </Panel>}
-            {data.found > 0 && <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-              <span aria-live="polite">
-                {whole(page * pageSize + 1)}–{whole(Math.min(data.found, (page + 1) * pageSize))} de {whole(data.found)} · {plural(Math.max(0, data.participants - data.players), 'colaborador ainda não jogou', 'colaboradores ainda não jogaram')}
-              </span>
-              {pages > 1 && <span className="flex items-center gap-2">
-                <Button aria-label="Página anterior" disabled={page === 0 || loading} onClick={() => setPage(page - 1)} size="icon" variant="outline"><ChevronLeft /></Button>
-                <span className="tabular-nums">{page + 1} de {pages}</span>
-                <Button aria-label="Próxima página" disabled={page >= pages - 1 || loading} onClick={() => setPage(page + 1)} size="icon" variant="outline"><ChevronRight /></Button>
-              </span>}
-            </div>}
+            {data.found > 0 && <Pagination busy={loading} label="Paginação do ranking" onPage={setPage} onSize={setSize} page={page} size={size} total={data.found}
+              note={plural(Math.max(0, data.participants - data.players), 'colaborador ainda não jogou', 'colaboradores ainda não jogaram')} />}
           </TabsContent>
 
           <TabsContent value="sectors">

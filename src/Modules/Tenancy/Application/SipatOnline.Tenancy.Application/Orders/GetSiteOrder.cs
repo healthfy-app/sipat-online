@@ -19,6 +19,6 @@ public sealed class GetSiteOrder(ISiteOrderStore orders, ISiteOrderTickets ticke
             order = settled.Value;
         }
 
-        return Result<SiteOrderView>.Success(new SiteOrderView(query.Ticket!, order, last.AwaitsCard(order)));
+        return Result<SiteOrderView>.Success(new SiteOrderView(query.Ticket!, order));
     }
 }

@@ -12,8 +12,9 @@ public sealed class SettleWaitingBoletosTests
     private const string Broken = "quebrado";
 
     private readonly FakeBoletoGateway gateway = new();
-    private readonly FakeBoletoAccountStore accounts = new([]) { Kept = new BoletoAccount("cliente", "segredo", 5, FinanceScene.Now) };
-    private readonly FakeBoletoPulse pulse = new();
+    private readonly FakePaymentGateway account = new();
+    private readonly FakePaymentAccountStore accounts = new([]) { Kept = new PaymentAccount("$aact_hmlg_1", "aviso", FinanceScene.Now, new PaymentWays(true, true, true, 5)) };
+    private readonly FakePaymentPulse pulse = new();
     private readonly List<string?> settled = [];
 
     [Fact]
@@ -40,11 +41,11 @@ public sealed class SettleWaitingBoletosTests
     [Fact]
     public async Task Without_an_account_or_with_one_the_gateway_refuses_nothing_is_asked()
     {
-        gateway.Accepts = false;
+        account.Accepts = false;
         Assert.Equal(0, await Round("a"));
         Assert.Equal(["Refused"], pulse.Signs);
 
-        gateway.Down = true;
+        account.Down = true;
         Assert.Equal(0, await Round("a"));
         Assert.Equal(["Refused", "Silent"], pulse.Signs);
 
@@ -55,7 +56,7 @@ public sealed class SettleWaitingBoletosTests
     }
 
     private async Task<int> Round(params string[] waiting) =>
-        (await new SettleWaitingBoletos(new BoletosInMemory(waiting), gateway, new Settling(settled), new BoletoCheckup(accounts, gateway, pulse),
+        (await new SettleWaitingBoletos(new BoletosInMemory(waiting), gateway, new Settling(settled), new PaymentCheckup(accounts, account, pulse),
                 new FixedClock(FinanceScene.Now))
             .HandleAsync(new SettleWaitingBoletosCommand(TimeSpan.FromDays(7), 10), CancellationToken.None)).Value;
 

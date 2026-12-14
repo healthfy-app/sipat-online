@@ -291,20 +291,24 @@ public sealed class SignupLinkTests
     }
 
     [Fact]
-    public async Task Only_who_administers_the_company_changes_the_door()
+    public async Task Only_the_operation_changes_the_door_and_the_company_sees_how_it_is()
     {
-        var world = new LinkWorld(CompanyReach.Coordinator([Guid.NewGuid()]));
+        var closed = new ChangeSignupDoorCommand(new SignupDoorSettings(false, false, true, "required", "none", "none", "none"));
+        var coordinator = new LinkWorld(CompanyReach.Coordinator([Guid.NewGuid()]));
+        var administrator = new LinkWorld(CompanyReach.Administrator);
 
-        var result = await world.Door.HandleAsync(new ChangeSignupDoorCommand(new SignupDoorSettings(false, false, true, "required", "none", "none", "none")), None);
-
-        Assert.Equal("identity.forbidden", result.Error.Code);
-        Assert.Null(world.StoredDoor);
+        Assert.Equal("identity.forbidden", (await coordinator.Door.HandleAsync(closed, None)).Error.Code);
+        Assert.Equal(SignupLinkErrors.DoorOfTheOperation, (await administrator.Door.HandleAsync(closed, None)).Error);
+        Assert.Null(coordinator.StoredDoor);
+        Assert.Null(administrator.StoredDoor);
+        Assert.Empty(administrator.Audit);
+        Assert.True((await administrator.Desk.HandleAsync(new GetSignupDeskQuery(), None)).Value.Door!.IsOpen);
     }
 
     [Fact]
     public async Task The_door_is_told_what_to_ask_and_says_when_its_line_is_full()
     {
-        var world = new LinkWorld(CompanyReach.Administrator);
+        var world = new LinkWorld(CompanyReach.Operation);
 
         Assert.Equal(SignupLinkErrors.Fields, (await world.Door.HandleAsync(new ChangeSignupDoorCommand(new SignupDoorSettings(true, false, true, "x", "none", "none", "none")), None)).Error);
         Assert.Equal(SignupLinkErrors.RosterNeedsLogin,

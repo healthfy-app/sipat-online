@@ -44,8 +44,10 @@ export interface Order {
   company: string;
   key: string;
   email: string;
-  /** How the buyer chose to pay. A card has no charge of its own until it is typed. */
+  /** How the buyer chose to pay. */
   method: 'Pix' | 'Card' | 'Boleto';
+  /** Where the card is typed: the page of the gateway, which charges it. */
+  pageUrl: string | null;
   /** The Pix to read or to copy. */
   pixCode: string | null;
   boleto: Slip | null;
@@ -56,21 +58,10 @@ export interface Order {
   entry: 'None' | 'Waiting' | 'Allowed' | 'Blocked';
   /** The buyer created the password: the company exists, whether its portal is open or not. */
   opened: boolean;
-  /** A card was sent and its answer is still to come: nothing else pays the order in the meantime. */
-  confirming: boolean;
 }
 
-/**
- * What the site needs to take a card typed on it: the store at the gateway (its CNPJ) and the token that lets a browser
- * hand the gateway a card. None of it is a secret. A card pays the whole price at once.
- */
-export interface CardTerms { merchant: string; token: string }
-
-/**
- * Whether the platform can charge, and by what: the Pix, the boleto, which has an account of its own, and the terms of a
- * card typed on the site, when it takes one. "test" is the gateway's test environment, which the boleto does not have.
- */
-export interface PaymentsState { on: boolean; pix: boolean; boleto: boolean; test: boolean; card: CardTerms | null }
+/** Whether the platform can charge, and by what. "test" is the gateway's test environment, where no money moves. */
+export interface PaymentsState { on: boolean; pix: boolean; boleto: boolean; card: boolean; test: boolean }
 
 /** What the server refused, in the words it says to the buyer. */
 export class OrderError extends Error {
@@ -106,21 +97,16 @@ async function send<T>(address: string, body?: unknown): Promise<T> {
 }
 
 /** A platform that does not answer cannot charge either. */
-export const paymentsState = () => send<PaymentsState>('/payments').catch((): PaymentsState => ({ on: false, pix: false, boleto: false, test: false, card: null }));
+export const paymentsState = () => send<PaymentsState>('/payments').catch((): PaymentsState => ({ on: false, pix: false, boleto: false, card: false, test: false }));
 /** An id for a new purchase. Safari before 15.4 has no randomUUID, and its buyers pay too. */
 export const newRequest = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, digit =>
   (Number(digit) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(digit) / 4)))).toString(16));
-/** By Pix or by boleto the order comes back with what to pay; by card it comes back with nothing yet, and the card's own page charges it. */
+/** The order comes back with what to pay: the code of the Pix, the boleto, or the page where the card is typed. */
 export const placeOrder = (order: NewOrder, method: Way) => send<Order>('/orders', { ...order, method });
 /** With `check` the server asks the gateway again, for a payment whose notice has not arrived. */
 export const readOrder = (ticket: string, check = false) => send<Order>('/orders/status', { ticket, check });
 /** The order paid another way, or by a new charge when the one there has ended; while it can still be paid, the same one comes back. */
-export const chargeBy = (ticket: string, method: Exclude<Way, 'card'>) => send<Order>('/orders/method', { ticket, method });
+export const chargeBy = (ticket: string, method: Way) => send<Order>('/orders/method', { ticket, method });
 /** The boleto's PDF. */
 export const boletoFile = async (ticket: string) => (await ask('/orders/boleto', { ticket })).blob();
-/**
- * Pays with a card. What goes is the token the gateway gave this browser for the card, good for one charge within
- * minutes: the number, the date and the code never come to the site's server.
- */
-export const payByCard = (ticket: string, token: string) => send<Order>('/orders/card', { ticket, token });
 export const activateOrder = (ticket: string, password: string, key?: string) => send<Order>('/orders/activate', { ticket, password, key });

@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { paymentsState, type PaymentsState } from './payment';
 
-/** How the buyer pays: the Pix, a card typed on its own page, or a boleto. */
+/** How the buyer pays: the Pix, a card typed on the page of the gateway, or a boleto. */
 export type Way = 'pix' | 'card' | 'boleto';
 
 const words: Record<Way, string> = { pix: 'Pix', card: 'cartão de crédito', boleto: 'boleto' };
 
 /** The ways the platform takes now, the ones that open the portal at once before the boleto. */
 export const waysOf = (state: PaymentsState | null): Way[] =>
-  (['pix', 'card', 'boleto'] as const).filter(way => state?.on && (way === 'card' ? state.card : state[way]));
+  (['pix', 'card', 'boleto'] as const).filter(way => state?.on && state[way]);
 
 /** "Pix, cartão de crédito ou boleto". */
 export function inWords(ways: Way[]): string {
@@ -20,8 +20,8 @@ export function inWords(ways: Way[]): string {
 let asked: Promise<PaymentsState> | null = null;
 
 /**
- * Whether a company can pay by boleto, for the pages that only tell it. It has an account of its own at the gateway, and
- * the pages start to say so by themselves the day the operation turns it on.
+ * Whether a company can pay by boleto, for the pages that only tell it. The operation turns it on and off, and the
+ * pages follow by themselves.
  */
 export function useBoleto(): boolean {
   const [taken, setTaken] = useState(false);

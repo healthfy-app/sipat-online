@@ -3,19 +3,18 @@ using SipatOnline.Tenancy.Application.Payments;
 namespace SipatOnline.Tenancy.Application.Orders;
 
 /// <summary>
-/// The ways to pay the site has now: the Pix, when there is an account for it, whether that account is of the gateway's test
-/// environment, where no money moves, the terms of the card when the site takes one typed on it, and the boleto, which has an
-/// account of its own.
+/// The ways to pay the site has now, as the operation turned each of them on, and whether the account is of the gateway's
+/// test environment, where no money moves.
 /// </summary>
-public sealed record PaymentsState(bool Pix, bool Test, CardTerms? Card = null, bool Boleto = false)
+public sealed record PaymentsState(bool Pix, bool Test, bool Card = false, bool Boleto = false)
 {
     /// <summary>Whether there is any way to pay; without one the site sells by quote and by WhatsApp.</summary>
-    public bool On => Pix || Boleto;
+    public bool On => Pix || Card || Boleto;
 
     public bool Takes(PaymentMethod method) => method switch
     {
         PaymentMethod.Pix => Pix,
-        PaymentMethod.Card => Card is not null,
+        PaymentMethod.Card => Card,
         PaymentMethod.Boleto => Boleto,
         _ => false,
     };

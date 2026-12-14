@@ -20,7 +20,10 @@ public sealed class SiteMailEnvelopeTests
         var envelope = new MailEnvelope(new MailPage(options), new MailPlainText(options));
         var id = Guid.NewGuid();
         var letter = new MailLetter("a@sipat.test,b@sipat.test", "ana@boasafra.test", Hostile, $"Orçamento de {Hostile}",
-            new MailContent(Hostile, "Orçamento", Hostile, "chegou", [Hostile]) { Facts = [new MailFact("Empresa", Hostile)] });
+            new MailContent(Hostile, "Orçamento", Hostile, "chegou", [Hostile]) { Facts = [new MailFact("Empresa", Hostile)] })
+        {
+            Attachment = new MailAttachment("Orcamento.pdf", MediaTypeNames.Application.Pdf, "%PDF"u8.ToArray()),
+        };
 
         using var message = envelope.Seal(id, new MailAddress("contato@sipat.test"), letter);
 
@@ -36,6 +39,8 @@ public sealed class SiteMailEnvelopeTests
         Assert.Equal(message.Subject, posted.Subject);
         Assert.Contains("&lt;script&gt;", posted.HtmlBody, StringComparison.Ordinal);
         Assert.NotNull(posted.TextBody);
+        var file = Assert.IsType<MimePart>(Assert.Single(posted.Attachments));
+        Assert.Equal(("Orcamento.pdf", MediaTypeNames.Application.Pdf), (file.FileName, file.ContentType.MimeType));
         using var reader = new StreamReader(message.AlternateViews[1].ContentStream, Encoding.UTF8);
         var page = reader.ReadToEnd();
         Assert.Contains("&lt;script&gt;", page, StringComparison.Ordinal);

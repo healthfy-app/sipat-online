@@ -65,21 +65,21 @@ public sealed class SettlePayment(ISiteOrderStore orders, IPaymentGateway gatewa
         }
 
         // a first charge given back after the buyer paid by another one does not undo the purchase; and an order that was
-        // never paid has nothing to undo, as with a card the bank took and gave back by itself: it goes on waiting
+        // never paid has nothing to undo, as with a card the bank took and gave back by itself: it goes on waiting, for another charge
         if (payment.State == PaymentState.Returned && payment.Id == order.Charge?.Id && order.Status != SiteOrderStatus.Pending)
             await orders.MarkRefundedAsync(id, cancellationToken);
-        if (payment.State == PaymentState.Ended) await EndAsync(order, payment.Id, cancellationToken);
+        if (payment.State is PaymentState.Ended or PaymentState.Returned) await EndAsync(order, payment.Id, cancellationToken);
         return true;
     }
 
     /// <summary>
-    /// A boleto that will never be paid, as one the banks did not register: it says it is valid for weeks, and the buyer's page
-    /// must offer another now. A Pix ends by its own time, within the hour.
+    /// A charge that will never be paid, as one that somebody deleted at the gateway or gave back: it says it is valid for days or weeks, and
+    /// the buyer's page must offer another now.
     /// </summary>
     private async Task EndAsync(SiteOrder order, string chargeId, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        if (order is { Status: SiteOrderStatus.Pending, Charge: { Boleto: not null } charge } && charge.Id == chargeId && !(charge.Until <= now))
+        if (order is { Status: SiteOrderStatus.Pending, Charge: { } charge } && charge.Id == chargeId && !(charge.Until <= now))
             await orders.SetChargeAsync(order.Id, charge.Id, order.Method, charge with { Until = now }, cancellationToken);
     }
 
@@ -89,7 +89,7 @@ public sealed class SettlePayment(ISiteOrderStore orders, IPaymentGateway gatewa
         var isPaid = await orders.MarkPaidAsync(order.Id, order.Charge?.Id, payment, clock.GetUtcNow(), cancellationToken);
         if (isPaid) await paid.FollowAsync(order.Id, Actor, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        if (isPaid) await left.CloseAsync(order, payment, cancellationToken);
+        if (isPaid) await left.CloseAsync(order, payment);
         return isPaid;
     }
 }

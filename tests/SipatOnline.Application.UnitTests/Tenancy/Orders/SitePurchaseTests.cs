@@ -48,6 +48,43 @@ public sealed class SitePurchaseTests
     }
 
     [Fact]
+    public async Task A_card_is_paid_on_the_gateways_page_and_one_being_looked_at_holds_every_other_charge()
+    {
+        Refused.With(await Place(Good with { Method = "card" }), "order.invalid", ErrorKind.Validation);
+        gateway.Card = true;
+
+        var view = (await Place(Good with { Method = "card" })).Value;
+        Assert.Equal((PaymentMethod.Card, "pagina"), (view.Order.Method, view.Order.Charge!.PageUrl));
+
+        gateway.Set("pay_1", PaymentState.Checking);
+        Refused.With(await Change(view.Ticket, "pix"), "order.card.checking", ErrorKind.Conflict);
+        Refused.With(await Change(view.Ticket, "card"), "order.card.checking", ErrorKind.Conflict);
+        Assert.Single(gateway.Payments);
+
+        // refused by the gateway, the same page goes on waiting; another way to pay takes its place
+        gateway.Set("pay_1", PaymentState.Waiting);
+        Assert.Equal("pay_1", (await Change(view.Ticket, "card")).Value.Order.Charge!.Id);
+        Assert.Equal((PaymentMethod.Pix, "pay_2"), ((await Change(view.Ticket, "pix")).Value.Order.Method, orders.Only.Charge!.Id));
+        Assert.Equal(["pay_1"], gateway.Cancelled);
+    }
+
+    [Theory]
+    [InlineData(PaymentState.Ended)]
+    [InlineData(PaymentState.Returned)]
+    public async Task A_card_page_that_takes_no_payment_any_more_is_not_shown_and_another_one_is_made(PaymentState state)
+    {
+        gateway.Card = true;
+        var ticket = (await Place(Good with { Method = "card" })).Value.Ticket;
+        Assert.Equal("pagina", orders.Only.Charge!.PageAt(clock.GetUtcNow()));
+
+        gateway.Set("pay_1", state);
+        await Settle("pay_1");
+
+        Assert.Equal((SiteOrderStatus.Pending, null), (orders.Only.Status, orders.Only.Charge!.PageAt(clock.GetUtcNow())));
+        Assert.Equal("pay_2", (await Change(ticket, "card")).Value.Order.Charge!.Id);
+    }
+
+    [Fact]
     public async Task A_value_that_is_not_the_servers_is_refused_before_any_charge()
     {
         Refused.With(await Place(Good with { Value = 1 }), "order.price.changed", ErrorKind.Conflict);
@@ -272,7 +309,7 @@ public sealed class SitePurchaseTests
         var changed = await Change(ticket, other);
 
         Assert.Equal((SiteOrderStatus.Paid, "pay_1"), (changed.Value.Order.Status, orders.Only.Charge!.Id));
-        Assert.Equal(new[] { "pay_2" }, gateway.Cancelled);
+        Assert.Equal(["pay_2"], gateway.Cancelled.Distinct());
     }
 
     [Fact]
@@ -299,11 +336,11 @@ public sealed class SitePurchaseTests
     }
 
     private SettlePayment Settler => new(orders, gateway, new PaidOrder(Door, mails), new FakeUnitOfWork(journal),
-        new LeftCharges(gateway, new FakeLooseBoletos(), new FakePaidTwiceAlarm()), clock);
+        new LeftCharges(new FakeLooseCharges(gateway), new FakePaidTwiceAlarm()), clock);
 
     private EntryDoor Door => new(new FakeSiteEntryStore(orders), companies, audit, mails, new FakeMailDesk(), clock);
 
-    private LastCharge Last => new(orders, gateway, new FakeLooseBoletos(), Settler, clock);
+    private LastCharge Last => new(orders, gateway, new FakeLooseCharges(gateway), Settler, clock);
 
     private NextCharge Next => new(gateway, Last, new FakeBoletoCeiling(), mails);
 

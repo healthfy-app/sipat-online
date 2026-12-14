@@ -36,18 +36,11 @@ public static class PaymentAccountEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("DisconnectPaymentAccount");
 
-        platform.MapPut("/payment-account/card", async (
-                TurnCardOnCommand command, IUseCase<TurnCardOnCommand, PaymentAccountView> turnOn, CancellationToken cancellationToken) =>
-            (await turnOn.HandleAsync(command, cancellationToken)).ToHttp(Answer))
+        platform.MapPut("/payment-account/ways", async (
+                SetPaymentWaysCommand command, IUseCase<SetPaymentWaysCommand, PaymentAccountView> set, CancellationToken cancellationToken) =>
+            (await set.HandleAsync(command, cancellationToken)).ToHttp(Answer))
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
-            .WithName("TurnCardOn");
-
-        platform.MapPost("/payment-account/card/off", async (
-                TurnCardOffCommand command, IUseCase<TurnCardOffCommand, PaymentAccountView> turnOff, CancellationToken cancellationToken) =>
-            (await turnOff.HandleAsync(command, cancellationToken)).ToHttp(Answer))
-            .WithMetadata(new RequestSizeLimitAttribute(4_096))
-            .WithName("TurnCardOff");
-
+            .WithName("SetPaymentWays");
         return endpoints;
     }
 
@@ -56,14 +49,15 @@ public static class PaymentAccountEndpoints
         view.CanKeep,
         view.Connected,
         view.Test,
-        view.ClientIdEnd,
+        view.KeyEnd,
         view.ConnectedAt,
-        Card = view.Card is { } card ? new { card.Merchant, card.TokenEnd } : null,
+        Ways = view.Ways is { } ways ? new { ways.Pix, ways.Boleto, ways.Card, ways.DueInDays } : null,
         view.Pulse?.NoticeAt,
         view.Pulse?.AnsweredAt,
         view.Pulse?.ChargedAt,
         FailedAt = view.Pulse?.LastFailedAt,
         Failure = view.Pulse?.LastFailure?.ToString(),
         Failing = view.Pulse is { IsFailing: true },
+        Standing = view.Standing is { } standing ? new { Approval = standing.Approval?.ToString(), standing.HasPixKey, standing.IsNotified } : null,
     });
 }

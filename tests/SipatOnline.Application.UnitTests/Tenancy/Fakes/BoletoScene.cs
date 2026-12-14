@@ -23,6 +23,7 @@ internal sealed class BoletoScene
     {
         Entries = new FakeSiteEntryStore(Orders);
         Gateway = new FakePaymentGateway { Clock = Clock };
+        Loose = new FakeLooseCharges(Gateway);
         Tenants = new FakeTenantStore(Journal);
         Companies = new BoughtCompanies(Journal);
         Audit = new FakeAuditTrail(Journal);
@@ -54,7 +55,7 @@ internal sealed class BoletoScene
 
     public FakePaidTwiceAlarm Alarm { get; } = new();
 
-    public FakeLooseBoletos Loose { get; } = new();
+    public FakeLooseCharges Loose { get; }
 
     public SiteOrder Order => Orders.Only;
 
@@ -68,7 +69,7 @@ internal sealed class BoletoScene
 
     private PaidOrder Paid => new(Door, Mails);
 
-    private SettlePayment Settler => new(Orders, Gateway, Paid, Work, new LeftCharges(Gateway, Loose, Alarm), Clock);
+    private SettlePayment Settler => new(Orders, Gateway, Paid, Work, new LeftCharges(Loose, Alarm), Clock);
 
     private LastCharge Last => new(Orders, Gateway, Loose, Settler, Clock);
 
@@ -97,9 +98,6 @@ internal sealed class BoletoScene
 
     public Task<Result<SiteOrderView>> ChangeAsync(string method) => new ChangePaymentMethod(Orders, tickets, Gateway, Last, Next)
         .HandleAsync(new ChangePaymentMethodCommand(Ticket, method, Address), CancellationToken.None);
-
-    public Task<Result<SiteOrderView>> PayByCardAsync() => new PayByCard(Orders, tickets, Gateway, Last, Orders, new FakeCardCeiling())
-        .HandleAsync(new PayByCardCommand(Ticket, "card_t/AIChh82EgN440hTW8vQq", Address), CancellationToken.None);
 
     public Task<Result<SiteOrderView>> ActivateAsync() => new ActivateSiteOrder(Orders, tickets, Work,
             new SiteCompanyOpener(Tenants, new FakeAdministrators(Journal), Companies, Audit, new FakePortalAddresses(), Clock), Mails, desk)
