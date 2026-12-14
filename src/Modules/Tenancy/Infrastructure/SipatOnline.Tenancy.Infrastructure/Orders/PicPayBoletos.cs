@@ -27,7 +27,7 @@ public sealed class PicPayBoletos(IBoletoAccountStore accounts, PicPayBoletoClie
         // from here on a buyer who leaves stops nothing: a boleto that was issued is kept by the order it belongs to
         try
         {
-            var boleto = await press.OnceAsync(own, isAgain => IssueAsync(account, own, order, dueOn, isAgain), issued => WithLineAsync(account, issued));
+            var boleto = await press.OnceAsync(own, account.ClientId, isAgain => IssueAsync(account, own, order, dueOn, isAgain), issued => WithLineAsync(account, issued));
             if (boleto.IsOver) throw new PaymentGatewayException("The banks did not take the boleto.");
             var slip = new BoletoSlip(boleto.Line ?? throw new PaymentGatewayException("PicPay has not given the line of the boleto yet."), boleto.DueOn ?? dueOn);
             await pulse.ChargedAsync(CancellationToken.None);
@@ -56,13 +56,19 @@ public sealed class PicPayBoletos(IBoletoAccountStore accounts, PicPayBoletoClie
             : new GatewayPayment(chargeId, PicPayChargeId.OrderOf(ids.Own), boleto.Whole, boleto.State, PaymentMethod.Boleto);
     }
 
-    internal async Task CancelAsync(string chargeId, CancellationToken cancellationToken) =>
-        await picpay.CancelAsync(await AccountAsync(cancellationToken),
-            PicPayChargeId.BoletoOf(chargeId)?.Boleto ?? throw new PaymentGatewayException("The charge is not a boleto."), cancellationToken);
+    internal async Task CancelAsync(string chargeId, CancellationToken cancellationToken)
+    {
+        var (own, boleto) = PicPayChargeId.BoletoOf(chargeId) ?? throw new PaymentGatewayException("The charge is not a boleto.");
+        await picpay.CancelAsync(await AccountAsync(cancellationToken), boleto, cancellationToken);
+        press.Leave(own, boleto);
+    }
 
     public bool IsAsked(SiteOrder order) => PicPayChargeId.Next(order) is { } own && press.IsAsked(own);
 
-    public Task<bool> TakeBackAsync(SiteOrder order) => press.ClearAsync(order.Id, LeaveAsync);
+    /// <summary>With no account, or with another, nothing can be taken back any more: the buyer is not held by a boleto nobody here can reach.</summary>
+    public async Task<bool> TakeBackAsync(SiteOrder order, string? paidBy = null) =>
+        await accounts.FindAsync(CancellationToken.None) is not { } account ||
+        await press.ClearAsync(order, account.ClientId, paidBy, (own, boleto) => LeaveAsync(account, own, boleto));
 
     public Task<bool> AcceptsAsync(BoletoAccount account, CancellationToken cancellationToken) => picpay.AcceptsAsync(account, cancellationToken);
 
@@ -100,12 +106,11 @@ public sealed class PicPayBoletos(IBoletoAccountStore accounts, PicPayBoletoClie
     }
 
     /// <summary>Takes back a boleto that never reached its order, looked for first when nobody knows whether it was issued.</summary>
-    private async Task<PicPayBoletoLeave> LeaveAsync(string own, PicPayBoleto? boleto)
+    private async Task<PicPayBoletoLeave> LeaveAsync(BoletoAccount account, string own, PicPayBoleto? boleto)
     {
         var isKnown = boleto is not null;
         try
         {
-            var account = await AccountAsync(CancellationToken.None);
             boleto ??= await LookAsync(account, own, true);
             if (boleto is null) return PicPayBoletoLeave.None;
             isKnown = true;

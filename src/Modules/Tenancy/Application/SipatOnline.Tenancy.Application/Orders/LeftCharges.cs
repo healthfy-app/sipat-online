@@ -22,7 +22,7 @@ public sealed class LeftCharges(IPaymentGateway gateway, ILooseBoletos loose, IP
             }
         }
 
-        await loose.TakeBackAsync(order);
+        await loose.TakeBackAsync(order, payment.Id);
     }
 
     /// <summary>Tells the operation of a payment that came to an order already settled by another, or that it marked by hand as given back.</summary>
