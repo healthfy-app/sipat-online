@@ -15,7 +15,7 @@ public sealed class CardPaymentTests
     private const string Token = "card_t/AIChh82EgN440hTW8vQq";
     private const string Address = "203.0.113.7";
 
-    private static readonly CardTerms Terms = new("98765432000198", "tok-do-checkout-9f3a", 3);
+    private static readonly CardTerms Terms = new("98765432000198", "tok-do-checkout-9f3a");
 
     private static readonly PlaceSiteOrderCommand Good = new("Ouro", 120, 981, "11.222.333/0001-81", "Boa Safra", "boa-safra", "Ana Lima", "ana@boasafra.com.br",
         "(11) 98888-7777", "card");
