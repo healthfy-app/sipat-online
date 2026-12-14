@@ -13,7 +13,11 @@ import { entryChoices, entryHint, entryLook, noteOf, paymentChoices, paymentHint
 import type { EntryChange } from './entryWords';
 import { StatusMenu } from './StatusMenu';
 
-const link = 'inline-flex min-w-0 max-w-full items-center gap-1.5 font-medium text-primary underline-offset-2 hover:underline [&_svg]:size-3.5 [&_svg]:shrink-0';
+/** On the phone each one is as tall as a finger needs. */
+const link = 'inline-flex min-w-0 max-w-full items-center gap-1.5 font-medium text-primary underline-offset-2 hover:underline max-sm:min-h-9 [&_svg]:size-3.5 [&_svg]:shrink-0';
+
+/** Where a status of this company is changed, for whoever has to find it again after the card moved. */
+export const statusId = (row: EntryRow, what: EntryChange['what']) => `${what}-${row.id}`;
 
 /** Who speaks and about what, ready for the operator to go on from there. */
 const greeting = (row: EntryRow) => `Olá, ${row.name.trim().split(/\s+/)[0]}! Aqui é da SIPAT Online. É sobre o pedido ${row.number}, da ${row.company}.`;
@@ -22,12 +26,12 @@ const greeting = (row: EntryRow) => `Olá, ${row.name.trim().split(/\s+/)[0]}! A
  * A company that did not wait for the payment: what it bought, how to reach who bought, and its two statuses side by side,
  * each changed on its own. One that waits for the operation has the decision at the foot, a click away.
  */
-export function EntryCard({ row, today, chatAddress, busy, onChange, onCopy }: {
-  row: EntryRow; today: string; chatAddress: string; busy: boolean; onChange: (change: EntryChange) => void; onCopy: (row: EntryRow) => void;
+export function EntryCard({ row, chatAddress, busy, onChange, onCopy }: {
+  row: EntryRow; chatAddress: string; busy: boolean; onChange: (change: EntryChange) => void; onCopy: (row: EntryRow) => void;
 }) {
   const number = whatsappNumber(row.phone);
-  const note = noteOf(row, today);
-  const payable = row.payment === 'Pending' && row.boleto !== null;
+  const note = noteOf(row);
+  const payable = row.payment === 'Pending' && row.boleto !== null && !row.boleto.over;
   const NoteSign = note?.warns ? TriangleAlert : Info;
   return <li aria-busy={busy} className="flex flex-col gap-3.5 rounded-lg bg-card p-4 shadow-card">
     <div className="flex items-start gap-3">
@@ -51,10 +55,10 @@ export function EntryCard({ row, today, chatAddress, busy, onChange, onCopy }: {
       <strong className="ml-auto text-base leading-none font-semibold tabular-nums">{money(row.value)}</strong>
     </div>
 
-    <div className="grid gap-1 text-[0.8125rem] leading-snug">
+    <div className="grid gap-1 text-[0.8125rem] leading-snug max-sm:gap-0">
       <span className="wrap-anywhere"><span className="font-medium">{row.name}</span> <span className="text-muted-foreground">comprou {since(row.createdAt)}</span></span>
       <a className={link} href={`mailto:${row.email}?subject=${encodeURIComponent(`Seu pedido ${row.number}`)}`} title={row.email}><Mail aria-hidden="true" /><span className="truncate">{row.email}</span></a>
-      <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <span className="flex flex-wrap items-center gap-x-4 gap-y-1 max-sm:gap-y-0">
         <a className={link} href={`tel:${digitsOf(row.phone)}`}><Phone aria-hidden="true" />{phoneText(row.phone)}</a>
         {number && <a className={link} href={`${chatAddress}/${number}?text=${encodeURIComponent(greeting(row))}`} rel="noreferrer" target="_blank"><MessageCircle aria-hidden="true" />WhatsApp</a>}
       </span>
@@ -66,8 +70,8 @@ export function EntryCard({ row, today, chatAddress, busy, onChange, onCopy }: {
     </p>}
 
     <div className="mt-auto grid grid-cols-2 gap-3 border-t border-border pt-3.5 max-[350px]:gap-1.5">
-      <StatusMenu busy={busy} choices={entryChoices} company={row.company} hint={entryHint(row)} label="Entrada" look={entryLook(row)} onChoose={to => onChange({ row, what: 'entry', to })} value={row.entry} />
-      <StatusMenu busy={busy} choices={paymentChoices(row)} company={row.company} hint={paymentHint(row)} label="Pagamento" look={paymentLook(row)} onChoose={to => onChange({ row, what: 'payment', to })} value={row.payment} />
+      <StatusMenu busy={busy} choices={entryChoices} company={row.company} hint={entryHint(row)} id={statusId(row, 'entry')} label="Entrada" look={entryLook(row)} onChoose={to => onChange({ row, what: 'entry', to })} value={row.entry} />
+      <StatusMenu busy={busy} choices={paymentChoices(row)} company={row.company} hint={paymentHint(row)} id={statusId(row, 'payment')} label="Pagamento" look={paymentLook(row)} onChoose={to => onChange({ row, what: 'payment', to })} value={row.payment} />
     </div>
 
     {placeOf(row) === 'deciding' && <div className="grid grid-cols-2 gap-2">

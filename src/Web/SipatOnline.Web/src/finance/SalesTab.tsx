@@ -37,7 +37,7 @@ export function SalesTab({ report, actions }: { report: FinanceReport; actions: 
 
   const shown = filterSales(sales, filter);
   // of any year: who paid on the last day of one is still waiting on the first of the next
-  const noAccess = (orders ?? []).filter(order => order.status === 'Paid').map(order => order.company);
+  const noAccess = (orders ?? []).filter(order => order.status === 'Paid' && !order.keptOut).map(order => order.company);
   const change = (part: Partial<HistoryFilter>) => setFilter(now => ({ ...now, ...part }));
 
   return <>

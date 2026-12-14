@@ -39,10 +39,12 @@ describe('the companies that came in before paying', () => {
     await user.click(within(waiting).getByRole('button', { name: 'Liberar a Boa Safra' }));
 
     expect(api.changeEntry).toHaveBeenCalledWith('e1', 'Allowed');
-    expect(await screen.findByRole('status')).toHaveTextContent('A Boa Safra foi liberada. O endereço abre em até 10 minutos, e Ana Lima recebe o aviso por e-mail. O pagamento continua pendente.');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('A Boa Safra foi liberada. O endereço abre em até 10 minutos, e Ana Lima recebe o aviso por e-mail. O pagamento continua pendente.'));
     const owing = screen.getByRole('region', { name: 'Já liberadas, falta o pagamento' });
     expect(within(owing).getByText('Boa Safra')).toBeVisible();
     expect(screen.queryByRole('region', { name: 'Esperando a sua decisão' })).not.toBeInTheDocument();
+    // the button went away with the card: the keyboard goes on from the status that changed
+    expect(screen.getByRole('button', { name: /^Entrada da Boa Safra: Liberada/ })).toHaveFocus();
     expect(heard).toHaveBeenCalledOnce();
     window.removeEventListener(entriesChanged, heard);
   });
@@ -62,7 +64,8 @@ describe('the companies that came in before paying', () => {
     await user.click(asked.getByRole('button', { name: 'Marcar como pago' }));
     expect(api.sayEntryPayment).toHaveBeenCalledWith('e2', 'Paid');
     expect(api.changeEntry).not.toHaveBeenCalled();
-    expect(await screen.findByRole('status')).toHaveTextContent('A Boreal foi marcada como paga. Agora está na aba Em dia.');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('A Boreal foi marcada como paga. Agora está na aba Em dia.'));
+    expect(screen.getByRole('tabpanel', { name: /Pendentes/ })).toHaveFocus();
 
     await user.click(screen.getByRole('tab', { name: /Em dia/ }));
     expect(await screen.findByRole('button', { name: /^Entrada da Boreal: Liberada/ })).toBeVisible();
@@ -84,6 +87,58 @@ describe('the companies that came in before paying', () => {
     expect(api.listEntries).toHaveBeenCalledTimes(2);
     await user.click(dialog.getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('keeps the question of one company open while the change of another ends', async () => {
+    have(row(), boreal);
+    let end: (line: api.EntryRow) => void = () => undefined;
+    vi.mocked(api.changeEntry).mockReturnValueOnce(new Promise(resolve => { end = resolve; }));
+    const user = userEvent.setup();
+    show();
+
+    await user.click(await screen.findByRole('button', { name: 'Liberar a Boa Safra' }));
+    await choose(user, /^Entrada da Boreal: Liberada/, /^Bloqueada/);
+    end(row({ entry: 'Allowed' }));
+    await screen.findByText(/^A Boa Safra foi liberada\./);
+    expect(screen.getByRole('dialog', { name: 'Bloquear a entrada da Boreal?' })).toBeVisible();
+  });
+
+  it('says why a status cannot be chosen, to the keyboard too, and does not choose it', async () => {
+    have(boreal);
+    const user = userEvent.setup();
+    show();
+
+    await user.click(await screen.findByRole('button', { name: /^Pagamento da Boreal: Pendente/ }));
+    const refused = await screen.findByRole('menuitemradio', { name: /^Devolvido Só depois de pago/ });
+    expect(refused).toHaveAttribute('aria-disabled', 'true');
+    await user.keyboard('{End}');
+    expect(refused).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(refused).toBeVisible();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(api.sayEntryPayment).not.toHaveBeenCalled();
+  });
+
+  it('shows what was refused until it is closed', async () => {
+    have(row());
+    vi.mocked(api.changeEntry).mockRejectedValue(new Error('Este pedido acabou de mudar.'));
+    const user = userEvent.setup();
+    show();
+
+    await user.click(await screen.findByRole('button', { name: 'Liberar a Boa Safra' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este pedido acabou de mudar.');
+    await user.click(screen.getByRole('button', { name: 'Fechar o aviso' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('offers the line of a boleto only while it can be paid', async () => {
+    have({ ...boreal, companyId: null, boleto: { ...boreal.boleto!, over: true } }, row());
+    const user = userEvent.setup();
+    show();
+
+    await user.click(await screen.findByRole('button', { name: 'Opções da Boa Safra' }));
+    expect(await screen.findByRole('menuitem', { name: 'Copiar a linha do boleto' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Opções da Boreal' })).not.toBeInTheDocument();
   });
 
   it('finds a company by its CNPJ in any tab, and opens on the tab of the address', async () => {
@@ -133,5 +188,16 @@ describe('the companies that came in before paying', () => {
     have(row());
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
     expect(await screen.findByText('Boa Safra')).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('brings the list by itself when the server is back', async () => {
+    vi.mocked(api.listEntries).mockRejectedValueOnce(new Error('O servidor não respondeu.'));
+    show();
+    expect(await screen.findByRole('alert')).toHaveTextContent('O servidor não respondeu.');
+    have(row());
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(await screen.findByText('Boa Safra')).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

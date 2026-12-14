@@ -23,8 +23,9 @@ export interface EntryRow {
   paidByHand: boolean;
   /** Paid after the operation kept it out: somebody paid and cannot come in. */
   paidAfterBlocked: boolean;
-  /** The line to pay it with, its due day and the last day the bank takes it (yyyy-MM-dd). */
-  boleto: { text: string; dueOn: string; lastDay: string | null } | null;
+  /** The line to pay it with, its due day and the last day the bank takes it (yyyy-MM-dd). One that is `over` can no longer be paid. */
+  boleto: { text: string; dueOn: string; lastDay: string | null; over: boolean } | null;
+  /** The day its money was expected passed: the boleto's or, of a company that came in and then left the boleto, the day it bought. */
   overdue: boolean;
 }
 

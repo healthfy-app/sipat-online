@@ -12,12 +12,15 @@ export function askingOf(change: EntryChange): Asking | null {
   const { row } = change;
   const order = `Pedido ${row.number}, de ${money(row.value)}.`;
   const isOpen = row.entry === 'Allowed' && row.companyId !== null;
-  const boleto = row.payment === 'Pending' && row.boleto !== null;
+  const boleto = row.payment === 'Pending' && row.boleto !== null && !row.boleto.over;
   if (change.what === 'entry') {
     if (change.to === 'Allowed' || (change.to === 'Waiting' && !isOpen)) return null;
     if (change.to === 'Waiting') return {
       title: `Voltar a ${row.company} para a espera?`, description: 'Nada é apagado, e você libera de novo quando quiser.', danger: false, confirm: 'Voltar para a espera',
-      points: ['O portal para de abrir na hora, para participantes e administradores.', 'O pagamento continua como está.'],
+      points: [
+        'O portal para de abrir na hora, para participantes e administradores.',
+        row.payment === 'Pending' ? 'O pagamento continua pendente. Se for confirmado, a entrada é liberada sozinha.' : 'O pagamento continua como está.',
+      ],
     };
     return {
       title: `Bloquear a entrada da ${row.company}?`, description: 'Os dados ficam guardados, e você libera quando quiser.', danger: true, confirm: 'Bloquear a entrada',
@@ -48,6 +51,13 @@ export function askingOf(change: EntryChange): Asking | null {
   };
 }
 
+/** What letting a company in brings about: its address opens, or there is a password to create first. Nobody writes to who got the money back. */
+function openingOf(row: EntryRow): string {
+  const isBack = row.payment === 'Refunded';
+  if (row.companyId) return ` O endereço abre em até 10 minutos${isBack ? '' : `, e ${row.name} recebe o aviso por e-mail`}.`;
+  return isBack ? '' : ` O portal abre assim que a senha for criada${row.payment === 'Paid' ? `, e ${row.name} recebe o link por e-mail` : ''}.`;
+}
+
 /** What is told once the change was made. */
 export function doneOf({ row, what, to }: EntryChange): string {
   if (what === 'payment') {
@@ -55,9 +65,7 @@ export function doneOf({ row, what, to }: EntryChange): string {
     if (to === 'Refunded') return `O pagamento da ${row.company} foi marcado como devolvido.`;
     return `A ${row.company} foi marcada como paga.${row.entry === 'Waiting' ? ' A entrada foi liberada junto.' : ''}`;
   }
-  if (to === 'Waiting') return `A ${row.company} voltou para a espera.`;
+  if (to === 'Waiting') return `A ${row.company} voltou para a espera.${row.payment === 'Pending' ? ' Se o pagamento for confirmado, a entrada é liberada sozinha.' : ''}`;
   if (to === 'Blocked') return `A entrada da ${row.company} foi bloqueada.`;
-  return `A ${row.company} foi liberada. ${row.companyId
-    ? `O endereço abre em até 10 minutos, e ${row.name} recebe o aviso por e-mail.`
-    : 'O portal abre assim que a senha for criada.'}${row.payment === 'Pending' ? ' O pagamento continua pendente.' : ''}`;
+  return `A ${row.company} foi liberada.${openingOf(row)}${row.payment === 'Pending' ? ' O pagamento continua pendente.' : ''}`;
 }

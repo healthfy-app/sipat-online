@@ -12,6 +12,8 @@ export interface SiteOrderRow {
   paidAt: string | null; companyId: string | null;
   /** The operation let the company in, paid or not. */
   letIn: boolean;
+  /** The operation has not let it in: with it paid, the buyer did not get the link to create the password. */
+  keptOut: boolean;
   /** When its boleto falls due (yyyy-MM-dd); null without one. */
   dueOn: string | null;
 }

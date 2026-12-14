@@ -22,7 +22,7 @@ describe('where a company is on the screen', () => {
   it('puts who is at the door first, and the late ones before the ones on time', () => {
     const places = byPlace([
       row({ id: 'no password', companyId: null, entryAt: null, createdAt: '2026-12-01T00:00:00Z' }), row({ id: 'second', entryAt: '2026-12-14T11:05:00Z' }), row({ id: 'first', entryAt: '2026-12-13T09:00:00Z' }),
-      row({ id: 'on time', entry: 'Allowed' }), row({ id: 'late', entry: 'Allowed', overdue: true, boleto: { text: '', dueOn: '2026-12-10', lastDay: null } }), row({ id: 'by Pix now', entry: 'Allowed', boleto: null, method: 'Pix' }),
+      row({ id: 'on time', entry: 'Allowed' }), row({ id: 'late', entry: 'Allowed', overdue: true, boleto: { text: '', dueOn: '2026-12-10', lastDay: null, over: false } }), row({ id: 'by Pix now', entry: 'Allowed', boleto: null, method: 'Pix' }),
     ]);
     expect(ids(places.deciding)).toEqual(['first', 'second', 'no password']);
     expect(ids(places.owing)).toEqual(['late', 'on time', 'by Pix now']);
@@ -59,12 +59,25 @@ describe('what is said beside each status', () => {
   });
 
   it('warns of what the two statuses do not say together', () => {
-    expect(noteOf(row(), '2026-12-14')).toBeNull();
-    expect(noteOf(row({ entry: 'Blocked', ...paid, paidAfterBlocked: true }), '2026-12-14')?.text).toMatch(/^Pagou depois de bloqueada/);
-    expect(noteOf(row({ entry: 'Allowed', payment: 'Refunded' }), '2026-12-14')?.warns).toBe(true);
-    const late = row({ entry: 'Allowed', overdue: true });
-    expect(noteOf(late, '2027-01-20')?.text).toBe('O mesmo boleto ainda pode ser pago até 20/01/2027.');
-    expect(noteOf(late, '2027-01-21')?.text).toMatch(/não pode mais ser pago/);
+    expect(noteOf(row())).toBeNull();
+    expect(noteOf(row({ entry: 'Blocked', ...paid, paidAfterBlocked: true }))?.text).toMatch(/^Pagou depois de bloqueada/);
+    expect(noteOf(row({ entry: 'Allowed', payment: 'Refunded' }))?.warns).toBe(true);
+    expect(noteOf(row({ entry: 'Allowed', overdue: true }))?.text).toBe('O mesmo boleto ainda pode ser pago até 20/01/2027.');
+  });
+
+  it('tells a boleto that can no longer be paid, whether its day came or not', () => {
+    const over = { ...row().boleto!, over: true };
+    expect(noteOf(row({ boleto: over, overdue: true }))).toEqual({ warns: true, text: 'Este boleto não vale mais. Quem comprou gera outro na página do pedido.' });
+    expect(paymentHint(row({ boleto: over, overdue: true }))).toBe('venceu em 21/12/2026');
+    expect(paymentHint(row({ boleto: over }))).toBe('boleto cancelado');
+    expect(paymentLook(row({ boleto: over })).name).toBe('Pendente');
+    expect(noteOf(row({ boleto: over, entry: 'Blocked' }))).toBeNull();
+  });
+
+  it('calls late who came in, left the boleto and did not pay', () => {
+    const left = row({ entry: 'Allowed', method: 'Pix', boleto: null, overdue: true });
+    expect(paymentLook(left).name).toBe('Em atraso');
+    expect(noteOf(left)).toEqual({ warns: true, text: 'Trocou o boleto pelo Pix e ainda não pagou.' });
   });
 });
 

@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { changeEntry, getBoletoAccount, listEntries, sayEntryPayment, type EntryRow } from '@/api';
@@ -6,12 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader, Stat } from '@/components/ui/page';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { dayOf, money, plural, whole } from '@/finance/format';
+import { money, plural, whole } from '@/finance/format';
 import { finder } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
 import { say } from '@/signup/signupText';
-import { EntryCard } from './EntryCard';
+import { EntryCard, statusId } from './EntryCard';
 import { EntryChangeDialog } from './EntryChangeDialog';
 import { EntryList } from './EntryList';
 import { byPlace, entriesChanged, numbersOf, placeOf, type EntryPlace } from './entryStatus';
@@ -37,29 +37,34 @@ export default function EntriesPage() {
   const asked = params.get('aba');
   const tab = isTab(asked) ? asked : 'pendentes';
   const [book, setBook] = useState<{ chatAddress: string; entries: EntryRow[] } | null>(null);
-  const [error, setError] = useState('');
+  /** Why there is no list to show. With one on the screen, a round that fails is followed by another. */
+  const [down, setDown] = useState('');
   const [notice, setNotice] = useState('');
+  const [refusal, setRefusal] = useState('');
   const [query, setQuery] = useState('');
-  const [working, setWorking] = useState('');
+  const [working, setWorking] = useState<string[]>([]);
   const [doubtful, setDoubtful] = useState<EntryChange | null>(null);
 
   // only the last question counts: a list asked for before a change is older than what the change answered
   const asking = useRef(0);
   const load = useCallback(async (quiet = false) => {
     const turn = ++asking.current;
-    if (!quiet) setError('');
+    if (!quiet) setDown('');
     try {
       const found = await listEntries();
-      if (turn === asking.current) setBook(found);
-    } catch (failure) { if (turn === asking.current && !quiet) setError(say(failure)); }
+      if (turn !== asking.current) return;
+      setBook(found);
+      setDown('');
+    } catch (failure) { if (turn === asking.current) setDown(say(failure)); }
   }, []);
   useEffect(() => { void load(); return () => { asking.current++; }; }, [load]);
+  const isWorking = working.length > 0;
   useEffect(() => {
-    const refresh = () => { if (!document.hidden && !working) void load(true); };
+    const refresh = () => { if (!document.hidden && !isWorking) void load(true); };
     const timer = window.setInterval(refresh, refreshEvery);
     document.addEventListener('visibilitychange', refresh);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
-  }, [load, working]);
+  }, [load, isWorking]);
 
   // what was done is told for a while; what went wrong stays to be read
   useEffect(() => {
@@ -76,14 +81,28 @@ export default function EntriesPage() {
     return byPlace((rows ?? []).filter(row => isFound([row.company, row.key, row.name, row.email, row.number], [row.cnpj, row.phone])));
   }, [rows, query]);
 
+  // the card changes groups, or tabs, and the button that was pressed goes with it: the keyboard goes on from the status
+  // that changed or, when the card left this tab, from the tab
+  const list = useRef<HTMLDivElement>(null);
+  const changed = useRef('');
+  useEffect(() => {
+    const status = changed.current;
+    changed.current = '';
+    if (!status || document.activeElement !== document.body) return;
+    (document.getElementById(status) ?? list.current?.querySelector<HTMLElement>('[role="tabpanel"][data-state="active"]'))?.focus({ preventScroll: true });
+  }, [book]);
+
   /** Makes the change, and what came back takes the place of what was there. */
   async function make(change: EntryChange) {
-    setWorking(change.row.id); setNotice(''); setError('');
+    const { id } = change.row;
+    setWorking(now => [...now, id]); setNotice(''); setRefusal('');
     try {
       const line = change.what === 'entry' ? await changeEntry(change.row.id, change.to) : await sayEntryPayment(change.row.id, change.to);
       asking.current++;
+      changed.current = statusId(line, change.what);
       setBook(now => now && { ...now, entries: now.entries.map(item => (item.id === line.id ? line : item)) });
-      setDoubtful(null);
+      // the question of another company may have been opened meanwhile
+      setDoubtful(now => (now === change ? null : now));
       const place = tabOf[placeOf(line)];
       setNotice(`${doneOf(change)}${place === tab ? '' : ` Agora está na aba ${tabs[place]}.`}`);
       window.dispatchEvent(new Event(entriesChanged));
@@ -91,18 +110,17 @@ export default function EntriesPage() {
       // somebody else, or the bank, was faster: the screen goes back to how things are
       void load(true);
       throw failure;
-    } finally { setWorking(''); }
+    } finally { setWorking(now => now.filter(item => item !== id)); }
   }
   const change = (wanted: EntryChange) => {
     if (askingOf(wanted)) setDoubtful(wanted);
-    else make(wanted).catch((failure: unknown) => setError(say(failure)));
+    else make(wanted).catch((failure: unknown) => setRefusal(say(failure)));
   };
   const copy = (row: EntryRow) => void navigator.clipboard.writeText(row.boleto?.text ?? '')
-    .then(() => { setError(''); setNotice(`Linha do boleto da ${row.company} copiada.`); }, () => setError('Não foi possível copiar. Confira se o navegador deixa copiar.'));
+    .then(() => { setRefusal(''); setNotice(`Linha do boleto da ${row.company} copiada.`); }, () => setRefusal('Não foi possível copiar. Confira se o navegador deixa copiar.'));
 
-  const today = dayOf(new Date().toISOString());
   const cards = (label: string, shown: EntryRow[]) => <EntryList label={label} rows={shown}>
-    {row => <EntryCard busy={working === row.id} chatAddress={book?.chatAddress ?? ''} key={row.id} onChange={change} onCopy={copy} row={row} today={today} />}
+    {row => <EntryCard busy={working.includes(row.id)} chatAddress={book?.chatAddress ?? ''} key={row.id} onChange={change} onCopy={copy} row={row} />}
   </EntryList>;
   const counts: Record<Tab, number> = { pendentes: places.deciding.length + places.owing.length, 'em-dia': places.settled.length, encerradas: places.closed.length };
   const nothing = (title: string, description: string) => (query.trim()
@@ -112,25 +130,30 @@ export default function EntriesPage() {
 
   return <Page>
     <PageHeader description="Quem comprou por boleto e não esperou o banco. A entrada e o pagamento são separados: mude cada um quando quiser." eyebrow="OPERAÇÃO" title="Empresas pendentes" />
-    {(notice || error) && <div className="sticky top-3 z-20 grid gap-2 max-[860px]:top-[4.5rem]">
-      {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success shadow-card" role="status">{notice}</p>}
-      {error && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2 shadow-card" role="alert">
-        <p className="m-0 text-sm font-medium text-destructive">{error}</p>
-        {!book && <Button onClick={() => void load()} size="sm" variant="outline">Tentar novamente</Button>}
+    {/* there before there is anything to tell, so that it is read aloud when there is */}
+    <div className={notice || refusal ? 'sticky top-3 z-20 grid gap-2 max-[860px]:top-[4.5rem]' : 'sr-only'}>
+      <p className={cn('m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success shadow-card', !notice && 'sr-only')} role="status">{notice}</p>
+      {refusal && <div className="flex items-start gap-2 rounded-md bg-destructive-soft py-1 pr-1 pl-3 shadow-card" role="alert">
+        <p className="m-0 min-w-0 flex-1 py-1.5 text-sm font-medium text-destructive">{refusal}</p>
+        <Button aria-label="Fechar o aviso" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setRefusal('')} size="icon-sm" variant="ghost"><X aria-hidden="true" /></Button>
       </div>}
+    </div>
+    {!book && down && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
+      <p className="m-0 text-sm font-medium text-destructive">{down}</p>
+      <Button onClick={() => void load()} size="sm" variant="outline">Tentar novamente</Button>
     </div>}
-    {!book && !error && <LoadingState className="list-state">Carregando as empresas pendentes...</LoadingState>}
+    {!book && !down && <LoadingState className="list-state">Carregando as empresas pendentes...</LoadingState>}
     {book && book.entries.length === 0 && <NoEntries />}
 
     {/* the four side by side, or two and two: never three and one left alone under them */}
     {book && book.entries.length > 0 && <section aria-label="Resumo das pendentes" className="@container"><div className="grid grid-cols-2 gap-3 @min-[46rem]:grid-cols-4 max-[480px]:*:px-4 max-[480px]:[&_strong]:text-xl">
       <Stat className="content-start" hint={numbers.unready > 0 ? `e mais ${whole(numbers.unready)} sem a senha criada` : numbers.ready > 0 ? 'com a senha já criada' : 'ninguém na fila'} label="Esperando você" value={whole(numbers.ready)} />
       <Stat className="content-start" hint={plural(numbers.due.count, 'empresa no prazo', 'empresas no prazo')} label="A receber" value={money(numbers.due.value)} />
-      <Stat className={cn('content-start', numbers.late.count > 0 && '[&_strong]:text-destructive')} hint={plural(numbers.late.count, 'boleto vencido', 'boletos vencidos')} label="Em atraso" value={money(numbers.late.value)} />
+      <Stat className={cn('content-start', numbers.late.count > 0 && '[&_strong]:text-destructive')} hint={plural(numbers.late.count, 'empresa fora do prazo', 'empresas fora do prazo')} label="Em atraso" value={money(numbers.late.value)} />
       <Stat className="content-start" hint="com a entrada liberada e pagas" label="Em dia" value={whole(numbers.settled)} />
     </div></section>}
 
-    {book && book.entries.length > 0 && <Tabs onValueChange={next => setParams(next === 'pendentes' ? {} : { aba: next }, { replace: true })} value={tab}>
+    {book && book.entries.length > 0 && <Tabs ref={list} onValueChange={next => setParams(next === 'pendentes' ? {} : { aba: next }, { replace: true })} value={tab}>
       <div className="flex min-w-0 flex-wrap items-end gap-x-6 gap-y-3">
         <TabsList aria-label="Empresas" className="min-w-64 flex-1">
           {(Object.keys(tabs) as Tab[]).map(key => <TabsTrigger key={key} value={key}>{tabs[key]} <TabCount>{whole(counts[key])}</TabCount></TabsTrigger>)}

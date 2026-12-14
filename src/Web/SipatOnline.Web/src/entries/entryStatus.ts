@@ -22,12 +22,13 @@ const paymentLooks: Record<EntryPayment, StatusLook> = {
   Paid: { name: 'Pago', variant: 'success', icon: Check },
   Refunded: { name: 'Devolvido', variant: 'neutral', icon: Undo2 },
 };
-const late: StatusLook = { name: 'Vencido', variant: 'destructive', icon: TriangleAlert };
+const expired: StatusLook = { name: 'Vencido', variant: 'destructive', icon: TriangleAlert };
+const late: StatusLook = { ...expired, name: 'Em atraso' };
 
 export const entryLook = (row: EntryRow) => entryLooks[row.entry];
 
-/** A boleto past its due day is still a pending payment: it only looks late. */
-export const paymentLook = (row: EntryRow) => (row.overdue ? late : paymentLooks[row.payment]);
+/** Past its day it is still a pending payment, and only looks late: a boleto expires, and a Pix or a card has no day of its own. */
+export const paymentLook = (row: EntryRow) => (!row.overdue ? paymentLooks[row.payment] : row.boleto ? expired : late);
 
 export const entryChoices: StatusChoice<EntryState>[] = [
   { value: 'Waiting', look: entryLooks.Waiting, says: 'O portal espera a sua decisão' },
@@ -76,6 +77,7 @@ export function byPlace(rows: EntryRow[]): Record<EntryPlace, EntryRow[]> {
 }
 
 const dayAt = (moment: string) => dayText(dayOf(moment));
+const wayOf = (row: EntryRow) => (row.method === 'Pix' ? 'Pix' : 'cartão');
 const twoDays = 48 * 60 * 60 * 1000;
 
 /** "há 3 h", "ontem" or "em 12/12/2026", this last one as a calendar in Brasília says it. */
@@ -90,20 +92,23 @@ export function entryHint(row: EntryRow): string {
 /** Beside the payment: until when, or since when and by whose word. */
 export function paymentHint(row: EntryRow): string {
   if (row.payment === 'Pending') {
-    if (row.boleto) return `${row.overdue ? 'venceu' : 'vence'} em ${dayText(row.boleto.dueOn)}`;
-    return row.method === 'Boleto' ? 'sem boleto emitido' : `trocou para ${row.method === 'Pix' ? 'Pix' : 'cartão'}`;
+    if (!row.boleto) return row.method === 'Boleto' ? 'sem boleto emitido' : `trocou para ${wayOf(row)}`;
+    if (row.boleto.over && !row.overdue) return 'boleto cancelado';
+    return `${row.overdue ? 'venceu' : 'vence'} em ${dayText(row.boleto.dueOn)}`;
   }
   if (!row.paidAt) return '';
   return row.payment === 'Paid' ? `em ${dayAt(row.paidAt)}, ${row.paidByHand ? 'pela operação' : 'pelo PicPay'}` : `pago em ${dayAt(row.paidAt)}`;
 }
 
-/** What the two statuses do not say by themselves about this company, if anything; `today` is Brasília's (yyyy-MM-dd). */
-export function noteOf(row: EntryRow, today: string): { warns: boolean; text: string } | null {
+/** What the two statuses do not say by themselves about this company, if anything. */
+export function noteOf(row: EntryRow): { warns: boolean; text: string } | null {
   if (row.paidAfterBlocked) return { warns: true, text: 'Pagou depois de bloqueada. Libere a entrada ou devolva o dinheiro.' };
   if (row.payment === 'Refunded' && row.entry === 'Allowed') return { warns: true, text: 'O dinheiro foi devolvido e a entrada continua liberada.' };
-  if (row.overdue && row.boleto?.lastDay) return row.boleto.lastDay < today
-    ? { warns: true, text: `O boleto não pode mais ser pago: o prazo do banco acabou em ${dayText(row.boleto.lastDay)}.` }
-    : { warns: false, text: `O mesmo boleto ainda pode ser pago até ${dayText(row.boleto.lastDay)}.` };
+  if (row.payment === 'Pending' && row.entry !== 'Blocked') {
+    if (row.boleto?.over) return { warns: true, text: 'Este boleto não vale mais. Quem comprou gera outro na página do pedido.' };
+    if (row.overdue && row.boleto?.lastDay) return { warns: false, text: `O mesmo boleto ainda pode ser pago até ${dayText(row.boleto.lastDay)}.` };
+    if (row.overdue && !row.boleto) return { warns: true, text: `Trocou o boleto pelo ${wayOf(row)} e ainda não pagou.` };
+  }
   if (row.companyId === null && row.entry === 'Allowed' && row.payment !== 'Refunded') return { warns: false, text: 'O portal abre assim que a senha for criada.' };
   return null;
 }

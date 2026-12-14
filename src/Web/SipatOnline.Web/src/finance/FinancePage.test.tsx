@@ -40,7 +40,7 @@ const account: api.PaymentAccount = {
 };
 const order: api.SiteOrderRow = {
   id: 'o1', number: '20261120-00000007', createdAt: '2026-11-20T12:00:00Z', status: 'Paid', plan: 'Prata', people: 50, value: 900, company: 'Aurora',
-  cnpj: '98765432000198', key: 'aurora', name: 'Ana Lima', email: 'ana@aurora.com.br', phone: '11988887777', method: 'Pix', paidAt: '2026-11-20T12:05:00Z', companyId: null, letIn: false, dueOn: null,
+  cnpj: '98765432000198', key: 'aurora', name: 'Ana Lima', email: 'ana@aurora.com.br', phone: '11988887777', method: 'Pix', paidAt: '2026-11-20T12:05:00Z', companyId: null, letIn: false, keptOut: false, dueOn: null,
 };
 const boleto: api.BoletoAccount = { canKeep: true, connected: false, clientIdEnd: null, connectedAt: null, dueInDays: null, answeredAt: null, chargedAt: null, failedAt: null, failure: null, failing: false };
 const boletoOn: api.BoletoAccount = { ...boleto, connected: true, clientIdEnd: '9f3c', connectedAt: '2026-12-01T12:00:00Z', dueInDays: 5, answeredAt: '2026-12-01T12:00:00Z' };

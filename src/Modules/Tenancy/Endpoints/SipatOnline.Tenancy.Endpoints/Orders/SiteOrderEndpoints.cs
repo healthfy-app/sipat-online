@@ -123,6 +123,7 @@ public static class SiteOrderEndpoints
                 order.CompanyId,
                 // a company let in before its boleto was paid owes it, by this day
                 LetIn = order is { Entry: EntryStatus.Allowed, CompanyId: not null },
+                KeptOut = !order.IsLetIn,
                 DueOn = order.Charge?.Boleto?.DueOn,
             }))))
             .RequireAuthorization("ManagePlatform")
