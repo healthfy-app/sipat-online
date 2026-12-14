@@ -117,6 +117,7 @@ public sealed class AsaasPaymentGatewayTests : IDisposable
     [InlineData(PaymentMethod.Boleto, "RECEIVED", PaymentState.Paid)]
     [InlineData(PaymentMethod.Card, "REFUNDED", PaymentState.Returned)]
     [InlineData(PaymentMethod.Card, "CHARGEBACK_REQUESTED", PaymentState.Returned)]
+    [InlineData(PaymentMethod.Card, "AWAITING_CHARGEBACK_REVERSAL", PaymentState.Paid)]
     [InlineData(PaymentMethod.Card, "SOMETHING_NEW", PaymentState.Waiting)]
     public async Task The_state_of_a_payment_is_read(PaymentMethod method, string status, PaymentState state)
     {

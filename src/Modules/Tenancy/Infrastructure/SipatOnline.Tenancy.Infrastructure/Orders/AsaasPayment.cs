@@ -24,14 +24,15 @@ internal sealed record AsaasPayment(string? Id, string? Status, string? BillingT
 
     /// <summary>
     /// CONFIRMED is enough for a card, whose money only arrives a month later, and for a boleto; a Pix may stay there while a
-    /// precautionary hold is looked at, so it only counts once RECEIVED. A dispute of the card is money on its way back.
+    /// precautionary hold is looked at, so it only counts once RECEIVED. A dispute of the card is money on its way back, until
+    /// it is won: the sale stands, and only the bank still has to pass the money on.
     /// </summary>
     public PaymentState State => Status switch
     {
-        "RECEIVED" or "RECEIVED_IN_CASH" or "DUNNING_RECEIVED" => PaymentState.Paid,
+        "RECEIVED" or "RECEIVED_IN_CASH" or "DUNNING_RECEIVED" or "AWAITING_CHARGEBACK_REVERSAL" => PaymentState.Paid,
         "CONFIRMED" when BillingType != Pix => PaymentState.Paid,
         "REFUNDED" or "REFUND_REQUESTED" or "REFUND_IN_PROGRESS" => PaymentState.Returned,
-        "CHARGEBACK_REQUESTED" or "CHARGEBACK_DISPUTE" or "AWAITING_CHARGEBACK_REVERSAL" => PaymentState.Returned,
+        "CHARGEBACK_REQUESTED" or "CHARGEBACK_DISPUTE" => PaymentState.Returned,
         _ when Deleted => PaymentState.Ended,
         "AWAITING_RISK_ANALYSIS" => PaymentState.Checking,
         _ => PaymentState.Waiting,
