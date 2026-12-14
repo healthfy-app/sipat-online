@@ -68,6 +68,22 @@ public sealed class SitePurchaseTests
         Assert.Equal(["pay_1"], gateway.Cancelled);
     }
 
+    [Theory]
+    [InlineData(PaymentState.Ended)]
+    [InlineData(PaymentState.Returned)]
+    public async Task A_card_page_that_takes_no_payment_any_more_is_not_shown_and_another_one_is_made(PaymentState state)
+    {
+        gateway.Card = true;
+        var ticket = (await Place(Good with { Method = "card" })).Value.Ticket;
+        Assert.Equal("pagina", orders.Only.Charge!.PageAt(clock.GetUtcNow()));
+
+        gateway.Set("pay_1", state);
+        await Settle("pay_1");
+
+        Assert.Equal((SiteOrderStatus.Pending, null), (orders.Only.Status, orders.Only.Charge!.PageAt(clock.GetUtcNow())));
+        Assert.Equal("pay_2", (await Change(ticket, "card")).Value.Order.Charge!.Id);
+    }
+
     [Fact]
     public async Task A_value_that_is_not_the_servers_is_refused_before_any_charge()
     {

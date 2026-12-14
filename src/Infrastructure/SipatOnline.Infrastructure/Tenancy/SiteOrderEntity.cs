@@ -49,7 +49,6 @@ public sealed class SiteOrderEntity
     /// <summary>Until when the last charge can be paid; for a card typed on the site, until when its answer is waited for.</summary>
     public DateTimeOffset? ChargeUntil { get; set; }
 
-    /// <summary>How many times a card typed on the site was sent to the gateway for the order.</summary>
     /// <summary>How many times a card was typed on the site for the order, until December of 2026; the card is now typed on the gateway's page.</summary>
     public int CardAttempts { get; set; }
 

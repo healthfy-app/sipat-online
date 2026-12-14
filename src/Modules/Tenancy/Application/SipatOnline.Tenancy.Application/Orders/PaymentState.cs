@@ -4,6 +4,7 @@ namespace SipatOnline.Tenancy.Application.Orders;
 public enum PaymentState
 {
     Waiting,
+
     /// <summary>A card was typed on the gateway's page and is being looked at for fraud: it may be charged at any moment.</summary>
     Checking,
 

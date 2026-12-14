@@ -29,7 +29,7 @@ internal static class SiteOrderAnswer
         view.Order.Buyer.Key,
         view.Order.Buyer.Email,
         Method = view.Order.Method.ToString(),
-        view.Order.Charge?.PageUrl,
+        PageUrl = view.Order.Charge?.PageAt(clock.GetUtcNow()),
         view.Order.Charge?.BoletoUrl,
         view.Order.Charge?.PixCode,
         Boleto = view.Order.Charge is { Boleto: { } slip } charge
