@@ -1,8 +1,10 @@
 import { useEffect, type ReactNode } from 'react';
+import { AdsAnswer } from '../components/AdsNotice';
 import { SiteFooter } from '../components/SiteFooter';
 import { SiteHeader } from '../components/SiteHeader';
 import { container, display, eyebrow, lead } from '../components/ui';
 import { cn } from '../lib/cn';
+import { measuresAds } from '../lib/ads';
 import { company } from '../lib/company';
 import { contactEmail, mailTo } from '../lib/contact';
 
@@ -54,6 +56,12 @@ export default function PrivacyPage() {
             <Part title="No seu navegador">
               <p>O site guarda no próprio aparelho o tema escolhido (claro ou escuro) e a identificação do seu pedido, para você voltar a ele. As fontes das letras são carregadas do Google Fonts.</p>
             </Part>
+            {measuresAds && (
+              <Part title="Medição de anúncios">
+                <p>Se você permitir, o site carrega a tag do Google Ads, que grava cookies no seu aparelho e informa ao Google, que pode tratar os dados fora do Brasil, quando uma visita vinda de um anúncio vira orçamento, contato ou compra. Vão o endereço da página, dados do navegador, o endereço de rede (IP), o número do orçamento ou do pedido e o valor da compra. O seu nome, e-mail, telefone e CNPJ não vão. Sem a sua permissão, a tag não é carregada.</p>
+                <AdsAnswer />
+              </Part>
+            )}
             <Part title="Por quanto tempo">
               <p>Pedidos de orçamento e de compra ficam guardados até você pedir a exclusão, salvo o que a lei obriga a guardar, como os registros de venda.</p>
             </Part>

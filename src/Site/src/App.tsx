@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { orderPage } from './checkout/ticket';
+import { AdsNotice } from './components/AdsNotice';
 import { guideAddress } from './components/SiteHeader';
 import HomePage from './landing/HomePage';
 import { companyPage, privacyPage } from './lib/company';
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="*" element={<Navigate replace to="/" />} />
         </Routes>
       </Suspense>
+      <AdsNotice />
     </>
   );
 }

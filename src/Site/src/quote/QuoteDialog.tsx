@@ -4,6 +4,7 @@ import { CompanyRecord, useCompanyRecord } from '../checkout/CompanyRecord';
 import { Field } from '../checkout/Field';
 import { button, field } from '../components/ui';
 import { cn } from '../lib/cn';
+import { converted } from '../lib/ads';
 import { whatsapp } from '../lib/contact';
 import { isCnpj, isEmail, maskCnpj } from '../lib/forms';
 import { bracketText, metal, priceOf, priceText, type PlanName } from '../plans';
@@ -81,6 +82,7 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
     setBusy(how);
     setResult(null);
     const registered = register(quote, how === 'pdf' ? 'pdf' : 'email', from);
+    void registered.then(taken => { if (taken) converted('quote', { id: quote.number }); });
     try {
       const { quotePdf } = await pdf();
       save(new File([await quotePdf(quote)], fileName(quote), { type: 'application/pdf' }));

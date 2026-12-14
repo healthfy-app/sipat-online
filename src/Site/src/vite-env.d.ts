@@ -29,4 +29,11 @@ interface ImportMetaEnv {
   /** PicPay, asked by the buyer's browser: the brand of a card (its first six digits go at the end) and the token that stands for a typed card. */
   readonly VITE_PICPAY_CARD_BRAND: string;
   readonly VITE_PICPAY_CARD_TOKEN: string;
+  /** Google Ads: the account ("AW-…", empty = nothing is measured), the label of each action, the host that measures and the tag. */
+  readonly VITE_GOOGLE_ADS_ID: string;
+  readonly VITE_GOOGLE_ADS_QUOTE: string;
+  readonly VITE_GOOGLE_ADS_CONTACT: string;
+  readonly VITE_GOOGLE_ADS_PURCHASE: string;
+  readonly VITE_GOOGLE_ADS_HOST: string;
+  readonly VITE_GOOGLE_TAG: string;
 }

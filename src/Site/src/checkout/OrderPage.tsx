@@ -2,6 +2,7 @@ import { ArrowRight, LoaderCircle, MessageCircle } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { button, stepTitle } from '../components/ui';
+import { converted } from '../lib/ads';
 import { whatsapp } from '../lib/contact';
 import { CardPending } from './CardPending';
 import { Charging } from './Charging';
@@ -72,6 +73,13 @@ export default function OrderPage() {
   }, [status, confirming, load]);
 
   useEffect(() => { if (status) heading.current?.focus({ preventScroll: true }); }, [status, confirming]);
+
+  /** The sale, once the money entered; the gateway's test environment sells nothing. */
+  const sold = (status === 'Paid' || status === 'Active') && payments?.on === true && !payments.test;
+  useEffect(() => {
+    if (sold && order) converted('purchase', { id: order.number, value: order.value });
+    // once for the order, and not again when it goes from paid to active
+  }, [sold, order?.number]);
 
   const act = async (work: () => Promise<void>) => {
     setBusy(true);
