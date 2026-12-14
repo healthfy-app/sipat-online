@@ -149,6 +149,44 @@ public sealed class EntryTests
     }
 
     [Fact]
+    public async Task What_the_bank_confirms_meanwhile_is_not_unsaid()
+    {
+        var scene = await BoletoScene.WaitingAsync();
+        await scene.SayAsync("Paid");
+        scene.Entries.Meanwhile = async () => await scene.BankPaysAsync();
+
+        Refused.With(await scene.SayAsync("Pending"), "entry.moved", ErrorKind.Conflict);
+        Assert.Equal((OrderPaymentStatus.Paid, false), (scene.Order.Payment, scene.Order.PaidByHand));
+    }
+
+    [Fact]
+    public async Task A_boleto_paid_after_the_money_was_given_back_by_hand_is_told_to_the_operation()
+    {
+        var scene = await BoletoScene.WaitingAsync();
+        await scene.SayAsync("Paid");
+        await scene.SayAsync("Refunded");
+        var boleto = scene.Order.Charge!.Id;
+
+        await scene.BankPaysAsync();
+
+        Assert.Equal([boleto], scene.Alarm.Raised);
+        Assert.Equal(OrderPaymentStatus.Refunded, scene.Order.Payment);
+    }
+
+    [Fact]
+    public async Task Let_in_after_it_paid_at_a_closed_door_the_buyer_gets_the_link_to_create_the_password()
+    {
+        var scene = await BoletoScene.IssuedAsync();
+        await scene.MoveAsync("Blocked");
+        await scene.BankPaysAsync();
+        scene.Journal.Clear();
+
+        await scene.MoveAsync("Allowed");
+
+        Assert.Equal(["begin", "mail:OrderPaid", "audit:order.entry.allowed", "commit"], scene.Journal);
+    }
+
+    [Fact]
     public async Task Paid_after_it_was_kept_out_a_company_is_again_for_the_operation_to_decide()
     {
         var scene = await BoletoScene.WaitingAsync();
@@ -179,5 +217,30 @@ public sealed class EntryTests
         Assert.True((await scene.ListAsync()).Value.Lines[0].IsOverdue);
 
         Assert.False((await scene.SayAsync("Paid")).Value.IsOverdue);
+    }
+
+    [Fact]
+    public async Task A_company_inside_that_left_the_boleto_owes_from_the_day_it_bought_as_in_the_finance()
+    {
+        var scene = await BoletoScene.WaitingAsync();
+        await scene.ChangeAsync("pix");
+        scene.Clock.Now = scene.Clock.Now.AddDays(1);
+        Assert.False((await scene.ListAsync()).Value.Lines[0].IsOverdue);
+
+        await scene.MoveAsync("Allowed");
+        Assert.True((await scene.ListAsync()).Value.Lines[0].IsOverdue);
+    }
+
+    [Fact]
+    public async Task A_boleto_the_banks_refused_is_over_for_the_operation_too()
+    {
+        var scene = await BoletoScene.WaitingAsync();
+        Assert.False((await scene.ListAsync()).Value.Lines[0].IsOver);
+
+        scene.Gateway.Set(scene.Order.Charge!.Id, PaymentState.Ended);
+        await scene.SettleAsync();
+
+        var line = (await scene.ListAsync()).Value.Lines[0];
+        Assert.Equal((true, false), (line.IsOver, line.IsOverdue));
     }
 }

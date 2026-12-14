@@ -20,7 +20,12 @@ public sealed class EntryDoor(ISiteEntryStore entries, ICompanySettingsStore com
     {
         if (await entries.MoveAsync(order, from, to, clock.GetUtcNow(), cancellationToken) is not { } moved) return null;
         // nobody created the password yet: the company is born as the entry says by then
-        if (moved.CompanyId is not { } company) return moved;
+        if (moved.CompanyId is not { } company)
+        {
+            // who paid at a closed door heard that it was closed: the link to create the password goes now
+            if (to == EntryStatus.Allowed && moved.Status == SiteOrderStatus.Paid) await mails.AgainAsync(SiteMailKind.OrderPaid, order, TimeSpan.Zero, cancellationToken);
+            return moved;
+        }
 
         await TurnAsync(company, to == EntryStatus.Allowed, actor, cancellationToken);
         // each time the door opens the buyer is told, once the address has its certificate

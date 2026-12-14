@@ -30,6 +30,7 @@ internal sealed class FakeSiteEntryStore(FakeSiteOrderStore orders) : ISiteEntry
     {
         await OtherAsync();
         if (await orders.FindAsync(id, cancellationToken) is not { } order || order.Status != seen) return false;
+        if (payment == OrderPaymentStatus.Pending && !order.PaidByHand) return false;
         await orders.Change(id, row => payment switch
         {
             OrderPaymentStatus.Paid => row with

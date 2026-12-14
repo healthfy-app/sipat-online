@@ -13,8 +13,8 @@ internal static class Ledger
     [
         .. direct.Select(sale => new LedgerEntry(sale.Id, FinanceSaleOrigin.Direct, sale.CompanyId, sale.Company, sale.Day, sale.Value,
                 sale.People, sale.Received, sale.Note, null, sale.CreatedAt))
-            .Concat(orders.Where(order => IsPaid(order) || IsOwed(order)).Select(order => new LedgerEntry(
-                order.Id, FinanceSaleOrigin.Site, order.CompanyId, order.Buyer.Company, DayOf(order),
+            .Concat(orders.Where(order => IsPaid(order) || order.IsOwed).Select(order => new LedgerEntry(
+                order.Id, FinanceSaleOrigin.Site, order.CompanyId, order.Buyer.Company, order.DueOn ?? FinanceCalendar.Day(order.PaidAt ?? order.CreatedAt),
                 order.Value, order.People, IsPaid(order), null, order.Number, order.CreatedAt)))
             .OrderBy(entry => entry.Day)
             .ThenBy(entry => entry.At)
@@ -22,9 +22,4 @@ internal static class Ledger
     ];
 
     private static bool IsPaid(SiteOrder order) => order.Payment == OrderPaymentStatus.Paid;
-
-    private static bool IsOwed(SiteOrder order) => order is { Payment: OrderPaymentStatus.Pending, Entry: EntryStatus.Allowed, CompanyId: not null };
-
-    private static DateOnly DayOf(SiteOrder order) =>
-        IsOwed(order) && order.Charge?.Boleto is { } boleto ? boleto.DueOn : FinanceCalendar.Day(order.PaidAt ?? order.CreatedAt);
 }

@@ -25,8 +25,10 @@ public sealed class ChangeCompanyStatus(ICurrentActor actor, ITenantContext tena
                 cancellationToken);
             // the store makes the address cache forget the company, so the change holds from the next request
             await companies.SaveAsync(company with { IsActive = command.IsActive }, cancellationToken);
-            await door.FollowAsync(company.Id, command.IsActive, cancellationToken);
         }
+
+        // asked again after a failure halfway, the company is already as it was wanted and its entry may not be
+        await door.FollowAsync(company.Id, command.IsActive, cancellationToken);
 
         return Result<bool>.Success(command.IsActive);
     }

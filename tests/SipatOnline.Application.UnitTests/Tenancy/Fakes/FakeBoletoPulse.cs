@@ -9,6 +9,8 @@ internal sealed class FakeBoletoPulse : IBoletoPulse
 
     public List<string> Signs => pulse.Signs;
 
+    public PaymentPulse? Kept { get => pulse.Kept; set => pulse.Kept = value; }
+
     public Task<PaymentPulse?> ReadAsync(CancellationToken cancellationToken) => pulse.ReadAsync(cancellationToken);
 
     public Task NoticedAsync(CancellationToken cancellationToken) => pulse.NoticedAsync(cancellationToken);

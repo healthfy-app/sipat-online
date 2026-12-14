@@ -62,7 +62,7 @@ public static class EntryEndpoints
         line.Order.PaidAt,
         line.Order.PaidByHand,
         PaidAfterBlocked = line.Order.IsPaidAfterBlocked,
-        Boleto = line.Order.Charge is { Boleto: { } slip } charge ? new { slip.Text, slip.DueOn, charge.LastDay } : null,
+        Boleto = line.Order.Charge is { Boleto: { } slip } charge ? new { slip.Text, slip.DueOn, charge.LastDay, Over = line.IsOver } : null,
         Overdue = line.IsOverdue,
     };
 }

@@ -61,9 +61,7 @@ public sealed class ChangeCompanyStatusTests
     public async Task The_entry_of_a_company_of_the_site_says_the_same_as_its_screen(bool isActive, EntryStatus expected)
     {
         var scene = CompanyScene.Operation(CompanyScene.Company with { IsActive = !isActive });
-        await orders.AddAsync(new SiteOrder(Guid.CreateVersion7(), CompanyScene.Now, SiteOrderStatus.Pending, CompanyPlan.Prata, 50, 400m,
-            new SiteBuyer("11222333000181", "Aurora", "aurora", "Ana Lima", "ana@aurora.test", "11988887777"), PaymentMethod.Boleto,
-            CompanyId: CompanyScene.CompanyId, Entry: EntryStatus.Waiting), CancellationToken.None);
+        await orders.AddAsync(Waiting, CancellationToken.None);
 
         await Handle(scene, isActive);
 
@@ -71,6 +69,23 @@ public sealed class ChangeCompanyStatusTests
         // who is let in hears of it, wherever the operation did it
         Assert.Equal(isActive ? [SiteMailKind.PortalOpened] : Array.Empty<SiteMailKind>(), mails.Rows.Select(row => row.Kind));
     }
+
+    [Fact]
+    public async Task Asked_again_after_a_failure_halfway_the_entry_still_follows()
+    {
+        var scene = CompanyScene.Operation(CompanyScene.Company with { IsActive = true });
+        await orders.AddAsync(Waiting, CancellationToken.None);
+
+        await Handle(scene, isActive: true);
+
+        Assert.Equal(EntryStatus.Allowed, orders.Only.Entry);
+        Assert.Empty(scene.Journal);
+    }
+
+    /// <summary>A company of the site that waits to be let in.</summary>
+    private static readonly SiteOrder Waiting = new(Guid.CreateVersion7(), CompanyScene.Now, SiteOrderStatus.Pending, CompanyPlan.Prata, 50, 400m,
+        new SiteBuyer("11222333000181", "Aurora", "aurora", "Ana Lima", "ana@aurora.test", "11988887777"), PaymentMethod.Boleto,
+        CompanyId: CompanyScene.CompanyId, Entry: EntryStatus.Waiting);
 
     private readonly FakeSiteOrderStore orders = new();
     private readonly FakeSiteMailOutbox mails = new([], new FixedClock(CompanyScene.Now));

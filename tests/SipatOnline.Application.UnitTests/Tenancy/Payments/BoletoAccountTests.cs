@@ -65,10 +65,13 @@ public sealed class BoletoAccountTests
         await TurnOn(Good);
         var connected = accounts.Kept!.ConnectedAt;
         clock.Now = clock.Now.AddDays(2);
+        pulse.Kept = new PaymentPulse(null, clock.Now, null, null, connected);
 
         var view = (await TurnOn(new TurnBoletoOnCommand(null, " ", 10, FakeOperatorPassword.Right))).Value;
 
         Assert.Equal((10, "9f3a"), (view.DueInDays, view.ClientIdEnd));
+        // what is known of the account goes on being known: it issued a boleto already
+        Assert.Equal(pulse.Kept, view.Pulse);
         Assert.Equal((Secret, connected), (accounts.Kept.ClientSecret, accounts.Kept.ConnectedAt));
     }
 
@@ -93,17 +96,17 @@ public sealed class BoletoAccountTests
         Assert.True((await Check()).IsSuccess);
         gateway.Accepts = false;
         await Check();
-        Assert.Equal(["answer", "Refused"], pulse.Signs);
+        Assert.Equal(["answer", "answer", "Refused"], pulse.Signs);
 
         Refused.With(await Check(FakeCurrentActor.Administrator), "payment.account.forbidden", ErrorKind.Forbidden);
-        Assert.Equal(2, pulse.Signs.Count);
+        Assert.Equal(3, pulse.Signs.Count);
     }
 
     private PaymentAccountDoor Door(FakeCurrentActor? actor) =>
         new(actor ?? FakeCurrentActor.Operator, new FakeTenantContext(null), new FakeOperatorPassword(), new FakeAuditTrail(journal), clock);
 
     private Task<Result<BoletoAccountView>> TurnOn(TurnBoletoOnCommand command, FakeCurrentActor? actor = null) =>
-        new TurnBoletoOn(Door(actor), accounts, gateway, clock).HandleAsync(command, CancellationToken.None);
+        new TurnBoletoOn(Door(actor), accounts, gateway, pulse, clock).HandleAsync(command, CancellationToken.None);
 
     private Task<Result<BoletoAccountView>> TurnOff(string password) =>
         new TurnBoletoOff(Door(null), accounts).HandleAsync(new TurnBoletoOffCommand(password), CancellationToken.None);

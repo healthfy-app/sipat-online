@@ -48,7 +48,8 @@ public sealed class EfSiteEntryStore(PlatformDbContext db) : ISiteEntryStore
                 .SetProperty(item => item.PaidAt, item => item.PaidAt ?? at), cancellationToken),
             OrderPaymentStatus.Refunded => order.ExecuteUpdateAsync(set => set
                 .SetProperty(item => item.Status, (int)SiteOrderStatus.Refunded), cancellationToken),
-            _ => order.ExecuteUpdateAsync(set => set
+            // only what the operation said is unsaid: the bank may have confirmed it since it was read
+            _ => order.Where(item => item.PaidByHand).ExecuteUpdateAsync(set => set
                 .SetProperty(item => item.Status, (int)SiteOrderStatus.Pending)
                 .SetProperty(item => item.PaidByHand, false)
                 .SetProperty(item => item.PaidAt, (DateTimeOffset?)null), cancellationToken),

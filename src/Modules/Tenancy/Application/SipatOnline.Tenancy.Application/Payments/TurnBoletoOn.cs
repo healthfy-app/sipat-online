@@ -8,7 +8,7 @@ namespace SipatOnline.Tenancy.Application.Payments;
 /// The site starts to issue boletos, or changes the account or the days they have to fall due. The credentials are tried at
 /// the gateway before they are kept: the site never offers a boleto with an account that does not answer.
 /// </summary>
-public sealed class TurnBoletoOn(PaymentAccountDoor door, IBoletoAccountStore accounts, IBoletoGateway gateway, TimeProvider clock)
+public sealed class TurnBoletoOn(PaymentAccountDoor door, IBoletoAccountStore accounts, IBoletoGateway gateway, IBoletoPulse pulse, TimeProvider clock)
     : IUseCase<TurnBoletoOnCommand, BoletoAccountView>
 {
     public async Task<Result<BoletoAccountView>> HandleAsync(TurnBoletoOnCommand command, CancellationToken cancellationToken)
@@ -30,7 +30,9 @@ public sealed class TurnBoletoOn(PaymentAccountDoor door, IBoletoAccountStore ac
 
         await door.WriteAsync("payment.boleto.on", cancellationToken);
         await accounts.SaveAsync(account, cancellationToken);
-        return Result<BoletoAccountView>.Success(BoletoAccountView.Of(true, account, new PaymentPulse(null, clock.GetUtcNow(), null, null)));
+        // with other days to fall due it is still the same account, and what is known of it stays
+        await pulse.AnsweredAsync(cancellationToken);
+        return Result<BoletoAccountView>.Success(BoletoAccountView.Of(true, account, await pulse.ReadAsync(cancellationToken)));
     }
 
     /// <summary>The account that was typed, or the one that is there with other days; null when neither is whole.</summary>
