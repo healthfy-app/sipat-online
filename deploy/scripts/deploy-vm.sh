@@ -17,8 +17,7 @@
 #           and DEPLOY_HOST is an IPv4, they become <ip-with-dashes>.sslip.io and ops.<that> (dev)
 # Optional: PLATFORM_OPERATOR_DISPLAY_NAME PLATFORM_OPERATOR_PASSWORD (first deploy only)
 #           PLATFORM_OPERATOR_2_LOGIN_IDENTIFIER PLATFORM_OPERATOR_2_DISPLAY_NAME PLATFORM_OPERATOR_2_PASSWORD
-#           PLATFORM_OPERATOR_3_LOGIN_IDENTIFIER PLATFORM_OPERATOR_3_DISPLAY_NAME PLATFORM_OPERATOR_3_PASSWORD
-#           (a second and a third owner; each password is only read while that account does not exist)
+#           (a second owner; the password is only read while that account does not exist)
 #           CERTIFICATE_MODE (http01|dns-azure|manual) ACME_EMAIL DEPLOY_ENVIRONMENT IMAGE_TAG
 #           DEPLOY_PLATFORM (linux/amd64 default; linux/arm64 for Azure *p* sizes such as B2pts_v2)
 #           VIDEO_STORAGE_PROVIDER (File|R2) R2_SERVICE_URL R2_VIDEO_BUCKET R2_ACCESS_KEY_ID
@@ -127,12 +126,6 @@ if [ -n "${PLATFORM_OPERATOR_2_LOGIN_IDENTIFIER:-}" ]; then
   put PLATFORM_OPERATOR_2_LOGIN_IDENTIFIER "$PLATFORM_OPERATOR_2_LOGIN_IDENTIFIER"
   put PLATFORM_OPERATOR_2_DISPLAY_NAME "${PLATFORM_OPERATOR_2_DISPLAY_NAME:-$PLATFORM_OPERATOR_2_LOGIN_IDENTIFIER}"
   put PLATFORM_OPERATOR_2_PASSWORD "${PLATFORM_OPERATOR_2_PASSWORD:-}"
-fi
-if [ -n "${PLATFORM_OPERATOR_3_LOGIN_IDENTIFIER:-}" ]; then
-  # a third owner of the platform, created like the first one
-  put PLATFORM_OPERATOR_3_LOGIN_IDENTIFIER "$PLATFORM_OPERATOR_3_LOGIN_IDENTIFIER"
-  put PLATFORM_OPERATOR_3_DISPLAY_NAME "${PLATFORM_OPERATOR_3_DISPLAY_NAME:-$PLATFORM_OPERATOR_3_LOGIN_IDENTIFIER}"
-  put PLATFORM_OPERATOR_3_PASSWORD "${PLATFORM_OPERATOR_3_PASSWORD:-}"
 fi
 put SIPAT_API_IMAGE "sipat-online-api:$tag"
 put SIPAT_WEB_IMAGE "sipat-online-web:$tag"
