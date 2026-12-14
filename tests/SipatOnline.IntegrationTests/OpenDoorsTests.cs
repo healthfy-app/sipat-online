@@ -32,6 +32,8 @@ public sealed class OpenDoorsTests
         "POST /api/site/orders/method",
         "POST /api/site/orders/card",
         "POST /api/site/orders/activate",
+        // the boleto of the order as a PDF, for who has its ticket
+        "POST /api/site/orders/boleto",
         "POST /api/site/payments/picpay",
         "GET /api/training-links/{sipatId:guid}",
         "GET /api/identity/antiforgery",

@@ -25,6 +25,10 @@ public static class SiteOrderErrors
 
     public static DomainError NotPaid { get; } = new("order.not_paid", "O pagamento deste pedido ainda não foi confirmado.", ErrorKind.Conflict);
 
+    /// <summary>The operation keeps the company of this order out.</summary>
+    public static DomainError EntryBlocked { get; } =
+        new("order.entry.blocked", "A entrada deste pedido não foi liberada. Fale com a gente no WhatsApp.", ErrorKind.Conflict);
+
     public static DomainError AlreadyUsed { get; } =
         new("order.already_used", "Este pedido não pode mais criar um portal. Se ele já foi criado, entre com o seu e-mail e a sua senha.", ErrorKind.Conflict);
 

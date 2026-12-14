@@ -15,7 +15,7 @@ export function ConnectAccountDialog({ replacing, onClose, onConnected }: {
   const [clientSecret, setClientSecret] = useState('');
   const [noticeToken, setNoticeToken] = useState('');
   const [password, setPassword] = useState('');
-  const { busy, error, send } = useSending();
+  const { busy, error, send } = useSending<PaymentAccount>();
   const ready = [clientId, clientSecret, noticeToken, password].every(value => value.trim());
 
   const save = (event: FormEvent) => {
@@ -51,17 +51,17 @@ export function ConnectAccountDialog({ replacing, onClose, onConnected }: {
   </Dialog>;
 }
 
-/** The site stops charging, and what was already paid stays as it is. */
-export function DisconnectAccountDialog({ onClose, onDisconnected }: { onClose: () => void; onDisconnected: (account: PaymentAccount) => void }) {
+/** The site stops charging by Pix and card, and what was already paid stays as it is. With the boletos on, it goes on with them. */
+export function DisconnectAccountDialog({ keepsBoleto, onClose, onDisconnected }: { keepsBoleto: boolean; onClose: () => void; onDisconnected: (account: PaymentAccount) => void }) {
   const [password, setPassword] = useState('');
-  const { busy, error, send } = useSending();
+  const { busy, error, send } = useSending<PaymentAccount>();
 
   const save = (event: FormEvent) => {
     event.preventDefault();
     if (password) void send(() => disconnectPaymentAccount(password), onDisconnected);
   };
 
-  return <Dialog busy={busy} description="O site deixa de cobrar e volta a vender por orçamento e pelo WhatsApp. Um Pix já gerado que for pago depois disso só é reconhecido se a mesma conta for conectada de novo em até 2 dias."
+  return <Dialog busy={busy} description={`${keepsBoleto ? 'O site deixa de cobrar por Pix e cartão e segue só com o boleto.' : 'O site deixa de cobrar e volta a vender por orçamento e pelo WhatsApp.'} Um Pix já gerado que for pago depois disso só é reconhecido se a mesma conta for conectada de novo em até 2 dias.`}
     onClose={onClose} size="sm" title="Desconectar o PicPay?">
     <form className="grid gap-4" noValidate onSubmit={save}>
       <Refusal>{error}</Refusal>
@@ -87,10 +87,10 @@ export function Refusal({ children }: { children: string }) {
 }
 
 /** One change at a time: what was refused is said in the dialog, which stays open with what was typed. */
-export function useSending() {
+export function useSending<Account>() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const send = async (work: () => Promise<PaymentAccount>, done: (account: PaymentAccount) => void) => {
+  const send = async (work: () => Promise<Account>, done: (account: Account) => void) => {
     setBusy(true); setError('');
     try {
       done(await work());

@@ -166,6 +166,31 @@ public sealed class FinanceReportTests
             Enum.GetValues<CompanyPlan>().Select(plan => bracket.Values[plan])));
     }
 
+    [Fact]
+    public async Task A_company_let_in_before_its_boleto_was_paid_owes_it_by_the_day_it_falls_due()
+    {
+        var scene = FinanceScene.Operation();
+        var order = scene.Ordered(FinanceScene.Aurora, "Aurora", FinanceScene.Now, 600m, 100, SiteOrderStatus.Pending, "2026-12-18");
+        // at the door, refused, or with nobody inside yet: no sale
+        scene.Ordered(FinanceScene.Cedro, "Cedro", FinanceScene.Now, 650m, 100, SiteOrderStatus.Pending, "2026-12-18", EntryStatus.Waiting);
+        scene.Ordered(FinanceScene.Cedro, "Cedro", FinanceScene.Now, 650m, 100, SiteOrderStatus.Pending, "2026-12-18", EntryStatus.Blocked);
+        scene.Ordered(null, "Ainda sem senha", FinanceScene.Now, 650m, 100, SiteOrderStatus.Pending, "2026-12-18");
+
+        var report = (await Read(scene, null)).Value;
+
+        Assert.Equal((0m, 600m, 0m, 1), (report.Totals.Received, report.Totals.ToReceive, report.Totals.Overdue, report.Totals.SiteSales));
+        var sale = Assert.Single(report.Companies.Single(row => row.Id == FinanceScene.Aurora.Id).Sales);
+        Assert.Equal((order.Id, new DateOnly(2026, 12, 18), false), (sale.Id, sale.Day, sale.Received));
+
+        // past its day it is late; paid, it came in on the day of the payment
+        scene.Finance.Orders[0] = order with { Charge = order.Charge! with { Boleto = order.Charge.Boleto! with { DueOn = new DateOnly(2026, 12, 11) } } };
+        Assert.Equal(600m, (await Read(scene, null)).Value.Totals.Overdue);
+        scene.Finance.Orders[0] = order with { Status = SiteOrderStatus.Active, PaidAt = FinanceScene.Now };
+        report = (await Read(scene, null)).Value;
+        Assert.Equal((600m, 0m), (report.Totals.Received, report.Totals.ToReceive));
+        Assert.Equal(FinanceScene.Today, Assert.Single(report.Companies.Single(row => row.Id == FinanceScene.Aurora.Id).Sales).Day);
+    }
+
     /// <summary>Aurora paid by hand, Boreal owes since November, Cedro bought on the site; two orders of the site brought no money.</summary>
     private static FinanceScene SalesOf2026()
     {

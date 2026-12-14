@@ -1,4 +1,5 @@
 import { Check, X } from 'lucide-react';
+import { useBoleto } from '../checkout/ways';
 import { container } from '../components/ui';
 import { cn } from '../lib/cn';
 import { Reveal } from '../lib/motion';
@@ -6,7 +7,7 @@ import { Heading } from './parts';
 
 const steps = [
   { title: 'Escolha o plano e a quantidade de participantes', text: 'Visualização prática de valores, sem segredos.' },
-  { title: 'Pague com Pix ou cartão', text: 'Liberação imediata após a confirmação do pagamento.' },
+  { title: 'Pague com Pix ou cartão', boleto: 'Pague com Pix, cartão ou boleto', text: 'Liberação imediata após a confirmação do pagamento.' },
   { title: 'Crie a senha e entre', text: 'Na página do pedido ou pelo link que chega no e-mail cadastrado, você cria a senha e o portal da SIPAT entra no ar.' },
 ];
 
@@ -18,6 +19,7 @@ const before = [
 ];
 
 export function HowItWorks() {
+  const boleto = useBoleto();
   return (
     <section id="como" className="bg-surface py-16 lg:py-20">
       <div className={container}>
@@ -27,7 +29,7 @@ export function HowItWorks() {
           {steps.map((step, index) => (
             <Reveal as="li" key={step.title} delay={index * 110} className="flex flex-col gap-3.5 rounded-[28px] bg-canvas p-8">
               <span className="grid size-13 place-items-center rounded-2xl bg-signal font-display text-2xl font-extrabold text-forest-900">{index + 1}</span>
-              <h3 className="mt-1.5 text-[22px] font-extrabold tracking-[-0.01em] text-balance">{step.title}</h3>
+              <h3 className="mt-1.5 text-[22px] font-extrabold tracking-[-0.01em] text-balance">{boleto && step.boleto ? step.boleto : step.title}</h3>
               <p className="text-base leading-relaxed text-muted">{step.text}</p>
             </Reveal>
           ))}

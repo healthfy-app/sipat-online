@@ -10,6 +10,12 @@ export interface SiteOrderRow {
   company: string; cnpj: string; key: string; name: string; email: string; phone: string;
   method: 'Pix' | 'Card' | 'Boleto';
   paidAt: string | null; companyId: string | null;
+  /** The operation let the company in, paid or not. */
+  letIn: boolean;
+  /** The operation has not let it in: with it paid, the buyer did not get the link to create the password. */
+  keptOut: boolean;
+  /** When its boleto falls due (yyyy-MM-dd); null without one. */
+  dueOn: string | null;
 }
 
 /** The newest orders of the site, up to the last 500, for the operation. */

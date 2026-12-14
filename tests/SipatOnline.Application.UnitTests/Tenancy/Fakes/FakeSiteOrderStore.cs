@@ -12,6 +12,8 @@ internal sealed class FakeSiteOrderStore(TimeProvider? clock = null) : ISiteOrde
 
     public SiteOrder Only => rows.Values.Single();
 
+    public IReadOnlyCollection<SiteOrder> All => rows.Values;
+
     public int Count => rows.Count;
 
     /// <summary>What happens between an order being read and its try being kept, once: the other click, the other tab.</summary>
@@ -35,8 +37,12 @@ internal sealed class FakeSiteOrderStore(TimeProvider? clock = null) : ISiteOrde
             await other();
         }
 
-        return (rows[id].Charge?.Id == seen || rows[id].Charge?.Id == charge.Id) &&
-            await Move(id, SiteOrderStatus.Pending, order => order with { Method = method, Charge = charge });
+        return (rows[id].Charge?.Id == seen || rows[id].Charge?.Id == charge.Id) && await Move(id, SiteOrderStatus.Pending, order => order with
+        {
+            Method = method,
+            Charge = charge,
+            Entry = charge.Boleto is not null && order.Entry == EntryStatus.None ? EntryStatus.Waiting : order.Entry,
+        });
     }
 
     /// <summary>What happens between a payment being read and the order being marked, once.</summary>
@@ -50,20 +56,41 @@ internal sealed class FakeSiteOrderStore(TimeProvider? clock = null) : ISiteOrde
             await other();
         }
 
-        return rows[id].Charge?.Id == seen && await Move(id, SiteOrderStatus.Pending, order => order with
+        var row = rows[id];
+        if (row.Charge?.Id != seen || (row.Status != SiteOrderStatus.Pending && row is not { PaidByHand: true, Payment: OrderPaymentStatus.Paid })) return false;
+        await Change(id, order => order with
         {
-            Status = SiteOrderStatus.Paid,
-            PaidAt = at,
-            Method = by.Id == seen ? order.Method : by.IsPix ? PaymentMethod.Pix : PaymentMethod.Card,
+            Status = order.CompanyId is null ? SiteOrderStatus.Paid : SiteOrderStatus.Active,
+            PaidAt = order.PaidAt ?? at,
+            PaidByHand = false,
+            Method = by.Id == seen ? order.Method : by.Method,
             Charge = by.Id == seen ? order.Charge : new PaymentCharge(by.Id, null, null, null),
         });
+        return true;
     }
 
-    public Task<bool> MarkActiveAsync(Guid id, CancellationToken cancellationToken) =>
-        Move(id, SiteOrderStatus.Paid, order => order with { Status = SiteOrderStatus.Active });
+    /// <summary>What happens between an order being read and its company being opened, once.</summary>
+    public Func<Task>? BeforeActive { get; set; }
 
-    public Task SetCompanyAsync(Guid id, Guid companyId, string key, CancellationToken cancellationToken) =>
-        Change(id, order => order with { CompanyId = companyId, Buyer = order.Buyer with { Key = key } });
+    public async Task<bool> MarkActiveAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (BeforeActive is { } other)
+        {
+            BeforeActive = null;
+            await other();
+        }
+
+        if (rows[id] is { CompanyId: not null } or not ({ Status: SiteOrderStatus.Paid } or { Status: SiteOrderStatus.Pending, Entry: not EntryStatus.None })) return false;
+        await Change(id, order => order with { Status = order.Status == SiteOrderStatus.Paid ? SiteOrderStatus.Active : order.Status });
+        return true;
+    }
+
+    public Task SetCompanyAsync(Guid id, Guid companyId, string key, DateTimeOffset at, CancellationToken cancellationToken) => Change(id, order => order with
+    {
+        CompanyId = companyId,
+        Buyer = order.Buyer with { Key = key },
+        EntryAt = order.Entry == EntryStatus.Waiting ? at : order.EntryAt,
+    });
 
     public Task MarkRefundedAsync(Guid id, CancellationToken cancellationToken) => Change(id, order => order with { Status = SiteOrderStatus.Refunded });
 
@@ -89,7 +116,7 @@ internal sealed class FakeSiteOrderStore(TimeProvider? clock = null) : ISiteOrde
             ? Change(orderId, row => row with { Charge = charge with { Until = (clock ?? TimeProvider.System).GetUtcNow() } })
             : Task.CompletedTask;
 
-    private Task Change(Guid id, Func<SiteOrder, SiteOrder> change)
+    public Task Change(Guid id, Func<SiteOrder, SiteOrder> change)
     {
         rows[id] = change(rows[id]);
         return Task.CompletedTask;

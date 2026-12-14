@@ -7,6 +7,7 @@ using SipatOnline.Infrastructure;
 using SipatOnline.Tenancy.Application.Appearance;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Application.Companies;
+using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Finance;
 using SipatOnline.Tenancy.Application.Letters;
 using SipatOnline.Tenancy.Application.Mail;
@@ -26,6 +27,9 @@ namespace SipatOnline.Tenancy.Infrastructure;
 /// <summary>What the Tenancy module puts in the container: its use cases, its ports and, from its settings, its options.</summary>
 public static class TenancyModule
 {
+    /// <summary>A boleto is a page or two: an answer larger than this is not one.</summary>
+    private const int LargestBoletoFile = 10 * 1024 * 1024;
+
     public static IServiceCollection AddTenancyModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<TenancyOptions>()
@@ -50,6 +54,7 @@ public static class TenancyModule
         services.AddScoped<CompanyLetterOutbox>();
         AddSiteMail(services, configuration);
         AddSiteOrders(services, configuration);
+        AddSiteBoletos(services);
         // the operation's finance: the sales written by hand, read beside the site's paid orders
         services.AddScoped<IDirectSaleStore, EfDirectSaleStore>();
         services.AddScoped<IFinanceQueries, EfFinanceQueries>();
@@ -79,6 +84,8 @@ public static class TenancyModule
         services.AddScoped<ISiteMailWriter, OrderPaidLetter>();
         services.AddScoped<ISiteMailWriter, OrderSoldLetter>();
         services.AddScoped<ISiteMailWriter, PortalOpenedLetter>();
+        services.AddScoped<ISiteMailWriter, BoletoIssuedLetter>();
+        services.AddScoped<ISiteMailWriter, EntryRequestedLetter>();
         services.AddScoped<ISiteMailWriter, QuoteRequestedLetter>();
         services.AddScoped<ISiteMailWriter, QuoteSentLetter>();
         services.AddScoped<ISiteMailWriter, CompanyLetterWriter>();
@@ -114,8 +121,11 @@ public static class TenancyModule
         });
         services.AddSingleton<SiteAddress>();
         services.AddScoped<PicPayCards>();
-        services.AddScoped<IPaymentGateway, PicPayPaymentGateway>();
+        services.AddScoped<PicPayPaymentGateway>();
+        services.AddScoped<IPaymentGateway, PicPaySiteGateway>();
         services.AddScoped<LastCharge>();
+        services.AddScoped<NextCharge>();
+        services.AddScoped<PaidOrder>();
         services.AddScoped<SiteKeys>();
         services.AddScoped<ICardAttempts, EfCardAttempts>();
         services.AddSingleton<ICardCeiling, CardCeiling>();
@@ -126,5 +136,36 @@ public static class TenancyModule
         services.AddScoped<ISiteOrderStore, EfSiteOrderStore>();
         services.AddSingleton<IPortalAddresses, PortalAddresses>();
         services.AddScoped<SiteCompanyOpener>();
+    }
+
+    /// <summary>
+    /// The boletos, a product of PicPay apart from the Pix and the card, and the companies that come in before the boleto is
+    /// paid, once the operation says so.
+    /// </summary>
+    private static void AddSiteBoletos(IServiceCollection services)
+    {
+        services.AddOptions<PicPayOptions>()
+            .Validate(options => options.BoletoWatchEvery > TimeSpan.Zero && options.BoletoGraceDays >= 0,
+                $"{PicPayOptions.SectionName}: {nameof(PicPayOptions.BoletoWatchEvery)} must be greater than zero, and {nameof(PicPayOptions.BoletoGraceDays)} not less.")
+            .Validate(options => options.BoletoCeilingEach > 0 && options.BoletoCeiling >= options.BoletoCeilingEach && options.BoletoCeilingEvery > TimeSpan.Zero,
+                $"{PicPayOptions.SectionName}: {nameof(PicPayOptions.BoletoCeilingEach)} and {nameof(PicPayOptions.BoletoCeilingEvery)} must be greater " +
+                $"than zero, and {nameof(PicPayOptions.BoletoCeiling)} not less than {nameof(PicPayOptions.BoletoCeilingEach)}.");
+        services.AddScoped<IBoletoAccountStore, EfBoletoAccountStore>();
+        services.AddScoped<IBoletoPulse, EfBoletoPulse>();
+        services.AddScoped<BoletoCheckup>();
+        services.AddSingleton<PicPayBoletoTokens>();
+        services.AddSingleton<PicPayBoletoPress>();
+        services.AddHttpClient<PicPayBoletoClient>((provider, client) =>
+        {
+            client.Timeout = provider.GetRequiredService<IOptions<PicPayOptions>>().Value.Timeout;
+            client.MaxResponseContentBufferSize = LargestBoletoFile;
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("SipatOnline");
+        });
+        services.AddScoped<PicPayBoletos>();
+        services.AddScoped<IBoletoGateway>(provider => provider.GetRequiredService<PicPayBoletos>());
+        services.AddSingleton<IBoletoCeiling, BoletoCeiling>();
+        services.AddScoped<ISiteEntryStore, EfSiteEntryStore>();
+        services.AddScoped<EntryDoor>();
+        services.AddScoped<EntryDesk>();
     }
 }

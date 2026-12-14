@@ -1,11 +1,12 @@
-import { ChevronDown, LockKeyhole } from 'lucide-react';
+import { LockKeyhole } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Field } from '../checkout/Field';
 import { money } from '../checkout/money';
-import type { CardTerms, Order } from '../checkout/payment';
+import type { Order } from '../checkout/payment';
 import { button, errorText, field, stepTitle } from '../components/ui';
 import { cn } from '../lib/cn';
 import { digitsOf } from '../lib/forms';
+import type { Instead } from './instead';
 import { MaskedInput } from './MaskedInput';
 import { brandOf, isTestCard, type TypedCard } from './picpay';
 import { binOf, codeLength, documentOf, expiryOf, isCode, isHolder, isNumber, maskCode, maskDocument, maskExpiry, maskHolder, maskNumber, printedName } from './rules';
@@ -22,10 +23,10 @@ const whatWentWrong = (problem: unknown, otherwise: string) => (problem instance
  * so even a form that the browser sent by itself would carry nothing. After a try that does not pay, the security code is
  * asked again.
  */
-export function CardForm({ purchase, terms, test, notice, heading, onPay, onPix }: {
-  purchase: Order; terms: CardTerms; test: boolean; notice: string | null; heading: RefObject<HTMLHeadingElement | null>;
-  /** Each of them leaves this form when it works, and throws what the buyer should read when it does not. */
-  onPay: (card: TypedCard, installments: number) => Promise<void>; onPix: () => Promise<void>;
+export function CardForm({ purchase, test, notice, heading, onPay, instead }: {
+  purchase: Order; test: boolean; notice: string | null; heading: RefObject<HTMLHeadingElement | null>;
+  /** Leaves this form when it works, and throws what the buyer should read when it does not. */
+  onPay: (card: TypedCard) => Promise<void>; instead: Instead;
 }) {
   const [number, setNumber] = useState('');
   const [holder, setHolder] = useState('');
@@ -33,11 +34,10 @@ export function CardForm({ purchase, terms, test, notice, heading, onPay, onPix 
   const [code, setCode] = useState('');
   /** The CPF or CNPJ of whoever the card belongs to. */
   const [owner, setOwner] = useState('');
-  const [installments, setInstallments] = useState(1);
   const [brand, setBrand] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [refusal, setRefusal] = useState<string | null>(null);
-  const [doing, setDoing] = useState<'card' | 'pix' | null>(null);
+  const [doing, setDoing] = useState<'card' | 'instead' | null>(null);
   const refused = useRef<HTMLParagraphElement>(null);
 
   // the brand, as the gateway knows it by the first six digits; in test nothing typed leaves the page
@@ -75,7 +75,7 @@ export function CardForm({ purchase, terms, test, notice, heading, onPay, onPix 
     setDoing('card');
     setRefusal(null);
     try {
-      await onPay({ number: digits, holder: printedName(holder), document: ownerId, month: ends.month, year: ends.year, code }, installments);
+      await onPay({ number: digits, holder: printedName(holder), document: ownerId, month: ends.month, year: ends.year, code });
     } catch (problem) {
       // the code is good for one try: whoever tries again types it again
       setCode('');
@@ -84,12 +84,12 @@ export function CardForm({ purchase, terms, test, notice, heading, onPay, onPix 
     }
   };
 
-  const pix = async () => {
+  const leave = async () => {
     if (doing) return;
-    setDoing('pix');
+    setDoing('instead');
     setRefusal(null);
     try {
-      await onPix();
+      await instead.act();
     } catch (problem) {
       setRefusal(whatWentWrong(problem, 'Não foi possível gerar o Pix agora. Tente de novo em instantes.'));
       setDoing(null);
@@ -104,7 +104,7 @@ export function CardForm({ purchase, terms, test, notice, heading, onPay, onPix 
     <form onSubmit={event => void pay(event)} method="post" noValidate className="flex flex-col gap-5 motion-safe:animate-step-next">
       <div>
         <h1 ref={heading} tabIndex={-1} className={stepTitle}>Pague com cartão de crédito</h1>
-        <p className="mt-1.5 text-base text-muted">O cartão vai direto para o PicPay, que processa o pagamento. A SIPAT Online não recebe nem guarda o número.</p>
+        <p className="mt-1.5 text-base text-muted">A cobrança é à vista. O cartão vai direto para o PicPay, que processa o pagamento. A SIPAT Online não recebe nem guarda o número.</p>
       </div>
       {test && (
         <p className="rounded-2xl bg-canvas p-4 text-sm leading-relaxed text-ink-soft">
@@ -142,25 +142,11 @@ export function CardForm({ purchase, terms, test, notice, heading, onPay, onPix 
               aria-invalid={!!errors.code} aria-describedby={described('code', true)} className={cn(input, 'tabular-nums [-webkit-text-security:disc]')} />
           </Field>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field id="cartao-owner" label="CPF ou CNPJ do titular" error={errors.owner}>
-            <MaskedInput id="cartao-owner" value={owner} mask={maskDocument} onValue={value => { setOwner(value); clear('owner'); }}
-              autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
-              aria-invalid={!!errors.owner} aria-describedby={described('owner')} className={cn(input, 'tabular-nums')} />
-          </Field>
-          {terms.installments > 1 && (
-            <Field id="cartao-parcelas" label="Parcelas">
-              <div className="relative">
-                <select id="cartao-parcelas" value={installments} onChange={event => setInstallments(Number(event.target.value))} className={cn(input, 'cursor-pointer appearance-none pr-11')}>
-                  {Array.from({ length: terms.installments }, (_, index) => index + 1).map(count => (
-                    <option key={count} value={count}>{count === 1 ? `À vista, ${money(purchase.value)}` : `${count}x de ${money(purchase.value / count)} sem juros`}</option>
-                  ))}
-                </select>
-                <ChevronDown aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3.5 my-auto size-5 text-muted" />
-              </div>
-            </Field>
-          )}
-        </div>
+        <Field id="cartao-owner" label="CPF ou CNPJ do titular" error={errors.owner}>
+          <MaskedInput id="cartao-owner" value={owner} mask={maskDocument} onValue={value => { setOwner(value); clear('owner'); }}
+            autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+            aria-invalid={!!errors.owner} aria-describedby={described('owner')} className={cn(input, 'tabular-nums')} />
+        </Field>
 
         {refusal && <p ref={refused} tabIndex={-1} role="alert" className={cn(errorText, 'outline-none')}>{refusal}</p>}
         <button type="submit" className={button('signal', 'md', 'self-start')}>
@@ -168,9 +154,9 @@ export function CardForm({ purchase, terms, test, notice, heading, onPay, onPix 
         </button>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px]">
           <span className="text-muted">Prefere não usar o cartão?</span>
-          <button type="button" onClick={() => void pix()}
+          <button type="button" onClick={() => void leave()}
             className="min-h-11 rounded-lg font-bold text-brand underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand disabled:opacity-60">
-            {doing === 'pix' ? 'Gerando o Pix…' : 'Pagar com Pix'}
+            {doing === 'instead' ? instead.going : instead.go}
           </button>
         </div>
       </fieldset>

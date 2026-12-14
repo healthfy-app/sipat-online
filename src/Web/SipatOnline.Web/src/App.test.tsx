@@ -10,6 +10,7 @@ vi.mock('./chat/ChatWidget', () => ({ ChatWidget: () => null }));
 vi.mock('./comments/CommentsBadge', () => ({ CommentsBadge: () => null, commentsChanged: 'sipat:comments-changed' }));
 vi.mock('./chat/help/SupportBadge', () => ({ SupportBadge: () => null, supportChanged: 'sipat:support-changed' }));
 vi.mock('./signup/SignupBadge', () => ({ SignupBadge: () => null }));
+vi.mock('./entries/EntriesBadge', () => ({ EntriesBadge: () => null }));
 vi.mock('./signup/SignupWay', () => ({ SignupWay: () => null }));
 
 beforeEach(() => {

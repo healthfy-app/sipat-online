@@ -10,6 +10,8 @@ public sealed class PortalAddresses(IOptions<TenantRuntimeOptions> options) : IP
     /// <summary>Where the operation answers in every environment (deploy/scripts/deploy-vm.sh), refused even where no platform host is set.</summary>
     private const string OperationKey = "ops";
 
+    public string Operation => Address(Host(OperationKey));
+
     public string Of(string key) => Address(Host(key));
 
     public bool IsOperation(string key) =>

@@ -8,7 +8,7 @@ public sealed class PaymentAccountTests
 {
     private static readonly ConnectPaymentAccountCommand Good = new(" cliente-1234 ", "segredo", "aviso", Test: true, FakeOperatorPassword.Right);
 
-    private static readonly TurnCardOnCommand Card = new("98.765.432/0001-98", " tok-do-checkout-9f3a ", 3, FakeOperatorPassword.Right);
+    private static readonly TurnCardOnCommand Card = new("98.765.432/0001-98", " tok-do-checkout-9f3a ", FakeOperatorPassword.Right);
 
     private readonly List<string> journal = [];
     private readonly FakePaymentAccountStore accounts;
@@ -93,8 +93,8 @@ public sealed class PaymentAccountTests
 
         var on = await TurnOn(Card);
 
-        Assert.Equal(new CardTermsView("98765432000198", "9f3a", 3), on.Value.Card);
-        Assert.Equal(new CardTerms("98765432000198", "tok-do-checkout-9f3a", 3), accounts.Kept!.Card);
+        Assert.Equal(new CardTermsView("98765432000198", "9f3a"), on.Value.Card);
+        Assert.Equal(new CardTerms("98765432000198", "tok-do-checkout-9f3a"), accounts.Kept!.Card);
         // the token travels to every buyer's browser, and still the operation's screen shows only its end
         Assert.DoesNotContain("tok-do-checkout", $"{Card} {on.Value} {accounts.Kept}", StringComparison.Ordinal);
 
@@ -116,8 +116,6 @@ public sealed class PaymentAccountTests
         Refused.With(await TurnOff(FakeOperatorPassword.Right, FakeCurrentActor.Operator, Guid.NewGuid()), "payment.account.forbidden", ErrorKind.Forbidden);
         Refused.With(await TurnOn(Card with { Merchant = "98.765.432/0001-99" }), "payment.card.invalid", ErrorKind.Validation);
         Refused.With(await TurnOn(Card with { Token = "com espaço" }), "payment.card.invalid", ErrorKind.Validation);
-        Refused.With(await TurnOn(Card with { Installments = 0 }), "payment.card.invalid", ErrorKind.Validation);
-        Refused.With(await TurnOn(Card with { Installments = 13 }), "payment.card.invalid", ErrorKind.Validation);
         // the token of the card is published: neither secret of the account may take its place
         Refused.With(await TurnOn(Card with { Token = "segredo" }), "payment.card.secret", ErrorKind.Validation);
         Refused.With(await TurnOn(Card with { Token = "aviso" }), "payment.card.secret", ErrorKind.Validation);

@@ -40,52 +40,66 @@ public sealed class LastCharge(ISiteOrderStore orders, IPaymentGateway gateway, 
         // a card the gateway has not heard of may still reach it while its answer is waited for; one it knows is held until it says how it ended
         // (a Pix under a card's id is one whose answer was lost before the order kept it: nobody has its code, and it is taken back as any other)
         if (order.HasTypedCard && payment is not { IsPix: true }) return Result<ChargeStanding>.Success(payment is not null || charge.Until > now ? ChargeStanding.Held : ChargeStanding.Over);
-        // unknown to the gateway, as after the operation changed the account: the buyer holds a code that is nobody's
-        return Result<ChargeStanding>.Success(payment is null ? ChargeStanding.Over : ChargeStanding.Open);
+        // unknown to the gateway, as after the operation changed the account: the buyer holds a code that is nobody's. A boleto
+        // does not need the gateway any more: the banks take it until its last day
+        return Result<ChargeStanding>.Success(payment is null && charge.Boleto is null ? ChargeStanding.Over : ChargeStanding.Open);
     }
 
     /// <summary>
     /// The order with the charge the gateway has just made for it, kept even if the buyer has left. An order that moved on
     /// meanwhile, as one whose last Pix was paid, stays as it is: the new charge is taken back, so that nobody pays twice.
+    /// It comes back as it was kept, since more than the charge may have changed: a boleto puts its company at the door.
     /// </summary>
     public async Task<SiteOrder> KeepAsync(SiteOrder order, PaymentMethod method, PaymentCharge charge)
     {
         var whatever = CancellationToken.None;
-        if (await orders.SetChargeAsync(order.Id, order.Charge?.Id, method, charge, whatever)) return order with { Method = method, Charge = charge };
+        var isKept = await orders.SetChargeAsync(order.Id, order.Charge?.Id, method, charge, whatever);
         var now = await orders.FindAsync(order.Id, whatever) ?? order;
-        if (now.Charge?.Id != charge.Id) await TakeBackAsync(charge.Id, whatever);
+        if (!isKept && now.Charge?.Id != charge.Id) await TakeBackAsync(charge.Id, whatever);
         return now;
     }
 
     /// <summary>
     /// Takes back the charge the buyer could still pay, before another is made, and settles the order by what the gateway then
     /// says of it: paid or given back in the meantime, the order comes back so. Still waiting, and the buyer could pay twice:
-    /// that is refused.
+    /// that is refused. A boleto whose end the gateway took on is over, though it goes on listed until the banks know it; the
+    /// order says so at once, and if what comes next fails the buyer's page does not offer it any more.
     /// </summary>
     public async Task<Result<SiteOrder>> ReleaseAsync(SiteOrder order, CancellationToken cancellationToken)
     {
-        await TakeBackAsync(order.Charge!.Id, cancellationToken);
+        var charge = order.Charge!;
+        var isBoleto = charge.Boleto is not null;
+        var isTaken = await TakeBackAsync(charge.Id, cancellationToken);
         var settled = await SettleAsync(order, cancellationToken);
         if (!settled.IsSuccess || settled.Value.Status != SiteOrderStatus.Pending) return settled;
+        if (isBoleto && isTaken)
+        {
+            var over = charge with { Until = clock.GetUtcNow() };
+            await orders.SetChargeAsync(order.Id, charge.Id, order.Method, over, cancellationToken);
+            return Result<SiteOrder>.Success(settled.Value with { Charge = over });
+        }
+
         var standing = await StandingAsync(order, cancellationToken);
         if (!standing.IsSuccess) return Result<SiteOrder>.Failure(standing.Error);
-        return standing.Value == ChargeStanding.Over ? settled : Result<SiteOrder>.Failure(CardErrors.PixOpen);
+        return standing.Value == ChargeStanding.Over ? settled : Result<SiteOrder>.Failure(isBoleto ? BoletoErrors.StillOpen : CardErrors.PixOpen);
     }
 
     /// <summary>Whether the order waits for the answer of a card, by the clock alone: the buyer's page asks it every few seconds.</summary>
     public bool AwaitsCard(SiteOrder order) =>
         order is { Status: SiteOrderStatus.Pending, HasTypedCard: true, Charge.Until: { } until } && until > clock.GetUtcNow();
 
-    /// <summary>Takes back a charge that another one replaced. One that could not be taken back is still settled if somebody pays it.</summary>
-    public async Task TakeBackAsync(string chargeId, CancellationToken cancellationToken)
+    /// <summary>Takes back a charge that another one replaces; false when the gateway did not. One that could not be taken back is still settled if somebody pays it.</summary>
+    public async Task<bool> TakeBackAsync(string chargeId, CancellationToken cancellationToken)
     {
         try
         {
             await gateway.CancelAsync(chargeId, cancellationToken);
+            return true;
         }
         catch (PaymentGatewayException)
         {
             // the gateway's client logs it; the buyer already has the charge that took its place
+            return false;
         }
     }
 }

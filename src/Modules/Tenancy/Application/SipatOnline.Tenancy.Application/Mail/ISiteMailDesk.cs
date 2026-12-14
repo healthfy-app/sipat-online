@@ -21,6 +21,9 @@ public interface ISiteMailDesk
     /// <summary>The page of an order on the site, opened by its ticket.</summary>
     string OrderPage(string ticket);
 
+    /// <summary>The operation's screen of the companies that ask to come in before they pay.</summary>
+    string EntriesPage { get; }
+
     /// <summary>The checkout of the site with a plan and a number of people already chosen.</summary>
     string BuyPage(string plan, int people);
 

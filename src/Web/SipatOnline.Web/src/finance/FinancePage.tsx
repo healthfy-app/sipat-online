@@ -1,7 +1,7 @@
 import { Plus, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { getFinanceReport, getPaymentAccount, type FinanceCompanyRow, type FinanceReport, type FinanceSale, type PaymentAccount } from '@/api';
+import { getBoletoAccount, getFinanceReport, getPaymentAccount, type BoletoAccount, type FinanceCompanyRow, type FinanceReport, type FinanceSale, type PaymentAccount } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
@@ -21,7 +21,7 @@ const isTab = (value: string | null): value is Tab => value !== null && value in
 
 /**
  * The operation's finance, in one place: the year, every sale (paid on the site or written by hand), the quotes asked on
- * the site and the account that receives its payments. The tab is in the address, so each one can be linked to. The map
+ * the site and the accounts that receive its payments. The tab is in the address, so each one can be linked to. The map
  * was a tab here and has a page of its own now: its old address goes there.
  */
 export default function FinancePage() {
@@ -35,6 +35,7 @@ export default function FinancePage() {
   const [writing, setWriting] = useState<SaleTarget | null>(null);
   const [removing, setRemoving] = useState<{ company: FinanceCompanyRow; sale: FinanceSale } | null>(null);
   const [account, setAccount] = useState<PaymentAccount | null>(null);
+  const [boleto, setBoleto] = useState<BoletoAccount | null>(null);
   const [accountError, setAccountError] = useState('');
 
   // only the last question counts: a year chosen while the numbers were being read again is the one that stays
@@ -52,8 +53,8 @@ export default function FinancePage() {
   const atAccount = tab === 'recebimento';
   useEffect(() => {
     let current = true;
-    getPaymentAccount().then(
-      loaded => { if (current) { setAccount(loaded); setAccountError(''); } },
+    Promise.all([getPaymentAccount(), getBoletoAccount()]).then(
+      ([checkout, slips]) => { if (current) { setAccount(checkout); setBoleto(slips); setAccountError(''); } },
       (failure: unknown) => { if (current) setAccountError(getErrorMessage(failure)); });
     return () => { current = false; };
   }, [atAccount]);
@@ -68,6 +69,7 @@ export default function FinancePage() {
     onRemove: (company: FinanceCompanyRow, sale: FinanceSale) => setRemoving({ company, sale }),
   };
   const yearly = tab === 'resumo' || tab === 'vendas';
+  const isFailing = [account, boleto].some(item => item?.connected && item.failing);
 
   if (asked === 'mapa') return <Navigate replace to="/platform/mapa" />;
   return (
@@ -85,7 +87,7 @@ export default function FinancePage() {
         eyebrow="OPERAÇÃO"
         title="Gestor financeiro"
       />
-      {account?.connected && account.failing && tab !== 'recebimento' && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
+      {isFailing && tab !== 'recebimento' && <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
         <p className="m-0 flex items-center gap-2 text-sm font-medium text-destructive"><TriangleAlert aria-hidden="true" className="size-4 shrink-0" />O pagamento pelo site está com falha.</p>
         <Button onClick={() => open('recebimento')} size="sm" variant="outline">Ver o recebimento</Button>
       </div>}
@@ -105,7 +107,7 @@ export default function FinancePage() {
           <TabsContent value="vendas"><SalesTab actions={actions} report={report} /></TabsContent>
         </>}
         <TabsContent value="orcamentos"><QuoteRequestsTab /></TabsContent>
-        <TabsContent value="recebimento"><PaymentAccountTab account={account} error={accountError} onChange={setAccount} /></TabsContent>
+        <TabsContent value="recebimento"><PaymentAccountTab account={account} boleto={boleto} error={accountError} onBoletoChange={setBoleto} onChange={setAccount} /></TabsContent>
       </Tabs>
 
       {report && writing && <SaleDialog onClose={() => setWriting(null)} onSaved={changed} report={report} target={writing} />}

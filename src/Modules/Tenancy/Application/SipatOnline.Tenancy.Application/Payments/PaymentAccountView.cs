@@ -9,7 +9,7 @@ public sealed record PaymentAccountView(bool CanKeep, bool Connected, bool Test,
     public static PaymentAccountView Of(bool canKeep, PaymentAccount? account, PaymentPulse? pulse = null) => account is null
         ? new PaymentAccountView(canKeep, false, false, null, null)
         : new PaymentAccountView(canKeep, true, account.IsTest, End(account.ClientId), account.ConnectedAt, pulse,
-            account.Card is { } card ? new CardTermsView(card.Merchant, End(card.Token), card.Installments) : null);
+            account.Card is { } card ? new CardTermsView(card.Merchant, End(card.Token)) : null);
 
     private static string End(string text) => text[^Math.Min(Shown, text.Length)..];
 }
