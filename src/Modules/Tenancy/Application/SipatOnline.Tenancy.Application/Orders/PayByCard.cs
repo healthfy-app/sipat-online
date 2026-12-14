@@ -38,6 +38,7 @@ public sealed class PayByCard(ISiteOrderStore orders, ISiteOrderTickets tickets,
 
         // from here on a buyer who closes the page stops nothing: the card is charged or it is not, and the order is told
         var whatever = CancellationToken.None;
+        if (!await last.ClearAsync(order)) return Result<SiteOrderView>.Failure(BoletoErrors.Loose);
         // the Pix the buyer still holds must not be paid on top of the card: it is over before the card is touched
         if (standing.Value == ChargeStanding.Open)
         {

@@ -7,8 +7,22 @@ namespace SipatOnline.Tenancy.Application.Orders;
 /// The last charge of an order, for whoever is about to make another: settled first, since it may have been paid in the
 /// meantime; then where it stands; and taken back once another is in its place.
 /// </summary>
-public sealed class LastCharge(ISiteOrderStore orders, IPaymentGateway gateway, IUseCase<SettlePaymentCommand, bool> settle, TimeProvider clock)
+public sealed class LastCharge(ISiteOrderStore orders, IPaymentGateway gateway, ILooseBoletos loose, IUseCase<SettlePaymentCommand, bool> settle,
+    TimeProvider clock)
 {
+    /// <summary>Whether the next boleto of the order was already asked for, and did not reach it.</summary>
+    public bool IsAsked(SiteOrder order) => loose.IsAsked(order);
+
+    /// <summary>Takes back the boletos that never reached the order, before it is charged in another way; false while one may still be paid.</summary>
+    public Task<bool> ClearAsync(SiteOrder order) => loose.TakeBackAsync(order);
+
+    /// <summary>The same, after a boleto that did not come: an order that was paid or charged meanwhile has no use for it.</summary>
+    public async Task ClearIfMovedAsync(SiteOrder order)
+    {
+        if (await orders.FindAsync(order.Id, CancellationToken.None) is { } now && (now.Status != SiteOrderStatus.Pending || now.Charge?.Id != order.Charge?.Id))
+            await ClearAsync(order);
+    }
+
     /// <summary>The order after its last charge was settled: paid in the meantime, it comes back paid.</summary>
     public async Task<Result<SiteOrder>> SettleAsync(SiteOrder order, CancellationToken cancellationToken)
     {
@@ -70,18 +84,29 @@ public sealed class LastCharge(ISiteOrderStore orders, IPaymentGateway gateway, 
         var charge = order.Charge!;
         var isBoleto = charge.Boleto is not null;
         var isTaken = await TakeBackAsync(charge.Id, cancellationToken);
+        var over = charge with { Until = clock.GetUtcNow() };
+        if (isBoleto && isTaken) await orders.SetChargeAsync(order.Id, charge.Id, order.Method, over, cancellationToken);
         var settled = await SettleAsync(order, cancellationToken);
         if (!settled.IsSuccess || settled.Value.Status != SiteOrderStatus.Pending) return settled;
-        if (isBoleto && isTaken)
-        {
-            var over = charge with { Until = clock.GetUtcNow() };
-            await orders.SetChargeAsync(order.Id, charge.Id, order.Method, over, cancellationToken);
-            return Result<SiteOrder>.Success(settled.Value with { Charge = over });
-        }
+        if (isBoleto && isTaken) return Result<SiteOrder>.Success(settled.Value with { Charge = over });
 
         var standing = await StandingAsync(order, cancellationToken);
         if (!standing.IsSuccess) return Result<SiteOrder>.Failure(standing.Error);
-        return standing.Value == ChargeStanding.Over ? settled : Result<SiteOrder>.Failure(isBoleto ? BoletoErrors.StillOpen : CardErrors.PixOpen);
+        if (standing.Value == ChargeStanding.Over) return settled;
+        return Result<SiteOrder>.Failure(isBoleto ? await HeldByAsync(charge.Id, cancellationToken) : CardErrors.PixOpen);
+    }
+
+    /// <summary>Why a boleto could not be taken back: the gateway did not do it now, or does not know the boleto any more.</summary>
+    private async Task<DomainError> HeldByAsync(string chargeId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await gateway.FindAsync(chargeId, cancellationToken) is null ? BoletoErrors.OutOfReach : BoletoErrors.StillOpen;
+        }
+        catch (PaymentGatewayException)
+        {
+            return BoletoErrors.StillOpen;
+        }
     }
 
     /// <summary>Whether the order waits for the answer of a card, by the clock alone: the buyer's page asks it every few seconds.</summary>

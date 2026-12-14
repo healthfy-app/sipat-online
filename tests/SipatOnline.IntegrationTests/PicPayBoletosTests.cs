@@ -92,6 +92,70 @@ public sealed class PicPayBoletosTests : IDisposable
     }
 
     [Fact]
+    public async Task A_boleto_that_never_reached_its_order_is_taken_back_and_never_given_again()
+    {
+        picpay.LineComesAfter = 1000;
+        await Assert.ThrowsAsync<PaymentGatewayException>(() => gateway.ChargeAsync(Order, default));
+        Assert.True(boletos.IsAsked(Order));
+        picpay.Failure = HttpStatusCode.InternalServerError;
+        Assert.False(await boletos.TakeBackAsync(Order));
+        picpay.Failure = null;
+
+        Assert.True(await boletos.TakeBackAsync(Order));
+        Assert.True((bool?)picpay.Only["leaving"]);
+        Assert.False(boletos.IsAsked(Order));
+
+        // PicPay goes on listing it as waiting: the next one the buyer asks for is another
+        var first = picpay.Boletos.Keys.Single();
+        picpay.LineComesAfter = 0;
+        Assert.DoesNotContain(first.ToString("N"), (await gateway.ChargeAsync(Order, default)).Id, StringComparison.Ordinal);
+        // and that one reached its order, which takes it back by itself
+        Assert.True(await boletos.TakeBackAsync(Order));
+        Assert.Single(picpay.Boletos.Values, boleto => (bool?)boleto["leaving"] == true);
+    }
+
+    [Fact]
+    public async Task Only_a_boleto_known_to_be_there_holds_the_buyer_back()
+    {
+        // the answer was lost and PicPay does not say what came of it: the Pix goes on, and the boleto is asked about later
+        (picpay.LosesAnswer, picpay.SearchFailure) = (true, HttpStatusCode.InternalServerError);
+        await Assert.ThrowsAsync<PaymentGatewayException>(() => gateway.ChargeAsync(Order, default));
+        Assert.True(await boletos.TakeBackAsync(Order));
+        Assert.Null(picpay.Only["leaving"]);
+
+        picpay.SearchFailure = null;
+        Assert.True(await boletos.TakeBackAsync(Order with { Charge = new PaymentCharge($"{Order.Id:N}-1", null, null, "pix") }));
+        Assert.True((bool?)picpay.Only["leaving"]);
+    }
+
+    [Fact]
+    public async Task A_boleto_being_issued_at_this_moment_is_not_taken_back_from_who_asked_for_it()
+    {
+        var held = new TaskCompletionSource();
+        picpay.Held = held.Task;
+        var charge = gateway.ChargeAsync(Order, default);
+
+        Assert.False(await boletos.TakeBackAsync(Order));
+        held.SetResult();
+
+        Assert.NotNull((await charge).Boleto);
+        Assert.Null(picpay.Only["leaving"]);
+    }
+
+    [Fact]
+    public async Task A_boleto_the_banks_refuse_before_its_line_gives_way_to_another_at_once()
+    {
+        picpay.IssuedAs = "REJECTED";
+        picpay.LineComesAfter = 1000;
+        await Assert.ThrowsAsync<PaymentGatewayException>(() => gateway.ChargeAsync(Order, default));
+        Assert.False(boletos.IsAsked(Order));
+
+        (picpay.IssuedAs, picpay.LineComesAfter) = ("INITIAL", 0);
+        Assert.NotNull((await gateway.ChargeAsync(Order, default)).Boleto);
+        Assert.Equal(2, picpay.Boletos.Count);
+    }
+
+    [Fact]
     public async Task A_boleto_that_may_have_been_issued_is_asked_again_only_after_a_search_says_it_was_not()
     {
         // a first boleto leaves even when PicPay does not answer a search: nothing says that there is another

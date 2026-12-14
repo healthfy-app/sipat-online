@@ -190,13 +190,71 @@ public sealed class BoletoPurchaseTests
 
         // the operation turned the boletos off, or changed the account: PicPay is not asked any more, and the banks go on
         scene.Gateway.Forget(boleto.Id);
-        Refused.With(await scene.ChangeAsync("pix"), "order.boleto.open", ErrorKind.Conflict);
+        Refused.With(await scene.ChangeAsync("pix"), "order.boleto.unreachable", ErrorKind.Conflict);
         Assert.Equal(boleto, scene.Order.Charge);
         Assert.Empty(scene.Gateway.Payments);
 
         // after its last day nobody can pay it
         scene.Clock.Now = boleto.Until!.Value;
         Assert.Equal(PaymentMethod.Pix, (await scene.ChangeAsync("pix")).Value.Order.Method);
+    }
+
+    [Fact]
+    public async Task A_boleto_that_never_reached_the_order_is_taken_back_before_a_pix_or_a_card()
+    {
+        var scene = new BoletoScene();
+        scene.Gateway.Card = new CardTerms("98765432000198", "tok-do-checkout-9f3a");
+        scene.Gateway.Charges = false;
+        Refused.With(await scene.PlaceAsync(BoletoScene.Good), "order.gateway.down", ErrorKind.Unavailable);
+        (scene.Gateway.Charges, scene.Loose.IsThere, scene.Loose.Leaves) = (true, true, false);
+
+        Refused.With(await scene.ChangeAsync("pix"), "order.boleto.loose", ErrorKind.Conflict);
+        Refused.With(await scene.PayByCardAsync(), "order.boleto.loose", ErrorKind.Conflict);
+        Assert.Empty(scene.Gateway.Payments);
+        Assert.Empty(scene.Gateway.Cards);
+
+        scene.Loose.Leaves = true;
+        Assert.True((await scene.ChangeAsync("pix")).IsSuccess);
+        Assert.Equal([scene.Order.Id], scene.Loose.Cleared);
+    }
+
+    [Fact]
+    public async Task A_payment_by_another_charge_takes_back_the_boleto_that_never_reached_the_order()
+    {
+        var scene = new BoletoScene();
+        await scene.PlaceAsync(BoletoScene.Good with { Method = "pix" });
+        scene.Gateway.Charges = false;
+        Refused.With(await scene.ChangeAsync("boleto"), "order.gateway.down", ErrorKind.Unavailable);
+        scene.Loose.IsThere = true;
+
+        await scene.BankPaysAsync();
+
+        Assert.Equal((SiteOrderStatus.Paid, PaymentMethod.Pix), (scene.Order.Status, scene.Order.Method));
+        Assert.Equal([scene.Order.Id], scene.Loose.Cleared);
+    }
+
+    [Fact]
+    public async Task A_click_that_waits_for_the_same_boleto_is_not_one_more()
+    {
+        var scene = new BoletoScene();
+        scene.Gateway.Charges = false;
+        await scene.PlaceAsync(BoletoScene.Good);
+        scene.Loose.IsThere = true;
+        await scene.ChangeAsync("boleto");
+        await scene.ChangeAsync("boleto");
+
+        Assert.Single(scene.Ceiling.Taken);
+    }
+
+    [Fact]
+    public async Task A_boleto_taken_back_is_over_even_when_the_gateway_is_away_right_after()
+    {
+        var scene = await BoletoScene.IssuedAsync();
+        scene.Gateway.AfterCancel = () => scene.Gateway.Down = true;
+
+        Refused.With(await scene.ChangeAsync("pix"), "order.gateway.down", ErrorKind.Unavailable);
+
+        Assert.True(scene.Order.Charge!.IsOverAt(scene.Clock.Now));
     }
 
     [Fact]

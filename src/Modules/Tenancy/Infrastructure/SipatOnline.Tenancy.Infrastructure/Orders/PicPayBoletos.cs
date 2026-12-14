@@ -12,7 +12,7 @@ namespace SipatOnline.Tenancy.Infrastructure.Orders;
 /// </summary>
 public sealed class PicPayBoletos(IBoletoAccountStore accounts, PicPayBoletoClient picpay, PicPayBoletoPress press, IBoletoPulse pulse,
     IOptions<PicPayOptions> options, TimeProvider clock)
-    : IBoletoGateway
+    : IBoletoGateway, ILooseBoletos
 {
     private const string Open = "status[]=INITIAL&status[]=PENDING_PAYMENT";
     private const string Paid = "status[]=RECEIVED&status[]=PAID";
@@ -27,8 +27,9 @@ public sealed class PicPayBoletos(IBoletoAccountStore accounts, PicPayBoletoClie
         // from here on a buyer who leaves stops nothing: a boleto that was issued is kept by the order it belongs to
         try
         {
-            var boleto = await press.OnceAsync(own, isAgain => IssueAsync(account, own, order, dueOn, isAgain));
-            var slip = new BoletoSlip(await LineAsync(account, boleto), boleto.DueOn ?? dueOn);
+            var boleto = await press.OnceAsync(own, isAgain => IssueAsync(account, own, order, dueOn, isAgain), issued => WithLineAsync(account, issued));
+            if (boleto.IsOver) throw new PaymentGatewayException("The banks did not take the boleto.");
+            var slip = new BoletoSlip(boleto.Line ?? throw new PaymentGatewayException("PicPay has not given the line of the boleto yet."), boleto.DueOn ?? dueOn);
             await pulse.ChargedAsync(CancellationToken.None);
             return new PaymentCharge(PicPayChargeId.OfBoleto(own, boleto.CorrelationId), null, null, null, Until(slip.DueOn), slip);
         }
@@ -58,6 +59,10 @@ public sealed class PicPayBoletos(IBoletoAccountStore accounts, PicPayBoletoClie
     internal async Task CancelAsync(string chargeId, CancellationToken cancellationToken) =>
         await picpay.CancelAsync(await AccountAsync(cancellationToken),
             PicPayChargeId.BoletoOf(chargeId)?.Boleto ?? throw new PaymentGatewayException("The charge is not a boleto."), cancellationToken);
+
+    public bool IsAsked(SiteOrder order) => PicPayChargeId.Next(order) is { } own && press.IsAsked(own);
+
+    public Task<bool> TakeBackAsync(SiteOrder order) => press.ClearAsync(order.Id, LeaveAsync);
 
     public Task<bool> AcceptsAsync(BoletoAccount account, CancellationToken cancellationToken) => picpay.AcceptsAsync(account, cancellationToken);
 
@@ -94,19 +99,46 @@ public sealed class PicPayBoletos(IBoletoAccountStore accounts, PicPayBoletoClie
         }
     }
 
-    /// <summary>
-    /// The line to pay the boleto, which may come a moment after it. The boleto is read again for a few seconds; when that is
-    /// not enough the buyer is asked to try again, and finds this same boleto.
-    /// </summary>
-    private async Task<string> LineAsync(BoletoAccount account, PicPayBoleto boleto)
+    /// <summary>Takes back a boleto that never reached its order, looked for first when nobody knows whether it was issued.</summary>
+    private async Task<PicPayBoletoLeave> LeaveAsync(string own, PicPayBoleto? boleto)
     {
-        for (var tried = 0; boleto.Line is null && tried < options.Value.BoletoLineTries; tried++)
+        var isKnown = boleto is not null;
+        try
+        {
+            var account = await AccountAsync(CancellationToken.None);
+            boleto ??= await LookAsync(account, own, true);
+            if (boleto is null) return PicPayBoletoLeave.None;
+            isKnown = true;
+            try
+            {
+                await picpay.CancelAsync(account, boleto.CorrelationId, CancellationToken.None);
+                return PicPayBoletoLeave.Taken(boleto.CorrelationId);
+            }
+            catch (PaymentGatewayException)
+            {
+                // one that ended by itself is not taken back, and nobody can pay it
+                return await picpay.FindAsync(account, boleto.CorrelationId, CancellationToken.None) is { IsOver: true } ? PicPayBoletoLeave.None : PicPayBoletoLeave.Stays;
+            }
+        }
+        catch (PaymentGatewayException)
+        {
+            return isKnown ? PicPayBoletoLeave.Stays : PicPayBoletoLeave.Unknown;
+        }
+    }
+
+    /// <summary>
+    /// The boleto with the line to pay it, which may come a moment after it. The boleto is read again for a few seconds; when
+    /// that is not enough the buyer is asked to try again, and finds this same boleto. One that ended never gets a line.
+    /// </summary>
+    private async Task<PicPayBoleto> WithLineAsync(BoletoAccount account, PicPayBoleto boleto)
+    {
+        for (var tried = 0; boleto is { Line: null, IsOver: false } && tried < options.Value.BoletoLineTries; tried++)
         {
             if (tried > 0) await Task.Delay(options.Value.BoletoLineEvery);
             boleto = await picpay.FindAsync(account, boleto.CorrelationId, CancellationToken.None) ?? boleto;
         }
 
-        return boleto.Line ?? throw new PaymentGatewayException("PicPay has not given the line of the boleto yet.");
+        return boleto;
     }
 
     /// <summary>
@@ -117,8 +149,8 @@ public sealed class PicPayBoletos(IBoletoAccountStore accounts, PicPayBoletoClie
     {
         try
         {
-            var lately = await picpay.ListAsync(account, $"{Open}&created_at[gte]={Written(Today().AddDays(-1))}", CancellationToken.None);
-            return lately.FirstOrDefault(boleto => boleto.ExternalId == own && boleto.State == PaymentState.Waiting);
+            var lately = await picpay.ListAsync(account, $"{Open}&created_at[gte]={Written(Today().AddDays(-options.Value.BoletoLookBackDays))}", CancellationToken.None);
+            return lately.FirstOrDefault(boleto => boleto.ExternalId == own && boleto.State == PaymentState.Waiting && !press.IsGone(boleto.CorrelationId));
         }
         catch (PaymentGatewayException) when (!isSure)
         {

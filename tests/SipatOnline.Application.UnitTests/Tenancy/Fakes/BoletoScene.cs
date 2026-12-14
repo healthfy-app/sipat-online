@@ -54,6 +54,8 @@ internal sealed class BoletoScene
 
     public FakePaidTwiceAlarm Alarm { get; } = new();
 
+    public FakeLooseBoletos Loose { get; } = new();
+
     public SiteOrder Order => Orders.Only;
 
     public string Ticket => tickets.Issue(Order.Id);
@@ -66,9 +68,9 @@ internal sealed class BoletoScene
 
     private PaidOrder Paid => new(Door, Mails);
 
-    private SettlePayment Settler => new(Orders, Gateway, Paid, Work, Alarm, Clock);
+    private SettlePayment Settler => new(Orders, Gateway, Paid, Work, new LeftCharges(Gateway, Loose, Alarm), Clock);
 
-    private LastCharge Last => new(Orders, Gateway, Settler, Clock);
+    private LastCharge Last => new(Orders, Gateway, Loose, Settler, Clock);
 
     private NextCharge Next => new(Gateway, Last, Ceiling, Mails);
 

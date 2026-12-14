@@ -298,11 +298,12 @@ public sealed class SitePurchaseTests
         Assert.Equal(SiteOrderStatus.Paid, (await Find(ticket, check: true)).Value.Order.Status);
     }
 
-    private SettlePayment Settler => new(orders, gateway, new PaidOrder(Door, mails), new FakeUnitOfWork(journal), new FakePaidTwiceAlarm(), clock);
+    private SettlePayment Settler => new(orders, gateway, new PaidOrder(Door, mails), new FakeUnitOfWork(journal),
+        new LeftCharges(gateway, new FakeLooseBoletos(), new FakePaidTwiceAlarm()), clock);
 
     private EntryDoor Door => new(new FakeSiteEntryStore(orders), companies, audit, mails, new FakeMailDesk(), clock);
 
-    private LastCharge Last => new(orders, gateway, Settler, clock);
+    private LastCharge Last => new(orders, gateway, new FakeLooseBoletos(), Settler, clock);
 
     private NextCharge Next => new(gateway, Last, new FakeBoletoCeiling(), mails);
 

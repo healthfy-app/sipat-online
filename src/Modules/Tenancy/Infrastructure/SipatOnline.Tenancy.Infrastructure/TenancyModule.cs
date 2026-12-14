@@ -163,6 +163,8 @@ public static class TenancyModule
         });
         services.AddScoped<PicPayBoletos>();
         services.AddScoped<IBoletoGateway>(provider => provider.GetRequiredService<PicPayBoletos>());
+        services.AddScoped<ILooseBoletos>(provider => provider.GetRequiredService<PicPayBoletos>());
+        services.AddScoped<LeftCharges>();
         services.AddSingleton<IBoletoCeiling, BoletoCeiling>();
         services.AddScoped<ISiteEntryStore, EfSiteEntryStore>();
         services.AddScoped<EntryDoor>();

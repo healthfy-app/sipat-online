@@ -10,7 +10,7 @@ namespace SipatOnline.Tenancy.Application.Orders;
 /// only the call that took the order to paid brings it about, so a notice that comes twice does it once.
 /// </summary>
 public sealed class SettlePayment(ISiteOrderStore orders, IPaymentGateway gateway, PaidOrder paid, IApplicationUnitOfWork unitOfWork,
-    IPaidTwiceAlarm alarm, TimeProvider clock)
+    LeftCharges left, TimeProvider clock)
     : IUseCase<SettlePaymentCommand, bool>
 {
     /// <summary>Who the company's history says let it in: nobody of the operation did, the payment came.</summary>
@@ -60,7 +60,7 @@ public sealed class SettlePayment(ISiteOrderStore orders, IPaymentGateway gatewa
             if (order.Status == SiteOrderStatus.Pending || order is { PaidByHand: true, Payment: OrderPaymentStatus.Paid })
                 return await PayAsync(order, payment, cancellationToken) ? true : null;
             // and so is one the operation marked as paid and as given back: the bank only paid it now
-            if (payment.Id != order.Charge?.Id || order is { PaidByHand: true, Payment: OrderPaymentStatus.Refunded }) alarm.Raise(order, payment);
+            left.Tell(order, payment);
             return true;
         }
 
@@ -89,23 +89,7 @@ public sealed class SettlePayment(ISiteOrderStore orders, IPaymentGateway gatewa
         var isPaid = await orders.MarkPaidAsync(order.Id, order.Charge?.Id, payment, clock.GetUtcNow(), cancellationToken);
         if (isPaid) await paid.FollowAsync(order.Id, Actor, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        if (isPaid && order.Charge is { Boleto: not null } left && left.Id != payment.Id) await CloseAsync(left.Id, cancellationToken);
+        if (isPaid) await left.CloseAsync(order, payment, cancellationToken);
         return isPaid;
-    }
-
-    /// <summary>
-    /// Takes back the boleto the buyer was holding when an older charge paid the order: it could be paid for weeks still. When
-    /// the gateway does not take it back, whoever pays it makes the alarm ring.
-    /// </summary>
-    private async Task CloseAsync(string chargeId, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await gateway.CancelAsync(chargeId, cancellationToken);
-        }
-        catch (PaymentGatewayException)
-        {
-            // the gateway's client logs it
-        }
     }
 }

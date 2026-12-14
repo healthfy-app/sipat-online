@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.57.1', date: '14/12/2026', title: 'Boleto do site: sem risco de pagar duas vezes',
+    changes: [
+      { kind: 'correcao', text: 'Um boleto que demorou a ficar pronto é cancelado antes de o cliente pagar com Pix ou cartão, e também quando outro pagamento quita o pedido. Antes ele podia continuar valendo no banco.' },
+      { kind: 'correcao', text: 'Se o banco recusa o boleto na hora, o cliente pode gerar outro em seguida, sem esperar.' },
+      { kind: 'melhoria', text: 'Ao trocar o boleto pelo cartão, o site avisa que o boleto é cancelado assim que o cartão é enviado, mesmo que o banco não autorize a compra.' },
+    ],
+  },
+  {
     version: '1.57.0', date: '14/12/2026', title: 'Boleto no site, e a empresa entra antes de pagar',
     changes: [
       { kind: 'novo', text: 'O site passa a aceitar boleto do PicPay, ao lado do Pix e do cartão. Assim que o boleto é gerado, quem comprou cria a senha e a empresa já nasce na plataforma, sem esperar o banco.' },
