@@ -763,8 +763,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   const canRename = tasting || (!held && !watched && stage === 'grid' && (!template || templateCourse !== null));
   const exportCsv = () => download(`${(name || 'sipat').trim().toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.csv`, planToCsv(days, catalog));
 
-  return <Page className="builder-page">
-    <header className="ops-hero max-[760px]:gap-4! max-[760px]:px-4! max-[760px]:pt-3! max-[760px]:pb-4!" data-slot="page-header">
+  return <Page className="builder-page min-[761px]:-mb-6 short:-mt-5 short:-mb-9 short:gap-2.5">
+    <header className="ops-hero short:gap-y-1! short:py-2! max-[760px]:gap-4! max-[760px]:px-4! max-[760px]:pt-3! max-[760px]:pb-4!" data-slot="page-header">
       {/* two rows on the computer, so the days start high on a notebook: where it is and what is done with it, then its name and its dates */}
       <div className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-2 max-[760px]:contents">
         <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1 max-[760px]:w-full">
@@ -812,10 +812,10 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
         </div>}
       </div>
       <div className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-3">
-      <div className={cn('ops-hero-copy max-[760px]:gap-2!', stage === 'grid' && 'min-[761px]:flex-[1_1_27rem]!')}>
+      <div className={cn('ops-hero-copy max-[760px]:gap-2!', stage === 'grid' && 'min-[761px]:flex-[1_1_27rem]! short:flex-[1_1_20rem]! short:gap-y-0.5!')}>
         <p className="ops-hero-eyebrow">{template ? 'Template' : fixed && ready ? 'Treinamento pronto' : 'Treinamento'}</p>
         <div className="flex min-w-0 flex-[0_0_100%] flex-wrap items-center gap-x-2.5 gap-y-1.5 max-[760px]:min-w-0 max-[760px]:basis-full max-[760px]:gap-x-2 max-[760px]:gap-y-1.5">
-          <TrainingTitle className="ops-hero-title max-[760px]:text-[1.5rem]!" editable={canRename} fallback={isNew && stage === 'setup' ? 'Novo treinamento' : 'Treinamento'}
+          <TrainingTitle className="ops-hero-title short:text-[1.25rem]! max-[760px]:text-[1.5rem]!" editable={canRename} fallback={isNew && stage === 'setup' ? 'Novo treinamento' : 'Treinamento'}
             invalid={showIssues && !!issues.name} onCommit={rename} value={isNew && stage === 'setup' ? '' : name} />
           {fixed && !watched && !cancelled && <Button aria-label="Renomear o treinamento, disponível a partir do plano Prata" className="relative max-[760px]:-my-1.5 max-[760px]:size-11 max-[760px]:min-h-11" onClick={() => ask('grid')} size="icon-sm" title="Renomear (a partir do plano Prata)" variant="ghost"><Pencil /><LockDot className="max-[760px]:right-2 max-[760px]:bottom-2" /></Button>}
           {label && <Badge variant={label.variant}>{label.text}</Badge>}
