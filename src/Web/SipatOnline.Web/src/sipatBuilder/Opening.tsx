@@ -18,11 +18,11 @@ export const openingLabel = (byDay: boolean): string => (byDay ? eachOnItsDate :
 
 /** The choice on the board, beside the start and the limit date. */
 export function OpeningSwitch({ byDay, onChange, disabled }: { byDay: boolean; onChange: (byDay: boolean) => void; disabled?: boolean }) {
-  return <div className="grid gap-1 text-xs font-semibold text-muted-foreground max-[760px]:w-full" title={byDay
+  return <div className="grid gap-1 text-xs font-semibold text-muted-foreground short:gap-0.5 max-[760px]:w-full" title={byDay
     ? 'Cada dia abre à meia-noite da sua data, no horário de Brasília, e fica aberto até a data limite.'
     : 'O treinamento pode ser feito até a data limite, mesmo depois do último dia.'}>
     <span aria-hidden="true">Liberação dos conteúdos</span>
-    <SegmentedControl className="max-[760px]:flex max-[760px]:*:min-h-9 max-[760px]:*:flex-1" disabled={disabled} label="Liberação dos conteúdos"
+    <SegmentedControl className="short:*:px-2 max-[760px]:flex max-[760px]:*:min-h-9 max-[760px]:*:flex-1" disabled={disabled} label="Liberação dos conteúdos"
       onChange={value => { if ((value === 'day') !== byDay) onChange(value === 'day'); }}
       options={[{ value: 'all', label: allAtOnce }, { value: 'day', label: eachOnItsDate }]} value={byDay ? 'day' : 'all'} />
   </div>;

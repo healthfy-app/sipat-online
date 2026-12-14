@@ -13,6 +13,10 @@
 @import "tailwindcss/utilities.css";
 
 @custom-variant dark (&:is(.dark *));
+/* a computer with a low or narrow window (notebooks): the work screens give up some of their air so what matters fits */
+@custom-variant short {
+  @media (min-width: 761px) and (max-height: 820px), (min-width: 761px) and (max-width: 1365px) { @slot; }
+}
 
 @theme inline {
   /* the work screens keep their own type; the ranking and the games bring theirs (font-rank, font-display) */

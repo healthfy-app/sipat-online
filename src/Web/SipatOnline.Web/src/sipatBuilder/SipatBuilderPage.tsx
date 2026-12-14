@@ -763,8 +763,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   const canRename = tasting || (!held && !watched && stage === 'grid' && (!template || templateCourse !== null));
   const exportCsv = () => download(`${(name || 'sipat').trim().toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.csv`, planToCsv(days, catalog));
 
-  return <Page className="builder-page">
-    <header className="ops-hero max-[760px]:gap-4! max-[760px]:px-4! max-[760px]:pt-3! max-[760px]:pb-4!" data-slot="page-header">
+  return <Page className={cn('builder-page min-[761px]:-mb-6 short:-mt-5 short:-mb-9 short:gap-2.5', stage === 'grid' && 'min-[761px]:flex min-[761px]:min-h-[calc(100dvh-3.5rem)] min-[761px]:flex-col short:min-h-[calc(100dvh-1.5rem)]')}>
+    <header className="ops-hero short:gap-y-1! short:py-2! max-[760px]:gap-4! max-[760px]:px-4! max-[760px]:pt-3! max-[760px]:pb-4!" data-slot="page-header">
       {/* two rows on the computer, so the days start high on a notebook: where it is and what is done with it, then its name and its dates */}
       <div className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-2 max-[760px]:contents">
         <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1 max-[760px]:w-full">
@@ -796,7 +796,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
             <Save /> {doing === 'saving' ? 'Salvando...' : doing === 'updating' ? (published ? 'Atualizando participantes...' : 'Publicando...')
               : template ? 'Salvar' : published ? 'Salvar e atualizar participantes' : 'Salvar rascunho'} {tasting && <PlanTag compact plan="Prata" />}
           </Button>}
-          {published && <Button className={phoneAction} disabled={busy} onClick={() => void share()} variant="outline"><Link2 /> Copiar link</Button>}
+          {published && <Button className={cn(phoneAction, 'min-[761px]:max-[1365px]:px-2.5!')} disabled={busy} onClick={() => void share()} title="Copiar link" variant="outline"><Link2 /> <span className="min-[761px]:max-[1365px]:sr-only">Copiar link</span></Button>}
           {watched && !held && <Button className={cn(phoneAction, heroTonal)} disabled={busy} onClick={() => void makeMine()} variant="outline"><Copy /> Fazer um igual</Button>}
           {/* who builds it opens the full editor from the list of videos ("Mais opções"); without that list, from here */}
           {fixed && !watched && <Button className={cn(phoneAction, heroTonal, 'max-[760px]:hidden')} disabled={busy || days.length === 0} onClick={() => void editWeek()} variant="outline"><Pencil /> Editar treinamento {held && <PlanTag compact plan="Prata" />}</Button>}
@@ -811,11 +811,11 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
             : <Button className={cn(phoneAction, heroTonal, iconAction, 'min-[761px]:order-first max-[760px]:col-span-full')} disabled={days.length === 0 || emptyDraft} onClick={() => setPreviewing(true)} title="Visão do participante" variant="outline"><Eye /> <span className={iconName}>Visão do participante</span></Button>}
         </div>}
       </div>
-      <div className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-3">
-      <div className={cn('ops-hero-copy max-[760px]:gap-2!', stage === 'grid' && 'min-[761px]:flex-[1_1_27rem]!')}>
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-3 short:gap-x-2">
+      <div className={cn('ops-hero-copy max-[760px]:gap-2!', stage === 'grid' && 'min-[761px]:flex-[1_1_27rem]! short:flex-[1_1_20rem]! short:gap-y-0.5!')}>
         <p className="ops-hero-eyebrow">{template ? 'Template' : fixed && ready ? 'Treinamento pronto' : 'Treinamento'}</p>
-        <div className="flex min-w-0 flex-[0_0_100%] flex-wrap items-center gap-x-2.5 gap-y-1.5 max-[760px]:min-w-0 max-[760px]:basis-full max-[760px]:gap-x-2 max-[760px]:gap-y-1.5">
-          <TrainingTitle className="ops-hero-title max-[760px]:text-[1.5rem]!" editable={canRename} fallback={isNew && stage === 'setup' ? 'Novo treinamento' : 'Treinamento'}
+        <div className="flex min-w-0 flex-[0_0_100%] flex-wrap items-center gap-x-2.5 gap-y-1.5 short:gap-x-1.5 short:gap-y-0.5 max-[760px]:min-w-0 max-[760px]:basis-full max-[760px]:gap-x-2 max-[760px]:gap-y-1.5">
+          <TrainingTitle className="ops-hero-title short:text-[1.125rem]! min-[761px]:max-[1365px]:text-base! max-[760px]:text-[1.5rem]!" editable={canRename} fallback={isNew && stage === 'setup' ? 'Novo treinamento' : 'Treinamento'}
             invalid={showIssues && !!issues.name} onCommit={rename} value={isNew && stage === 'setup' ? '' : name} />
           {fixed && !watched && !cancelled && <Button aria-label="Renomear o treinamento, disponível a partir do plano Prata" className="relative max-[760px]:-my-1.5 max-[760px]:size-11 max-[760px]:min-h-11" onClick={() => ask('grid')} size="icon-sm" title="Renomear (a partir do plano Prata)" variant="ghost"><Pencil /><LockDot className="max-[760px]:right-2 max-[760px]:bottom-2" /></Button>}
           {label && <Badge variant={label.variant}>{label.text}</Badge>}
@@ -831,7 +831,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
         </div>
         {/* on the board of who builds it, the list of videos says the same on the computer */}
         <p className={cn('ops-hero-lead is-keep', stage === 'grid' && !fixed && !watched && 'min-[761px]:hidden', 'max-[760px]:text-[0.875rem]! max-[760px]:leading-[1.45]')}>{watched ? 'Este treinamento é da empresa e também chega a outras pessoas. Aqui você vê a grade e acompanha quem é da sua unidade; quem muda é o administrador.' : fixed ? ready ? 'Montado pela SIPAT Online. Veja a grade de cada dia e, se for o que você procura, use na sua empresa.' : 'Preparado pela SIPAT Online para a sua empresa. Aqui você vê a grade de cada dia.' : stage === 'setup' ? 'Defina quando começa, quantos dias tem e o assunto de cada dia.' : 'Escolha um assunto para cada dia e confira os vídeos e os jogos.'}</p>
-        {stage === 'grid' && <ul aria-label="Resumo do treinamento" className="ops-hero-stats max-[760px]:mt-1! max-[760px]:grid! max-[760px]:basis-full max-[760px]:grid-cols-2 max-[760px]:gap-2! max-[760px]:*:min-w-0 max-[760px]:*:flex-wrap max-[760px]:*:rounded-xl max-[760px]:*:bg-muted max-[760px]:*:px-3 max-[760px]:*:py-2 max-[760px]:*:text-sm">
+        {stage === 'grid' && <ul aria-label="Resumo do treinamento" className="ops-hero-stats short:gap-x-3! max-[760px]:mt-1! max-[760px]:grid! max-[760px]:basis-full max-[760px]:grid-cols-2 max-[760px]:gap-2! max-[760px]:*:min-w-0 max-[760px]:*:flex-wrap max-[760px]:*:rounded-xl max-[760px]:*:bg-muted max-[760px]:*:px-3 max-[760px]:*:py-2 max-[760px]:*:text-sm">
           <li><strong><CountUp duration={0.6} value={days.length} /></strong> {days.length === 1 ? 'dia' : 'dias'}</li>
           <li><Film aria-hidden="true" /><strong><CountUp duration={0.6} value={totals.videos} /></strong> {totals.videos === 1 ? 'vídeo' : 'vídeos'}{extrasSuffix(totals.extras)}</li>
           {company && isLocked(capabilities, 'games')
