@@ -5,8 +5,8 @@ using SipatOnline.Identity.Application.Signup.Links;
 namespace SipatOnline.Identity.Application.Platform;
 
 /// <summary>
-/// The operator turns the signup of a company's login page off or back on. It is the same door the company has in its own
-/// desk: what it asks stays as the company left it, who is waiting stays, and the links with a key go on working.
+/// The operator turns the signup of a company's login page off or back on, from the list of companies. It is the same door
+/// the company sees in its desk: what it asks stays as it was, who is waiting stays, and the links with a key go on working.
 /// </summary>
 public sealed class ChangeCompanySignup(PlatformOperatorCheck operation, IPlatformCompanyQueries companies, ISignupLinkStore links, IAuditTrail audit, TimeProvider clock)
     : IUseCase<ChangeCompanySignupCommand, bool>

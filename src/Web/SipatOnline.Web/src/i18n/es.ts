@@ -2501,6 +2501,7 @@ const es: Dictionary = {
   "Quem joga aprende mais: perguntas, memória, caça aos riscos e quebra-cabeça entre os vídeos.": "Quien juega aprende más: preguntas, memoria, caza de riesgos y rompecabezas entre los videos.",
   "Quem lê:": "Quién lee:",
   "quem muda é a SIPAT Online": "quien los cambia es SIPAT Online",
+  "Quem muda isso é a SIPAT Online.": "Quien cambia esto es SIPAT Online.",
   "Quem muda o plano é o administrador da sua empresa.": "Quien cambia el plan es el administrador de tu empresa.",
   "Quem não está na lista do RH também pede, e você vê o aviso.": "Quien no está en la lista de RR. HH. también pide, y tú ves el aviso.",
   "Quem não está na lista não consegue nem pedir.": "Quien no está en la lista no puede ni pedir.",
@@ -3311,6 +3312,10 @@ const es: Dictionary = {
   "Mostrando {}–{} de {}": "Mostrando {}–{} de {}",
   "Página {} de {}": "Página {} de {}",
   "Por página": "Por página",
+  "Desligar cadastro na tela de login": "Desactivar el registro en la pantalla de inicio de sesión",
+  "Ligar cadastro na tela de login": "Activar el registro en la pantalla de inicio de sesión",
+  "{}: cadastro na tela de login ligado.": "{}: registro en la pantalla de inicio de sesión activado.",
+  "{}: cadastro na tela de login desligado. Só se cadastra quem tiver um link da empresa.": "{}: registro en la pantalla de inicio de sesión desactivado. Solo se registra quien tenga un enlace de la empresa.",
 };
 
 export default es;

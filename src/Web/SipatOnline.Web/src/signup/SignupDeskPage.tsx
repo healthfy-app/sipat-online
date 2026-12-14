@@ -19,8 +19,9 @@ import { useSignupPulse } from './useSignupPulse';
  * The signup of the company's people: who is waiting to be let in, the ways in (the login page and the links handed out)
  * and the HR list, side by side, each scrolling by itself so that the three are always in sight. The operation uses the same page inside a company; the links are always of the company's own address.
  * A coordinator has who waits for their units and the links of them: the login page and the HR list are of the company.
+ * `changesDoor`: whoever looks is of the operation, the only one who changes the signup of the login page.
  */
-export default function SignupDeskPage({ company, logo, companyId }: { company: string; logo: string | null; companyId?: string }) {
+export default function SignupDeskPage({ company, logo, companyId, changesDoor = false }: { company: string; logo: string | null; companyId?: string; changesDoor?: boolean }) {
   const { mine } = useUnitScope();
   const [params] = useSearchParams();
   const [desk, setDesk] = useState<SignupDesk | null>(null);
@@ -92,7 +93,7 @@ export default function SignupDeskPage({ company, logo, companyId }: { company: 
       </div>}
 
       {/* the login page is one way in for the whole company: a band over the columns */}
-      {desk?.door && <div className="shrink-0"><SignupDoorCard door={desk.door} onChanged={changed} origin={origin} /></div>}
+      {desk?.door && <div className="shrink-0"><SignupDoorCard canChange={changesDoor} door={desk.door} onChanged={changed} origin={origin} /></div>}
 
       {desk && <div className={cn('grid gap-x-6 gap-y-8 xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)]', mine ? 'xl:grid-cols-2' : 'xl:grid-cols-3')}>
         <Column count={desk.links.length} label="Links" ref={links}><SignupLinksPanel color={desk.primaryColor} company={identity.company} creating={creating} desk={desk} logo={identity.logo} onChanged={changed} onCreating={setCreating} origin={origin} /></Column>

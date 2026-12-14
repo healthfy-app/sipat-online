@@ -36,10 +36,10 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.resetAllMocks(); });
 
-const open = (tab = '') => {
+const open = (tab = '', changesDoor = false) => {
   const user = userEvent.setup();
   vi.spyOn(navigator.clipboard, 'writeText').mockImplementation(clipboard);
-  render(<MemoryRouter initialEntries={[`/admin/autocadastro${tab}`]}><SignupDeskPage company="Acme Alimentos" logo={null} /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={[`/admin/autocadastro${tab}`]}><SignupDeskPage changesDoor={changesDoor} company="Acme Alimentos" logo={null} /></MemoryRouter>);
   return user;
 };
 
@@ -201,9 +201,17 @@ describe('the page follows who signs up', () => {
 describe('the door of the login page', () => {
   const card = async () => within(await screen.findByRole('region', { name: 'Cadastro pela tela de login' }));
 
+  it('is seen by the company as it is, and only the operation changes it', async () => {
+    open('?aba=links');
+    expect((await card()).getByText('Ligado')).toBeVisible();
+    expect((await card()).getByText(/Quem muda isso é a SIPAT Online/)).toBeVisible();
+    expect((await card()).queryAllByRole('button')).toHaveLength(0);
+  });
+
   it('is there without anyone making it, and is turned off and on', async () => {
     vi.mocked(api.changeSignupDoor).mockResolvedValue({ ...door, isOpen: false });
-    const user = open('?aba=links');
+    const user = open('?aba=links', true);
+    expect((await card()).queryByText(/Quem muda isso é a SIPAT Online/)).not.toBeInTheDocument();
     expect((await card()).getByText('Ligado')).toBeVisible();
     vi.mocked(api.getSignupDesk).mockResolvedValue({ ...desk, door: { ...door, isOpen: false } });
     await user.click((await card()).getByRole('button', { name: 'Desligar' }));
@@ -215,7 +223,7 @@ describe('the door of the login page', () => {
 
   it('says what it asks, and can show nothing of the company', async () => {
     vi.mocked(api.changeSignupDoor).mockResolvedValue(door);
-    const user = open('?aba=links');
+    const user = open('?aba=links', true);
     await user.click((await card()).getByRole('button', { name: 'O que pedir' }));
     const dialog = within(await screen.findByRole('dialog', { name: 'Cadastro pela tela de login' }));
     await user.selectOptions(dialog.getByLabelText('Celular'), 'Obrigatório');

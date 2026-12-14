@@ -19,8 +19,11 @@ const onGreen = 'border-white/30 bg-transparent text-white hover:border-white/50
 /**
  * The door of the login page, over the links: who opens the company's address and has no login asks to come in from
  * there, without a key. Everyone waits for a person, so all there is to it is open or closed, and what it asks.
+ * The operation changes it; the company's administration sees how it is, and decides who is waiting by it.
  */
-export function SignupDoorCard({ door, origin, onChanged }: { door: SignupDoor; /** The company's own address. */ origin: string; onChanged: () => Promise<void> }) {
+export function SignupDoorCard({ door, origin, canChange, onChanged }: {
+  door: SignupDoor; /** The company's own address. */ origin: string; /** Whoever looks is of the operation. */ canChange: boolean; onChanged: () => Promise<void>;
+}) {
   const [editing, setEditing] = useState(false);
   const [working, setWorking] = useState('');
   const [error, setError] = useState('');
@@ -46,7 +49,7 @@ export function SignupDoorCard({ door, origin, onChanged }: { door: SignupDoor; 
     });
   };
 
-  return <section aria-label="Cadastro pela tela de login" className={cn('relative isolate grid gap-x-8 gap-y-3 overflow-hidden rounded-xl p-4 text-white shadow-card transition-colors lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)] lg:items-center lg:px-5', door.isOpen ? 'bg-forest' : 'bg-[#4b5a54]')}>
+  return <section aria-label="Cadastro pela tela de login" className={cn('relative isolate grid gap-x-8 gap-y-3 overflow-hidden rounded-xl p-4 text-white shadow-card transition-colors lg:items-center lg:px-5', canChange && 'lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]', door.isOpen ? 'bg-forest' : 'bg-[#4b5a54]')}>
     {floor}
     <div className="grid content-center gap-2">
       <div className="flex items-center gap-3">
@@ -64,9 +67,10 @@ export function SignupDoorCard({ door, origin, onChanged }: { door: SignupDoor; 
           {door.isOpen
             ? <>Quem abre <strong className="font-semibold wrap-anywhere text-white">{host}</strong> e ainda não tem login pede o cadastro por ali, sem chave. {door.direct ? 'Escreve nome, login e senha e já entra, sem você liberar.' : <>{door.rosterOnly ? 'Só quem está na lista do RH consegue pedir, e todos' : 'Todos'} entram em Esperando, até você liberar.</>}</>
             : <>A tela de login de <strong className="font-semibold wrap-anywhere text-white">{host}</strong> não recebe cadastros. Só se cadastra quem tiver um link.</>}
+          {!canChange && <> Quem muda isso é a SIPAT Online.</>}
         </p>
     </div>
-    <div className="grid content-center gap-2">
+    {canChange && <div className="grid content-center gap-2">
       {door.isOpen && <div aria-label="Como entra quem se cadastra pela tela de login" className="grid grid-cols-2 gap-1 rounded-lg bg-white/10 p-1" role="group">
         {([[true, 'Entra direto'], [false, 'Pedido de espera']] as const).map(([direct, label]) =>
           <button aria-pressed={door.direct === direct} className={cn('m-0 min-h-9 cursor-pointer rounded-md border-0 px-2 text-[0.8125rem] font-semibold transition-colors disabled:cursor-default',
@@ -85,7 +89,7 @@ export function SignupDoorCard({ door, origin, onChanged }: { door: SignupDoor; 
           {door.isOpen ? <><PowerOff aria-hidden="true" />Desligar</> : <><Power aria-hidden="true" />Ligar</>}
         </Button>
       </div>
-    </div>
+    </div>}
     {(error || working) && <p aria-live="polite" className={cn('m-0 rounded-md px-3 py-2 text-sm font-medium lg:col-span-2', error ? 'bg-destructive-soft text-destructive' : 'bg-white/10')} role={error ? 'alert' : 'status'}>{error || working}</p>}
     {door.id && door.waiting > 0 && (door.full || door.waiting >= 20) && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-white/10 px-3 py-2 lg:col-span-2">
       <p className="m-0 min-w-0 flex-1 basis-72 text-sm leading-snug">
