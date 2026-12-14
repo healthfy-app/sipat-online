@@ -16,9 +16,9 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.58.1', date: '14/12/2026', title: 'Montagem do treinamento em telas menores',
+    version: '1.58.1', date: '14/12/2026', title: 'Montagem do treinamento do tamanho da tela',
     changes: [
-      { kind: 'melhoria', text: 'A tela de montar o treinamento ocupa menos espaço em notebooks: mais vídeos de cada dia aparecem de uma vez, e um dia comprido rola dentro da própria caixa.' },
+      { kind: 'melhoria', text: 'A tela de montar o treinamento preenche exatamente a altura da janela, do notebook ao monitor grande: a lista de vídeos de cada dia fica com todo o espaço que sobra, e um dia comprido rola dentro da própria caixa.' },
       { kind: 'melhoria', text: 'A faixa de vídeos ficou mais fina, e a dica de arrastar foi para a linha dos filtros.' },
       { kind: 'melhoria', text: 'Um treinamento com poucos dias mostra os lugares vazios até o dia 5, em vez de um dia esticado.' },
     ],

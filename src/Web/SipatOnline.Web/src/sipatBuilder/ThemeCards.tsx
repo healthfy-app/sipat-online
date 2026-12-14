@@ -83,7 +83,7 @@ export function ThemeTray({ subjects, videos = [], games = [], canCustomizeGrid 
   const hint = current === 'subjects' ? 'Arraste para um dia e ele traz todos os vídeos e jogos.'
     : current === 'games' ? 'Arraste um jogo para um dia; lá as setas mudam onde ele entra.' : 'Arraste um vídeo para um dia.';
 
-  return <section aria-label={current === 'videos' ? 'Biblioteca de vídeos' : current === 'games' ? 'Jogos' : 'Assuntos do acervo'} className="builder-tray ops-card grid gap-2.5 px-4 py-3 max-[760px]:hidden short:gap-1.5 short:py-2">
+  return <section aria-label={current === 'videos' ? 'Biblioteca de vídeos' : current === 'games' ? 'Jogos' : 'Assuntos do acervo'} className="builder-tray ops-card grid gap-2.5 px-4 py-3 max-[760px]:hidden short:gap-1 short:pt-2 short:pb-1">
     <div className="flex flex-wrap items-center gap-2">
       {canCustomizeGrid
         ? <>
@@ -166,7 +166,7 @@ function TrayCard({ subject }: { subject: Subject }) {
 /** A game in the list: the whole card drags onto a day; its joystick opens the game. */
 function GameCard({ game, place, onOpen }: { game: GameModule; place?: string; onOpen?: (game: GameModule) => void }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `game:${game.id}`, data: { game } });
-  return <div aria-label={`Arrastar o jogo ${game.title}`} className={cn('flex h-16 w-60 cursor-grab short:h-14 touch-none items-center gap-2.5 rounded-[0.875rem] border border-warning/40 bg-card py-2 pr-2.5 pl-3 transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-warning hover:shadow-card active:cursor-grabbing motion-reduce:hover:translate-y-0', isDragging && 'opacity-40')} ref={setNodeRef} {...attributes} {...listeners}>
+  return <div aria-label={`Arrastar o jogo ${game.title}`} className={cn('flex h-16 w-60 cursor-grab short:h-12 touch-none items-center gap-2.5 rounded-[0.875rem] border border-warning/40 bg-card py-2 pr-2.5 pl-3 transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-warning hover:shadow-card active:cursor-grabbing motion-reduce:hover:translate-y-0', isDragging && 'opacity-40')} ref={setNodeRef} {...attributes} {...listeners}>
     {onOpen
       ? <button aria-label={`Abrir o jogo ${game.title}`} className="m-0 grid size-8 min-h-0 shrink-0 cursor-pointer place-items-center rounded-full border border-warning/50 bg-warning-soft p-0 text-warning transition-colors hover:border-warning hover:bg-warning hover:text-white"
         onClick={() => onOpen(game)} onKeyDown={event => event.stopPropagation()} onPointerDown={event => event.stopPropagation()} title="Abrir o jogo" type="button">
@@ -264,7 +264,7 @@ export function DayBox({ dayIndex, subject, themes, catalog, videoIds, games, on
         ? games.some(game => game.id === dragged.game?.id) ? 'Já está neste dia' : games.length >= maxGameRows ? `Dia cheio (${maxGameRows} jogos)` : '+ 1 jogo'
         : dragged.subject ? dragged.subject.title : '';
   // on the phone the day card is the frame: no box inside the box, the chooser under the subject, then the videos and games
-  const frame = cn('@container relative grid grid-cols-[minmax(0,1fr)] content-start gap-2 rounded-[0.875rem] border p-1.5 transition-[border-color,background-color,box-shadow] duration-150',
+  const frame = cn('@container relative grid grid-cols-[minmax(0,1fr)] content-start gap-2 rounded-[0.875rem] border p-1.5 min-[761px]:flex min-[761px]:grow min-[761px]:flex-col short:gap-1.5 transition-[border-color,background-color,box-shadow] duration-150',
     isOver ? 'border-primary bg-accent ring-2 ring-primary/40' : dragged ? 'border-dashed border-primary/60 bg-accent/30' : 'border-border bg-card',
     'max-[760px]:min-h-0 max-[760px]:content-start max-[760px]:justify-stretch max-[760px]:gap-3 max-[760px]:rounded-none max-[760px]:border-0 max-[760px]:bg-transparent max-[760px]:p-0 max-[760px]:text-left max-[760px]:ring-0');
   const dropBadge = dragged && <span aria-hidden="true" className={cn('pointer-events-none absolute -top-2.5 left-1/2 z-10 max-w-[90%] -translate-x-1/2 truncate rounded-full px-2.5 py-0.5 text-[0.6875rem] font-bold whitespace-nowrap shadow-card transition-colors max-[760px]:hidden',
@@ -355,13 +355,13 @@ export function DayBox({ dayIndex, subject, themes, catalog, videoIds, games, on
     const title = catalog.games.get(step.id)?.title ?? 'Jogo removido';
     const name = <>
       <Gamepad2 aria-hidden="true" className="size-4 shrink-0" />
-      <span className="min-w-0 flex-1 text-xs leading-snug font-semibold break-words">{title}</span>
+      <span className="min-w-0 flex-1 text-xs leading-snug font-semibold break-words short:line-clamp-2 short:text-[0.6875rem]">{title}</span>
     </>;
     return <li className="group/game flex items-center gap-2 rounded-lg border border-warning/50 bg-warning-soft px-2 py-1.5 text-warning max-[760px]:px-2.5 max-[760px]:py-2" key={step.key}>
       {onOpenGame
         ? <button aria-label={`Abrir o jogo ${title}`} className="m-0 flex min-h-0 min-w-0 flex-1 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left text-warning hover:underline hover:underline-offset-2" onClick={() => onOpenGame(step.id)} title="Abrir o jogo" type="button">{name}</button>
         : name}
-      <span className={cn('shrink-0 rounded bg-warning/15 px-1.5 text-[0.625rem] font-bold tracking-wide uppercase', gamesEditable && 'group-hover/game:hidden group-focus-within/game:hidden max-[640px]:hidden')}>Jogo</span>
+      <span className={cn('shrink-0 rounded bg-warning/15 px-1.5 text-[0.625rem] font-bold tracking-wide uppercase short:@max-[12rem]:hidden', gamesEditable && 'group-hover/game:hidden group-focus-within/game:hidden max-[640px]:hidden')}>Jogo</span>
       {gamesEditable && <span className="hidden shrink-0 items-center text-warning group-hover/game:flex group-focus-within/game:flex max-[640px]:flex">
         <button aria-label={`Subir ${title}`} className={rowButton} disabled={position === 0} onClick={() => onMoveGame?.(step.id, -1)} type="button"><ArrowUp className="size-3.5" /></button>
         <button aria-label={`Descer ${title}`} className={rowButton} disabled={position === steps.length - 1} onClick={() => onMoveGame?.(step.id, 1)} type="button"><ArrowDown className="size-3.5" /></button>
@@ -371,7 +371,7 @@ export function DayBox({ dayIndex, subject, themes, catalog, videoIds, games, on
   };
 
   if (empty) {
-    return <div className={cn(frame, 'min-h-40 place-content-center border-dashed text-center')} ref={setNodeRef}>
+    return <div className={cn(frame, 'min-h-40 place-content-center min-[761px]:justify-center border-dashed text-center')} ref={setNodeRef}>
       {dropBadge}
       {editable ? <Film aria-hidden="true" className="mx-auto size-6 text-muted-foreground max-[760px]:hidden" /> : <Layers aria-hidden="true" className="mx-auto size-6 text-muted-foreground max-[760px]:hidden" />}
       <p className="builder-drag-hint m-0 text-xs text-muted-foreground max-[760px]:hidden">{locked ? 'Este dia ainda não tem vídeos' : editable ? 'Arraste vídeos da lista para este dia' : 'Arraste um assunto para este dia'}</p>
@@ -397,7 +397,7 @@ export function DayBox({ dayIndex, subject, themes, catalog, videoIds, games, on
       </div>
       : !editable && <p className="m-0 rounded-md bg-muted px-2 py-1.5 text-xs text-muted-foreground max-[760px]:px-3 max-[760px]:py-2.5 max-[760px]:text-sm">Vídeos vindos de uma importação. <span className="max-[760px]:hidden">Arraste um assunto para trocar.</span><span className="hidden max-[760px]:inline">Escolha um assunto abaixo para trocar.</span></p>}
 
-    <div aria-label={`Conteúdo do dia ${dayIndex + 1}`} className="builder-day-content grid max-h-[max(17rem,calc(100dvh-42.5rem))] grid-cols-[minmax(0,1fr)] gap-1 short:max-h-[max(15rem,calc(100dvh-32rem))] overflow-y-auto pr-0.5 [scrollbar-width:thin] max-[760px]:order-2 max-[760px]:max-h-none max-[760px]:gap-1.5 max-[760px]:overflow-visible max-[760px]:pr-0" role="group">
+    <div aria-label={`Conteúdo do dia ${dayIndex + 1}`} className="builder-day-content grid grid-cols-[minmax(0,1fr)] content-start gap-1 min-[761px]:h-0 min-[761px]:min-h-60 min-[761px]:grow short:min-h-30 overflow-y-auto pr-0.5 [scrollbar-width:thin] max-[760px]:order-2 max-[760px]:gap-1.5 max-[760px]:overflow-visible max-[760px]:pr-0" role="group">
       <ol className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-1 p-0">
         {steps.map((step, position) => {
           if (step.kind === 'game') return gameRow(step, position);
@@ -408,7 +408,7 @@ export function DayBox({ dayIndex, subject, themes, catalog, videoIds, games, on
           return <li className="group/video flex items-center gap-1.5 rounded-lg bg-muted px-1.5 py-1.5 max-[760px]:px-2.5 max-[760px]:py-2" key={id}
             title={video ? `${title} · ${videoTime(video)}` : 'Este vídeo saiu da biblioteca ou é de um assunto fora do plano da empresa: o participante não consegue assistir. Troque por outro.'}>
             <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-[0.6875rem] font-bold text-primary-foreground">{index + 1}</span>
-            <span className="min-w-0 flex-1 text-[0.6875rem] leading-snug font-medium break-words max-[760px]:text-sm">{title}{video && isExtra(video) && <> <ExtraBadge className="align-middle" /></>}</span>
+            <span className="min-w-0 flex-1 text-[0.6875rem] leading-snug font-medium break-words short:line-clamp-2 max-[760px]:text-sm">{title}{video && isExtra(video) && <> <ExtraBadge className="align-middle" /></>}</span>
             {video && <span className={cn('shrink-0 text-[0.6875rem] tabular-nums text-muted-foreground short:@max-[12rem]:hidden', editable && 'group-hover/video:hidden group-focus-within/video:hidden max-[640px]:hidden')}>{videoTime(video)}</span>}
             {editable && <span className="hidden shrink-0 items-center group-hover/video:flex group-focus-within/video:flex max-[640px]:flex">
               <button aria-label={`Subir ${title}`} className="grid size-6 min-h-0 place-items-center rounded border-0 bg-transparent p-0 text-muted-foreground hover:bg-card disabled:opacity-30 max-[640px]:size-8" disabled={index === 0} onClick={() => move(index, index - 1)} type="button"><ArrowUp className="size-3.5" /></button>

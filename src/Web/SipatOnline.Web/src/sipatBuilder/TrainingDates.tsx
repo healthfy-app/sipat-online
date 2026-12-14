@@ -35,12 +35,12 @@ export default function TrainingDates({ editable, busy, days, period, firstDate,
   // the days still without the date they open on
   const unopened = opensByDay ? days.filter(day => !isValidDate(day.date)).length : 0;
   return <div className="grid gap-1.5 max-[760px]:w-full">
-    <div className="flex flex-wrap items-end gap-3">
-      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">Início
-        <Input aria-label="Início do treinamento" className="h-9 w-auto text-sm" disabled={busy} onChange={event => onStart(event.target.value)} type="date" value={firstDate} />
+    <div className="flex flex-wrap items-end gap-3 short:gap-2">
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground short:gap-0.5">Início
+        <Input aria-label="Início do treinamento" className="h-9 w-auto text-sm short:h-8 short:min-h-8 short:w-29 short:px-1.5" disabled={busy} onChange={event => onStart(event.target.value)} type="date" value={firstDate} />
       </label>
-      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">Data limite
-        <Input aria-label="Data limite do treinamento" className="h-9 w-auto text-sm" disabled={busy || !lastDate} min={lastDate || undefined}
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground short:gap-0.5">Data limite
+        <Input aria-label="Data limite do treinamento" className="h-9 w-auto text-sm short:h-8 short:min-h-8 short:w-29 short:px-1.5" disabled={busy || !lastDate} min={lastDate || undefined}
           onChange={event => onLimit(event.target.value)} type="date" value={limit} />
       </label>
       <OpeningSwitch byDay={opensByDay} disabled={busy} onChange={onOpensByDay} />
