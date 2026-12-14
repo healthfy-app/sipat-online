@@ -14,27 +14,29 @@ using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
 
-/// <summary>The purchase on the site, through the API and the database, with PicPay in memory: from the order to the first sign-in.</summary>
+/// <summary>The purchase on the site, through the API and the database, with Asaas in memory: from the order to the first sign-in.</summary>
 public sealed class SiteOrderApiTests
 {
     private const string Token = "um-token-de-aviso";
+
+    private static readonly PaymentAccount Account = new(AsaasStub.Key, Token, DateTimeOffset.UtcNow, new PaymentWays(Pix: true, Boleto: false, Card: true, 5));
 
     [DockerFact]
     public async Task A_paid_order_opens_the_company_and_the_buyer_signs_in()
     {
         await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
         await postgres.StartAsync();
-        using var picpay = new PicPayStub();
+        using var asaas = new AsaasStub();
         await using var source = new SipatOnlineApiFactory(postgres.GetConnectionString());
-        await using var factory = WithPicPay(source, picpay);
+        await using var factory = WithAsaas(source, asaas);
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
             await scope.ServiceProvider.GetRequiredService<IPaymentAccountStore>()
-                .SaveAsync(new PaymentAccount(PicPayStub.ClientId, PicPayStub.ClientSecret, Token, true, DateTimeOffset.UtcNow), CancellationToken.None);
+                .SaveAsync(Account, CancellationToken.None);
             // the database keeps the account, and nothing in it can be read there
             var seal = (await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().PaymentAccounts.SingleAsync()).Seal;
-            Assert.DoesNotContain(PicPayStub.ClientSecret, seal + System.Text.Encoding.Latin1.GetString(Convert.FromBase64String(seal)), StringComparison.Ordinal);
+            Assert.DoesNotContain(AsaasStub.Key, seal + System.Text.Encoding.Latin1.GetString(Convert.FromBase64String(seal)), StringComparison.Ordinal);
         }
 
         using var site = Client(factory, "https://localhost");
@@ -58,22 +60,22 @@ public sealed class SiteOrderApiTests
         };
         var order = await Post(site, "/api/site/orders", purchase);
         var ticket = order.GetProperty("ticket").GetString();
-        var charge = Assert.Single(picpay.Charges.Keys);
+        var charge = Assert.Single(asaas.Payments.Keys);
         Assert.Equal(("Pending", $"00020126-{charge}"), (order.GetProperty("status").GetString(), order.GetProperty("pixCode").GetString()));
         // the same request is the same order; its ticket is sealed anew each time, and any of them opens it
         Assert.Equal(order.GetProperty("number").GetString(), (await Post(site, "/api/site/orders", purchase)).GetProperty("number").GetString());
-        Assert.Single(picpay.Charges);
+        Assert.Single(asaas.Payments);
         await Post(site, "/api/site/orders/activate", new { ticket, password = "senha-da-ana" }, HttpStatusCode.Conflict);
 
-        // the notice says "paid", but only the secret and PicPay's own answer count
+        // the notice says "paid", but only the secret and Asaas's own answer count
         Assert.Equal(HttpStatusCode.Unauthorized, await Notice(site, charge, "outro-token"));
-        Assert.Equal(HttpStatusCode.OK, await Notice(site, charge, $"Bearer {Token}"));
+        Assert.Equal(HttpStatusCode.OK, await Notice(site, charge, Token));
         Assert.Equal("Pending", await Status(site, ticket));
 
-        picpay.Charges[charge]["chargeStatus"] = "PAID";
-        picpay.Failure = HttpStatusCode.InternalServerError;
+        asaas.Payments[charge]["status"] = "RECEIVED";
+        asaas.Failure = HttpStatusCode.InternalServerError;
         Assert.Equal(HttpStatusCode.ServiceUnavailable, await Notice(site, charge, Token));
-        picpay.Failure = null;
+        asaas.Failure = null;
         Assert.Equal(HttpStatusCode.OK, await Notice(site, charge, Token));
         Assert.Equal(HttpStatusCode.OK, await Notice(site, charge, Token));
         Assert.Equal("Paid", await Status(site, ticket));
@@ -113,29 +115,25 @@ public sealed class SiteOrderApiTests
     }
 
     [DockerFact]
-    public async Task A_card_typed_on_the_site_pays_the_order_once_and_one_the_bank_denies_leaves_it_to_be_paid()
+    public async Task A_card_is_paid_on_the_gateways_page_and_holds_the_order_while_it_is_looked_at()
     {
-        const string approved = "card_t/AIChh82EgN440hTW8vQq";
         await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
         await postgres.StartAsync();
-        using var picpay = new PicPayStub();
+        using var asaas = new AsaasStub();
         await using var source = new SipatOnlineApiFactory(postgres.GetConnectionString());
-        await using var factory = WithPicPay(source, picpay);
+        await using var factory = WithAsaas(source, asaas);
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
-            var accounts = scope.ServiceProvider.GetRequiredService<IPaymentAccountStore>();
-            await accounts.SaveAsync(new PaymentAccount(PicPayStub.ClientId, PicPayStub.ClientSecret, Token, true, DateTimeOffset.UtcNow), CancellationToken.None);
-            await accounts.SetCardAsync(new CardTerms("98765432000198", "tok-do-checkout"), CancellationToken.None);
+            await scope.ServiceProvider.GetRequiredService<IPaymentAccountStore>().SaveAsync(Account, CancellationToken.None);
         }
 
         using var site = Client(factory, "https://localhost");
 
-        // the site learns the terms of the card, which are no secret, and nothing else of the account
+        // the site learns which ways there are, and nothing else of the account
         var state = await site.GetFromJsonAsync<JsonElement>("/api/site/payments");
         Assert.Equal(new[] { "boleto", "card", "on", "pix", "test" }, state.EnumerateObject().Select(property => property.Name).Order());
-        var terms = state.GetProperty("card");
-        Assert.Equal(("98765432000198", "tok-do-checkout"), (terms.GetProperty("merchant").GetString(), terms.GetProperty("token").GetString()));
+        Assert.True(state.GetProperty("card").GetBoolean());
 
         var order = await Post(site, "/api/site/orders", new
         {
@@ -152,39 +150,23 @@ public sealed class SiteOrderApiTests
             method = "card",
         });
         var ticket = order.GetProperty("ticket").GetString();
-        Assert.Equal(("Pending", "Card", false), (order.GetProperty("status").GetString(), order.GetProperty("method").GetString(), order.GetProperty("confirming").GetBoolean()));
-        // nothing is charged until the card comes
-        Assert.Empty(picpay.Charges);
+        Assert.Equal(("Pending", "Card", "https://sandbox.asaas.com/i/pay_1"),
+            (order.GetProperty("status").GetString(), order.GetProperty("method").GetString(), order.GetProperty("pageUrl").GetString()));
 
-        await Post(site, "/api/site/orders/card", new { ticket, token = "não é um token" }, HttpStatusCode.BadRequest);
-        await Post(site, "/api/site/orders/card", new { ticket = ticket + "x", token = approved }, HttpStatusCode.NotFound);
-        Assert.Empty(picpay.Charges);
+        // the card was sent and Asaas is looking at it: a Pix now could be a second payment
+        asaas.Only["status"] = "AWAITING_RISK_ANALYSIS";
+        await Post(site, "/api/site/orders/method", new { ticket, method = "pix" }, HttpStatusCode.Conflict);
+        Assert.Single(asaas.Payments);
 
-        // the bank denies the first card: the order goes on waiting, and may be paid at once
-        await Post(site, "/api/site/orders/card", new { ticket, token = PicPayStub.DeniedToken }, HttpStatusCode.UnprocessableEntity);
-        Assert.Equal("Pending", await Status(site, ticket));
-
-        var paid = await Post(site, "/api/site/orders/card", new { ticket, token = approved });
-        Assert.Equal(("Paid", false), (paid.GetProperty("status").GetString(), paid.GetProperty("confirming").GetBoolean()));
-        // a click that comes after finds the order paid and sends no card
-        Assert.Equal("Paid", (await Post(site, "/api/site/orders/card", new { ticket, token = approved })).GetProperty("status").GetString());
-        Assert.Equal(2, picpay.Charges.Count);
-
-        await using (var scope = factory.Services.CreateAsyncScope())
-        {
-            var kept = await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().SiteOrders.SingleAsync();
-            Assert.Equal((2, $"{kept.Id:N}-2", (string?)null), (kept.CardAttempts, kept.ChargeId, kept.PixCode));
-            var pulse = await scope.ServiceProvider.GetRequiredService<IPaymentPulse>().ReadAsync(CancellationToken.None);
-            Assert.True(pulse is { ChargedAt: not null, IsFailing: false });
-        }
-
+        asaas.Only["status"] = "CONFIRMED";
+        Assert.Equal("Paid", (await Post(site, "/api/site/orders/status", new { ticket, check = true })).GetProperty("status").GetString());
         Assert.Equal("Active", (await Post(site, "/api/site/orders/activate", new { ticket, password = "senha-da-ana" })).GetProperty("status").GetString());
     }
 
-    private static WebApplicationFactory<Program> WithPicPay(SipatOnlineApiFactory source, PicPayStub picpay) => source.WithWebHostBuilder(builder =>
+    private static WebApplicationFactory<Program> WithAsaas(SipatOnlineApiFactory source, AsaasStub asaas) => source.WithWebHostBuilder(builder =>
     {
         builder.UseSetting("SipatOnline:PaymentVault:Key", Convert.ToBase64String(new byte[32]));
-        builder.ConfigureServices(services => services.AddHttpClient(nameof(PicPayClient)).ConfigurePrimaryHttpMessageHandler(() => picpay));
+        builder.ConfigureServices(services => services.AddHttpClient(nameof(AsaasClient)).ConfigurePrimaryHttpMessageHandler(() => asaas));
     });
 
     private static HttpClient Client(WebApplicationFactory<Program> factory, string address) =>
@@ -203,11 +185,11 @@ public sealed class SiteOrderApiTests
 
     private static async Task<HttpStatusCode> Notice(HttpClient client, string charge, string token)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/site/payments/picpay")
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/site/payments/asaas")
         {
-            Content = JsonContent.Create(new { type = "TransactionUpdateMessage", id = "evt_1", data = new { status = "PAID", amount = 98_100, merchantChargeId = charge } }),
+            Content = JsonContent.Create(new { id = "evt_1", @event = "PAYMENT_RECEIVED", payment = new { id = charge, status = "RECEIVED", value = 981 } }),
         };
-        request.Headers.TryAddWithoutValidation("Authorization", token);
+        request.Headers.TryAddWithoutValidation("asaas-access-token", token);
         using var response = await client.SendAsync(request);
         return response.StatusCode;
     }

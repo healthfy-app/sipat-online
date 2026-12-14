@@ -1,8 +1,8 @@
 namespace SipatOnline.Tenancy.Application.Payments;
 
-/// <summary>The credentials as the operation typed them, with its own password to confirm.</summary>
-public sealed record ConnectPaymentAccountCommand(string? ClientId, string? ClientSecret, string? NoticeToken, bool Test, string? Password)
+/// <summary>The key as the operation pasted it and the ways to pay it wants, with its own password to confirm.</summary>
+public sealed record ConnectPaymentAccountCommand(string? ApiKey, bool Pix, bool Boleto, bool Card, int DueInDays, string? Password)
 {
     /// <summary>Without the secrets, as <see cref="PaymentAccount"/>.</summary>
-    public override string ToString() => $"{nameof(ConnectPaymentAccountCommand)} (test: {Test})";
+    public override string ToString() => nameof(ConnectPaymentAccountCommand);
 }

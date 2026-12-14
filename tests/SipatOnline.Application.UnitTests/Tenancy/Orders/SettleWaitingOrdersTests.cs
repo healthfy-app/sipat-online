@@ -11,6 +11,7 @@ public sealed class SettleWaitingOrdersTests
     private const string Broken = "quebrada";
 
     private readonly FakePaymentGateway gateway = new();
+    private readonly FakePaymentAccountStore accounts = new([]) { Kept = new PaymentAccount("$aact_hmlg_1", "aviso", FinanceScene.Now, new PaymentWays(true, true, true, 5)) };
     private readonly List<string?> settled = [];
 
     [Fact]
@@ -19,14 +20,14 @@ public sealed class SettleWaitingOrdersTests
         Assert.Equal(1, await Round(Broken, Broken, "pay_1", Broken, Broken, Broken, "pay_2"));
         Assert.Equal(["pay_1"], settled);
 
-        // a site that only issues boletos has no Pix to ask about
-        gateway.Pix = false;
+        // without an account there is nobody to ask
+        accounts.Kept = null;
         Assert.Equal(0, await Round("pay_3"));
     }
 
     private async Task<int> Round(params string[] charges) =>
-        (await new SettleWaitingOrders(new ChargesInMemory(charges), gateway, new Settling(settled),
-                new PaymentCheckup(new FakePaymentAccountStore([]), gateway, new FakePaymentPulse()), new FixedClock(FinanceScene.Now))
+        (await new SettleWaitingOrders(new ChargesInMemory(charges), new Settling(settled),
+                new PaymentCheckup(accounts, gateway, new FakePaymentPulse()), new FixedClock(FinanceScene.Now))
             .HandleAsync(new SettleWaitingOrdersCommand(TimeSpan.FromDays(2), 10), CancellationToken.None)).Value;
 
     private sealed class ChargesInMemory(string[] charges) : IWaitingOrders

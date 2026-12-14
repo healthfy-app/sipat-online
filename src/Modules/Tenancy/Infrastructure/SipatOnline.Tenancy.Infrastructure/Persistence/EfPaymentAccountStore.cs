@@ -14,7 +14,7 @@ public sealed class EfPaymentAccountStore(PlatformDbContext db, PaymentVault vau
     public async Task<PaymentAccount?> FindAsync(CancellationToken cancellationToken)
     {
         if (!vault.IsOn) return null;
-        var seal = await db.PaymentAccounts.AsNoTracking().Where(row => row.Id == PaymentAccountEntity.CheckoutId).Select(row => row.Seal)
+        var seal = await db.PaymentAccounts.AsNoTracking().Where(row => row.Id == PaymentAccountEntity.AsaasId).Select(row => row.Seal)
             .SingleOrDefaultAsync(cancellationToken);
         return seal is not null && vault.Open(seal) is { } text ? JsonSerializer.Deserialize<PaymentAccount>(text) : null;
     }
@@ -22,7 +22,7 @@ public sealed class EfPaymentAccountStore(PlatformDbContext db, PaymentVault vau
     public async Task SaveAsync(PaymentAccount account, CancellationToken cancellationToken)
     {
         var row = await RowAsync(cancellationToken);
-        if (row is null) db.PaymentAccounts.Add(row = new PaymentAccountEntity { Id = PaymentAccountEntity.CheckoutId });
+        if (row is null) db.PaymentAccounts.Add(row = new PaymentAccountEntity { Id = PaymentAccountEntity.AsaasId });
         row.Seal = vault.Seal(JsonSerializer.Serialize(account));
         row.ConnectedAt = account.ConnectedAt;
         // the signs are of the account that was there; this one was let in a moment ago
@@ -32,7 +32,7 @@ public sealed class EfPaymentAccountStore(PlatformDbContext db, PaymentVault vau
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task SetCardAsync(CardTerms? card, CancellationToken cancellationToken)
+    public async Task SetWaysAsync(PaymentWays ways, CancellationToken cancellationToken)
     {
         if (await RowAsync(cancellationToken) is not { } row || vault.Open(row.Seal) is not { } text ||
             JsonSerializer.Deserialize<PaymentAccount>(text) is not { } account)
@@ -40,9 +40,9 @@ public sealed class EfPaymentAccountStore(PlatformDbContext db, PaymentVault vau
             return;
         }
 
-        // the terms go inside the seal with the rest of the account; the signs of the account stay as they were
-        row.Seal = vault.Seal(JsonSerializer.Serialize(account with { Card = card }));
-        // one save for the card and the audit written before it
+        // the ways go inside the seal with the rest of the account; the signs of the account stay as they were
+        row.Seal = vault.Seal(JsonSerializer.Serialize(account with { Ways = ways }));
+        // one save for the ways and the audit written before it
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -53,5 +53,5 @@ public sealed class EfPaymentAccountStore(PlatformDbContext db, PaymentVault vau
     }
 
     private Task<PaymentAccountEntity?> RowAsync(CancellationToken cancellationToken) =>
-        db.PaymentAccounts.SingleOrDefaultAsync(row => row.Id == PaymentAccountEntity.CheckoutId, cancellationToken);
+        db.PaymentAccounts.SingleOrDefaultAsync(row => row.Id == PaymentAccountEntity.AsaasId, cancellationToken);
 }

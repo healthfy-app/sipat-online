@@ -11,6 +11,10 @@ public static class SiteOrderErrors
     public static DomainError GatewayDown { get; } =
         new("order.gateway.down", "O serviço de pagamento não respondeu. Tente de novo em instantes ou fale com a gente no WhatsApp.", ErrorKind.Unavailable);
 
+    /// <summary>The gateway is looking at a card for this order: another charge might make the buyer pay twice.</summary>
+    public static DomainError CardChecking { get; } =
+        new("order.card.checking", "O seu cartão está em análise. A resposta chega em alguns minutos, aqui e por e-mail; até lá, não faça outro pagamento.", ErrorKind.Conflict);
+
     public static DomainError Invalid { get; } = new("order.invalid", "Não foi possível registrar este pedido. Recarregue a página e tente de novo.");
 
     public static DomainError PriceChanged { get; } =

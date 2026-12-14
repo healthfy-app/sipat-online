@@ -128,7 +128,7 @@ public sealed class SiteLettersTests
     [InlineData(false, false, true, "Boleto")]
     [InlineData(false, false, false, "Pix")]
     public void A_quote_names_the_ways_the_site_takes(bool pix, bool card, bool boleto, string said) =>
-        Assert.Equal(said, OrderWords.Ways(new PaymentsState(pix, false, card ? new CardTerms("merchant", "token") : null, boleto)));
+        Assert.Equal(said, OrderWords.Ways(new PaymentsState(pix, false, card, boleto)));
 
     private Task<MailLetter?> Welcome() => new PortalOpenedLetter(orders, desk, addresses).WriteAsync(Paid.Id, CancellationToken.None);
 }

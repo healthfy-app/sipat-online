@@ -16,13 +16,13 @@ using Testcontainers.PostgreSql;
 namespace SipatOnline.IntegrationTests;
 
 /// <summary>
-/// A purchase by boleto through the API and the database, with PicPay in memory: the company is made before the payment, and
+/// A purchase by boleto through the API and the database, with Asaas in memory: the company is made before the payment, and
 /// the operation opens and closes its door without a word on the money.
 /// </summary>
 public sealed class SiteBoletoApiTests
 {
     private const string Entries = "/api/platform/entries";
-    private const string Account = "/api/platform/boleto-account";
+    private const string Account = "/api/platform/payment-account";
     private const string Password = "senha-da-ana";
 
     [DockerFact]
@@ -30,12 +30,12 @@ public sealed class SiteBoletoApiTests
     {
         await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
         await postgres.StartAsync();
-        using var picpay = new PicPayBoletoStub();
+        using var asaas = new AsaasStub();
         await using var source = new SipatOnlineApiFactory(postgres.GetConnectionString());
         await using var factory = source.WithWebHostBuilder(builder =>
         {
             builder.UseSetting("SipatOnline:PaymentVault:Key", Convert.ToBase64String(new byte[32]));
-            builder.ConfigureServices(services => services.AddHttpClient(nameof(PicPayBoletoClient)).ConfigurePrimaryHttpMessageHandler(() => picpay));
+            builder.ConfigureServices(services => services.AddHttpClient(nameof(AsaasClient)).ConfigurePrimaryHttpMessageHandler(() => asaas));
         });
         await using (var scope = factory.Services.CreateAsyncScope())
             await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
@@ -45,14 +45,16 @@ public sealed class SiteBoletoApiTests
         using var portal = Client(factory, "boa-safra.localhost");
         await Send(operation, HttpMethod.Post, "/api/platform/identity/login", new LoginRequest("platform-operator", "PlatformPassword123"), HttpStatusCode.NoContent);
 
-        // the boletos are off until the operation turns them on with its password, and they need no Pix
+        // nothing is charged until the operation connects the account with its password, by the ways it chose
         Assert.False((await Get(site, "/api/site/payments")).GetProperty("on").GetBoolean());
-        var account = new { clientId = PicPayBoletoStub.ClientId, clientSecret = PicPayBoletoStub.ClientSecret, dueInDays = 5, password = "PlatformPassword123" };
+        var account = new { apiKey = AsaasStub.Key, pix = false, boleto = true, card = false, dueInDays = 5, password = "PlatformPassword123" };
         await Send(operation, HttpMethod.Put, Account, account with { password = "outra" }, HttpStatusCode.BadRequest);
-        await Send(operation, HttpMethod.Put, Account, account with { clientSecret = "outro" }, HttpStatusCode.BadRequest);
+        await Send(operation, HttpMethod.Put, Account, account with { apiKey = "$aact_hmlg_outra-chave" }, HttpStatusCode.BadRequest);
         var connected = await Send(operation, HttpMethod.Put, Account, account);
-        Assert.Equal((true, "este", 5), (connected.GetProperty("connected").GetBoolean(), connected.GetProperty("clientIdEnd").GetString(), connected.GetProperty("dueInDays").GetInt32()));
-        Assert.DoesNotContain(PicPayBoletoStub.ClientSecret, connected.GetRawText(), StringComparison.Ordinal);
+        Assert.Equal((true, true, "este", 5), (connected.GetProperty("connected").GetBoolean(), connected.GetProperty("test").GetBoolean(),
+            connected.GetProperty("keyEnd").GetString(), connected.GetProperty("ways").GetProperty("dueInDays").GetInt32()));
+        Assert.Equal("Approved", connected.GetProperty("standing").GetProperty("approval").GetString());
+        Assert.DoesNotContain(AsaasStub.Key, connected.GetRawText(), StringComparison.Ordinal);
         var state = await Get(site, "/api/site/payments");
         Assert.Equal((true, false, true), (state.GetProperty("on").GetBoolean(), state.GetProperty("pix").GetBoolean(), state.GetProperty("boleto").GetBoolean()));
 
@@ -73,11 +75,11 @@ public sealed class SiteBoletoApiTests
         });
         var ticket = order.GetProperty("ticket").GetString();
         Assert.Equal(("Pending", "Boleto", "Waiting", false), Standing(order));
-        Assert.Equal((PicPayBoletoStub.Line, 44), (order.GetProperty("boleto").GetProperty("line").GetString(), order.GetProperty("boleto").GetProperty("bars").GetString()!.Length));
+        Assert.Equal((AsaasStub.Line, 44), (order.GetProperty("boleto").GetProperty("line").GetString(), order.GetProperty("boleto").GetProperty("bars").GetString()!.Length));
         using (var file = await site.PostAsJsonAsync("/api/site/orders/boleto", new { ticket }))
         {
             Assert.Equal((HttpStatusCode.OK, "application/pdf"), (file.StatusCode, file.Content.Headers.ContentType?.MediaType));
-            Assert.Equal(picpay.File, await file.Content.ReadAsByteArrayAsync());
+            Assert.Equal(AsaasStub.File, await file.Content.ReadAsByteArrayAsync());
         }
 
         Assert.Equal(("Pending", "Boleto", "Waiting", true), Standing(await Post(site, "/api/site/orders/activate", new { ticket, password = Password })));
@@ -111,7 +113,7 @@ public sealed class SiteBoletoApiTests
         // the operation says it was paid, changes its mind, and at last the bank tells it
         Assert.Equal(("Allowed", "Paid", true, true), Line(await Send(operation, HttpMethod.Put, $"{Entries}/{id}/payment", new { payment = "Paid" })));
         Assert.Equal(("Allowed", "Pending", true, false), Line(await Send(operation, HttpMethod.Put, $"{Entries}/{id}/payment", new { payment = "Pending" })));
-        picpay.Only["status"] = "RECEIVED";
+        asaas.Only["status"] = "RECEIVED";
         await using (var scope = factory.Services.CreateAsyncScope())
             Assert.Equal(1, (await scope.ServiceProvider.GetRequiredService<IUseCase<SettleWaitingBoletosCommand, int>>()
                 .HandleAsync(new SettleWaitingBoletosCommand(TimeSpan.FromDays(7), 10), CancellationToken.None)).Value);

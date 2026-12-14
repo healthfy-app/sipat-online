@@ -4,8 +4,8 @@ using SipatOnline.Tenancy.Application.Orders;
 
 namespace SipatOnline.Tenancy.Infrastructure.Orders;
 
-/// <summary>The ceiling of the boletos, as <see cref="PicPayOptions"/> sets it.</summary>
-public sealed partial class BoletoCeiling(IOptions<PicPayOptions> options, TimeProvider clock, ILogger<BoletoCeiling> logger) : IBoletoCeiling
+/// <summary>The ceiling of the boletos, as <see cref="AsaasOptions"/> sets it.</summary>
+public sealed partial class BoletoCeiling(IOptions<AsaasOptions> options, TimeProvider clock, ILogger<BoletoCeiling> logger) : IBoletoCeiling
 {
     private readonly SiteCeiling ceiling = new(clock);
 

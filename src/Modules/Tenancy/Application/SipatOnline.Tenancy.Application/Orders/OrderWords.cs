@@ -26,7 +26,7 @@ public static class OrderWords
     {
         List<string> ways = [];
         if (state.Pix) ways.Add("Pix");
-        if (state.Card is not null) ways.Add("cartão de crédito");
+        if (state.Card) ways.Add("cartão de crédito");
         if (state.Boleto) ways.Add("boleto");
         if (ways.Count == 0) return "Pix";
         return ways.Count == 1 ? ways[0] : $"{string.Join(", ", ways[..^1])} ou {ways[^1]}";

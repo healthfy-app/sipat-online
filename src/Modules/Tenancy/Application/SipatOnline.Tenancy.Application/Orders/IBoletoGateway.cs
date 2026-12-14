@@ -8,9 +8,6 @@ namespace SipatOnline.Tenancy.Application.Orders;
 /// </summary>
 public interface IBoletoGateway
 {
-    /// <summary>Whether the gateway lets this account in.</summary>
-    Task<bool> AcceptsAsync(BoletoAccount account, CancellationToken cancellationToken);
-
     /// <summary>The charges of the site that were paid from that day on, even those that another charge had replaced in their order.</summary>
     Task<IReadOnlyList<string>> PaidSinceAsync(DateOnly day, CancellationToken cancellationToken);
 

@@ -23,12 +23,10 @@ public static class SignupEndpoints
         Add(PublicSignupEndpoints.StatusPolicy, 15_000);
         // the quotes of the public site share the guard: one per click, and a few dozen a minute is already a flood
         Add(QuoteRequestEndpoints.RateLimitPolicy, 30);
-        // an order's page asks every few seconds while it waits for the payment; PicPay sends its notices from a few addresses
+        // an order's page asks every few seconds while it waits for the payment; Asaas sends its notices from a few addresses
         Add(SiteOrderEndpoints.WritePolicy, 30);
         Add(SiteOrderEndpoints.ReadPolicy, 300);
         Add(SiteOrderEndpoints.NoticePolicy, 600);
-        // a buyer mistypes a card once or twice; many in a minute from one address is somebody testing cards that are not theirs
-        Add(SiteOrderEndpoints.CardPolicy, 10);
 
         void Add(string policy, int perMinute) => options.AddPolicy(policy, context => RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",

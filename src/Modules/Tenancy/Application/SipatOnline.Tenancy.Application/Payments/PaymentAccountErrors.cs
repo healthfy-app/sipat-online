@@ -15,27 +15,18 @@ public static class PaymentAccountErrors
         new("payment.account.password", "A sua senha não confere. Digite a senha com que você entra na operação.");
 
     public static DomainError Invalid { get; } =
-        new("payment.account.invalid", "Preencha o client_id, o client_secret e o token de notificação, como o PicPay mostra, sem espaços.");
+        new("payment.account.invalid", "Cole a chave de API inteira, como o Asaas mostrou ao criar. Ela começa com $aact_.");
 
     public static DomainError Refused { get; } =
-        new("payment.account.refused", "O PicPay não aceitou essas credenciais. Confira se são do ambiente escolhido e se o Checkout está habilitado na conta.");
+        new("payment.account.refused", "O Asaas não aceitou esta chave. Confira se ela está ativa no painel ou crie outra.");
 
-    public static DomainError NoAccount { get; } =
-        new("payment.card.no_account", "Conecte a conta do PicPay antes de ligar o cartão.", ErrorKind.Conflict);
+    public static DomainError NoAccount { get; } = new("payment.account.none", "Conecte a conta do Asaas antes de escolher as formas de pagamento.", ErrorKind.Conflict);
 
-    /// <summary>The token of the card goes to every buyer's browser: a credential pasted there by mistake would be published.</summary>
-    public static DomainError CardTokenIsSecret { get; } =
-        new("payment.card.secret", "Este valor é uma credencial secreta da conta, e o token do cartão é público. Cole o token do checkout transparente (transparentToken).");
+    public static DomainError NoWays { get; } =
+        new("payment.ways.none", "Deixe ao menos uma forma de pagamento ligada. Para parar de cobrar pelo site, desconecte a conta.");
 
-    public static DomainError BoletoInvalid { get; } =
-        new("payment.boleto.invalid", "Cole o client_id e o client_secret da aba Boletos do painel do PicPay, sem espaços.");
+    public static DomainError TermInvalid { get; } = new("payment.ways.term", "Escolha em quantos dias o boleto vence, de 1 a 30.");
 
-    public static DomainError BoletoTermInvalid { get; } =
-        new("payment.boleto.term", "Escolha em quantos dias o boleto vence, de 1 a 30.");
-
-    public static DomainError BoletoRefused { get; } =
-        new("payment.boleto.refused", "O PicPay não aceitou essas credenciais. Confira se são as da aba Boletos do painel: elas não são as mesmas do Checkout.");
-
-    public static DomainError CardInvalid { get; } =
-        new("payment.card.invalid", "Preencha o CNPJ da conta no PicPay e o token do checkout transparente, sem espaços.");
+    /// <summary>What is wrong with the ways to pay that were chosen, or null.</summary>
+    public static DomainError? Of(PaymentWays ways) => !ways.HasAny ? NoWays : !ways.IsTerm ? TermInvalid : null;
 }

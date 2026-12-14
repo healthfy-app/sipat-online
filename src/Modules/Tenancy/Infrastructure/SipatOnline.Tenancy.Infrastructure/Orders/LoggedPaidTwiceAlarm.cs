@@ -19,19 +19,14 @@ public sealed partial class LoggedPaidTwiceAlarm(ILogger<LoggedPaidTwiceAlarm> l
 
         // the charge the order keeps was not paid a second time: the operation itself said it was paid, and given back
         if (second.Id == order.Charge?.Id) LogPaidAfterRefund(logger, order.Number);
-        else if (second.Method == PaymentMethod.Boleto) LogBoletoPaidTwice(logger, order.Number);
-        else LogPaidTwice(logger, order.Number, second.IsPix ? "Pix" : "cartão");
+        else LogPaidTwice(logger, order.Number, second.Method switch { PaymentMethod.Pix => "Pix", PaymentMethod.Boleto => "boleto", _ => "cartão" });
     }
 
     [LoggerMessage(Level = LogLevel.Error,
-        Message = "O pedido {Number} do site foi pago duas vezes: a segunda cobrança, por {Method}, precisa ser devolvida no painel do PicPay.")]
+        Message = "O pedido {Number} do site foi pago duas vezes: a segunda cobrança, por {Method}, precisa ser devolvida no painel do Asaas.")]
     private static partial void LogPaidTwice(ILogger logger, string number, string method);
 
     [LoggerMessage(Level = LogLevel.Error,
         Message = "O banco confirmou agora o boleto do pedido {Number} do site, que está marcado como devolvido: confira se o dinheiro já voltou para o cliente antes de devolver.")]
     private static partial void LogPaidAfterRefund(ILogger logger, string number);
-
-    [LoggerMessage(Level = LogLevel.Error,
-        Message = "O pedido {Number} do site foi pago duas vezes: a segunda cobrança, por boleto, precisa ser devolvida por transferência, porque o PicPay não devolve boleto.")]
-    private static partial void LogBoletoPaidTwice(ILogger logger, string number);
 }

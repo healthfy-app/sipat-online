@@ -73,13 +73,13 @@ public sealed class SettlePayment(ISiteOrderStore orders, IPaymentGateway gatewa
     }
 
     /// <summary>
-    /// A boleto that will never be paid, as one the banks did not register: it says it is valid for weeks, and the buyer's page
-    /// must offer another now. A Pix ends by its own time, within the hour.
+    /// A charge that will never be paid, as one that somebody deleted at the gateway: it says it is valid for days or weeks, and
+    /// the buyer's page must offer another now.
     /// </summary>
     private async Task EndAsync(SiteOrder order, string chargeId, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        if (order is { Status: SiteOrderStatus.Pending, Charge: { Boleto: not null } charge } && charge.Id == chargeId && !(charge.Until <= now))
+        if (order is { Status: SiteOrderStatus.Pending, Charge: { } charge } && charge.Id == chargeId && !(charge.Until <= now))
             await orders.SetChargeAsync(order.Id, charge.Id, order.Method, charge with { Until = now }, cancellationToken);
     }
 
@@ -89,7 +89,7 @@ public sealed class SettlePayment(ISiteOrderStore orders, IPaymentGateway gatewa
         var isPaid = await orders.MarkPaidAsync(order.Id, order.Charge?.Id, payment, clock.GetUtcNow(), cancellationToken);
         if (isPaid) await paid.FollowAsync(order.Id, Actor, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        if (isPaid) await left.CloseAsync(order, payment, cancellationToken);
+        if (isPaid) await left.CloseAsync(order, payment);
         return isPaid;
     }
 }

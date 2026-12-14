@@ -6,28 +6,34 @@ namespace SipatOnline.Application.UnitTests.Tenancy.Payments;
 
 public sealed class PaymentAccountTests
 {
-    private static readonly ConnectPaymentAccountCommand Good = new(" cliente-1234 ", "segredo", "aviso", Test: true, FakeOperatorPassword.Right);
+    private const string Key = "$aact_hmlg_000segredo1234";
 
-    private static readonly TurnCardOnCommand Card = new("98.765.432/0001-98", " tok-do-checkout-9f3a ", FakeOperatorPassword.Right);
+    private static readonly ConnectPaymentAccountCommand Good = new($" {Key} ", Pix: true, Boleto: true, Card: false, DueInDays: 5, FakeOperatorPassword.Right);
 
     private readonly List<string> journal = [];
     private readonly FakePaymentAccountStore accounts;
     private readonly FakePaymentGateway gateway = new();
     private readonly FakePaymentPulse pulse = new();
+    private readonly FakePaymentAccountDesk desk;
 
-    public PaymentAccountTests() => accounts = new FakePaymentAccountStore(journal);
+    public PaymentAccountTests() => (accounts, desk) = (new FakePaymentAccountStore(journal), new FakePaymentAccountDesk(journal));
 
     [Fact]
     public async Task The_operation_connects_and_disconnects_the_account_and_never_sees_a_secret_again()
     {
         var connected = await Connect(Good);
 
-        Assert.Equal(new PaymentAccountView(true, true, true, "1234", FinanceScene.Now, new PaymentPulse(null, FinanceScene.Now, null, null)), connected.Value);
-        Assert.Equal("cliente-1234", accounts.Kept!.ClientId);
-        Assert.DoesNotContain("segredo", $"{Good} {accounts.Kept} {connected.Value}", StringComparison.Ordinal);
+        Assert.Equal(new PaymentAccountView(true, true, true, "1234", FinanceScene.Now, new PaymentWays(true, true, false, 5),
+            new PaymentPulse(null, FinanceScene.Now, null, null), desk.Standing), connected.Value);
+        Assert.Equal(Key, accounts.Kept!.ApiKey);
+        // Asaas takes a token of 32 to 255 characters
+        Assert.InRange(accounts.Kept.NoticeToken.Length, 32, 255);
+        var said = $"{Good} {accounts.Kept} {connected.Value}";
+        Assert.DoesNotContain("segredo", said, StringComparison.Ordinal);
+        Assert.DoesNotContain(accounts.Kept.NoticeToken, said, StringComparison.Ordinal);
 
         Assert.False((await Disconnect(FakeOperatorPassword.Right)).Value.Connected);
-        Assert.Equal(["audit:payment.account.connected_test", "saved", "audit:payment.account.disconnected", "removed"], journal);
+        Assert.Equal(["audit:payment.account.connected_test", "saved", "prepared new", "audit:payment.account.disconnected", "removed", "left"], journal);
     }
 
     [Theory]
@@ -50,8 +56,11 @@ public sealed class PaymentAccountTests
     {
         Refused.With(await Connect(Good with { Password = "outra" }), "payment.account.password", ErrorKind.Validation);
         Refused.With(await Disconnect("outra"), "payment.account.password", ErrorKind.Validation);
-        Refused.With(await Connect(Good with { NoticeToken = " " }), "payment.account.invalid", ErrorKind.Validation);
-        Refused.With(await Connect(Good with { ClientSecret = "com espaço" }), "payment.account.invalid", ErrorKind.Validation);
+        Refused.With(await Connect(Good with { ApiKey = " " }), "payment.account.invalid", ErrorKind.Validation);
+        Refused.With(await Connect(Good with { ApiKey = "$aact_hmlg_com espaço" }), "payment.account.invalid", ErrorKind.Validation);
+        Refused.With(await Connect(Good with { ApiKey = "outra-coisa-copiada-por-engano" }), "payment.account.invalid", ErrorKind.Validation);
+        Refused.With(await Connect(Good with { Pix = false, Boleto = false }), "payment.ways.none", ErrorKind.Validation);
+        Refused.With(await Connect(Good with { DueInDays = 31 }), "payment.ways.term", ErrorKind.Validation);
 
         gateway.Accepts = false;
         Refused.With(await Connect(Good), "payment.account.refused", ErrorKind.Validation);
@@ -75,6 +84,8 @@ public sealed class PaymentAccountTests
         gateway.Down = true;
         await Check(FakeCurrentActor.Operator, null);
         Assert.Equal(["answer", "Refused", "Silent"], pulse.Signs);
+        // only an account that is let in is looked at and set up
+        Assert.Single(journal, "prepared");
 
         var now = FinanceScene.Now;
         Assert.True(new PaymentPulse(null, now, now.AddMinutes(1), PaymentFailure.Silent).IsFailing);
@@ -86,79 +97,45 @@ public sealed class PaymentAccountTests
     }
 
     [Fact]
-    public async Task The_card_goes_on_and_off_with_the_password_and_each_change_is_recorded()
+    public async Task The_ways_to_pay_change_with_the_password_and_the_change_is_recorded()
     {
+        var ways = new SetPaymentWaysCommand(Pix: true, Boleto: false, Card: true, DueInDays: 3, FakeOperatorPassword.Right);
+        Refused.With(await Set(ways), "payment.account.none", ErrorKind.Conflict);
         await Connect(Good);
         journal.Clear();
 
-        var on = await TurnOn(Card);
-
-        Assert.Equal(new CardTermsView("98765432000198", "9f3a"), on.Value.Card);
-        Assert.Equal(new CardTerms("98765432000198", "tok-do-checkout-9f3a"), accounts.Kept!.Card);
-        // the token travels to every buyer's browser, and still the operation's screen shows only its end
-        Assert.DoesNotContain("tok-do-checkout", $"{Card} {on.Value} {accounts.Kept}", StringComparison.Ordinal);
-
-        Assert.Null((await TurnOff(FakeOperatorPassword.Right)).Value.Card);
-        Assert.Null(accounts.Kept.Card);
-        Assert.Equal(["audit:payment.card.on", "card on", "audit:payment.card.off", "card off"], journal);
-    }
-
-    [Fact]
-    public async Task The_card_is_not_touched_by_who_may_not_nor_with_terms_out_of_form()
-    {
-        Refused.With(await TurnOn(Card), "payment.card.no_account", ErrorKind.Conflict);
-        await Connect(Good);
-        journal.Clear();
-
-        Refused.With(await TurnOn(Card with { Password = "outra" }), "payment.account.password", ErrorKind.Validation);
-        Refused.With(await TurnOff("outra"), "payment.account.password", ErrorKind.Validation);
-        Refused.With(await TurnOn(Card, FakeCurrentActor.Administrator), "payment.account.forbidden", ErrorKind.Forbidden);
-        Refused.With(await TurnOff(FakeOperatorPassword.Right, FakeCurrentActor.Operator, Guid.NewGuid()), "payment.account.forbidden", ErrorKind.Forbidden);
-        Refused.With(await TurnOn(Card with { Merchant = "98.765.432/0001-99" }), "payment.card.invalid", ErrorKind.Validation);
-        Refused.With(await TurnOn(Card with { Token = "com espaço" }), "payment.card.invalid", ErrorKind.Validation);
-        // the token of the card is published: neither secret of the account may take its place
-        Refused.With(await TurnOn(Card with { Token = "segredo" }), "payment.card.secret", ErrorKind.Validation);
-        Refused.With(await TurnOn(Card with { Token = "aviso" }), "payment.card.secret", ErrorKind.Validation);
-        accounts.CanKeep = false;
-        Refused.With(await TurnOn(Card), "payment.account.no_vault", ErrorKind.Unavailable);
+        Refused.With(await Set(ways with { Password = "outra" }), "payment.account.password", ErrorKind.Validation);
+        Refused.With(await Set(ways, FakeCurrentActor.Administrator), "payment.account.forbidden", ErrorKind.Forbidden);
+        Refused.With(await Set(ways with { Pix = false, Card = false }), "payment.ways.none", ErrorKind.Validation);
+        Refused.With(await Set(ways with { DueInDays = 0 }), "payment.ways.term", ErrorKind.Validation);
         Assert.Empty(journal);
-        Assert.Null(accounts.Kept!.Card);
+
+        Assert.Equal(new PaymentWays(true, false, true, 3), (await Set(ways)).Value.Ways);
+        Assert.Equal((Key, new PaymentWays(true, false, true, 3)), (accounts.Kept!.ApiKey, accounts.Kept.Ways));
+        Assert.Equal(["audit:payment.account.ways", "ways"], journal);
     }
 
     [Fact]
-    public async Task The_same_account_typed_again_keeps_the_card_and_another_one_starts_without_it()
+    public async Task The_key_itself_says_whether_the_money_is_real()
     {
-        await Connect(Good);
-        await TurnOn(Card);
-
-        // a new secret of the same account
-        await Connect(Good with { ClientSecret = "segredo-novo" });
-        Assert.NotNull(accounts.Kept!.Card);
-
-        // the same id in the other environment is another account, and so is another id
-        await Connect(Good with { Test = false });
-        Assert.Null(accounts.Kept.Card);
-        await TurnOn(Card);
-        await Connect(Good with { ClientId = "cliente-5678", Test = false });
-        Assert.Null(accounts.Kept.Card);
+        Assert.True((await Connect(Good)).Value.Test);
+        Assert.False((await Connect(Good with { ApiKey = "$aact_prod_000segredo5678" })).Value.Test);
+        Assert.Contains("audit:payment.account.connected", journal);
     }
 
     private GetPaymentAccount Reader(FakeCurrentActor actor, Guid? company) => new(actor, new FakeTenantContext(company), accounts, pulse);
 
-    private Task<Result<PaymentAccountView>> TurnOn(TurnCardOnCommand command, FakeCurrentActor? actor = null, Guid? company = null) =>
-        new TurnCardOn(Door(actor, company), accounts, pulse).HandleAsync(command, default);
-
-    private Task<Result<PaymentAccountView>> TurnOff(string password, FakeCurrentActor? actor = null, Guid? company = null) =>
-        new TurnCardOff(Door(actor, company), accounts, pulse).HandleAsync(new TurnCardOffCommand(password), default);
+    private Task<Result<PaymentAccountView>> Set(SetPaymentWaysCommand command, FakeCurrentActor? actor = null) =>
+        new SetPaymentWays(Door(actor, null), accounts, pulse).HandleAsync(command, default);
 
     private Task<Result<PaymentAccountView>> Check(FakeCurrentActor actor, Guid? company) =>
-        new CheckPaymentAccount(Reader(actor, company), new PaymentCheckup(accounts, gateway, pulse)).HandleAsync(new CheckPaymentAccountCommand(), default);
+        new CheckPaymentAccount(Reader(actor, company), new PaymentCheckup(accounts, gateway, pulse), accounts, desk).HandleAsync(new CheckPaymentAccountCommand(), default);
 
     private Task<Result<PaymentAccountView>> Connect(ConnectPaymentAccountCommand command, FakeCurrentActor? actor = null, Guid? company = null) =>
-        new ConnectPaymentAccount(Door(actor, company), accounts, gateway, new FixedClock(FinanceScene.Now)).HandleAsync(command, default);
+        new ConnectPaymentAccount(Door(actor, company), accounts, gateway, desk, new FixedClock(FinanceScene.Now)).HandleAsync(command, default);
 
     private Task<Result<PaymentAccountView>> Disconnect(string password, FakeCurrentActor? actor = null, Guid? company = null) =>
-        new DisconnectPaymentAccount(Door(actor, company), accounts).HandleAsync(new DisconnectPaymentAccountCommand(password), default);
+        new DisconnectPaymentAccount(Door(actor, company), accounts, desk).HandleAsync(new DisconnectPaymentAccountCommand(password), default);
 
     private PaymentAccountDoor Door(FakeCurrentActor? actor, Guid? company) =>
         new(actor ?? FakeCurrentActor.Operator, new FakeTenantContext(company), new FakeOperatorPassword(), new FakeAuditTrail(journal), new FixedClock(FinanceScene.Now));

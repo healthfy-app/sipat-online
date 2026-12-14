@@ -81,7 +81,7 @@ server {
     resolver 127.0.0.11 valid=30s ipv6=off;
     set \$site_upstream http://site:80;
 
-    # what the site sends to the platform (the quotes and the orders, RAFA-0004) and the notices of PicPay: the API answers it as the base domain, the operation's
+    # what the site sends to the platform (the quotes and the orders, RAFA-0004) and the notices of Asaas: the API answers it as the base domain, the operation's
     location /api/site/ {
         proxy_pass http://api:8080;
         proxy_http_version 1.1;

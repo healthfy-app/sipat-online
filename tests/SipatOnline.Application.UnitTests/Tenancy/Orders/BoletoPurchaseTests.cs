@@ -188,7 +188,7 @@ public sealed class BoletoPurchaseTests
         scene.Gateway.TakesBack = false;
         Refused.With(await scene.ChangeAsync("pix"), "order.boleto.open", ErrorKind.Conflict);
 
-        // the operation turned the boletos off, or changed the account: PicPay is not asked any more, and the banks go on
+        // the operation turned the boletos off, or changed the account: Asaas is not asked any more, and the banks go on
         scene.Gateway.Forget(boleto.Id);
         Refused.With(await scene.ChangeAsync("pix"), "order.boleto.unreachable", ErrorKind.Conflict);
         Assert.Equal(boleto, scene.Order.Charge);
@@ -200,50 +200,20 @@ public sealed class BoletoPurchaseTests
     }
 
     [Fact]
-    public async Task A_boleto_that_never_reached_the_order_is_taken_back_before_a_pix_or_a_card()
+    public async Task A_payment_takes_back_every_other_charge_of_the_order()
     {
-        var scene = new BoletoScene();
-        scene.Gateway.Card = new CardTerms("98765432000198", "tok-do-checkout-9f3a");
-        scene.Gateway.Charges = false;
-        Refused.With(await scene.PlaceAsync(BoletoScene.Good), "order.gateway.down", ErrorKind.Unavailable);
-        (scene.Gateway.Charges, scene.Loose.IsThere, scene.Loose.Leaves) = (true, true, false);
-
-        Refused.With(await scene.ChangeAsync("pix"), "order.boleto.loose", ErrorKind.Conflict);
-        Refused.With(await scene.PayByCardAsync(), "order.boleto.loose", ErrorKind.Conflict);
-        Assert.Empty(scene.Gateway.Payments);
-        Assert.Empty(scene.Gateway.Cards);
-
-        scene.Loose.Leaves = true;
-        Assert.True((await scene.ChangeAsync("pix")).IsSuccess);
-        Assert.Equal([scene.Order.Id], scene.Loose.Cleared);
-    }
-
-    [Fact]
-    public async Task A_payment_by_another_charge_takes_back_the_boleto_that_never_reached_the_order()
-    {
-        var scene = new BoletoScene();
-        await scene.PlaceAsync(BoletoScene.Good with { Method = "pix" });
-        scene.Gateway.Charges = false;
-        Refused.With(await scene.ChangeAsync("boleto"), "order.gateway.down", ErrorKind.Unavailable);
-        scene.Loose.IsThere = true;
+        var scene = await BoletoScene.IssuedAsync();
+        // the order moved on to a Pix while the boleto was being issued: nobody holds that boleto, and the bank shows it
+        scene.Gateway.TakesBack = false;
+        scene.Clock.Now = scene.Order.Charge!.Until!.Value;
+        var boleto = scene.Order.Charge.Id;
+        await scene.ChangeAsync("pix");
+        scene.Gateway.TakesBack = true;
 
         await scene.BankPaysAsync();
 
-        Assert.Equal((SiteOrderStatus.Paid, PaymentMethod.Pix), (scene.Order.Status, scene.Order.Method));
-        Assert.Equal([scene.Order.Id], scene.Loose.Cleared);
-    }
-
-    [Fact]
-    public async Task A_click_that_waits_for_the_same_boleto_is_not_one_more()
-    {
-        var scene = new BoletoScene();
-        scene.Gateway.Charges = false;
-        await scene.PlaceAsync(BoletoScene.Good);
-        scene.Loose.IsThere = true;
-        await scene.ChangeAsync("boleto");
-        await scene.ChangeAsync("boleto");
-
-        Assert.Single(scene.Ceiling.Taken);
+        Assert.Equal([(scene.Order.Id, (string?)scene.Order.Charge!.Id)], scene.Loose.Cleared);
+        Assert.Equal([boleto], scene.Gateway.Cancelled);
     }
 
     [Fact]
@@ -281,30 +251,13 @@ public sealed class BoletoPurchaseTests
         var second = scene.Order.Charge!.Id;
         Assert.DoesNotContain(second, scene.Gateway.Cancelled);
 
-        // paid at the bank before the banks knew that it had been taken back
+        // paid at the bank at the very moment it was taken back
         scene.Gateway.Set(first, PaymentState.Paid);
         await scene.SettleAsync(first);
 
         Assert.Equal((OrderPaymentStatus.Paid, first), (scene.Order.Payment, scene.Order.Charge!.Id));
         Assert.Contains(second, scene.Gateway.Cancelled);
         Assert.Empty(scene.Alarm.Raised);
-    }
-
-    [Fact]
-    public async Task A_card_waits_for_the_gateway_to_take_the_boleto_back_and_not_for_the_banks()
-    {
-        var scene = await BoletoScene.IssuedAsync();
-        scene.Gateway.Card = new CardTerms("98765432000198", "tok-do-checkout-9f3a");
-        scene.Gateway.TakesBack = false;
-        Refused.With(await scene.PayByCardAsync(), "order.boleto.open", ErrorKind.Conflict);
-        Assert.Empty(scene.Gateway.Cards);
-
-        // taken back, the boleto goes on listed as waiting until the banks know of it
-        scene.Gateway.TakesBack = true;
-        var paid = await scene.PayByCardAsync();
-
-        Assert.Equal((SiteOrderStatus.Paid, PaymentMethod.Card), (paid.Value.Order.Status, scene.Order.Method));
-        Assert.Equal(EntryStatus.Allowed, scene.Order.Entry);
     }
 
     [Fact]
