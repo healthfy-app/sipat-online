@@ -11,15 +11,22 @@ const shortest = 8;
 /** The id of the field, for whoever leads to it. */
 export const passwordField = 'acesso-senha';
 
-/** What the password brings: the portal at once, when the order is paid or was let in already, or the place in line of who pays by boleto. */
+/** What the password brings: the portal at once, when the order is paid or was let in already, or a place in line while the entry waits. */
 function texts(order: Order): { title: string; lead: ReactNode; go: string; going: string } {
   const company = <strong className="text-ink">{order.company}</strong>;
-  if (order.status === 'Paid') {
-    return { title: 'Pagamento confirmado. Crie a sua senha.', lead: <>É o último passo: com ela, o portal da {company} entra no ar.</>, go: 'Criar o portal', going: 'Criando o portal…' };
+  const paid = order.status === 'Paid';
+  if (order.entry === 'Waiting') {
+    return {
+      title: paid ? 'Pagamento confirmado. Crie a sua senha.' : 'Enquanto isso, crie a sua senha',
+      lead: <>{paid ? 'Com' : 'Não precisa esperar o banco: com'} a senha criada, a nossa equipe confere o pedido e libera o portal da {company}.</>,
+      go: 'Criar a senha', going: 'Criando a senha…',
+    };
   }
-  return order.entry === 'Allowed'
-    ? { title: 'A sua entrada já foi liberada. Crie a senha.', lead: <>Com ela, o portal da {company} entra no ar, sem esperar o banco.</>, go: 'Criar o portal', going: 'Criando o portal…' }
-    : { title: 'Enquanto isso, crie a sua senha', lead: <>Não precisa esperar o banco: com a senha criada, a nossa equipe confere o pedido e libera o portal da {company}.</>, go: 'Criar a senha', going: 'Criando a senha…' };
+  return {
+    title: paid ? 'Pagamento confirmado. Crie a sua senha.' : 'A sua entrada já foi liberada. Crie a senha.',
+    lead: paid ? <>É o último passo: com ela, o portal da {company} entra no ar.</> : <>Com ela, o portal da {company} entra no ar, sem esperar o banco.</>,
+    go: 'Criar o portal', going: 'Criando o portal…',
+  };
 }
 
 /**

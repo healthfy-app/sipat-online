@@ -1,5 +1,5 @@
 import { ArrowRight, LoaderCircle, MessageCircle } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Link } from 'react-router-dom';
 import { button, stepTitle } from '../components/ui';
 import { whatsapp } from '../lib/contact';
@@ -17,6 +17,13 @@ import { forgetTicket, takeTicketFromAddress, ticket } from './ticket';
 const soon = 5_000;
 const later = 30_000;
 
+/** What the page says of an order: while it is the same, what the buyer was told holds; when it changes, a heading says so. */
+const stateOf = (order: Order) =>
+  [order.status, order.entry, order.opened, order.method, order.confirming, order.pixCode, order.boleto?.line, order.boleto?.over].join();
+
+/** An order with nothing to pay it with: what the page offers comes from the ways there are. */
+const asksForAWay = (order: Order) => order.status === 'Pending' && (order.method === 'Card' || (order.method === 'Boleto' && (order.boleto?.over ?? true)));
+
 /**
  * An order, from the payment to the portal. It opens by the ticket this device holds, after the checkout or from the
  * e-mail. With a boleto the portal does not wait for the payment, so the two are parts of the page, one under the other:
@@ -29,8 +36,9 @@ export default function OrderPage() {
   const [payments, setPayments] = useState<PaymentsState | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const seen = useRef<Order | null>(null);
-  /** The buyer did something that moves the page on: its new first part is brought into view. */
-  const moved = useRef(false);
+  const payment = useRef<HTMLElement>(null);
+  /** What the buyer did that moved the order on: the page answers a change of payment in its part, and the password at the top. */
+  const acted = useRef<'payment' | 'password' | null>(null);
 
   const show = useCallback((next: Order) => {
     seen.current = next;
@@ -43,15 +51,23 @@ export default function OrderPage() {
   const load = useCallback(async (check: boolean, asked = check) => {
     const mine = ticket();
     if (!mine) return;
+    const before = seen.current;
+    /** A round that began before the buyer did something brings the order as it was. */
+    const isLate = () => ticket() !== mine || (!asked && seen.current !== before);
     try {
       // with the gateway away, what the server itself knows still tells a round nobody asked for
       const next = await readOrder(mine, check).catch(refusal => (check && !asked ? readOrder(mine) : Promise.reject(refusal)));
+      if (isLate()) return;
       show(next);
       setMissing(false);
-      setSaid(!asked || next.status !== 'Pending' ? null : { calm: true, text: next.method === 'Boleto'
-        ? 'O banco ainda não confirmou. O boleto leva até 3 dias úteis para compensar, e a gente avisa por e-mail.'
-        : 'O pagamento ainda não apareceu. O Pix costuma levar alguns segundos; esta página avisa sozinha.' });
+      if (asked && next.status === 'Pending') {
+        setSaid({ calm: true, text: next.method === 'Boleto'
+          ? 'O banco ainda não confirmou. O boleto leva até 3 dias úteis para compensar, e a gente avisa por e-mail.'
+          : 'O pagamento ainda não apareceu. O Pix costuma levar alguns segundos; esta página avisa sozinha.' });
+      // what the buyer was told stays until the order changes, however many times the page looks by itself
+      } else if (asked || !before || stateOf(before) !== stateOf(next)) setSaid(null);
     } catch (refusal) {
+      if (isLate()) return;
       if (refusal instanceof OrderError && refusal.code === 'order.not_found') { forgetTicket(); setMissing(true); }
       // a round that fails while waiting is followed by another one: only what the person asked for says so
       else if (asked || !seen.current) setSaid(refusal instanceof Error ? { text: refusal.message } : null);
@@ -82,16 +98,27 @@ export default function OrderPage() {
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', again); };
   }, [waiting, confirming, pace, load]);
 
-  // each new state is announced by its heading; what the buyer did at the foot of the page is answered at its top
-  const state = order && [order.status, order.entry, order.opened, order.method, order.confirming].join();
+  // each new state is announced by its heading, and one the buyer brought about is brought into view
+  const state = order && stateOf(order);
   useEffect(() => {
     if (!state) return;
-    heading.current?.focus({ preventScroll: true });
-    if (moved.current && heading.current && heading.current.getBoundingClientRect().top < 0) window.scrollTo({ top: 0 });
-    moved.current = false;
+    const by = acted.current;
+    acted.current = null;
+    // what the page noticed by itself does not take the field from whoever is typing the password
+    if (!by && document.activeElement instanceof HTMLInputElement) return;
+    const part = by === 'payment' ? payment.current : null;
+    const title = part?.querySelector<HTMLElement>('h1, h2') ?? heading.current;
+    title?.focus({ preventScroll: true });
+    // glued to the edge of the screen, a title reads as cut
+    if (!by || !title || title.getBoundingClientRect().top >= 24) return;
+    if (part) part.scrollIntoView({ block: 'start' });
+    else window.scrollTo({ top: 0 });
   }, [state]);
 
-  const created = (next: Order) => { moved.current = true; show(next); };
+  const answer = (by: 'payment' | 'password') => (next: Order) => {
+    if (!seen.current || stateOf(seen.current) !== stateOf(next)) acted.current = by;
+    show(next);
+  };
   const pays = order?.status === 'Pending';
   const opened = order !== null && order.opened && !shut;
   const creates = order !== null && !order.opened && !shut && (order.status === 'Paid' || (pays && order.entry !== 'None'));
@@ -103,7 +130,7 @@ export default function OrderPage() {
       <CheckoutHeader test={(payments?.test ?? false) && order?.method !== 'Boleto'} />
       <div className="mx-auto grid max-w-[1180px] items-start gap-6 px-5 pt-8 pb-16 sm:px-8 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_360px]">
         <main className="flex min-w-0 flex-col gap-6">
-          {missing ? <Part><Missing /></Part> : !order || (order.method === 'Card' && pays && !payments) ? (
+          {missing ? <Part><Missing /></Part> : !order || (asksForAWay(order) && !payments) ? (
             <Part>
               <div className="flex min-h-[260px] flex-col items-center justify-center gap-4 text-center" role="status">
                 {said ? <><p className="text-base text-muted">{said.text}</p><button type="button" onClick={() => { setSaid(null); void load(false); }} className={button('outline', 'sm')}>Tentar de novo</button></>
@@ -114,12 +141,12 @@ export default function OrderPage() {
             {shut && <Part><Door order={order} heading={heading} /></Part>}
             {opened && <Part><Done order={order} heading={heading} /></Part>}
             {pays && (
-              <Part>
-                <PaymentPending order={order} payments={payments} said={said} heading={first(!order.opened && !shut)} onSay={setSaid} onOrder={show}
+              <Part ref={payment}>
+                <PaymentPending order={order} payments={payments} said={said} heading={first(!order.opened && !shut)} onSay={setSaid} onOrder={answer('payment')}
                   onCheck={() => load(true)} onAccess={creates ? toAccess : undefined} />
               </Part>
             )}
-            {creates && <Part><CreateAccess order={order} onCreated={created} heading={first(!pays)} /></Part>}
+            {creates && <Part><CreateAccess order={order} onCreated={answer('password')} heading={first(!pays)} /></Part>}
           </>}
         </main>
         {order && <OrderReceipt order={order} />}
@@ -128,9 +155,9 @@ export default function OrderPage() {
   );
 }
 
-/** A part of the page, with one matter of its own. */
-function Part({ children }: { children: ReactNode }) {
-  return <section className="flex min-w-0 flex-col gap-7 rounded-[28px] bg-surface p-6 sm:p-9">{children}</section>;
+/** A part of the page, with one matter of its own. Brought into view, it takes back the room the site leaves for a header that stays, which this page has not. */
+function Part({ ref, children }: { ref?: Ref<HTMLElement>; children: ReactNode }) {
+  return <section ref={ref} className="flex min-w-0 -scroll-mt-20 flex-col gap-7 rounded-[28px] bg-surface p-6 sm:p-9">{children}</section>;
 }
 
 /** From the boleto to the password, which is under it: the field in the middle of the screen, ready to be typed in. */

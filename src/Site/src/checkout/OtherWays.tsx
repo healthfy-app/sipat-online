@@ -8,21 +8,28 @@ const questions: Record<Way, { ask: string; go: string }> = {
   boleto: { ask: 'A empresa paga por boleto?', go: 'Gerar um boleto' },
 };
 
+/** What becomes of a boleto left for another way. The card only takes its place when it is charged, on a page of its own. */
+const leavings: Record<Exclude<Way, 'boleto'>, { label: string; what: string; go: string; going: string }> = {
+  pix: { label: 'Trocar o boleto pelo Pix', what: 'O boleto é cancelado e o Pix entra no lugar dele.', go: 'Trocar para o Pix', going: 'Trocando…' },
+  card: { label: 'Trocar o boleto pelo cartão', what: 'Ao pagar com o cartão, o boleto é cancelado.', go: 'Ir para o cartão', going: 'Abrindo…' },
+};
+
 /**
- * The other ways to pay the same order, each with its question. A boleto left for the Pix is cancelled, and whoever paid it
- * an hour ago would pay twice: that one asks first. The card cancels it too, but only once there is a card to charge.
+ * The other ways to pay the same order, each with its question. Leaving a boleto cancels it, and whoever paid it an hour
+ * ago would pay twice: the page asks first.
  */
 export function OtherWays({ ways, hasBoleto = false, busy, onWay }: { ways: Way[]; hasBoleto?: boolean; busy: boolean; onWay: (way: Way) => void }) {
-  const [leaving, setLeaving] = useState(false);
-  if (leaving) {
+  const [to, setTo] = useState<Exclude<Way, 'boleto'> | null>(null);
+  if (to) {
+    const { label, what, go, going } = leavings[to];
     return (
-      <div role="group" aria-label="Trocar o boleto pelo Pix" className="flex flex-col gap-4 rounded-[20px] bg-signal-soft p-5 text-signal-ink motion-safe:animate-fade">
+      <div role="group" aria-label={label} className="flex flex-col gap-4 rounded-[20px] bg-signal-soft p-5 text-signal-ink motion-safe:animate-fade">
         <p className="text-[15px] leading-relaxed font-semibold">
-          O boleto é cancelado e o Pix entra no lugar dele. Se você já pagou o boleto, não troque: o banco leva até 3 dias úteis para confirmar.
+          {what} Se você já pagou o boleto, não troque: o banco leva até 3 dias úteis para confirmar.
         </p>
         <div className="flex flex-wrap gap-3">
-          <button type="button" disabled={busy} onClick={() => onWay('pix')} className={button('dark', 'sm')}>{busy ? 'Trocando…' : 'Trocar para o Pix'}</button>
-          <button type="button" autoFocus disabled={busy} onClick={() => setLeaving(false)} className={button('outline', 'sm')}>Ficar com o boleto</button>
+          <button type="button" disabled={busy} onClick={() => onWay(to)} className={button('dark', 'sm')}>{busy ? going : go}</button>
+          <button type="button" autoFocus disabled={busy} onClick={() => setTo(null)} className={button('outline', 'sm')}>Ficar com o boleto</button>
         </div>
       </div>
     );
@@ -31,7 +38,7 @@ export function OtherWays({ ways, hasBoleto = false, busy, onWay }: { ways: Way[
     {ways.map(way => (
       <div key={way} className="flex flex-wrap items-center gap-x-4">
         <span className="text-muted">{questions[way].ask}</span>
-        <button type="button" disabled={busy} onClick={() => (way === 'pix' && hasBoleto ? setLeaving(true) : onWay(way))} className={textButton}>{questions[way].go}</button>
+        <button type="button" disabled={busy} onClick={() => (hasBoleto && way !== 'boleto' ? setTo(way) : onWay(way))} className={textButton}>{questions[way].go}</button>
       </div>
     ))}
   </>;

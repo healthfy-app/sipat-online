@@ -1,6 +1,7 @@
 import { Check, Copy } from 'lucide-react';
-import { useState, type RefObject } from 'react';
-import { button, textButton } from '../components/ui';
+import type { RefObject } from 'react';
+import { button, errorText, textButton } from '../components/ui';
+import { useCopy } from '../lib/useCopy';
 import { Answer, type Said } from './Answer';
 import { OtherWays } from './OtherWays';
 import type { Order } from './payment';
@@ -17,8 +18,7 @@ export function Charging({ order, ways, busy, said, onCheck, onRenew, onWay, hea
   order: Order; ways: Way[]; busy: boolean; said: Said | null; onCheck: () => void; onRenew: () => void; onWay: (way: Way) => void;
   heading?: RefObject<HTMLHeadingElement | null>;
 }) {
-  const [copied, setCopied] = useState(false);
-  const copy = () => navigator.clipboard?.writeText(order.pixCode ?? '').then(() => setCopied(true), () => setCopied(false));
+  const [copied, copy] = useCopy();
 
   return (
     <div className="flex flex-col gap-6 motion-safe:animate-fade">
@@ -31,10 +31,11 @@ export function Charging({ order, ways, busy, said, onCheck, onRenew, onWay, hea
             {/* the field's look at the height of the button beside it; `cn` only joins, so the list is written whole */}
             <input readOnly value={order.pixCode ?? ''} aria-label="Código Pix" onFocus={event => event.target.select()}
               className="h-12 min-w-0 flex-[1_1_200px] rounded-[14px] border-[1.5px] border-line-strong bg-surface px-3.5 font-mono text-sm font-semibold text-ink outline-none transition-[border-color,box-shadow] duration-150 focus:border-brand focus:ring-4 focus:ring-brand/15" />
-            <button type="button" onClick={() => void copy()} className={button('outline', 'sm', 'h-12')}>
-              {copied ? <><Check aria-hidden="true" className="size-[18px] text-brand" />Copiado</> : <><Copy aria-hidden="true" className="size-[18px]" />Copiar código</>}
+            <button type="button" onClick={() => void copy(order.pixCode ?? '')} className={button('outline', 'sm', 'h-12')}>
+              {copied === 'copied' ? <><Check aria-hidden="true" className="size-[18px] text-brand" />Copiado</> : <><Copy aria-hidden="true" className="size-[18px]" />Copiar código</>}
             </button>
           </div>
+          {copied === 'failed' && <p role="alert" className={errorText}>O navegador não deixou copiar. Toque no código para selecionar, e copie.</p>}
         </div>
       </div>
 

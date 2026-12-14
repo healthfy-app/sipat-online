@@ -6,6 +6,7 @@ import type { CardTerms, Order } from '../checkout/payment';
 import { button, errorText, field, stepTitle } from '../components/ui';
 import { cn } from '../lib/cn';
 import { digitsOf } from '../lib/forms';
+import type { Instead } from './instead';
 import { MaskedInput } from './MaskedInput';
 import { brandOf, isTestCard, type TypedCard } from './picpay';
 import { binOf, codeLength, documentOf, expiryOf, isCode, isHolder, isNumber, maskCode, maskDocument, maskExpiry, maskHolder, maskNumber, printedName } from './rules';
@@ -22,10 +23,10 @@ const whatWentWrong = (problem: unknown, otherwise: string) => (problem instance
  * so even a form that the browser sent by itself would carry nothing. After a try that does not pay, the security code is
  * asked again.
  */
-export function CardForm({ purchase, terms, test, notice, heading, onPay, onPix }: {
+export function CardForm({ purchase, terms, test, notice, heading, onPay, instead }: {
   purchase: Order; terms: CardTerms; test: boolean; notice: string | null; heading: RefObject<HTMLHeadingElement | null>;
-  /** Each of them leaves this form when it works, and throws what the buyer should read when it does not. */
-  onPay: (card: TypedCard, installments: number) => Promise<void>; onPix: () => Promise<void>;
+  /** Leaves this form when it works, and throws what the buyer should read when it does not. */
+  onPay: (card: TypedCard, installments: number) => Promise<void>; instead: Instead;
 }) {
   const [number, setNumber] = useState('');
   const [holder, setHolder] = useState('');
@@ -37,7 +38,7 @@ export function CardForm({ purchase, terms, test, notice, heading, onPay, onPix 
   const [brand, setBrand] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [refusal, setRefusal] = useState<string | null>(null);
-  const [doing, setDoing] = useState<'card' | 'pix' | null>(null);
+  const [doing, setDoing] = useState<'card' | 'instead' | null>(null);
   const refused = useRef<HTMLParagraphElement>(null);
 
   // the brand, as the gateway knows it by the first six digits; in test nothing typed leaves the page
@@ -84,12 +85,12 @@ export function CardForm({ purchase, terms, test, notice, heading, onPay, onPix 
     }
   };
 
-  const pix = async () => {
+  const leave = async () => {
     if (doing) return;
-    setDoing('pix');
+    setDoing('instead');
     setRefusal(null);
     try {
-      await onPix();
+      await instead.act();
     } catch (problem) {
       setRefusal(whatWentWrong(problem, 'Não foi possível gerar o Pix agora. Tente de novo em instantes.'));
       setDoing(null);
@@ -168,9 +169,9 @@ export function CardForm({ purchase, terms, test, notice, heading, onPay, onPix 
         </button>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px]">
           <span className="text-muted">Prefere não usar o cartão?</span>
-          <button type="button" onClick={() => void pix()}
+          <button type="button" onClick={() => void leave()}
             className="min-h-11 rounded-lg font-bold text-brand underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand disabled:opacity-60">
-            {doing === 'pix' ? 'Gerando o Pix…' : 'Pagar com Pix'}
+            {doing === 'instead' ? instead.going : instead.go}
           </button>
         </div>
       </fieldset>

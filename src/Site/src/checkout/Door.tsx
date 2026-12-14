@@ -33,7 +33,8 @@ export function Door({ order, heading }: { order: Order; heading?: RefObject<HTM
         </div>
       </div>
       {!refused && <Waiting>Aguardando a liberação</Waiting>}
-      <Facts order={order} />
+      {/* kept out before the password, there is no address nor user yet */}
+      {order.opened && <Facts order={order} />}
       <div className="flex flex-col items-start gap-2.5">
         <a href={whatsapp(`Oi, sou da ${order.company} e fiz o pedido ${order.number}. ${refused ? 'Quero resolver a liberação do portal.' : 'Quero saber da liberação do portal.'}`)}
           target="_blank" rel="noopener noreferrer" className={button(refused ? 'signal' : 'outline', refused ? 'md' : 'sm')}>

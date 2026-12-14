@@ -232,7 +232,7 @@ export default function CheckoutPage() {
           )}
         </main>
 
-        <OrderSummary plan={plan} onPlan={setPlan} people={people} onPeople={setPeople} locked={placing} ways={ways} slow={step === 3 && way === 'boleto'}
+        <OrderSummary plan={plan} onPlan={setPlan} people={people} onPeople={setPeople} locked={placing} ways={ways} slow={way === 'boleto'}
           client={{ company: lookup.state === 'found' ? lookup.legal : company.trim(), cnpj, name: name.trim(), email: email.trim() }} />
       </div>
     </div>

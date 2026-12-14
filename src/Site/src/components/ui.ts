@@ -37,7 +37,7 @@ export const leadLight = 'text-lg leading-relaxed text-pretty text-[#c9dbd2]';
 export const stepTitle = 'font-display text-[clamp(1.875rem,4vw,2.25rem)] font-extrabold leading-tight tracking-[-0.02em] outline-none';
 
 /** The heading of another part of the same page, under the step's own. */
-export const partTitle = 'font-display text-[clamp(1.5rem,3.2vw,1.75rem)] font-extrabold leading-tight tracking-[-0.02em] text-balance';
+export const partTitle = 'font-display text-[clamp(1.5rem,3.2vw,1.75rem)] font-extrabold leading-tight tracking-[-0.02em] text-balance outline-none';
 
 /** An action that reads as a link inside a line of text. */
 export const textButton = 'min-h-11 cursor-pointer rounded-lg font-bold text-brand underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand disabled:opacity-60';

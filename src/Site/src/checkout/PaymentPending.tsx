@@ -4,7 +4,7 @@ import { BoletoPending } from './BoletoPending';
 import { CardPending } from './CardPending';
 import { Charging } from './Charging';
 import { Confirming } from './Confirming';
-import { chargeBy, type Order, type PaymentsState } from './payment';
+import { chargeBy, readOrder, type Order, type PaymentsState } from './payment';
 import { openCardPage } from './ticket';
 import { waysOf, type Way } from './ways';
 
@@ -26,7 +26,11 @@ export function PaymentPending({ order, payments, said, onSay, onOrder, onCheck,
   const pay = (way: Way) => {
     if (way === 'card') openCardPage(order.ticket);
     else void act(way, async () => {
-      const next = await chargeBy(order.ticket, way);
+      const next = await chargeBy(order.ticket, way).catch(async refusal => {
+        // a boleto is cancelled before what takes its place is made: refused only then, the page stops offering it
+        if (order.boleto) await readOrder(order.ticket).then(onOrder, () => { /* the page's next round reads it again */ });
+        throw refusal;
+      });
       onOrder(next);
       if (next.status === 'Pending' && !next.confirming && next.pixCode && next.pixCode === order.pixCode) onSay({ text: 'Este código ainda vale: pode pagar com ele.', calm: true });
     });
@@ -34,7 +38,7 @@ export function PaymentPending({ order, payments, said, onSay, onOrder, onCheck,
 
   if (order.confirming) return <Confirming heading={heading} />;
   if (order.method === 'Boleto') {
-    return <BoletoPending key={order.boleto?.line} order={order} ways={ways} busy={busy !== null} said={said} heading={heading} onCheck={check} onWay={pay} onAccess={onAccess} />;
+    return <BoletoPending key={order.boleto?.line} order={order} ways={ways} busy={busy} said={said} heading={heading} onCheck={check} onWay={pay} onAccess={onAccess} />;
   }
   // the buyer chose the card and has not typed one that paid
   if (order.method === 'Card' && !order.pixCode) {

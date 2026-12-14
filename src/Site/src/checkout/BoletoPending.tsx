@@ -2,6 +2,7 @@ import { ArrowDown, Check, Copy, FileDown, LoaderCircle, ReceiptText } from 'luc
 import { useState, type ReactNode, type RefObject } from 'react';
 import { button, errorText, textButton } from '../components/ui';
 import { cn } from '../lib/cn';
+import { useCopy } from '../lib/useCopy';
 import { save } from '../quote/deliver';
 import { Answer, type Said } from './Answer';
 import { BarCode } from './BarCode';
@@ -19,7 +20,7 @@ import type { Way } from './ways';
  * it, and the top says so ("onAccess"). One that can no longer be paid gives its place to another.
  */
 export function BoletoPending({ order, ways, busy, said, onCheck, onWay, onAccess, heading }: {
-  order: Order; ways: Way[]; busy: boolean; said: Said | null; onCheck: () => void; onWay: (way: Way) => void; onAccess?: () => void;
+  order: Order; ways: Way[]; busy: Way | 'check' | null; said: Said | null; onCheck: () => void; onWay: (way: Way) => void; onAccess?: () => void;
   heading?: RefObject<HTMLHeadingElement | null>;
 }) {
   const slip = order.boleto;
@@ -30,16 +31,17 @@ export function BoletoPending({ order, ways, busy, said, onCheck, onWay, onAcces
         <div>
           <Title heading={heading}>Este boleto não vale mais</Title>
           <p className="mt-1.5 text-base leading-relaxed text-muted">
-            O prazo dele terminou, ou o banco não aceitou o registro. O pedido continua o mesmo: {ways.includes('boleto') ? 'é só gerar outro' : ways.length > 0 ? 'pague de outra forma' : 'fale com a gente no WhatsApp'}.
+            O prazo dele terminou ou ele foi cancelado. O pedido continua o mesmo: {ways.includes('boleto') ? 'é só gerar outro' : ways.length > 0 ? 'pague de outra forma' : 'fale com a gente no WhatsApp'}.
+            {' '}<strong className="text-ink">Se você já pagou, não pague de novo</strong>: o banco leva até 3 dias úteis para confirmar.
           </p>
         </div>
         <Answer said={said} />
         {ways.includes('boleto') && (
-          <button type="button" disabled={busy} onClick={() => onWay('boleto')} className={button('signal')}>
-            <ReceiptText aria-hidden="true" className="size-[18px]" />{busy ? 'Gerando o boleto…' : 'Gerar outro boleto'}
+          <button type="button" disabled={busy !== null} onClick={() => onWay('boleto')} className={button('signal')}>
+            <ReceiptText aria-hidden="true" className="size-[18px]" />{busy === 'boleto' ? 'Gerando o boleto…' : 'Gerar outro boleto'}
           </button>
         )}
-        <div className="flex flex-col text-[15px]"><OtherWays ways={others} busy={busy} onWay={onWay} /></div>
+        <div className="flex flex-col text-[15px]"><OtherWays ways={others} busy={busy !== null} onWay={onWay} /></div>
       </div>
     );
   }
@@ -61,9 +63,9 @@ export function BoletoPending({ order, ways, busy, said, onCheck, onWay, onAcces
       </div>
       <Paper order={order} slip={slip} />
       <Actions order={order} slip={slip} />
-      <Waiting ask="Já paguei" busy={busy} onAsk={onCheck}>Aguardando o banco confirmar</Waiting>
+      <Waiting ask="Já paguei" busy={busy !== null} onAsk={onCheck}>Aguardando o banco confirmar</Waiting>
       <Answer said={said} />
-      {others.length > 0 && <div className="flex flex-col text-[15px]"><OtherWays ways={others} hasBoleto busy={busy} onWay={onWay} /></div>}
+      {others.length > 0 && <div className="flex flex-col text-[15px]"><OtherWays ways={others} hasBoleto busy={busy !== null} onWay={onWay} /></div>}
     </div>
   );
 }
@@ -79,7 +81,7 @@ function Paper({ order, slip }: { order: Order; slip: Slip }) {
       </dl>
       <div className="flex flex-col gap-3 border-t border-dashed border-line-strong pt-5">
         {slip.bars && <BarCode digits={slip.bars} />}
-        <p className="font-mono text-[15px] leading-relaxed font-semibold tracking-tight break-words">{slip.text}</p>
+        <p className="font-mono text-[15px] leading-relaxed font-semibold tracking-tight break-words select-all">{slip.text}</p>
       </div>
     </div>
   );
@@ -97,10 +99,9 @@ function Fact({ label, detail, className, children }: { label: string; detail?: 
 
 /** The two ways the boleto leaves the page. The file comes from the gateway when it is asked for, and may take a moment to exist. */
 function Actions({ order, slip }: { order: Order; slip: Slip }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, copy] = useCopy();
   const [loading, setLoading] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
-  const copy = () => navigator.clipboard?.writeText(slip.line).then(() => setCopied(true), () => setCopied(false));
   const download = async () => {
     setLoading(true);
     setRefusal(null);
@@ -115,13 +116,14 @@ function Actions({ order, slip }: { order: Order; slip: Slip }) {
   return (
     <div className="-mt-1 flex flex-col gap-3">
       <div className="grid gap-3 sm:flex sm:flex-wrap">
-        <button type="button" onClick={() => void copy()} className={button('outline', 'sm')}>
-          {copied ? <><Check aria-hidden="true" className="size-[18px] text-brand" />Linha copiada</> : <><Copy aria-hidden="true" className="size-[18px]" />Copiar a linha digitável</>}
+        <button type="button" onClick={() => void copy(slip.line)} className={button('outline', 'sm')}>
+          {copied === 'copied' ? <><Check aria-hidden="true" className="size-[18px] text-brand" />Linha copiada</> : <><Copy aria-hidden="true" className="size-[18px]" />Copiar a linha digitável</>}
         </button>
         <button type="button" onClick={() => void download()} disabled={loading} className={button('outline', 'sm')}>
           {loading ? <LoaderCircle aria-hidden="true" className="size-[18px] motion-safe:animate-spin" /> : <FileDown aria-hidden="true" className="size-[18px]" />}Baixar o PDF
         </button>
       </div>
+      {copied === 'failed' && <p role="alert" className={errorText}>O navegador não deixou copiar. Toque nos números do boleto para selecionar, e copie.</p>}
       {refusal && <p role="alert" className={errorText}>{refusal}</p>}
     </div>
   );
