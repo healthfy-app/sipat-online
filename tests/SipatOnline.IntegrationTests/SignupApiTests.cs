@@ -744,8 +744,8 @@ public sealed class SignupApiTests
     private static async Task DoorAsync(TrainingAudienceScenario scenario, object with, HttpStatusCode expected = HttpStatusCode.OK)
     {
         using var operation = await scenario.OperationAsync();
-        operation.DefaultRequestHeaders.Add("X-Sipat-Company", scenario.TenantId.ToString("D"));
-        await TrainingAudienceScenario.SendAs(operation, HttpMethod.Put, "/api/admin/signup/door", Door(with), expected);
+        using var response = await PostAsync(operation, "/api/admin/signup/door", Door(with), HttpMethod.Put, scenario.TenantId);
+        await ParseAsync(response, expected);
     }
 
     /// <summary>The door of the login page as the company has it, with what each test changes in it.</summary>
@@ -816,11 +816,13 @@ public sealed class SignupApiTests
         return response.StatusCode;
     }
 
-    private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string path, object body, HttpMethod method)
+    /// <summary><paramref name="company"/>: the one the operation is in. It goes only with the change, as the page sends it: the token is of the session, and is refused with it.</summary>
+    private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string path, object body, HttpMethod method, Guid? company = null)
     {
         var token = (await client.GetFromJsonAsync<AntiforgeryTokenResponse>("/api/identity/antiforgery"))!.RequestToken;
         using var request = new HttpRequestMessage(method, path) { Content = JsonContent.Create(body) };
         request.Headers.Add("X-CSRF-TOKEN", token);
+        if (company is { } inside) request.Headers.Add("X-Sipat-Company", inside.ToString("D"));
         return await client.SendAsync(request);
     }
 
