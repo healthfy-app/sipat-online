@@ -25,9 +25,16 @@ public sealed partial class PicPayBoletoClient(HttpClient http, PicPayBoletoToke
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
-    /// <summary>Whether PicPay signs this account in, asked of PicPay itself and not of a token already kept.</summary>
-    public async Task<bool> AcceptsAsync(BoletoAccount account, CancellationToken cancellationToken) =>
-        await AskTokenAsync(account, cancellationToken) is not null;
+    /// <summary>
+    /// Whether PicPay signs this account in, asked of PicPay itself and not of a token already kept. The token it gives is the
+    /// one in use from here on: the documentation does not say whether the one before it stays good.
+    /// </summary>
+    public async Task<bool> AcceptsAsync(BoletoAccount account, CancellationToken cancellationToken)
+    {
+        if (await AskTokenAsync(account, cancellationToken) is not { } token) return false;
+        tokens.Keep(account, token);
+        return true;
+    }
 
     internal async Task<PicPayBoleto> IssueAsync(BoletoAccount account, PicPayBoletoIssue issue, CancellationToken cancellationToken) =>
         (await SendAsync(account, HttpMethod.Post, Slips, issue, ReadAsync<PicPayBoletoFound>, (_, _) => false, cancellationToken))?.Data ??
@@ -67,20 +74,27 @@ public sealed partial class PicPayBoletoClient(HttpClient http, PicPayBoletoToke
         SendAsync(account, HttpMethod.Get, $"{Slips}/{boleto:D}/download-file", null, ReadFileAsync,
             (status, _) => status is HttpStatusCode.BadRequest or HttpStatusCode.NotFound, cancellationToken);
 
+    /// <summary>A call signed in as the account. A token refused before its time had nothing done with it: the call goes once more, with another.</summary>
     private async Task<T?> SendAsync<T>(BoletoAccount account, HttpMethod method, string path, object? body,
         Func<HttpContent, CancellationToken, Task<T?>> read, Func<HttpStatusCode, PicPayBoletoRefusal?, bool> isNone, CancellationToken cancellationToken)
         where T : class
     {
-        var token = await tokens.OfAsync(account, async () => await AskTokenAsync(account, cancellationToken) ??
-            throw new PaymentGatewayException("PicPay refused the account of the boletos."), cancellationToken);
-        using var request = new HttpRequestMessage(method, new Uri(new Uri(options.Value.BoletoApiUrl), path));
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        if (body is not null) request.Content = JsonContent.Create(body, body.GetType(), options: Json);
-        return await AnswerAsync(request, read, (status, refusal) =>
+        for (var isAgain = false; ; isAgain = true)
         {
-            if (status == HttpStatusCode.Unauthorized) tokens.Forget(token);
-            return isNone(status, refusal);
-        }, cancellationToken);
+            var token = await tokens.OfAsync(account, async () => await AskTokenAsync(account, cancellationToken) ??
+                throw new PaymentGatewayException("PicPay refused the account of the boletos."), cancellationToken);
+            using var request = new HttpRequestMessage(method, new Uri(new Uri(options.Value.BoletoApiUrl), path));
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            if (body is not null) request.Content = JsonContent.Create(body, body.GetType(), options: Json);
+            var isStale = false;
+            var answer = await AnswerAsync(request, read, (status, refusal) =>
+            {
+                if (status == HttpStatusCode.Unauthorized) tokens.Forget(token);
+                isStale = status == HttpStatusCode.Unauthorized && !isAgain;
+                return isStale || isNone(status, refusal);
+            }, cancellationToken);
+            if (!isStale) return answer;
+        }
     }
 
     private async Task<PicPayToken?> AskTokenAsync(BoletoAccount account, CancellationToken cancellationToken)

@@ -77,6 +77,14 @@ public sealed class PicPayOptions
     public TimeSpan BoletoRemembered { get; set; } = TimeSpan.FromMinutes(10);
 
     /// <summary>
+    /// How many times a boleto that came without its line is read again, and how long apart, while the buyer looks at the
+    /// button: the bank may take a moment to register it.
+    /// </summary>
+    public int BoletoLineTries { get; set; } = 6;
+
+    public TimeSpan BoletoLineEvery { get; set; } = TimeSpan.FromSeconds(1);
+
+    /// <summary>
     /// How often the boletos are asked about, and for how long after the last day they can be paid: a bank tells a payment
     /// days after it, and nobody stares at the page meanwhile.
     /// </summary>

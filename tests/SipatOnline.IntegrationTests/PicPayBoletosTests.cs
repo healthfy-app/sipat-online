@@ -15,6 +15,8 @@ public sealed class PicPayBoletosTests : IDisposable
     private static readonly SiteOrder Order = new(Guid.Parse("0198f3a1-0000-7000-8000-000000000001"), Clock.Monday, SiteOrderStatus.Pending,
         CompanyPlan.Ouro, 150, 981m, new SiteBuyer("98765432000198", "Boa Safra S.A.", "boa-safra", "Ana Lima", "ana@boasafra.com.br", "11988887777"), PaymentMethod.Boleto);
 
+    private static readonly IOptions<PicPayOptions> Terms = Options.Create(new PicPayOptions { BoletoLineEvery = TimeSpan.Zero });
+
     private readonly PicPayBoletoStub picpay = new();
     private readonly AccountInMemory accounts = new();
     private readonly Signs signs = new();
@@ -27,12 +29,11 @@ public sealed class PicPayBoletosTests : IDisposable
 
     public PicPayBoletosTests()
     {
-        var options = Options.Create(new PicPayOptions());
-        tokens = new PicPayBoletoTokens(options, clock);
+        tokens = new PicPayBoletoTokens(Terms, clock);
         http = new HttpClient(picpay, false);
-        boletos = new PicPayBoletos(accounts, new PicPayBoletoClient(http, tokens, options, log), new PicPayBoletoPress(options, clock), signs, options, clock);
+        boletos = new PicPayBoletos(accounts, new PicPayBoletoClient(http, tokens, Terms, log), new PicPayBoletoPress(Terms, clock), signs, Terms, clock);
         // with no account for the Pix and the card: the boletos need none of it
-        gateway = new PicPaySiteGateway(new PicPayPaymentGateway(new NoCheckout(), null!, null!, signs, options, clock), boletos);
+        gateway = new PicPaySiteGateway(new PicPayPaymentGateway(new NoCheckout(), null!, null!, signs, Terms, clock), boletos);
     }
 
     [Fact]
@@ -57,7 +58,7 @@ public sealed class PicPayBoletosTests : IDisposable
     }
 
     [Fact]
-    public async Task An_answer_that_is_lost_or_late_does_not_issue_a_second_boleto()
+    public async Task An_answer_that_is_lost_does_not_issue_a_second_boleto()
     {
         picpay.LosesAnswer = true;
         var charge = await gateway.ChargeAsync(Order, default);
@@ -69,10 +70,60 @@ public sealed class PicPayBoletosTests : IDisposable
         // another server, or this one started again: what PicPay keeps tells that the boleto is there
         Assert.Equal(charge, await Restarted().ChargeAsync(Order, default));
         Assert.Single(picpay.Boletos);
+    }
 
-        picpay.LineComesLater = true;
-        Assert.Equal(PicPayBoletoStub.Line, (await gateway.ChargeAsync(Order with { Charge = charge }, default)).Boleto!.Line);
+    [Fact]
+    public async Task A_boleto_whose_line_takes_a_while_is_waited_for_and_never_issued_again()
+    {
+        // the line comes a moment after the boleto
+        picpay.LineComesAfter = 3;
+        Assert.Equal(PicPayBoletoStub.Line, (await gateway.ChargeAsync(Order, default)).Boleto!.Line);
+
+        // and this time it does not come while the buyer waits: the next click goes on waiting for the same boleto
+        var next = Order with { Charge = new PaymentCharge($"{Order.Id:N}-1", null, null, null) };
+        picpay.LineComesAfter = 1000;
+        await Assert.ThrowsAsync<PaymentGatewayException>(() => gateway.ChargeAsync(next, default));
+        await Assert.ThrowsAsync<PaymentGatewayException>(() => gateway.ChargeAsync(next, default));
+        await Assert.ThrowsAsync<PaymentGatewayException>(() => Restarted().ChargeAsync(next, default));
+        picpay.LineComesAfter = 0;
+        Assert.Equal(PicPayBoletoStub.Line, (await gateway.ChargeAsync(next, default)).Boleto!.Line);
+
         Assert.Equal(2, picpay.Boletos.Count);
+    }
+
+    [Fact]
+    public async Task A_boleto_that_may_have_been_issued_is_asked_again_only_after_a_search_says_it_was_not()
+    {
+        // a first boleto leaves even when PicPay does not answer a search: nothing says that there is another
+        picpay.SearchFailure = HttpStatusCode.InternalServerError;
+        Assert.NotNull((await gateway.ChargeAsync(Order, default)).Boleto);
+
+        // this one left and nobody knows what came of it: a second one would reach the company's bank too
+        var next = Order with { Charge = new PaymentCharge($"{Order.Id:N}-1", null, null, null) };
+        picpay.LosesAnswer = true;
+        await Assert.ThrowsAsync<PaymentGatewayException>(() => gateway.ChargeAsync(next, default));
+        picpay.LosesAnswer = false;
+        await Assert.ThrowsAsync<PaymentGatewayException>(() => gateway.ChargeAsync(next, default));
+        Assert.Equal(2, picpay.Boletos.Count);
+
+        picpay.SearchFailure = null;
+        Assert.NotNull((await gateway.ChargeAsync(next, default)).Boleto);
+        Assert.Equal(2, picpay.Boletos.Count);
+    }
+
+    [Fact]
+    public async Task A_buyer_who_leaves_while_the_boleto_is_issued_stops_nothing()
+    {
+        using var buyer = new CancellationTokenSource();
+        var held = new TaskCompletionSource();
+        picpay.Held = held.Task;
+
+        var charge = gateway.ChargeAsync(Order, buyer.Token);
+        await buyer.CancelAsync();
+        held.SetResult();
+
+        Assert.NotNull((await charge).Boleto);
+        Assert.Equal(1, signs.Charged);
     }
 
     [Fact]
@@ -103,6 +154,8 @@ public sealed class PicPayBoletosTests : IDisposable
     [Theory]
     [InlineData("INITIAL", PaymentState.Waiting)]
     [InlineData("PENDING_PAYMENT", PaymentState.Waiting)]
+    [InlineData("CHANGED", PaymentState.Waiting)]
+    [InlineData("OVERDUE", PaymentState.Waiting)]
     [InlineData("SOMETHING_NEW", PaymentState.Waiting)]
     [InlineData("RECEIVED", PaymentState.Paid)]
     [InlineData("PAID", PaymentState.Paid)]
@@ -176,18 +229,31 @@ public sealed class PicPayBoletosTests : IDisposable
     }
 
     [Fact]
-    public async Task Only_the_account_s_own_secrets_open_it_and_a_token_that_stopped_is_asked_again()
+    public async Task Only_the_account_s_own_secrets_open_it()
     {
         Assert.True(await boletos.AcceptsAsync(accounts.Kept!, default));
         Assert.False(await boletos.AcceptsAsync(accounts.Kept! with { ClientSecret = "outro" }, default));
 
         var id = (await gateway.ChargeAsync(Order, default)).Id;
-        picpay.DropToken();
-        await Assert.ThrowsAsync<PaymentGatewayException>(() => gateway.FindAsync(id, default));
-        Assert.NotNull(await gateway.FindAsync(id, default));
-
         accounts.Kept = accounts.Kept! with { ClientSecret = "trocado no painel" };
         await Assert.ThrowsAsync<PaymentGatewayException>(() => gateway.FindAsync(id, default));
+    }
+
+    [Fact]
+    public async Task A_token_that_stopped_is_asked_again_at_once_and_the_one_of_a_checkup_is_the_one_in_use()
+    {
+        var id = (await gateway.ChargeAsync(Order, default)).Id;
+        picpay.DropToken();
+        Assert.NotNull(await gateway.FindAsync(id, default));
+        picpay.DropToken();
+        Assert.NotNull((await gateway.ChargeAsync(Order with { Charge = new PaymentCharge($"{Order.Id:N}-1", null, null, null) }, default)).Boleto);
+        Assert.Equal(2, picpay.Boletos.Count);
+
+        // each round begins by signing in, and PicPay may take only the last token: the boleto it then asks about is found
+        var before = picpay.SignIns;
+        Assert.True(await boletos.AcceptsAsync(accounts.Kept!, default));
+        Assert.NotNull(await gateway.FindAsync(id, default));
+        Assert.Equal(before + 1, picpay.SignIns);
     }
 
     [Fact]
@@ -222,12 +288,8 @@ public sealed class PicPayBoletosTests : IDisposable
         picpay.Dispose();
     }
 
-    private PicPayBoletos RestartedBoletos() =>
-        new(accounts, new PicPayBoletoClient(http, tokens, Options.Create(new PicPayOptions()), log), new PicPayBoletoPress(Options.Create(new PicPayOptions()), clock), signs,
-            Options.Create(new PicPayOptions()), clock);
-
-    private IPaymentGateway Restarted() =>
-        new PicPaySiteGateway(new PicPayPaymentGateway(new NoCheckout(), null!, null!, signs, Options.Create(new PicPayOptions()), clock), RestartedBoletos());
+    private IPaymentGateway Restarted() => new PicPaySiteGateway(new PicPayPaymentGateway(new NoCheckout(), null!, null!, signs, Terms, clock),
+        new PicPayBoletos(accounts, new PicPayBoletoClient(http, tokens, Terms, log), new PicPayBoletoPress(Terms, clock), signs, Terms, clock));
 
     private sealed class Clock : TimeProvider
     {
@@ -254,13 +316,21 @@ public sealed class PicPayBoletosTests : IDisposable
     {
         public PaymentFailure? Last { get; private set; }
 
+        public int Charged { get; private set; }
+
         public Task<PaymentPulse?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult<PaymentPulse?>(null);
 
         public Task NoticedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task AnsweredAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task ChargedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task ChargedAsync(CancellationToken cancellationToken)
+        {
+            // as the database does: a request that was given up writes nothing
+            cancellationToken.ThrowIfCancellationRequested();
+            Charged++;
+            return Task.CompletedTask;
+        }
 
         public Task FailedAsync(PaymentFailure failure, CancellationToken cancellationToken)
         {

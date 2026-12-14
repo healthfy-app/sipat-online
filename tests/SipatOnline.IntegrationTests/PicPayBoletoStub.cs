@@ -24,11 +24,14 @@ internal sealed class PicPayBoletoStub : HttpMessageHandler
     /// <summary>What everything but the sign-in answers, when it is down.</summary>
     public HttpStatusCode? Failure { get; set; }
 
+    /// <summary>What a search among the boletos answers, when only the searches are down.</summary>
+    public HttpStatusCode? SearchFailure { get; set; }
+
     /// <summary>Issues the next boleto and loses the answer on the way.</summary>
     public bool LosesAnswer { get; set; }
 
-    /// <summary>Answers a new boleto without its line, which is there when the boleto is read again.</summary>
-    public bool LineComesLater { get; set; }
+    /// <summary>How many times a new boleto is answered without its line, wherever it is read, before the line is there.</summary>
+    public int LineComesAfter { get; set; }
 
     /// <summary>What a boleto waits for before it is issued: a test that holds it sees two requests at once.</summary>
     public Task Held { get; set; } = Task.CompletedTask;
@@ -75,7 +78,9 @@ internal sealed class PicPayBoletoStub : HttpMessageHandler
         Calls.Add(($"{request.Method} {path[(path.LastIndexOf("bank-slips", StringComparison.Ordinal))..]}", body));
         if (request.Headers.Authorization?.ToString() != $"Bearer {Token}") return Refusal(HttpStatusCode.Unauthorized, "invalid_token", "API token is invalid");
         if (Failure is { } status) return Refusal(status, "internal_server_error", "Unexpected error occurred");
-        if (path == Slips) return request.Method == HttpMethod.Post ? await IssueAsync(body!) : List(QueryHelpers.ParseQuery(request.RequestUri.Query));
+        if (path == Slips && request.Method == HttpMethod.Post) return await IssueAsync(body!);
+        if (path == Slips && SearchFailure is { } silence) return Refusal(silence, "internal_server_error", "Unexpected error occurred");
+        if (path == Slips) return List(QueryHelpers.ParseQuery(request.RequestUri.Query));
 
         var rest = path[(Slips.Length + 1)..].Split('/');
         if (!Boletos.TryGetValue(Guid.Parse(rest[0]), out var found)) return Refusal(HttpStatusCode.NotFound, "object_not_found", $"Could not find item with ID: {rest[0]}");
@@ -85,8 +90,18 @@ internal sealed class PicPayBoletoStub : HttpMessageHandler
             "download-file" => File is null
                 ? Refusal(HttpStatusCode.BadRequest, "bad_request", "Bank slip file is not ready")
                 : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(File) },
-            _ => Json(new JsonObject { ["data"] = found.DeepClone() }),
+            _ => Json(new JsonObject { ["data"] = Told(found) }),
         };
+    }
+
+    /// <summary>A boleto as it is answered now, with its line or still without it.</summary>
+    private JsonNode Told(JsonObject boleto)
+    {
+        var told = boleto.DeepClone();
+        if (LineComesAfter <= 0) return told;
+        LineComesAfter--;
+        told["identificationField"] = null;
+        return told;
     }
 
     private async Task<HttpResponseMessage> IssueAsync(JsonObject body)
@@ -95,9 +110,7 @@ internal sealed class PicPayBoletoStub : HttpMessageHandler
         var id = Guid.NewGuid();
         Boletos[id] = Boleto(id, (string)body["externalId"]!, "INITIAL", (decimal)body["value"]!, (string)body["dueDate"]!);
         if (LosesAnswer) throw new HttpRequestException("connection reset");
-        var answer = Boletos[id].DeepClone().AsObject();
-        if (LineComesLater) answer["identificationField"] = null;
-        return Json(new JsonObject { ["data"] = answer }, HttpStatusCode.Created);
+        return Json(new JsonObject { ["data"] = Told(Boletos[id]) }, HttpStatusCode.Created);
     }
 
     /// <summary>The refusal of a boleto that is already leaving comes in the words of the contract's own example.</summary>
@@ -116,7 +129,7 @@ internal sealed class PicPayBoletoStub : HttpMessageHandler
         var page = IgnoresPage || !query.TryGetValue("page", out var asked) ? 1 : int.Parse(asked.ToString());
         return Json(new JsonObject
         {
-            ["data"] = new JsonArray([.. found.Skip((page - 1) * PageSize).Take(PageSize).Select(boleto => boleto.DeepClone())]),
+            ["data"] = new JsonArray([.. found.Skip((page - 1) * PageSize).Take(PageSize).Select(Told)]),
             ["_pagination"] = new JsonObject
             {
                 ["page"] = page,

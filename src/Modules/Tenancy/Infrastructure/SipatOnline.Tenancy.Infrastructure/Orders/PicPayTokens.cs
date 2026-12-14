@@ -18,7 +18,7 @@ public class PicPayTokens(IOptions<PicPayOptions> options, TimeProvider clock) :
         {
             if (kept is { } now && now.Account.Equals(account) && now.Until > clock.GetUtcNow()) return now.Value;
             var token = await signIn();
-            kept = new KeptToken(account, token.AccessToken!, clock.GetUtcNow().AddSeconds(token.ExpiresIn) - options.Value.TokenMargin);
+            Keep(account, token);
             return token.AccessToken!;
         }
         finally
@@ -26,6 +26,10 @@ public class PicPayTokens(IOptions<PicPayOptions> options, TimeProvider clock) :
             door.Release();
         }
     }
+
+    /// <summary>The token of a sign-in just made, in the place of the one that was there.</summary>
+    internal void Keep(object account, PicPayToken token) =>
+        kept = new KeptToken(account, token.AccessToken!, clock.GetUtcNow().AddSeconds(token.ExpiresIn) - options.Value.TokenMargin);
 
     /// <summary>After this token was refused, the next call signs in again; one that already took its place stays.</summary>
     internal void Forget(string token)
