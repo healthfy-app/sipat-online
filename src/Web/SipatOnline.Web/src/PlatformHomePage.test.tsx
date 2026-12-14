@@ -157,28 +157,28 @@ describe('Platform companies', () => {
 
   it('sorts the company directory and paginates results', async () => {
     vi.mocked(api.getPlatformDashboard).mockResolvedValue(
-      Array.from({ length: 12 }, (_, index) => ({
+      Array.from({ length: 112 }, (_, index) => ({
         id: `t${index + 1}`,
         key: `empresa-${index + 1}`,
         name: `Empresa ${index + 1}`,
         isActive: true,
-        employeeCount: 12 - index,
+        employeeCount: 112 - index,
         administratorCount: 1,
-        totalUserCount: 13 - index,
+        totalUserCount: 113 - index,
       })) as api.PlatformCompanyOverview[],
     );
     const user = userEvent.setup();
     renderHome();
 
     const table = await screen.findByRole('table', { name: 'Diretório de empresas' });
-    await user.click(screen.getByRole('button', { name: 'Ordenar por participantes' }));
+    await user.click(screen.getByRole('button', { name: 'Participantes' }));
     expect(screen.getByRole('columnheader', { name: /Participantes/ })).toHaveAttribute('aria-sort', 'ascending');
-    expect(within(table).getAllByRole('row')[1]).toHaveTextContent('Empresa 12');
-    expect(screen.getByText('Exibindo 1–10 de 12 empresas')).toBeInTheDocument();
+    expect(within(table).getAllByRole('row')[1]).toHaveTextContent('Empresa 112');
+    expect(screen.getByText('Mostrando 1–100 de 112')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Próxima' }));
-    expect(within(table).getAllByRole('row')).toHaveLength(3);
-    expect(within(table).getAllByRole('row')[1]).toHaveTextContent('Empresa 2');
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }));
+    expect(within(table).getAllByRole('row')).toHaveLength(13);
+    expect(within(table).getAllByRole('row')[1]).toHaveTextContent('Empresa 12');
     expect(screen.getByText('Página 2 de 2')).toBeInTheDocument();
   });
 });

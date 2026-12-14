@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, EllipsisVertical, FlaskConical, Gem, LogIn, PersonStanding, Plus, Power, PowerOff, Search, UserPlus, Users } from 'lucide-react';
+import { ArrowRight, EllipsisVertical, FlaskConical, Gem, LogIn, PersonStanding, Plus, Power, PowerOff, Search, UserPlus, Users } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { changeCompanyAvatar3d, changeCompanyDemo, getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
@@ -8,6 +8,8 @@ import { PlanBadge } from './PlanSelect';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page } from '@/components/ui/page';
+import { Pagination, usePageSize } from '@/components/ui/pagination';
+import { SortHead, useSort } from '@/components/ui/sort';
 import '@/OpsIdentity.css';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { pluralize } from '@/courseEditor/courseFormat';
@@ -26,8 +28,6 @@ import PeopleLimitDialog, { limitText, PeopleCount } from './PeopleLimitDialog';
 
 type StatusFilter = 'all' | 'active' | 'inactive';
 type SortKey = 'name' | 'participants' | 'status';
-type SortDirection = 'ascending' | 'descending';
-const pageSize = 10;
 
 export default function CompaniesPage() {
   const navigate = useNavigate();
@@ -35,9 +35,10 @@ export default function CompaniesPage() {
   const [companies, setCompanies] = useState<PlatformCompanyOverview[]>([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('active');
-  const [sortKey, setSortKey] = useState<SortKey>('name');
-  const [sortDirection, setSortDirection] = useState<SortDirection>('ascending');
-  const [currentPage, setCurrentPage] = useState(1);
+  const order = useSort<SortKey>('name');
+  const [page, setPage] = useState(0);
+  const [size, setSize] = usePageSize();
+  const sort = { ...order, by: (key: SortKey) => { order.by(key); setPage(0); } };
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -114,40 +115,16 @@ export default function CompaniesPage() {
 
   const sorted = useMemo(() => [...visible].sort((a, b) => {
     // whatever the order asked for, the inactive ones come after the ones that are running
-    if (sortKey !== 'status' && a.isActive !== b.isActive) return a.isActive ? -1 : 1;
-    const comparison = sortKey === 'participants' ? a.employeeCount - b.employeeCount
-        : sortKey === 'status' ? Number(a.isActive) - Number(b.isActive)
+    if (order.key !== 'status' && a.isActive !== b.isActive) return a.isActive ? -1 : 1;
+    const comparison = order.key === 'participants' ? a.employeeCount - b.employeeCount
+        : order.key === 'status' ? Number(a.isActive) - Number(b.isActive)
           : a.name.localeCompare(b.name, 'pt-BR');
-    return sortDirection === 'ascending' ? comparison : -comparison;
-  }), [sortDirection, sortKey, visible]);
+    return order.direction === 'ascending' ? comparison : -comparison;
+  }), [order.direction, order.key, visible]);
 
-  const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize));
-  const pageItems = sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const firstItem = sorted.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const lastItem = Math.min(currentPage * pageSize, sorted.length);
+  const pageItems = sorted.slice(page * size, (page + 1) * size);
   // the list opens on the companies that are running; the inactive ones are one choice away
   const hasFilters = Boolean(term) || statusFilter !== 'active';
-
-  function sortBy(key: SortKey) {
-    setSortDirection(sortKey === key && sortDirection === 'ascending' ? 'descending' : 'ascending');
-    setSortKey(key);
-    setCurrentPage(1);
-  }
-
-  const sortable = (key: SortKey, label: string, className?: string) => (
-    <TableHead aria-sort={sortKey === key ? sortDirection : 'none'} className={className} scope="col">
-      <button
-        aria-label={`Ordenar por ${label.toLocaleLowerCase('pt-BR')}`}
-        aria-pressed={sortKey === key}
-        className="m-0 inline-flex min-h-0 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 [color:inherit] [font:inherit] [letter-spacing:inherit] uppercase hover:text-foreground"
-        onClick={() => sortBy(key)}
-        type="button"
-      >
-        {label}
-        {sortKey !== key ? <ArrowUpDown className="size-3 opacity-50" /> : sortDirection === 'ascending' ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />}
-      </button>
-    </TableHead>
-  );
 
   return (
     <div className="page-content">
@@ -178,10 +155,10 @@ export default function CompaniesPage() {
           <label className="relative flex min-w-0 flex-[1_1_16rem] items-center text-muted-foreground sm:max-w-sm">
             <Search className="pointer-events-none absolute left-3 size-4" />
             <Input aria-label="Buscar empresa" className="pl-9" placeholder="Buscar por nome ou identificador" type="search" value={search}
-              onChange={(event) => { setSearch(event.target.value); setCurrentPage(1); }} />
+              onChange={(event) => { setSearch(event.target.value); setPage(0); }} />
           </label>
           <NativeSelect aria-label="Status" className="w-auto max-sm:w-full max-sm:basis-full" value={statusFilter}
-            onChange={(event) => { setStatusFilter(event.target.value as StatusFilter); setCurrentPage(1); }}>
+            onChange={(event) => { setStatusFilter(event.target.value as StatusFilter); setPage(0); }}>
             <option value="all">Todos os status</option>
             <option value="active">Ativas</option>
             <option value="inactive">Inativas</option>
@@ -196,10 +173,10 @@ export default function CompaniesPage() {
           <div className="ops-table"><Table aria-label="Diretório de empresas">
             <TableHeader>
               <TableRow>
-                {sortable('name', 'Empresa')}
+                <SortHead column="name" sort={sort}>Empresa</SortHead>
                 <TableHead className="max-lg:hidden" scope="col">Plano</TableHead>
-                {sortable('participants', 'Participantes', 'max-md:hidden text-right')}
-                {sortable('status', 'Status', 'max-sm:hidden')}
+                <SortHead className="text-right max-md:hidden" column="participants" sort={sort}>Participantes</SortHead>
+                <SortHead className="max-sm:hidden" column="status" sort={sort}>Status</SortHead>
                 <TableHead className="w-12"><span className="sr-only">Ações</span></TableHead>
               </TableRow>
             </TableHeader>
@@ -264,16 +241,7 @@ export default function CompaniesPage() {
           </Table></div>
         )}
 
-        {sorted.length > pageSize && (
-          <nav aria-label="Paginação de empresas" className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-            <span>Exibindo {firstItem}–{lastItem} de {sorted.length} empresas</span>
-            <div className="flex items-center gap-2">
-              <Button disabled={currentPage === 1} onClick={() => setCurrentPage((page) => page - 1)} size="sm" variant="outline">Anterior</Button>
-              <span aria-current="page" className="tabular-nums">Página {currentPage} de {pageCount}</span>
-              <Button disabled={currentPage === pageCount} onClick={() => setCurrentPage((page) => page + 1)} size="sm" variant="outline">Próxima</Button>
-            </div>
-          </nav>
-        )}
+        {sorted.length > 0 && !isLoading && <Pagination label="Paginação de empresas" onPage={setPage} onSize={setSize} page={page} size={size} total={sorted.length} />}
       </Page>
 
       {isCreating && (

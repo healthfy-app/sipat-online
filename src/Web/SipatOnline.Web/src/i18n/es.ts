@@ -3308,6 +3308,9 @@ const es: Dictionary = {
   "% em dia": "% al día",
   "Ver quem são": "Ver quiénes son",
   "Ver todos": "Ver todos",
+  "Mostrando {}–{} de {}": "Mostrando {}–{} de {}",
+  "Página {} de {}": "Página {} de {}",
+  "Por página": "Por página",
 };
 
 export default es;
