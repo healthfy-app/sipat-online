@@ -33,6 +33,9 @@ internal sealed class PicPayBoletoStub : HttpMessageHandler
     /// <summary>How many times a new boleto is answered without its line, wherever it is read, before the line is there.</summary>
     public int LineComesAfter { get; set; }
 
+    /// <summary>How the banks take the next boleto.</summary>
+    public string IssuedAs { get; set; } = "INITIAL";
+
     /// <summary>What a boleto waits for before it is issued: a test that holds it sees two requests at once.</summary>
     public Task Held { get; set; } = Task.CompletedTask;
 
@@ -108,7 +111,7 @@ internal sealed class PicPayBoletoStub : HttpMessageHandler
     {
         await Held;
         var id = Guid.NewGuid();
-        Boletos[id] = Boleto(id, (string)body["externalId"]!, "INITIAL", (decimal)body["value"]!, (string)body["dueDate"]!);
+        Boletos[id] = Boleto(id, (string)body["externalId"]!, IssuedAs, (decimal)body["value"]!, (string)body["dueDate"]!);
         if (LosesAnswer) throw new HttpRequestException("connection reset");
         return Json(new JsonObject { ["data"] = Told(Boletos[id]) }, HttpStatusCode.Created);
     }

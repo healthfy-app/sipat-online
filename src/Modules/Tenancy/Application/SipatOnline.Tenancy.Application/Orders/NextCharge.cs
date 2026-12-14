@@ -6,13 +6,15 @@ namespace SipatOnline.Tenancy.Application.Orders;
 /// <summary>
 /// Makes the next charge of an order that is paid with a code or with a slip, and keeps it. A boleto is issued in the name of
 /// the CNPJ that was typed, so there is a ceiling for them; and it leaves by e-mail too, because who pays it is often not who
-/// buys. The e-mail is asked again for each boleto: the line of the one before is not worth paying any more.
+/// buys. The e-mail is asked again for each boleto: the line of the one before is not worth paying any more. A boleto that
+/// never reached the order is taken back before a Pix takes its place.
 /// </summary>
 public sealed class NextCharge(IPaymentGateway gateway, LastCharge last, IBoletoCeiling ceiling, ISiteMailOutbox mails)
 {
     public async Task<Result<SiteOrderView>> MakeAsync(string ticket, SiteOrder order, PaymentMethod method, string? address, CancellationToken cancellationToken)
     {
         if (method == PaymentMethod.Boleto && Refusal(order, address) is { } refusal) return Result<SiteOrderView>.Failure(refusal);
+        if (method != PaymentMethod.Boleto && !await last.ClearAsync(order)) return Result<SiteOrderView>.Failure(BoletoErrors.Loose);
         PaymentCharge charge;
         try
         {
@@ -20,6 +22,7 @@ public sealed class NextCharge(IPaymentGateway gateway, LastCharge last, IBoleto
         }
         catch (PaymentGatewayException)
         {
+            if (method == PaymentMethod.Boleto) await last.ClearIfMovedAsync(order);
             return Result<SiteOrderView>.Failure(SiteOrderErrors.GatewayDown);
         }
 
@@ -32,6 +35,7 @@ public sealed class NextCharge(IPaymentGateway gateway, LastCharge last, IBoleto
     private DomainError? Refusal(SiteOrder order, string? address)
     {
         if (!order.Buyer.Cnpj.All(char.IsAsciiDigit)) return BoletoErrors.NumbersOnly;
-        return ceiling.TryTake(address) ? null : BoletoErrors.Crowded;
+        // a click that goes on waiting for the boleto of the one before issues nothing
+        return last.IsAsked(order) || ceiling.TryTake(address) ? null : BoletoErrors.Crowded;
     }
 }
