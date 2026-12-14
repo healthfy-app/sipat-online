@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.58.0', date: '14/12/2026', title: 'Superusuários criados na própria tela',
+    changes: [
+      { kind: 'novo', text: '"Superusuários", em Configurações da operação: a equipe vê quem tem acesso a todas as empresas e cria um novo acesso com nome, login e senha. A pessoa já entra na hora.' },
+    ],
+  },
+  {
     version: '1.57.1', date: '14/12/2026', title: 'Boleto do site: sem risco de pagar duas vezes',
     changes: [
       { kind: 'correcao', text: 'Um boleto que demorou a ficar pronto é cancelado antes de o cliente pagar com Pix ou cartão, e também quando outro pagamento quita o pedido. Antes ele podia continuar valendo no banco.' },

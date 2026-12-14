@@ -48,6 +48,36 @@ public sealed class CompanyAccessApiTests
     }
 
     [DockerFact]
+    public async Task Operator_CreatesAnotherOperator_WhoSignsInAndReachesThePlatform()
+    {
+        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
+        await postgres.StartAsync();
+        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), true);
+        await InitializeAsync(factory);
+        using var owner = Client(factory, "ops.localhost");
+        await LoginAsync(owner, "platform-operator", "PlatformPassword123", true);
+        const string path = "/api/platform/operators";
+        var request = new { loginIdentifier = "second.operator", displayName = "Second Operator", initialPassword = "SecondPassword123" };
+
+        using (var created = await MutateAsync(owner, HttpMethod.Post, path, request))
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        using (var repeated = await MutateAsync(owner, HttpMethod.Post, path, request with { loginIdentifier = "SECOND.operator" }))
+            Assert.Equal(HttpStatusCode.Conflict, repeated.StatusCode);
+        using (var weak = await MutateAsync(owner, HttpMethod.Post, path, request with { loginIdentifier = "third.operator", initialPassword = "abc" }))
+            Assert.Equal(HttpStatusCode.BadRequest, weak.StatusCode);
+
+        using var second = Client(factory, "ops.localhost");
+        await LoginAsync(second, "second.operator", "SecondPassword123", true);
+        Assert.Equal(HttpStatusCode.OK, (await second.GetAsync("/api/platform/companies")).StatusCode);
+        var operators = await second.GetFromJsonAsync<JsonElement[]>(path);
+        Assert.Equal(["platform-operator", "second.operator"], operators!.Select(item => item.GetProperty("loginIdentifier").GetString()!).Order());
+
+        using var administrator = Client(factory, "integration-test.localhost");
+        await LoginAsync(administrator, "admin-root", "AdminPassword123");
+        Assert.Equal(HttpStatusCode.Forbidden, (await administrator.GetAsync(path)).StatusCode);
+    }
+
+    [DockerFact]
     public async Task PortalBanner_IsStoredServedAndRemovedPerCompany_AndColorsAreNotContrastChecked()
     {
         await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();

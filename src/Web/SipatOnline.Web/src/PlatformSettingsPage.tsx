@@ -1,4 +1,5 @@
 import type { IdentitySession, TenantBranding } from './api';
+import OperatorsSection from './operators/OperatorsSection';
 
 export default function PlatformSettingsPage({
   tenant,
@@ -21,18 +22,17 @@ export default function PlatformSettingsPage({
         <div className="section-heading">
           <div>
             <p className="eyebrow">CONTA ADMINISTRATIVA</p>
-            <h2 id="platform-settings-account">Operador da plataforma</h2>
+            <h2 id="platform-settings-account">A sua conta</h2>
           </div>
         </div>
         <dl className="settings-list">
           <div><dt>Nome</dt><dd>{session.displayName}</dd></div>
           <div><dt>Login</dt><dd>{session.loginIdentifier}</dd></div>
-          <div><dt>Perfil</dt><dd>Operador da plataforma</dd></div>
+          <div><dt>Perfil</dt><dd>Superusuário</dd></div>
         </dl>
-        <p className="field-hint">
-          A senha do operador é mantida na configuração segura do ambiente e nunca é exibida no portal.
-        </p>
       </section>
+
+      <OperatorsSection ownLogin={session.loginIdentifier} />
 
       <section aria-labelledby="platform-settings-app" className="settings-section">
         <div className="section-heading">
