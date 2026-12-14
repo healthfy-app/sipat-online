@@ -131,7 +131,7 @@ export default function EntriesPage() {
     </div></section>}
 
     {book && book.entries.length > 0 && <Tabs onValueChange={next => setParams(next === 'pendentes' ? {} : { aba: next }, { replace: true })} value={tab}>
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+      <div className="flex min-w-0 flex-wrap items-end gap-x-6 gap-y-3">
         <TabsList aria-label="Empresas" className="min-w-64 flex-1">
           {(Object.keys(tabs) as Tab[]).map(key => <TabsTrigger key={key} value={key}>{tabs[key]} <TabCount>{whole(counts[key])}</TabCount></TabsTrigger>)}
         </TabsList>

@@ -17,7 +17,7 @@ export function StatusMenu<Value extends string>({ label, company, look, value, 
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <button aria-label={`${label} da ${company}: ${look.name}. Mudar`} className={cn(badgeVariants({ variant: look.variant }),
-          'group/status m-0 h-8 min-h-8 cursor-pointer gap-1.5 border-0 pr-2 pl-2.5 text-[0.8125rem] leading-none [&_svg]:size-3.5',
+          'group/status m-0 h-8 min-h-8 cursor-pointer gap-1.5 border-0 pr-2 pl-2.5 text-[0.8125rem] leading-none max-[350px]:gap-1 max-[350px]:px-1.5 [&_svg]:size-3.5',
           'transition-[filter,transform] duration-150 ease-out hover:brightness-96 active:not-disabled:scale-[0.97] data-[state=open]:brightness-96',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-60')} disabled={busy} type="button">
           <Icon aria-hidden="true" />{look.name}

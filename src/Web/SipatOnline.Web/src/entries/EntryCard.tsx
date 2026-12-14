@@ -65,7 +65,7 @@ export function EntryCard({ row, today, chatAddress, busy, onChange, onCopy }: {
       <NoteSign aria-hidden="true" className="mt-px size-3.5 shrink-0" />{note.text}
     </p>}
 
-    <div className="mt-auto grid grid-cols-2 gap-3 border-t border-border pt-3.5">
+    <div className="mt-auto grid grid-cols-2 gap-3 border-t border-border pt-3.5 max-[350px]:gap-1.5">
       <StatusMenu busy={busy} choices={entryChoices} company={row.company} hint={entryHint(row)} label="Entrada" look={entryLook(row)} onChoose={to => onChange({ row, what: 'entry', to })} value={row.entry} />
       <StatusMenu busy={busy} choices={paymentChoices(row)} company={row.company} hint={paymentHint(row)} label="Pagamento" look={paymentLook(row)} onChoose={to => onChange({ row, what: 'payment', to })} value={row.payment} />
     </div>
