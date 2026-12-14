@@ -44,4 +44,7 @@ public sealed class SiteMailOptions
     public string WhatsappNumber { get; set; } = "(11) 93226-4036";
 
     public string LegalLine { get; set; } = "MS Serviços de Qualidade de Vida LTDA · CNPJ 15.556.212/0001-27";
+
+    /// <summary>Where the company is, at the foot of the quote: the same the site writes (VITE_COMPANY_ADDRESS).</summary>
+    public string CompanyAddress { get; set; } = "Rua Caviana, 210, C1 FDS, Taquara, Jacarepaguá, Rio de Janeiro - RJ, CEP 22730-140";
 }

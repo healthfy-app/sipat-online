@@ -69,7 +69,7 @@ function employeePage(overrides: Partial<api.PlatformCompanyEmployeePage> = {}):
       lessonCount: 2,
     }],
     offset: 0,
-    limit: 50,
+    limit: 100,
     totalCount: 1,
     ...overrides,
   };
@@ -140,7 +140,7 @@ describe('Platform company employees', () => {
     expect(screen.getByRole('button', { name: /Histórico/ })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Histórico' })).toBeInTheDocument();
     // one page of results: no pagination buttons that would do nothing
-    expect(screen.queryByRole('button', { name: 'Próxima' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Próxima página' })).not.toBeInTheDocument();
     expect(screen.queryByText('Conclusão média')).not.toBeInTheDocument();
   });
 
@@ -170,14 +170,14 @@ describe('Platform company employees', () => {
     expect(await screen.findByText('Nenhum colaborador encontrado. Tente outro nome ou login.')).toBeInTheDocument();
     expect(api.getPlatformCompanyEmployees).toHaveBeenLastCalledWith(
       'company-1',
-      { offset: 0, limit: 50, search: 'MAT-002', includeInactive: false, place: null },
+      { offset: 0, limit: 100, search: 'MAT-002', includeInactive: false, place: null },
     );
 
     await user.click(screen.getByLabelText('Incluir inativos'));
     expect(await screen.findByText('Bruno Lima')).toBeInTheDocument();
     await waitFor(() => expect(api.getPlatformCompanyEmployees).toHaveBeenLastCalledWith(
       'company-1',
-      { offset: 0, limit: 50, search: 'MAT-002', includeInactive: true, place: null },
+      { offset: 0, limit: 100, search: 'MAT-002', includeInactive: true, place: null },
     ));
   });
 
@@ -195,7 +195,7 @@ describe('Platform company employees', () => {
 
   it('moves between server-paginated employee results', async () => {
     vi.mocked(api.getPlatformCompanyEmployees)
-      .mockResolvedValueOnce(employeePage({ totalCount: 51 }))
+      .mockResolvedValueOnce(employeePage({ totalCount: 101 }))
       .mockResolvedValueOnce(employeePage({
         items: [{
           id: 'employee-51',
@@ -206,20 +206,20 @@ describe('Platform company employees', () => {
           completedLessonCount: 0,
           lessonCount: 1,
         }],
-        offset: 50,
-        totalCount: 51,
+        offset: 100,
+        totalCount: 101,
       }));
     const user = userEvent.setup();
     renderPage();
     await openCollaborators();
     await screen.findByText('Ana Silva');
-    expect(screen.getByText('Página 1 de 2 · 51 resultados')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Próxima' }));
+    expect(screen.getByText('Mostrando 1–100 de 101')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }));
 
     expect(await screen.findByText('Zoe Costa')).toBeInTheDocument();
     expect(api.getPlatformCompanyEmployees).toHaveBeenLastCalledWith(
       'company-1',
-      { offset: 50, limit: 50, search: '', includeInactive: false, place: null },
+      { offset: 100, limit: 100, search: '', includeInactive: false, place: null },
     );
   });
 

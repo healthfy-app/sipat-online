@@ -18,7 +18,7 @@ public static class EntryErrors
 
     /// <summary>What the gateway confirmed is a fact: its next round would say it again.</summary>
     public static DomainError Confirmed { get; } =
-        new("entry.payment.confirmed", "O PicPay confirmou este pagamento, então ele não volta a pendente. Se o dinheiro foi devolvido, marque como devolvido.", ErrorKind.Conflict);
+        new("entry.payment.confirmed", "O Asaas confirmou este pagamento, então ele não volta a pendente. Se o dinheiro foi devolvido, marque como devolvido.", ErrorKind.Conflict);
 
     public static DomainError NeverPaid { get; } =
         new("entry.payment.never_paid", "Este pedido ainda não foi pago: não há o que devolver.", ErrorKind.Conflict);

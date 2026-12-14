@@ -38,28 +38,6 @@ export function isCnpj(value: string): boolean {
   return checkDigit(12) === Number(c[12]) && checkDigit(13) === Number(c[13]);
 }
 
-/** 111.222.333-44 as it is typed. */
-export function maskCpf(value: string): string {
-  const d = digitsOf(value).slice(0, 11);
-  let masked = d.slice(0, 3);
-  if (d.length > 3) masked += `.${d.slice(3, 6)}`;
-  if (d.length > 6) masked += `.${d.slice(6, 9)}`;
-  if (d.length > 9) masked += `-${d.slice(9, 11)}`;
-  return masked;
-}
-
-/** Whether the two check digits of a CPF add up. */
-export function isCpf(value: string): boolean {
-  const d = digitsOf(value);
-  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
-  const checkDigit = (length: number) => {
-    let sum = 0;
-    for (let i = 0; i < length; i++) sum += Number(d[i]) * (length + 1 - i);
-    return (sum * 10) % 11 % 10;
-  };
-  return checkDigit(9) === Number(d[9]) && checkDigit(10) === Number(d[10]);
-}
-
 /** (31) 99999-0000 or (31) 3333-0000, as it is typed. */
 export function maskPhone(value: string): string {
   const d = digitsOf(value).slice(0, 11);

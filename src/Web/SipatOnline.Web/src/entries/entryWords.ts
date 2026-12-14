@@ -35,16 +35,16 @@ export function askingOf(change: EntryChange): Asking | null {
   if (change.to === 'Paid') return {
     title: `Marcar a ${row.company} como paga?`, description: order, danger: false, confirm: 'Marcar como pago',
     points: [
-      'Use quando o dinheiro entrou por fora ou o comprovante chegou antes do aviso do PicPay.',
+      'Use quando o dinheiro entrou por fora ou o comprovante chegou antes do aviso do Asaas.',
       ...(row.entry === 'Waiting' ? ['A entrada é liberada junto.'] : []),
       ...(row.paidAt === null ? [`${row.name} recebe o e-mail de pagamento confirmado, e a venda entra no financeiro como recebida.`] : ['A venda volta a contar no financeiro como recebida.']),
-      ...(boleto ? ['O boleto não é cancelado no PicPay: avise para não pagarem de novo.'] : []),
+      ...(boleto ? ['O boleto não é cancelado no Asaas: avise para não pagarem de novo.'] : []),
     ],
   };
   return {
     title: `Marcar o pagamento da ${row.company} como devolvido?`, description: order, danger: true, confirm: 'Marcar como devolvido',
     points: [
-      'Aqui só fica anotado: quem devolve o dinheiro é você, no PicPay ou no banco.',
+      'Aqui só fica anotado: quem devolve o dinheiro é você, no Asaas ou no banco.',
       'A venda deixa de contar no financeiro.',
       ...(row.entry === 'Allowed' ? ['A entrada continua liberada. Para fechar o portal, bloqueie a entrada.'] : []),
     ],

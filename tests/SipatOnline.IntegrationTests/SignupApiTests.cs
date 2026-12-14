@@ -35,7 +35,7 @@ public sealed class SignupApiTests
         var production = (await scenario.Get("/api/admin/registry")).GetProperty("sectors")[0].GetProperty("id").GetGuid();
         await scenario.LaunchAsync(await scenario.TrainingAsync("SIPAT", days: 2));
         using var visitor = Visitor(factory);
-        await scenario.Send(HttpMethod.Put, "/api/admin/signup/door", Door(new { isOpen = false }));
+        await DoorAsync(scenario, new { isOpen = false });
         Assert.False((await GetAsync(visitor, "/api/signup/available")).GetProperty("available").GetBoolean());
 
         var link = await LinkAsync(scenario, new { registration = "required", picture = "optional" });
@@ -269,7 +269,7 @@ public sealed class SignupApiTests
         await using var scenario = await TrainingAudienceScenario.StartAsync();
         var factory = scenario.Factory;
         using var visitor = Visitor(factory);
-        await scenario.Send(HttpMethod.Put, "/api/admin/signup/door", Door(new { isOpen = false }));
+        await DoorAsync(scenario, new { isOpen = false });
         var link = await LinkAsync(scenario, new { registration = "required", maxPeople = 1 });
         var id = link.GetProperty("id").GetGuid();
         var key = link.GetProperty("key").GetString()!;
@@ -648,27 +648,30 @@ public sealed class SignupApiTests
         Assert.Equal(HttpStatusCode.NotFound, await StatusOfAsync(scenario.Admin, $"/api/admin/signup/links/{id}/key", new { }));
         using (var notALink = await DeleteAsync(scenario.Admin, $"/api/admin/signup/links/{id}")) Assert.Equal(HttpStatusCode.NotFound, notALink.StatusCode);
 
-        // the company closes it: also for who already had the form open. Who is waiting stays
-        await scenario.Send(HttpMethod.Put, "/api/admin/signup/door", Door(new { isOpen = false }));
+        // the operation closes it, and the company cannot: also for who already had the form open. Who is waiting stays
+        var refused = await scenario.Send(HttpMethod.Put, "/api/admin/signup/door", Door(new { isOpen = false }), HttpStatusCode.Forbidden);
+        Assert.Equal("signup.forbidden", refused.GetProperty("code").GetString());
+        Assert.Equal((true, true), Ways(await GetAsync(visitor, "/api/signup/available")));
+        await DoorAsync(scenario, new { isOpen = false });
         Assert.Equal((false, false), Ways(await GetAsync(visitor, "/api/signup/available")));
         Assert.Equal("signup.door.closed", await CodeAsync(visitor, "/api/signup/open", new { door = true }, HttpStatusCode.Gone));
         Assert.Equal("signup.door.closed", await CodeAsync(visitor, AtDoor("Bia Ramos", "900", plant), HttpStatusCode.Gone));
         Assert.Equal(2, await DoorOfAsync("waiting"));
         // open again showing nothing of the company, and asking something else
         foreach (var bad in new object[] { new { registration = "maybe" }, new { rosterOnly = true, registration = "optional" } })
-            await scenario.Send(HttpMethod.Put, "/api/admin/signup/door", Door(bad), HttpStatusCode.BadRequest);
-        await scenario.Send(HttpMethod.Put, "/api/admin/signup/door", Door(new { askPlace = false, registration = "none", phone = "required" }));
+            await DoorAsync(scenario, bad, HttpStatusCode.BadRequest);
+        await DoorAsync(scenario, new { askPlace = false, registration = "none", phone = "required" });
         opening = await SendAsync(visitor, "/api/signup/open", new { door = true });
         Assert.Equal((0, "required"), (opening.GetProperty("units").GetArrayLength(), opening.GetProperty("phone").GetString()));
         Assert.Equal("signup.phone.invalid", await CodeAsync(visitor, AtDoor("Bia Ramos", null, plant), HttpStatusCode.BadRequest));
         var generated = await SendAsync(visitor, "/api/signup/register", new { door = true, receipt = Receipt(), name = "Bia Ramos", phone = "(31) 98765-4321", unitId = plant, password = Password });
         Assert.Equal(("bia.ramos", JsonValueKind.Null), (generated.GetProperty("login").GetString(), generated.GetProperty("unit").ValueKind));
         // only who is on the list gets to ask
-        await scenario.Send(HttpMethod.Put, "/api/admin/signup/door", Door(new { rosterOnly = true }));
+        await DoorAsync(scenario, new { rosterOnly = true });
         Assert.Equal("signup.roster.unknown", await CodeAsync(visitor, AtDoor("Fulano Desconhecido", "901", plant), HttpStatusCode.Forbidden));
 
         // the line has an end, and whoever decides opens room in it
-        await scenario.Send(HttpMethod.Put, "/api/admin/signup/door", Door(new { }));
+        await DoorAsync(scenario, new { });
         var limit = SignupDoor.WaitingLimit(1);
         await WriteAsync(factory, db => db.Tenants.ExecuteUpdateAsync(set => set.SetProperty(item => item.MaxPeople, 1)));
         await WriteAsync(factory, async db =>
@@ -735,6 +738,14 @@ public sealed class SignupApiTests
         };
         foreach (var property in with.GetType().GetProperties()) link[property.Name] = property.GetValue(with);
         return link;
+    }
+
+    /// <summary>The operation changes the door of the login page, from inside the company.</summary>
+    private static async Task DoorAsync(TrainingAudienceScenario scenario, object with, HttpStatusCode expected = HttpStatusCode.OK)
+    {
+        using var operation = await scenario.OperationAsync();
+        using var response = await PostAsync(operation, "/api/admin/signup/door", Door(with), HttpMethod.Put, scenario.TenantId);
+        await ParseAsync(response, expected);
     }
 
     /// <summary>The door of the login page as the company has it, with what each test changes in it.</summary>
@@ -805,11 +816,13 @@ public sealed class SignupApiTests
         return response.StatusCode;
     }
 
-    private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string path, object body, HttpMethod method)
+    /// <summary><paramref name="company"/>: the one the operation is in. It goes only with the change, as the page sends it: the token is of the session, and is refused with it.</summary>
+    private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string path, object body, HttpMethod method, Guid? company = null)
     {
         var token = (await client.GetFromJsonAsync<AntiforgeryTokenResponse>("/api/identity/antiforgery"))!.RequestToken;
         using var request = new HttpRequestMessage(method, path) { Content = JsonContent.Create(body) };
         request.Headers.Add("X-CSRF-TOKEN", token);
+        if (company is { } inside) request.Headers.Add("X-Sipat-Company", inside.ToString("D"));
         return await client.SendAsync(request);
     }
 

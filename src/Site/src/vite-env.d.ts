@@ -26,7 +26,4 @@ interface ImportMetaEnv {
   readonly VITE_CNPJ_LOOKUP: string;
   /** A portal of the local platform, with {empresa} where the company's key goes. */
   readonly VITE_LOCAL_PORTAL: string;
-  /** PicPay, asked by the buyer's browser: the brand of a card (its first six digits go at the end) and the token that stands for a typed card. */
-  readonly VITE_PICPAY_CARD_BRAND: string;
-  readonly VITE_PICPAY_CARD_TOKEN: string;
 }

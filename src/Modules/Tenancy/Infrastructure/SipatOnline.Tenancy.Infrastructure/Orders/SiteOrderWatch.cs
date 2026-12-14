@@ -11,7 +11,7 @@ namespace SipatOnline.Tenancy.Infrastructure.Orders;
 /// The rounds over the orders still waiting: every few minutes over the Pix and the cards, and at their own, slower pace over
 /// the boletos. What a round does is <see cref="SettleWaitingOrders"/>'s and <see cref="SettleWaitingBoletos"/>'s.
 /// </summary>
-public sealed partial class SiteOrderWatch(IServiceScopeFactory scopes, IOptions<PicPayOptions> options, ILogger<SiteOrderWatch> logger) : BackgroundService
+public sealed partial class SiteOrderWatch(IServiceScopeFactory scopes, IOptions<AsaasOptions> options, ILogger<SiteOrderWatch> logger) : BackgroundService
 {
     protected override Task ExecuteAsync(CancellationToken stoppingToken)
     {

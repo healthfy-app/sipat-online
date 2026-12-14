@@ -13,16 +13,16 @@ import { OrderError, paymentsState, readOrder, type Order, type PaymentsState } 
 import { PaymentPending } from './PaymentPending';
 import { forgetTicket, takeTicketFromAddress, ticket } from './ticket';
 
-/** How often the page asks whether something changed: a Pix enters in seconds, the bank takes days and the operation, minutes. */
+/** How often the page asks whether something changed: a Pix or a card enters in seconds, the bank takes days and the operation, minutes. */
 const soon = 5_000;
 const later = 30_000;
 
 /** What the page says of an order: while it is the same, what the buyer was told holds; when it changes, a heading says so. */
 const stateOf = (order: Order) =>
-  [order.status, order.entry, order.opened, order.method, order.confirming, order.pixCode, order.boleto?.line, order.boleto?.over].join();
+  [order.status, order.entry, order.opened, order.method, order.pageUrl, order.pixCode, order.boleto?.line, order.boleto?.over].join();
 
 /** An order with nothing to pay it with: what the page offers comes from the ways there are. */
-const asksForAWay = (order: Order) => order.status === 'Pending' && (order.method === 'Card' || (order.method === 'Boleto' && (order.boleto?.over ?? true)));
+const asksForAWay = (order: Order) => order.status === 'Pending' && ((order.method === 'Card' && !order.pageUrl) || (order.method === 'Boleto' && (order.boleto?.over ?? true)));
 
 /**
  * An order, from the payment to the portal. It opens by the ticket this device holds, after the checkout or from the
@@ -63,7 +63,8 @@ export default function OrderPage() {
       if (asked && next.status === 'Pending') {
         setSaid({ calm: true, text: next.method === 'Boleto'
           ? 'O banco ainda não confirmou. O boleto leva até 3 dias úteis para compensar, e a gente avisa por e-mail.'
-          : 'O pagamento ainda não apareceu. O Pix costuma levar alguns segundos; esta página avisa sozinha.' });
+          : next.method === 'Card' ? 'O pagamento ainda não apareceu. O Asaas pode levar alguns minutos para aprovar o cartão; esta página avisa sozinha.'
+            : 'O pagamento ainda não apareceu. O Pix costuma levar alguns segundos; esta página avisa sozinha.' });
       // what the buyer was told stays until the order changes, however many times the page looks by itself
       } else if (asked || !before || stateOf(before) !== stateOf(next)) setSaid(null);
     } catch (refusal) {
@@ -84,19 +85,17 @@ export default function OrderPage() {
     return () => window.removeEventListener('hashchange', arrived);
   }, [load]);
 
-  /** A card was sent from its own page and the bank's answer has not come back. */
-  const confirming = order?.confirming ?? false;
   const shut = order !== null && isShut(order);
   const waiting = order?.status === 'Pending' || shut;
-  const pace = confirming || (order?.status === 'Pending' && order.method === 'Pix') ? soon : later;
+  const pace = order?.status === 'Pending' && order.method !== 'Boleto' ? soon : later;
   useEffect(() => {
     if (!waiting) return;
-    // a Pix tells the server when it is paid; a card whose answer did not come is asked of the gateway itself
-    const again = () => { if (!document.hidden) void load(confirming, false); };
+    // the gateway tells the server when it is paid
+    const again = () => { if (!document.hidden) void load(false, false); };
     const timer = window.setInterval(again, pace);
     document.addEventListener('visibilitychange', again);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', again); };
-  }, [waiting, confirming, pace, load]);
+  }, [waiting, pace, load]);
 
   // each new state is announced by its heading, and one the buyer brought about is brought into view
   const state = order && stateOf(order);
@@ -127,7 +126,7 @@ export default function OrderPage() {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <CheckoutHeader test={(payments?.test ?? false) && order?.method !== 'Boleto'} />
+      <CheckoutHeader test={payments?.test ?? false} />
       <div className="mx-auto grid max-w-[1180px] items-start gap-6 px-5 pt-8 pb-16 sm:px-8 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_360px]">
         <main className="flex min-w-0 flex-col gap-6">
           {missing ? <Part><Missing /></Part> : !order || (asksForAWay(order) && !payments) ? (

@@ -9,6 +9,8 @@ public static class SignupLinkErrors
     public static DomainError UnknownUnit { get; } = new("signup.link.unit", "A unidade não está na lista da empresa.");
     public static DomainError AdministratorOnly { get; } =
         new("signup.forbidden", "Entrar na hora e a lista do RH são do administrador da empresa.", ErrorKind.Forbidden);
+    public static DomainError DoorOfTheOperation { get; } =
+        new("signup.forbidden", "Quem muda o cadastro pela tela de login é a SIPAT Online.", ErrorKind.Forbidden);
     public static DomainError Name { get; } = new("signup.link.name", $"Dê um nome ao link, de até {SignupLinkLimits.MaximumNameLength} caracteres.");
     public static DomainError Places { get; } = new("signup.link.places", $"O link pode ter de 1 a {SignupLinkLimits.MaximumPlaces:N0} vagas.");
     public static DomainError Expires { get; } = new("signup.link.expires", "Escolha uma data de hoje até um ano à frente.");

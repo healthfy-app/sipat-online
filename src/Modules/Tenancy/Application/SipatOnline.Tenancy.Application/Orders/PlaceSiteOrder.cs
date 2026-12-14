@@ -9,7 +9,6 @@ namespace SipatOnline.Tenancy.Application.Orders;
 /// <summary>
 /// The buyer asks to pay. The price is the server's, and the order is kept before the charge is made: a payment always finds
 /// the order it belongs to, even if the answer never reaches the browser. The same request sent again finds the order it made.
-/// An order to be paid with a card typed on the site is kept without a charge: its page makes one when the card comes.
 /// </summary>
 public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tickets, IPaymentGateway gateway, SiteKeys keys,
     NextCharge next, TimeProvider clock)
@@ -59,11 +58,8 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
             : Result<SiteOrderView>.Success(new SiteOrderView(tickets.Issue(made.Id), made));
     }
 
-    /// <summary>The order with its way to pay: a charge made now, or none yet for a card, which is typed on its own page.</summary>
-    private async Task<Result<SiteOrderView>> OpenAsync(SiteOrder order, string? address, CancellationToken cancellationToken) =>
-        order.Method == PaymentMethod.Card
-            ? Result<SiteOrderView>.Success(new SiteOrderView(tickets.Issue(order.Id), order))
-            : await next.MakeAsync(tickets.Issue(order.Id), order, order.Method, address, cancellationToken);
+    private Task<Result<SiteOrderView>> OpenAsync(SiteOrder order, string? address, CancellationToken cancellationToken) =>
+        next.MakeAsync(tickets.Issue(order.Id), order, order.Method, address, cancellationToken);
 
     private static Result<SiteBuyer> Read(PlaceSiteOrderCommand command)
     {

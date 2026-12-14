@@ -8,10 +8,10 @@ const questions: Record<Way, { ask: string; go: string }> = {
   boleto: { ask: 'A empresa paga por boleto?', go: 'Gerar um boleto' },
 };
 
-/** What becomes of a boleto left for another way. The card only takes its place when it is charged, on a page of its own. */
+/** What becomes of a boleto left for another way. */
 const leavings: Record<Exclude<Way, 'boleto'>, { label: string; what: string; go: string; going: string }> = {
   pix: { label: 'Trocar o boleto pelo Pix', what: 'O boleto é cancelado e o Pix entra no lugar dele.', go: 'Trocar para o Pix', going: 'Trocando…' },
-  card: { label: 'Trocar o boleto pelo cartão', what: 'Ao enviar o cartão, o boleto é cancelado, mesmo que o banco não autorize a compra.', go: 'Ir para o cartão', going: 'Abrindo…' },
+  card: { label: 'Trocar o boleto pelo cartão', what: 'O boleto é cancelado e o cartão entra no lugar dele.', go: 'Trocar para o cartão', going: 'Trocando…' },
 };
 
 /**

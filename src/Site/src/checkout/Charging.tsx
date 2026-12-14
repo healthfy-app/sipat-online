@@ -44,7 +44,7 @@ export function Charging({ order, ways, busy, said, onCheck, onRenew, onWay, hea
 
       <div className="flex flex-col text-[15px]">
         <div className="flex flex-wrap items-center gap-x-4">
-          <span className="text-muted">O código vale por 1 hora. O seu venceu?</span>
+          <span className="text-muted">O código vale por até 24 horas. O seu venceu?</span>
           <button type="button" disabled={busy} onClick={onRenew} className={textButton}>Gerar um novo código</button>
         </div>
         <OtherWays ways={ways.filter(way => way !== 'pix')} busy={busy} onWay={onWay} />

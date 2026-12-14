@@ -9,12 +9,12 @@ import { entriesChanged } from './entryStatus';
 
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal<typeof import('@/api')>()),
-  listEntries: vi.fn(), changeEntry: vi.fn(), sayEntryPayment: vi.fn(), getBoletoAccount: vi.fn(),
+  listEntries: vi.fn(), changeEntry: vi.fn(), sayEntryPayment: vi.fn(), getPaymentAccount: vi.fn(),
 }));
 
 const boreal = row({ id: 'e2', company: 'Boreal', key: 'boreal', name: 'Bruno Reis', email: 'bruno@boreal.com.br', entry: 'Allowed', companyId: 'c2', value: 600 });
 const cedro = row({ id: 'e3', company: 'Cedro', key: 'cedro', cnpj: '12345678000195', entry: 'Allowed', companyId: 'c3', payment: 'Paid', paidAt: '2026-12-13T12:00:00Z' });
-const account: api.BoletoAccount = { canKeep: true, connected: false, clientIdEnd: null, connectedAt: null, dueInDays: null, answeredAt: null, chargedAt: null, failedAt: null, failure: null, failing: false };
+const account: api.PaymentAccount = { canKeep: true, connected: false, test: false, keyEnd: null, connectedAt: null, ways: null, noticeAt: null, answeredAt: null, chargedAt: null, failedAt: null, failure: null, failing: false, standing: null };
 const have = (...entries: api.EntryRow[]) => vi.mocked(api.listEntries).mockResolvedValue({ chatAddress: 'https://chat.test', entries });
 const show = (address = '/') => render(<MemoryRouter initialEntries={[address]}><EntriesPage /></MemoryRouter>);
 const choose = async (user: ReturnType<typeof userEvent.setup>, status: RegExp, to: RegExp) => {
@@ -22,7 +22,7 @@ const choose = async (user: ReturnType<typeof userEvent.setup>, status: RegExp, 
   await user.click(await screen.findByRole('menuitemradio', { name: to }));
 };
 
-beforeEach(() => { vi.mocked(api.getBoletoAccount).mockResolvedValue(account); });
+beforeEach(() => { vi.mocked(api.getPaymentAccount).mockResolvedValue(account); });
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
 describe('the companies that came in before paying', () => {
@@ -60,7 +60,7 @@ describe('the companies that came in before paying', () => {
     await choose(user, /^Pagamento da Boreal: Pendente/, /^Pago/);
     expect(api.sayEntryPayment).not.toHaveBeenCalled();
     const asked = within(screen.getByRole('dialog', { name: 'Marcar a Boreal como paga?' }));
-    expect(asked.getByText(/O boleto não é cancelado no PicPay/)).toBeVisible();
+    expect(asked.getByText(/O boleto não é cancelado no Asaas/)).toBeVisible();
     await user.click(asked.getByRole('button', { name: 'Marcar como pago' }));
     expect(api.sayEntryPayment).toHaveBeenCalledWith('e2', 'Paid');
     expect(api.changeEntry).not.toHaveBeenCalled();
@@ -174,7 +174,7 @@ describe('the companies that came in before paying', () => {
     expect(await screen.findByRole('link', { name: 'Ligar em Recebimento' })).toHaveAttribute('href', '/platform/financeiro?aba=recebimento');
     unmount();
 
-    vi.mocked(api.getBoletoAccount).mockResolvedValue({ ...account, connected: true });
+    vi.mocked(api.getPaymentAccount).mockResolvedValue({ ...account, connected: true, ways: { pix: true, boleto: true, card: true, dueInDays: 5 } });
     show();
     expect(await screen.findByText('Nenhuma empresa pendente')).toBeVisible();
     await waitFor(() => expect(screen.queryByText('O boleto ainda está desligado')).not.toBeInTheDocument());

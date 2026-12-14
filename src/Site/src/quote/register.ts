@@ -6,8 +6,8 @@ const path = '/api/site/quote-requests';
 /**
  * Tells SIPAT Online who made this quote: the name, the e-mail, the company, the plan, the people and the value, and
  * whether it left as the file or as an e-mail (Rafael Palma, 11/12/2026: RAFA-0004). The platform keeps it, lists it
- * for the operation and e-mails it; asked by e-mail, the platform also sends the quote to the buyer's own address. It
- * never holds the PDF back: it goes alongside, survives the page closing (keepalive), and a platform that does not answer
+ * for the operation and e-mails it; asked by e-mail, the platform also sends the quote to the buyer's own address, with
+ * the PDF attached. It never holds a download back: it goes alongside, survives the page closing (keepalive), and a platform that does not answer
  * (the site alone, on this computer) costs the visitor nothing. The answer says whether the platform took it, which the
  * dialog tells the buyer only when they are waiting for the e-mail.
  */

@@ -24,6 +24,11 @@ public static class PlatformDirectoryEndpoints
                 IUseCase<ChangePlatformEmployeesCommand, PlatformEmployeeStatusChange> change, CancellationToken cancellationToken) =>
                 (await change.HandleAsync(new ChangePlatformEmployeesCommand(tenantId, request.UserIds, request.IsActive), cancellationToken)).ToHttp(value => Results.Ok(value)))
             .WithName("ChangePlatformCompanyEmployeesStatus");
+        // the signup of the company's login page; off, only who has the key of a link signs up
+        companies.MapPut("/{tenantId:guid}/login-signup", async (Guid tenantId, ChangeCompanySignupRequest request,
+                IUseCase<ChangeCompanySignupCommand, bool> change, CancellationToken cancellationToken) =>
+                (await change.HandleAsync(new ChangeCompanySignupCommand(tenantId, request.Enabled), cancellationToken)).ToHttp(enabled => Results.Ok(new { loginSignup = enabled })))
+            .WithName("ChangeCompanyLoginSignup");
         // where the units are, for the operation's map; null takes one off it
         platform.MapGet("/units", async (IUseCase<ListUnitPlacesQuery, IReadOnlyList<UnitPlace>> list, CancellationToken cancellationToken) =>
                 (await list.HandleAsync(new ListUnitPlacesQuery(), cancellationToken)).ToHttp(value => Results.Ok(value)))

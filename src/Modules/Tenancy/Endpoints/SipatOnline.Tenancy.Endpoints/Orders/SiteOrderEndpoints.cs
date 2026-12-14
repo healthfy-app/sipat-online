@@ -23,10 +23,8 @@ public static class SiteOrderEndpoints
 
     public const string NoticePolicy = "site-payment-notices";
 
-    /// <summary>A card is tried a few times a minute from one address: whoever tests stolen cards needs many more.</summary>
-    public const string CardPolicy = "site-card-payments";
-
-    private const string BearerPrefix = "Bearer ";
+    /// <summary>Where Asaas puts the token the server gave it for the notices.</summary>
+    private const string NoticeHeader = "asaas-access-token";
 
     public static IEndpointRouteBuilder MapSiteOrderEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -73,16 +71,6 @@ public static class SiteOrderEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("SiteOrderBoleto");
 
-        // the card itself goes from the buyer's browser to the gateway; what comes here is the token the gateway gave for it
-        site.MapPost("/orders/card", async (
-                SiteCardRequest card, HttpContext context, IUseCase<PayByCardCommand, SiteOrderView> pay, TimeProvider clock,
-                CancellationToken cancellationToken) =>
-            (await pay.HandleAsync(new PayByCardCommand(card.Ticket, card.Token, Address(context)), cancellationToken))
-                .ToHttp(order => SiteOrderAnswer.Of(order, clock)))
-            .RequireRateLimiting(CardPolicy)
-            .WithMetadata(new RequestSizeLimitAttribute(4_096))
-            .WithName("PaySiteOrderByCard");
-
         site.MapPost("/orders/activate", async (
                 ActivateSiteOrderCommand command, IUseCase<ActivateSiteOrderCommand, SiteOrderView> activate, TimeProvider clock,
                 CancellationToken cancellationToken) =>
@@ -93,13 +81,13 @@ public static class SiteOrderEndpoints
 
         // only a forged notice and a gateway that is away are refused. One that is lost is made up for by SettleWaitingOrders, but
         // for a payment given back after the portal is open: there only the notice tells
-        site.MapPost("/payments/picpay", async (
-                PicPayNotice notice, HttpContext context, IUseCase<ReceivePaymentNoticeCommand, bool> receive, CancellationToken cancellationToken) =>
-            (await receive.HandleAsync(new ReceivePaymentNoticeCommand(NoticeToken(context), notice.Data?.MerchantChargeId), cancellationToken))
+        site.MapPost("/payments/asaas", async (
+                AsaasNotice notice, HttpContext context, IUseCase<ReceivePaymentNoticeCommand, bool> receive, CancellationToken cancellationToken) =>
+            (await receive.HandleAsync(new ReceivePaymentNoticeCommand(context.Request.Headers[NoticeHeader].ToString(), notice.Payment?.Id), cancellationToken))
                 .ToHttp(authentic => authentic ? Results.Ok() : Results.Unauthorized()))
             .RequireRateLimiting(NoticePolicy)
             .WithMetadata(new RequestSizeLimitAttribute(65_536))
-            .WithName("PicPayPaymentNotice");
+            .WithName("AsaasPaymentNotice");
 
         endpoints.MapGet("/api/platform/site-orders", async (
                 IUseCase<ListSiteOrdersQuery, IReadOnlyList<SiteOrder>> list, CancellationToken cancellationToken) =>
@@ -133,16 +121,9 @@ public static class SiteOrderEndpoints
         return endpoints;
     }
 
-    /// <summary>The secret agreed with PicPay, which its documentation shows bare and its own module also takes after "Bearer".</summary>
-    private static string NoticeToken(HttpContext context)
-    {
-        var header = context.Request.Headers.Authorization.ToString();
-        return header.StartsWith(BearerPrefix, StringComparison.OrdinalIgnoreCase) ? header[BearerPrefix.Length..] : header;
-    }
-
     /// <summary>
-    /// The address the request came from, as the proxy in front tells it (UseForwardedHeaders): the gateway's fraud check asks
-    /// for it, and the ceilings count by it. It is never one the page sends.
+    /// The address the request came from, as the proxy in front tells it (UseForwardedHeaders): the ceiling of the boletos
+    /// counts by it. It is never one the page sends.
     /// </summary>
     private static string? Address(HttpContext context) =>
         context.Connection.RemoteIpAddress is { } address ? (address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address).ToString() : null;

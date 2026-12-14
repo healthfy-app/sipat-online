@@ -151,7 +151,7 @@ describe('tenant learning dashboard', () => {
   });
 
   it('pages through the company participants and filters them by name', async () => {
-    const people = Array.from({ length: 11 }, (_, index) => ({
+    const people = Array.from({ length: 30 }, (_, index) => ({
       id: `p${index}`, displayName: `Pessoa ${String(index + 1).padStart(2, '0')}`, loginIdentifier: `MAT-${index}`, isActive: true,
     }));
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
@@ -160,7 +160,9 @@ describe('tenant learning dashboard', () => {
       }
       if (url === '/api/admin/learning/participation') return Response.json(people.map(person => ({
         participantId: person.id, displayName: person.displayName, loginIdentifier: person.loginIdentifier, trackId: 't1', trackTitle: 'Ergonomia',
-        assignedAt: '2026-01-01T00:00:00Z', lessonCount: 2, completedLessonCount: 0, progressPercentage: 0, isCompleted: false,
+        assignedAt: '2026-01-01T00:00:00Z', lessonCount: 2, isCompleted: person.id === 'p20',
+        // the 21st finished and the 12th is halfway
+        completedLessonCount: person.id === 'p20' ? 2 : person.id === 'p11' ? 1 : 0, progressPercentage: person.id === 'p20' ? 100 : person.id === 'p11' ? 50 : 0,
       })));
       throw new Error(`Unexpected request: ${url}`);
     }));
@@ -170,13 +172,29 @@ describe('tenant learning dashboard', () => {
 
     const table = await screen.findByRole('table', { name: 'Colaboradores da empresa' });
     expect(screen.getByRole('heading', { name: 'Colaboradores da Acme' })).toBeVisible();
-    expect(within(table).getAllByRole('row')).toHaveLength(9);
-    expect(screen.getByText('Mostrando 1–8 de 11')).toBeVisible();
+    // a hundred fit in a page, whoever finished first and the rest by progress
+    const people30 = () => within(table).getAllByRole('row').slice(1).map(row => within(row).getAllByRole('cell')[0].textContent);
+    expect(people30()).toHaveLength(30);
+    expect(people30().slice(0, 3)).toEqual(['Pessoa 21MAT-20', 'Pessoa 12MAT-11', 'Pessoa 01MAT-0']);
+    expect(screen.getByRole('columnheader', { name: 'Situação' })).toHaveAttribute('aria-sort', 'descending');
+    expect(screen.queryByRole('button', { name: 'Próxima página' })).not.toBeInTheDocument();
+
+    // any title puts the table in its order, and a second click turns it around
+    await user.click(screen.getByRole('button', { name: 'Colaborador' }));
+    expect(people30()[0]).toBe('Pessoa 01MAT-0');
+    await user.click(screen.getByRole('button', { name: 'Colaborador' }));
+    expect(people30()[0]).toBe('Pessoa 30MAT-29');
+    expect(screen.getByRole('columnheader', { name: 'Colaborador' })).toHaveAttribute('aria-sort', 'descending');
+    await user.click(screen.getByRole('button', { name: 'Colaborador' }));
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Por página' }), '25');
+    expect(people30()).toHaveLength(25);
+    expect(screen.getByText('Mostrando 1–25 de 30')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Página anterior' })).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Próxima página' }));
-    expect(screen.getByText('Mostrando 9–11 de 11')).toBeVisible();
-    expect(within(table).getByText('Pessoa 11')).toBeVisible();
+    expect(screen.getByText('Mostrando 26–30 de 30')).toBeVisible();
+    expect(within(table).getByText('Pessoa 30')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Próxima página' })).toBeDisabled();
 
     await user.type(screen.getByPlaceholderText('Buscar por nome ou login'), 'pessoa 03');

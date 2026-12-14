@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
+import { Pagination, usePageSize } from '@/components/ui/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LoadingState from '@/LoadingState';
 import ParticipantOutcomesPanel from '@/ParticipantOutcomesPanel';
@@ -30,7 +31,8 @@ import CompanyAddress from './CompanyAddress';
 import CompanyAvatar from './CompanyAvatar';
 import PeopleLimitButton from './PeopleLimitButton';
 
-const pageSize = 50;
+/** How many people are read at a time to select everyone, the most the server gives. */
+const mostAtOnce = 100;
 const searchDelay = 300;
 
 /** Active is the normal case and stays quiet; only an inactive person stands out. */
@@ -52,6 +54,7 @@ export default function CompanyPage() {
   const showingAdministration = section === 'administracao';
   const { unit, unplaced, place, units } = useUnitScope();
   const [page, setPage] = useState<PlatformCompanyEmployeePage | null>(null);
+  const [size, setSize] = usePageSize();
   const [overview, setOverview] = useState<PlatformCompanyOverview | null>(null);
   const [searchInput, setSearchInput] = useState(initialSearch);
   const [search, setSearch] = useState(initialSearch);
@@ -99,7 +102,7 @@ export default function CompanyPage() {
     let current = true;
     setIsLoading(true);
     setError('');
-    getPlatformCompanyEmployees(companyId, { offset, limit: pageSize, search, includeInactive, place })
+    getPlatformCompanyEmployees(companyId, { offset, limit: size, search, includeInactive, place })
       .then((result) => { if (current) setPage(result); })
       .catch((loadError) => {
         if (!current) return;
@@ -108,7 +111,7 @@ export default function CompanyPage() {
       })
       .finally(() => { if (current) setIsLoading(false); });
     return () => { current = false; };
-  }, [companyId, includeInactive, offset, search, reload, place]);
+  }, [companyId, includeInactive, offset, size, search, reload, place]);
 
   const pageIds = page?.items.map((employee) => employee.id) ?? [];
   const allSelected = pageIds.length > 0 && pageIds.every((id) => selected.has(id));
@@ -127,8 +130,8 @@ export default function CompanyPage() {
     setError('');
     try {
       const all = new Set(selected);
-      for (let next = 0, total = 1; next < total; next += pageSize) {
-        const part = await getPlatformCompanyEmployees(companyId, { offset: next, limit: pageSize, search, includeInactive, place });
+      for (let next = 0, total = 1; next < total; next += mostAtOnce) {
+        const part = await getPlatformCompanyEmployees(companyId, { offset: next, limit: mostAtOnce, search, includeInactive, place });
         part.items.forEach((employee) => all.add(employee.id));
         total = part.totalCount;
       }
@@ -191,8 +194,6 @@ export default function CompanyPage() {
     return <Navigate replace to={`/platform/companies/${companyId}/${section === 'administradores' ? 'administracao' : 'colaboradores'}${location.search}`} />;
 
   const companyName = page?.companyName ?? overview?.name ?? '';
-  const currentPage = Math.floor(offset / pageSize) + 1;
-  const pageCount = Math.max(1, Math.ceil((page?.totalCount ?? 0) / pageSize));
   const canSetCertificateLogo = overview?.plan === undefined || overview.plan === 'Ouro' || overview.plan === 'Diamante';
   const missingAdministrator = overview !== null && overview.administratorCount === 0;
   const participantCount = page?.totalCount ?? overview?.employeeCount ?? 0;
@@ -358,13 +359,7 @@ export default function CompanyPage() {
                     ))}
                   </TableBody>
                 </Table>
-                {pageCount > 1 && <div aria-label="Paginação de colaboradores" className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground" role="group">
-                  <span>Página {currentPage} de {pageCount} · {page.totalCount.toLocaleString('pt-BR')} resultados</span>
-                  <div className="flex gap-2">
-                    <Button disabled={offset === 0 || isLoading} onClick={() => setOffset(Math.max(0, offset - pageSize))} size="sm" variant="outline">Anterior</Button>
-                    <Button disabled={offset + pageSize >= page.totalCount || isLoading} onClick={() => setOffset(offset + pageSize)} size="sm" variant="outline">Próxima</Button>
-                  </div>
-                </div>}
+                <Pagination busy={isLoading} label="Paginação de colaboradores" onPage={(next) => setOffset(next * size)} onSize={setSize} page={Math.floor(offset / size)} size={size} total={page.totalCount} />
               </>
             ) : (
               <EmptyState title={search ? 'Nenhum colaborador encontrado. Tente outro nome ou login.' : 'Nenhum colaborador para exibir.'} />

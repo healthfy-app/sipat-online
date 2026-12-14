@@ -19,7 +19,7 @@ export interface EntryRow {
   /** Null while the buyer has not created the password: the company is only born then. */
   companyId: string | null;
   payment: EntryPayment; paidAt: string | null;
-  /** The operation said it was paid, and PicPay did not confirm it so far. */
+  /** The operation said it was paid, and Asaas did not confirm it so far. */
   paidByHand: boolean;
   /** Paid after the operation kept it out: somebody paid and cannot come in. */
   paidAfterBlocked: boolean;

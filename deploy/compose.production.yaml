@@ -41,7 +41,7 @@ x-api-environment: &api-environment
   SipatOnline__QuoteMail__Password: ${QUOTE_MAIL_PASSWORD:-}
   SipatOnline__QuoteMail__From: ${QUOTE_MAIL_FROM:-}
   SipatOnline__QuoteMail__To: ${QUOTE_MAIL_TO:-}
-  # seals the PicPay account the operation connects on its own screen; without it the site sells by quote and WhatsApp
+  # seals the Asaas account the operation connects on its own screen; without it the site sells by quote and WhatsApp
   SipatOnline__PaymentVault__Key: ${PAYMENT_VAULT_KEY:-}
   SipatOnline__SiteOrders__SiteUrl: ${SITE_HOST:+https://${SITE_HOST}}
   SipatOnline__VideoConversion__Enabled: "true"

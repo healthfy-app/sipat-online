@@ -6,11 +6,10 @@ namespace SipatOnline.Tenancy.Application.Quotes;
 
 /// <summary>
 /// To who asked for the quote by e-mail: the plan, the people, the value and until when it holds, with the button that
-/// opens the checkout already filled. It is written to be forwarded to whoever approves the purchase, so it reads whole
-/// without the PDF, which stays in the downloads of the device that asked. It replaces the draft the site used to open in
-/// the visitor's own mail program, which could only be plain text and promised an attachment it could not attach.
+/// opens the checkout already filled, and the PDF attached (Rafael Palma, 14/12/2026: who asks by e-mail gets the file there,
+/// not in the downloads). It is written to be forwarded to whoever approves the purchase, so it reads whole without the PDF.
 /// </summary>
-public sealed class QuoteSentLetter(IQuoteRequestStore quotes, ISiteMailDesk desk, IPaymentGateway gateway) : ISiteMailWriter
+public sealed class QuoteSentLetter(IQuoteRequestStore quotes, ISiteMailDesk desk, IPaymentGateway gateway, IQuoteDocument document) : ISiteMailWriter
 {
     private static readonly CultureInfo Brazil = CultureInfo.GetCultureInfo("pt-BR");
 
@@ -20,6 +19,7 @@ public sealed class QuoteSentLetter(IQuoteRequestStore quotes, ISiteMailDesk des
     {
         if (await quotes.FindAsync(reference, cancellationToken) is not { } request) return null;
 
+        var ways = await gateway.StateAsync(cancellationToken);
         var people = $"até {request.People.ToString("N0", Brazil)} pessoas";
         var value = request.Value.ToString("C", Brazil);
         var validUntil = request.RequestedAt.ToOffset(desk.ClockOffset).AddDays(QuoteRequestRules.ValidDays).ToString("dd/MM/yyyy", Brazil);
@@ -29,7 +29,7 @@ public sealed class QuoteSentLetter(IQuoteRequestStore quotes, ISiteMailDesk des
             new("Participantes", people),
             new("Valor", value),
             new("Inclui", "Uma SIPAT, com 30 dias de acesso à plataforma"),
-            new("Pagamento", OrderWords.Ways(await gateway.StateAsync(cancellationToken))),
+            new("Pagamento", OrderWords.Ways(ways)),
             new("Número", request.Number),
             new("Validade", $"até {validUntil}"),
         ];
@@ -40,7 +40,7 @@ public sealed class QuoteSentLetter(IQuoteRequestStore quotes, ISiteMailDesk des
             "Orçamento",
             "O seu orçamento",
             "da SIPAT Online.",
-            [OrderWords.Greeting(request.Name), "Este é o orçamento que você pediu no site, pronto para encaminhar a quem aprova a compra."])
+            [OrderWords.Greeting(request.Name), "Este é o orçamento que você pediu no site, com o PDF em anexo, pronto para encaminhar a quem aprova a compra."])
         {
             Action = new MailAction("Contratar este plano", desk.BuyPage(request.Plan.ToString(), request.People),
                 "O link abre a contratação com o plano e o número de pessoas já escolhidos."),
@@ -48,10 +48,14 @@ public sealed class QuoteSentLetter(IQuoteRequestStore quotes, ISiteMailDesk des
             Facts = facts,
             Closing =
             [
-                "O PDF, com tudo o que o plano inclui e os quatro planos lado a lado, ficou nos downloads do aparelho em que você fez o pedido.",
+                "O PDF em anexo traz tudo o que o plano inclui e os quatro planos lado a lado.",
                 "Dúvidas? É só responder a este e-mail.",
             ],
         };
-        return new MailLetter(request.Email, desk.Answers, null, $"Orçamento SIPAT Online: plano {request.Plan}, {people}", content);
+        return new MailLetter(request.Email, desk.Answers, null, $"Orçamento SIPAT Online: plano {request.Plan}, {people}", content)
+        {
+            Attachment = new MailAttachment($"Orcamento-SIPAT-Online-{request.Plan}-{request.People}-pessoas.pdf", "application/pdf",
+                document.Render(request, ways)),
+        };
     }
 }

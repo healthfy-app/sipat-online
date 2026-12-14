@@ -24,4 +24,6 @@ public sealed record PlatformCompanyOverview(
     int? CityCode = null,
     // how to reach the company and where it is, for the operation's map
     string? Contact = null,
-    string? Address = null);
+    string? Address = null,
+    // the login page takes the signup of who has no login, as every company starts
+    bool LoginSignup = true);

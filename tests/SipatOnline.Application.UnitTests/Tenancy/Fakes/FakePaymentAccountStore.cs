@@ -2,12 +2,15 @@ using SipatOnline.Tenancy.Application.Payments;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 
-/// <summary>The account in memory; a save, a removal and a change of the card are noted in the journal shared with the audit.</summary>
+/// <summary>The account in memory; a save, a removal and a change of the ways to pay are noted in the journal shared with the audit.</summary>
 internal sealed class FakePaymentAccountStore(List<string> journal) : IPaymentAccountStore
 {
     public bool CanKeep { get; set; } = true;
 
-    public PaymentAccount? Kept { get; private set; }
+    public PaymentAccount? Kept { get; set; }
+
+    /// <summary>What happens right after an account is kept or forgotten, as the operation closing the page.</summary>
+    public Action Changed { get; set; } = () => { };
 
     public Task<PaymentAccount?> FindAsync(CancellationToken cancellationToken) => Task.FromResult(Kept);
 
@@ -15,13 +18,14 @@ internal sealed class FakePaymentAccountStore(List<string> journal) : IPaymentAc
     {
         Kept = account;
         journal.Add("saved");
+        Changed();
         return Task.CompletedTask;
     }
 
-    public Task SetCardAsync(CardTerms? card, CancellationToken cancellationToken)
+    public Task SetWaysAsync(PaymentWays ways, CancellationToken cancellationToken)
     {
-        Kept = Kept! with { Card = card };
-        journal.Add(card is null ? "card off" : "card on");
+        Kept = Kept! with { Ways = ways };
+        journal.Add("ways");
         return Task.CompletedTask;
     }
 
@@ -29,6 +33,7 @@ internal sealed class FakePaymentAccountStore(List<string> journal) : IPaymentAc
     {
         Kept = null;
         journal.Add("removed");
+        Changed();
         return Task.CompletedTask;
     }
 }

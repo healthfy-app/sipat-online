@@ -6,7 +6,7 @@ namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 /// The orders, with the same conditions of the real store: each step forward says whether it was this call that took it. The
 /// tries of a card are kept here too, as in the real one they are columns of the order.
 /// </summary>
-internal sealed class FakeSiteOrderStore(TimeProvider? clock = null) : ISiteOrderStore, ICardAttempts
+internal sealed class FakeSiteOrderStore : ISiteOrderStore
 {
     private readonly Dictionary<Guid, SiteOrder> rows = [];
 
@@ -96,25 +96,6 @@ internal sealed class FakeSiteOrderStore(TimeProvider? clock = null) : ISiteOrde
 
     public Task<IReadOnlyList<SiteOrder>> LatestAsync(int take, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SiteOrder>>([.. rows.Values.OrderByDescending(order => order.CreatedAt).Take(take)]);
-
-    public async Task<bool> BeginAsync(Guid orderId, string? last, PaymentCharge attempt, int most, CancellationToken cancellationToken)
-    {
-        if (Meanwhile is { } other)
-        {
-            Meanwhile = null;
-            await other();
-        }
-
-        var order = rows[orderId];
-        if (order.Status != SiteOrderStatus.Pending || order.Charge?.Id != last || order.CardAttempts >= most) return false;
-        await Change(orderId, row => row with { Method = PaymentMethod.Card, Charge = attempt, CardAttempts = row.CardAttempts + 1 });
-        return true;
-    }
-
-    public Task EndAsync(Guid orderId, string chargeId, CancellationToken cancellationToken) =>
-        rows[orderId] is { Status: SiteOrderStatus.Pending, Method: PaymentMethod.Card, Charge: { } charge } && charge.Id == chargeId
-            ? Change(orderId, row => row with { Charge = charge with { Until = (clock ?? TimeProvider.System).GetUtcNow() } })
-            : Task.CompletedTask;
 
     public Task Change(Guid id, Func<SiteOrder, SiteOrder> change)
     {

@@ -1,7 +1,7 @@
 /**
- * How the quote leaves the page. "Baixar o PDF" saves the file. "Receber por e-mail" saves it too and has SIPAT Online
- * send the quote to the buyer's own address (register.ts), as a page with the look of the site's other e-mails, for the
- * buyer to forward. The site no longer opens the buyer's mail program: a draft there is plain text and takes no attachment.
+ * How the quote leaves the page. "Baixar o PDF" saves the file. "Receber por e-mail" saves nothing here:
+ * SIPAT Online draws the same PDF (QuotePdf.cs in src/Modules/Tenancy) and sends it attached to the buyer's own address
+ * (register.ts), for the buyer to forward.
  */
 
 /** Saves a file with the browser's download. */

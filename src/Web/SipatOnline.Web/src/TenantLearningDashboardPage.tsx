@@ -1,35 +1,28 @@
 import {
-  Award, CalendarClock, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, ExternalLink, FileSpreadsheet, Lock, PlayCircle, Search,
-  TriangleAlert, Users, type LucideIcon,
+  CalendarClock, CheckCircle2, CircleDashed, FileSpreadsheet, Lock, PlayCircle, TriangleAlert, Users, type LucideIcon,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  certificatePdfUrl, getCompanyRegistry, listAllParticipants, listCompanyCertificates, listLearningParticipation, listParticipantProfiles,
+  getCompanyRegistry, listAllParticipants, listCompanyCertificates, listLearningParticipation, listParticipantProfiles,
   NO_UNIT, type CompanyCertificate, type CompanyRegistry, type LearningParticipantProgress, type ParticipantProfile,
 } from './api';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import {
-  participantProgressStatuses,
   receiving,
   summarizeCompanyProgress,
   summarizeParticipants,
   type CompanyLearningOverview,
-  type ParticipantProgressFilter,
 } from './participantProgress';
 import {
   completionsByDate,
   formatDuration,
-  formatShortDate,
   parseDateKey,
   statusColors,
-  statusShortLabels,
   toParticipantRows,
   type ParticipantRow,
 } from './dashboard/companyDashboardData';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
 import UnplacedNotice, { PlaceUnplaced } from './collaborators/UnplacedNotice';
@@ -37,6 +30,7 @@ import FirstCoordinationCard from './coordination/FirstCoordinationCard';
 import { activeParticipantsByDay, totalWatchedMilliseconds } from './dashboard/activity';
 import { byUnit, type UnitGroup } from './dashboard/byUnit';
 import { ColumnChart, type ColumnPoint } from './dashboard/charts';
+import { ParticipantsTable } from './dashboard/ParticipantsTable';
 import { StepList, TrainingList } from './dashboard/StepPanels';
 import { standingOf, type DayStanding, type Standing } from './dashboard/whereAreThey';
 import { dayAndMonth } from './trainings/dayOpening';
@@ -47,17 +41,10 @@ import { inPlace, unplacedName, useUnitScope } from './trainings/unitScope';
 import { forWhom, useAudiences } from './trainings/useAudiences';
 import { filterByTraining, useTrainingFilter } from './trainings/useTrainingFilter';
 
-const PAGE_SIZE = 8;
 /** Série única "concluído": mesma cor do status Concluiu, para as duas leituras baterem. */
 const COMPLETION_COLOR = statusColors.completed;
 // people coming in: the blue of the reference palette, validated against the status green (it is not a status)
 const ACTIVITY_COLOR = '#2a78d6';
-
-const progressBar = cn(
-  'h-1.5 w-full appearance-none overflow-hidden rounded-full border-0 bg-muted',
-  '[&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-[var(--meter)]',
-  '[&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-[var(--meter)]',
-);
 
 const pluralize = (count: number, one: string, many: string) => `${count.toLocaleString('pt-BR')} ${count === 1 ? one : many}`;
 const percentOf = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
@@ -449,152 +436,6 @@ function Panel({ id, title, count, children }: { id: string; title: string; coun
   );
 }
 
-// ── Colaboradores (tabela paginada) ─────────────────────────────────────────
-
-/** `certificates`: each person's, by id; absent, the table has no Certificado column. */
-function ParticipantsTable({ rows, certificates }: {
-  rows: readonly ParticipantRow[];
-  certificates?: ReadonlyMap<string, CompanyCertificate[]>;
-}) {
-  const columns = ['Colaborador', 'Situação', 'Dias concluídos', 'Progresso', 'Tempo assistido', 'Último acesso', ...(certificates ? ['Certificado'] : [])];
-  const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<ParticipantProgressFilter>('all');
-  const [page, setPage] = useState(0);
-
-  const filtered = useMemo(() => {
-    const needle = normalize(query);
-    return rows.filter((row) => (status === 'all' || row.status === status)
-      && (!needle || normalize(row.displayName).includes(needle) || normalize(row.loginIdentifier).includes(needle)));
-  }, [query, rows, status]);
-
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, pageCount - 1);
-  const visible = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
-  const first = filtered.length === 0 ? 0 : currentPage * PAGE_SIZE + 1;
-  const last = currentPage * PAGE_SIZE + visible.length;
-
-  return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="relative min-w-[min(100%,16rem)] flex-1">
-          <span className="sr-only">Buscar colaborador</span>
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="pl-9"
-            onChange={(event) => { setQuery(event.target.value); setPage(0); }}
-            placeholder="Buscar por nome ou login"
-            type="search"
-            value={query}
-          />
-        </label>
-        <label className="w-full sm:w-60">
-          <span className="sr-only">Filtrar por situação</span>
-          <NativeSelect
-            onChange={(event) => { setStatus(event.target.value as ParticipantProgressFilter); setPage(0); }}
-            value={status}
-          >
-            <option value="all">Todas as situações ({rows.length})</option>
-            {participantProgressStatuses.map((item) => {
-              const count = rows.filter((row) => row.status === item).length;
-              return count > 0 ? <option key={item} value={item}>{statusShortLabels[item]} ({count})</option> : null;
-            })}
-          </NativeSelect>
-        </label>
-      </div>
-
-      <div className="overflow-x-auto">
-        <table aria-label="Colaboradores da empresa" className={cn('m-0 w-full border-collapse text-sm', certificates ? 'min-w-[48rem]' : 'min-w-[44rem]')}>
-          <thead>
-            <tr className="border-b border-border">
-              {columns.map((label, index) => (
-                <th
-                  className={cn(
-                    'h-9 whitespace-nowrap px-3 text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-muted-foreground',
-                    index >= 4 ? 'text-right' : 'text-left',
-                  )}
-                  key={label}
-                  scope="col"
-                >
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {visible.length === 0 ? (
-              <tr>
-                <td className="px-3 py-10 text-center text-sm text-muted-foreground" colSpan={columns.length}>Nenhum colaborador encontrado com esses filtros.</td>
-              </tr>
-            ) : visible.map((row) => (
-              <tr className="border-b border-border last:border-0 hover:bg-muted/50" key={row.id}>
-                <td className="px-3 py-2.5">
-                  <div className="grid min-w-44">
-                    <strong className="font-semibold">{row.displayName}</strong>
-                    <span className="text-xs text-muted-foreground">{row.loginIdentifier}</span>
-                  </div>
-                </td>
-                <td className="px-3 py-2.5">
-                  <span className="inline-flex items-center gap-2 whitespace-nowrap">
-                    <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: statusColors[row.status] }} />
-                    {statusShortLabels[row.status]}
-                  </span>
-                </td>
-                <td className="px-3 py-2.5 tabular-nums">
-                  {row.assignedTrackCount === 0 ? <span className="text-muted-foreground">—</span> : `${row.completedTrackCount} de ${row.assignedTrackCount}`}
-                </td>
-                <td className="px-3 py-2.5">
-                  <div className="flex items-center gap-2.5">
-                    <progress
-                      aria-label={`${row.displayName}: ${row.progressPercentage}% das aulas`}
-                      className={cn(progressBar, 'w-28')}
-                      max={100}
-                      style={{ '--meter': COMPLETION_COLOR } as React.CSSProperties}
-                      value={row.progressPercentage}
-                    />
-                    <span className="w-9 text-right text-xs tabular-nums text-muted-foreground">{row.progressPercentage}%</span>
-                  </div>
-                </td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{row.watchedMilliseconds > 0 ? formatDuration(row.watchedMilliseconds) : <span className="text-muted-foreground">—</span>}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{formatShortDate(row.lastAccessedAt)}</td>
-                {certificates && <td className="px-3 py-2.5 text-right">
-                  <PersonCertificates certificates={certificates.get(row.id) ?? []} name={row.displayName} />
-                </td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <nav aria-label="Paginação dos colaboradores" className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-xs tabular-nums text-muted-foreground">
-          {filtered.length === 0 ? 'Nenhum resultado' : `Mostrando ${first}–${last} de ${filtered.length}`}
-        </span>
-        <div className="flex items-center gap-2">
-          <Button
-            aria-label="Página anterior"
-            disabled={currentPage === 0}
-            onClick={() => setPage(currentPage - 1)}
-            size="sm"
-            variant="outline"
-          >
-            <ChevronLeft /> Anterior
-          </Button>
-          <span className="min-w-24 text-center text-xs tabular-nums text-muted-foreground">Página {currentPage + 1} de {pageCount}</span>
-          <Button
-            aria-label="Próxima página"
-            disabled={currentPage >= pageCount - 1}
-            onClick={() => setPage(currentPage + 1)}
-            size="sm"
-            variant="outline"
-          >
-            Próxima <ChevronRight />
-          </Button>
-        </div>
-      </nav>
-    </div>
-  );
-}
-
 // ── Ritmo de conclusão: colunas por data ────────────────────────────────────
 
 const dateLabel = (key: string, options: Intl.DateTimeFormatOptions) => parseDateKey(key).toLocaleDateString('pt-BR', options);
@@ -756,73 +597,5 @@ function SummaryCard({ icon: Icon, label, value, note, tone, pressed, onClick }:
       onClick={onClick} type="button">
       {body}
     </button>
-  );
-}
-
-function normalize(value: string): string {
-  return value.trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('pt-BR');
-}
-
-// the date printed on the certificate
-const issuedOn = (value: string) => new Date(value).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
-
-/** The medal of a certificate: a green coin with a ring, so two of them overlap cleanly. */
-function Medal() {
-  return (
-    <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-primary ring-2 ring-card">
-      <Award className="size-3.5! text-primary!" />
-    </span>
-  );
-}
-
-const pill = cn(
-  'm-0 inline-flex min-w-0 items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 text-left no-underline',
-  'cursor-pointer transition-colors hover:border-primary/40 hover:bg-accent data-[state=open]:border-primary/40 data-[state=open]:bg-accent',
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-);
-
-/**
- * A person's certificates in the table, shown as what they are: the certificate itself (its medal and the date it was
- * issued; the training is the one chosen at the top, and its name is in the tooltip), which opens in a new tab (the
- * browser's viewer downloads it from there). Several make one pill that lists them by name.
- */
-function PersonCertificates({ certificates, name }: { certificates: readonly CompanyCertificate[]; name: string }) {
-  if (certificates.length === 0) return <span className="text-muted-foreground">—</span>;
-  if (certificates.length === 1) {
-    const [certificate] = certificates;
-    return (
-      <a aria-label={`Ver o certificado de ${certificate.eventTitle} de ${name}`} className={cn(pill, 'whitespace-nowrap pr-3 text-[0.8125rem] font-semibold tabular-nums text-foreground')}
-        href={certificatePdfUrl(certificate.id, true)} rel="noopener noreferrer" target="_blank"
-        title={`${certificate.eventTitle} · emitido em ${issuedOn(certificate.issuedAt)}${certificate.isDemonstration ? ' · demonstrativo' : ''}`}>
-        <Medal />
-        {issuedOn(certificate.issuedAt)}
-      </a>
-    );
-  }
-  return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
-        <button aria-label={`Certificados de ${name}`} className={cn(pill, 'whitespace-nowrap pr-2.5 text-[0.8125rem] font-semibold text-foreground')} type="button">
-          <span className="flex -space-x-2.5"><Medal /><Medal /></span>
-          {certificates.length} certificados
-          <ChevronDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-[min(21rem,calc(100vw-1.5rem))]">
-        <DropdownMenuLabel className="truncate">Certificados de {name}</DropdownMenuLabel>
-        {certificates.map(certificate => (
-          <DropdownMenuItem asChild key={certificate.id}>
-            <a className="no-underline" href={certificatePdfUrl(certificate.id, true)} rel="noopener noreferrer" target="_blank">
-              <Medal />
-              <span className="grid min-w-0 flex-1 leading-tight">
-                <span className="truncate font-semibold text-foreground">{certificate.eventTitle}</span>
-                <span className="text-xs tabular-nums text-muted-foreground">Emitido em {issuedOn(certificate.issuedAt)}</span>
-              </span>
-              <ExternalLink aria-hidden="true" />
-            </a>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }

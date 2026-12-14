@@ -1,16 +1,10 @@
 namespace SipatOnline.Infrastructure.Tenancy;
 
-/// <summary>
-/// An account that charges for the site, sealed whole. It is the platform's own: no company reads it, and there is one at most
-/// for each product of the gateway, which gives each its own credentials.
-/// </summary>
+/// <summary>The account that charges for the site, sealed whole. It is the platform's own: no company reads it.</summary>
 public sealed class PaymentAccountEntity
 {
-    /// <summary>The account of the Pix and of the card.</summary>
-    public const int CheckoutId = 1;
-
-    /// <summary>The account of the boletos.</summary>
-    public const int BoletoId = 2;
+    /// <summary>The account at Asaas. The rows 1 and 2 are of the gateway there was before (PicPay), and nobody reads them.</summary>
+    public const int AsaasId = 3;
 
     public const int SealLength = 4_000;
 

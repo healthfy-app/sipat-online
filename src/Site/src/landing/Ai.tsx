@@ -5,10 +5,10 @@ import { cn } from '../lib/cn';
 import { Reveal, useCycle, useOnScreen } from '../lib/motion';
 import { Heading, Point } from './parts';
 
-/** The frame is from "Dietas e o efeito sanfona", at 3:55, with the line she says there, as the platform captioned and translated it. */
+/** The frame is from "Práticas sustentáveis no dia a dia", at 5:16, with the line she has just said, as the platform captioned and translated it. */
 const tracks = [
-  { id: 'pt', label: 'Português', note: 'original', line: 'Entenda que o que você precisa é mudar o seu estilo de vida.' },
-  { id: 'es', label: 'Español', note: 'dublado', line: 'Entiende que lo que necesitas es cambiar tu estilo de vida.' },
+  { id: 'pt', label: 'Português', note: 'original', line: 'Saúde para você e para o planeta.' },
+  { id: 'es', label: 'Español', note: 'dublado', line: 'Salud para ti y para el planeta.' },
 ] as const;
 
 /** Captions, translation, dubbing and Libras: what the platform does to every video by itself. */
@@ -43,7 +43,7 @@ function Player() {
   return (
     <div ref={ref}>
       <div aria-hidden="true" className="relative aspect-video overflow-hidden rounded-[28px] bg-forest-950 shadow-[0_40px_80px_-40px_rgba(7,26,22,0.6)]">
-        <img src="/videos/dietas-player.webp" alt="" width={1280} height={720} loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
+        <img src="/videos/sustentaveis-player.webp" alt="" width={1280} height={720} loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-linear-to-t from-black/75 via-black/10 to-black/20" />
         <span key={`badge-${track.id}`} className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-sm motion-safe:animate-caption">
           <AudioLines className="size-3.5 text-mint-300" />{track.id === 'es' ? 'ES · dublado' : 'PT · áudio original'}
@@ -58,8 +58,8 @@ function Player() {
         </p>
         <div className="absolute inset-x-4 bottom-4 flex items-center gap-3 text-white">
           <Pause className="size-5 fill-white" />
-          <div className="h-1 flex-1 rounded-full bg-white/30"><div className="h-full w-[72%] rounded-full bg-signal" /></div>
-          <span className="text-xs font-semibold tabular-nums">3:55 / 5:24</span>
+          <div className="h-1 flex-1 rounded-full bg-white/30"><div className="h-full w-[98%] rounded-full bg-signal" /></div>
+          <span className="text-xs font-semibold tabular-nums">5:16 / 5:22</span>
           <Captions className="size-5" />
           <Settings className="size-5" />
         </div>

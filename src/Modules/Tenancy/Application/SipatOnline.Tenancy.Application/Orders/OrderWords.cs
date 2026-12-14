@@ -14,19 +14,22 @@ public static class OrderWords
 
     public static string Plan(SiteOrder order) => $"{order.Plan}, até {order.People.ToString("N0", Brazil)} pessoas";
 
-    /// <summary>
-    /// The ways the site takes now, as a quote says them: "Pix, cartão de crédito ou boleto". With none on, a person closes
-    /// the sale, by Pix.
-    /// </summary>
+    /// <summary>The ways the site takes now, as a quote says them: "Pix, cartão de crédito ou boleto".</summary>
     public static string Ways(PaymentsState state)
+    {
+        var said = Listed(state);
+        return char.ToUpper(said[0], Brazil) + said[1..];
+    }
+
+    /// <summary>The same ways in the middle of a sentence. With none on, a person closes the sale, by Pix.</summary>
+    public static string Listed(PaymentsState state)
     {
         List<string> ways = [];
         if (state.Pix) ways.Add("Pix");
-        if (state.Card is not null) ways.Add("cartão de crédito");
+        if (state.Card) ways.Add("cartão de crédito");
         if (state.Boleto) ways.Add("boleto");
         if (ways.Count == 0) return "Pix";
-        var said = ways.Count == 1 ? ways[0] : $"{string.Join(", ", ways[..^1])} ou {ways[^1]}";
-        return char.ToUpper(said[0], Brazil) + said[1..];
+        return ways.Count == 1 ? ways[0] : $"{string.Join(", ", ways[..^1])} ou {ways[^1]}";
     }
 
     /// <summary>"Ana Lima" is greeted as Ana; a name that starts with a title, as "Dr. João", is kept whole.</summary>

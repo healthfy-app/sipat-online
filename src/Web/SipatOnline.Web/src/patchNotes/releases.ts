@@ -16,6 +16,17 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.59.0', date: '14/12/2026', title: 'Pagamento pelo Asaas e listas mais fáceis de ler',
+    changes: [
+      { kind: 'novo', text: 'O site passa a cobrar pelo Asaas, com Pix, cartão à vista e boleto na mesma conta. Em Gestor financeiro, Recebimento, basta colar uma chave: a tela mostra o que está certo, avisa o que falta no Asaas e deixa ligar ou desligar cada forma de pagamento.' },
+      { kind: 'melhoria', text: 'O cartão é digitado na página do Asaas. A página do pedido espera e continua sozinha quando o pagamento é aprovado.' },
+      { kind: 'novo', text: 'Em Empresas, o menu de cada empresa liga e desliga o cadastro na tela de login. Desligado, o botão some da tela e só se cadastra quem tiver um link. Quem já esperava continua na fila. Quem muda isso agora é só a SIPAT Online: o administrador da empresa vê como está e continua liberando as pessoas.' },
+      { kind: 'novo', text: 'O orçamento pedido por e-mail chega em PDF, anexado à mensagem, e não baixa mais sozinho. O botão de baixar continua lá.' },
+      { kind: 'melhoria', text: 'As listas mostram 100 pessoas por página, e você escolhe o tamanho na paginação.' },
+      { kind: 'melhoria', text: 'Na lista de colaboradores, quem já concluiu vem primeiro e os outros seguem do maior para o menor progresso. Clique no título de qualquer coluna para ordenar por ela.' },
+    ],
+  },
+  {
     version: '1.58.1', date: '14/12/2026', title: 'Montagem do treinamento do tamanho da tela',
     changes: [
       { kind: 'melhoria', text: 'A tela de montar o treinamento preenche exatamente a altura da janela, do notebook ao monitor grande: a lista de vídeos de cada dia fica com todo o espaço que sobra, e um dia comprido rola dentro da própria caixa.' },

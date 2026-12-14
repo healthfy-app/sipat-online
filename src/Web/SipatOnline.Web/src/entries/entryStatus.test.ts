@@ -45,7 +45,7 @@ describe('what is said beside each status', () => {
     expect(paymentHint(row({ overdue: true }))).toBe('venceu em 21/12/2026');
     expect(paymentLook(row({ overdue: true })).name).toBe('Vencido');
     expect(paymentHint(row({ method: 'Pix', boleto: null }))).toBe('trocou para Pix');
-    expect(paymentHint(row(paid))).toBe('em 14/12/2026, pelo PicPay');
+    expect(paymentHint(row(paid))).toBe('em 14/12/2026, pelo Asaas');
     expect(paymentHint(row({ ...paid, paidByHand: true }))).toBe('em 14/12/2026, pela operação');
     expect(entryHint(row({ companyId: null }))).toBe('sem a senha criada');
     expect(entryHint(row({ entry: 'Allowed', entryAt: '2026-12-15T01:00:00Z' }))).toBe('em 14/12/2026');
@@ -84,7 +84,7 @@ describe('what is said beside each status', () => {
 describe('the statuses the operation may put', () => {
   const refused = (over: Parameters<typeof row>[0]) => paymentChoices(row(over)).filter(choice => choice.refused).map(choice => choice.value);
 
-  it('gives back only what was paid, and never takes back what PicPay confirmed', () => {
+  it('gives back only what was paid, and never takes back what Asaas confirmed', () => {
     expect(refused({})).toEqual(['Refunded']);
     expect(refused(paid)).toEqual(['Pending']);
     expect(refused({ ...paid, paidByHand: true })).toEqual([]);

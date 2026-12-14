@@ -1,39 +1,63 @@
-import { Check, Copy, TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
-import { checkPaymentAccount, type BoletoAccount, type PaymentAccount } from '@/api';
+import { TriangleAlert } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { checkPaymentAccount, type PaymentAccount, type PaymentStanding } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/page';
+import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
-import { AccountSigns } from './AccountSigns';
-import { BoletoCard } from './BoletoCard';
-import { CardPaymentCard } from './CardPaymentCard';
+import { AccountHealth } from './AccountHealth';
 import { Facts } from './Facts';
 import { when } from './format';
-import { ConnectAccountDialog, DisconnectAccountDialog } from './PaymentAccountDialogs';
+import { ChangeWaysDialog, ConnectAccountDialog, DisconnectAccountDialog } from './PaymentAccountDialogs';
+import { PaymentWaysCard } from './PaymentWaysCard';
 
-/** Where PicPay sends its notices. The operation's own address takes them, whatever the address of the site is. */
-const noticeAddress = () => `${window.location.origin}/api/site/payments/picpay`;
+const moment = (at: string | null) => (at ? when.format(new Date(at)) : null);
 
-const failures = {
-  Silent: 'O PicPay não respondeu. Se continuar, confira se ele está fora do ar.',
-  Refused: 'O PicPay não aceitou as credenciais. Confira no painel dele e troque aqui.',
-  Charge: 'Uma cobrança não pôde ser feita no PicPay. Se as credenciais estiverem certas, confira se o Checkout E-commerce está habilitado no PicPay.',
-} as const;
-
-/** The PicPay accounts that receive what the site sells, by Pix and card and by boleto: whether there is one, and where each is connected, changed and taken away. */
-export function PaymentAccountTab({ account, boleto, error, onChange, onBoletoChange }: {
-  account: PaymentAccount | null; boleto: BoletoAccount | null; error: string;
-  onChange: (account: PaymentAccount) => void; onBoletoChange: (account: BoletoAccount) => void;
-}) {
+/**
+ * The Asaas account that receives what the site sells: connected with one key, and from then on a list of what is right
+ * and of what is missing. Asaas is asked as soon as the tab opens.
+ */
+export function PaymentAccountTab({ account, error, onChange }: { account: PaymentAccount | null; error: string; onChange: (account: PaymentAccount) => void }) {
   const [notice, setNotice] = useState('');
-  const [open, setOpen] = useState<'connect' | 'disconnect' | null>(null);
+  const [open, setOpen] = useState<'connect' | 'ways' | 'disconnect' | null>(null);
+  // the account is read again without it by whoever did not ask Asaas
+  const [standing, setStanding] = useState<PaymentStanding | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [problem, setProblem] = useState('');
+  const asked = useRef(false);
+  const connected = account?.connected ?? false;
+
+  const check = useCallback(async () => {
+    setAsking(true); setProblem('');
+    try {
+      const next = await checkPaymentAccount();
+      setStanding(next.standing);
+      onChange(next);
+    } catch (failure) {
+      setProblem(getErrorMessage(failure));
+    } finally {
+      setAsking(false);
+    }
+  }, [onChange]);
+
+  useEffect(() => {
+    if (!connected || asked.current) return;
+    asked.current = true;
+    void check();
+  }, [connected, check]);
 
   if (error) return <EmptyState title={error} />;
-  if (!account || !boleto) return <LoadingState>Carregando a conta de pagamento...</LoadingState>;
+  if (!account) return <LoadingState>Carregando a conta de pagamento...</LoadingState>;
 
-  const changed = (next: PaymentAccount, message: string) => { onChange(next); setNotice(message); setOpen(null); };
+  const changed = (message: string) => (next: PaymentAccount) => {
+    // what was just asked while connecting is not asked again
+    asked.current = true;
+    if (next.standing || !next.connected) setStanding(next.standing);
+    onChange(next); setNotice(message); setOpen(null);
+  };
 
   return (
     <div className="grid max-w-3xl gap-4">
@@ -47,64 +71,42 @@ export function PaymentAccountTab({ account, boleto, error, onChange, onBoletoCh
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2.5">
-            <CardTitle as="h2">Checkout do PicPay</CardTitle>
-            <Badge variant={!account.connected ? 'neutral' : account.failing ? 'destructive' : 'success'}>
-              {!account.connected ? 'Não conectado' : account.failing ? 'Com falha' : account.chargedAt ? 'Funcionando' : 'Credenciais aceitas'}
-            </Badge>
-            {account.connected && account.test && <Badge variant="warning">Ambiente de teste</Badge>}
+            <CardTitle as="h2">Asaas</CardTitle>
+            <Badge variant={!connected ? 'neutral' : account.failing ? 'destructive' : 'success'}>{!connected ? 'Não conectado' : account.failing ? 'Com falha' : 'Conectado'}</Badge>
+            {connected && account.test && <Badge variant="warning">Ambiente de teste</Badge>}
           </div>
           <CardDescription>
-            {!account.connected ? (boleto.connected ? 'Sem esta conta, o site cobra só por boleto. Com ela, também por Pix e cartão.' : 'Sem uma conta conectada, o site vende por orçamento e pelo WhatsApp.')
-              : account.test ? 'O site cobra no ambiente de teste: nenhum dinheiro é movimentado.'
-                : `O site recebe por Pix${account.card ? ' e cartão' : ''} nesta conta.`}
+            {!connected ? 'Conecte a sua conta do Asaas para o site receber por Pix, cartão e boleto. Você só precisa de uma chave.'
+              : account.test ? 'Esta chave é do ambiente de teste do Asaas: nenhum dinheiro é movimentado.'
+                : 'O que o site vende cai nesta conta.'}
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4">
-          {account.connected && (
+        <CardContent className="grid gap-5">
+          {connected && <>
+            <AccountHealth account={account} asking={asking} standing={standing} />
             <Facts>
-              <dt className="text-muted-foreground">client_id</dt>
-              <dd className="m-0 font-medium">termina em {account.clientIdEnd}</dd>
-              <dt className="text-muted-foreground">Conectado em</dt>
-              <dd className="m-0 font-medium tabular-nums">{account.connectedAt && when.format(new Date(account.connectedAt))}</dd>
+              <dt className="text-muted-foreground">Chave</dt>
+              <dd className="m-0 font-medium">termina em {account.keyEnd}, desde {moment(account.connectedAt)}</dd>
+              <dt className="text-muted-foreground">Última cobrança feita</dt>
+              <dd className="m-0 font-medium tabular-nums">{moment(account.chargedAt) ?? 'Nenhuma ainda'}</dd>
+              <dt className="text-muted-foreground">Último aviso de pagamento</dt>
+              <dd className="m-0 font-medium tabular-nums">{moment(account.noticeAt) ?? 'Nenhum ainda. O primeiro chega com a primeira venda paga.'}</dd>
             </Facts>
-          )}
-          {account.connected && <AccountSigns account={account} failures={failures} onCheck={async () => onChange(await checkPaymentAccount())} signs={[
-            { name: 'Última cobrança feita', at: account.chargedAt, none: 'Nenhuma ainda. Só uma compra no site confirma que o PicPay cobra.' },
-            { name: 'Último aviso de pagamento', at: account.noticeAt, none: 'Nenhum ainda. O primeiro chega com a primeira venda paga.' },
-          ]} />}
+          </>}
+          {problem && <p className="m-0 text-sm font-medium text-destructive" role="alert">{problem}</p>}
           <div className="flex flex-wrap gap-2">
-            <Button disabled={!account.canKeep} onClick={() => setOpen('connect')} variant={account.connected ? 'outline' : 'default'}>
-              {account.connected ? 'Trocar credenciais' : 'Conectar a conta'}
-            </Button>
-            {account.connected && <Button onClick={() => setOpen('disconnect')} variant="danger">Desconectar</Button>}
+            {connected && <Button disabled={asking} onClick={() => void check()}>{asking ? 'Testando...' : 'Testar a conexão'}</Button>}
+            <Button disabled={!account.canKeep} onClick={() => setOpen('connect')} variant={connected ? 'outline' : 'default'}>{connected ? 'Trocar a chave' : 'Conectar o Asaas'}</Button>
+            {connected && <Button onClick={() => setOpen('disconnect')} variant="danger">Desconectar</Button>}
           </div>
         </CardContent>
       </Card>
-      {account.connected && <CardPaymentCard account={account} onChange={changed} />}
-      <BoletoCard account={boleto} isOnlyWay={!account.connected} onChange={(next, message) => { onBoletoChange(next); if (message) setNotice(message); }} />
-      <Card>
-        <CardHeader>
-          <CardTitle as="h2">Endereço de notificação</CardTitle>
-          <CardDescription>Cadastre este endereço no painel do PicPay, em Ajustes, Meu checkout. É por ele que o PicPay avisa que um Pix ou um cartão foi pago. O boleto não usa: o sistema pergunta ao PicPay a cada 15 minutos.</CardDescription>
-        </CardHeader>
-        <CardContent><NoticeAddress /></CardContent>
-      </Card>
-      {open === 'connect' && <ConnectAccountDialog onClose={() => setOpen(null)} onConnected={next => changed(next, 'Conta conectada. O site já pode cobrar.')} replacing={account.connected} />}
-      {open === 'disconnect' && <DisconnectAccountDialog keepsBoleto={boleto.connected} onClose={() => setOpen(null)} onDisconnected={next => changed(next, boleto.connected ? 'Conta desconectada. O site cobra só por boleto.' : 'Conta desconectada. O site parou de cobrar.')} />}
-    </div>
-  );
-}
-
-function NoticeAddress() {
-  const [copied, setCopied] = useState(false);
-  const address = noticeAddress();
-  const copy = () => navigator.clipboard?.writeText(address).then(() => setCopied(true), () => setCopied(false));
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <code className="min-w-0 flex-1 basis-64 break-all rounded-md bg-muted px-3 py-2 text-sm">{address}</code>
-      <Button onClick={() => void copy()} variant="outline">
-        {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}{copied ? 'Copiado' : 'Copiar'}
-      </Button>
+      {account.ways && <PaymentWaysCard onEdit={() => setOpen('ways')} ways={account.ways}>
+        {account.ways.boleto && <>Quem escolhe o boleto cria a senha sem esperar o banco, e você libera a entrada em <Link className="font-medium text-primary underline-offset-2 hover:underline" to="/platform/pendentes">Pendentes</Link>.</>}
+      </PaymentWaysCard>}
+      {open === 'connect' && <ConnectAccountDialog onClose={() => setOpen(null)} onConnected={changed(connected ? 'Chave trocada.' : 'Conta conectada. O site já pode cobrar.')} ways={account.ways} />}
+      {open === 'ways' && account.ways && <ChangeWaysDialog onChanged={changed('Formas de pagamento salvas. O site já mostra assim.')} onClose={() => setOpen(null)} ways={account.ways} />}
+      {open === 'disconnect' && <DisconnectAccountDialog onClose={() => setOpen(null)} onDisconnected={changed('Conta desconectada. O site parou de cobrar.')} />}
     </div>
   );
 }

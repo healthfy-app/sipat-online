@@ -6,9 +6,6 @@ import { defineConfig } from 'vite';
 // and shipped apart from the platform (src/Web), so that each changes on its own.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  // Two documents: the app (index.html) and the page where a card is typed (cartao/index.html), which loads none of the
-  // app and is served with headers of its own (nginx.conf).
-  build: { rollupOptions: { input: ['index.html', 'cartao/index.html'] } },
   // 5190 is the site's image in Docker (.\docker-local.ps1 site); the live server sits next to it
   server: {
     host: '0.0.0.0', port: 5191, strictPort: true,
