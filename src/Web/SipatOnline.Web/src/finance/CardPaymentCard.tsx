@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { TurnCardOffDialog, TurnCardOnDialog } from './CardPaymentDialogs';
+import { Facts } from './Facts';
 import { cnpjText } from './format';
 
 /** Whether the site takes credit cards, on what terms, and where that is turned on and off. It needs a connected account. */
@@ -26,14 +27,14 @@ export function CardPaymentCard({ account, onChange }: { account: PaymentAccount
       </CardHeader>
       <CardContent className="grid gap-4">
         {card && (
-          <dl className="m-0 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+          <Facts>
             <dt className="text-muted-foreground">Parcelamento</dt>
             <dd className="m-0 font-medium">{card.installments === 1 ? 'Só à vista' : `Em até ${card.installments}x sem juros`}</dd>
             <dt className="text-muted-foreground">CNPJ da conta</dt>
             <dd className="m-0 font-medium tabular-nums">{cnpjText(card.merchant)}</dd>
             <dt className="text-muted-foreground">Token</dt>
             <dd className="m-0 font-medium">termina em {card.tokenEnd}</dd>
-          </dl>
+          </Facts>
         )}
         <div className="flex flex-wrap gap-2">
           <Button disabled={!account.canKeep} onClick={() => setOpen('on')} variant={card ? 'outline' : 'default'}>{card ? 'Alterar' : 'Ligar o cartão'}</Button>

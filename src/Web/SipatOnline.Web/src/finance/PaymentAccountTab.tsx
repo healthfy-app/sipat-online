@@ -9,6 +9,7 @@ import LoadingState from '@/LoadingState';
 import { AccountSigns } from './AccountSigns';
 import { BoletoCard } from './BoletoCard';
 import { CardPaymentCard } from './CardPaymentCard';
+import { Facts } from './Facts';
 import { when } from './format';
 import { ConnectAccountDialog, DisconnectAccountDialog } from './PaymentAccountDialogs';
 
@@ -60,12 +61,12 @@ export function PaymentAccountTab({ account, boleto, error, onChange, onBoletoCh
         </CardHeader>
         <CardContent className="grid gap-4">
           {account.connected && (
-            <dl className="m-0 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+            <Facts>
               <dt className="text-muted-foreground">client_id</dt>
               <dd className="m-0 font-medium">termina em {account.clientIdEnd}</dd>
               <dt className="text-muted-foreground">Conectado em</dt>
               <dd className="m-0 font-medium tabular-nums">{account.connectedAt && when.format(new Date(account.connectedAt))}</dd>
-            </dl>
+            </Facts>
           )}
           {account.connected && <AccountSigns account={account} failures={failures} onCheck={async () => onChange(await checkPaymentAccount())} signs={[
             { name: 'Última cobrança feita', at: account.chargedAt, none: 'Nenhuma ainda. Só uma compra no site confirma que o PicPay cobra.' },

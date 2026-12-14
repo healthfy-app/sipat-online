@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AccountSigns } from './AccountSigns';
 import { TurnBoletoOffDialog, TurnBoletoOnDialog } from './BoletoDialogs';
+import { Facts } from './Facts';
 import { plural, when } from './format';
 
 const failures = {
@@ -44,14 +45,14 @@ export function BoletoCard({ account, isOnlyWay, onChange }: {
       </CardHeader>
       <CardContent className="grid gap-4">
         {account.connected && <>
-          <dl className="m-0 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+          <Facts>
             <dt className="text-muted-foreground">Vencimento</dt>
             <dd className="m-0 font-medium">{plural(account.dueInDays ?? 0, 'dia', 'dias')} depois da compra</dd>
             <dt className="text-muted-foreground">client_id</dt>
             <dd className="m-0 font-medium">termina em {account.clientIdEnd}</dd>
             <dt className="text-muted-foreground">Ligado em</dt>
             <dd className="m-0 font-medium tabular-nums">{account.connectedAt && when.format(new Date(account.connectedAt))}</dd>
-          </dl>
+          </Facts>
           <AccountSigns account={account} failures={failures} onCheck={async () => onChange(await checkBoletoAccount())}
             signs={[{ name: 'Último boleto emitido', at: account.chargedAt, none: 'Nenhum ainda. Só uma compra no site confirma que o PicPay emite.' }]} />
         </>}

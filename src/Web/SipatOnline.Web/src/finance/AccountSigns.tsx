@@ -1,7 +1,8 @@
 import { TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
+import { Facts } from './Facts';
 import { when } from './format';
 
 type Failure = 'Silent' | 'Refused' | 'Charge';
@@ -30,14 +31,14 @@ export function AccountSigns({ account, signs, failures, onCheck }: {
   return (
     <div className="grid gap-3 rounded-md bg-muted/60 p-4">
       {account.failing && account.failure && <p className="m-0 flex items-start gap-2 text-sm font-medium text-destructive" role="alert"><TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failures[account.failure]}</p>}
-      <dl className="m-0 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-        {[{ name: 'Última resposta do PicPay', at: account.answeredAt, none: 'Nenhuma ainda' }, ...signs].map(sign => <div className="contents" key={sign.name}>
+      <Facts>
+        {[{ name: 'Última resposta do PicPay', at: account.answeredAt, none: 'Nenhuma ainda' }, ...signs].map(sign => <Fragment key={sign.name}>
           <dt className="text-muted-foreground">{sign.name}</dt>
           <dd className="m-0 font-medium tabular-nums">{moment(sign.at) ?? sign.none}</dd>
-        </div>)}
+        </Fragment>)}
         <dt className="text-muted-foreground">Última falha</dt>
         <dd className="m-0 font-medium tabular-nums">{account.failedAt ? `${moment(account.failedAt)}${!account.failing && account.failure ? ` · ${failures[account.failure]}` : ''}` : 'Nenhuma'}</dd>
-      </dl>
+      </Facts>
       <div className="flex flex-wrap items-center gap-3">
         <Button disabled={busy} onClick={() => void check()} size="sm" variant="outline">{busy ? 'Testando...' : 'Testar agora'}</Button>
         <span className="text-sm text-muted-foreground" role="status">{error || (checked && (!account.failing || account.failure === 'Charge') ? 'O PicPay aceitou as credenciais.' : 'Testa as credenciais. Nada é cobrado.')}</span>
