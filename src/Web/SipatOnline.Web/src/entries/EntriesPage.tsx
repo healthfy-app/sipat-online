@@ -122,12 +122,13 @@ export default function EntriesPage() {
     {!book && !error && <LoadingState className="list-state">Carregando as empresas pendentes...</LoadingState>}
     {book && book.entries.length === 0 && <NoEntries />}
 
-    {book && book.entries.length > 0 && <section aria-label="Resumo das pendentes" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3 max-[720px]:grid-cols-2 max-[480px]:*:px-4 max-[480px]:[&_strong]:text-xl">
+    {/* the four side by side, or two and two: never three and one left alone under them */}
+    {book && book.entries.length > 0 && <section aria-label="Resumo das pendentes" className="@container"><div className="grid grid-cols-2 gap-3 @min-[46rem]:grid-cols-4 max-[480px]:*:px-4 max-[480px]:[&_strong]:text-xl">
       <Stat className="content-start" hint={numbers.unready > 0 ? `e mais ${whole(numbers.unready)} sem a senha criada` : numbers.ready > 0 ? 'com a senha já criada' : 'ninguém na fila'} label="Esperando você" value={whole(numbers.ready)} />
       <Stat className="content-start" hint={plural(numbers.due.count, 'empresa no prazo', 'empresas no prazo')} label="A receber" value={money(numbers.due.value)} />
       <Stat className={cn('content-start', numbers.late.count > 0 && '[&_strong]:text-destructive')} hint={plural(numbers.late.count, 'boleto vencido', 'boletos vencidos')} label="Em atraso" value={money(numbers.late.value)} />
       <Stat className="content-start" hint="com a entrada liberada e pagas" label="Em dia" value={whole(numbers.settled)} />
-    </section>}
+    </div></section>}
 
     {book && book.entries.length > 0 && <Tabs onValueChange={next => setParams(next === 'pendentes' ? {} : { aba: next }, { replace: true })} value={tab}>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
