@@ -36,6 +36,17 @@ public sealed class PaymentAccountTests
         Assert.Equal(["audit:payment.account.connected_test", "saved", "prepared new", "audit:payment.account.disconnected", "removed", "left"], journal);
     }
 
+    [Fact]
+    public async Task Another_key_takes_the_notices_off_the_account_there_was()
+    {
+        await Connect(Good);
+        journal.Clear();
+
+        Assert.True((await Connect(Good)).IsSuccess);
+
+        Assert.Equal(["audit:payment.account.connected_test", "saved", "left", "prepared new"], journal);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

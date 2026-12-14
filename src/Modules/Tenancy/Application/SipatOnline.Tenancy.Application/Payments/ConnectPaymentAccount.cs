@@ -8,7 +8,8 @@ namespace SipatOnline.Tenancy.Application.Payments;
 /// <summary>
 /// The operation gives the site the account it charges with. The key is tried at the gateway before it is kept: the site never
 /// turns the payments on with an account that does not answer. The notices are the server's to register, after the account is
-/// kept, so that the first one finds its token; if that fails the site charges all the same, and asks about each order.
+/// kept, so that the first one finds its token; if that fails the site charges all the same, and asks about each order. The
+/// account there was before, which may be another one, is left without ours.
 /// </summary>
 public sealed class ConnectPaymentAccount(PaymentAccountDoor door, IPaymentAccountStore accounts, IPaymentGateway gateway, IPaymentAccountDesk desk,
     TimeProvider clock)
@@ -34,8 +35,10 @@ public sealed class ConnectPaymentAccount(PaymentAccountDoor door, IPaymentAccou
             return Result<PaymentAccountView>.Failure(SiteOrderErrors.GatewayDown);
         }
 
+        var before = await accounts.FindAsync(cancellationToken);
         await door.WriteAsync(account.IsTest ? "payment.account.connected_test" : "payment.account.connected", cancellationToken);
         await accounts.SaveAsync(account, cancellationToken);
+        if (before is not null) await desk.LeaveAsync(before, cancellationToken);
         var standing = await desk.PrepareAsync(account, true, cancellationToken);
         return Result<PaymentAccountView>.Success(PaymentAccountView.Of(true, account, new PaymentPulse(null, account.ConnectedAt, null, null), standing));
     }
