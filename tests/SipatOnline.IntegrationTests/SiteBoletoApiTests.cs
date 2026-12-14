@@ -92,7 +92,8 @@ public sealed class SiteBoletoApiTests
         Assert.Equal(("Allowed", "Pending", true, false), Line(await Send(operation, HttpMethod.Put, $"{Entries}/{id}/entry", new { entry = "Allowed" })));
         Assert.Equal(HttpStatusCode.NoContent, await SignIn(portal));
         Assert.Equal(0, (await Get(operation, $"{Entries}/waiting")).GetProperty("waiting").GetInt32());
-        Assert.Equal(981m, (await Get(operation, "/api/platform/finance?year=" + DateTime.UtcNow.AddDays(7).Year)).GetProperty("totals").GetProperty("toReceive").GetDecimal());
+        var due = order.GetProperty("boleto").GetProperty("dueOn").GetDateTime();
+        Assert.Equal(981m, (await Get(operation, $"/api/platform/finance?year={due.Year}")).GetProperty("totals").GetProperty("toReceive").GetDecimal());
 
         // nobody in a company reads or moves the door, not even from inside it
         Assert.Equal(HttpStatusCode.NotFound, (await portal.GetAsync(Entries)).StatusCode);
@@ -119,7 +120,8 @@ public sealed class SiteBoletoApiTests
 
         await using var check = factory.Services.CreateAsyncScope();
         var db = check.ServiceProvider.GetRequiredService<PlatformDbContext>();
-        Assert.Equal(["order.entry.allowed", "order.entry.blocked", "order.entry.allowed", "order.payment.paid", "order.payment.pending"],
+        // what was done on the screen of the companies is in the history of the company
+        Assert.Equal(["order.entry.allowed", "order.entry.blocked", "order.payment.paid", "order.payment.pending"],
             await db.AuditEntries.Where(entry => entry.SubjectType == "site_order").OrderBy(entry => entry.OccurredAt).Select(entry => entry.Action).ToArrayAsync());
         // one e-mail of each kind, however many times the door opened and the order was said to be paid
         Assert.Equal(new[] { SiteMailKind.OrderPaid, SiteMailKind.OrderSold, SiteMailKind.PortalOpened, SiteMailKind.BoletoIssued, SiteMailKind.EntryRequested }.Select(kind => (int)kind),

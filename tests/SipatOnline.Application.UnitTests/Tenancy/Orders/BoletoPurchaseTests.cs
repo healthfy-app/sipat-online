@@ -18,6 +18,8 @@ public sealed class BoletoPurchaseTests
 
         Assert.Equal((PaymentMethod.Boleto, FakePaymentGateway.Slip), (view.Order.Method, view.Order.Charge!.Boleto));
         Assert.Equal((SiteOrderStatus.Pending, EntryStatus.Waiting), (scene.Order.Status, scene.Order.Entry));
+        // the buyer's page offers the password by this answer: it is the order as it was kept, and not as it was asked
+        Assert.Equal(scene.Order, view.Order);
         Assert.Equal(["mail:BoletoIssued"], scene.Journal);
         Assert.Equal([BoletoScene.Address], scene.Ceiling.Taken);
     }
@@ -133,6 +135,18 @@ public sealed class BoletoPurchaseTests
 
         Assert.True((await scene.PlaceAsync(BoletoScene.Good)).IsSuccess);
         Refused.With(await scene.ChangeAsync("pix"), "order.invalid", ErrorKind.Validation);
+    }
+
+    [Fact]
+    public async Task An_order_that_leaves_the_pix_for_a_boleto_says_at_once_that_the_password_does_not_wait()
+    {
+        var scene = new BoletoScene();
+        await scene.PlaceAsync(BoletoScene.Good with { Method = "pix" });
+
+        var view = (await scene.ChangeAsync("boleto")).Value;
+
+        Assert.Equal((PaymentMethod.Boleto, EntryStatus.Waiting), (view.Order.Method, view.Order.Entry));
+        Assert.Equal(scene.Order, view.Order);
     }
 
     [Fact]
