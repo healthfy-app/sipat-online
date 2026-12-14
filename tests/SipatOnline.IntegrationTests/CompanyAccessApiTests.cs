@@ -74,7 +74,8 @@ public sealed class CompanyAccessApiTests
 
         using var administrator = Client(factory, "integration-test.localhost");
         await LoginAsync(administrator, "admin-root", "AdminPassword123");
-        Assert.Equal(HttpStatusCode.Forbidden, (await administrator.GetAsync(path)).StatusCode);
+        // at a company's address the routes of the operation do not exist
+        Assert.Equal(HttpStatusCode.NotFound, (await administrator.GetAsync(path)).StatusCode);
     }
 
     [DockerFact]
