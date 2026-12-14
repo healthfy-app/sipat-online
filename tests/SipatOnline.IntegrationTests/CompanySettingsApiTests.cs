@@ -58,6 +58,28 @@ public sealed class CompanySettingsApiTests
     }
 
     [DockerFact]
+    public async Task Login_page_signup_is_turned_off_and_on_by_the_operation()
+    {
+        await using var postgres = await StartAsync();
+        await using var factory = await FactoryAsync(postgres);
+        using var operation = await OperatorAsync(factory);
+        var company = await CreateAsync(operation, "cadastro-login");
+        var path = $"/api/platform/companies/{company:D}/login-signup";
+        using var visitor = Client(factory, "cadastro-login.localhost");
+
+        // the first answer is kept in memory: the switch has to reach past it
+        Assert.True((await GetAsync(visitor, "/api/signup/available")).GetProperty("door").GetBoolean());
+        Assert.False((await SendAsync(operation, HttpMethod.Put, path, new { enabled = false })).GetProperty("loginSignup").GetBoolean());
+        Assert.False((await GetAsync(visitor, "/api/signup/available")).GetProperty("door").GetBoolean());
+        Assert.False(Assert.Single((await GetAsync(operation, "/api/platform/dashboard")).EnumerateArray(), item => item.GetProperty("id").GetGuid() == company)
+            .GetProperty("loginSignup").GetBoolean());
+        Assert.True((await SendAsync(operation, HttpMethod.Put, path, new { enabled = true })).GetProperty("loginSignup").GetBoolean());
+        Assert.True((await GetAsync(visitor, "/api/signup/available")).GetProperty("door").GetBoolean());
+        await RefusedAsync(operation, HttpMethod.Put, $"/api/platform/companies/{Guid.NewGuid():D}/login-signup", new { enabled = false },
+            HttpStatusCode.NotFound, "A empresa solicitada não foi encontrada.", "identity.platform_directory.tenant_not_found");
+    }
+
+    [DockerFact]
     public async Task A_deactivated_company_stops_answering_at_once_and_comes_back()
     {
         await using var postgres = await StartAsync();

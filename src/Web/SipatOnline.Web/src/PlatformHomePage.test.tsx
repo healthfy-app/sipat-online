@@ -8,6 +8,7 @@ import * as api from './api';
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api')>()),
   changeCompanyPlan: vi.fn(),
+  changeCompanySignup: vi.fn(),
   changePeopleLimit: vi.fn(),
   createPlatformCompany: vi.fn(),
   createPlatformUser: vi.fn(),
@@ -61,6 +62,21 @@ describe('Platform companies', () => {
     await user.selectOptions(screen.getByLabelText('Status'), 'active');
     expect(screen.queryByText('Beta')).not.toBeInTheDocument();
     expect(screen.getByText('Acme')).toBeInTheDocument();
+  });
+
+  it("turns the signup of a company's login page off from its menu", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.changeCompanySignup).mockResolvedValue({ loginSignup: false });
+    renderHome();
+
+    await user.click(await screen.findByRole('button', { name: 'Ações da empresa Acme' }));
+    vi.mocked(api.getPlatformDashboard).mockResolvedValue([{ ...acme, loginSignup: false }, beta] as api.PlatformCompanyOverview[]);
+    await user.click(screen.getByRole('menuitem', { name: 'Desligar cadastro na tela de login' }));
+
+    expect(api.changeCompanySignup).toHaveBeenCalledWith('t1', false);
+    expect(await screen.findByRole('status')).toHaveTextContent('Acme: cadastro na tela de login desligado.');
+    await user.click(screen.getByRole('button', { name: 'Ações da empresa Acme' }));
+    expect(await screen.findByRole('menuitem', { name: 'Ligar cadastro na tela de login' })).toBeInTheDocument();
   });
 
   it('adds an administrator from the company row menu without leaving the page', async () => {

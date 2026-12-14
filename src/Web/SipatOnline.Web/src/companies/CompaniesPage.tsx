@@ -1,7 +1,7 @@
-import { ArrowRight, EllipsisVertical, FlaskConical, Gem, LogIn, PersonStanding, Plus, Power, PowerOff, Search, UserPlus, Users } from 'lucide-react';
+import { ArrowRight, EllipsisVertical, FlaskConical, Gem, IdCardLanyard, LogIn, PersonStanding, Plus, Power, PowerOff, Search, UserPlus, Users } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { changeCompanyAvatar3d, changeCompanyDemo, getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
+import { getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PlanBadge } from './PlanSelect';
@@ -23,6 +23,7 @@ import { CompanyName } from './CompanyName';
 import CompanyContractDialog from './CompanyContractDialog';
 import CompanyPlanDialog from './CompanyPlanDialog';
 import CompanyStatusDialog from './CompanyStatusDialog';
+import { avatarSwitch, demoSwitch, signupSwitch, type CompanySwitch } from './companySwitches';
 import CreateCompanyDialog from './CreateCompanyDialog';
 import PeopleLimitDialog, { limitText, PeopleCount } from './PeopleLimitDialog';
 
@@ -49,33 +50,14 @@ export default function CompaniesPage() {
   const [statusTarget, setStatusTarget] = useState<PlatformCompanyOverview | null>(null);
   const isCreating = searchParams.get('nova-empresa') === '1';
 
-  /** Turns the 3D character of the company's people off or back on, then reads the list again. Nothing is lost either way. */
-  async function changeAvatar3d(company: PlatformCompanyOverview) {
-    const enabled = !company.avatar3d;
+  /** Turns something of the company off or back on, then reads the list again. */
+  async function change(company: PlatformCompanyOverview, what: CompanySwitch) {
     setError(''); setNotice('');
     try {
-      await changeCompanyAvatar3d(company.id, enabled);
-      setNotice(enabled
-        ? `${company.name}: personagem 3D ligado. Cada pessoa vê ao abrir o portal de novo.`
-        : `${company.name}: personagem 3D desligado. O avatar aparece como imagem.`);
+      setNotice(await what.turn(company));
       await load();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível alterar o personagem 3D.');
-    }
-  }
-
-  /** Marks a company as a demonstration, or back as a client, then reads the list again. */
-  async function changeDemo(company: PlatformCompanyOverview) {
-    const isDemo = !company.isDemo;
-    setError(''); setNotice('');
-    try {
-      await changeCompanyDemo(company.id, isDemo);
-      setNotice(isDemo
-        ? `${company.name} é uma empresa de demonstração: não conta como cliente.`
-        : `${company.name} volta a contar como cliente.`);
-      await load();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível alterar a empresa.');
+      setError(failure instanceof Error ? failure.message : what.failure);
     }
   }
 
@@ -225,8 +207,9 @@ export default function CompaniesPage() {
                           <DropdownMenuSeparator />
                           <DropdownMenuItem onSelect={() => setPlanTarget(company)}><Gem /> Mudar plano</DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => setLimitTarget(company)}><Users /> Mudar limite de pessoas</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => void changeAvatar3d(company)}><PersonStanding /> {company.avatar3d ? 'Desligar personagem 3D' : 'Ligar personagem 3D'}</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => void changeDemo(company)}><FlaskConical /> {company.isDemo ? 'Não é demonstração' : 'Marcar como demonstração'}</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => void change(company, signupSwitch)}><IdCardLanyard /> {company.loginSignup === false ? 'Ligar cadastro na tela de login' : 'Desligar cadastro na tela de login'}</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => void change(company, avatarSwitch)}><PersonStanding /> {company.avatar3d ? 'Desligar personagem 3D' : 'Ligar personagem 3D'}</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => void change(company, demoSwitch)}><FlaskConical /> {company.isDemo ? 'Não é demonstração' : 'Marcar como demonstração'}</DropdownMenuItem>
                           <DropdownMenuSeparator />
                           {company.isActive
                             ? <DropdownMenuItem onSelect={() => { setStatusTarget(company); }} variant="destructive"><PowerOff /> Inativar empresa</DropdownMenuItem>

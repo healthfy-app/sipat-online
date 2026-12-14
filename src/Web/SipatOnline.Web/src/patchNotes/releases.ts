@@ -20,6 +20,7 @@ export const releases: Release[] = [
     changes: [
       { kind: 'novo', text: 'O site passa a cobrar pelo Asaas, com Pix, cartão à vista e boleto na mesma conta. Em Gestor financeiro, Recebimento, basta colar uma chave: a tela mostra o que está certo, avisa o que falta no Asaas e deixa ligar ou desligar cada forma de pagamento.' },
       { kind: 'melhoria', text: 'O cartão é digitado na página do Asaas. A página do pedido espera e continua sozinha quando o pagamento é aprovado.' },
+      { kind: 'novo', text: 'Em Empresas, o menu de cada empresa liga e desliga o cadastro na tela de login. Desligado, o botão some da tela e só se cadastra quem tiver um link. Quem já esperava continua na fila.' },
       { kind: 'novo', text: 'O orçamento pedido por e-mail chega em PDF, anexado à mensagem, e não baixa mais sozinho. O botão de baixar continua lá.' },
       { kind: 'melhoria', text: 'As listas mostram 100 pessoas por página, e você escolhe o tamanho na paginação.' },
       { kind: 'melhoria', text: 'Na lista de colaboradores, quem já concluiu vem primeiro e os outros seguem do maior para o menor progresso. Clique no título de qualquer coluna para ordenar por ela.' },

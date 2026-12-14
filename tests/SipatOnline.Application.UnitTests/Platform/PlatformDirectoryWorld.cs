@@ -39,6 +39,8 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
 
     public bool IsInRole(string role) => roles.Contains(role);
 
+    public Task<bool> ExistsAsync(Guid companyId, CancellationToken cancellationToken) => Task.FromResult(CompanyExists);
+
     public Task<IReadOnlyList<PlatformCompanyOverview>> ByEmployeeCountAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PlatformCompanyOverview>>([new PlatformCompanyOverview(Guid.NewGuid(), "acme", "Acme", true, DateTimeOffset.UnixEpoch, 3, 1, 4)]);
 

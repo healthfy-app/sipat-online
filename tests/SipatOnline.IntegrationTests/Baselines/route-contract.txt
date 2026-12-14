@@ -377,6 +377,7 @@ PUT /api/platform/companies/{tenantId:guid}/avatar-3d | auth=policy:ManagePlatfo
 PUT /api/platform/companies/{tenantId:guid}/city | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{address:String,cityCode:Int32?,contact:String}
 PUT /api/platform/companies/{tenantId:guid}/demo | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{isDemo:Boolean}
 PUT /api/platform/companies/{tenantId:guid}/employees/status | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{isActive:Boolean,userIds:IReadOnlyList<Guid>}
+PUT /api/platform/companies/{tenantId:guid}/login-signup | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{enabled:Boolean}
 PUT /api/platform/companies/{tenantId:guid}/people-limit | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{maxPeople:Int32?}
 PUT /api/platform/companies/{tenantId:guid}/plan | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{plan:String}
 PUT /api/platform/companies/{tenantId:guid}/status | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{isActive:Boolean}

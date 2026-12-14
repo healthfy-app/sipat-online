@@ -25,6 +25,8 @@ export interface PlatformCompanyOverview extends PlatformCompany {
   maxPeople?: number | null;
   /** The company has the 3D character on, as every company starts. */
   avatar3d?: boolean;
+  /** The login page takes the signup of who has no login, as every company starts. */
+  loginSignup?: boolean;
   /** A demonstration company: not a client, so it is out of the operation's numbers. */
   isDemo?: boolean;
   /** The IBGE code of the company's city; absent or null until the operation says where it is. */
@@ -137,6 +139,11 @@ export function changePeopleLimit(companyId: string, maxPeople: number | null): 
 /** The operator turns the 3D character of a company's people off or back on; off, each avatar is its picture. */
 export function changeCompanyAvatar3d(companyId: string, enabled: boolean): Promise<{ avatar3d: boolean }> {
   return requestJson<{ avatar3d: boolean }>(`/api/platform/companies/${companyId}/avatar-3d`, { method: 'PUT', body: JSON.stringify({ enabled }) });
+}
+
+/** The operator turns the signup of a company's login page off or back on; off, only a link with a key signs people up. */
+export function changeCompanySignup(companyId: string, enabled: boolean): Promise<{ loginSignup: boolean }> {
+  return requestJson<{ loginSignup: boolean }>(`/api/platform/companies/${companyId}/login-signup`, { method: 'PUT', body: JSON.stringify({ enabled }) });
 }
 
 /** The operator says whether a company is a demonstration. */
