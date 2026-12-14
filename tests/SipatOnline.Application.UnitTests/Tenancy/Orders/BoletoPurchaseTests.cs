@@ -181,6 +181,58 @@ public sealed class BoletoPurchaseTests
     }
 
     [Fact]
+    public async Task Nothing_takes_the_place_of_a_boleto_that_could_still_be_paid()
+    {
+        var scene = await BoletoScene.IssuedAsync();
+        var boleto = scene.Order.Charge!;
+        scene.Gateway.TakesBack = false;
+        Refused.With(await scene.ChangeAsync("pix"), "order.boleto.open", ErrorKind.Conflict);
+
+        // the operation turned the boletos off, or changed the account: PicPay is not asked any more, and the banks go on
+        scene.Gateway.Forget(boleto.Id);
+        Refused.With(await scene.ChangeAsync("pix"), "order.boleto.open", ErrorKind.Conflict);
+        Assert.Equal(boleto, scene.Order.Charge);
+        Assert.Empty(scene.Gateway.Payments);
+
+        // after its last day nobody can pay it
+        scene.Clock.Now = boleto.Until!.Value;
+        Assert.Equal(PaymentMethod.Pix, (await scene.ChangeAsync("pix")).Value.Order.Method);
+    }
+
+    [Fact]
+    public async Task A_boleto_taken_back_is_not_offered_again_when_the_other_way_to_pay_fails()
+    {
+        var scene = await BoletoScene.IssuedAsync();
+        var boleto = scene.Order.Charge!.Id;
+        scene.Gateway.Charges = false;
+
+        Refused.With(await scene.ChangeAsync("pix"), "order.gateway.down", ErrorKind.Unavailable);
+
+        Assert.Equal((boleto, true), (scene.Order.Charge!.Id, scene.Order.Charge.IsOverAt(scene.Clock.Now)));
+        scene.Gateway.Charges = true;
+        Assert.NotEqual(boleto, (await scene.ChangeAsync("boleto")).Value.Order.Charge!.Id);
+    }
+
+    [Fact]
+    public async Task An_older_boleto_that_pays_the_order_takes_back_the_one_in_its_place()
+    {
+        var scene = await BoletoScene.IssuedAsync();
+        var first = scene.Order.Charge!.Id;
+        await scene.ChangeAsync("pix");
+        await scene.ChangeAsync("boleto");
+        var second = scene.Order.Charge!.Id;
+        Assert.DoesNotContain(second, scene.Gateway.Cancelled);
+
+        // paid at the bank before the banks knew that it had been taken back
+        scene.Gateway.Set(first, PaymentState.Paid);
+        await scene.SettleAsync(first);
+
+        Assert.Equal((OrderPaymentStatus.Paid, first), (scene.Order.Payment, scene.Order.Charge!.Id));
+        Assert.Contains(second, scene.Gateway.Cancelled);
+        Assert.Empty(scene.Alarm.Raised);
+    }
+
+    [Fact]
     public async Task A_card_waits_for_the_gateway_to_take_the_boleto_back_and_not_for_the_banks()
     {
         var scene = await BoletoScene.IssuedAsync();

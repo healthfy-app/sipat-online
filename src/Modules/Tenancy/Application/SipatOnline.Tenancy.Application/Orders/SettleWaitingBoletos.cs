@@ -6,9 +6,9 @@ namespace SipatOnline.Tenancy.Application.Orders;
 
 /// <summary>
 /// Asks the gateway about the boletos. Its documentation does not say what a notice of them carries, nor how to tell a true
-/// one, so the server asks by itself: first whether the account is let in, then about the boleto of each order that waits,
-/// and last which ones were paid lately, because the buyer may have paid one that another charge replaced. The answer is how
-/// many boletos were asked about.
+/// one, so the server asks by itself: first whether the account is let in; then which ones were paid lately, because the
+/// buyer may have paid one that another charge replaced, and one question tells them all; and last about the boleto of each
+/// order that waits. The answer is how many boletos were asked about.
 /// </summary>
 public sealed class SettleWaitingBoletos(IWaitingOrders waiting, IBoletoGateway boletos, IUseCase<SettlePaymentCommand, bool> settle,
     BoletoCheckup checkup, TimeProvider clock)
@@ -23,17 +23,17 @@ public sealed class SettleWaitingBoletos(IWaitingOrders waiting, IBoletoGateway 
 
         var since = clock.GetUtcNow() - command.Window;
         var asked = new HashSet<string>(StringComparer.Ordinal);
-        var failed = 0;
-        foreach (var charge in await waiting.BoletosAsync(since, command.Take, cancellationToken))
-        {
-            asked.Add(charge);
-            if ((await settle.HandleAsync(new SettlePaymentCommand(charge), cancellationToken)).IsSuccess) failed = 0;
-            else if (++failed == Patience) return Result<int>.Success(asked.Count);
-        }
-
         foreach (var charge in await PaidAsync(since, cancellationToken))
         {
             if (asked.Add(charge)) await settle.HandleAsync(new SettlePaymentCommand(charge), cancellationToken);
+        }
+
+        var failed = 0;
+        foreach (var charge in await waiting.BoletosAsync(since, command.Take, cancellationToken))
+        {
+            if (!asked.Add(charge)) continue;
+            if ((await settle.HandleAsync(new SettlePaymentCommand(charge), cancellationToken)).IsSuccess) failed = 0;
+            else if (++failed == Patience) break;
         }
 
         return Result<int>.Success(asked.Count);

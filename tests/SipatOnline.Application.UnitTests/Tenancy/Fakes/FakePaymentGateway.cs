@@ -45,6 +45,9 @@ internal sealed class FakePaymentGateway : IPaymentGateway
     /// <summary>While true, no call is answered.</summary>
     public bool Down { get; set; }
 
+    /// <summary>While false, no new charge is made; the ones there are still answer.</summary>
+    public bool Charges { get; set; } = true;
+
     public List<string> Cancelled { get; } = [];
 
     /// <summary>Whether it takes back a charge when asked; when not, the charge goes on as it was.</summary>
@@ -55,6 +58,7 @@ internal sealed class FakePaymentGateway : IPaymentGateway
     public Task<PaymentCharge> ChargeAsync(SiteOrder order, CancellationToken cancellationToken)
     {
         Answer();
+        if (!Charges) throw new PaymentGatewayException("not now");
         var id = $"pay_{++made}";
         payments[id] = new GatewayPayment(id, order.Id, order.Value, PaymentState.Waiting, order.Method);
         return Task.FromResult(order.Method == PaymentMethod.Boleto

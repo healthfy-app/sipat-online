@@ -23,18 +23,18 @@ public sealed class SettleWaitingBoletosTests
 
         Assert.Equal(3, await Round("a", "b"));
 
-        Assert.Equal(["a", "b", "trocado"], settled);
+        Assert.Equal(["a", "trocado", "b"], settled);
         Assert.Equal(["answer"], pulse.Signs);
     }
 
     [Fact]
-    public async Task One_the_gateway_cannot_read_does_not_hold_the_others_and_a_gateway_that_is_away_ends_the_round()
+    public async Task One_the_gateway_cannot_read_does_not_hold_the_others_nor_the_paid_ones_and_a_gateway_that_is_away_ends_the_round()
     {
         gateway.Paid = ["trocado"];
 
-        await Round(Broken, Broken, "a", Broken, Broken, Broken, "b");
+        await Round(Broken + 1, Broken + 2, "a", Broken + 3, Broken + 4, Broken + 5, "b");
 
-        Assert.Equal(["a"], settled);
+        Assert.Equal(["trocado", "a"], settled);
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public sealed class SettleWaitingBoletosTests
     {
         public Task<Result<bool>> HandleAsync(SettlePaymentCommand command, CancellationToken cancellationToken)
         {
-            if (command.ChargeId == Broken) return Task.FromResult(Result<bool>.Failure(SiteOrderErrors.GatewayDown));
+            if (command.ChargeId!.StartsWith(Broken, StringComparison.Ordinal)) return Task.FromResult(Result<bool>.Failure(SiteOrderErrors.GatewayDown));
             settled.Add(command.ChargeId);
             return Task.FromResult(Result<bool>.Success(true));
         }

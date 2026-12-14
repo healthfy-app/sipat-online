@@ -59,7 +59,8 @@ public sealed class SettlePayment(ISiteOrderStore orders, IPaymentGateway gatewa
             // one the operation marked by hand is settled too: from here on it is the gateway that says it was paid
             if (order.Status == SiteOrderStatus.Pending || order is { PaidByHand: true, Payment: OrderPaymentStatus.Paid })
                 return await PayAsync(order, payment, cancellationToken) ? true : null;
-            if (payment.Id != order.Charge?.Id) alarm.Raise(order, payment);
+            // and so is one the operation marked as paid and as given back: the bank only paid it now
+            if (payment.Id != order.Charge?.Id || order is { PaidByHand: true, Payment: OrderPaymentStatus.Refunded }) alarm.Raise(order, payment);
             return true;
         }
 
@@ -88,6 +89,23 @@ public sealed class SettlePayment(ISiteOrderStore orders, IPaymentGateway gatewa
         var isPaid = await orders.MarkPaidAsync(order.Id, order.Charge?.Id, payment, clock.GetUtcNow(), cancellationToken);
         if (isPaid) await paid.FollowAsync(order.Id, Actor, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        if (isPaid && order.Charge is { Boleto: not null } left && left.Id != payment.Id) await CloseAsync(left.Id, cancellationToken);
         return isPaid;
+    }
+
+    /// <summary>
+    /// Takes back the boleto the buyer was holding when an older charge paid the order: it could be paid for weeks still. When
+    /// the gateway does not take it back, whoever pays it makes the alarm ring.
+    /// </summary>
+    private async Task CloseAsync(string chargeId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await gateway.CancelAsync(chargeId, cancellationToken);
+        }
+        catch (PaymentGatewayException)
+        {
+            // the gateway's client logs it
+        }
     }
 }

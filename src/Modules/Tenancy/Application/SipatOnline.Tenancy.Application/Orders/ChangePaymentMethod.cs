@@ -5,8 +5,10 @@ namespace SipatOnline.Tenancy.Application.Orders;
 
 /// <summary>
 /// Another way to pay the same order, or a new charge in the place of one that can no longer be paid. A charge paid in the
-/// meantime settles the order instead; one that still could be paid is taken back once the new one exists, so a gateway that
-/// fails halfway never leaves the buyer without a way to pay. While a card that was sent may yet be charged, nothing else is.
+/// meantime settles the order instead. A Pix that still could be paid is taken back once the new charge exists, so a gateway
+/// that fails halfway does not leave the buyer without a way to pay: forgotten, it ends within the hour. A boleto is paid for
+/// weeks, by whoever it was sent to: it is taken back first, and without that nothing takes its place. While a card that was
+/// sent may yet be charged, nothing else is.
 /// </summary>
 public sealed class ChangePaymentMethod(ISiteOrderStore orders, ISiteOrderTickets tickets, IPaymentGateway gateway, LastCharge last, NextCharge next)
     : IUseCase<ChangePaymentMethodCommand, SiteOrderView>
@@ -32,8 +34,17 @@ public sealed class ChangePaymentMethod(ISiteOrderStore orders, ISiteOrderTicket
         if (standing.Value == ChargeStanding.Open && order.Method == method)
             return Result<SiteOrderView>.Success(new SiteOrderView(command.Ticket!, order));
 
+        var isOpen = standing.Value == ChargeStanding.Open;
+        if (isOpen && order.Charge is { Boleto: not null })
+        {
+            var released = await last.ReleaseAsync(order, CancellationToken.None);
+            if (!released.IsSuccess) return Result<SiteOrderView>.Failure(released.Error);
+            (order, isOpen) = (released.Value, false);
+            if (order.Status != SiteOrderStatus.Pending) return Result<SiteOrderView>.Success(new SiteOrderView(command.Ticket!, order));
+        }
+
         var made = await next.MakeAsync(command.Ticket!, order, method, command.Address, cancellationToken);
-        if (made.IsSuccess && standing.Value == ChargeStanding.Open && made.Value.Order.Charge?.Id != order.Charge!.Id)
+        if (made.IsSuccess && isOpen && made.Value.Order.Charge?.Id != order.Charge!.Id)
             await last.TakeBackAsync(order.Charge.Id, CancellationToken.None);
         return made;
     }

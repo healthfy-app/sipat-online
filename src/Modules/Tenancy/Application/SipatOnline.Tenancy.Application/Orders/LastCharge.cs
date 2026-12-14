@@ -40,8 +40,9 @@ public sealed class LastCharge(ISiteOrderStore orders, IPaymentGateway gateway, 
         // a card the gateway has not heard of may still reach it while its answer is waited for; one it knows is held until it says how it ended
         // (a Pix under a card's id is one whose answer was lost before the order kept it: nobody has its code, and it is taken back as any other)
         if (order.HasTypedCard && payment is not { IsPix: true }) return Result<ChargeStanding>.Success(payment is not null || charge.Until > now ? ChargeStanding.Held : ChargeStanding.Over);
-        // unknown to the gateway, as after the operation changed the account: the buyer holds a code that is nobody's
-        return Result<ChargeStanding>.Success(payment is null ? ChargeStanding.Over : ChargeStanding.Open);
+        // unknown to the gateway, as after the operation changed the account: the buyer holds a code that is nobody's. A boleto
+        // does not need the gateway any more: the banks take it until its last day
+        return Result<ChargeStanding>.Success(payment is null && charge.Boleto is null ? ChargeStanding.Over : ChargeStanding.Open);
     }
 
     /// <summary>
@@ -61,14 +62,23 @@ public sealed class LastCharge(ISiteOrderStore orders, IPaymentGateway gateway, 
     /// <summary>
     /// Takes back the charge the buyer could still pay, before another is made, and settles the order by what the gateway then
     /// says of it: paid or given back in the meantime, the order comes back so. Still waiting, and the buyer could pay twice:
-    /// that is refused. A boleto whose end the gateway took on is over, though it goes on listed until the banks know it.
+    /// that is refused. A boleto whose end the gateway took on is over, though it goes on listed until the banks know it; the
+    /// order says so at once, and if what comes next fails the buyer's page does not offer it any more.
     /// </summary>
     public async Task<Result<SiteOrder>> ReleaseAsync(SiteOrder order, CancellationToken cancellationToken)
     {
-        var isBoleto = order.Charge is { Boleto: not null };
-        var isTaken = await TakeBackAsync(order.Charge!.Id, cancellationToken);
+        var charge = order.Charge!;
+        var isBoleto = charge.Boleto is not null;
+        var isTaken = await TakeBackAsync(charge.Id, cancellationToken);
         var settled = await SettleAsync(order, cancellationToken);
-        if (!settled.IsSuccess || settled.Value.Status != SiteOrderStatus.Pending || (isBoleto && isTaken)) return settled;
+        if (!settled.IsSuccess || settled.Value.Status != SiteOrderStatus.Pending) return settled;
+        if (isBoleto && isTaken)
+        {
+            var over = charge with { Until = clock.GetUtcNow() };
+            await orders.SetChargeAsync(order.Id, charge.Id, order.Method, over, cancellationToken);
+            return Result<SiteOrder>.Success(settled.Value with { Charge = over });
+        }
+
         var standing = await StandingAsync(order, cancellationToken);
         if (!standing.IsSuccess) return Result<SiteOrder>.Failure(standing.Error);
         return standing.Value == ChargeStanding.Over ? settled : Result<SiteOrder>.Failure(isBoleto ? BoletoErrors.StillOpen : CardErrors.PixOpen);
