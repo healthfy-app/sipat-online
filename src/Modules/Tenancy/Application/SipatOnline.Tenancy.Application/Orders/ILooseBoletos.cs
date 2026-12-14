@@ -11,7 +11,8 @@ public interface ILooseBoletos
 
     /// <summary>
     /// Takes back the ones of the order; false while one that is known to exist may still be paid, and then nothing else may
-    /// charge for it. It does not throw, and a buyer who leaves does not stop it.
+    /// charge for it. A gateway that is away is an answer too, and a buyer who leaves does not stop it. With the charge that
+    /// paid the order (<paramref name="paidBy"/>), every other boleto of it goes, even one that is only now reaching it.
     /// </summary>
-    Task<bool> TakeBackAsync(SiteOrder order);
+    Task<bool> TakeBackAsync(SiteOrder order, string? paidBy = null);
 }
