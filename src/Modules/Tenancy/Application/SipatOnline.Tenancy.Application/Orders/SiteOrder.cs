@@ -45,6 +45,12 @@ public sealed record SiteOrder(
     /// <summary>Whether its company, once there is one, may be open: nothing to let in, or let in by the operation.</summary>
     public bool IsLetIn => Entry is EntryStatus.None or EntryStatus.Allowed;
 
+    /// <summary>
+    /// Whether it was paid after the operation kept its company out: somebody paid and cannot come in. One kept out after it
+    /// paid, as when its time is over, was decided knowing it.
+    /// </summary>
+    public bool IsPaidAfterBlocked => Entry == EntryStatus.Blocked && Payment == OrderPaymentStatus.Paid && PaidAt > EntryAt;
+
     /// <summary>Whether its boleto passed the due day without being paid. It can still be paid until its charge ends.</summary>
     public bool IsOverdueAt(DateTimeOffset now) =>
         Payment == OrderPaymentStatus.Pending && Charge?.Boleto is { } boleto && boleto.DueOn < DateOnly.FromDateTime(now.ToOffset(Brasilia.Offset).DateTime);

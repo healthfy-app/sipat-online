@@ -10,7 +10,7 @@ internal sealed class FakeSiteEntryStore(FakeSiteOrderStore orders) : ISiteEntry
         [.. orders.All.Where(order => order.Entry != EntryStatus.None).OrderByDescending(order => order.CreatedAt).Take(take)]);
 
     public Task<int> CountWaitingAsync(CancellationToken cancellationToken) => Task.FromResult(orders.All.Count(order =>
-        order is { Entry: EntryStatus.Waiting, CompanyId: not null, Status: not SiteOrderStatus.Refunded }));
+        order is { Entry: EntryStatus.Waiting, CompanyId: not null, Status: not SiteOrderStatus.Refunded } || order.IsPaidAfterBlocked));
 
     public Task<SiteOrder?> OfCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
         Task.FromResult(orders.All.FirstOrDefault(order => order.CompanyId == companyId && order.Entry != EntryStatus.None));

@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { TurnCardOffDialog, TurnCardOnDialog } from './CardPaymentDialogs';
 import { cnpjText } from './format';
 
-/** Whether the site takes credit cards besides Pix, on what terms, and where that is turned on and off. It needs a connected account. */
+/** Whether the site takes credit cards, on what terms, and where that is turned on and off. It needs a connected account. */
 export function CardPaymentCard({ account, onChange }: { account: PaymentAccount; onChange: (account: PaymentAccount, message: string) => void }) {
   const [open, setOpen] = useState<'on' | 'off' | null>(null);
   const { card } = account;
@@ -20,8 +20,8 @@ export function CardPaymentCard({ account, onChange }: { account: PaymentAccount
           <Badge variant={card ? 'success' : 'neutral'}>{card ? 'Ligado' : 'Desligado'}</Badge>
         </div>
         <CardDescription>
-          {card ? 'O comprador escolhe entre Pix e cartão. Só a primeira compra com cartão confirma que o PicPay aceita o CNPJ e o token.'
-            : 'O site cobra só por Pix. Para ligar o cartão, peça ao PicPay o token do checkout transparente.'}
+          {card ? 'O comprador já pode pagar com cartão. Só a primeira compra confirma que o PicPay aceita o CNPJ e o token.'
+            : 'O site ainda não aceita cartão. Para ligar, peça ao PicPay o token do checkout transparente.'}
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
@@ -40,8 +40,8 @@ export function CardPaymentCard({ account, onChange }: { account: PaymentAccount
           {card && <Button onClick={() => setOpen('off')} variant="danger">Desligar</Button>}
         </div>
       </CardContent>
-      {open === 'on' && <TurnCardOnDialog card={card} onClose={() => setOpen(null)} onDone={done(card ? 'Cartão alterado.' : 'Cartão ligado. O site já oferece Pix e cartão.')} />}
-      {open === 'off' && <TurnCardOffDialog onClose={() => setOpen(null)} onDone={done('Cartão desligado. O site cobra só por Pix.')} />}
+      {open === 'on' && <TurnCardOnDialog card={card} onClose={() => setOpen(null)} onDone={done(card ? 'Cartão alterado.' : 'Cartão ligado. O comprador já pode escolher o cartão no site.')} />}
+      {open === 'off' && <TurnCardOffDialog onClose={() => setOpen(null)} onDone={done('Cartão desligado. O site parou de oferecer.')} />}
     </Card>
   );
 }

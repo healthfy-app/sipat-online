@@ -11,7 +11,7 @@ public interface ISiteEntryStore
     /// <summary>The newest ones, up to <paramref name="take"/>, without those of the demonstration companies.</summary>
     Task<IReadOnlyList<SiteOrder>> LatestAsync(int take, CancellationToken cancellationToken);
 
-    /// <summary>How many companies are ready and wait for the operation to let them in.</summary>
+    /// <summary>How many companies the operation has to decide about: the ones ready at the door, and the ones that paid after it kept them out.</summary>
     Task<int> CountWaitingAsync(CancellationToken cancellationToken);
 
     /// <summary>The order that opened a company, when it has an entry.</summary>

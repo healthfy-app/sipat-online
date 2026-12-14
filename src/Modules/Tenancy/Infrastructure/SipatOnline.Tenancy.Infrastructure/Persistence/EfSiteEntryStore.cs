@@ -20,8 +20,9 @@ public sealed class EfSiteEntryStore(PlatformDbContext db) : ISiteEntryStore
         await Entries.OrderByDescending(item => item.CreatedAt).Take(take).Select(EfSiteOrderStore.ToOrder).ToListAsync(cancellationToken);
 
     public Task<int> CountWaitingAsync(CancellationToken cancellationToken) =>
-        Entries.CountAsync(item => item.Entry == (int)EntryStatus.Waiting && item.OpenedCompanyId != null &&
-            item.Status != (int)SiteOrderStatus.Refunded, cancellationToken);
+        Entries.CountAsync(item => item.Status != (int)SiteOrderStatus.Refunded &&
+            ((item.Entry == (int)EntryStatus.Waiting && item.OpenedCompanyId != null) ||
+                (item.Entry == (int)EntryStatus.Blocked && item.PaidAt > item.EntryAt)), cancellationToken);
 
     public Task<SiteOrder?> OfCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
         db.SiteOrders.AsNoTracking().Where(item => item.OpenedCompanyId == companyId && item.Entry != (int)EntryStatus.None)

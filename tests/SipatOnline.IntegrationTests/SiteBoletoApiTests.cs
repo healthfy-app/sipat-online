@@ -86,7 +86,7 @@ public sealed class SiteBoletoApiTests
 
         // the operation finds it at the door and lets it in: it goes on owing the boleto, also in the finance
         Assert.Equal(1, (await Get(operation, $"{Entries}/waiting")).GetProperty("waiting").GetInt32());
-        var line = Assert.Single((await Get(operation, Entries)).EnumerateArray());
+        var line = await OnlyEntryAsync(operation);
         Assert.Equal(("Waiting", "Pending", true, false), Line(line));
         var id = line.GetProperty("id").GetGuid();
         Assert.Equal(("Allowed", "Pending", true, false), Line(await Send(operation, HttpMethod.Put, $"{Entries}/{id}/entry", new { entry = "Allowed" })));
@@ -104,7 +104,7 @@ public sealed class SiteBoletoApiTests
         Assert.Equal("Blocked", (await Post(site, "/api/site/orders/status", new { ticket, check = false })).GetProperty("entry").GetString());
         var company = await CompanyAsync(factory);
         await Send(operation, HttpMethod.Put, $"/api/platform/companies/{company}/status", new { isActive = true });
-        Assert.Equal(("Allowed", "Pending", true, false), Line(Assert.Single((await Get(operation, Entries)).EnumerateArray())));
+        Assert.Equal(("Allowed", "Pending", true, false), Line(await OnlyEntryAsync(operation)));
         Assert.Equal(HttpStatusCode.NoContent, await SignIn(portal));
 
         // the operation says it was paid, changes its mind, and at last the bank tells it
@@ -114,7 +114,7 @@ public sealed class SiteBoletoApiTests
         await using (var scope = factory.Services.CreateAsyncScope())
             Assert.Equal(1, (await scope.ServiceProvider.GetRequiredService<IUseCase<SettleWaitingBoletosCommand, int>>()
                 .HandleAsync(new SettleWaitingBoletosCommand(TimeSpan.FromDays(7), 10), CancellationToken.None)).Value);
-        Assert.Equal(("Allowed", "Paid", true, false), Line(Assert.Single((await Get(operation, Entries)).EnumerateArray())));
+        Assert.Equal(("Allowed", "Paid", true, false), Line(await OnlyEntryAsync(operation)));
         await Send(operation, HttpMethod.Put, $"{Entries}/{id}/payment", new { payment = "Pending" }, HttpStatusCode.Conflict);
 
         await using var check = factory.Services.CreateAsyncScope();
@@ -130,7 +130,10 @@ public sealed class SiteBoletoApiTests
         order.GetProperty("entry").GetString(), order.GetProperty("opened").GetBoolean());
 
     private static (string?, string?, bool, bool) Line(JsonElement line) => (line.GetProperty("entry").GetString(), line.GetProperty("payment").GetString(),
-        line.GetProperty("opened").GetBoolean(), line.GetProperty("paidByHand").GetBoolean());
+        line.GetProperty("companyId").ValueKind == JsonValueKind.String, line.GetProperty("paidByHand").GetBoolean());
+
+    private static async Task<JsonElement> OnlyEntryAsync(HttpClient operation) =>
+        Assert.Single((await Get(operation, Entries)).GetProperty("entries").EnumerateArray());
 
     private static async Task<Guid> CompanyAsync(WebApplicationFactory<Program> factory)
     {

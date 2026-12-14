@@ -18,8 +18,8 @@ public static class EntryEndpoints
     {
         var entries = endpoints.MapGroup("/api/platform/entries").RequireAuthorization("ManagePlatform").WithTags("Platform operations");
 
-        entries.MapGet("/", async (IUseCase<ListEntriesQuery, IReadOnlyList<EntryLine>> list, CancellationToken cancellationToken) =>
-            (await list.HandleAsync(new ListEntriesQuery(), cancellationToken)).ToHttp(lines => Results.Ok(lines.Select(Line))))
+        entries.MapGet("/", async (IUseCase<ListEntriesQuery, EntryBook> list, CancellationToken cancellationToken) =>
+            (await list.HandleAsync(new ListEntriesQuery(), cancellationToken)).ToHttp(book => Results.Ok(new { book.ChatAddress, Entries = book.Lines.Select(Line) })))
             .WithName("ListEntries");
 
         entries.MapGet("/waiting", async (IUseCase<CountWaitingEntriesQuery, int> count, CancellationToken cancellationToken) =>
@@ -56,10 +56,12 @@ public static class EntryEndpoints
         Method = line.Order.Method.ToString(),
         Entry = line.Order.Entry.ToString(),
         line.Order.EntryAt,
-        Opened = line.Order.CompanyId is not null,
+        // none while the buyer has not created the password: the company is only born then
+        line.Order.CompanyId,
         Payment = line.Order.Payment.ToString(),
         line.Order.PaidAt,
         line.Order.PaidByHand,
+        PaidAfterBlocked = line.Order.IsPaidAfterBlocked,
         Boleto = line.Order.Charge is { Boleto: { } slip } charge ? new { slip.Text, slip.DueOn, charge.LastDay } : null,
         Overdue = line.IsOverdue,
     };

@@ -122,7 +122,7 @@ internal sealed class BoletoScene
     public Task<Result<EntryLine>> SayAsync(string payment) =>
         new SayPayment(Desk, Orders, Entries, Paid, Work, Clock).HandleAsync(new SayPaymentCommand(Order.Id, payment), CancellationToken.None);
 
-    public Task<Result<IReadOnlyList<EntryLine>>> ListAsync() => new ListEntries(Desk, Entries, Clock).HandleAsync(new ListEntriesQuery(), CancellationToken.None);
+    public Task<Result<EntryBook>> ListAsync() => new ListEntries(Desk, Entries, desk, Clock).HandleAsync(new ListEntriesQuery(), CancellationToken.None);
 
     public Task<Result<int>> CountAsync() => new CountWaitingEntries(Desk, Entries).HandleAsync(new CountWaitingEntriesQuery(), CancellationToken.None);
 }

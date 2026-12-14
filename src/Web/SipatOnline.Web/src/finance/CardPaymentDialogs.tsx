@@ -17,7 +17,7 @@ export function TurnCardOnDialog({ card, onClose, onDone }: { card: CardTerms | 
   const [token, setToken] = useState('');
   const [installments, setInstallments] = useState(card?.installments ?? firstInstallments);
   const [password, setPassword] = useState('');
-  const { busy, error, send } = useSending();
+  const { busy, error, send } = useSending<PaymentAccount>();
   const ready = [merchant, token, password].every(value => value.trim());
 
   const save = (event: FormEvent) => {
@@ -50,17 +50,17 @@ export function TurnCardOnDialog({ card, onClose, onDone }: { card: CardTerms | 
   </Dialog>;
 }
 
-/** The site goes back to Pix alone; what was already paid stays as it is. */
+/** The site stops offering the card; what was already paid stays as it is. */
 export function TurnCardOffDialog({ onClose, onDone }: { onClose: () => void; onDone: (account: PaymentAccount) => void }) {
   const [password, setPassword] = useState('');
-  const { busy, error, send } = useSending();
+  const { busy, error, send } = useSending<PaymentAccount>();
 
   const save = (event: FormEvent) => {
     event.preventDefault();
     if (password) void send(() => turnCardOff(password), onDone);
   };
 
-  return <Dialog busy={busy} description="O site volta a cobrar só por Pix. Quem já escolheu o cartão e ainda não pagou paga com Pix na página do pedido. O que já foi pago não muda."
+  return <Dialog busy={busy} description="O site deixa de oferecer o cartão. Quem já escolheu o cartão e ainda não pagou paga com Pix na página do pedido. O que já foi pago não muda."
     onClose={onClose} size="sm" title="Desligar o cartão de crédito?">
     <form className="grid gap-4" noValidate onSubmit={save}>
       <Refusal>{error}</Refusal>
