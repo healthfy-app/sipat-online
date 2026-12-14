@@ -22,6 +22,9 @@ internal sealed record PicPayBoleto(Guid CorrelationId, string? Status, decimal 
         _ => PaymentState.Waiting,
     };
 
+    /// <summary>It will never be paid, as one the banks did not register.</summary>
+    public bool IsOver => State == PaymentState.Ended;
+
     /// <summary>The digits of the line, or null when there are not as many as a boleto has.</summary>
     public string? Line
     {

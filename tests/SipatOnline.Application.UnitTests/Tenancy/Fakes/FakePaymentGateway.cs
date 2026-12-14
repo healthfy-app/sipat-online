@@ -53,6 +53,9 @@ internal sealed class FakePaymentGateway : IPaymentGateway
     /// <summary>Whether it takes back a charge when asked; when not, the charge goes on as it was.</summary>
     public bool TakesBack { get; set; } = true;
 
+    /// <summary>What happens right after a charge is taken back.</summary>
+    public Action? AfterCancel { get; set; }
+
     public IReadOnlyCollection<GatewayPayment> Payments => payments.Values;
 
     public Task<PaymentCharge> ChargeAsync(SiteOrder order, CancellationToken cancellationToken)
@@ -97,6 +100,7 @@ internal sealed class FakePaymentGateway : IPaymentGateway
         // one already paid is given back, as at PicPay; a boleto is only on its way out, and goes on waiting until the banks know
         if (payments.GetValueOrDefault(chargeId) is { } payment && payment is not { Method: PaymentMethod.Boleto, State: PaymentState.Waiting })
             payments[chargeId] = payment with { State = payment.State == PaymentState.Paid ? PaymentState.Returned : PaymentState.Ended };
+        AfterCancel?.Invoke();
         return Task.CompletedTask;
     }
 
