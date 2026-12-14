@@ -45,7 +45,7 @@ export default function PrivacyPage() {
               <ul>
                 <li><strong>Orçamento:</strong> nome, e-mail, empresa, CNPJ, plano, número de pessoas e valor, para gerar o orçamento, enviá-lo a você e entrar em contato.</li>
                 <li><strong>Compra:</strong> CNPJ e nome da empresa, o endereço do portal, e o nome, e-mail e celular de quem vai administrar, para criar o portal, cobrar e dar o acesso.</li>
-                <li><strong>Pagamento:</strong> o Asaas, que processa os pagamentos, recebe o nome da empresa, o CNPJ, o e-mail e o celular de quem compra, para fazer a cobrança.</li>
+                <li><strong>Pagamento:</strong> o Asaas, que processa os pagamentos, recebe o nome da empresa, o CNPJ e o e-mail de quem compra, para fazer a cobrança.</li>
                 <li><strong>Cartão:</strong> os dados do cartão e do titular são digitados na página do Asaas. Eles não passam pelos nossos servidores nem ficam guardados com a gente.</li>
                 <li><strong>Consulta do CNPJ:</strong> na compra, o seu navegador consulta o CNPJ na BrasilAPI para preencher o nome da empresa.</li>
               </ul>

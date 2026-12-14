@@ -37,6 +37,8 @@ public sealed class AsaasPaymentGatewayTests : IDisposable
         Assert.Equal(new PaymentCharge("pay_1", null, null, "00020126-pay_1", new DateTimeOffset(2026, 12, 13, 1, 0, 0, TimeSpan.Zero)), charge);
         var customer = Body("POST customers");
         Assert.Equal(("Boa Safra", "11222333000181", true), ((string?)customer["name"], (string?)customer["cpfCnpj"], (bool)customer["notificationDisabled"]!));
+        // a landline is not a mobile for Asaas, and it has nobody to call
+        Assert.False(customer.ContainsKey("mobilePhone"));
         var payment = Body("POST payments");
         Assert.Equal(("cus_1", "PIX", 981m, "2026-12-12", order.Id.ToString("D")), ((string?)payment["customer"], (string?)payment["billingType"],
             (decimal)payment["value"]!, (string?)payment["dueDate"], (string?)payment["externalReference"]));

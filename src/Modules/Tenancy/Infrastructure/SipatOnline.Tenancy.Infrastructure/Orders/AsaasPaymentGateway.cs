@@ -170,7 +170,7 @@ public sealed class AsaasPaymentGateway(IPaymentAccountStore accounts, AsaasClie
         var known = await asaas.SendAsync<AsaasPage<AsaasThing>>(account, HttpMethod.Get, $"customers?externalReference={reference}&limit=1", null, CancellationToken.None);
         if (known?.Data is [{ Id: { } there }, ..]) return there;
         var made = await asaas.SendAsync<AsaasThing>(account, HttpMethod.Post, "customers", new AsaasCustomer(order.Buyer.Company, order.Buyer.Cnpj,
-            order.Buyer.Email, order.Buyer.Phone, reference, NotificationDisabled: true), CancellationToken.None);
+            order.Buyer.Email, reference, NotificationDisabled: true), CancellationToken.None);
         return Required(made?.Id);
     }
 
