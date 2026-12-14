@@ -23,14 +23,15 @@ public sealed class PicPayBoletoPress(IOptions<PicPayOptions> options, TimeProvi
     /// The boleto under this id, issued once, and read by each who asks until it has its line. One that comes back without it
     /// stays loose; one that ended is forgotten, so that the next click issues another.
     /// </summary>
-    internal async Task<PicPayBoleto> OnceAsync(string own, Func<bool, Task<PicPayBoleto>> issue, Func<PicPayBoleto, Task<PicPayBoleto>> read)
+    internal async Task<PicPayBoleto> OnceAsync(string own, string account, Func<bool, Task<PicPayBoleto>> issue, Func<PicPayBoleto, Task<PicPayBoleto>> read)
     {
         PicPayBoletoSheet sheet;
         Lazy<Task<PicPayBoleto>> asked;
         lock (door)
         {
             Forget();
-            if (!sheets.TryGetValue(own, out var there)) sheets[own] = there = new PicPayBoletoSheet(clock.GetUtcNow());
+            if (!sheets.TryGetValue(own, out var there) || (there.Account != account && there.IsFree))
+                sheets[own] = there = new PicPayBoletoSheet(account, clock.GetUtcNow());
             if (there.IsLeaving) throw new PaymentGatewayException("The boleto is being taken back.");
             (sheet, asked) = (there, there.Ask(issue));
             sheet.Readers++;
@@ -42,7 +43,7 @@ public sealed class PicPayBoletoPress(IOptions<PicPayOptions> options, TimeProvi
             lock (door)
             {
                 if (boleto.IsOver) Remove(own, sheet);
-                else if (boleto.Line is not null) sheet.IsGiven = true;
+                else if (boleto.Line is not null) sheet.GivenAt = clock.GetUtcNow();
             }
 
             return boleto;
@@ -70,40 +71,57 @@ public sealed class PicPayBoletoPress(IOptions<PicPayOptions> options, TimeProvi
         lock (door) return gone.ContainsKey(boleto);
     }
 
+    /// <summary>A boleto that was taken back by its order: there is nothing more to do about it.</summary>
+    internal void Leave(string own, Guid boleto)
+    {
+        lock (door)
+        {
+            gone[boleto] = clock.GetUtcNow();
+            if (sheets.TryGetValue(own, out var sheet) && sheet.Known?.CorrelationId == boleto) sheets.Remove(own);
+        }
+    }
+
     /// <summary>
-    /// Goes over the boletos of the order that never reached it, each with what is known of it: null when nobody knows
-    /// whether it was issued. False when one of them stays, or is being asked for at this moment.
+    /// Goes over the boletos this account issued for the order and that are neither the charge it holds nor the one that
+    /// paid it, each with what is known of it: null when nobody knows whether it was issued. False when one of them stays, or
+    /// is on its way to the order at this moment; of an order already paid, only one still being asked for is waited for.
     /// </summary>
-    internal async Task<bool> ClearAsync(Guid order, Func<string, PicPayBoleto?, Task<PicPayBoletoLeave>> leave)
+    internal async Task<bool> ClearAsync(SiteOrder order, string account, string? paidBy, Func<string, PicPayBoleto?, Task<PicPayBoletoLeave>> leave)
     {
         List<(string Own, PicPayBoletoSheet Sheet)> loose;
         lock (door)
         {
-            var mine = sheets.Where(item => PicPayChargeId.OrderOf(item.Key) == order && !item.Value.IsGiven).ToList();
-            if (mine.Exists(item => item.Value.Readers > 0 || item.Value.IsLeaving)) return false;
+            Forget();
+            var now = clock.GetUtcNow();
+            var kept = new[] { order.Charge?.Id, paidBy };
+            var mine = sheets.Where(item => PicPayChargeId.OrderOf(item.Key) == order.Id && item.Value.Account == account &&
+                !(item.Value.Known is { } boleto && kept.Contains(PicPayChargeId.OfBoleto(item.Key, boleto.CorrelationId)))).ToList();
+            if (mine.Exists(item => !item.Value.IsFree || (paidBy is null && item.Value.IsArriving(now, options.Value.BoletoKeeping)))) return false;
             loose = [.. mine.Select(item => (item.Key, item.Value))];
             foreach (var (_, sheet) in loose) sheet.IsLeaving = true;
         }
 
         var isClear = true;
-        foreach (var (own, sheet) in loose)
+        try
         {
-            var left = PicPayBoletoLeave.Stays;
-            try
+            foreach (var (own, sheet) in loose)
             {
-                left = await leave(own, sheet.Known);
-            }
-            finally
-            {
+                var left = await leave(own, sheet.Known);
                 lock (door)
                 {
-                    sheet.IsLeaving = false;
                     if (left.Boleto is { } boleto) gone[boleto] = clock.GetUtcNow();
                     if (left.IsGone) Remove(own, sheet);
                 }
-            }
 
-            isClear &= left.MayCharge;
+                isClear &= left.MayCharge;
+            }
+        }
+        finally
+        {
+            lock (door)
+            {
+                foreach (var (_, sheet) in loose) sheet.IsLeaving = false;
+            }
         }
 
         return isClear;

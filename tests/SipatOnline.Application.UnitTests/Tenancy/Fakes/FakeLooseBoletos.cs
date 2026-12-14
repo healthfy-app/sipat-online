@@ -15,7 +15,7 @@ internal sealed class FakeLooseBoletos : ILooseBoletos
 
     public bool IsAsked(SiteOrder order) => IsThere;
 
-    public Task<bool> TakeBackAsync(SiteOrder order)
+    public Task<bool> TakeBackAsync(SiteOrder order, string? paidBy = null)
     {
         if (!IsThere) return Task.FromResult(true);
         if (!Leaves) return Task.FromResult(false);
