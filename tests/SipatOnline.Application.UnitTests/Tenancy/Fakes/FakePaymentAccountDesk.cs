@@ -9,12 +9,14 @@ internal sealed class FakePaymentAccountDesk(List<string> journal) : IPaymentAcc
 
     public Task<PaymentStanding> PrepareAsync(PaymentAccount account, bool isNew, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         journal.Add(isNew ? "prepared new" : "prepared");
         return Task.FromResult(Standing);
     }
 
     public Task LeaveAsync(PaymentAccount account, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         journal.Add("left");
         return Task.CompletedTask;
     }

@@ -9,12 +9,16 @@ internal sealed class FakePaymentAccountStore(List<string> journal) : IPaymentAc
 
     public PaymentAccount? Kept { get; set; }
 
+    /// <summary>What happens right after an account is kept or forgotten, as the operation closing the page.</summary>
+    public Action Changed { get; set; } = () => { };
+
     public Task<PaymentAccount?> FindAsync(CancellationToken cancellationToken) => Task.FromResult(Kept);
 
     public Task SaveAsync(PaymentAccount account, CancellationToken cancellationToken)
     {
         Kept = account;
         journal.Add("saved");
+        Changed();
         return Task.CompletedTask;
     }
 
@@ -29,6 +33,7 @@ internal sealed class FakePaymentAccountStore(List<string> journal) : IPaymentAc
     {
         Kept = null;
         journal.Add("removed");
+        Changed();
         return Task.CompletedTask;
     }
 }

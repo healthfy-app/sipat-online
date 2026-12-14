@@ -38,8 +38,11 @@ public sealed class ConnectPaymentAccount(PaymentAccountDoor door, IPaymentAccou
         var before = await accounts.FindAsync(cancellationToken);
         await door.WriteAsync(account.IsTest ? "payment.account.connected_test" : "payment.account.connected", cancellationToken);
         await accounts.SaveAsync(account, cancellationToken);
-        if (before is not null) await desk.LeaveAsync(before, cancellationToken);
-        var standing = await desk.PrepareAsync(account, true, cancellationToken);
+
+        // the account is in place: the notices follow it even if the operation closes the page now
+        var whatever = CancellationToken.None;
+        if (before is not null) await desk.LeaveAsync(before, whatever);
+        var standing = await desk.PrepareAsync(account, true, whatever);
         return Result<PaymentAccountView>.Success(PaymentAccountView.Of(true, account, new PaymentPulse(null, account.ConnectedAt, null, null), standing));
     }
 }

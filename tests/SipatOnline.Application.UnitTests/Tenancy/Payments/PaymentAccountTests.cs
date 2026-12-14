@@ -37,14 +37,19 @@ public sealed class PaymentAccountTests
     }
 
     [Fact]
-    public async Task Another_key_takes_the_notices_off_the_account_there_was()
+    public async Task Another_key_takes_the_notices_off_the_account_there_was_even_if_the_page_is_closed_midway()
     {
         await Connect(Good);
         journal.Clear();
+        using var page = new CancellationTokenSource();
+        accounts.Changed = page.Cancel;
 
-        Assert.True((await Connect(Good)).IsSuccess);
-
+        Assert.True((await Connect(Good, page: page.Token)).IsSuccess);
         Assert.Equal(["audit:payment.account.connected_test", "saved", "left", "prepared new"], journal);
+
+        journal.Clear();
+        Assert.True((await Disconnect(FakeOperatorPassword.Right, page: page.Token)).IsSuccess);
+        Assert.Equal(["audit:payment.account.disconnected", "removed", "left"], journal);
     }
 
     [Theory]
@@ -142,11 +147,12 @@ public sealed class PaymentAccountTests
     private Task<Result<PaymentAccountView>> Check(FakeCurrentActor actor, Guid? company) =>
         new CheckPaymentAccount(Reader(actor, company), new PaymentCheckup(accounts, gateway, pulse), accounts, desk).HandleAsync(new CheckPaymentAccountCommand(), default);
 
-    private Task<Result<PaymentAccountView>> Connect(ConnectPaymentAccountCommand command, FakeCurrentActor? actor = null, Guid? company = null) =>
-        new ConnectPaymentAccount(Door(actor, company), accounts, gateway, desk, new FixedClock(FinanceScene.Now)).HandleAsync(command, default);
+    private Task<Result<PaymentAccountView>> Connect(ConnectPaymentAccountCommand command, FakeCurrentActor? actor = null, Guid? company = null,
+        CancellationToken page = default) =>
+        new ConnectPaymentAccount(Door(actor, company), accounts, gateway, desk, new FixedClock(FinanceScene.Now)).HandleAsync(command, page);
 
-    private Task<Result<PaymentAccountView>> Disconnect(string password, FakeCurrentActor? actor = null, Guid? company = null) =>
-        new DisconnectPaymentAccount(Door(actor, company), accounts, desk).HandleAsync(new DisconnectPaymentAccountCommand(password), default);
+    private Task<Result<PaymentAccountView>> Disconnect(string password, FakeCurrentActor? actor = null, Guid? company = null, CancellationToken page = default) =>
+        new DisconnectPaymentAccount(Door(actor, company), accounts, desk).HandleAsync(new DisconnectPaymentAccountCommand(password), page);
 
     private PaymentAccountDoor Door(FakeCurrentActor? actor, Guid? company) =>
         new(actor ?? FakeCurrentActor.Operator, new FakeTenantContext(company), new FakeOperatorPassword(), new FakeAuditTrail(journal), new FixedClock(FinanceScene.Now));
