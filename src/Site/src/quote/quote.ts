@@ -25,13 +25,15 @@ export interface Quote {
   top: Bracket;
   value: number;
   client: Client;
+  /** Whether the purchase may be paid by boleto, which is how many companies pay: the terms say so. */
+  boleto: boolean;
 }
 
 const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const pad = (value: number) => String(value).padStart(2, '0');
 
 /** The quote of a plan for a number of people, or null where the page has no price (above the largest bracket). */
-export function makeQuote(plan: PlanName, people: number, client: Client, issued = new Date()): Quote | null {
+export function makeQuote(plan: PlanName, people: number, client: Client, boleto: boolean, issued = new Date()): Quote | null {
   const top = bracketOf(people);
   const price = priceOf(plan, people);
   if (!top || price.kind !== 'value') return null;
@@ -39,7 +41,7 @@ export function makeQuote(plan: PlanName, people: number, client: Client, issued
   const day = `${issued.getFullYear()}${pad(issued.getMonth() + 1)}${pad(issued.getDate())}`;
   const validUntil = new Date(issued);
   validUntil.setDate(validUntil.getDate() + validDays);
-  return { number: `${day}-${plan.toUpperCase()}-${top}-${suffix}`, issued, validUntil, plan, top, value: price.value, client };
+  return { number: `${day}-${plan.toUpperCase()}-${top}-${suffix}`, issued, validUntil, plan, top, value: price.value, client, boleto };
 }
 
 /**
@@ -63,8 +65,10 @@ export function included(plan: PlanName): string[] {
  * comes and until when the price holds. The 30 days of access are in the item, beside the price.
  */
 export const conditions = (quote: Quote): [string, string][] => [
-  ['Pagamento', 'Pix ou cartão de crédito.'],
-  ['Liberação', 'O link para criar o acesso chega por e-mail assim que o pagamento é confirmado, em geral em segundos.'],
+  ['Pagamento', quote.boleto ? 'Pix, cartão de crédito ou boleto.' : 'Pix ou cartão de crédito.'],
+  ['Liberação', quote.boleto
+    ? 'Com Pix ou cartão, em segundos, com o link no seu e-mail. Com boleto, assim que a nossa equipe liberar.'
+    : 'O link para criar o acesso chega por e-mail assim que o pagamento é confirmado, em geral em segundos.'],
   ['Validade', `Este orçamento vale até ${dateText(quote.validUntil)}.`],
 ];
 

@@ -11,9 +11,10 @@ import { CheckoutHeader } from './CheckoutHeader';
 import { CompanyRecord, useCompanyRecord } from './CompanyRecord';
 import { Field } from './Field';
 import { OrderSummary } from './OrderSummary';
-import { PaymentChoice, type Way } from './PaymentChoice';
+import { PaymentChoice } from './PaymentChoice';
 import { OrderError, paymentsState, newRequest, placeOrder, type NewOrder, type PaymentsState } from './payment';
 import { keepTicket, openCardPage, orderPage } from './ticket';
+import { waysOf, type Way } from './ways';
 
 type Step = 1 | 2 | 3;
 type Errors = Partial<Record<'cnpj' | 'company' | 'key' | 'name' | 'email' | 'phone' | 'terms', string>>;
@@ -49,7 +50,7 @@ export default function CheckoutPage() {
   const [terms, setTerms] = useState(false);
 
   const [payments, setPayments] = useState<PaymentsState | null>(null);
-  const [way, setWay] = useState<Way>('pix');
+  const [chosen, setChosen] = useState<Way>('pix');
   const [placing, setPlacing] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -61,6 +62,8 @@ export default function CheckoutPage() {
   const address = keyTyped ? key : keyFrom(company);
   const count = peopleFrom(people);
   const price = priceOf(plan, count);
+  const ways = waysOf(payments);
+  const way = ways.includes(chosen) ? chosen : ways[0] ?? 'pix';
 
   // the page arrives once: its title
   useEffect(() => {
@@ -117,11 +120,10 @@ export default function CheckoutPage() {
       const purchase: Omit<NewOrder, 'request'> = { plan, people: count, value: price.value, cnpj: cnpjKey(cnpj), company: company.trim(), key: address, name: name.trim(), email: email.trim(), phone };
       const content = JSON.stringify(purchase);
       if (sent.current.content !== content) sent.current = { content, request: newRequest() };
-      const method: Way = payments?.card ? way : 'pix';
-      const order = await placeOrder({ ...purchase, request: sent.current.request }, method);
+      const order = await placeOrder({ ...purchase, request: sent.current.request }, way);
       keepTicket(order.ticket);
       // the card has a page of its own, loaded whole; an order that came back already paid has nothing to type
-      if (method === 'card' && order.status === 'Pending') openCardPage(order.ticket);
+      if (way === 'card' && order.status === 'Pending') openCardPage(order.ticket);
       else navigate(orderPage);
     } catch (problem) {
       setPlacing(false);
@@ -139,10 +141,11 @@ export default function CheckoutPage() {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <CheckoutHeader test={payments?.test ?? false} />
+      {/* the gateway has no test environment for a boleto: that one is always true money */}
+      <CheckoutHeader test={(payments?.test ?? false) && !(step === 3 && way === 'boleto')} />
       <div className="mx-auto grid max-w-[1180px] items-start gap-6 px-5 pt-8 pb-16 sm:px-8 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_360px]">
         <main ref={panel} className="flex min-w-0 scroll-mt-4 flex-col gap-7 rounded-[28px] bg-surface p-6 sm:p-9">
-          <ol aria-label="Etapas da compra" className="flex flex-wrap gap-2.5">
+          <ol aria-label="Etapas da compra" className="flex flex-wrap gap-2 sm:gap-2.5">
             {stepNames.map((label, index) => {
               const number = index + 1;
               const now = number === step;
@@ -191,7 +194,7 @@ export default function CheckoutPage() {
             <form key="administrador" onSubmit={next} noValidate className={cn('flex flex-col gap-5', motion)}>
               <div>
                 <h1 ref={heading} tabIndex={-1} className={stepTitle}>Quem vai administrar</h1>
-                <p className="mt-1.5 text-base text-muted">Esta pessoa entra com o e-mail e cria a senha depois do pagamento.</p>
+                <p className="mt-1.5 text-base text-muted">Esta pessoa entra com o e-mail e cria a senha no fim da compra.</p>
               </div>
               <Field id="campo-name" label="Nome completo" error={errors.name}>
                 <input id="campo-name" value={name} onChange={event => { setName(event.target.value); clear('name'); }} autoComplete="name"
@@ -224,12 +227,12 @@ export default function CheckoutPage() {
 
           {step === 3 && (
             <PaymentChoice key="pagamento" proposal={price.kind === 'proposal'} off={payments !== null && !payments.on}
-              busy={placing || payments === null} error={refusal} plan={plan} people={count} card={payments?.card ?? null} way={way} onWay={setWay}
+              busy={placing || payments === null} error={refusal} plan={plan} people={count} card={payments?.card ?? null} ways={ways} way={way} onWay={setChosen}
               onBack={() => go(2, false)} onPay={() => void pay()} heading={heading} className={motion} />
           )}
         </main>
 
-        <OrderSummary plan={plan} onPlan={setPlan} people={people} onPeople={setPeople} locked={placing} card={!!payments?.card}
+        <OrderSummary plan={plan} onPlan={setPlan} people={people} onPeople={setPeople} locked={placing} ways={ways} slow={step === 3 && way === 'boleto'}
           client={{ company: lookup.state === 'found' ? lookup.legal : company.trim(), cnpj, name: name.trim(), email: email.trim() }} />
       </div>
     </div>

@@ -2,7 +2,7 @@ import { LoaderCircle } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Confirming } from '../checkout/Confirming';
 import { OrderReceipt } from '../checkout/OrderReceipt';
-import { OrderError, payByCard, paymentsState, readOrder, renewPix, type Order, type PaymentsState } from '../checkout/payment';
+import { chargeBy, OrderError, payByCard, paymentsState, readOrder, type Order, type PaymentsState } from '../checkout/payment';
 import { homeLink, PurchaseBar } from '../checkout/PurchaseBar';
 import { backToOrder, forgetTicket, takeTicketFromAddress, ticket } from '../checkout/ticket';
 import { Logo } from '../components/Logo';
@@ -105,7 +105,7 @@ export function CardPage() {
 
   const pix = async () => {
     if (!order) return;
-    const next = await renewPix(order.ticket);
+    const next = await chargeBy(order.ticket, 'pix');
     // a card already sent may still be charged: the server gives no Pix meanwhile, and the page waits with it
     if (next.status === 'Pending' && next.confirming) setOrder(next);
     else backToOrder(next.ticket);

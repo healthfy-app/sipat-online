@@ -10,7 +10,7 @@ namespace SipatOnline.Tenancy.Application.Quotes;
 /// without the PDF, which stays in the downloads of the device that asked. It replaces the draft the site used to open in
 /// the visitor's own mail program, which could only be plain text and promised an attachment it could not attach.
 /// </summary>
-public sealed class QuoteSentLetter(IQuoteRequestStore quotes, ISiteMailDesk desk) : ISiteMailWriter
+public sealed class QuoteSentLetter(IQuoteRequestStore quotes, ISiteMailDesk desk, IPaymentGateway gateway) : ISiteMailWriter
 {
     private static readonly CultureInfo Brazil = CultureInfo.GetCultureInfo("pt-BR");
 
@@ -29,7 +29,7 @@ public sealed class QuoteSentLetter(IQuoteRequestStore quotes, ISiteMailDesk des
             new("Participantes", people),
             new("Valor", value),
             new("Inclui", "Uma SIPAT, com 30 dias de acesso à plataforma"),
-            new("Pagamento", "Pix"),
+            new("Pagamento", OrderWords.Ways(await gateway.StateAsync(cancellationToken))),
             new("Número", request.Number),
             new("Validade", $"até {validUntil}"),
         ];

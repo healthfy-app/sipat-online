@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react';
 import { bracketText } from '../plans';
+import { dayText } from './days';
 import { money } from './money';
 import type { Order } from './payment';
 
@@ -18,6 +19,7 @@ export function OrderReceipt({ order }: { order: Order }) {
         <Line label="Plano" value={order.plan} />
         <Line label="Pessoas" value={bracketText(order.people)} />
         <Line label="Validade" value="uma SIPAT, 30 dias de acesso" />
+        {order.status === 'Pending' && order.boleto && !order.boleto.over && <Line label="Vencimento do boleto" value={dayText(order.boleto.dueOn)} />}
         <div className="mt-1 flex items-baseline justify-between gap-3 border-t border-hairline pt-3.5">
           <dt className="text-[17px] font-extrabold">Total</dt>
           <dd className="font-display text-3xl font-extrabold tracking-[-0.02em]">{money(order.value)}</dd>

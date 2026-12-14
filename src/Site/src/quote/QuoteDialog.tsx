@@ -2,6 +2,7 @@ import { FileDown, LoaderCircle, Mail, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { CompanyRecord, useCompanyRecord } from '../checkout/CompanyRecord';
 import { Field } from '../checkout/Field';
+import { useBoleto } from '../checkout/ways';
 import { button, field } from '../components/ui';
 import { cn } from '../lib/cn';
 import { whatsapp } from '../lib/contact';
@@ -32,6 +33,7 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
   open: boolean; onClose: () => void; plan: PlanName; people: number; client?: Client; from: 'planos' | 'compra';
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const boleto = useBoleto();
   const id = useId();
   const [data, setData] = useState<Client>(client);
   const companyTyped = useRef(false);
@@ -76,7 +78,7 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
       document.getElementById(`${id}-${first}`)?.focus();
       return;
     }
-    const quote = makeQuote(plan, people, data);
+    const quote = makeQuote(plan, people, data, boleto);
     if (!quote) return;
     setBusy(how);
     setResult(null);

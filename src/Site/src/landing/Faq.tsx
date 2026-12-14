@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useBoleto } from '../checkout/ways';
 import { guideAddress } from '../components/SiteHeader';
 import { container, display } from '../components/ui';
 import { cn } from '../lib/cn';
@@ -8,7 +9,7 @@ import { Reveal, Words } from '../lib/motion';
 
 const questions = [
   { q: 'Como recebo o acesso?', a: 'Assim que o pagamento é aprovado, quem vai administrar cria a senha na própria página do pedido, e o portal da empresa entra no ar (suaempresa.sipatonline.com). O link para criar a senha também chega por e-mail.' },
-  { q: 'Qual é a forma de pagamento?', a: 'Pix ou cartão de crédito. A confirmação costuma sair em segundos, e o acesso é criado logo em seguida.' },
+  { q: 'Qual é a forma de pagamento?', a: <WaysToPay /> },
   { q: 'Vocês fazem orçamento para a aprovação da empresa?', a: 'Na hora. Em Planos, escolha o número de pessoas e clique em Orçamento em PDF no plano que quiser: sai um PDF com o valor, o que está incluído, as condições, os quatro planos lado a lado e, se quiser, os dados da sua empresa, pronto para a comissão ou para mandar por e-mail.' },
   { q: 'Por quanto tempo vale o plano?', a: 'Cada compra vale uma SIPAT, para até o número de pessoas da faixa escolhida, com 30 dias de acesso à plataforma.' },
   { q: 'Vocês têm uma biblioteca de conteúdos?', a: 'Temos: mais de 200 vídeos organizados por assunto e mais de 200 jogos. No Bronze você publica um treinamento pronto da SIPAT Online; do Prata em diante, monta o seu.' },
@@ -23,6 +24,13 @@ const questions = [
     a: <>É a semana anual de prevenção que a NR-5 pede à CIPA. O que diz a lei, quais empresas precisam fazer e como organizar estão no <Link to={guideAddress} className="font-bold text-brand underline underline-offset-4 hover:text-ink">guia da SIPAT</Link>.</>,
   },
 ];
+
+/** How a purchase is paid. The boleto enters the answer the day the platform takes it. */
+function WaysToPay() {
+  return useBoleto()
+    ? 'Pix, cartão de crédito ou boleto. No Pix e no cartão, a confirmação costuma sair em segundos, e o acesso é criado logo em seguida. No boleto, que sai no CNPJ da empresa, você cria a senha na hora e a nossa equipe libera o portal sem esperar o banco.'
+    : 'Pix ou cartão de crédito. A confirmação costuma sair em segundos, e o acesso é criado logo em seguida.';
+}
 
 /** The questions, each opening smoothly where the browser can animate to the height of its answer. */
 export function Faq() {
