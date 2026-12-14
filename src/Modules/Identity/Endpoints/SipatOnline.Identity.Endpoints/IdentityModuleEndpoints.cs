@@ -26,5 +26,6 @@ public static class IdentityModuleEndpoints
             .MapSignupDeskEndpoints()
             .MapSignupRosterEndpoints()
             .MapCompanyRegistryEndpoints()
-            .MapPlatformDirectoryEndpoints();
+            .MapPlatformDirectoryEndpoints()
+            .MapPlatformOperatorEndpoints();
 }
