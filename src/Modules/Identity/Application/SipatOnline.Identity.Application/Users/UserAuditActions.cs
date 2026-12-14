@@ -5,6 +5,9 @@ public static class UserAuditActions
 {
     public const string Provisioned = "identity.user.provisioned";
 
+    /// <summary>Someone was given the whole platform, as an operator. It is of no company.</summary>
+    public const string OperatorCreated = "identity.platform_operator.created";
+
     /// <summary>Someone started administrating the company.</summary>
     public const string LevelGiven = "identity.user.promoted_to_admin";
 

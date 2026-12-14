@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.58.0', date: '14/12/2026', title: 'Superusuários criados na própria tela',
+    changes: [
+      { kind: 'novo', text: '"Superusuários", em Configurações da operação: a equipe vê quem tem acesso a todas as empresas e cria um novo acesso com nome, login e senha. A pessoa já entra na hora.' },
+    ],
+  },
+  {
     version: '1.57.0', date: '14/12/2026', title: 'Boleto no site, e a empresa entra antes de pagar',
     changes: [
       { kind: 'novo', text: 'O site passa a aceitar boleto do PicPay, ao lado do Pix e do cartão. Assim que o boleto é gerado, quem comprou cria a senha e a empresa já nasce na plataforma, sem esperar o banco.' },
