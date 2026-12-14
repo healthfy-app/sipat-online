@@ -7,6 +7,13 @@
 
   <ItemGroup>
     <PackageReference Include="MailKit" />
+    <PackageReference Include="PDFsharp" />
+    <PackageReference Include="QRCoder" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- the logo of the quote the site draws, so the two quotes never show different ones -->
+    <EmbeddedResource Include="..\..\..\..\Site\src\quote\logo-sipat-online.png" LogicalName="quote-logo.png" />
   </ItemGroup>
 
   <PropertyGroup>

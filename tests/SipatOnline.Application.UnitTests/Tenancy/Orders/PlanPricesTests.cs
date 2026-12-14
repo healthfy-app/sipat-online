@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Quotes;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Orders;
 
@@ -22,6 +23,36 @@ public sealed class PlanPricesTests
             Assert.Equal(PlanPrices.Brackets, shown.Keys);
             Assert.All(shown, row => Assert.Equal((row.Key, row.Value), PlanPrices.Of(plan, row.Key)));
         }
+    }
+
+    /// <summary>The quote by e-mail is drawn by the server and the one to download by the site: both say the same of each plan.</summary>
+    [Fact]
+    public void The_site_and_the_server_say_the_same_of_each_plan()
+    {
+        var source = File.ReadAllText(SitePlans());
+        var plans = source[source.IndexOf("export const plans:", StringComparison.Ordinal)..source.IndexOf("export const metal", StringComparison.Ordinal)]
+            .Split("name: '", StringSplitOptions.None)[1..];
+
+        Assert.Equal(plans.Select(plan => plan[..plan.IndexOf('\'', StringComparison.Ordinal)]), PlanOffers.All.Select(offer => offer.Plan.ToString()));
+        Assert.Equal(plans.Select(plan => Regex.Match(plan, "pitch: '([^']*)'").Groups[1].Value), PlanOffers.All.Select(offer => offer.Pitch));
+        Assert.Equal(plans.Select(plan => Regex.Matches(plan, "text: '([^']*)'").Select(match => match.Groups[1].Value)), PlanOffers.All.Select(offer => offer.Features));
+    }
+
+    [Theory]
+    [InlineData(1186, "mil cento e oitenta e seis reais")]
+    [InlineData(6060, "seis mil e sessenta reais")]
+    [InlineData(2500, "dois mil e quinhentos reais")]
+    [InlineData(100, "cem reais")]
+    [InlineData(1, "um real")]
+    public void The_total_is_also_in_words(int value, string words) => Assert.Equal(words, MoneyInWords.Of(value));
+
+    [Fact]
+    public void Only_a_quote_at_our_own_price_goes_out_on_our_letterhead()
+    {
+        Assert.True(QuoteRequestRules.IsOurs(CompanyPlan.Ouro, 200, 1186m, "20261214-OURO-200-K7M"));
+        Assert.False(QuoteRequestRules.IsOurs(CompanyPlan.Ouro, 200, 10m, "20261214-OURO-200-K7M"));
+        Assert.False(QuoteRequestRules.IsOurs(CompanyPlan.Ouro, 180, 1186m, "20261214-OURO-200-K7M"));
+        Assert.False(QuoteRequestRules.IsOurs(CompanyPlan.Ouro, 200, 1186m, "ligue para 0800"));
     }
 
     [Fact]

@@ -20,8 +20,8 @@ type Result = 'saved' | 'mail' | 'unsent' | 'failed' | null;
 
 /**
  * "Orçamento em PDF": the plan and the people chosen, the buyer's name and e-mail, the company if they want it on the
- * quote, and two ways out, the file or the file and an e-mail from SIPAT Online to the buyer's own address. It opens from a plan of the home page and from the order of the
- * checkout, which fills in what the buyer already typed. The name and the e-mail come first and are required: SIPAT
+ * quote, and two ways out: the file in the downloads, or an e-mail from SIPAT Online to the buyer's own address with the
+ * file attached and nothing downloaded. It opens from a plan of the home page and from the order of the checkout, which fills in what the buyer already typed. The name and the e-mail come first and are required: SIPAT
  * Online gets each quote with who asked for it (register.ts, RAFA-0004).
  */
 export function QuoteDialog({ open, onClose, plan, people, client = noClient, from }: {
@@ -83,10 +83,14 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
     setSentTo(data.email.trim());
     const registered = register(quote, how === 'pdf' ? 'pdf' : 'email', from);
     try {
+      if (how === 'mail') {
+        // the platform draws the PDF and sends it: the buyer is told only once it took the request
+        setResult(await registered ? 'mail' : 'unsent');
+        return;
+      }
       const { quotePdf } = await pdf();
       save(new File([await quotePdf(quote)], fileName(quote), { type: 'application/pdf' }));
-      // the e-mail leaves the platform: the buyer is told only once it took the request
-      setResult(how === 'pdf' ? 'saved' : await registered ? 'mail' : 'unsent');
+      setResult('saved');
     } catch {
       setResult('failed');
     } finally {
@@ -148,10 +152,10 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
         <p role="status" className={cn('text-sm leading-relaxed', result === 'failed' || result === 'unsent' ? 'font-semibold text-danger' : result ? 'font-semibold text-leaf' : 'text-muted')}>
           {result === 'failed'
             ? <>Não deu para gerar o PDF agora. Tente de novo ou <a href={whatsapp('Oi, quero um orçamento da SIPAT Online.')} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">fale com a gente no WhatsApp</a>.</>
-            : result === 'unsent' ? 'O PDF está nos seus downloads, mas não deu para enviar o e-mail agora. Tente de novo daqui a pouco.'
-            : result === 'mail' ? <>Pronto: o orçamento vai para <span className="break-words">{sentTo}</span> e chega em instantes. O PDF já está nos seus downloads.</>
+            : result === 'unsent' ? 'Não deu para enviar o e-mail agora. Tente de novo daqui a pouco, ou baixe o PDF.'
+            : result === 'mail' ? <>Pronto: o orçamento, com o PDF em anexo, vai para <span className="break-words">{sentTo}</span> e chega em instantes.</>
             : result === 'saved' ? 'Pronto: o PDF está nos seus downloads.'
-            : 'Por e-mail, o orçamento chega no endereço acima, pronto para encaminhar a quem aprova a compra.'}
+            : 'Por e-mail, o PDF chega em anexo no endereço acima, pronto para encaminhar a quem aprova a compra.'}
         </p>
         <p className="-mt-2 text-[13px] leading-relaxed text-muted">Seu nome e e-mail vão no orçamento e chegam à SIPAT Online, só para respondermos ao seu pedido.</p>
         <button type="button" onClick={onClose} aria-label="Fechar"

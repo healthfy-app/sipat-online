@@ -15,7 +15,7 @@ export const preload = () => import('jspdf');
  * The quote as an A4 PDF, made to be printed and passed around a committee: the letterhead with the number and the
  * dates, to whom, the plan in a table with the total also in words, what it includes, the terms and how to buy, with a
  * QR code for the paper; then a page with the four plans side by side. jsPDF draws it in the browser and loads only now,
- * so the page does not carry it.
+ * so the page does not carry it. The one that goes by e-mail is drawn by the server (QuotePdf.cs): a change here goes there.
  */
 export async function quotePdf(quote: Quote): Promise<Blob> {
   const [{ jsPDF }, logo] = await Promise.all([import('jspdf'), logoPng()]);

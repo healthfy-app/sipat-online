@@ -18,6 +18,7 @@ public sealed class SiteLettersTests
     private readonly FakeMailDesk desk = new();
     private readonly FakePortalAddresses addresses = new();
     private readonly FakePaymentGateway gateway = new();
+    private readonly FakeQuoteDocument document = new();
 
     [Fact]
     public async Task The_welcome_carries_the_address_and_the_user_and_never_the_password()
@@ -107,15 +108,17 @@ public sealed class SiteLettersTests
             "ORC-2", "email", "planos");
         await quotes.AddAsync(request, CancellationToken.None);
 
-        var letter = await new QuoteSentLetter(quotes, desk, gateway).WriteAsync(request.Id, CancellationToken.None);
+        var letter = await new QuoteSentLetter(quotes, desk, gateway, document).WriteAsync(request.Id, CancellationToken.None);
 
         Assert.NotNull(letter);
         Assert.Equal(("ana@boasafra.com.br", "contato@sipat.test"), (letter.To, letter.ReplyTo));
         Assert.Equal("Orçamento SIPAT Online: plano Diamante, até 150 pessoas", letter.Subject);
         Assert.Equal(("Contratar este plano", "https://sipat.test/contratar?plano=Diamante&pessoas=150"), (letter.Content.Action!.Label, letter.Content.Action.Address));
         Assert.Contains(new MailFact("Validade", "até 08/01/2027"), letter.Content.Facts);
+        Assert.Equal(("Orcamento-SIPAT-Online-Diamante-150-pessoas.pdf", "application/pdf"), (letter.Attachment!.Name, letter.Attachment.Type));
+        Assert.Equal(FakeQuoteDocument.Bytes, letter.Attachment.Content.ToArray());
         Assert.Contains(new MailFact("Pagamento", "Pix ou boleto"), letter.Content.Facts);
-        Assert.Null(await new QuoteSentLetter(quotes, desk, gateway).WriteAsync(Guid.CreateVersion7(), CancellationToken.None));
+        Assert.Null(await new QuoteSentLetter(quotes, desk, gateway, document).WriteAsync(Guid.CreateVersion7(), CancellationToken.None));
     }
 
     [Theory]

@@ -36,6 +36,9 @@ public sealed class RegisterQuoteRequest(IQuoteRequestStore store, ISiteMailOutb
             return Result<Guid>.Failure(TenancyErrors.QuoteInvalid);
         }
 
+        if (command.Delivery == "email" && !QuoteRequestRules.IsOurs(plan, command.People, command.Value, number))
+            return Result<Guid>.Failure(TenancyErrors.QuoteInvalid);
+
         var request = new QuoteRequest(Guid.CreateVersion7(), clock.GetUtcNow(), name, email, company, cnpj, plan, command.People,
             decimal.Round(command.Value, 2), number, command.Delivery, command.Origin);
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);

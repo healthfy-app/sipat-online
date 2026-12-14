@@ -81,6 +81,7 @@ public static class TenancyModule
         services.AddSingleton<MailPlainText>();
         services.AddSingleton<MailEnvelope>();
         services.AddSingleton<ISiteMailPost, SmtpSiteMailPost>();
+        services.AddSingleton<IQuoteDocument, QuotePdf>();
         services.AddScoped<ISiteMailWriter, OrderPaidLetter>();
         services.AddScoped<ISiteMailWriter, OrderSoldLetter>();
         services.AddScoped<ISiteMailWriter, PortalOpenedLetter>();
