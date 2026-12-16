@@ -104,8 +104,13 @@ public static class LearningVideoModule
         services.AddHttpClient<WorkersAiSpeechClient>(client => client.Timeout = TimeSpan.FromMinutes(5));
         // the translation of the subtitles: an open model on the same Workers AI account
         services.AddHttpClient<ITextTranslator, WorkersAiTextTranslator>(client => client.Timeout = TimeSpan.FromMinutes(3));
-        // Libras: the government's translator gives the signs of each sentence, once per video
-        services.AddHttpClient<VLibrasGlossTranslator>(client => client.Timeout = TimeSpan.FromSeconds(20));
+        // Libras: the government's translator gives the signs of each sentence, once per video. It answers 403 to a
+        // request with no User-Agent, which is how HttpClient asks by default: every video fell back to word by word
+        services.AddHttpClient<VLibrasGlossTranslator>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(20);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("SipatOnline/1.0 (+https://sipatonline.com)");
+        });
         // the dub: a voice on the same Workers AI account, one sentence per request
         services.AddHttpClient<ISpeechSynthesizer, WorkersAiSpeechSynthesizer>(client => client.Timeout = TimeSpan.FromMinutes(2));
         services.AddScoped<VideoDubProcessor>();

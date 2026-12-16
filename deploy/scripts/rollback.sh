@@ -26,6 +26,9 @@ leaving="$(image_of SIPAT_API_IMAGE deploy/.env.production)"
 back="$(image_of SIPAT_API_IMAGE "$kept/.env.production")"
 echo "Going back from $leaving to $back"
 
+# before the folders change places: the release that comes back may be older than this script
+bash deploy/scripts/keep-logs.sh "$1" < /dev/null || true
+
 sudo rm -rf releases/leaving
 sudo mv deploy releases/leaving
 sudo mv "$kept" deploy

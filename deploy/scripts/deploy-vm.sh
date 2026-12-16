@@ -339,6 +339,8 @@ if grep -q '^ASPIRE_DASHBOARD=true$' deploy/.env.production; then
 else
   "${compose[@]}" rm --stop --force aspire-dashboard
 fi
+# the log of a container goes away with it: the ones about to be replaced are kept first
+deploy/scripts/keep-logs.sh "$1" < /dev/null || true
 "${compose[@]}" up -d --no-build --remove-orphans api web
 # Libras is apart from the site: a trouble with it never stops a deploy (the player then uses the government's avatar)
 "${compose[@]}" up -d --no-build libras || echo "Libras did not start: the site goes on without its own avatar." >&2
