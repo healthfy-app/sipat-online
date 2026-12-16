@@ -69,21 +69,22 @@ export interface DailyCompletion {
 }
 
 /**
- * Dias da SIPAT concluídos por data de calendário. Preenche as datas sem
+ * Pessoas que concluíram pelo menos um dia em cada data de calendário (cada pessoa conta uma vez por data). Preenche as datas sem
  * conclusão entre a primeira e a última, para o eixo do tempo não mentir.
  */
 export function completionsByDate(
   participation: readonly LearningParticipantProgress[],
   maxDays = 21,
 ): DailyCompletion[] {
-  const counts = new Map<string, number>();
+  const people = new Map<string, Set<string>>();
   for (const track of participation) {
     if (!track.isCompleted || !track.completedAt) continue;
     const date = new Date(track.completedAt);
     if (Number.isNaN(date.getTime())) continue;
     const key = localDateKey(date);
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    people.set(key, (people.get(key) ?? new Set<string>()).add(track.participantId));
   }
+  const counts = new Map([...people].map(([key, ids]) => [key, ids.size]));
   if (counts.size === 0) return [];
 
   const keys = [...counts.keys()].sort();
@@ -99,6 +100,11 @@ export function completionsByDate(
     series.push({ date: key, count: counts.get(key) ?? 0 });
   }
   return series;
+}
+
+/** Quantas pessoas concluíram pelo menos um dia, contando cada pessoa uma vez. */
+export function peopleWithCompletions(participation: readonly LearningParticipantProgress[]): number {
+  return new Set(participation.filter((track) => track.isCompleted && track.completedAt).map((track) => track.participantId)).size;
 }
 
 export function formatDuration(milliseconds: number): string {

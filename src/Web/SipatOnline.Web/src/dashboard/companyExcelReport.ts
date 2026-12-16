@@ -203,8 +203,8 @@ function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInput, bra
 
   // Ritmo de conclusão
   row += 3;
-  row = sectionTitle(sheet, row, 'Dias concluídos por data', 'Ritmo de conclusão durante a semana');
-  headerRow(sheet, row, ['Data', 'Dias concluídos'], brand, 2);
+  row = sectionTitle(sheet, row, 'Pessoas que concluíram um dia, por data', 'Ritmo de conclusão durante a semana');
+  headerRow(sheet, row, ['Data', 'Pessoas'], brand, 2);
   const timeline = completionsByDate(input.participation);
   const timelineStart = row + 1;
   for (const point of timeline) {

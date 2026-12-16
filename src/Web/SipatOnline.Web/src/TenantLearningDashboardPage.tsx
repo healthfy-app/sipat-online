@@ -14,7 +14,7 @@ import {
   type CompanyLearningOverview,
 } from './participantProgress';
 import {
-  completionsByDate,
+  completionsByDate, peopleWithCompletions,
   formatDuration,
   parseDateKey,
   statusColors,
@@ -446,7 +446,7 @@ const columnPoints = (series: readonly { date: string; count: number }[]): Colum
 }));
 
 function CompletionTimeline({ participation }: { participation: readonly LearningParticipantProgress[] }) {
-  const series = useMemo(() => completionsByDate(participation), [participation]);
+  const [series, people] = useMemo(() => [completionsByDate(participation), peopleWithCompletions(participation)] as const, [participation]);
 
   if (series.length === 0) {
     return (
@@ -458,7 +458,7 @@ function CompletionTimeline({ participation }: { participation: readonly Learnin
     );
   }
 
-  const total = series.reduce((sum, point) => sum + point.count, 0);
+  const total = people; // cada pessoa conta uma vez, mesmo que conclua dias em datas diferentes
   const peak = series.reduce((best, point) => (point.count > best.count ? point : best), series[0]);
 
   return (
@@ -466,14 +466,14 @@ function CompletionTimeline({ participation }: { participation: readonly Learnin
       <div className="grid gap-1">
         <strong className="text-4xl font-semibold tracking-tight">{total.toLocaleString('pt-BR')}</strong>
         <span className="text-sm text-muted-foreground">
-          dias concluídos · pico em {dateLabel(peak.date, { weekday: 'short', day: '2-digit', month: '2-digit' })} ({peak.count})
+          {people === 1 ? 'pessoa concluiu' : 'pessoas concluíram'} algum dia · pico em {dateLabel(peak.date, { weekday: 'short', day: '2-digit', month: '2-digit' })} ({peak.count})
         </span>
       </div>
       <ColumnChart
-        ariaLabel={`Dias concluídos por data: ${series.map((point) => `${dateLabel(point.date, { day: '2-digit', month: '2-digit' })} ${point.count}`).join(', ')}`}
+        ariaLabel={`Pessoas que concluíram um dia, por data: ${series.map((point) => `${dateLabel(point.date, { day: '2-digit', month: '2-digit' })} ${point.count}`).join(', ')}`}
         color={COMPLETION_COLOR}
         points={columnPoints(series)}
-        unit={(count) => `${count} ${count === 1 ? 'dia concluído' : 'dias concluídos'}`}
+        unit={(count) => `${count} ${count === 1 ? 'pessoa concluiu um dia' : 'pessoas concluíram um dia'}`}
       />
     </div>
   );

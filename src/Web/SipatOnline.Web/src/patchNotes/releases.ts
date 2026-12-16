@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.59.1', date: '16/12/2026', title: 'Ritmo de conclusão conta pessoas',
+    changes: [
+      { kind: 'melhoria', text: 'Na Visão geral e no relatório em Excel, o Ritmo de conclusão passa a contar pessoas: o número grande é quem já concluiu algum dia, e cada coluna é quem concluiu um dia naquela data. Antes ele somava os dias, e quem fez os 5 dias contava 5 vezes.' },
+    ],
+  },
+  {
     version: '1.59.0', date: '14/12/2026', title: 'Pagamento pelo Asaas e listas mais fáceis de ler',
     changes: [
       { kind: 'novo', text: 'O site passa a cobrar pelo Asaas, com Pix, cartão à vista e boleto na mesma conta. Em Gestor financeiro, Recebimento, basta colar uma chave: a tela mostra o que está certo, avisa o que falta no Asaas e deixa ligar ou desligar cada forma de pagamento.' },
