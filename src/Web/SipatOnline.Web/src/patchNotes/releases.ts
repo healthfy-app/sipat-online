@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.59.1', date: '16/12/2026', title: 'Libras traduzida de novo',
+    changes: [
+      { kind: 'correcao', text: 'A Libras dos vídeos voltou a ser traduzida frase por frase pelo tradutor do VLibras. Desde que ele passou a recusar nossos pedidos, toda Libras ficava "palavra por palavra". Para os vídeos que estão assim, use "Gerar Libras de novo" no menu do vídeo.' },
+    ],
+  },
+  {
     version: '1.59.0', date: '14/12/2026', title: 'Pagamento pelo Asaas e listas mais fáceis de ler',
     changes: [
       { kind: 'novo', text: 'O site passa a cobrar pelo Asaas, com Pix, cartão à vista e boleto na mesma conta. Em Gestor financeiro, Recebimento, basta colar uma chave: a tela mostra o que está certo, avisa o que falta no Asaas e deixa ligar ou desligar cada forma de pagamento.' },
