@@ -24,10 +24,13 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
             return Result<SiteOrderView>.Failure(SiteOrderErrors.Invalid);
         }
 
-        if (price.Value != command.Value) return Result<SiteOrderView>.Failure(SiteOrderErrors.PriceChanged);
-
         var buyer = Read(command);
         if (!buyer.IsSuccess) return Result<SiteOrderView>.Failure(buyer.Error);
+
+        // TEMPORARY: the trial CNPJ pays the trial value, whatever the page showed
+        var trial = buyer.Value.Cnpj == SiteOrderRules.TrialCnpj;
+        if (!trial && price.Value != command.Value) return Result<SiteOrderView>.Failure(SiteOrderErrors.PriceChanged);
+        if (trial) price = (price.Top, SiteOrderRules.TrialValue);
 
         var key = TenantKey.Create(buyer.Value.Key);
         if (!key.IsSuccess) return Result<SiteOrderView>.Failure(key.Error);
