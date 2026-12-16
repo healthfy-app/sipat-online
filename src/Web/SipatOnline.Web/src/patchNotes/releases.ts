@@ -16,9 +16,10 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.59.1', date: '16/12/2026', title: 'Libras traduzida de novo',
+    version: '1.59.1', date: '16/12/2026', title: 'Libras traduzida de novo e Ritmo de conclusão por pessoa',
     changes: [
       { kind: 'correcao', text: 'A Libras dos vídeos voltou a ser traduzida frase por frase pelo tradutor do VLibras. Desde que ele passou a recusar nossos pedidos, toda Libras ficava "palavra por palavra". Para os vídeos que estão assim, use "Gerar Libras de novo" no menu do vídeo.' },
+      { kind: 'melhoria', text: 'Na Visão geral e no relatório em Excel, o Ritmo de conclusão passa a contar pessoas: o número grande é quem já concluiu algum dia, e cada coluna é quem concluiu um dia naquela data. Antes ele somava os dias, e quem fez os 5 dias contava 5 vezes.' },
     ],
   },
   {
