@@ -460,6 +460,112 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("Users", "identity");
                 });
 
+            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.Draws.PrizeDrawEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Chances")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Mode")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Prizes")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Rule")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SipatEventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UnitIds")
+                        .IsRequired()
+                        .HasMaxLength(3700)
+                        .HasColumnType("character varying(3700)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "SipatEventId");
+
+                    b.ToTable("PrizeDraws", "learning");
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.Draws.PrizeDrawEntryEntity", b =>
+                {
+                    b.Property<Guid>("DrawId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ParticipantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Chances")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DaysDone")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("UnitId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("DrawId", "ParticipantId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("PrizeDrawEntries", "learning");
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.Draws.PrizeDrawPickEntity", b =>
+                {
+                    b.Property<Guid>("DrawId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("ParticipantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Round")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("DrawId", "Order");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("PrizeDrawPicks", "learning");
+                });
+
             modelBuilder.Entity("SipatOnline.Infrastructure.Learning.CertificateTemplateEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3069,6 +3175,9 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("CommentsDisabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("DrawEnabled")
                         .HasColumnType("boolean");
 
                     b.Property<string>("CustomDomain")

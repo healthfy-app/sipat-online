@@ -57,6 +57,9 @@ PlatformVideoDubEntity | - | none | via PlatformCourseVideoEntity
 PlatformVideoThumbnailEntity | - | none | via PlatformCourseVideoEntity
 PlaybackGrantEntity | - | none | via -
 PlaybackQualitySessionEntity | TenantId | required
+PrizeDrawEntity | TenantId | required
+PrizeDrawEntryEntity | TenantId | required
+PrizeDrawPickEntity | TenantId | required
 QuoteRequestEntity | - | none | via -
 SignupLinkEntity | TenantId | required
 SignupRequestEntity | TenantId | required

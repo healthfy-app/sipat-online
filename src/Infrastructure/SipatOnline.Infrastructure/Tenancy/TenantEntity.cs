@@ -73,6 +73,9 @@ public sealed class TenantEntity
     /// </summary>
     public bool Avatar3dDisabled { get; set; }
 
+    /// <summary>The operation turned on, for this company, the prize draw at the end of each training. Starts off.</summary>
+    public bool DrawEnabled { get; set; }
+
     /// <summary>A company of the operation's own, to show or test the platform: it is not a client, so the operation's numbers leave it out.</summary>
     public bool IsDemo { get; set; }
 

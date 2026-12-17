@@ -40,6 +40,16 @@ public static class TenancyErrors
 
     public static DomainError Avatar3dNotFound { get; } = new("tenant.avatar_3d.not_found", CompanyNotFound, ErrorKind.NotFound);
 
+    public static DomainError DrawForbidden { get; } =
+        new("tenant.draw.forbidden", "Somente a operação pode ligar ou desligar o sorteio de uma empresa.", ErrorKind.Forbidden);
+
+    public static DomainError DrawNotFound { get; } = new("tenant.draw.not_found", CompanyNotFound, ErrorKind.NotFound);
+
+    public static DomainError FeaturesForbidden { get; } =
+        new("tenant.features.forbidden", "Somente a operação pode ver as funcionalidades de uma empresa.", ErrorKind.Forbidden);
+
+    public static DomainError FeaturesNotFound { get; } = new("tenant.features.not_found", CompanyNotFound, ErrorKind.NotFound);
+
     public static DomainError DemoForbidden { get; } =
         new("tenant.demo.forbidden", "Somente a operação pode marcar uma empresa como demonstração.", ErrorKind.Forbidden);
 
