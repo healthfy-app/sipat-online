@@ -16,7 +16,7 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.59.2', date: '17/12/2026', title: 'Libras sem atraso e sem frases cortadas',
+    version: '1.59.5', date: '17/12/2026', title: 'Libras sem atraso e sem frases cortadas',
     changes: [
       { kind: 'correcao', text: 'O boneco de Libras deixou de esperar cada sinal chegar do governo no meio da frase: o player já baixa os sinais dos próximos 45 segundos enquanto o vídeo toca, e o boneco os encontra prontos no navegador.' },
       { kind: 'correcao', text: 'Uma frase nova não corta mais a que o boneco ainda está sinalizando: ela espera a anterior terminar, e o boneco acelera para alcançar o vídeo.' },
