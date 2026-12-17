@@ -47,6 +47,10 @@ function signNames(): Promise<Set<string> | null> {
 const fetchesAtOnce = 4;
 /** How long the avatar may take to come up before the box offers to try again (ms). */
 const patienceMs = 25_000;
+/** How long one turn of the avatar may last before the next sentence goes anyway (ms). */
+const stuckMs = 20_000;
+/** How many sentences may wait for the avatar: the older ones give way, so it never falls far behind the video. */
+const sentencesWaiting = 2;
 
 /**
  * The small square over the video where the avatar signs what is said. The signs of each sentence come ready from
@@ -100,11 +104,12 @@ export default function SignLanguageBox({ videoRef, src, onClose }: {
     return () => { window.removeEventListener('message', onMessage); window.clearTimeout(timer); };
   }, [attempt, avatar]);
 
-  // Our own service keeps every sign for a month in the browser: the ones of the next seconds are fetched before the
-  // avatar needs them, a few at a time, so it never waits for one in the middle of a sentence.
+  // The signs of the next seconds are fetched before the avatar needs them, a few at a time, so it never waits for one
+  // in the middle of a sentence. Our own service keeps each for a month in the browser; when the dictionary refuses
+  // our server (it does in production), the government's files are fetched the same way and the browser keeps them.
   useEffect(() => {
     const video = videoRef.current;
-    if (!avatar?.keepsSigns || !cues || !video) return;
+    if (!avatar || !cues || !video) return;
     const asked = new Set<string>();
     const queue: string[] = [];
     let flying = 0;
@@ -134,32 +139,53 @@ export default function SignLanguageBox({ videoRef, src, onClose }: {
       frame.current?.contentWindow?.postMessage({ type: 'unity', object: 'PlayerManager', method, params }, avatar.origin);
     let last = -1;
     let busy = false;
+    let since = 0;
     let calm = 0;
     let speed: number = signSpeed.first;
+    // the sentences that came while the avatar was still signing: they wait for it, never cut it
+    let waiting: number[] = [];
     send('setBaseUrl', avatar.signs);
     send('setSubtitlesState', 0);
     send('setSlider', speed);
 
+    const play = (indexes: number[], waited: boolean) => {
+      calm = waited ? 0 : calm + 1;
+      const faster = nextSignSpeed(speed, waited, calm);
+      if (faster !== speed) { speed = faster; calm = 0; send('setSlider', speed); }
+      busy = true;
+      since = Date.now();
+      send('playNow', indexes.map(index => cues[index].text).join(' '));
+    };
+    const free = () => {
+      busy = false;
+      if (waiting.length === 0) return;
+      const next = waiting;
+      waiting = [];
+      play(next, true);
+    };
     const onMessage = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || event.data?.type !== 'unity_event') return;
       const data = event.data.data;
-      if (event.data.event === 'on_playing_state_change' && Array.isArray(data)) busy = data[0] === 'True';
-      if (event.data.event === 'counter_gloss' && Array.isArray(data) && data[1] > 0 && data[0] >= data[1]) busy = false;
+      if (event.data.event === 'on_playing_state_change' && Array.isArray(data)) {
+        // a new sentence starts with the avatar saying it stopped the old one: that is not the end of the new one
+        if (data[0] === 'True') busy = true;
+        else if (busy && Date.now() - since > 500) free();
+      }
+      if (event.data.event === 'counter_gloss' && Array.isArray(data) && data[1] > 0 && data[0] >= data[1] && busy) free();
     };
     const tick = () => {
       if (video.paused) return;
+      // an avatar that never said it finished (a sign that did not come) does not hold the next sentences forever
+      if (busy && Date.now() - since > stuckMs) free();
       const index = signCueAt(cues, video.currentTime);
       if (index === -1 || index === last) return;
-      calm = busy ? 0 : calm + 1;
-      const faster = nextSignSpeed(speed, busy, calm);
-      if (faster !== speed) { speed = faster; calm = 0; send('setSlider', speed); }
       last = index;
-      busy = true;
-      send('playNow', cues[index].text);
+      if (busy) { waiting = [...waiting, index].slice(-sentencesWaiting); return; }
+      play([index], false);
     };
     const onPause = () => send('setPauseState', 1);
     const onPlay = () => send('setPauseState', 0);
-    const onSeeking = () => { send('stopAll'); last = -1; busy = false; };
+    const onSeeking = () => { send('stopAll'); last = -1; busy = false; waiting = []; };
     window.addEventListener('message', onMessage);
     video.addEventListener('timeupdate', tick);
     video.addEventListener('pause', onPause);
