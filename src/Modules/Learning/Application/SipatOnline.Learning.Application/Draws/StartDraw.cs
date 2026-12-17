@@ -14,7 +14,22 @@ public sealed class StartDraw(DrawAccess access, DrawUrn urn, IDrawStore store, 
     {
         var manager = await access.ManagerAsync(cancellationToken);
         if (!manager.IsSuccess) return Result<DrawView>.Failure(manager.Error);
-        if (command.Prizes is < 1 or > DrawRules.MaxPrizes) return Result<DrawView>.Failure(DrawErrors.PrizesInvalid);
+        var names = DrawRules.PrizeNames(command.PrizeNames);
+        if (names.Any(name => name.Length is 0 or > DrawRules.MaxPrizeName)) return Result<DrawView>.Failure(DrawErrors.PrizeNameInvalid);
+        var prizes = names.Count > 0 ? names.Count : command.Prizes;
+        if (prizes is < 1 or > DrawRules.MaxPrizes) return Result<DrawView>.Failure(DrawErrors.PrizesInvalid);
+        var photos = new List<DrawPhoto>();
+        foreach (var (sent, index) in (command.PrizePhotos ?? []).Select((sent, index) => (sent, index)))
+        {
+            if (string.IsNullOrWhiteSpace(sent)) continue;
+            if (index >= prizes || sent.Length > DrawRules.MaxPhotoBytes * 4 / 3 + 4) return Result<DrawView>.Failure(DrawErrors.PhotoInvalid);
+            byte[] data;
+            try { data = Convert.FromBase64String(sent); }
+            catch (FormatException) { return Result<DrawView>.Failure(DrawErrors.PhotoInvalid); }
+            if (data.Length > DrawRules.MaxPhotoBytes || DrawRules.PhotoType(data) is not { } type) return Result<DrawView>.Failure(DrawErrors.PhotoInvalid);
+            photos.Add(new DrawPhoto(index + 1, data, type));
+        }
+
         var units = (command.UnitIds ?? []).Distinct().ToArray();
         if (command.Mode == DrawMode.Unit && units.Length == 0) return Result<DrawView>.Failure(DrawErrors.UnitsRequired);
         if (!manager.Value.Owns(units)) return Result<DrawView>.Failure(DrawErrors.UnitsOutOfReach);
@@ -36,9 +51,10 @@ public sealed class StartDraw(DrawAccess access, DrawUrn urn, IDrawStore store, 
             .ToArray();
         if (entries.Length == 0) return Result<DrawView>.Failure(DrawErrors.EmptyPool);
 
-        var draw = new PrizeDraw(Guid.NewGuid(), tenantId, command.SipatEventId, command.Mode, command.Rule, command.Chances, command.Prizes, units,
-            DrawStatus.Running, clock.GetUtcNow(), access.Who, null, entries, []);
-        await store.AddAsync(draw, cancellationToken);
+        var draw = new PrizeDraw(Guid.NewGuid(), tenantId, command.SipatEventId, command.Mode, command.Rule, command.Chances, prizes, units,
+            DrawStatus.Running, clock.GetUtcNow(), access.Who, null, entries, [], names, DrawRules.UrnCode(entries), photos.Select(photo => photo.Prize).ToArray());
+        await store.AddAsync(draw, photos, cancellationToken);
+        await access.AuditAsync(manager.Value, draw.Id, "started", cancellationToken);
         return Result<DrawView>.Success(await reading.ViewAsync(tenantId, draw, cancellationToken));
     }
 }

@@ -1,19 +1,27 @@
-import { Gift, PartyPopper, Trophy } from 'lucide-react';
+import { Gift, PartyPopper, ShieldCheck, Trophy } from 'lucide-react';
 import type { MyDraw } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import PrizePhoto from './PrizePhoto';
 import { day, plural } from './drawWords';
 
-/** The draw of a training as the participant sees it: whether they are in, with how many chances, and once out, who won. */
+/**
+ * The draw of a training as the participant sees it: the prizes, with their photos; whether they are in, with how many
+ * chances; and once out, what they won and who else did, with the urn's code to check against the record.
+ */
 export default function MyDrawDialog({ draw, onClose }: { draw: MyDraw; onClose: () => void }) {
   const published = draw.stage === 'Published';
   const title = published ? (draw.won ? 'Parabéns, você ganhou!' : 'Resultado do sorteio') : 'Sorteio de encerramento';
+  const won = draw.prizeList.find(prize => prize.prize === draw.prize);
+  const photoOf = (prize: number) => draw.prizeList.find(item => item.prize === prize)?.photo ?? null;
   return <Dialog description={draw.title} onClose={onClose} title={title}>
     <div className="grid gap-4">
-      {published && draw.won && <div className="grid justify-items-center gap-2 rounded-xl bg-[radial-gradient(120%_120%_at_50%_0%,#14694b_0%,#0b241f_70%)] px-4 py-6 text-center text-white">
-        <PartyPopper aria-hidden="true" className="size-10 text-signal" />
-        <strong className="text-xl">Você ganhou o {draw.prize}º prêmio</strong>
+      {published && draw.won && <div className="grid justify-items-center gap-3 rounded-xl bg-[radial-gradient(120%_120%_at_50%_0%,#14694b_0%,#0b241f_70%)] px-4 py-6 text-center text-white">
+        {won?.photo
+          ? <PrizePhoto alt={won.name ?? `${draw.prize}º prêmio`} className="size-36 rounded-2xl shadow-[0_18px_40px_-18px_rgb(0_0_0/80%)] ring-4 ring-white/15" url={won.photo} />
+          : <PartyPopper aria-hidden="true" className="size-10 text-signal" />}
+        <strong className="text-xl">{draw.prizeName ? `Você ganhou: ${draw.prizeName}` : `Você ganhou o ${draw.prize}º prêmio`}</strong>
         <span className="text-sm text-white/75">Procure quem organizou a SIPAT na sua empresa para receber.</span>
       </div>}
       {published && !draw.won && <p className="m-0 text-[0.9375rem]">
@@ -29,17 +37,40 @@ export default function MyDrawDialog({ draw, onClose }: { draw: MyDraw; onClose:
           {draw.stage === 'Running' && ' O sorteio está acontecendo agora.'}
         </span>
       </div>}
-      {published && draw.winners.length > 0 && <div className="grid gap-2">
-        <h3 className="m-0 text-sm font-semibold text-muted-foreground">Ganhadores{draw.unitName ? ` · ${draw.unitName}` : ''}</h3>
-        <ol className="m-0 grid list-none gap-1.5 p-0">
-          {draw.winners.map(winner => <li className="flex items-center gap-3 rounded-lg bg-muted/60 px-3 py-2" key={`${winner.prize}-${winner.personId}`}>
-            <span className={cn('grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold', winner.prize === draw.prize && draw.won ? 'bg-signal text-[#0b241f]' : 'bg-card text-foreground')}>{winner.prize}º</span>
-            <span className="grid min-w-0"><strong className="truncate text-sm">{winner.name}</strong>
-              {(winner.unitName || winner.sectorName) && <span className="truncate text-xs text-muted-foreground">{[winner.unitName, winner.sectorName].filter(Boolean).join(' · ')}</span>}</span>
-            {winner.prize === draw.prize && draw.won && <Trophy aria-hidden="true" className="ml-auto size-4 text-warning" />}
+      {!published && draw.prizeList.length > 0 && <div className="grid gap-2">
+        <h3 className="m-0 text-sm font-semibold text-muted-foreground">Prêmios</h3>
+        <ol className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3">
+          {draw.prizeList.map(prize => <li className="grid gap-1.5" key={prize.prize}>
+            <span className="relative">
+              <PrizePhoto alt={prize.name ?? `${prize.prize}º prêmio`} className="w-full rounded-xl" url={prize.photo} />
+              <span className="absolute top-1.5 left-1.5 grid size-7 place-items-center rounded-full bg-signal text-xs font-bold text-[#0b241f] shadow">{prize.prize}º</span>
+            </span>
+            <span className="line-clamp-2 text-sm leading-snug font-medium">{prize.name ?? `${prize.prize}º prêmio`}</span>
           </li>)}
         </ol>
       </div>}
+      {published && draw.winners.length > 0 && <div className="grid gap-2">
+        <h3 className="m-0 text-sm font-semibold text-muted-foreground">Ganhadores{draw.unitName ? ` · ${draw.unitName}` : ''}</h3>
+        <ol className="m-0 grid list-none gap-1.5 p-0">
+          {draw.winners.map(winner => {
+            const mine = winner.prize === draw.prize && draw.won;
+            return <li className={cn('flex items-center gap-3 rounded-lg px-3 py-2', mine ? 'bg-signal/20' : 'bg-muted/60')} key={`${winner.prize}-${winner.personId}`}>
+              {photoOf(winner.prize)
+                ? <PrizePhoto alt={winner.prizeName ?? `${winner.prize}º prêmio`} className="size-11 rounded-lg" url={photoOf(winner.prize)} />
+                : <span className={cn('grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold', mine ? 'bg-signal text-[#0b241f]' : 'bg-card text-foreground')}>{winner.prize}º</span>}
+              <span className="grid min-w-0">
+                <strong className="truncate text-sm">{winner.name}</strong>
+                <span className="truncate text-xs text-muted-foreground">{[winner.prizeName ?? `${winner.prize}º prêmio`, winner.sectorName].filter(Boolean).join(' · ')}</span>
+              </span>
+              {mine && <Trophy aria-hidden="true" className="ml-auto size-4 shrink-0 text-warning" />}
+            </li>;
+          })}
+        </ol>
+      </div>}
+      {draw.urnCode && draw.stage !== 'Waiting' && <p className="m-0 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+        <ShieldCheck aria-hidden="true" className="size-3.5 text-success" />
+        Sorteio registrado: {plural(draw.urnPeople, 'pessoa', 'pessoas')} na urna · código <span className="font-mono tracking-wide">{draw.urnCode}</span>
+      </p>}
       <Button className="justify-self-end" onClick={onClose}>Fechar</Button>
     </div>
   </Dialog>;

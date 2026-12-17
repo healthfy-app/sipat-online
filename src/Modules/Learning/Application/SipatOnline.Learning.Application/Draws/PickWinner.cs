@@ -28,7 +28,7 @@ public sealed class PickWinner(DrawAccess access, IDrawStore store, DrawReading 
                 return Result<DrawView>.Failure(DrawErrors.RoundInvalid);
             }
 
-            var away = new DrawPick(order++, command.Round, absent, DrawPickKind.Absent, clock.GetUtcNow());
+            var away = new DrawPick(order++, command.Round, absent, DrawPickKind.Absent, clock.GetUtcNow(), By: access.Who);
             if (!await store.TryAddPickAsync(tenantId, draw.Id, away, cancellationToken)) return Result<DrawView>.Failure(DrawErrors.Busy);
             draw = draw with { Picks = [.. draw.Picks, away] };
         }
@@ -41,8 +41,10 @@ public sealed class PickWinner(DrawAccess access, IDrawStore store, DrawReading 
         if (DrawRules.Current(draw) is not { } round || round.Index != command.Round) return Result<DrawView>.Failure(DrawErrors.RoundInvalid);
         var urn = DrawRules.Urn(draw, round);
         if (urn.Count == 0) return Result<DrawView>.Failure(DrawErrors.EmptyPool);
-        var winner = DrawRules.Choose(urn, RandomNumberGenerator.GetInt32(urn.Sum(entry => entry.Chances)));
-        var pick = new DrawPick(order, round.Index, winner.PersonId, DrawPickKind.Winner, clock.GetUtcNow());
+        var tickets = urn.Sum(entry => entry.Chances);
+        var ticket = RandomNumberGenerator.GetInt32(tickets);
+        var winner = DrawRules.Choose(urn, ticket);
+        var pick = new DrawPick(order, round.Index, winner.PersonId, DrawPickKind.Winner, clock.GetUtcNow(), ticket, tickets, access.Who);
         if (!await store.TryAddPickAsync(tenantId, draw.Id, pick, cancellationToken)) return Result<DrawView>.Failure(DrawErrors.Busy);
         return Result<DrawView>.Success(await reading.ViewAsync(tenantId, draw with { Picks = [.. draw.Picks, pick] }, cancellationToken));
     }

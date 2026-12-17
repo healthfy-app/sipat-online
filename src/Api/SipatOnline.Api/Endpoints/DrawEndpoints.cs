@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Learning.Application.Draws;
 
@@ -20,9 +21,9 @@ public static class DrawEndpoints
                 (await list.HandleAsync(new DrawTrainingsQuery(), cancellationToken)).ToHttp(rows => Results.Ok(rows)))
             .WithName("ListDrawTrainings");
 
-        draws.MapGet("/preview", async (Guid sipatEventId, DrawRule? rule, DrawChances? chances,
+        draws.MapGet("/preview", async (Guid? sipatEventId, DrawRule? rule, DrawChances? chances,
                 IUseCase<DrawPreviewQuery, DrawPreview> preview, CancellationToken cancellationToken) =>
-                (await preview.HandleAsync(new DrawPreviewQuery(sipatEventId, rule ?? DrawRule.Completed, chances ?? DrawChances.One), cancellationToken))
+                (await preview.HandleAsync(new DrawPreviewQuery(sipatEventId ?? Guid.Empty, rule ?? DrawRule.Completed, chances ?? DrawChances.One), cancellationToken))
                     .ToHttp(found => Results.Ok(found)))
             .WithName("PreviewDraw");
 
@@ -33,6 +34,15 @@ public static class DrawEndpoints
         draws.MapGet("/{drawId:guid}", async (Guid drawId, IUseCase<DrawQuery, DrawView> get, CancellationToken cancellationToken) =>
                 (await get.HandleAsync(new DrawQuery(drawId), cancellationToken)).ToHttp(draw => Results.Ok(draw)))
             .WithName("GetDraw");
+
+        draws.MapGet("/{drawId:guid}/record", async (Guid drawId, IUseCase<DrawRecordQuery, DrawRecord> record, CancellationToken cancellationToken) =>
+                (await record.HandleAsync(new DrawRecordQuery(drawId), cancellationToken)).ToHttp(found => Results.Ok(found)))
+            .WithName("GetDrawRecord");
+
+        draws.MapGet("/{drawId:guid}/prizes/{prize:int}/photo", async (Guid drawId, int prize, IUseCase<DrawPhotoQuery, DrawPhoto> photo,
+                HttpContext context, CancellationToken cancellationToken) =>
+                Photo(await photo.HandleAsync(new DrawPhotoQuery(drawId, prize), cancellationToken), context))
+            .WithName("GetDrawPhoto");
 
         // the winner of a round, drawn on the server; absent=true: the one just drawn is not there, and someone else is drawn
         draws.MapPost("/{drawId:guid}/rounds/{round:int}/pick", async (Guid drawId, int round, bool? absent,
@@ -59,6 +69,22 @@ public static class DrawEndpoints
             .RequireAuthorization("ParticipateInLearning")
             .WithName("ListMyDraws");
 
+        endpoints.MapGet("/api/learning/draws/{drawId:guid}/prizes/{prize:int}/photo", async (Guid drawId, int prize,
+                IUseCase<MyDrawPhotoQuery, DrawPhoto> photo, HttpContext context, CancellationToken cancellationToken) =>
+                Photo(await photo.HandleAsync(new MyDrawPhotoQuery(drawId, prize), cancellationToken), context))
+            .WithTags("Prize draws")
+            .RequireAuthorization("ParticipateInLearning")
+            .WithName("GetMyDrawPhoto");
+
         return endpoints;
+    }
+
+    /// <summary>A photo never changes once the draw starts, so the browser keeps it; WebP and no wider than shown, where the browser takes it.</summary>
+    private static IResult Photo(Result<DrawPhoto> found, HttpContext context)
+    {
+        if (!found.IsSuccess) return found.ToHttp(_ => Results.Ok());
+        context.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+        return new LightPicture(found.Value.Data, found.Value.ContentType, 800);
     }
 }

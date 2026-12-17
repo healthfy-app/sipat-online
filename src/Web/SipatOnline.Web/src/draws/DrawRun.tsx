@@ -1,4 +1,4 @@
-import { ArrowLeft, Gift, Send, Trophy, UserX } from 'lucide-react';
+import { ArrowLeft, FileText, Gift, Send, ShieldCheck, ShieldAlert, Trophy, UserX } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useState } from 'react';
 import { cancelDraw, getDraw, pickDrawWinner, publishDraw, skipDrawRound, type Draw, type DrawRound } from '@/api';
@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Page, PageHeader } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
 import { cn } from '@/lib/utils';
-import { chancesLabel, failureText, plural, ruleLabel } from './drawWords';
+import PrizePhoto from './PrizePhoto';
+import { chancesLabel, failureText, plural, prizeLabel, ruleLabel } from './drawWords';
 
 const SUSPENSE_MS = 1800;
 const where = (round: DrawRound) => round.unitName ?? 'Empresa inteira';
@@ -24,7 +25,7 @@ function Winner({ round, big = false }: { round: DrawRound; big?: boolean }) {
 }
 
 /** The draw itself: the round of the moment on a stage, each winner drawn on the server, then the whole result to publish. */
-export default function DrawRun({ id, onBack }: { id: string; onBack: () => void }) {
+export default function DrawRun({ id, onBack, onRecord }: { id: string; onBack: () => void; onRecord: () => void }) {
   const reduced = useReducedMotion();
   const [draw, setDraw] = useState<Draw | null>(null);
   const [rolling, setRolling] = useState(false);
@@ -58,6 +59,9 @@ export default function DrawRun({ id, onBack }: { id: string; onBack: () => void
   const stage = last ?? current;
   const groups = [...new Set(draw.rounds.map(where))].map(name => ({ name, rounds: draw.rounds.filter(round => where(round) === name) }));
   const running = draw.status === 'Running';
+  // the round being drawn keeps its secret on the list until the stage shows it
+  const hidden = (round: DrawRound) => rolling && round.index === shown;
+  const photoOf = (prize: number) => draw.prizeList.find(item => item.prize === prize)?.photo ?? null;
 
   return <Page>
     <Button className="justify-self-start" onClick={onBack} size="sm" variant="ghost"><ArrowLeft aria-hidden="true" />Todos os treinamentos</Button>
@@ -67,11 +71,18 @@ export default function DrawRun({ id, onBack }: { id: string; onBack: () => void
       eyebrow={draw.mode === 'Unit' ? 'Sorteio por unidade' : 'Sorteio da empresa'}
       title={draw.trainingTitle}
     />
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-card px-4 py-2.5 text-sm">
+      {draw.urnIntact ? <ShieldCheck aria-hidden="true" className="size-4 text-success" /> : <ShieldAlert aria-hidden="true" className="size-4 text-destructive" />}
+      <span className="flex-1">Código da urna <strong className="font-mono tracking-wide">{draw.urnCode || '—'}</strong>
+        <span className="text-muted-foreground">{draw.urnIntact ? ' · a urna é a mesma de quando o sorteio começou' : ' · a urna não confere com o código'}</span></span>
+      <Button onClick={onRecord} size="sm" variant="outline"><FileText aria-hidden="true" />Ata do sorteio</Button>
+    </div>
 
     {running && stage && <section aria-live="polite" className="grid justify-items-center gap-4 rounded-2xl bg-[radial-gradient(120%_90%_at_50%_0%,#14694b_0%,#0b241f_70%)] px-5 py-8 text-center text-white">
       <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide uppercase">
-        <Gift aria-hidden="true" className="size-3.5 text-signal" />{stage.prize}º prêmio · {where(stage)}
+        <Gift aria-hidden="true" className="size-3.5 text-signal" />{prizeLabel(stage.prize, stage.prizeName)} · {where(stage)}
       </span>
+      {photoOf(stage.prize) && <PrizePhoto alt={stage.prizeName ?? `${stage.prize}º prêmio`} className="size-32 rounded-2xl shadow-[0_18px_40px_-18px_rgb(0_0_0/80%)] ring-4 ring-white/15 sm:size-40" url={photoOf(stage.prize)} />}
       {rolling
         ? <div className="grid justify-items-center gap-3 py-2">
           <Trophy aria-hidden="true" className="size-14 animate-bounce text-signal motion-reduce:animate-none" />
@@ -108,8 +119,16 @@ export default function DrawRun({ id, onBack }: { id: string; onBack: () => void
         {groups.length > 1 && <h3 className="m-0 text-sm font-semibold text-muted-foreground">{group.name}</h3>}
         <ol className="m-0 grid list-none gap-2 p-0">
           {group.rounds.map(round => <li className={cn('flex items-center gap-3 rounded-lg bg-card p-3 shadow-card', round.index === draw.currentRound && running && 'ring-2 ring-signal')} key={round.index}>
-            <span className={cn('grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold', round.winner ? 'bg-signal text-[#0b241f]' : 'bg-muted text-muted-foreground')}>{round.prize}º</span>
-            <Winner round={rolling && round.index === shown ? { ...round, winner: null } : round} />
+            {photoOf(round.prize)
+              ? <span className="relative shrink-0">
+                <PrizePhoto alt={round.prizeName ?? `${round.prize}º prêmio`} className="size-12 rounded-lg" url={photoOf(round.prize)} />
+                <span className={cn('absolute -top-1.5 -left-1.5 grid size-6 place-items-center rounded-full text-[0.6875rem] font-bold shadow', round.winner && !hidden(round) ? 'bg-signal text-[#0b241f]' : 'bg-card text-muted-foreground')}>{round.prize}º</span>
+              </span>
+              : <span className={cn('grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold', round.winner && !hidden(round) ? 'bg-signal text-[#0b241f]' : 'bg-muted text-muted-foreground')}>{round.prize}º</span>}
+            <span className="grid min-w-0 gap-0.5">
+              {round.prizeName && <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{round.prizeName}</span>}
+              <Winner round={hidden(round) ? { ...round, winner: null, absent: [] } : round} />
+            </span>
           </li>)}
         </ol>
       </div>)}

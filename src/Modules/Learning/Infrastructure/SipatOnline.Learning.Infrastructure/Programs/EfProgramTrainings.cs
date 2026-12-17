@@ -58,6 +58,7 @@ public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach
         // the draws of its end go with it, their urns and picks too
         var draws = db.PrizeDraws.OfCompany(training.TenantId).Where(item => item.SipatEventId == training.Id).Select(item => item.Id);
         await db.PrizeDrawPicks.Where(item => draws.Contains(item.DrawId)).ExecuteDeleteAsync(cancellationToken);
+        await db.PrizeDrawPhotos.Where(item => draws.Contains(item.DrawId)).ExecuteDeleteAsync(cancellationToken);
         await db.PrizeDrawEntries.Where(item => draws.Contains(item.DrawId)).ExecuteDeleteAsync(cancellationToken);
         await db.PrizeDraws.OfCompany(training.TenantId).Where(item => item.SipatEventId == training.Id).ExecuteDeleteAsync(cancellationToken);
         var course = await db.PlatformCourses.SingleOrDefaultAsync(item => item.Id == training.CourseId, cancellationToken);

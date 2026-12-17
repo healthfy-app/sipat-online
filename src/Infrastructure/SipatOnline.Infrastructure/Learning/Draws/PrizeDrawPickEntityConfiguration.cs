@@ -9,6 +9,7 @@ public sealed class PrizeDrawPickEntityConfiguration : IEntityTypeConfiguration<
     {
         builder.ToTable("PrizeDrawPicks", "learning");
         builder.HasKey(pick => new { pick.DrawId, pick.Order });
+        builder.Property(pick => pick.By).HasMaxLength(64);
         builder.HasIndex(pick => pick.TenantId);
     }
 }
