@@ -20,6 +20,12 @@ public static class DrawErrors
     public static DomainError PrizesInvalid { get; } =
         new("draw.prizes_invalid", "Escolha de 1 a 10 prêmios por sorteio.");
 
+    public static DomainError PrizeNameInvalid { get; } =
+        new("draw.prize_name_invalid", "Dê um nome a cada prêmio, com até 80 letras, ou deixe todos sem nome.");
+
+    public static DomainError PhotoInvalid { get; } =
+        new("draw.photo_invalid", "Não foi possível usar a foto de um prêmio: escolha uma imagem PNG, JPEG ou WebP.");
+
     public static DomainError UnitsRequired { get; } =
         new("draw.units_required", "Escolha pelo menos uma unidade para o sorteio por unidade.");
 

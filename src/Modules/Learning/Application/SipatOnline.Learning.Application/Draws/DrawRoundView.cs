@@ -4,6 +4,7 @@ namespace SipatOnline.Learning.Application.Draws;
 public sealed record DrawRoundView(
     int Index,
     int Prize,
+    string? PrizeName,
     Guid? UnitId,
     string? UnitName,
     int Left,

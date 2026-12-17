@@ -1,6 +1,7 @@
 namespace SipatOnline.Learning.Application.Draws;
 
-/// <summary>A draw for who runs it: its rules, the urn's size, each round, and the round of the moment (null: all done).</summary>
+/// <summary>A draw for who runs it: its rules, the urn's size, each round, and the round of the moment (null: all done);
+/// the urn's code and whether the urn still gives it.</summary>
 public sealed record DrawView(
     Guid Id,
     Guid SipatEventId,
@@ -16,4 +17,7 @@ public sealed record DrawView(
     int People,
     int ChancesTotal,
     int? CurrentRound,
-    IReadOnlyList<DrawRoundView> Rounds);
+    IReadOnlyList<DrawRoundView> Rounds,
+    IReadOnlyList<DrawPrizeView> PrizeList,
+    string UrnCode,
+    bool UrnIntact);

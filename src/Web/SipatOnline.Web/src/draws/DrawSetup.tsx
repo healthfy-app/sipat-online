@@ -1,12 +1,19 @@
-import { ArrowLeft, Gift, Minus, Plus } from 'lucide-react';
+import { ArrowLeft, Camera, Gift, Plus, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { previewDraw, startDraw, type DrawChances, type DrawMode, type DrawPreview, type DrawRule, type DrawTraining } from '@/api';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Page, PageHeader } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
+import PrizePhoto, { shrinkPhoto } from './PrizePhoto';
 import { chancesOptions, failureText, modes, plural, rules, whole } from './drawWords';
 
 const NONE = 'none';
+
+/** A prize being prepared: its name, its photo made small (base64) and how it shows here. */
+type Prize = { key: number; name: string; photo: string | null; preview: string | null; failure: string };
+let keys = 0;
+const blank = (): Prize => ({ key: ++keys, name: '', photo: null, preview: null, failure: '' });
 const keyOf = (unitId: string | null) => unitId ?? NONE;
 
 function Options<T extends string>({ name, options, value, onChange }: { name: string; options: { value: T; label: string; hint: string }[]; value: T; onChange: (value: T) => void }) {
@@ -25,7 +32,18 @@ export default function DrawSetup({ training, onBack, onStarted }: { training: D
   const [mode, setMode] = useState<DrawMode>('Company');
   const [rule, setRule] = useState<DrawRule>('Completed');
   const [chances, setChances] = useState<DrawChances>('One');
-  const [prizes, setPrizes] = useState(3);
+  const [list, setList] = useState<Prize[]>(() => [blank(), blank(), blank()]);
+  const prizes = list.length;
+  const named = list.every(prize => prize.name.trim().length > 0);
+  const change = (index: number, next: Partial<Prize>) => setList(previous => previous.map((prize, at) => (at === index ? { ...prize, ...next } : prize)));
+  const choose = async (index: number, file: File | undefined) => {
+    if (!file) return;
+    change(index, { failure: '' });
+    try {
+      const photo = await shrinkPhoto(file);
+      change(index, { photo, preview: `data:image/*;base64,${photo}` });
+    } catch (failure) { change(index, { failure: failureText(failure, 'Não foi possível usar esta foto.') }); }
+  };
   const [preview, setPreview] = useState<DrawPreview | null>(null);
   const [marked, setMarked] = useState<Set<string> | null>(null);
   const [state, setState] = useState<{ busy: boolean; failure: string }>({ busy: false, failure: '' });
@@ -55,7 +73,7 @@ export default function DrawSetup({ training, onBack, onStarted }: { training: D
     const every = mode === 'Company' && preview.wholeCompany && preview.units.every(unit => marked?.has(keyOf(unit.unitId)));
     const unitIds = every ? [] : chosen.flatMap(unit => (unit.unitId ? [unit.unitId] : []));
     setState({ busy: true, failure: '' });
-    try { onStarted((await startDraw({ sipatEventId: training.id, mode, rule, chances, prizes, unitIds })).id); }
+    try { onStarted((await startDraw({ sipatEventId: training.id, mode, rule, chances, prizes, unitIds, prizeNames: list.map(prize => prize.name.trim()), prizePhotos: list.map(prize => prize.photo) })).id); }
     catch (failure) { setState({ busy: false, failure: failureText(failure, 'Não foi possível começar o sorteio.') }); }
   };
 
@@ -73,14 +91,32 @@ export default function DrawSetup({ training, onBack, onStarted }: { training: D
       <h2 className="m-0 mt-2 text-base font-semibold">Chances</h2>
       <Options name="draw-chances" onChange={setChances} options={chancesOptions} value={chances} />
 
-      <div className="mt-2 flex flex-wrap items-center gap-3">
-        <h2 className="m-0 text-base font-semibold">{mode === 'Unit' ? 'Prêmios em cada unidade' : 'Prêmios'}</h2>
-        <div className="inline-flex items-center gap-1 rounded-lg border border-border p-1">
-          <Button aria-label="Um prêmio a menos" disabled={prizes <= 1} onClick={() => setPrizes(prizes - 1)} size="sm" variant="ghost"><Minus aria-hidden="true" /></Button>
-          <span aria-live="polite" className="min-w-8 text-center text-base font-bold tabular-nums">{prizes}</span>
-          <Button aria-label="Um prêmio a mais" disabled={prizes >= 10} onClick={() => setPrizes(prizes + 1)} size="sm" variant="ghost"><Plus aria-hidden="true" /></Button>
+      <div className="mt-2 grid gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h2 className="m-0 text-base font-semibold">{mode === 'Unit' ? 'Prêmios de cada unidade' : 'Prêmios'}</h2>
+          <span className="text-sm text-muted-foreground">Na ordem em que serão sorteados. Quem ganha não concorre aos próximos.</span>
         </div>
-        <span className="text-sm text-muted-foreground">Quem ganha não concorre aos próximos prêmios.</span>
+        <ol className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
+          {list.map((prize, index) => <li className="relative grid grid-cols-[6rem_1fr] items-center gap-3 rounded-xl border border-border bg-background p-3" key={prize.key}>
+            <label className="group relative m-0 block cursor-pointer" title={prize.photo ? 'Trocar a foto' : 'Pôr uma foto'}>
+              <input accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={event => { void choose(index, event.target.files?.[0]); event.target.value = ''; }} type="file" />
+              <PrizePhoto alt={prize.name || `${index + 1}º prêmio`} className="size-24" src={prize.preview} />
+              <span className="absolute inset-0 grid place-items-center rounded-xl bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                <span className="grid justify-items-center gap-1 text-xs font-semibold"><Camera aria-hidden="true" className="size-5" />{prize.photo ? 'Trocar foto' : 'Pôr foto'}</span>
+              </span>
+              <span className="absolute -top-2 -left-2 grid size-7 place-items-center rounded-full bg-signal text-xs font-bold text-[#0b241f] shadow">{index + 1}º</span>
+            </label>
+            <div className="grid min-w-0 gap-1.5">
+              <Input aria-label={`Nome do ${index + 1}º prêmio`} maxLength={80} onChange={event => change(index, { name: event.target.value })}
+                placeholder={['Ex.: Kit de EPI', 'Ex.: Vale-compras de R$ 100', 'Ex.: Garrafa térmica'][index] ?? 'Nome do prêmio'} value={prize.name} />
+              <span className={cn('text-xs', prize.failure ? 'font-medium text-destructive' : 'text-muted-foreground')}>
+                {prize.failure || (prize.photo ? 'Foto pronta.' : 'Toque na imagem para pôr a foto do prêmio.')}
+              </span>
+            </div>
+            <Button aria-label={`Tirar o ${index + 1}º prêmio`} className="absolute top-1 right-1" disabled={list.length <= 1} onClick={() => setList(list.filter((_, at) => at !== index))} size="icon-sm" variant="ghost"><X aria-hidden="true" /></Button>
+          </li>)}
+        </ol>
+        <Button className="justify-self-start" disabled={list.length >= 10} onClick={() => setList([...list, blank()])} size="sm" variant="outline"><Plus aria-hidden="true" />Adicionar prêmio</Button>
       </div>
     </section>
 
@@ -113,8 +149,8 @@ export default function DrawSetup({ training, onBack, onStarted }: { training: D
           {mode === 'Unit' ? <> · {plural(urns, 'urna', 'urnas')} · até {plural(urns * prizes, 'prêmio', 'prêmios')}</> : <> · {plural(prizes, 'prêmio', 'prêmios')}</>}
         </>}
       </p>
-      <Button className="bg-signal text-[#0b241f] hover:bg-signal/90" disabled={state.busy || eligible === 0} onClick={() => void start()}>
-        {state.busy ? 'Começando...' : 'Começar o sorteio'}
+      <Button className="bg-signal text-[#0b241f] hover:bg-signal/90" disabled={state.busy || eligible === 0 || !named} onClick={() => void start()}>
+        {state.busy ? 'Começando...' : named ? 'Começar o sorteio' : 'Dê nome aos prêmios'}
       </Button>
     </div>
     {state.failure && <p className="m-0 text-sm font-medium text-destructive" role="alert">{state.failure}</p>}

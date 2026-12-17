@@ -10,6 +10,7 @@ import { Page, PageHeader } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
 import { cn } from '@/lib/utils';
 import { offers, type PlanLock } from '@/plans/offers';
+import { DRAW_CHANGED } from '@/draws/drawWords';
 import { PlanTag } from '@/plans/PlanPieces';
 import CompanyPlanButton from './CompanyPlanButton';
 import PeopleLimitButton from './PeopleLimitButton';
@@ -82,6 +83,7 @@ export default function CompanyFeaturesPage({ companyId }: { companyId: string }
       await feature.turn(enabled, companyId);
       setState({ ...state, [feature.key]: enabled });
       setNote({ text: `${feature.label}: ${enabled ? 'ligado' : 'desligado'}.`, failed: false });
+      if (feature.key === 'draw') window.dispatchEvent(new Event(DRAW_CHANGED));
     } catch (failure) {
       setNote({ text: failure instanceof Error ? failure.message : `Não foi possível alterar: ${feature.label}.`, failed: true });
     } finally { setBusy(null); }

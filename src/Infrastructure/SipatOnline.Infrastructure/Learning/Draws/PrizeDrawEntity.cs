@@ -17,6 +17,12 @@ public sealed class PrizeDrawEntity
 
     public int Prizes { get; set; }
 
+    /// <summary>What each prize is, one per line in prize order; empty when none was named.</summary>
+    public string PrizeNames { get; set; } = string.Empty;
+
+    /// <summary>The fingerprint of the urn when the draw started (see DrawRules.UrnCode).</summary>
+    public string UrnCode { get; set; } = string.Empty;
+
     /// <summary>The units in the draw, as their ids joined by commas; empty is the whole company.</summary>
     public string UnitIds { get; set; } = string.Empty;
 

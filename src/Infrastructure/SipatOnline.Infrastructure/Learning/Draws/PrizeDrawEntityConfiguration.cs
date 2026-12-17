@@ -13,6 +13,9 @@ public sealed class PrizeDrawEntityConfiguration : IEntityTypeConfiguration<Priz
         // up to 100 units: 37 characters each
         builder.Property(draw => draw.UnitIds).HasMaxLength(3700).IsRequired();
         builder.Property(draw => draw.CreatedBy).HasMaxLength(64).IsRequired();
+        // up to 10 names of up to 80 letters, one per line
+        builder.Property(draw => draw.PrizeNames).HasMaxLength(1000).IsRequired();
+        builder.Property(draw => draw.UrnCode).HasMaxLength(19).IsRequired();
         builder.HasIndex(draw => new { draw.TenantId, draw.SipatEventId });
     }
 }

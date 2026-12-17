@@ -18,8 +18,9 @@ export const releases: Release[] = [
   {
     version: '1.60.0', date: '17/12/2026', title: 'Sorteio de encerramento e Funcionalidades por empresa',
     changes: [
-      { kind: 'novo', text: 'Sorteio de encerramento: no fim de cada treinamento, o administrador (ou o coordenador, nas suas unidades) sorteia prêmios entre quem participou, na empresa inteira ou separado por unidade. Ele escolhe quem entra (quem concluiu, quem fez metade ou todos), se cada dia concluído vale uma chance a mais e quantos prêmios há. Quem ganha não concorre de novo, e quem não está presente dá a vez a outro sorteado.' },
-      { kind: 'novo', text: 'O participante vê o sorteio ao lado do ranking, com as suas chances, e a etiqueta "Vale sorteio" no treinamento. Quando o resultado é publicado, ele abre sozinho uma vez: quem ganhou vê o prêmio, e todos veem os ganhadores da sua urna.' },
+      { kind: 'novo', text: 'Sorteio de encerramento: no fim de cada treinamento, o administrador (ou o coordenador, nas suas unidades) sorteia prêmios entre quem participou, na empresa inteira ou separado por unidade. Ele escolhe quem entra (quem concluiu, quem fez metade ou todos), se cada dia concluído vale uma chance a mais e quais são os prêmios, cada um com nome e foto. Quem ganha não concorre de novo, e quem não está presente dá a vez a outro sorteado.' },
+      { kind: 'novo', text: 'O participante vê o sorteio ao lado do ranking, com as suas chances, e a etiqueta "Vale sorteio" no treinamento. Quando o resultado é publicado, ele abre sozinho uma vez: quem ganhou vê o prêmio, e todos veem os ganhadores da sua urna. Antes do sorteio, ele já vê os prêmios com as fotos.' },
+      { kind: 'novo', text: 'Cada sorteio tem a sua ata, para imprimir ou salvar em PDF: quem começou e quando, a urna inteira como ficou guardada, cada rodada na ordem (com o bilhete sorteado e quem apertou o botão) e o código da urna, que muda se alguém for posto ou tirado depois do começo. O participante vê o mesmo código no resultado.' },
       { kind: 'novo', text: 'Na SIPAT Online, cada empresa ganhou a tela Funcionalidades: plano, limite de pessoas e tudo o que se liga ou desliga (sorteio, ranking, comentários, chat, pedidos de ajuda, personagem 3D, cadastro na tela de login e demonstração), num lugar só. O sorteio começa desligado e é ligado ali.' },
     ],
   },

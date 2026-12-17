@@ -1,9 +1,40 @@
+using System.Security.Cryptography;
+using System.Text;
+
 namespace SipatOnline.Learning.Application.Draws;
 
 /// <summary>The rules of the draw, apart from where it is kept: who goes into the urn, with how many chances, the rounds, and the pick.</summary>
 public static class DrawRules
 {
     public const int MaxPrizes = 10;
+
+    public const int MaxPrizeName = 80;
+
+    /// <summary>The names of the prizes as typed: each on one line and trimmed; none when no prize was named.</summary>
+    public static IReadOnlyList<string> PrizeNames(IReadOnlyList<string>? names) =>
+        names is null || names.All(string.IsNullOrWhiteSpace) ? [] : names.Select(name => string.Join(' ', (name ?? string.Empty).Split(Separators, StringSplitOptions.RemoveEmptyEntries))).ToArray();
+
+    /// <summary>What a prize is (1 is the first), when its name was given.</summary>
+    public static string? PrizeName(PrizeDraw draw, int prize) => prize >= 1 && prize <= draw.PrizeNames.Count ? draw.PrizeNames[prize - 1] : null;
+
+    // the screen sends each photo already made small (800 px); ten of them fit in what the proxy takes in one request (2 MB)
+    public const int MaxPhotoBytes = 120_000;
+
+    /// <summary>The type of a photo by its first bytes: PNG, JPEG or WebP; null for anything else.</summary>
+    public static string? PhotoType(ReadOnlySpan<byte> data) =>
+        data.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) ? "image/png"
+        : data.Length > 3 && data[0] == 0xFF && data[1] == 0xD8 && data[2] == 0xFF ? "image/jpeg"
+        : data.Length > 12 && data.StartsWith("RIFF"u8) && data[8..12].SequenceEqual("WEBP"u8) ? "image/webp"
+        : null;
+
+    /// <summary>Every prize of a draw with its name and the address of its photo, under <paramref name="photos"/> (the admin's or the participant's).</summary>
+    public static IReadOnlyList<DrawPrizeView> Prizes(PrizeDraw draw, string photos) =>
+        Enumerable.Range(1, draw.Prizes).Select(prize => new DrawPrizeView(prize, PrizeName(draw, prize),
+            draw.PhotoPrizes.Contains(prize) ? $"{photos}/{draw.Id:D}/prizes/{prize}/photo" : null)).ToArray();
+
+    public const string AdminPhotos = "/api/admin/draws", LearnerPhotos = "/api/learning/draws";
+
+    private static readonly char[] Separators = [' ', '\t', '\r', '\n'];
 
     /// <summary>Whether someone with these days of the training goes into the urn. Who was given no day is never in it.</summary>
     public static bool Eligible(int daysDone, int daysTotal, DrawRule rule) => daysTotal > 0 && rule switch
@@ -23,11 +54,13 @@ public static class DrawRules
             .Select((round, index) => new DrawRound(index, round.prize, round.unit)).ToArray();
     }
 
-    /// <summary>Who can still be drawn in a round: of its urn, and not drawn before (a winner or an absent one).</summary>
+    /// <summary>Who can still be drawn in a round: of its urn, and not drawn before (a winner or an absent one). In the order
+    /// of the person's id, always the same, so a ticket drawn falls on the same person when the draw is checked again.</summary>
     public static IReadOnlyList<DrawEntry> Urn(PrizeDraw draw, DrawRound round)
     {
         var drawn = draw.Picks.Where(pick => pick.PersonId is not null).Select(pick => pick.PersonId!.Value).ToHashSet();
-        return draw.Entries.Where(entry => (round.UnitId is null || entry.UnitId == round.UnitId) && !drawn.Contains(entry.PersonId)).ToArray();
+        return draw.Entries.Where(entry => (round.UnitId is null || entry.UnitId == round.UnitId) && !drawn.Contains(entry.PersonId))
+            .OrderBy(entry => entry.PersonId).ToArray();
     }
 
     /// <summary>
@@ -50,5 +83,17 @@ public static class DrawRules
         }
 
         return urn[^1];
+    }
+
+    /// <summary>
+    /// The fingerprint of an urn: SHA-256 of each person (id and chances, one per line, in the urn's order), shown as 16
+    /// letters in four groups. Taken when the draw starts and shown on the record and to the participants: an urn changed
+    /// afterwards no longer gives the same code.
+    /// </summary>
+    public static string UrnCode(IEnumerable<DrawEntry> entries)
+    {
+        var text = string.Join('\n', entries.OrderBy(entry => entry.PersonId).Select(entry => $"{entry.PersonId:D}:{entry.Chances}"));
+        var hex = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+        return string.Join('-', Enumerable.Range(0, 4).Select(group => hex.Substring(group * 4, 4)));
     }
 }

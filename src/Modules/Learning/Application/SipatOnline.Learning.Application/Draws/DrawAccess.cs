@@ -7,7 +7,7 @@ namespace SipatOnline.Learning.Application.Draws;
 /// The one door of the draw: who manages something of the company (the operation inside it, an administrator, a
 /// coordinator), with the draw turned on for it. A draw of units out of reach is as if it did not exist.
 /// </summary>
-public sealed class DrawAccess(ICompanyReach companyReach, LearningActor actor, IDrawDirectory directory, IDrawStore store)
+public sealed class DrawAccess(ICompanyReach companyReach, LearningActor actor, IDrawDirectory directory, IDrawStore store, IAuditTrail audit, TimeProvider clock)
 {
     public async Task<Result<DrawManager>> ManagerAsync(CancellationToken cancellationToken)
     {
@@ -34,4 +34,8 @@ public sealed class DrawAccess(ICompanyReach companyReach, LearningActor actor, 
 
     /// <summary>The administrator, coordinator or operator acting, for the record of who started the draw.</summary>
     public string Who => actor.AdministratorId;
+
+    /// <summary>What was done to a draw goes in the platform's audit trail too: learning.draw.started, .published, .cancelled.</summary>
+    public Task AuditAsync(DrawManager manager, Guid drawId, string action, CancellationToken cancellationToken) =>
+        audit.WriteAsync(new AuditRecord(Who, manager.Company, $"learning.draw.{action}", "prize_draw", drawId.ToString("D"), clock.GetUtcNow()), cancellationToken);
 }

@@ -17,4 +17,12 @@ public sealed class PrizeDrawPickEntity
     public int Kind { get; set; }
 
     public DateTimeOffset At { get; set; }
+
+    /// <summary>Of a winner: the ticket drawn (from 0) among the <see cref="Tickets"/> of the round's urn.</summary>
+    public int? Ticket { get; set; }
+
+    public int? Tickets { get; set; }
+
+    /// <summary>Who did it: the administrator, coordinator or operator.</summary>
+    public string? By { get; set; }
 }

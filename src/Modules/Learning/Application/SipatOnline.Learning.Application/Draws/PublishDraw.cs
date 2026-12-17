@@ -15,6 +15,7 @@ public sealed class PublishDraw(DrawAccess access, IDrawStore store, DrawReading
         if (DrawRules.Current(found.Value) is not null) return Result<DrawView>.Failure(DrawErrors.Unfinished);
         var now = clock.GetUtcNow();
         await store.SetStatusAsync(manager.Value.Company.Value, found.Value.Id, DrawStatus.Published, now, cancellationToken);
+        await access.AuditAsync(manager.Value, found.Value.Id, "published", cancellationToken);
         return Result<DrawView>.Success(await reading.ViewAsync(manager.Value.Company.Value,
             found.Value with { Status = DrawStatus.Published, PublishedAt = now }, cancellationToken));
     }

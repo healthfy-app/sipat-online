@@ -13,6 +13,7 @@ public sealed class CancelDraw(DrawAccess access, IDrawStore store) : IUseCase<C
         var found = await access.RunningAsync(manager.Value, command.DrawId, cancellationToken);
         if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
         await store.SetStatusAsync(manager.Value.Company.Value, found.Value.Id, DrawStatus.Cancelled, null, cancellationToken);
+        await access.AuditAsync(manager.Value, found.Value.Id, "cancelled", cancellationToken);
         return Result<bool>.Success(true);
     }
 }

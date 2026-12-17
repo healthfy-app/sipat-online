@@ -5,6 +5,11 @@ export const plural = (count: number, one: string, many: string) => `${whole(cou
 export const day = (value: string) => new Date(value).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 export const failureText = (failure: unknown, fallback: string) => (failure instanceof Error ? failure.message : fallback);
 
+/** Said by the Funcionalidades page when the operation turns the draw on or off, for the menu to ask again. */
+export const DRAW_CHANGED = 'sipat:draw-changed';
+/** What a prize is called on the screens: its name when given, else its place ("1º prêmio"). */
+export const prizeLabel = (prize: number, name?: string | null) => (name ? `${prize}º prêmio: ${name}` : `${prize}º prêmio`);
+
 export const rules: { value: DrawRule; label: string; hint: string }[] = [
   { value: 'Completed', label: 'Quem concluiu o treinamento', hint: 'Todos os dias assistidos.' },
   { value: 'Half', label: 'Quem fez pelo menos metade', hint: 'Metade dos dias ou mais.' },

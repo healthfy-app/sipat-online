@@ -59,6 +59,7 @@ PlaybackGrantEntity | - | none | via -
 PlaybackQualitySessionEntity | TenantId | required
 PrizeDrawEntity | TenantId | required
 PrizeDrawEntryEntity | TenantId | required
+PrizeDrawPhotoEntity | TenantId | required
 PrizeDrawPickEntity | TenantId | required
 QuoteRequestEntity | - | none | via -
 SignupLinkEntity | TenantId | required

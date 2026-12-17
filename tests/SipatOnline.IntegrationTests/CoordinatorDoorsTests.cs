@@ -23,6 +23,11 @@ public sealed class CoordinatorDoorsTests
         "GET /api/admin/comments/attention",
         "GET /api/admin/comments/muted",
         "GET /api/admin/company-videos",
+        "GET /api/admin/draws",
+        "GET /api/admin/draws/preview",
+        "GET /api/admin/draws/{drawId:guid}",
+        "GET /api/admin/draws/{drawId:guid}/prizes/{prize:int}/photo",
+        "GET /api/admin/draws/{drawId:guid}/record",
         "GET /api/admin/help/requests",
         "GET /api/admin/help/requests/{id:long}",
         "GET /api/admin/learning/certificates",
@@ -54,7 +59,8 @@ public sealed class CoordinatorDoorsTests
         "GET /api/admin/users/participants/profiles",
     ];
 
-    /// <summary>What they make or send, which is of nobody else and reaches nobody else's.</summary>
+    /// <summary>What they make or send, which is of nobody else and reaches nobody else's. A draw is of the units they
+    /// reach: one of another unit is not found.</summary>
     private static readonly string[] Makes =
     [
         "POST /api/admin/company-videos",
@@ -66,6 +72,11 @@ public sealed class CoordinatorDoorsTests
         "POST /api/admin/company-videos/uploads/{videoId:guid}/finish",
         "POST /api/admin/company-videos/uploads/{videoId:guid}/parts",
         "POST /api/admin/company-videos/uploads/{videoId:guid}/parts/list",
+        "POST /api/admin/draws",
+        "POST /api/admin/draws/{drawId:guid}/cancel",
+        "POST /api/admin/draws/{drawId:guid}/publish",
+        "POST /api/admin/draws/{drawId:guid}/rounds/{round:int}/pick",
+        "POST /api/admin/draws/{drawId:guid}/rounds/{round:int}/skip",
         "POST /api/admin/training-editor/game-images",
         "POST /api/admin/training-editor/modules",
         "POST /api/admin/training-editor/modules/{moduleId:guid}/duplicate",
@@ -126,7 +137,7 @@ public sealed class CoordinatorDoorsTests
                         Assert.False(body.Contains(id, StringComparison.OrdinalIgnoreCase), $"{path}{query} brought {id}: {Around(body, id)}");
                     // what was asked for by its own address, and is of another unit, does not exist
                     if (path != pattern && !Harmless(pattern)) Assert.True(answer.StatusCode == HttpStatusCode.NotFound, $"{path} answered {answer.StatusCode}");
-                    else Assert.NotEqual(HttpStatusCode.InternalServerError, answer.StatusCode);
+                    else Assert.True(answer.StatusCode != HttpStatusCode.InternalServerError, $"{path}{query} answered {answer.StatusCode}");
                     asked++;
                 }
         }

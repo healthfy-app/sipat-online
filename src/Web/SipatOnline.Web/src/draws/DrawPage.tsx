@@ -1,15 +1,16 @@
-import { CalendarDays, Gift, Trophy } from 'lucide-react';
+import { CalendarDays, Gift, Play, Trophy } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, listDrawTrainings, type DrawTraining } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
+import DrawRecordView from './DrawRecordView';
 import DrawRun from './DrawRun';
 import DrawSetup from './DrawSetup';
 import { day, failureText, plural } from './drawWords';
 
-type View = { kind: 'list' } | { kind: 'setup'; training: DrawTraining } | { kind: 'draw'; id: string };
+type View = { kind: 'list' } | { kind: 'setup'; training: DrawTraining } | { kind: 'draw'; id: string } | { kind: 'record'; id: string };
 
 /**
  * The prize draw at the end of each training, for who runs the company (or units of it, or the operation inside it):
@@ -35,7 +36,8 @@ export default function DrawPage() {
   </Page>;
   if (!trainings) return <LoadingState>Carregando o sorteio...</LoadingState>;
   if (view.kind === 'setup') return <DrawSetup onBack={back} onStarted={id => setView({ kind: 'draw', id })} training={view.training} />;
-  if (view.kind === 'draw') return <DrawRun id={view.id} onBack={back} />;
+  if (view.kind === 'draw') return <DrawRun id={view.id} onBack={back} onRecord={() => setView({ kind: 'record', id: view.id })} />;
+  if (view.kind === 'record') return <DrawRecordView id={view.id} onBack={() => setView({ kind: 'draw', id: view.id })} />;
 
   return <Page>
     <PageHeader description="No fim de cada treinamento, sorteie prêmios entre quem participou: na empresa inteira ou em cada unidade." title="Sorteio de encerramento" />
@@ -56,12 +58,16 @@ export default function DrawPage() {
               {training.draws.filter(draw => draw.status !== 'Cancelled').map(draw => <span className="inline-flex flex-wrap items-center gap-1.5 text-sm" key={draw.id}>
                 {draw.status === 'Published' ? <Badge variant="success"><Trophy aria-hidden="true" className="size-3" />Publicado</Badge> : <Badge variant="warning">Em andamento</Badge>}
                 <span className="text-muted-foreground">{draw.mode === 'Unit' ? draw.unitNames.join(', ') : 'Empresa inteira'} · {plural(draw.people, 'pessoa na urna', 'pessoas na urna')}</span>
-                <Button onClick={() => setView({ kind: 'draw', id: draw.id })} size="sm" variant="link">{draw.status === 'Published' ? 'Ver ganhadores' : 'Continuar'}</Button>
               </span>)}
             </div>
-            {!running && <Button onClick={() => setView({ kind: 'setup', training })} variant={published.length ? 'outline' : 'default'}>
-              <Gift aria-hidden="true" />{published.length ? 'Novo sorteio' : 'Preparar o sorteio'}
-            </Button>}
+            <div className="flex flex-wrap gap-2 sm:justify-end">
+              {published.map(draw => <Button key={draw.id} onClick={() => setView({ kind: 'draw', id: draw.id })} variant="outline"><Trophy aria-hidden="true" />Ver ganhadores</Button>)}
+              {running
+                ? <Button className="bg-signal text-[#0b241f] hover:bg-signal/90" onClick={() => setView({ kind: 'draw', id: running.id })}><Play aria-hidden="true" />Continuar o sorteio</Button>
+                : <Button onClick={() => setView({ kind: 'setup', training })} variant={published.length ? 'outline' : 'default'}>
+                  <Gift aria-hidden="true" />{published.length ? 'Novo sorteio' : 'Preparar o sorteio'}
+                </Button>}
+            </div>
           </li>;
         })}
       </ul>}
