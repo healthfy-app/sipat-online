@@ -40,7 +40,7 @@ public sealed class ListMyDraws(LearningActor actor, ILearningStore learningStor
             var mine = winners.FirstOrDefault(winner => winner.PersonId == me);
             cards.Add(new MyDraw(training.Id, training.Title, training.EndsAt, done, total,
                 draw is null ? MyDrawStage.Waiting : draw.Status == DrawStatus.Published ? MyDrawStage.Published : MyDrawStage.Running,
-                entry is not null, entry?.Chances ?? 0, person.UnitName, mine is not null, mine?.Prize, mine?.PrizeName, draw?.PublishedAt, winners, draw?.UrnCode, draw?.Entries.Count ?? 0,
+                entry is not null, entry?.Chances ?? 0, draw?.Mode == DrawMode.Unit ? person.UnitName : null, mine is not null, mine?.Prize, mine?.PrizeName, draw?.PublishedAt, winners, draw?.UrnCode, draw?.Entries.Count ?? 0,
                 draw is null ? [] : DrawRules.Prizes(draw, DrawRules.LearnerPhotos)));
         }
 
