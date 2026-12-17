@@ -386,7 +386,11 @@ fi
 if grep -qE '^CERTIFICATE_MODE=(http01|dns-cloudflare)$' deploy/.env.production; then
   # through systemd, so a run started by the timer and this one never call certbot at the same time;
   # "start" of a oneshot waits until it ends and fails the deploy when the certificate fails
-  sudo systemctl start sipat-certificates.service
+  # on a failure the reason is in the unit's journal, not in this output: show it here, so the deploy log says why
+  if ! sudo systemctl start sipat-certificates.service; then
+    sudo journalctl -u sipat-certificates.service --since "-15 min" --no-pager -n 80 >&2 || true
+    exit 1
+  fi
   sudo systemctl enable --now sipat-certificates.timer
 else
   sudo systemctl disable --now sipat-certificates.timer 2>/dev/null || true
