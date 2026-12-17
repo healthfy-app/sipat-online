@@ -18,7 +18,9 @@
 # Optional: PLATFORM_OPERATOR_DISPLAY_NAME PLATFORM_OPERATOR_PASSWORD (first deploy only)
 #           PLATFORM_OPERATOR_2_LOGIN_IDENTIFIER PLATFORM_OPERATOR_2_DISPLAY_NAME PLATFORM_OPERATOR_2_PASSWORD
 #           (a second owner; the password is only read while that account does not exist)
-#           CERTIFICATE_MODE (http01|dns-azure|manual) ACME_EMAIL DEPLOY_ENVIRONMENT IMAGE_TAG
+#           CERTIFICATE_MODE (http01|dns-cloudflare|dns-azure|manual) ACME_EMAIL DEPLOY_ENVIRONMENT IMAGE_TAG
+#           CLOUDFLARE_DNS_API_TOKEN (with dns-cloudflare: token with Zone > DNS > Edit on TENANT_BASE_DOMAIN only;
+#           the certificate is then the wildcard *.TENANT_BASE_DOMAIN and a new company has HTTPS at once)
 #           DEPLOY_PLATFORM (linux/amd64 default; linux/arm64 for Azure *p* sizes such as B2pts_v2)
 #           VIDEO_STORAGE_PROVIDER (File|R2) R2_SERVICE_URL R2_VIDEO_BUCKET R2_ACCESS_KEY_ID
 #           R2_SECRET_ACCESS_KEY R2_DIRECT_UPLOAD OTEL_EXPORTER_OTLP_ENDPOINT OTEL_EXPORTER_OTLP_HEADERS
@@ -141,6 +143,14 @@ if [ -n "$site_host" ]; then
 fi
 put CERTIFICATE_MODE "${CERTIFICATE_MODE:-manual}"
 put ACME_EMAIL "${ACME_EMAIL:-}"
+if [ "${CERTIFICATE_MODE:-}" = "dns-cloudflare" ]; then
+  if [ -z "${CLOUDFLARE_DNS_API_TOKEN:-}" ]; then
+    echo "CERTIFICATE_MODE=dns-cloudflare needs CLOUDFLARE_DNS_API_TOKEN." >&2
+    exit 1
+  fi
+  # read by issue-certificates.sh, which writes it to /etc/letsencrypt/cloudflare.ini for certbot
+  put CLOUDFLARE_DNS_API_TOKEN "$CLOUDFLARE_DNS_API_TOKEN"
+fi
 put VIDEO_STORAGE_PROVIDER "$provider"
 if [ "$provider" = "R2" ]; then
   put R2_SERVICE_URL "$R2_SERVICE_URL"
@@ -351,7 +361,7 @@ else
   "${compose[@]}" rm --stop --force site
 fi
 
-# HTTPS by HTTP-01 (no wildcard zone): issue now and keep the company hosts in the certificate
+# HTTPS: issue now (wildcard by DNS-01, or the company hosts by HTTP-01) and keep the certificate up to date
 for unit in sipat-certificates sipat-certbot-renew sipat-backup sipat-video-copy; do
   sudo install -m 0644 "deploy/systemd/$unit.service" "deploy/systemd/$unit.timer" /etc/systemd/system/
   sudo sed -i "s#/opt/sipat-online/app#$1#g" "/etc/systemd/system/$unit.service"
@@ -373,7 +383,7 @@ if grep -q '^VIDEO_COPY=true$' deploy/.env.production; then
 else
   sudo systemctl disable --now sipat-video-copy.timer 2>/dev/null || true
 fi
-if grep -q '^CERTIFICATE_MODE=http01$' deploy/.env.production; then
+if grep -qE '^CERTIFICATE_MODE=(http01|dns-cloudflare)$' deploy/.env.production; then
   # through systemd, so a run started by the timer and this one never call certbot at the same time;
   # "start" of a oneshot waits until it ends and fails the deploy when the certificate fails
   sudo systemctl start sipat-certificates.service

@@ -43,7 +43,7 @@ systemctl enable --now docker
 if [ ! -x /opt/certbot/bin/certbot ]; then
   echo "Installing certbot"
   python3 -m venv /opt/certbot
-  /opt/certbot/bin/pip install --quiet --upgrade certbot
+  /opt/certbot/bin/pip install --quiet --upgrade certbot certbot-dns-cloudflare
 fi
 
 # cosign checks the signature of the images before the deploy loads them (deploy-vm.sh). The binary comes from the
