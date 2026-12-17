@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.59.5', date: '17/12/2026', title: 'Libras sem atraso e sem frases cortadas',
+    changes: [
+      { kind: 'correcao', text: 'O boneco de Libras deixou de esperar cada sinal chegar do governo no meio da frase: o player já baixa os sinais dos próximos 45 segundos enquanto o vídeo toca, e o boneco os encontra prontos no navegador.' },
+      { kind: 'correcao', text: 'Uma frase nova não corta mais a que o boneco ainda está sinalizando: ela espera a anterior terminar, e o boneco acelera para alcançar o vídeo.' },
+    ],
+  },
+  {
     version: '1.59.1', date: '16/12/2026', title: 'Libras traduzida de novo e Ritmo de conclusão por pessoa',
     changes: [
       { kind: 'correcao', text: 'A Libras dos vídeos voltou a ser traduzida frase por frase pelo tradutor do VLibras. Desde que ele passou a recusar nossos pedidos, toda Libras ficava "palavra por palavra". Para os vídeos que estão assim, use "Gerar Libras de novo" no menu do vídeo.' },
