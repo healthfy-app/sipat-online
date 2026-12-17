@@ -1,34 +1,27 @@
-import { ArrowRight, EllipsisVertical, FlaskConical, Gem, IdCardLanyard, LogIn, PersonStanding, Plus, Power, PowerOff, Search, UserPlus, Users } from 'lucide-react';
+import { FlaskConical, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { PlanBadge } from './PlanSelect';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
-import { SortHead, useSort } from '@/components/ui/sort';
+import { useSort } from '@/components/ui/sort';
 import '@/OpsIdentity.css';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { pluralize } from '@/courseEditor/courseFormat';
-import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
 import { CountUp } from '@/components/ui/count-up';
 import AddAdministratorDialog from './AddAdministratorDialog';
-import CompanyAddress from './CompanyAddress';
-import CompanyAvatar from './CompanyAvatar';
-import { CompanyName } from './CompanyName';
 import CompanyContractDialog from './CompanyContractDialog';
 import CompanyPlanDialog from './CompanyPlanDialog';
 import CompanyStatusDialog from './CompanyStatusDialog';
-import { avatarSwitch, demoSwitch, signupSwitch, type CompanySwitch } from './companySwitches';
+import type { CompanySwitch } from './companySwitches';
+import CompaniesTable, { type CompanyRowActions, type CompanySortKey } from './CompaniesTable';
 import CreateCompanyDialog from './CreateCompanyDialog';
-import PeopleLimitDialog, { limitText, PeopleCount } from './PeopleLimitDialog';
+import PeopleLimitDialog, { limitText } from './PeopleLimitDialog';
 
 type StatusFilter = 'all' | 'active' | 'inactive';
-type SortKey = 'name' | 'participants' | 'status';
+type SortKey = CompanySortKey;
 
 export default function CompaniesPage() {
   const navigate = useNavigate();
@@ -104,9 +97,16 @@ export default function CompaniesPage() {
     return order.direction === 'ascending' ? comparison : -comparison;
   }), [order.direction, order.key, visible]);
 
-  const pageItems = sorted.slice(page * size, (page + 1) * size);
+  const clients = sorted.filter((company) => !company.isDemo);
+  const demoList = sorted.filter((company) => company.isDemo);
+  const pageItems = clients.slice(page * size, (page + 1) * size);
   // the list opens on the companies that are running; the inactive ones are one choice away
   const hasFilters = Boolean(term) || statusFilter !== 'active';
+
+  const rowActions: CompanyRowActions = {
+    open: (company) => navigate(`/platform/companies/${company.id}`),
+    contract: setContractTarget, admin: setAdminTarget, plan: setPlanTarget, limit: setLimitTarget, status: setStatusTarget, change,
+  };
 
   return (
     <div className="page-content">
@@ -152,79 +152,22 @@ export default function CompaniesPage() {
         ) : sorted.length === 0 ? (
           <EmptyState description="Tente outro nome ou identificador, ou limpe os filtros." title="Nenhuma empresa encontrada." />
         ) : (
-          <div className="ops-table"><Table aria-label="Diretório de empresas">
-            <TableHeader>
-              <TableRow>
-                <SortHead column="name" sort={sort}>Empresa</SortHead>
-                <TableHead className="max-lg:hidden" scope="col">Plano</TableHead>
-                <SortHead className="text-right max-md:hidden" column="participants" sort={sort}>Participantes</SortHead>
-                <SortHead className="max-sm:hidden" column="status" sort={sort}>Status</SortHead>
-                <TableHead className="w-12"><span className="sr-only">Ações</span></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {pageItems.map((company) => (
-                <TableRow className={cn('group/row cursor-pointer', !company.isActive && 'bg-muted/40')} key={company.id} onClick={() => navigate(`/platform/companies/${company.id}`)}>
-                  <TableCell>
-                    <div className={cn('flex min-w-0 items-center gap-3', !company.isActive && 'opacity-60')}>
-                      <CompanyAvatar logo={company.logoReference} name={company.name} />
-                      <div className="grid min-w-0">
-                        <CompanyName company={company} />
-                        <CompanyAddress companyKey={company.key} inactive={!company.isActive} />
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="max-lg:hidden">{/* what was sold is changed where it is read: the plan and the count open the same window */}
-                    <button aria-label={`Plano da ${company.name}: ${company.plan ?? 'Diamante'}. Mudar plano e limite`} className="m-0 cursor-pointer rounded-full border-0 bg-transparent p-0 transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" onClick={(event) => { event.stopPropagation(); setContractTarget(company); }} title="Mudar plano e limite" type="button">
-                      <PlanBadge plan={company.plan ?? 'Diamante'} />
-                    </button>
-                  </TableCell>
-                  <TableCell className={cn('text-right max-md:hidden', !company.isActive && 'text-muted-foreground')}
-                    title={company.isActive ? undefined : 'Não entram no total: a empresa está inativa'}><button aria-label={`Pessoas da ${company.name}: ${company.employeeCount}, ${limitText(company.maxPeople ?? null)}. Mudar plano e limite`} className="m-0 cursor-pointer rounded-md border-0 bg-transparent p-0 transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary text-inherit hover:underline" onClick={(event) => { event.stopPropagation(); setContractTarget(company); }} title="Mudar plano e limite" type="button">
-                      <PeopleCount company={company} />
-                    </button></TableCell>
-                  <TableCell className="max-sm:hidden">
-                    {/* active is the normal case and stays quiet; only an inactive company stands out */}
-                    {company.isActive
-                      ? <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><span aria-hidden="true" className="size-1.5 rounded-full bg-success" />Ativa</span>
-                      : <Badge variant="warning">Inativa</Badge>}
-                  </TableCell>
-                  <TableCell className="py-2 pr-2 text-right" onClick={(event) => event.stopPropagation()}>
-                    <div className="flex items-center justify-end gap-1">
-                      <Link className="companies-open inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-sm font-semibold text-primary no-underline hover:bg-accent"
-                        tabIndex={-1} to={`/platform/companies/${company.id}`}>
-                        Abrir <ArrowRight aria-hidden="true" className="size-4 transition-transform duration-200 ease-out-soft motion-safe:group-hover/row:translate-x-1" />
-                      </Link>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button aria-label={`Ações da empresa ${company.name}`} size="icon-sm" variant="ghost"><EllipsisVertical /></Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent>
-                          <DropdownMenuItem asChild>
-                            <a href={`/admin/dashboard?companyId=${encodeURIComponent(company.id)}`}><LogIn /> Entrar no painel da empresa</a>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => setAdminTarget(company)}><UserPlus /> Adicionar administrador</DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem onSelect={() => setPlanTarget(company)}><Gem /> Mudar plano</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => setLimitTarget(company)}><Users /> Mudar limite de pessoas</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => void change(company, signupSwitch)}><IdCardLanyard /> {company.loginSignup === false ? 'Ligar cadastro na tela de login' : 'Desligar cadastro na tela de login'}</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => void change(company, avatarSwitch)}><PersonStanding /> {company.avatar3d ? 'Desligar personagem 3D' : 'Ligar personagem 3D'}</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => void change(company, demoSwitch)}><FlaskConical /> {company.isDemo ? 'Não é demonstração' : 'Marcar como demonstração'}</DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          {company.isActive
-                            ? <DropdownMenuItem onSelect={() => { setStatusTarget(company); }} variant="destructive"><PowerOff /> Inativar empresa</DropdownMenuItem>
-                            : <DropdownMenuItem onSelect={() => { setStatusTarget(company); }}><Power /> Reativar empresa</DropdownMenuItem>}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table></div>
+          <>
+            {clients.length > 0 && <CompaniesTable actions={rowActions} items={pageItems} label="Diretório de empresas" sort={sort} />}
+            {clients.length > 0 && <Pagination label="Paginação de empresas" onPage={setPage} onSize={setSize} page={page} size={size} total={clients.length} />}
+            {/* a demonstration is no client: it lives in its own list, under the real ones */}
+            {demoList.length > 0 && (
+              <section aria-labelledby="companies-demos" className="grid gap-3">
+                <h2 className="m-0 flex items-center gap-2 text-base font-semibold" id="companies-demos">
+                  <FlaskConical aria-hidden="true" className="size-4 text-muted-foreground" /> Empresas de demonstração
+                  <span className="text-sm font-normal text-muted-foreground">{demoList.length}</span>
+                </h2>
+                <CompaniesTable actions={rowActions} items={demoList} label="Empresas de demonstração" sort={sort} />
+              </section>
+            )}
+          </>
         )}
 
-        {sorted.length > 0 && !isLoading && <Pagination label="Paginação de empresas" onPage={setPage} onSize={setSize} page={page} size={size} total={sorted.length} />}
       </Page>
 
       {isCreating && (
