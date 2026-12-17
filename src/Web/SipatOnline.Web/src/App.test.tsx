@@ -285,8 +285,9 @@ describe('tenant portal', () => {
     vi.stubGlobal('fetch', fetch);
     render(<App />);
     expect(await screen.findByRole('heading', { name: closed(level) })).toBeVisible();
-    // whoever administrates also asks for the company's capabilities, which may land just after the heading
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(level === 'Collaborator' ? 2 : 3));
+    // whoever administrates also asks for the company's capabilities and its prize draws (the menu shows the draw only
+    // where it is on), which may land just after the heading
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(level === 'Collaborator' ? 2 : 4));
     expect(screen.queryByRole('navigation', { name: 'Etapas do assunto' })).not.toBeInTheDocument();
   });
 
@@ -435,8 +436,9 @@ describe('tenant portal', () => {
     expect(screen.queryByRole('link', { name: 'Trilhas e vídeos' })).not.toBeInTheDocument();
     // the page's own calls, plus the units for the switch at the top, where each person is and the lists of the company
     // (the overview by unit), who each training is for, and the company's certificates (the Certificado column of the table)
+    // and its prize draws (the menu and the top of the overview)
     await waitFor(() => expect(fetchMock.mock.calls.slice(5).map(([url]) => url).sort()).toEqual([
-      '/api/admin/capabilities', '/api/admin/learning/certificates', '/api/admin/learning/participation', '/api/admin/registry', '/api/admin/registry', '/api/admin/sipat-plans',
+      '/api/admin/capabilities', '/api/admin/draws', '/api/admin/draws', '/api/admin/learning/certificates', '/api/admin/learning/participation', '/api/admin/registry', '/api/admin/registry', '/api/admin/sipat-plans',
       '/api/admin/users/participants/profiles', '/api/admin/users/participants?offset=0&limit=1000',
     ]));
   });

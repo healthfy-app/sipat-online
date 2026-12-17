@@ -51,7 +51,7 @@ import { planOptions, planRank } from './companies/PlanSelect';
 import { BrandThemeContext, BuddyBrandContext, buddyBrand, stageColors, tenantTheme } from './branding';
 import { imageEdgeColor } from './imageEdgeColor';
 import { reloadForNewVersion } from './lib/newVersion';
-import { operationPages } from './operationPages';
+import { DrawLink, operationPages } from './operationPages';
 import LoadingState from './LoadingState';
 import { metalButton } from './plans/metal';
 import { isLocked, offers, type PlanLock } from './plans/offers';
@@ -464,7 +464,7 @@ export default function App() {
             <Route path="/platform/companies/:companyId/:section" element={operated(<PlatformCompanyEmployeesPage />)} />
             <Route path="/platform/courses" element={operated(<PlatformCoursesPage />)} />
             <Route path="/platform/videos" element={operated(<VideoLibraryPage />)} />
-            {operationPages(operated)}
+            {operationPages(operated, managed)}
             {/* a template of the operation on the same board of days a company's training uses */}
             <Route path="/platform/courses/:courseId" element={operated(<SipatBuilderPage basePath="/platform/courses" canEditThemes template />)} />
             <Route path="/platform/courses/:courseId/edit" element={operated(<PlatformCoursesPage />)} />
@@ -774,7 +774,7 @@ function ProtectedPortal({
           {administers && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/curtidas">Curtidas dos vídeos</NavLink>}
           {/* who has the chat has its button over every page; who does not sees here what it is */}
           {administers && isLocked(capabilities, 'chat') && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/chat">Chat{planTag('chat')}</NavLink>}
-          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to={isPlatformOperator || isLocked(capabilities, 'ranking') ? '/admin/ranking' : '/learning/ranking'}>Ranking dos jogos{planTag('ranking')}</NavLink>
+          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to={isPlatformOperator || isLocked(capabilities, 'ranking') ? '/admin/ranking' : '/learning/ranking'}>Ranking dos jogos{planTag('ranking')}</NavLink><DrawLink />
           {/* the company's address on its poster, for whoever runs the company or a unit of it (and the operation inside it) */}
           <PromoteButton load={() => Promise.resolve({
             name: tenant.tenantName, logo: tenant.logoReference, color: tenant.primaryColor,

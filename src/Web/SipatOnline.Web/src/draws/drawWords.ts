@@ -1,0 +1,45 @@
+import type { DrawChances, DrawMode, DrawRule, DrawTraining } from '@/api';
+
+export const whole = (value: number) => value.toLocaleString('pt-BR');
+export const plural = (count: number, one: string, many: string) => `${whole(count)} ${count === 1 ? one : many}`;
+export const day = (value: string) => new Date(value).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+export const failureText = (failure: unknown, fallback: string) => (failure instanceof Error ? failure.message : fallback);
+
+export const rules: { value: DrawRule; label: string; hint: string }[] = [
+  { value: 'Completed', label: 'Quem concluiu o treinamento', hint: 'Todos os dias assistidos.' },
+  { value: 'Half', label: 'Quem fez pelo menos metade', hint: 'Metade dos dias ou mais.' },
+  { value: 'Everyone', label: 'Todos que receberam', hint: 'Mesmo quem não começou.' },
+];
+export const chancesOptions: { value: DrawChances; label: string; hint: string }[] = [
+  { value: 'One', label: 'Uma chance por pessoa', hint: 'Todos com a mesma chance.' },
+  { value: 'PerDay', label: 'Uma chance por dia concluído', hint: 'Quem fez mais dias tem mais chances.' },
+];
+export const modes: { value: DrawMode; label: string; hint: string }[] = [
+  { value: 'Company', label: 'Empresa inteira', hint: 'Uma urna só, com todas as unidades marcadas.' },
+  { value: 'Unit', label: 'Por unidade', hint: 'Cada unidade sorteia os seus prêmios, entre os colegas dela.' },
+];
+export const ruleLabel = (rule: DrawRule) => rules.find(item => item.value === rule)?.label ?? rule;
+export const chancesLabel = (chances: DrawChances) => chancesOptions.find(item => item.value === chances)?.label ?? chances;
+
+const dayKey = (value: Date) => value.toLocaleDateString('sv-SE');
+const daysBetween = (from: Date, to: Date) => Math.round((new Date(dayKey(to)).getTime() - new Date(dayKey(from)).getTime()) / 86_400_000);
+
+/**
+ * Where a training stands for its draw: its last day is today ("today"), it ended without a published draw ("due"),
+ * it ends within a week ("soon", with the days left), or its draw is out ("published"). Older or later ones say nothing.
+ */
+export type DrawMoment = { kind: 'today' | 'due' | 'published'; training: DrawTraining } | { kind: 'soon'; training: DrawTraining; days: number };
+
+export function drawMoment(trainings: DrawTraining[], now = new Date()): DrawMoment | null {
+  const moments = trainings.flatMap((training): DrawMoment[] => {
+    const left = daysBetween(now, new Date(training.endsAt));
+    const published = training.draws.some(draw => draw.status === 'Published');
+    if (published) return left >= -7 ? [{ kind: 'published', training }] : [];
+    if (left === 0) return [{ kind: 'today', training }];
+    if (left < 0 && left >= -14) return [{ kind: 'due', training }];
+    if (left > 0 && left <= 7) return [{ kind: 'soon', training, days: left }];
+    return [];
+  });
+  const order = ['today', 'due', 'soon', 'published'];
+  return moments.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))[0] ?? null;
+}

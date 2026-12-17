@@ -34,6 +34,7 @@ import { ParticipantsTable } from './dashboard/ParticipantsTable';
 import { StepList, TrainingList } from './dashboard/StepPanels';
 import { standingOf, type DayStanding, type Standing } from './dashboard/whereAreThey';
 import { dayAndMonth } from './trainings/dayOpening';
+import DrawBanner from './draws/DrawBanner';
 import LoadingState from './LoadingState';
 import PlanStrip from './plans/PlanStrip';
 import { TrainingSelect } from './trainings/TrainingSelect';
@@ -254,14 +255,13 @@ export default function TenantLearningDashboardPage({
           eyebrow={unitScope.mine ? (unitScope.units.length > 1 ? 'GESTÃO DAS UNIDADES' : 'GESTÃO DA UNIDADE') : 'GESTÃO DA EMPRESA'}
           title="Visão geral"
         />
-
+        <DrawBanner />
         <TrainingSelect audience={audience} onChange={training.setSelectedId} trainings={training.trainings} value={training.selectedId} />
 
         {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
         {exportState.message && (
           <p aria-live="polite" className="m-0 text-sm text-muted-foreground" role="status">{exportState.message}</p>
         )}
-
         {error && (
           <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
             <p className="m-0 text-sm font-medium text-destructive">{error}</p>

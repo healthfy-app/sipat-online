@@ -12,6 +12,7 @@ import { UnitMenu } from '@/trainings/unitScope';
 import { companyAddress } from './CompanyAddress';
 import CompanyAvatar from './CompanyAvatar';
 import CompanyPlanButton from './CompanyPlanButton';
+import DrawLink from '@/draws/DrawLink';
 import { planRank } from './PlanSelect';
 
 /**
@@ -74,7 +75,9 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
     {/* the likes are of every plan, so the item opens on them; the comments are the tab beside */}
     <NavLink className={({ isActive }) => link(isActive || pathname === `${base}/comentarios`)} to={`${base}/curtidas`}>Curtidas e comentários<CommentsBadge key={companyId} /></NavLink>
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/ranking`}>Ranking dos jogos{beyond('ranking')}</NavLink>
+    <DrawLink companyId={companyId} key={companyId} to={`${base}/sorteio`} />
     <NavLink className={({ isActive }) => link(isActive)} to={`${base}/qualidade`}>Monitor de Desempenho</NavLink>
+    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/funcionalidades`}>Funcionalidades</NavLink>
 
     {/* the company's address on its poster, with the look its own portal has (logo and colour follow its plan) */}
     {name && !inactive && <PromoteButton load={() => inCompany(companyId, getTenantBranding).then(look => ({

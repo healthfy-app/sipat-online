@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, Check, Film, Lock, Play } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, Film, Gift, Lock, Play } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
@@ -62,8 +62,10 @@ function Steps({ steps, className }: { steps: number[]; className?: string }) {
  * A training of the participant, as a box: its cover, where they are in it, when it happens, how much it has, and one
  * way in. The whole box is the link; its ball goes straight to the video. Alone on the page, it opens up and lies on its side where there is room.
  */
-export default function TrainingBox({ training, to, playTo, alone = false, eager = false, onOpen }: {
+export default function TrainingBox({ training, to, playTo, alone = false, eager = false, draw = false, onOpen }: {
   training: Training; to: string;
+  /** The company draws prizes at its end, and the person can be in it. */
+  draw?: boolean;
   /** The video its ball plays; null while the person waits for a day to open. */
   playTo: string | null;
   alone?: boolean; eager?: boolean;
@@ -88,6 +90,9 @@ export default function TrainingBox({ training, to, playTo, alone = false, eager
       {/* the covers come in any color: a little shade at both ends keeps what is over them readable */}
       <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-linear-to-b from-forest-deep/35 via-transparent via-40% to-forest-deep/30" />
       <StatePill className="absolute top-4 left-4 shadow-[0_6px_16px_-6px_rgb(11_36_31/60%)]" state={state} />
+      {draw && <span className="absolute top-4 right-4 inline-flex min-h-7 items-center gap-1.5 rounded-full bg-signal px-3 text-[0.8125rem] leading-none font-extrabold whitespace-nowrap text-forest-deep shadow-[0_6px_16px_-6px_rgb(11_36_31/60%)]">
+        <Gift aria-hidden="true" className="size-3.5" strokeWidth={2.5} />Vale sorteio
+      </span>}
     </div>
 
     <div className={cn('relative flex min-w-0 flex-1 flex-col', alone && '@min-[56rem]:justify-center')}>

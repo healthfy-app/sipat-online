@@ -207,3 +207,14 @@ export function changeEmployeeLogin(userId: string, loginIdentifier: string): Pr
 export async function resetEmployeePassword(userId: string, newPassword: string, companyId?: string): Promise<void> {
   await request(`/api/admin/users/${userId}/password`, { method: 'PUT', body: JSON.stringify({ newPassword }), headers: forCompany(companyId) });
 }
+
+/** The operator turns the prize draw at the end of each training on or off for a company. It starts off. */
+export function changeCompanyDraw(companyId: string, enabled: boolean): Promise<{ draw: boolean }> {
+  return requestJson<{ draw: boolean }>(`/api/platform/companies/${companyId}/draw`, { method: 'PUT', body: JSON.stringify({ enabled }) });
+}
+
+/** Every switch of a company, read in one answer for the operation's "Funcionalidades" page. */
+export interface CompanyFeatures { companyId: string; plan: CompanyPlan; chat: boolean; help: boolean; comments: boolean; ranking: boolean; avatar3d: boolean; draw: boolean }
+export function getCompanyFeatures(companyId: string): Promise<CompanyFeatures> {
+  return requestJson<CompanyFeatures>(`/api/platform/companies/${companyId}/features`);
+}
