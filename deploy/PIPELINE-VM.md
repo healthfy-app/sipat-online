@@ -28,7 +28,7 @@ terraform output
 O estado fica em `~/.sipat-online/terraform-state`, fora do repositório. Faça backup dessa pasta: sem ela o Terraform não sabe o que já criou.
 
 - **dev** (`create_dns_zone = false`): não cria zona de DNS. O sslip.io responde qualquer `*.<ip-com-traços>.sslip.io` com o IP da VM. A saída `platform_host` é o `PLATFORM_HOST` e `tenant_base_domain` é o `TENANT_BASE_DOMAIN`.
-- **produção**: copie `environments/production.tfvars.example` para `environments/production.tfvars` (fora do Git), preencha o domínio e rode com o workspace `production`. Com `create_dns_zone = true`, delegue o domínio aos `dns_name_servers` e emita o certificado coringa (`deploy/README.md`, seção 3). Com o DNS na Cloudflare, use `create_dns_zone = false`, crie `ops` e `*` apontando para o IP e deixe `CERTIFICATE_MODE=http01`.
+- **produção**: copie `environments/production.tfvars.example` para `environments/production.tfvars` (fora do Git), preencha o domínio e rode com o workspace `production`. Com `create_dns_zone = true`, delegue o domínio aos `dns_name_servers` e emita o certificado coringa (`deploy/README.md`, seção 3). Com o DNS na Cloudflare, use `create_dns_zone = false`, crie `ops` e `*` apontando para o IP e use `CERTIFICATE_MODE=dns-cloudflare` com o secret `CLOUDFLARE_DNS_API_TOKEN` (coringa: empresa nova já nasce com HTTPS); sem token, `http01` (a empresa nova espera até 10 min pelo HTTPS).
 
 O `cloud-init` roda só no primeiro boot. Ele adianta a instalação na Azure, mas não é obrigatório: o deploy instala o que faltar. Mudanças nele **não** recriam a VM.
 
@@ -48,7 +48,7 @@ Em *Settings → Environments*, crie o ambiente (`dev` ou `production`) com:
 | `SITE_HOST` | (vazio no dev) | endereço do site público (`src/Site`), num contêiner próprio. Vazio: fora da produção, o próprio `TENANT_BASE_DOMAIN`; na produção, sem site |
 | `PLATFORM_OPERATOR_LOGIN_IDENTIFIER` | `rafael.palma` | dono da plataforma |
 | `PLATFORM_OPERATOR_DISPLAY_NAME` | `Rafael Palma` | |
-| `CERTIFICATE_MODE` | `http01` | `http01`, `dns-azure` ou `manual` |
+| `CERTIFICATE_MODE` | `http01` | `http01`, `dns-cloudflare`, `dns-azure` ou `manual`. `dns-cloudflare` (produção, DNS na Cloudflare): certificado coringa `*.<domínio>`, a empresa nova já nasce com HTTPS; pede o secret `CLOUDFLARE_DNS_API_TOKEN` (Zone → DNS → Edit, só a zona do domínio) |
 | `ACME_EMAIL` | (opcional) | avisos do Let's Encrypt |
 | `VIDEO_STORAGE_PROVIDER` | `R2` | `File` = disco da VM |
 | `R2_SERVICE_URL` | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` | |
