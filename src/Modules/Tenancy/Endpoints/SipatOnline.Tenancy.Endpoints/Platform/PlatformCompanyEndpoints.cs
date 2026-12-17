@@ -62,6 +62,24 @@ public static class PlatformCompanyEndpoints
                 .ToHttp(enabled => Results.Ok(new { avatar3d = enabled })))
             .WithName("ChangeCompanyAvatar3d");
 
+        // the prize draw at the end of each training: off, as every company starts, nobody of it sees one
+        companies.MapPut("/{tenantId:guid}/draw", async (
+                Guid tenantId,
+                ChangeDrawRequest request,
+                IUseCase<ChangeCompanyDrawCommand, bool> changeDraw,
+                CancellationToken cancellationToken) =>
+            (await changeDraw.HandleAsync(new ChangeCompanyDrawCommand(tenantId, request.Enabled), cancellationToken))
+                .ToHttp(enabled => Results.Ok(new { draw = enabled })))
+            .WithName("ChangeCompanyDraw");
+
+        // every switch of the company in one answer, for the operation's "Funcionalidades" page
+        companies.MapGet("/{tenantId:guid}/features", async (
+                Guid tenantId,
+                IUseCase<CompanyFeaturesQuery, CompanyFeatures> getFeatures,
+                CancellationToken cancellationToken) =>
+            (await getFeatures.HandleAsync(new CompanyFeaturesQuery(tenantId), cancellationToken)).ToHttp(features => Results.Ok(features)))
+            .WithName("GetCompanyFeatures");
+
         // a demonstration company works as any other; the operation only stops counting it as a client
         companies.MapPut("/{tenantId:guid}/demo", async (
                 Guid tenantId,

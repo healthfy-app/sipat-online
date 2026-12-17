@@ -42,6 +42,7 @@ public static class TenancyModule
         services.AddScoped<ITenantStore, EfTenantStore>();
         services.AddScoped<ICompanyPlans, EfCompanyPlans>();
         services.AddScoped<ICompanySettingsStore, EfCompanySettingsStore>();
+        services.AddScoped<ICompanyFeatureQueries, EfCompanyFeatureQueries>();
         services.AddScoped<ICompanyBrandingQueries, EfCompanyBrandingQueries>();
         services.AddScoped<ICompanyAppearanceStore, EfCompanyAppearanceStore>();
         services.AddScoped<ICompanyImages, EfCompanyImages>();

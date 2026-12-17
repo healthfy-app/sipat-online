@@ -4,6 +4,8 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import { getCourseCover } from '@/courseCover';
 import { cn } from '@/lib/utils';
 import RankingBadge, { useRankingStanding } from '@/ranking/RankingBadge';
+import MyDrawBadge from '@/draws/MyDrawBadge';
+import { useMyDraws } from '@/draws/useMyDraws';
 import { clearLinkedTraining, linkedTraining } from '@/trainings/trainingLink';
 import { cascade } from '@/ui/motion';
 import { useCoverArrival, useCoverTravel } from './coverTravel';
@@ -63,6 +65,7 @@ export default function TrainingsPage({ participantName, participantId, setSumma
   useEffect(() => () => setSummary?.(null), [setSummary]);
 
   const standing = useRankingStanding(participantId, ready && trainings.length > 0);
+  const draws = useMyDraws(ready && trainings.length > 0);
   const firstName = participantName?.trim().split(' ')[0];
   // what is on the way is one tap from the video where it stopped, without going through its page (while there is one
   // to watch: in a training that waits for its next day there is not)
@@ -73,7 +76,10 @@ export default function TrainingsPage({ participantName, participantId, setSumma
   // what was chosen may be gone (the last one to do was finished): then all show again
   const filter = offered.length > 1 && offered.some(item => item.state === chosen) ? chosen : null;
   const listed = filter ? trainings.filter(training => training.state === filter) : trainings;
-  const badge = <RankingBadge gold={done > 0 && done === trainings.length} standing={standing} />;
+  const badge = <div className="flex flex-wrap gap-3 min-[1000px]:justify-end">
+    <RankingBadge gold={done > 0 && done === trainings.length} standing={standing} />
+    <MyDrawBadge draws={draws} />
+  </div>;
 
   if (linkedTo) return <Navigate replace to={getTrainingPath(linkedTo, trainings)} />;
 
@@ -104,7 +110,7 @@ export default function TrainingsPage({ participantName, participantId, setSumma
         </div>}
         {isLoading && <span aria-hidden="true" className="block h-6 w-56 animate-pulse max-[640px]:col-span-full max-[640px]:mt-2 rounded-full bg-white/10 motion-reduce:animate-none" />}
       </div>
-      {(standing || resume) && <div className="grid justify-items-start gap-4 min-[1000px]:justify-items-end">
+      {(standing || resume || draws.length > 0) && <div className="grid justify-items-start gap-4 min-[1000px]:justify-items-end">
         {badge}
         {resume && current && <Link className={cn('group grid w-full max-w-[26rem] grid-cols-[auto_minmax(0,1fr)] items-center gap-3.5 rounded-[1.25rem] bg-white/8 p-2.5 pr-4 min-[480px]:grid-cols-[auto_minmax(0,1fr)_auto] text-white no-underline',
           'shadow-[inset_0_0_0_1px_rgb(255_255_255/14%)] transition-[background-color,scale] duration-200 ease-out-soft hover:bg-white/14 active:scale-[0.98] focus-visible:outline-3! focus-visible:outline-offset-2! focus-visible:outline-signal!')}
@@ -155,7 +161,7 @@ export default function TrainingsPage({ participantName, participantId, setSumma
 
       {ready && trainings.length > 0 && <ul aria-label="Seus treinamentos" className={cn('m-0 grid list-none gap-6 p-0', columns(trainings.length), cascade)} key={filter ?? 'all'}>
         {listed.map((training, index) => <li className="min-w-0" key={training.id}>
-          <TrainingBox alone={trainings.length === 1} eager={index < 4} onOpen={event => travel(event, training.id)} playTo={getPlayPath(training, tracks, experiences)}
+          <TrainingBox alone={trainings.length === 1} draw={draws.some(draw => draw.sipatEventId === training.id)} eager={index < 4} onOpen={event => travel(event, training.id)} playTo={getPlayPath(training, tracks, experiences)}
             to={getTrainingPath(training, trainings)} training={training} />
         </li>)}
       </ul>}
