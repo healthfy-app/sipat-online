@@ -623,9 +623,10 @@ Pedido do operador em 18/12/2026: "algo simples mas visual"; na mesma tela, o fl
 - Produces: `lifecycleStage(company, today): Stage` (função pura) e a página.
 
 **Tela (linguagem visual do painel, só Tailwind):**
-- No alto, o fluxo: Compra no site / Venda direta → Aguardando liberação → Aberta (com o ramo "vence em 7 dias") → Encerrada (só o administrador lê), e a seta de volta "Fazer outra SIPAT" para Aberta. Cada caixa mostra o número de empresas. Ao lado, as caixas soltas "Sem prazo" e "Inativas".
-- Clicar numa caixa filtra a lista de baixo.
-- Embaixo, a lista: empresa · etapa (selo com a cor da caixa) · aberta até · ação "Prazo de uso" (abre o mesmo diálogo da Task 11). Usa a paginação e ordenação comuns (100 por página).
+- Duas abas na mesma tela (pedido do operador: "separando com outra abinha"): **Fluxo** e **Empresas**.
+- Aba **Fluxo**: o fluxo: Compra no site / Venda direta → Aguardando liberação → Aberta (com o ramo "vence em 7 dias") → Encerrada (só o administrador lê), e a seta de volta "Fazer outra SIPAT" para Aberta. Cada caixa mostra o número de empresas. Ao lado, as caixas soltas "Sem prazo" e "Inativas".
+- Clicar numa caixa abre a aba Empresas já filtrada por aquela etapa.
+- Aba **Empresas**: a lista, empresa · etapa (selo com a cor da caixa) · aberta até · ação "Prazo de uso" (abre o mesmo diálogo da Task 11). Usa a paginação e ordenação comuns (100 por página).
 
 - [ ] **Step 1: Write the failing tests** — `lifecycleStage` para cada etapa e para a virada (último dia ainda Aberta; dia seguinte Encerrada; 7 dias antes Vence em 7 dias); a página mostra os números certos e filtra ao clicar.
 - [ ] **Step 2: Run and see them fail** — `npx vitest run src/companies/lifecycle`
