@@ -317,7 +317,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
       {removable.length > 0 && <Button disabled={busy} onClick={() => void setStatus(false)} size="sm" variant="outline">{readOnly && <Lock />} Inativar</Button>}
       {/* always there: a company with no unit yet makes the first one right in the dialog */}
       {showPlacement && placeable.length > 0 && <Button disabled={busy} onClick={() => (readOnly ? explain('closed') : setPlacing(true))} size="sm" variant="outline">{readOnly && <Lock />} Unidade e setor</Button>}
-      {chosen.some(delegable) && <Button disabled={busy} onClick={() => setAccountAction('delegate')} size="sm" variant="outline">Delegar coordenação</Button>}
+      {chosen.some(delegable) && <Button disabled={busy} onClick={() => setAccountAction('delegate')} size="sm" variant="outline">{readOnly && <Lock />} Delegar coordenação</Button>}
       {canAppoint && chosen.length > 0 && chosen.every(person => person.isActive && person.level !== 'Administrator') && <Button disabled={busy} onClick={() => setAccountAction('promote')} size="sm" variant="outline">{readOnly && <Lock />} Tornar administrador</Button>}
       {removable.length > 0 && <Button disabled={busy} onClick={() => setAccountAction('password')} size="sm" variant="outline">{readOnly ? <Lock /> : <KeyRound />} Redefinir senha</Button>}
       {removable.length > 0 && <Button disabled={busy} onClick={() => setAccountAction('delete')} size="sm" variant="danger">{readOnly ? <Lock /> : <Trash2 />} Excluir {removable.length.toLocaleString('pt-BR')}</Button>}

@@ -483,8 +483,8 @@ function SendingCard({ item }: { item: UploadItem }) {
     <div className="flex items-center gap-2 px-1">
       <strong className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">{item.title}</strong>
       {failed
-        ? <Button onClick={() => retryUpload(item.id)} size="sm" variant="outline"><RotateCcw /> Tentar de novo</Button>
-        : <Button aria-label={`Cancelar o envio de ${item.title}`} onClick={() => cancelUpload(item.id)} size="sm" variant="ghost">Cancelar</Button>}
+        ? <Button data-write onClick={() => retryUpload(item.id)} size="sm" variant="outline"><RotateCcw /> Tentar de novo</Button>
+        : <Button aria-label={`Cancelar o envio de ${item.title}`} data-write onClick={() => cancelUpload(item.id)} size="sm" variant="ghost">Cancelar</Button>}
     </div>
     {!failed && <p className="m-0 -mt-1.5 px-1 text-xs text-muted-foreground" role="status">{item.status === 'paused' ? 'Envio pausado' : item.status === 'offline' ? 'Sem conexão, o envio continua quando voltar' : 'Enviando…'}</p>}
   </article>;

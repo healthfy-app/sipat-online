@@ -49,4 +49,12 @@ describe('read-only page', () => {
     await user.click(screen.getByRole('button', { name: 'Gravar' }));
     expect(save).toHaveBeenCalledOnce();
   });
+
+  it('a link inside a marked form stays clickable', async () => {
+    const open = vi.fn((event: React.MouseEvent) => event.preventDefault());
+    page(<form data-write><a href="/exemplo.pdf" onClick={open}>Abrir PDF de exemplo</a></form>);
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Abrir PDF de exemplo' }));
+    expect(open).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });

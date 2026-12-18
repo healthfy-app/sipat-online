@@ -35,8 +35,8 @@ export default function ReadOnlyFence({ children }: { children: ReactNode }) {
   const stop = (event: { target: EventTarget; preventDefault: () => void; stopPropagation: () => void }) => {
     if (!(event.target instanceof Element)) return;
     const marked = event.target.closest('[data-write]');
-    // a marked form is a change as a whole, but only its controls answer: its own text does not
-    if (!marked || (marked.matches('form') && !event.target.closest('input, textarea, select, button, label, a'))) return;
+    // a marked form is shut by its marked buttons, read-only fields and blocked submit, not by clicks: its links stay live
+    if (!marked || marked.matches('form')) return;
     event.preventDefault(); event.stopPropagation(); explain('closed');
   };
   return <>
