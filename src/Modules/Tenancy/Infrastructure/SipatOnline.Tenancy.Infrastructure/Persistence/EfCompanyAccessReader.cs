@@ -17,4 +17,7 @@ public sealed class EfCompanyAccessReader(PlatformDbContext db, ITenantContext t
 
     public async Task<CompanyAccess> CurrentAsync(CancellationToken cancellationToken) =>
         tenantContext.CurrentTenantId is { IsEmpty: false } tenant ? await GetAsync(tenant.Value, cancellationToken) : CompanyAccess.Open;
+
+    public async Task<string> NameAsync(Guid tenantId, CancellationToken cancellationToken) =>
+        await db.Tenants.AsNoTracking().Where(item => item.Id == tenantId).Select(item => item.Name).SingleOrDefaultAsync(cancellationToken) ?? string.Empty;
 }
