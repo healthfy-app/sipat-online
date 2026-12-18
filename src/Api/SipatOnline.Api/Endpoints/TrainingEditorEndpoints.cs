@@ -260,8 +260,8 @@ public static partial class PlatformCourseCatalogEndpoints
     }
 
     /// <summary>
-    /// The training has to be one whoever asks sees (and, to change it, theirs) and the plan has to allow what is asked (an
-    /// ended one can be edited too). On success the request is granted the catalog services; otherwise the answer says why.
+    /// The training has to be one whoever asks sees (and, to change it, theirs and not ended: <see cref="TrainingWindow"/>) and
+    /// the plan has to allow what is asked. On success the request is granted the catalog services; otherwise the answer says why.
     /// </summary>
     private static async Task<(TrainingAccess? Access, SipatOnline.Infrastructure.Sipats.SipatEventEntity? Sipat, IResult? Denied)> AuthorizeAsync(
         HttpContext context, Guid courseId, TrainingNeed need, CancellationToken token)
@@ -293,7 +293,7 @@ public static partial class PlatformCourseCatalogEndpoints
             _ => (true, PlanFeature.Grid),
         };
         if (!allowed) return (access, sipat, PlanGate.Refused(feature));
-
+        if (need != TrainingNeed.View && await services.GetRequiredService<TrainingWindow>().RefuseChangeAsync(sipat.EndsAt, token) is { } ended) return (access, sipat, ErrorResults.Problem(ended));
         services.GetRequiredService<CatalogAccessGrant>().Grant();
         return (access, sipat, null);
     }

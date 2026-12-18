@@ -1,5 +1,6 @@
 using FluentValidation;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Sipats.Domain.Sipats;
 
@@ -14,6 +15,7 @@ public sealed class CreateSipatEvent(
     IValidator<SipatEventDataRequest> validator,
     ISipatEventStore store,
     SipatEventJournal journal,
+    TrainingWindow window,
     TimeProvider clock) : IUseCase<SipatEventDataRequest, SipatEvent>
 {
     public async Task<Result<SipatEvent>> HandleAsync(SipatEventDataRequest request, CancellationToken cancellationToken)
@@ -29,6 +31,9 @@ public sealed class CreateSipatEvent(
 
         var actor = access.Actor();
         if (!actor.IsSuccess) return Result<SipatEvent>.Failure(actor.Error);
+
+        // none ends after the company's last day
+        if (await window.RefuseEndAsync(request.EndsAt, cancellationToken) is { } late) return Result<SipatEvent>.Failure(late);
 
         var created = SipatEvent.Create(company.Value, request.Title, request.Description, request.StartsAt, request.EndsAt, clock.GetUtcNow());
         if (!created.IsSuccess) return created;

@@ -179,8 +179,8 @@ public static class SipatPlanEndpoints
         statusCode: error.Code switch
         {
             "sipat.not_found" => StatusCodes.Status404NotFound,
-            "sipat.already_published" or "sipat.cancelled" or "sipat.delivered" => StatusCodes.Status409Conflict,
-            "sipat.week.forbidden" or "sipat.forbidden" => StatusCodes.Status403Forbidden,
+            "sipat.already_published" or "sipat.cancelled" or "sipat.delivered" or TrainingWindowErrors.AfterAccessCode => StatusCodes.Status409Conflict,
+            "sipat.week.forbidden" or "sipat.forbidden" or TrainingWindowErrors.EndedCode => StatusCodes.Status403Forbidden,
             _ => StatusCodes.Status400BadRequest
         },
         title: error.Code, detail: error.Message, extensions: new Dictionary<string, object?> { ["code"] = error.Code });

@@ -22,7 +22,7 @@ public sealed class ProgramSaving(
     {
         var found = await access.FindAsync(sipatId, changes: true, cancellationToken);
         if (!found.IsSuccess) return Result<IReadOnlyList<ProgramDay>>.Failure(found.Error);
-        // an ended training can still be put in order; it stays ended (out of the participants' reach) until brought back
+        // an ended training of a company with no term can still be put in order; with a term, it stays as it was (ProgramAccess)
         var sipat = found.Value;
 
         var cleaned = await rules.ApplyAsync(days, cancellationToken, allowEmptyDays: true);
@@ -41,19 +41,24 @@ public sealed class ProgramSaving(
         var limitDate = keepLimit ? content.EndsOn : endsOn;
         var limit = ProgramRules.Limit(cleaned.Value, limitDate);
         if (!limit.IsSuccess) return Result<IReadOnlyList<ProgramDay>>.Failure(limit.Error);
+
+        // the period the days give it, weighed before anything is written: none ends after the company's last day
+        var dates = cleaned.Value.Where(day => day.Date is not null).Select(day => day.Date!.Value).ToArray();
+        (DateTimeOffset StartsAt, DateTimeOffset EndsAt)? period = null;
+        if (dates.Length > 0)
+        {
+            var last = limitDate is { } ahead && ahead > dates.Max() ? ahead : dates.Max();
+            period = (new DateTimeOffset(dates.Min().ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
+                new DateTimeOffset(last.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero));
+            if (await access.RefuseEndAsync(period.Value.EndsAt, cancellationToken) is { } late)
+                return Result<IReadOnlyList<ProgramDay>>.Failure(late);
+        }
+
         contents.SetSchedule(sipat.CourseId, limitDate, opensByDay ?? content.OpensByDay);
         var before = (await programDays.ReadAsync(sipat.CourseId, cancellationToken)).ToDictionary(day => day.Id);
         await programDays.WriteAsync(sipat.CourseId, await rules.KeepGamesAsync(cleaned.Value, before, cancellationToken), cancellationToken);
 
-        var dates = cleaned.Value.Where(day => day.Date is not null).Select(day => day.Date!.Value).ToArray();
-        if (dates.Length > 0)
-        {
-            var last = limitDate is { } ahead && ahead > dates.Max() ? ahead : dates.Max();
-            trainings.SetPeriod(
-                sipat.Id,
-                new DateTimeOffset(dates.Min().ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
-                new DateTimeOffset(last.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero));
-        }
+        if (period is { } dated) trainings.SetPeriod(sipat.Id, dated.StartsAt, dated.EndsAt);
 
         await programDays.SaveAsync(cancellationToken);
         await audit.WriteAsync(new TenantId(sipat.TenantId), "sipat.plan.saved", "sipat_event", sipatId, cancellationToken);
