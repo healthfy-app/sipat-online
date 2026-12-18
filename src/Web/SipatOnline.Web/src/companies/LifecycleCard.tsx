@@ -2,17 +2,9 @@ import { useDraggable } from '@dnd-kit/core';
 import { cn } from '@/lib/utils';
 import CompanyAvatar from './CompanyAvatar';
 import { stageLooks, termOf, type LifeCompany } from './lifecycleLook';
-import type { Stage } from './lifecycleStage';
+import { RenewalWaitingMark, renewalsText, StageBadge } from './LifecycleMarks';
 
-/** The stage in a word and a dot of its colour, never by the colour alone. */
-export function StageBadge({ stage, className }: { stage: Stage; className?: string }) {
-  const look = stageLooks[stage];
-  return <span className={cn('inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset', look.badge, className)}>
-    <span aria-hidden="true" className={cn('size-1.5 rounded-full', look.bar)} />{look.name}
-  </span>;
-}
-
-export const renewalsText = (count: number) => (count === 1 ? 'renovou 1 vez' : `renovou ${count} vezes`);
+export { StageBadge };
 
 /** How many times the company was opened again; nothing for one that never was. */
 export function RenewalsMark({ count, className }: { count: number; className?: string }) {
@@ -20,11 +12,6 @@ export function RenewalsMark({ count, className }: { count: number; className?: 
   return <span className={cn('inline-flex shrink-0 items-center rounded-full bg-muted px-1.5 py-px text-[0.6875rem] font-semibold tabular-nums text-muted-foreground', className)} title={`A empresa ${renewalsText(count)}`}>
     <span aria-hidden="true">↻ {count}</span><span className="sr-only">, {renewalsText(count)}</span>
   </span>;
-}
-
-/** Another SIPAT of the company waits for the operation in Pendentes. */
-export function RenewalWaitingMark({ className }: { className?: string }) {
-  return <span className={cn('inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full bg-amber-50 px-1.5 py-px text-[0.6875rem] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200', className)}>renovação aguardando</span>;
 }
 
 /** What a card shows: the logo or the initials, the name, until when it is open, its renewals, and a renewal that waits. */

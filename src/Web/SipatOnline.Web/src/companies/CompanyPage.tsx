@@ -26,21 +26,16 @@ import UnplacedNotice from '@/collaborators/UnplacedNotice';
 import AdministrationPanel from '@/coordination/AdministrationPanel';
 import DelegateDialog, { type DelegatePerson } from '@/coordination/DelegateDialog';
 import { unplacedName, useUnitScope } from '@/trainings/unitScope';
+import ActiveStatus from './ActiveStatus';
 import AddAdministratorDialog from './AddAdministratorDialog';
 import CompanyAddress from './CompanyAddress';
 import CompanyAvatar from './CompanyAvatar';
+import CompanyLifecycle from './CompanyLifecycle';
 import PeopleLimitButton from './PeopleLimitButton';
 
 /** How many people are read at a time to select everyone, the most the server gives. */
 const mostAtOnce = 100;
 const searchDelay = 300;
-
-/** Active is the normal case and stays quiet; only an inactive person stands out. */
-function ActiveStatus({ isActive }: { isActive: boolean }) {
-  return isActive
-    ? <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><span aria-hidden="true" className="size-1.5 rounded-full bg-success" />Ativo</span>
-    : <Badge variant="warning">Inativo</Badge>;
-}
 
 /**
  * One company, seen by the operator. The sidebar (CompanyNav) is the navigation of every company page and already
@@ -228,6 +223,7 @@ export default function CompanyPage() {
 
         {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
         {summaryError && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{summaryError}</p>}
+        {overview && <CompanyLifecycle company={overview} onChanged={() => setRefreshKey((value) => value + 1)} />}
 
         {/* without an administrator nobody in the company can run its SIPAT: the most urgent thing on the page */}
         {missingAdministrator && !showingAdministration && (

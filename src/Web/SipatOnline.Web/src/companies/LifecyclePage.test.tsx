@@ -127,7 +127,7 @@ describe('the lifecycle of the companies', () => {
     await person.click(await screen.findByRole('button', { name: /^Faia: Aguardando/ }));
     const summary = within(screen.getByRole('dialog', { name: 'Faia' }));
     expect(summary.queryByRole('button', { name: /Encerrada/ })).not.toBeInTheDocument();
-    await person.click(summary.getByRole('button', { name: /Aberta · Liberar a entrada/ }));
+    await person.click(summary.getByRole('button', { name: /Aberta · Liberar/ }));
 
     const asked = within(screen.getByRole('dialog', { name: 'Liberar a entrada da Faia?' }));
     expect(asked.getByText('A empresa fica aberta por 30 dias, contados a partir de hoje.')).toBeVisible();

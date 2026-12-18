@@ -14,6 +14,7 @@ import { companyAddress } from './CompanyAddress';
 import CompanyAvatar from './CompanyAvatar';
 import CompanyAccessButton from './CompanyAccessButton';
 import CompanyPlanButton from './CompanyPlanButton';
+import { companyChanged } from './lifecycleLook';
 import DrawLink from '@/draws/DrawLink';
 import { planRank } from './PlanSelect';
 
@@ -35,6 +36,13 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
   const [inactive, setInactive] = useState(false);
   const [accessUntil, setAccessUntil] = useState<string | null>(null);
   const [demo, setDemo] = useState(false);
+  // a move on the company's page (its lifecycle) changes its term or turns it off: the card reads it again
+  const [seen, setSeen] = useState(0);
+  useEffect(() => {
+    const again = () => setSeen(value => value + 1);
+    window.addEventListener(companyChanged, again);
+    return () => window.removeEventListener(companyChanged, again);
+  }, []);
   const { pathname } = useLocation();
   const base = `/platform/companies/${companyId}`;
 
@@ -50,7 +58,7 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
       })
       .catch(() => { if (current) setName(''); });
     return () => { current = false; };
-  }, [companyId]);
+  }, [companyId, seen]);
 
   const beyond = (lock: PlanLock) => plan !== null && planRank(plan) < planRank(offers[lock].from) && <PlanTag className="ml-auto" compact plan={offers[lock].from} />;
   const inSipat = pathname === `${base}/treinamentos` || pathname.startsWith(`${base}/treinamentos/`);

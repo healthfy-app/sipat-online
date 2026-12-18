@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
-import { RenewalWaitingMark, renewalsText, StageBadge } from './LifecycleCard';
+import { RenewalWaitingMark, renewalsText, StageBadge } from './LifecycleMarks';
 import { moveNames, stageLooks, termOf, type LifeCompany } from './lifecycleLook';
 import { movesOf, type Move } from './lifecycleMoves';
 import { PlanBadge } from './PlanSelect';
