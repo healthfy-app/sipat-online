@@ -16,7 +16,7 @@ import { stages, type Stage } from './lifecycleStage';
 type SortKey = 'name' | 'stage' | 'until' | 'renewals';
 
 const order = (life: LifeCompany) => stages.indexOf(life.stage);
-// no term comes after every date, in either direction of the column
+// no term sorts as the latest day: last going up, first going down
 const untilOf = (life: LifeCompany) => life.company.accessUntil ?? '9999-12-31';
 const compare: Record<SortKey, (a: LifeCompany, b: LifeCompany) => number> = {
   name: (a, b) => a.company.name.localeCompare(b.company.name, 'pt-BR'),
@@ -92,7 +92,7 @@ export default function LifecycleList({ lives, stage, onStage, onOpen, onAccess 
               <TableCell className="whitespace-nowrap text-sm text-muted-foreground tabular-nums max-md:hidden">{termOf(life.company).replace(/^aberta até /, '')}</TableCell>
               <TableCell className="text-right max-sm:hidden">{(life.company.renewals ?? 0) > 0 ? <RenewalsMark count={life.company.renewals ?? 0} /> : <span className="text-sm text-muted-foreground">0</span>}</TableCell>
               <TableCell className="py-2 pr-2 text-right">
-                {!life.company.isDemo && <Button aria-label={`Prazo de uso da ${life.company.name}`} onClick={() => onAccess(life)} size="sm" variant="ghost"><CalendarClock /> Prazo de uso</Button>}
+                <Button aria-label={`Prazo de uso da ${life.company.name}`} onClick={() => onAccess(life)} size="sm" variant="ghost"><CalendarClock /> Prazo de uso</Button>
               </TableCell>
             </TableRow>)}
           </TableBody>

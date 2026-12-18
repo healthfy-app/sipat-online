@@ -33,7 +33,8 @@ export default function LifecycleFlow({ groups, today, onStage, onOpen, onMove }
   const moveOf = (data: unknown, id: unknown) => {
     const life = lifeOf(data);
     const to = stageOf(id);
-    return life && to ? lifecycleMove({ ...life.company, entry: life.entry?.entry }, today, to) : null;
+    // a card let go on its own box goes back: Prorrogar is chosen in the summary
+    return life && to && to !== life.stage ? lifecycleMove({ ...life.company, entry: life.entry?.entry }, today, to) : null;
   };
   const onDragStart = ({ active }: DragStartEvent) => setCarried(lifeOf(active.data.current));
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -46,7 +47,7 @@ export default function LifecycleFlow({ groups, today, onStage, onOpen, onMove }
   const name = (data: unknown) => lifeOf(data)?.company.name ?? 'A empresa';
   const box = (id: unknown) => { const stage = stageOf(id); return stage ? stageLooks[stage].box : null; };
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `${name(active.data.current)} pega. Leve até outra etapa e solte.`,
+    onDragStart: ({ active }) => `Carregando ${name(active.data.current)}. Leve até outra etapa e solte.`,
     onDragOver: ({ active, over }) => (box(over?.id) ? `${name(active.data.current)} sobre ${box(over?.id)}.` : `${name(active.data.current)} fora das etapas.`),
     onDragEnd: ({ active, over }) => (moveOf(active.data.current, over?.id)
       ? `${name(active.data.current)} solta em ${box(over?.id)}. Confirme na janela.`

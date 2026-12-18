@@ -64,11 +64,13 @@ export default function LifecyclePage() {
   }, [notice]);
 
   const lives = useMemo<LifeCompany[]>(() => {
-    // the order that opened a company and waits for the operation; a renewal that waits does not take an open company out of its stage
+    // the order that opened a company and waits for the operation; a renewal that waits does not take an open company out
+    // of its stage, it is only marked on it
     const waiting = new Map(entries.filter(row => row.entry === 'Waiting' && !row.renewal && row.companyId).map(row => [row.companyId as string, row]));
+    const renewing = new Set(entries.filter(row => row.entry === 'Waiting' && row.renewal && row.companyId).map(row => row.companyId as string));
     return (companies ?? []).map(company => {
       const entry = waiting.get(company.id) ?? null;
-      return { company, entry, stage: lifecycleStage({ ...company, entry: entry?.entry }, today) };
+      return { company, entry, renewalWaiting: renewing.has(company.id), stage: lifecycleStage({ ...company, entry: entry?.entry }, today) };
     });
   }, [companies, entries, today]);
   const groups = useMemo(() => {
@@ -120,7 +122,7 @@ export default function LifecyclePage() {
 
     {opened && <LifecycleSummary life={opened} onClose={() => setOpened(null)} onMove={move => choose(opened, move)} today={today} />}
     {moving && <LifecycleMoveDialog life={moving.life} move={moving.move} onClose={() => setMoving(null)} onDone={done} today={today} />}
-    {dating && <CompanyAccessDialog accessUntil={dating.company.accessUntil ?? null} companyId={dating.company.id} companyName={dating.company.name} onClose={() => setDating(null)}
+    {dating && <CompanyAccessDialog accessUntil={dating.company.accessUntil ?? null} companyId={dating.company.id} companyName={dating.company.name} isDemo={dating.company.isDemo} onClose={() => setDating(null)}
       onSaved={day => done(day ? `${dating.company.name}: aberta até ${dayLabel(day)}.` : `${dating.company.name}: sem prazo.`)} />}
   </Page>;
 }

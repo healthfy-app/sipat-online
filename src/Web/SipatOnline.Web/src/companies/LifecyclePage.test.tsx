@@ -51,6 +51,9 @@ describe('the lifecycle of the companies', () => {
     for (const name of ['Aguardando liberação: 1', 'Vence em 7 dias: 1', 'Encerrada: 1', 'Sem prazo: 1', 'Inativas: 1']) expect(box(name)).toBeVisible();
     expect(within(box('Aguardando liberação: 1')).getByRole('button', { name: /^Faia: Aguardando liberação/ })).toBeVisible();
     expect(within(box('Aberta: 1')).getByText('↻ 2')).toBeVisible();
+    // another SIPAT bought by boleto waits in Pendentes: Aurora stays Aberta, and says it
+    expect(within(box('Aberta: 1')).getByRole('button', { name: /^Aurora: Aberta, aberta até 20\/02\/2027, renovação aguardando/ })).toBeVisible();
+    expect(within(box('Aberta: 1')).getByText('renovação aguardando')).toBeVisible();
   });
 
   it('a click on a box opens the tab Empresas with only that stage', async () => {
@@ -106,6 +109,15 @@ describe('the lifecycle of the companies', () => {
     // the window covers the page, which is hidden from the reader while it is open
     expect(screen.getByRole('region', { name: 'Sem prazo: 1', hidden: true })).toHaveTextContent('Duna');
     expect(api.getPlatformDashboard).toHaveBeenCalledTimes(1);
+  });
+
+  it('Prorrogar adds 30 days to a last day still ahead', async () => {
+    const person = user();
+    show();
+    await person.click(await screen.findByRole('button', { name: /^Boreal: Vence em 7 dias/ }));
+    await person.click(within(screen.getByRole('dialog', { name: 'Boreal' })).getByRole('button', { name: /Aberta · Prorrogar/ }));
+
+    expect(within(screen.getByRole('dialog', { name: 'Prazo de uso da Boreal' })).getByLabelText('Aberta até')).toHaveValue('2027-02-11');
   });
 
   it('a company that waits is let in by the same route as Pendentes, after saying what happens', async () => {

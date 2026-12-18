@@ -26,9 +26,11 @@ export default function LifecycleMoveDialog({ life, move, today, onDone, onClose
   life: LifeCompany; move: Move; today: string; onDone: (message: string) => void; onClose: () => void;
 }) {
   const { company, entry } = life;
-  if (move === 'open' || move === 'reopen') {
-    return <CompanyAccessDialog accessUntil={company.accessUntil ?? null} companyId={company.id} companyName={company.name} onClose={onClose}
-      onSaved={day => onDone(day ? `${company.name}: aberta até ${dayLabel(day)}.` : `${company.name}: sem prazo.`)} proposed={addDays(today, openingDays)} />;
+  if (move === 'open' || move === 'reopen' || move === 'extend') {
+    // Prorrogar adds to the current last day while it is ahead, as a renewal does; the others count from today
+    const from = move === 'extend' && company.accessUntil && company.accessUntil > today ? company.accessUntil : today;
+    return <CompanyAccessDialog accessUntil={company.accessUntil ?? null} companyId={company.id} companyName={company.name} isDemo={company.isDemo} onClose={onClose}
+      onSaved={day => onDone(day ? `${company.name}: aberta até ${dayLabel(day)}.` : `${company.name}: sem prazo.`)} proposed={addDays(from, openingDays)} />;
   }
   if (move === 'deactivate' || move === 'reactivate') return <CompanyStatusDialog company={company} onChanged={onDone} onClose={onClose} />;
   if (move === 'close' || move === 'clear') return <TermDialog closing={move === 'close'} company={company} onClose={onClose} onDone={onDone} today={today} />;

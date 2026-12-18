@@ -17,9 +17,9 @@ describe('lifecycleMove', () => {
     expect(targets(noTerm)).toEqual({ open: 'open', inactive: 'deactivate' });
   });
 
-  it('closes an open company today or takes its term away', () => {
-    expect(targets(open)).toEqual({ closed: 'close', noTerm: 'clear', inactive: 'deactivate' });
-    expect(targets(soon)).toEqual({ closed: 'close', noTerm: 'clear', inactive: 'deactivate' });
+  it('extends an open company, closes it today or takes its term away', () => {
+    expect(targets(open)).toEqual({ open: 'extend', closed: 'close', noTerm: 'clear', inactive: 'deactivate' });
+    expect(targets(soon)).toEqual({ open: 'extend', closed: 'close', noTerm: 'clear', inactive: 'deactivate' });
   });
 
   it('reopens a closed company, or takes its term away', () => {
@@ -46,14 +46,15 @@ describe('lifecycleMove', () => {
 
   it('refuses the moves the rules do not have', () => {
     const refused: [Parameters<typeof lifecycleMove>[0], Stage][] = [
-      [noTerm, 'closed'], [open, 'open'], [closed, 'closed'], [waiting, 'noTerm'], [waiting, 'closed'], [inactive, 'closed'], [inactive, 'noTerm'],
+      [noTerm, 'closed'], [soon, 'soon'], [noTerm, 'noTerm'], [closed, 'closed'], [waiting, 'noTerm'], [waiting, 'closed'], [inactive, 'closed'], [inactive, 'noTerm'],
     ];
     for (const [moving, to] of refused) expect(lifecycleMove(moving, today, to)).toBeNull();
   });
 
-  it('never moves the date of a demonstration, which only turns off and on', () => {
-    expect(targets({ ...open, isDemo: true })).toEqual({ inactive: 'deactivate' });
-    expect(targets({ ...noTerm, isDemo: true })).toEqual({ inactive: 'deactivate' });
+  it('moves the date of a demonstration like any other, but never closes it', () => {
+    expect(targets({ ...open, isDemo: true })).toEqual({ open: 'extend', noTerm: 'clear', inactive: 'deactivate' });
+    expect(targets({ ...noTerm, isDemo: true })).toEqual({ open: 'open', inactive: 'deactivate' });
+    expect(targets({ ...closed, isDemo: true })).toEqual({ open: 'reopen', noTerm: 'clear', inactive: 'deactivate' });
     expect(lifecycleMove({ ...soon, isDemo: true }, today, 'closed')).toBeNull();
   });
 });

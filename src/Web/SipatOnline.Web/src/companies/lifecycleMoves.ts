@@ -1,15 +1,15 @@
 import { lifecycleStage, stages, type Stage, type StagedCompany } from './lifecycleStage';
 
 /** What the operation does to take a company from one stage to another, each through a route that already exists. */
-export type Move = 'open' | 'close' | 'reopen' | 'clear' | 'letIn' | 'block' | 'deactivate' | 'reactivate';
+export type Move = 'open' | 'extend' | 'close' | 'reopen' | 'clear' | 'letIn' | 'block' | 'deactivate' | 'reactivate';
 
 export type MovingCompany = StagedCompany & { isDemo?: boolean };
 
 /** The moves of the date, from the stage a company is in to the one it goes to. */
 const dated: Partial<Record<Stage, Partial<Record<Stage, Move>>>> = {
   noTerm: { open: 'open' },
-  open: { closed: 'close', noTerm: 'clear' },
-  soon: { closed: 'close', noTerm: 'clear' },
+  open: { open: 'extend', closed: 'close', noTerm: 'clear' },
+  soon: { open: 'extend', closed: 'close', noTerm: 'clear' },
   closed: { open: 'reopen', noTerm: 'clear' },
 };
 
@@ -21,16 +21,17 @@ export function landing(company: MovingCompany, today: string): Stage {
 
 /**
  * The move that takes the company to a stage, or null when the rules have none. Nobody is put among the waiting ones (only
- * a purchase puts a company there) nor in the last seven days (that follows from the date). A demonstration has no term to
- * move, as in the list of companies: it is only turned off and back on.
+ * a purchase puts a company there) nor in the last seven days (that follows from the date). A demonstration is never closed:
+ * its date moves like any other, but never to Encerrada.
  */
 export function lifecycleMove(company: MovingCompany, today: string, to: Stage): Move | null {
   const from = lifecycleStage(company, today);
-  if (from === to) return null;
+  // an open company stays open with a later last day; any other stage is already where it is
+  if (from === to && to !== 'open') return null;
   if (from === 'waiting') return to === 'open' ? 'letIn' : to === 'inactive' ? 'block' : null;
   if (from === 'inactive') return to === landing(company, today) ? 'reactivate' : null;
   if (to === 'inactive') return 'deactivate';
-  if (company.isDemo) return null;
+  if (company.isDemo && to === 'closed') return null;
   return dated[from]?.[to] ?? null;
 }
 

@@ -18,6 +18,7 @@ export const stageLooks: Record<Stage, StageLook> = {
 /** What each move is called where it is chosen. */
 export const moveNames: Record<Move, string> = {
   open: 'Dar um prazo',
+  extend: 'Prorrogar',
   close: 'Encerrar hoje',
   reopen: 'Reabrir',
   clear: 'Sem prazo',
@@ -28,7 +29,11 @@ export const moveNames: Record<Move, string> = {
 };
 
 /** A company on the lifecycle screen: what the list of companies says, its stage, and the order that waits for the operation, if any. */
-export interface LifeCompany { company: PlatformCompanyOverview; stage: Stage; entry: EntryRow | null }
+export interface LifeCompany {
+  company: PlatformCompanyOverview; stage: Stage; entry: EntryRow | null;
+  /** Another SIPAT of it was bought by boleto and waits for the operation in Pendentes. */
+  renewalWaiting?: boolean;
+}
 
 /** "aberta até 15/01/2027", or that it has no term. */
 export function termOf(company: PlatformCompanyOverview): string {

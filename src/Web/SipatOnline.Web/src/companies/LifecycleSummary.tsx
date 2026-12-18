@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
-import { renewalsText, StageBadge } from './LifecycleCard';
+import { RenewalWaitingMark, renewalsText, StageBadge } from './LifecycleCard';
 import { moveNames, stageLooks, termOf, type LifeCompany } from './lifecycleLook';
 import { movesOf, type Move } from './lifecycleMoves';
 import { PlanBadge } from './PlanSelect';
@@ -37,7 +37,7 @@ export default function LifecycleSummary({ life, today, onMove, onClose }: {
   const moves = movesOf({ ...company, entry: life.entry?.entry }, today);
   const renewals = company.renewals ?? 0;
 
-  return <Dialog description={<StageBadge stage={life.stage} />} onClose={onClose} size="lg" title={company.name}>
+  return <Dialog description={<span className="flex flex-wrap items-center gap-1.5"><StageBadge stage={life.stage} />{life.renewalWaiting && <RenewalWaitingMark />}</span>} onClose={onClose} size="lg" title={company.name}>
     <div className="grid gap-6">
       <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Fact label="Plano"><PlanBadge plan={company.plan ?? 'Diamante'} /></Fact>
