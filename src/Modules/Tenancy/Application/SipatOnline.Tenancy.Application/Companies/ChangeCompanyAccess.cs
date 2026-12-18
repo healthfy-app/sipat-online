@@ -33,8 +33,18 @@ public sealed class ChangeCompanyAccess(ICurrentActor actor, ITenantContext tena
     /// </summary>
     private string Detail(DateOnly? old, ChangeCompanyAccessCommand command)
     {
-        var reason = command.Reason?.Trim();
+        var reason = Unmarked(command.Reason);
         var reopens = CompanyAccess.Reopens(old, command.AccessUntil, Brasilia.Today(clock));
         return AccessDetail.Of(old, command.AccessUntil) + (string.IsNullOrEmpty(reason) ? "" : $" · {reason}") + (reopens ? CompanyAccess.ReopeningMark : "");
+    }
+
+    /// <summary>The reason as typed, without a "reabertura" at its end: only the server writes the mark that counts a renewal.</summary>
+    private static string? Unmarked(string? typed)
+    {
+        var word = CompanyAccess.ReopeningMark.TrimStart(' ', '·');
+        var reason = typed?.Trim();
+        while (reason is not null && reason.EndsWith(word, StringComparison.OrdinalIgnoreCase))
+            reason = reason[..^word.Length].TrimEnd().TrimEnd('·').TrimEnd();
+        return reason;
     }
 }

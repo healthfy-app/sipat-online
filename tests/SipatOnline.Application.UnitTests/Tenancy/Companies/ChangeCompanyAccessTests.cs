@@ -73,6 +73,19 @@ public sealed class ChangeCompanyAccessTests
         Assert.DoesNotContain("reabertura", Assert.Single(scene.Audit.Records).Detail, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("2027-01-15", "Pedido da Aurora · reabertura", "2027-01-15→2027-02-14 · Pedido da Aurora")]
+    [InlineData("2027-01-15", "  Reabertura ", "2027-01-15→2027-02-14")]
+    [InlineData("2026-12-08", "Pedido · reabertura · reabertura", "2026-12-08→2027-02-14 · Pedido · reabertura")]
+    public async Task A_typed_reabertura_at_the_end_of_the_reason_never_makes_the_mark(string old, string reason, string detail)
+    {
+        var scene = CompanyScene.Operation(CompanyScene.Company with { AccessUntil = Day(old) });
+
+        await Handle(scene, Last, reason);
+
+        Assert.Equal(detail, Assert.Single(scene.Audit.Records).Detail);
+    }
+
     [Fact]
     public async Task The_same_date_changes_nothing_and_records_nothing()
     {
