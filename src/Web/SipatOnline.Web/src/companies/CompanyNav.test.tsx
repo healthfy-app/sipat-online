@@ -17,6 +17,7 @@ describe('company sidebar', () => {
     expect(screen.getByRole('link', { name: 'Conteúdos' })).toHaveClass('active');
     expect(screen.getByRole('link', { name: 'Colaboradores' })).toHaveAttribute('href', '/platform/companies/c-1/colaboradores');
     expect(screen.getByRole('link', { name: 'Administração' })).toHaveAttribute('href', '/platform/companies/c-1/administracao');
+    expect(screen.getByRole('link', { name: 'Ciclo de vida' })).toHaveAttribute('href', '/platform/companies/c-1/ciclo-de-vida');
   });
 
   it('breaks a long company name at its dash, in lines of even length, and keeps it whole in the tooltip', async () => {

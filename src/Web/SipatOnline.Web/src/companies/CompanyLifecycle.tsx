@@ -68,7 +68,7 @@ function Trail({ stage }: { stage: Stage }) {
 }
 
 /**
- * "Ciclo de vida" of one company, on its page in the operation: where it is on its path, in a trail and in words, how many
+ * "Ciclo de vida" of one company, on its own page in the operation: where it is on its path, in a trail and in words, how many
  * times it was opened again, and the moves it may make from there. Each move asks first and goes through the route that
  * already does it (the same windows as the list of companies and Pendentes); after it, the section and the page read again.
  */
@@ -105,7 +105,7 @@ export default function CompanyLifecycle({ company, onChanged }: { company: Plat
 
   return <section aria-labelledby="company-lifecycle-title" className="grid gap-5 rounded-lg bg-card px-5 py-4 shadow-card">
     <div className="flex flex-wrap items-center gap-2">
-      <h2 className="m-0 mr-1 text-lg font-semibold tracking-tight" id="company-lifecycle-title">Ciclo de vida</h2>
+      <h2 className="m-0 mr-1 text-lg font-semibold tracking-tight" id="company-lifecycle-title">{company.name}</h2>
       {entries && <StageBadge stage={stage} />}
       {renewalWaiting && <RenewalWaitingMark />}
     </div>

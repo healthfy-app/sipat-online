@@ -30,7 +30,6 @@ import ActiveStatus from './ActiveStatus';
 import AddAdministratorDialog from './AddAdministratorDialog';
 import CompanyAddress from './CompanyAddress';
 import CompanyAvatar from './CompanyAvatar';
-import CompanyLifecycle from './CompanyLifecycle';
 import PeopleLimitButton from './PeopleLimitButton';
 
 /** How many people are read at a time to select everyone, the most the server gives. */
@@ -223,7 +222,6 @@ export default function CompanyPage() {
 
         {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
         {summaryError && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{summaryError}</p>}
-        {overview && <CompanyLifecycle company={overview} onChanged={() => setRefreshKey((value) => value + 1)} />}
 
         {/* without an administrator nobody in the company can run its SIPAT: the most urgent thing on the page */}
         {missingAdministrator && !showingAdministration && (

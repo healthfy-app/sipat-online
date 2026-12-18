@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight, BookOpen, Gauge, Heart, ShieldCheck, SlidersHorizontal, Trophy, UserPlus, Users } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BookOpen, Gauge, Heart, Route, ShieldCheck, SlidersHorizontal, Trophy, UserPlus, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { NavLink, useLocation } from 'react-router-dom';
@@ -86,6 +86,7 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
     <SideLink active={inSipat} icon={BookOpen} to={`${base}/treinamentos`}>Conteúdos</SideLink>
     <SideLink icon={Users} to={`${base}/colaboradores`}>Colaboradores</SideLink>
     <SideLink icon={ShieldCheck} to={`${base}/administracao`}>Administração</SideLink>
+    <SideLink icon={Route} to={`${base}/ciclo-de-vida`}>Ciclo de vida</SideLink>
     <SideLink icon={UserPlus} to={`${base}/autocadastro`} trail={<SignupBadge key={companyId} />}>Autocadastro</SideLink>
     {/* the likes are of every plan, so the item opens on them; the comments are the tab beside */}
     <SideLink active={pathname === `${base}/curtidas` || pathname === `${base}/comentarios`} icon={Heart} to={`${base}/curtidas`} trail={<CommentsBadge key={companyId} />}>Curtidas e comentários</SideLink>
