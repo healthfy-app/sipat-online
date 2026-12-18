@@ -1,12 +1,17 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Learning.Application;
 
-/// <summary>The games of a participant's day: which there are, and what they answered and said of each.</summary>
+/// <summary>
+/// The games of a participant's day: which there are, and what they answered and said of each. A day of a training that
+/// ended is refused when the company has a term.
+/// </summary>
 public sealed class LearningActivitiesService(
-    ITenantContext tenantContext, ICurrentActor actor, ILearningEngagementStore store, TimeProvider timeProvider)
+    ITenantContext tenantContext, ICurrentActor actor, ILearningEngagementStore store, TrainingWindow window,
+    TimeProvider timeProvider)
 {
     /// <summary>More than any game gives: what the page sends above it is cut.</summary>
     public const int MaximumScore = 20_000;
@@ -25,6 +30,8 @@ public sealed class LearningActivitiesService(
         var activities = await store.GetActivitiesAsync(tenantId, participantId, trackId, token);
         if (activities is null)
             return Failure<LearningActivities>("learning.track_not_found", "Curso não encontrado para este participante.");
+        if (activities.EndsAt is { } endsAt && await window.RefuseUseAsync(endsAt, token) is { } ended)
+            return Result<LearningActivities>.Failure(ended);
         return DayOpening.Refusal(activities.OpensOn, timeProvider) is { } closed
             ? Result<LearningActivities>.Failure(closed)
             : Result<LearningActivities>.Success(activities);

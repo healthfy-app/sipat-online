@@ -76,6 +76,29 @@ public sealed class TrainingWindowTests
         Assert.Equal("O treinamento precisa terminar até 20/03/2027, o último dia da SIPAT da empresa.", refused.Message);
     }
 
+    [Fact]
+    public async Task Participants_lists_leave_out_what_ended_only_with_a_term()
+    {
+        var participant = new FakeCurrentActor(PlatformRoles.Participant, "participant-1");
+
+        Assert.Equal(new TrainingFreeze(true, Now), await Window(Term, participant).FreezeAsync(CancellationToken.None));
+        Assert.Equal(TrainingFreeze.None, await Window(CompanyAccess.Open, participant).FreezeAsync(CancellationToken.None));
+        Assert.Equal(TrainingFreeze.None, await Window(Term, FakeCurrentActor.Operator).FreezeAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Participant_is_refused_an_ended_training_from_the_instant_it_ends()
+    {
+        var participant = new FakeCurrentActor(PlatformRoles.Participant, "participant-1");
+
+        var refused = await Window(Term, participant, at: EndsTomorrow).RefuseUseAsync(EndsTomorrow, CancellationToken.None);
+
+        Assert.Equal("sipat.training_ended", refused?.Code);
+        Assert.Equal(ErrorKind.Forbidden, refused?.Kind);
+        Assert.Null(await Window(Term, participant).RefuseUseAsync(EndsTomorrow, CancellationToken.None));
+        Assert.Null(await Window(CompanyAccess.Open, participant).RefuseUseAsync(EndedYesterday, CancellationToken.None));
+    }
+
     private static TrainingWindow Window(CompanyAccess access, ICurrentActor actor, DateTimeOffset? at = null) =>
         new(new FixedAccess(access), actor, new FixedClock(at ?? Now));
 

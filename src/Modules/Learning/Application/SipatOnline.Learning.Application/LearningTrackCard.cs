@@ -78,7 +78,9 @@ public sealed record LearningLessonContext(
     string ProviderAssetReference,
     long DurationMilliseconds,
     bool IsBonus = false,
-    DateOnly? OpensOn = null);
+    DateOnly? OpensOn = null,
+    // when the training of the day ends; null when the day has no training to end
+    DateTimeOffset? EndsAt = null);
 
 public sealed record LearningParticipantReport(
     Guid ParticipantId,

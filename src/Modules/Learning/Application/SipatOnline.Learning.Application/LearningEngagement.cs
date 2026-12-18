@@ -9,7 +9,9 @@ public sealed record LearningActivity(string Id, GameModule Module, int AfterVid
 /// <summary>How one question of a game was answered: its place in the game, whether it was right, and the alternative chosen.</summary>
 public sealed record GameAnswer(int Index, bool Correct, int? Chosen = null);
 /// <param name="OpensOn">The date the day of the games opens on; null when it is open since it was delivered.</param>
-public sealed record LearningActivities(Guid RevisionId, IReadOnlyList<LearningActivity> Items, DateOnly? OpensOn = null);
+/// <param name="EndsAt">When the training of the day ends; null when the day has no training to end.</param>
+public sealed record LearningActivities(Guid RevisionId, IReadOnlyList<LearningActivity> Items, DateOnly? OpensOn = null,
+    DateTimeOffset? EndsAt = null);
 public sealed record CertificateLogo(byte[] Data, string ContentType);
 public sealed record ParticipationCertificate(Guid Id, Guid TenantId, Guid ParticipantId, Guid SipatEventId,
     string ParticipantName, string CompanyName, string EventTitle, DateTimeOffset StartsAt,
