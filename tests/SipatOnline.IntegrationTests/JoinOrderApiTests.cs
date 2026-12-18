@@ -100,7 +100,7 @@ public sealed class JoinOrderApiTests
             request = Guid.NewGuid(),
             plan = "Ouro",
             people = 120,
-            value = 981,
+            value = 1472,
             cnpj = Cnpj,
             company = "Aurora",
             key,

@@ -80,7 +80,7 @@ internal sealed class RenewalScene
     private NextCharge Next => new(Gateway, Last, new FakeBoletoCeiling(), Mails);
 
     /// <summary>Another SIPAT of the Ouro plan for 120 people, at the price of the site, with the company's own ticket unless another is given.</summary>
-    public PlaceSiteOrderCommand Command(string method, string? ticket = null) => new("Ouro", 120, 981, "11.222.333/0001-81", "Aurora", null, "Ana Lima",
+    public PlaceSiteOrderCommand Command(string method, string? ticket = null) => new("Ouro", 120, 1472, "11.222.333/0001-81", "Aurora", null, "Ana Lima",
         "ana@aurora.test", "(11) 98888-7777", method, Guid.NewGuid(), Address, ticket ?? RenewalTickets.Issue(CompanyId));
 
     public Task<Result<SiteOrderView>> PlaceAsync(PlaceSiteOrderCommand command) =>

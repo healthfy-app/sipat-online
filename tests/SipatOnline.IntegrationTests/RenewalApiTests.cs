@@ -71,7 +71,7 @@ public sealed class RenewalApiTests
             request = Guid.NewGuid(),
             plan = "Ouro",
             people = 120,
-            value = 981,
+            value = 1472,
             cnpj = "98765432000198",
             company = "Outro nome",
             key = "outro-endereco",
@@ -150,7 +150,7 @@ public sealed class RenewalApiTests
                 request = Guid.NewGuid(),
                 plan = "Ouro",
                 people = 120,
-                value = 981,
+                value = 1472,
                 cnpj = "98765432000198",
                 company = "Boreal",
                 key = "boreal",
@@ -201,7 +201,7 @@ public sealed class RenewalApiTests
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/site/payments/asaas")
         {
-            Content = JsonContent.Create(new { id = "evt_1", @event = "PAYMENT_RECEIVED", payment = new { id = charge, status = "RECEIVED", value = 981 } }),
+            Content = JsonContent.Create(new { id = "evt_1", @event = "PAYMENT_RECEIVED", payment = new { id = charge, status = "RECEIVED", value = 1472 } }),
         };
         request.Headers.TryAddWithoutValidation("asaas-access-token", Token);
         using var response = await client.SendAsync(request);
