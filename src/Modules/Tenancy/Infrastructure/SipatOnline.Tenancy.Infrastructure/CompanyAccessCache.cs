@@ -1,35 +1,34 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Options;
-using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Tenancy.Infrastructure;
 
 /// <summary>
-/// A company's time of use, kept for a few seconds: every request of a closed or open company asks for it, and it almost never changes.
-/// Saving the date forgets its entry on this instance; another instance sees the change after
-/// <see cref="TenancyOptions.HostCacheLifetime"/> at most.
+/// A company's time of use and its name, kept for a few seconds: every request of a closed or open company asks for the
+/// first, and every refusal of a closed one says the second; they almost never change. Saving the date or the name forgets
+/// the entry on this instance; another instance sees the change after <see cref="TenancyOptions.HostCacheLifetime"/> at most.
 /// </summary>
 public sealed class CompanyAccessCache(TimeProvider clock, IOptions<TenancyOptions> options)
 {
     private readonly ConcurrentDictionary<Guid, Entry> entries = new();
 
-    public async Task<CompanyAccess> GetAsync(
+    public async Task<CachedCompanyAccess> GetAsync(
         Guid tenantId,
-        Func<CancellationToken, Task<CompanyAccess>> load,
+        Func<CancellationToken, Task<CachedCompanyAccess>> load,
         CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         if (entries.TryGetValue(tenantId, out var cached) && cached.ExpiresAt > now)
         {
-            return cached.Access;
+            return cached.Company;
         }
 
-        var access = await load(cancellationToken);
-        entries[tenantId] = new Entry(access, now.Add(options.Value.HostCacheLifetime));
-        return access;
+        var company = await load(cancellationToken);
+        entries[tenantId] = new Entry(company, now.Add(options.Value.HostCacheLifetime));
+        return company;
     }
 
     public void Forget(Guid tenantId) => entries.TryRemove(tenantId, out _);
 
-    private sealed record Entry(CompanyAccess Access, DateTimeOffset ExpiresAt);
+    private sealed record Entry(CachedCompanyAccess Company, DateTimeOffset ExpiresAt);
 }
