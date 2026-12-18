@@ -164,7 +164,7 @@ Rafa: o administrador não "reativa treinamentos que já estão concluídos". O 
   - **sem o papel de administrador**: tudo é recusado, menos sair e a sessão. A sessão responde dizendo que a empresa está encerrada e a data, e a tela mostra a mensagem.
   - **administrador**: toda escrita é recusada, usando o mesmo critério de "é escrita" do `ApiAntiforgeryMiddleware`, menos uma **lista curta de liberadas** (sair, trocar a própria senha, ajuda e chat com a operação, pedir renovação). Também são recusadas as chamadas do lado de participante que gravam progresso ou abrem vídeo.
 - A recusa é **403 `sipat.company_closed`**, com a data, no mesmo formato da `sipat.plan_required`. O gancho global de recusas da tela (`api/http.ts`) mostra a mensagem.
-- O login (`SignIn`) recusa quem não é administrador numa empresa encerrada com o mesmo código. Isso se mede antes de conferir a senha, sem dizer se o login existe.
+- O login (`SignIn`) recusa quem não é administrador numa empresa encerrada com o mesmo código. O papel só se sabe com a senha certa: senha errada recebe a recusa de sempre, e só quem acerta a senha ouve que a SIPAT terminou, como já acontece com o cadastro esperando liberação. Assim não se descobre se um login existe.
 - Rota nova nasce travada. Para liberar, entra na lista com um teste. Tem que haver um teste que passa pelas rotas de escrita da API e confere que uma empresa encerrada as recusa, no espírito do `OpenDoorsTests`.
 - `/api/admin/capabilities` passa a dizer `accessUntil` e `closed`. A tela usa isso para faixa e cadeados, nunca para decidir.
 
