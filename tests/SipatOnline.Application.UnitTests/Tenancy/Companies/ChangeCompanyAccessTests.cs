@@ -31,6 +31,7 @@ public sealed class ChangeCompanyAccessTests
         Assert.Equal(new[] { "audit:tenant.access_until", "save" }, scene.Journal);
         var record = Assert.Single(scene.Audit.Records);
         Assert.Equal(("operator-1", "tenant", CompanyScene.CompanyId.ToString("D")), (record.ActorId, record.SubjectType, record.SubjectId));
+        Assert.Equal("2027-01-15→2027-02-14 · Renovação de Aurora", record.Detail);
     }
 
     [Fact]
@@ -43,6 +44,7 @@ public sealed class ChangeCompanyAccessTests
         Assert.Null(result.Value.AccessUntil);
         Assert.Null(scene.Store.Row(CompanyScene.CompanyId).AccessUntil);
         Assert.Equal(new[] { "audit:tenant.access_until", "save" }, scene.Journal);
+        Assert.Equal("2027-02-14→sem prazo", Assert.Single(scene.Audit.Records).Detail);
     }
 
     [Fact]
