@@ -15,6 +15,7 @@ public sealed class AuditEntryEntityConfiguration : IEntityTypeConfiguration<Aud
         builder.Property(entry => entry.SubjectType).HasMaxLength(128).IsRequired();
         builder.Property(entry => entry.SubjectId).HasMaxLength(128).IsRequired();
         builder.Property(entry => entry.OccurredAt).IsRequired();
+        builder.Property(entry => entry.Detail).HasMaxLength(500);
         builder.HasIndex(entry => new { entry.TenantId, entry.OccurredAt });
         builder.HasIndex(entry => new { entry.SubjectType, entry.SubjectId });
     }
