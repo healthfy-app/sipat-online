@@ -32,7 +32,7 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
 
     public async Task<IReadOnlyList<Tenant>> ListAsync(CancellationToken cancellationToken)
     {
-        var tenants = await WithoutImages(dbContext.Tenants)
+        var tenants = await WithoutImages(dbContext.Tenants.Companies())
             .OrderBy(tenant => tenant.Name)
             .ThenBy(tenant => tenant.Id)
             .ToListAsync(cancellationToken);

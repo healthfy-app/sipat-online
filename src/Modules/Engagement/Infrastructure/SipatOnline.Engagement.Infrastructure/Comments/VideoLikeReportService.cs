@@ -10,6 +10,7 @@ using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.Infrastructure.Chat;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
@@ -47,7 +48,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
         var today = DateOnly.FromDateTime(now.ToOffset(Brasilia.Offset).DateTime);
         // the period starts at the beginning of a day in Brasília, so the chart and the totals agree
         DateTimeOffset? since = days is { } length ? new DateTimeOffset(today.AddDays(1 - length).ToDateTime(TimeOnly.MinValue), Brasilia.Offset).ToUniversalTime() : null;
-        var names = await db.Tenants.AsNoTracking().Select(company => new { company.Id, company.Name }).ToDictionaryAsync(item => item.Id, item => item.Name, token);
+        var names = await db.Tenants.Companies().AsNoTracking().Select(company => new { company.Id, company.Name }).ToDictionaryAsync(item => item.Id, item => item.Name, token);
         var allLikes = db.VideoLikes.AsNoTracking();
         // the companies with likes, for the filter: always all of them
         var byCompany = await allLikes.GroupBy(item => item.TenantId).Select(group => new { group.Key, Likes = group.Count() }).ToListAsync(token);

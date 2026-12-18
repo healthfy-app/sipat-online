@@ -3,6 +3,7 @@ using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Engagement.Application.Chat;
 using SipatOnline.Engagement.Application.Chat.Platform;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Chat;
 
@@ -14,7 +15,7 @@ public sealed class EfChatSwitches(PlatformDbContext db) : IChatSwitches
 {
     public async Task<IReadOnlyList<ChatCompanySwitch>> CompaniesAsync(CancellationToken cancellationToken)
     {
-        var companies = await db.Tenants.AsNoTracking().Where(item => item.IsActive).OrderBy(item => item.Name)
+        var companies = await db.Tenants.Companies().AsNoTracking().Where(item => item.IsActive).OrderBy(item => item.Name)
             .Select(item => new { item.Id, item.Name, item.Plan, item.ChatEnabled, item.HelpDisabled }).ToListAsync(cancellationToken);
         var units = (await db.CompanyUnits.AsNoTracking().Where(item => item.IsActive).OrderBy(item => item.Name)
             .Select(item => new { item.TenantId, item.Id, item.Name, item.ChatDisabled }).ToListAsync(cancellationToken)).ToLookup(item => item.TenantId);

@@ -5,13 +5,14 @@ using SipatOnline.Identity.Application.Platform;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Identity.Infrastructure.Platform;
 
 public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPlatformCompanyQueries
 {
     public Task<bool> ExistsAsync(Guid companyId, CancellationToken cancellationToken) =>
-        dbContext.Tenants.AnyAsync(tenant => tenant.Id == companyId, cancellationToken);
+        dbContext.Tenants.Companies().AnyAsync(tenant => tenant.Id == companyId, cancellationToken);
 
     public async Task<IReadOnlyList<PlatformCompanyOverview>> ByEmployeeCountAsync(CancellationToken cancellationToken)
     {
@@ -24,7 +25,7 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
             .Select(role => role.Id)
             .ToArrayAsync(cancellationToken);
 
-        var companies = await dbContext.Tenants.AsNoTracking()
+        var companies = await dbContext.Tenants.Companies().AsNoTracking()
             .Select(tenant => new
             {
                 tenant.Id,

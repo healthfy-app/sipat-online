@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
@@ -10,7 +11,7 @@ public sealed class CompanyCommentsReport(PlatformDbContext db) : ICompanyCommen
 {
     public async Task<IReadOnlyList<CompanyComments>> ReadAsync(CancellationToken cancellationToken)
     {
-        var companies = await db.Tenants.AsNoTracking().OrderBy(company => company.Name)
+        var companies = await db.Tenants.Companies().AsNoTracking().OrderBy(company => company.Name)
             .Select(company => new { company.Id, company.Name, company.IsActive, company.Plan, company.CommentsDisabled }).ToListAsync(cancellationToken);
         var comments = db.VideoComments.AsNoTracking();
         var roots = comments.Where(item => item.ParentId == null && item.RemovedAt == null && item.HiddenAt == null);

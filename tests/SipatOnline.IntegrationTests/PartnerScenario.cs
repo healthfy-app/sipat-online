@@ -1,0 +1,97 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using SipatOnline.Identity.Endpoints.Sessions;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Tenancy;
+
+namespace SipatOnline.IntegrationTests;
+
+/// <summary>
+/// Two partners, each with one company, and a company of a direct sale (the default company, with its administrator). Every
+/// partner's name has <see cref="PartnerMark"/> in it: an operation's list of companies shows it nowhere.
+/// </summary>
+internal sealed class PartnerScenario : IAsyncDisposable
+{
+    public const string PartnerMark = "Zparceiro";
+
+    private PartnerScenario(TrainingAudienceScenario direct) => Direct = direct;
+
+    /// <summary>The company of a direct sale, with its administrator signed in.</summary>
+    public TrainingAudienceScenario Direct { get; }
+
+    public TrainingAudienceScenario CompanyOfA { get; private set; } = null!;
+
+    public TrainingAudienceScenario CompanyOfB { get; private set; } = null!;
+
+    public Guid PartnerA { get; private set; }
+
+    public Guid PartnerB { get; private set; }
+
+    public HttpClient Operator { get; private set; } = null!;
+
+    public SipatOnlineApiFactory Factory => Direct.Factory;
+
+    public static async Task<PartnerScenario> StartAsync()
+    {
+        var scenario = new PartnerScenario(await TrainingAudienceScenario.StartAsync());
+        scenario.Operator = await scenario.Direct.OperationAsync();
+        scenario.CompanyOfA = await scenario.Direct.OtherCompanyAsync("empresa-a", "Empresa do A");
+        scenario.CompanyOfB = await scenario.Direct.OtherCompanyAsync("empresa-b", "Empresa do B");
+        scenario.PartnerA = await scenario.PartnerAsync("parceiro-a", $"{PartnerMark} Alfa", "11222333000181", scenario.CompanyOfA.TenantId);
+        scenario.PartnerB = await scenario.PartnerAsync("parceiro-b", $"{PartnerMark} Beta", "11444777000161", scenario.CompanyOfB.TenantId);
+        return scenario;
+    }
+
+    /// <summary>A partner straight in the database, taking care of that company.</summary>
+    public async Task<Guid> PartnerAsync(string key, string name, string cnpj, Guid company)
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var partner = new TenantEntity
+        {
+            Id = Guid.NewGuid(), Key = key, Name = name, Cnpj = cnpj, Kind = TenantKinds.Partner,
+            PrimaryColor = "#0F766E", SecondaryColor = "#F59E0B", CreatedAt = DateTimeOffset.UtcNow, IsActive = true
+        };
+        db.Tenants.Add(partner);
+        (await db.Tenants.FindAsync(company))!.PartnerId = partner.Id;
+        await db.SaveChangesAsync();
+        return partner.Id;
+    }
+
+    /// <summary>The body of a GET, as text, failing on anything but 200.</summary>
+    public static async Task<string> TextAsync(HttpClient client, string path)
+    {
+        using var response = await client.GetAsync(path);
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.True(response.StatusCode == HttpStatusCode.OK, $"GET {path}: {response.StatusCode}: {text}");
+        return text;
+    }
+
+    /// <summary>The status of a request with the antiforgery token, as the page sends it.</summary>
+    public static async Task<HttpStatusCode> StatusOf(HttpClient client, HttpMethod method, string path, object? body = null,
+        Guid? company = null, Guid? partner = null)
+    {
+        var token = (await client.GetFromJsonAsync<AntiforgeryTokenResponse>("/api/identity/antiforgery"))!.RequestToken;
+        using var request = new HttpRequestMessage(method, path);
+        if (body is not null) request.Content = JsonContent.Create(body);
+        if (method != HttpMethod.Get) request.Headers.Add("X-CSRF-TOKEN", token);
+        if (company is { } companyId) request.Headers.Add("X-Sipat-Company", companyId.ToString("D"));
+        if (partner is { } partnerId) request.Headers.Add("X-Sipat-Partner", partnerId.ToString("D"));
+        using var response = await client.SendAsync(request);
+        return response.StatusCode;
+    }
+
+    public HttpClient ClientAt(string host) =>
+        Factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri($"https://{host}"), AllowAutoRedirect = false });
+
+    public async ValueTask DisposeAsync()
+    {
+        Operator.Dispose();
+        await CompanyOfA.DisposeAsync();
+        await CompanyOfB.DisposeAsync();
+        await Direct.DisposeAsync();
+    }
+}

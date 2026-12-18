@@ -3,6 +3,7 @@ using SipatOnline.Identity.Application.Platform;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Identity.Infrastructure.Platform;
 
@@ -11,7 +12,7 @@ public sealed class EfPlatformEmployeeQueries(PlatformDbContext dbContext, Emplo
     public async Task<PlatformCompanyEmployeePage?> PageAsync(PlatformEmployeeSearch query, CancellationToken cancellationToken)
     {
         var (tenantId, scope, search, includeInactive, offset, limit) = (query.TenantId, query.Scope, query.Search, query.IncludeInactive, query.Offset, query.Limit);
-        var company = await dbContext.Tenants.AsNoTracking()
+        var company = await dbContext.Tenants.Companies().AsNoTracking()
             .Where(tenant => tenant.Id == tenantId)
             .Select(tenant => new { tenant.Id, tenant.Key, tenant.Name })
             .SingleOrDefaultAsync(cancellationToken);
