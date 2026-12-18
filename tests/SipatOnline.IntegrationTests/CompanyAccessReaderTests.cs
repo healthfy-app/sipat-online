@@ -25,9 +25,9 @@ public sealed class CompanyAccessReaderTests
             await init.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
 
         using var operation = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://ops.localhost"), AllowAutoRedirect = false });
-        var login = await operation.PostAsJsonAsync("/api/platform/identity/login", new LoginRequest("platform-operator", "PlatformPassword123"));
+        using var login = await WriteAsync(operation, "/api/platform/identity/login", new LoginRequest("platform-operator", "PlatformPassword123"));
         Assert.Equal(HttpStatusCode.NoContent, login.StatusCode);
-        var created = await operation.PostAsJsonAsync("/api/platform/companies",
+        using var created = await WriteAsync(operation, "/api/platform/companies",
             new CreateTenantRequest("aurora", "Empresa Aurora", "aurora-admin", "Admin", "AdminPassword123", "Bronze"));
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var companyId = (await created.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetGuid();
@@ -44,5 +44,14 @@ public sealed class CompanyAccessReaderTests
 
         await store.SaveAsync(company with { AccessUntil = null }, CancellationToken.None);
         Assert.Equal(CompanyAccess.Open, await reader.GetAsync(companyId, CancellationToken.None));
+    }
+
+    /// <summary>A write with the antiforgery token, as the operation's pages send it.</summary>
+    private static async Task<HttpResponseMessage> WriteAsync(HttpClient client, string path, object body)
+    {
+        var token = (await client.GetFromJsonAsync<AntiforgeryTokenResponse>("/api/identity/antiforgery"))!.RequestToken;
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body) };
+        request.Headers.Add("X-CSRF-TOKEN", token);
+        return await client.SendAsync(request);
     }
 }

@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Endpoints.Sessions;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -76,10 +78,10 @@ public sealed class TrainingWindowApiTests
     {
         await using var boreal = await Boreal.StartAsync(withTerm: true);
         using var operation = await boreal.Host.OperationAsync();
-        operation.DefaultRequestHeaders.Add("X-Sipat-Company", boreal.Company.TenantId.ToString("D"));
+        var company = boreal.Company.TenantId;
 
-        var renamed = await TrainingAudienceScenario.SendAs(operation, HttpMethod.Put, $"/api/admin/sipats/{boreal.EndedId}", Data("Corrigido pela operação"));
-        await TrainingAudienceScenario.SendAs(operation, HttpMethod.Post, "/api/admin/sipats",
+        var renamed = await AsOperation(operation, company, HttpMethod.Put, $"/api/admin/sipats/{boreal.EndedId}", Data("Corrigido pela operação"));
+        await AsOperation(operation, company, HttpMethod.Post, "/api/admin/sipats",
             new { title = "Da operação", description = (string?)null, startsAt = EndedAt, endsAt = EndedAt.AddDays(30), targets = Array.Empty<object>() },
             HttpStatusCode.Created);
 
@@ -97,6 +99,20 @@ public sealed class TrainingWindowApiTests
             HttpStatusCode.Created);
 
         Assert.Equal("Outro nome", renamed.GetProperty("title").GetString());
+    }
+
+    /// <summary>A write of the operation inside the company: the company header goes on the write only, never on the antiforgery read.</summary>
+    private static async Task<JsonElement> AsOperation(HttpClient operation, Guid company, HttpMethod method, string path, object body, HttpStatusCode expected = HttpStatusCode.OK)
+    {
+        var token = (await operation.GetFromJsonAsync<AntiforgeryTokenResponse>("/api/identity/antiforgery"))!.RequestToken;
+        using var request = new HttpRequestMessage(method, path) { Content = JsonContent.Create(body) };
+        request.Headers.Add("X-CSRF-TOKEN", token);
+        request.Headers.Add("X-Sipat-Company", company.ToString("D"));
+        using var response = await operation.SendAsync(request);
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.True(response.StatusCode == expected, $"{method} {path}: expected {expected}, received {response.StatusCode}: {text}");
+        using var json = JsonDocument.Parse(text);
+        return json.RootElement.Clone();
     }
 
     /// <summary>The ended training's name and dates, as the page sends them.</summary>
