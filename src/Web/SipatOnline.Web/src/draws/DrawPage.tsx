@@ -7,13 +7,14 @@ import { Button } from '@/components/ui/button';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import LoadingState from '@/LoadingState';
 import { cn } from '@/lib/utils';
+import { periodLabel } from '@/trainings/trainingFormat';
 import { cascade } from '@/ui/motion';
 import DrawRecordView from './DrawRecordView';
 import DrawRow from './DrawRow';
 import DrawRun from './DrawRun';
 import DrawSetup from './DrawSetup';
 import DrawShow from './DrawShow';
-import { day, failureText } from './drawWords';
+import { failureText } from './drawWords';
 
 type View = { kind: 'list' } | { kind: 'setup'; training: DrawTraining } | { kind: 'draw'; id: string } | { kind: 'record'; id: string };
 
@@ -76,7 +77,7 @@ export default function DrawPage() {
               <div className="grid min-w-0 gap-1">
                 <strong className="text-[0.9375rem] leading-snug">{training.title}</strong>
                 <span className="inline-flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground tabular-nums">
-                  <CalendarDays aria-hidden="true" className="size-4" />{day(training.startsAt)} a {day(training.endsAt)}
+                  <CalendarDays aria-hidden="true" className="size-4" />{periodLabel(training.startsAt, training.endsAt)}
                   {ended && <Badge variant="neutral">Encerrado</Badge>}
                 </span>
               </div>
