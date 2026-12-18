@@ -30,8 +30,7 @@ public sealed class ChangeCompanyAccess(ICurrentActor actor, ITenantContext tena
     /// <summary>"old→new" as yyyy-MM-dd, "sem prazo" for no term, and the reason after a dot when there is one.</summary>
     private static string Detail(DateOnly? old, ChangeCompanyAccessCommand command)
     {
-        static string Day(DateOnly? day) => day?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "sem prazo";
         var reason = command.Reason?.Trim();
-        return $"{Day(old)}→{Day(command.AccessUntil)}" + (string.IsNullOrEmpty(reason) ? "" : $" · {reason}");
+        return AccessDetail.Of(old, command.AccessUntil) + (string.IsNullOrEmpty(reason) ? "" : $" · {reason}");
     }
 }

@@ -79,7 +79,22 @@ public sealed class ChangeCompanyStatusTests
         await Handle(scene, isActive: true);
 
         Assert.Equal(EntryStatus.Allowed, orders.Only.Entry);
-        Assert.Empty(scene.Journal);
+        // the first turn-on of a company of the site gives it its thirty days, even when the turn-on itself had been saved
+        Assert.Equal(new DateOnly(2027, 1, 8), scene.Store.Row(CompanyScene.CompanyId).AccessUntil);
+        Assert.Equal(new[] { "audit:tenant.access_until", "save" }, scene.Journal);
+    }
+
+    [Fact]
+    public async Task Turned_on_again_a_company_that_has_its_date_keeps_it()
+    {
+        var kept = new DateOnly(2027, 3, 1);
+        var scene = CompanyScene.Operation(CompanyScene.Company with { IsActive = false, AccessUntil = kept });
+        await orders.AddAsync(Waiting with { Entry = EntryStatus.Blocked }, CancellationToken.None);
+
+        await Handle(scene, isActive: true);
+
+        Assert.Equal(kept, scene.Store.Row(CompanyScene.CompanyId).AccessUntil);
+        Assert.Equal(new[] { "audit:tenant.reactivated", "save" }, scene.Journal);
     }
 
     /// <summary>A company of the site that waits to be let in.</summary>

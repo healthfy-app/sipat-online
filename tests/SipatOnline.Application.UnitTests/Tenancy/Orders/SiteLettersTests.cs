@@ -19,6 +19,7 @@ public sealed class SiteLettersTests
     private readonly FakePortalAddresses addresses = new();
     private readonly FakePaymentGateway gateway = new();
     private readonly FakeQuoteDocument document = new();
+    private readonly BoughtCompanies companies = new([]);
 
     [Fact]
     public async Task The_welcome_carries_the_address_and_the_user_and_never_the_password()
@@ -36,6 +37,28 @@ public sealed class SiteLettersTests
         Assert.Contains(new MailFact("Plano", "Ouro, até 300 pessoas"), letter.Content.Facts);
         Assert.Equal(4, letter.Content.Steps.Count);
         Assert.DoesNotContain("senha-da-ana", letter.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_welcome_says_until_when_the_company_is_open_once_it_has_a_date()
+    {
+        var company = Paid with { Status = SiteOrderStatus.Active, CompanyId = CompanyScene.CompanyId };
+        await orders.AddAsync(company, CancellationToken.None);
+        await companies.SaveAsync(CompanyScene.Company with { AccessUntil = new DateOnly(2027, 2, 14) }, CancellationToken.None);
+
+        var letter = await Welcome();
+
+        Assert.Contains("Sua SIPAT fica aberta até 14/02/2027.", letter!.Content.Opening);
+    }
+
+    [Fact]
+    public async Task The_welcome_says_nothing_of_a_term_a_company_does_not_have()
+    {
+        await orders.AddAsync(Paid with { Status = SiteOrderStatus.Active }, CancellationToken.None);
+
+        var letter = await Welcome();
+
+        Assert.DoesNotContain(letter!.Content.Opening, line => line.Contains("fica aberta", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -130,5 +153,5 @@ public sealed class SiteLettersTests
     public void A_quote_names_the_ways_the_site_takes(bool pix, bool card, bool boleto, string said) =>
         Assert.Equal(said, OrderWords.Ways(new PaymentsState(pix, false, card, boleto)));
 
-    private Task<MailLetter?> Welcome() => new PortalOpenedLetter(orders, desk, addresses).WriteAsync(Paid.Id, CancellationToken.None);
+    private Task<MailLetter?> Welcome() => new PortalOpenedLetter(orders, desk, addresses, companies).WriteAsync(Paid.Id, CancellationToken.None);
 }

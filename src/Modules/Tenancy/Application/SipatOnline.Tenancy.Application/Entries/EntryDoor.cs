@@ -37,7 +37,7 @@ public sealed class EntryDoor(ISiteEntryStore entries, ICompanySettingsStore com
     /// The company was turned on or off on its own screen: the entry of the order that opened it, when it has one, says the
     /// same. One let in there for the first time gets the welcome too; one that only comes back already knows its address.
     /// </summary>
-    public async Task FollowAsync(Guid companyId, bool isActive, CancellationToken cancellationToken)
+    public async Task FollowAsync(Guid companyId, bool isActive, string actor, CancellationToken cancellationToken)
     {
         var to = isActive ? EntryStatus.Allowed : EntryStatus.Blocked;
         if (await entries.OfCompanyAsync(companyId, cancellationToken) is not { } order || order.Entry == to ||
@@ -46,6 +46,9 @@ public sealed class EntryDoor(ISiteEntryStore entries, ICompanySettingsStore com
             return;
         }
 
+        // the company was turned on by its own screen, which knows nothing of the thirty days: they start now, as at the door
+        if (isActive && await companies.FindAsync(companyId, cancellationToken) is { AccessUntil: null } company)
+            await GiveFirstDaysAsync(company, actor, cancellationToken);
         if (isActive) await mails.AddAsync(SiteMailKind.PortalOpened, order.Id, desk.WelcomeAfter, cancellationToken);
     }
 
@@ -54,6 +57,22 @@ public sealed class EntryDoor(ISiteEntryStore entries, ICompanySettingsStore com
         if (await companies.FindAsync(companyId, cancellationToken) is not { } company || company.IsActive == isOn) return;
         await audit.WriteAsync(new AuditRecord(actor, new TenantId(companyId), isOn ? "tenant.reactivated" : "tenant.deactivated", "tenant",
             companyId.ToString("D"), clock.GetUtcNow()), cancellationToken);
+        // turned off, the date stays as it is; turned on with none, this is the day the company opens
+        if (isOn && company.AccessUntil is null)
+        {
+            await GiveFirstDaysAsync(company with { IsActive = true }, actor, cancellationToken);
+            return;
+        }
+
         await companies.SaveAsync(company with { IsActive = isOn }, cancellationToken);
+    }
+
+    /// <summary>The thirty days of a company of the site, from today, saved with the record of who gave them.</summary>
+    private async Task GiveFirstDaysAsync(CompanySettings company, string actor, CancellationToken cancellationToken)
+    {
+        var until = CompanyAccess.FirstUntil(Brasilia.Today(clock));
+        await audit.WriteAsync(new AuditRecord(actor, new TenantId(company.Id), "tenant.access_until", "tenant", company.Id.ToString("D"), clock.GetUtcNow(),
+            AccessDetail.Of(company.AccessUntil, until) + " · compra"), cancellationToken);
+        await companies.SaveAsync(company with { AccessUntil = until }, cancellationToken);
     }
 }

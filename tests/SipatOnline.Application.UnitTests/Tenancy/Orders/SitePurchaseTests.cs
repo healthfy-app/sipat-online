@@ -237,7 +237,7 @@ public sealed class SitePurchaseTests
         Assert.Equal((tenant.Id, "ana@boasafra.com.br", "Ana Lima", "senha-da-ana"), Assert.Single(administrators.Calls));
         Assert.Equal((CompanyPlan.Ouro, (int?)150), (companies.Saved!.Plan, companies.Saved.MaxPeople));
         // the welcome is asked inside the transaction that opens the company, to leave after the wait for its certificate
-        Assert.Equal(new[] { "begin", "add", "admin", "audit:tenant.bought", "settings", "mail:PortalOpened", "commit" }, journal);
+        Assert.Equal(new[] { "begin", "add", "admin", "audit:tenant.bought", "audit:tenant.access_until", "settings", "mail:PortalOpened", "commit" }, journal);
         Assert.Equal(clock.GetUtcNow() + TimeSpan.FromMinutes(12), mails.Rows.Single(row => row.Kind == SiteMailKind.PortalOpened).DueAt);
 
         Refused.With(await Activate(ticket), "order.already_used", ErrorKind.Conflict);

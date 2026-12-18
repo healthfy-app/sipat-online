@@ -1,3 +1,4 @@
+using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Mail;
 
 namespace SipatOnline.Tenancy.Application.Orders;
@@ -5,9 +6,9 @@ namespace SipatOnline.Tenancy.Application.Orders;
 /// <summary>
 /// The welcome: to the buyer, once the company's portal exists and is open. It is the e-mail people keep, so it carries the
 /// address, the user, where to start and what was bought, and never the password. A company let in before it paid reads here
-/// that the boleto still waits.
+/// that the boleto still waits. The day the company is open until comes from the company itself, which is there by now.
 /// </summary>
-public sealed class PortalOpenedLetter(ISiteOrderStore orders, ISiteMailDesk desk, IPortalAddresses addresses) : ISiteMailWriter
+public sealed class PortalOpenedLetter(ISiteOrderStore orders, ISiteMailDesk desk, IPortalAddresses addresses, ICompanySettingsStore companies) : ISiteMailWriter
 {
     public SiteMailKind Kind => SiteMailKind.PortalOpened;
 
@@ -20,6 +21,7 @@ public sealed class PortalOpenedLetter(ISiteOrderStore orders, ISiteMailDesk des
         }
 
         var company = order.Buyer.Company;
+        var until = order.CompanyId is { } id ? (await companies.FindAsync(id, cancellationToken))?.AccessUntil : null;
         var portal = addresses.Of(order.Buyer.Key);
         var content = new MailContent(
             $"O endereço, o seu usuário e os primeiros passos da SIPAT da {company}.",
@@ -29,6 +31,7 @@ public sealed class PortalOpenedLetter(ISiteOrderStore orders, ISiteMailDesk des
             [
                 OrderWords.Greeting(order.Buyer.Name),
                 "A SIPAT da sua empresa já tem endereço próprio. É nele que você monta a programação, cadastra as pessoas e acompanha quem assistiu.",
+                .. until is { } day ? [OrderWords.OpenUntil(day)] : Array.Empty<string>(),
             ])
         {
             Action = new MailAction("Entrar no portal", portal,

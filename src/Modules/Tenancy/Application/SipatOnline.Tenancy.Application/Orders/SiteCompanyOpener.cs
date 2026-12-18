@@ -35,7 +35,17 @@ public sealed class SiteCompanyOpener(ITenantStore tenants, IInitialClientAdminP
             cancellationToken);
         var settings = await companies.FindAsync(tenant.Id.Value, cancellationToken)
             ?? throw new InvalidOperationException($"The company {tenant.Id.Value:D} was just created and is not there.");
-        await companies.SaveAsync(settings with { Plan = order.Plan, MaxPeople = order.People, IsActive = order.IsLetIn }, cancellationToken);
+        var opened = settings with { Plan = order.Plan, MaxPeople = order.People, IsActive = order.IsLetIn };
+        // the thirty days count from the day the company opens: one that still waits at the door has no date yet
+        if (order.IsLetIn)
+        {
+            var until = CompanyAccess.FirstUntil(Brasilia.Today(clock));
+            await audit.WriteAsync(new AuditRecord(Actor, tenant.Id, "tenant.access_until", "tenant", tenant.Id.Value.ToString("D"), clock.GetUtcNow(),
+                AccessDetail.Of(settings.AccessUntil, until) + " · compra"), cancellationToken);
+            opened = opened with { AccessUntil = until };
+        }
+
+        await companies.SaveAsync(opened, cancellationToken);
         return created;
     }
 }
