@@ -36,6 +36,8 @@ export interface PlatformCompanyOverview extends PlatformCompany {
   address?: string | null;
   /** The last day the company is open (yyyy-MM-dd); absent or null is no term. */
   accessUntil?: string | null;
+  /** How many times it was opened again: renewals bought on the site and not undone, and the operation's reopenings. */
+  renewals?: number;
 }
 
 /** Where a company or one of its units is, as the operation says it on the map. */
@@ -181,6 +183,17 @@ export function changeCompanyStatus(companyId: string, isActive: boolean): Promi
 /** The operator sets the last day a company is open (yyyy-MM-dd), or takes the term away with null; the reason is kept in the history. */
 export function changeCompanyAccess(companyId: string, accessUntil: string | null, reason?: string): Promise<{ accessUntil: string | null }> {
   return requestJson<{ accessUntil: string | null }>(`/api/platform/companies/${companyId}/access`, { method: 'PUT', body: JSON.stringify({ accessUntil, reason: reason?.trim() || undefined }) });
+}
+
+/** One time a company was opened again: a renewal bought on the site, or a closed company the operation opened. */
+export interface CompanyRenewal { at: string; origin: 'site' | 'operation'; /** The last open day it gave (yyyy-MM-dd); null when the record does not say. */ until: string | null }
+
+/** The times a company was opened again, newest first, and the latest changes of its last day ("old→new · origin"). */
+export interface CompanyRenewals { renewals: CompanyRenewal[]; changes: { at: string; detail: string }[] }
+
+/** For the operation: each renewal of the company and the latest changes of its last open day. */
+export function getCompanyRenewals(companyId: string): Promise<CompanyRenewals> {
+  return requestJson<CompanyRenewals>(`/api/platform/companies/${companyId}/renewals`);
 }
 
 /** What the company can do, and the plan that grants it. */

@@ -14,15 +14,17 @@ export const reasonLength = 200;
  * Where the operation says the last day a company is open: a date, "+30 dias" from today in Brasília, or no term at all, with a
  * short reason that stays in the history. A day in the past closes the company at once. Used by the company's menu and by its lifecycle screen.
  */
-export default function CompanyAccessDialog({ companyId, companyName, accessUntil, onSaved, onClose }: {
+export default function CompanyAccessDialog({ companyId, companyName, accessUntil, proposed, onSaved, onClose }: {
   companyId: string;
   companyName: string;
   /** The last day it is open now (yyyy-MM-dd); null is no term. */
   accessUntil: string | null;
+  /** The day the field starts with, when it is not the current one (the lifecycle screen opens a company with today + 30). */
+  proposed?: string;
   onSaved: (accessUntil: string | null) => void;
   onClose: () => void;
 }) {
-  const [day, setDay] = useState(accessUntil ?? '');
+  const [day, setDay] = useState(proposed ?? accessUntil ?? '');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
