@@ -84,7 +84,7 @@ if [ -n "$site_host" ] && ! [[ "$site_host" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.
 fi
 tag="${IMAGE_TAG:-$(git rev-parse --short=12 HEAD)}"
 # the Libras avatar is an image of its own, named after the files it is made of: the same files, the same name
-libras_tag="$(cat src/Web/SipatLibras/Dockerfile src/Web/SipatLibras/nginx.conf src/Web/SipatLibras/sign.conf src/Web/SipatLibras/avatar.sha256 | sha256sum | cut -c1-12)"
+libras_tag="$(cat src/Web/SipatLibras/Dockerfile src/Web/SipatLibras/nginx.conf src/Web/SipatLibras/sign.conf src/Web/SipatLibras/avatar.sha256 src/Web/SipatLibras/sinais-sw.js | sha256sum | cut -c1-12)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
