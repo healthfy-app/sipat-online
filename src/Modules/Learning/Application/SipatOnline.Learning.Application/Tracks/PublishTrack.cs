@@ -21,6 +21,11 @@ public sealed class PublishTrack(LearningActor actor, ILearningStore learningSto
             return Result<LearningTrackRevision>.Failure(LearningErrors.TrackNotFound);
         }
 
+        if (await changes.RefuseAsync(track.SipatEventId, cancellationToken) is { } refused)
+        {
+            return Result<LearningTrackRevision>.Failure(refused);
+        }
+
         var revision = await learningStore.FindDraftRevisionAsync(tenant.Value, command.TrackId, cancellationToken);
         if (revision is null)
         {

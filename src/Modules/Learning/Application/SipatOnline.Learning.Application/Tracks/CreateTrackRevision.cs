@@ -21,6 +21,11 @@ public sealed class CreateTrackRevision(LearningActor actor, ILearningStore lear
             return Result<LearningTrackRevision>.Failure(LearningErrors.TrackNotFound);
         }
 
+        if (await changes.RefuseAsync(track.SipatEventId, cancellationToken) is { } refused)
+        {
+            return Result<LearningTrackRevision>.Failure(refused);
+        }
+
         var current = await learningStore.FindCurrentRevisionAsync(tenant.Value, command.TrackId, cancellationToken);
         if (current is null)
         {
