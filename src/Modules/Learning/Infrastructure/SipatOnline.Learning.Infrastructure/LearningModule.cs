@@ -23,6 +23,7 @@ public static class LearningModule
         services.AddScoped<LearningChanges>();
         services.AddScoped<AssignedLessons>();
         services.AddScoped<ProgressSaving>();
+        services.AddScoped<LearningActivitiesService>();
         services.AddScoped<IProgramTrainings, EfProgramTrainings>();
         services.AddScoped<IProgramQueries, EfProgramQueries>();
         services.AddScoped<IProgramDays, EfProgramDays>();
