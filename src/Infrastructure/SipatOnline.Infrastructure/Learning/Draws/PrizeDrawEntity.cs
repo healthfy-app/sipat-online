@@ -33,4 +33,11 @@ public sealed class PrizeDrawEntity
     public string CreatedBy { get; set; } = string.Empty;
 
     public DateTimeOffset? PublishedAt { get; set; }
+
+    /// <summary>A draw set ahead: its name, the day of the training (its id) and the hour, in Brasília; null for one made by hand.</summary>
+    public string? Name { get; set; }
+
+    public Guid? DayId { get; set; }
+
+    public TimeOnly? Time { get; set; }
 }

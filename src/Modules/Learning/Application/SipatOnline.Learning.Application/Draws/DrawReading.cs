@@ -1,7 +1,7 @@
 namespace SipatOnline.Learning.Application.Draws;
 
 /// <summary>A draw turned into what the screens show: names of the people and units, each round, the winners.</summary>
-public sealed class DrawReading(IDrawDirectory directory)
+public sealed class DrawReading(IDrawDirectory directory, DrawSchedule schedule)
 {
     private const string Gone = "Pessoa desativada";
 
@@ -19,10 +19,13 @@ public sealed class DrawReading(IDrawDirectory directory)
             return new DrawRoundView(round.Index, round.Prize, DrawRules.PrizeName(draw, round.Prize), round.UnitId, NameOf(round.UnitId, units), urn.Count, urn.Sum(entry => entry.Chances),
                 Winner(draw, outcome, round.Prize, people), outcome?.Kind == DrawPickKind.Skipped, absent);
         }).ToArray();
-        return new DrawView(draw.Id, draw.SipatEventId, title, draw.Mode, draw.Rule, draw.Chances, draw.Prizes, draw.Status, draw.CreatedAt,
+        var view = new DrawView(draw.Id, draw.SipatEventId, title, draw.Mode, draw.Rule, draw.Chances, draw.Prizes, draw.Status, draw.CreatedAt,
             draw.PublishedAt, draw.UnitIds.Select(unit => NameOf(unit, units) ?? string.Empty).ToArray(), draw.Entries.Count,
             draw.Entries.Sum(entry => entry.Chances), DrawRules.Current(draw)?.Index, rounds, DrawRules.Prizes(draw, DrawRules.AdminPhotos),
-            draw.UrnCode, DrawRules.UrnCode(draw.Entries) == draw.UrnCode);
+            draw.UrnCode, DrawRules.UrnCode(draw.Entries) == draw.UrnCode, draw.UnitIds, draw.Name);
+        if (!draw.IsScheduled) return view;
+        var days = await schedule.DaysAsync(draw.SipatEventId, cancellationToken);
+        return view with { Day = days.GetValueOrDefault(draw.DayId!.Value), Time = DrawSchedule.Hour(draw.Time!.Value), ScheduledAt = DrawSchedule.At(draw, days) };
     }
 
     /// <summary>The winners of a draw, in the order they were drawn; of one unit's rounds only, when given.</summary>
@@ -50,7 +53,7 @@ public sealed class DrawReading(IDrawDirectory directory)
         if (outcome is not { Kind: DrawPickKind.Winner, PersonId: { } personId }) return null;
         var days = draw.Entries.FirstOrDefault(entry => entry.PersonId == personId)?.DaysDone ?? 0;
         return people.TryGetValue(personId, out var person)
-            ? new DrawWinner(personId, person.Name, person.UnitName, person.SectorName, days, prize, DrawRules.PrizeName(draw, prize))
+            ? new DrawWinner(personId, person.Name, person.UnitName, person.SectorName, days, prize, DrawRules.PrizeName(draw, prize), person.Picture)
             : new DrawWinner(personId, Gone, null, null, days, prize, DrawRules.PrizeName(draw, prize));
     }
 }
