@@ -35,6 +35,7 @@ import { StepList, TrainingList } from './dashboard/StepPanels';
 import { standingOf, type DayStanding, type Standing } from './dashboard/whereAreThey';
 import { dayAndMonth } from './trainings/dayOpening';
 import DrawBanner from './draws/DrawBanner';
+import { useDrawMoment } from './draws/useDrawMoment';
 import LoadingState from './LoadingState';
 import PlanStrip from './plans/PlanStrip';
 import { TrainingSelect } from './trainings/TrainingSelect';
@@ -148,6 +149,7 @@ export default function TenantLearningDashboardPage({
   // where each person is, who is up to date and how each day goes: one read of the rows for all of it
   const standing = useMemo(() => (data && !byTraining && data.participation.length > 0 ? standingOf(data.participation) : null), [data, byTraining]);
   const watched = useMemo(() => (data ? totalWatchedMilliseconds(data.participation) : 0), [data]);
+  const { moment: draw } = useDrawMoment();
   // how each unit that receives it is doing, while the whole company is on screen; a unit put away is still where its people are
   const unitRows = useMemo(() => {
     if (!data || !profiles || !unitScope.active || place !== null) return [];
@@ -231,9 +233,10 @@ export default function TenantLearningDashboardPage({
     standing?.phase === 'before' && nextOpens ? `Começa em ${dayAndMonth(nextOpens)}` : null,
     standing?.phase === 'running' ? `${openDays} de ${standing.days.length} dias abertos` : null,
     standing?.phase === 'running' && nextOpens ? `O próximo abre em ${dayAndMonth(nextOpens)}` : null,
-    standing?.phase === 'open' && standing.days.length > 1 ? 'Todos os dias estão abertos' : null,
+    standing?.phase === 'open' && standing.days.length > 1 ? 'Todos os dias abertos' : null,
     training.current || standing ? pluralize(people, 'pessoa recebe', 'pessoas recebem') : pluralize(people, 'pessoa recebe algum treinamento', 'pessoas recebem algum treinamento'),
-    data.outside > 0 ? pluralize(data.outside, 'pessoa com acesso não recebe', 'pessoas com acesso não recebem') : people > 0 ? 'Todos os que têm acesso recebem' : null,
+    data.outside > 0 ? pluralize(data.outside, 'com acesso não recebe', 'com acesso não recebem') : people > 0 ? 'Todos os que têm acesso recebem' : null,
+    watched > 0 ? `${formatDuration(watched)} assistidos` : null,
   ].filter((part): part is string => !!part) : [];
   const unitLabels = standing ? groupLabels(standing) : { ok: 'Concluíram', behind: 'Em andamento', 'not-started': 'Não começaram' };
 
@@ -255,8 +258,17 @@ export default function TenantLearningDashboardPage({
           eyebrow={unitScope.mine ? (unitScope.units.length > 1 ? 'GESTÃO DAS UNIDADES' : 'GESTÃO DA UNIDADE') : 'GESTÃO DA EMPRESA'}
           title="Visão geral"
         />
-        <DrawBanner />
-        <TrainingSelect audience={audience} onChange={training.setSelectedId} trainings={training.trainings} value={training.selectedId} />
+        <DrawBanner moment={draw} part="card" />
+        {/* the training on screen in one line: which, for whom, where it is today, and the draw's mark */}
+        <TrainingSelect audience={audience} onChange={training.setSelectedId} trainings={training.trainings} value={training.selectedId}>
+          {!isLoading && strip.length > 0 && <p className="m-0 flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            {strip.map((part, index) => <span className="inline-flex items-center gap-2" key={part}>
+              {index > 0 && <span aria-hidden="true">·</span>}
+              <span className={index === 0 && unitScope.unit ? 'font-semibold text-foreground' : undefined}>{part}</span>
+            </span>)}
+            {(draw?.kind === 'soon' || draw?.kind === 'published') && <><span aria-hidden="true">·</span><DrawBanner moment={draw} part="note" /></>}
+          </p>}
+        </TrainingSelect>
 
         {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
         {exportState.message && (
@@ -277,13 +289,6 @@ export default function TenantLearningDashboardPage({
           <LoadingState className="list-state">Carregando o progresso...</LoadingState>
         ) : data && overview && (
           <>
-            {strip.length > 0 && <p className="-mt-1 m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-              {strip.map((part, index) => <span className="inline-flex items-center gap-2" key={part}>
-                {index > 0 && <span aria-hidden="true">·</span>}
-                <span className={index === 0 && unitScope.unit ? 'font-semibold text-foreground' : undefined}>{part}</span>
-              </span>)}
-            </p>}
-
             <section aria-label="Indicadores de aprendizagem da empresa" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13.5rem),1fr))] gap-4 max-sm:grid-cols-2 max-sm:gap-3">
               {standing?.phase === 'before' ? <>
                 <SummaryCard icon={Users} label="Recebem o treinamento" note="Ninguém tem dia aberto ainda" value={people.toLocaleString('pt-BR')} />
@@ -305,11 +310,6 @@ export default function TenantLearningDashboardPage({
                 <SummaryCard icon={CircleDashed} label="Não começaram" note="Ainda não assistiram nenhum vídeo" value={countOf('not-started').toLocaleString('pt-BR')} />
               </>}
             </section>
-            {watched > 0 && <p className="-mt-1 m-0 flex flex-wrap items-baseline gap-x-1.5 text-sm text-muted-foreground">
-              <span>Horas de treinamento</span>
-              <strong className="font-semibold tabular-nums text-foreground">{formatDuration(watched)}</strong>
-              {people > 0 && <><span aria-hidden="true">·</span><strong className="font-semibold tabular-nums text-foreground">{formatDuration(watched / people)}</strong><span>por pessoa</span></>}
-            </p>}
 
             {standing && people > 0 && <section aria-label="Situação das pessoas e presença por dia" className={cn('grid gap-4', standing.phase !== 'before' && 'lg:grid-cols-2')}>
               {standing.phase !== 'before' && <Panel count={pluralize(people, 'pessoa', 'pessoas')} id="people-split-title" title="Como estão as pessoas">
