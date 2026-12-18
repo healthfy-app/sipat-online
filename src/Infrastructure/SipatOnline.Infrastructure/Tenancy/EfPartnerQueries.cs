@@ -41,7 +41,13 @@ public sealed class EfPartnerQueries(PlatformDbContext db) : IPartnerQueries
             .Where(tenant => tenant.PartnerId == partnerId)
             .Select(tenant => new
             {
-                tenant.Id, tenant.Key, tenant.Name, tenant.LogoReference, tenant.Plan, tenant.MaxPeople, tenant.IsActive,
+                tenant.Id,
+                tenant.Key,
+                tenant.Name,
+                tenant.LogoReference,
+                tenant.Plan,
+                tenant.MaxPeople,
+                tenant.IsActive,
                 People = db.Users.Count(user => user.TenantId == tenant.Id && user.IsActive &&
                     db.UserRoles.Any(link => link.UserId == user.Id &&
                         db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == participant)))

@@ -56,8 +56,15 @@ internal sealed class PartnerScenario : IAsyncDisposable
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         var partner = new TenantEntity
         {
-            Id = Guid.NewGuid(), Key = key, Name = name, Cnpj = cnpj, Kind = TenantKinds.Partner,
-            PrimaryColor = "#0F766E", SecondaryColor = "#F59E0B", CreatedAt = DateTimeOffset.UtcNow, IsActive = true
+            Id = Guid.NewGuid(),
+            Key = key,
+            Name = name,
+            Cnpj = cnpj,
+            Kind = TenantKinds.Partner,
+            PrimaryColor = "#0F766E",
+            SecondaryColor = "#F59E0B",
+            CreatedAt = DateTimeOffset.UtcNow,
+            IsActive = true
         };
         db.Tenants.Add(partner);
         (await db.Tenants.FindAsync(company))!.PartnerId = partner.Id;
@@ -76,9 +83,14 @@ internal sealed class PartnerScenario : IAsyncDisposable
             var identifier = LoginIdentifier.Create(login).Value;
             var user = new PlatformIdentityUser
             {
-                Id = Guid.NewGuid(), UserName = $"account-{Guid.NewGuid():N}", TenantId = partner,
-                EmployeeIdentifier = identifier.Value, NormalizedEmployeeIdentifier = identifier.NormalizedValue,
-                DisplayName = $"Gestor {login}", CreatedAt = DateTimeOffset.UtcNow, IsActive = true
+                Id = Guid.NewGuid(),
+                UserName = $"account-{Guid.NewGuid():N}",
+                TenantId = partner,
+                EmployeeIdentifier = identifier.Value,
+                NormalizedEmployeeIdentifier = identifier.NormalizedValue,
+                DisplayName = $"Gestor {login}",
+                CreatedAt = DateTimeOffset.UtcNow,
+                IsActive = true
             };
             Assert.True((await users.CreateAsync(user, ManagerPassword)).Succeeded);
             Assert.True((await users.AddToRoleAsync(user, PlatformRoles.PartnerManager)).Succeeded);
