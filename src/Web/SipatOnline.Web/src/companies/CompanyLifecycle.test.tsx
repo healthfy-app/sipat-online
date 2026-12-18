@@ -25,6 +25,7 @@ const user = () => userEvent.setup({ advanceTimers: () => undefined });
 const trail = () => screen.getByRole('list', { name: 'Caminho da empresa' });
 const current = () => within(trail()).getAllByRole('listitem').find(point => point.getAttribute('aria-current') === 'step');
 const states = () => within(trail()).getAllByRole('listitem').map(point => point.dataset.state);
+const daysLeft = () => screen.getByText(/^falta/).parentElement;
 const moves = async () => within(await screen.findByRole('group', { name: 'Mudar a etapa' })).getAllByRole('button').map(button => button.textContent);
 
 beforeEach(() => {
@@ -41,26 +42,45 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.resetAllMocks(); });
 describe('the lifecycle of a company, on its page', () => {
   it('an open company: the points before it passed, the next ones ahead, the days left and its renewals', async () => {
     show(open);
-    expect(await screen.findByText('Aberta até 09/02/2027 · faltam 30 dias')).toBeVisible();
+    expect(await screen.findByText('Aberta até 09/02/2027')).toBeVisible();
+    expect(daysLeft()).toHaveTextContent('faltam 30 dias');
     expect(current()).toHaveTextContent('Aberta, etapa atual');
     expect(states()).toEqual(['passed', 'passed', 'current', 'next', 'next']);
     expect(await moves()).toEqual(['Prorrogar', 'Encerrar hoje', 'Sem prazo', 'Inativar']);
     const renewals = screen.getByRole('region', { name: 'Renovações: 2' });
-    expect(await within(renewals).findByText('pela operação · aberta até 09/02/2027')).toBeVisible();
-    expect(within(renewals).getByText('pelo site · aberta até 01/01/2027')).toBeVisible();
-    expect(screen.getByText('31/12/2026 → 09/02/2027 · Pedido da Aurora · reabertura')).toBeVisible();
+    const rows = await within(renewals).findAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent(/02\/01\/2027.*pela operação.*até 09\/02\/2027/);
+    expect(rows[1]).toHaveTextContent(/01\/12\/2026.*pelo site.*até 01\/01\/2027/);
+    const changes = screen.getByRole('region', { name: 'Histórico do prazo' });
+    expect(within(changes).getByText('31/12/2026 → 09/02/2027')).toBeVisible();
+    expect(within(changes).getByText('Pedido da Aurora · reabertura')).toBeVisible();
+  });
+
+  it('the latest renewal gave the last day: the term has a bar from it, and the trail its days', async () => {
+    show(open);
+    expect(await screen.findByText('Dia 9 de 39')).toBeVisible();
+    expect(screen.getByText('desde 02/01/2027')).toBeVisible();
+    const points = within(trail()).getAllByRole('listitem');
+    expect(points[2]).toHaveTextContent('02/01/2027');
+    expect(points[3]).toHaveTextContent('02/02/2027');
+    expect(points[4]).toHaveTextContent('10/02/2027');
   });
 
   it('says the last week, the last day and the end in words', async () => {
     show(soon);
-    expect(await screen.findByText('Vence em 4 dias · 14/01/2027')).toBeVisible();
+    expect(await screen.findByText('Vence em 14/01/2027')).toBeVisible();
+    expect(daysLeft()).toHaveTextContent('faltam 4 dias');
     expect(current()).toHaveTextContent('Vence em 7 dias');
+    // the latest renewal gave another day: nothing says when this term started, so no bar is drawn
+    expect(screen.queryByText(/^Dia \d+ de/)).toBeNull();
     cleanup();
     show(company({ accessUntil: '2027-01-10' }));
-    expect(await screen.findByText('Vence hoje · 10/01/2027')).toBeVisible();
+    expect(await screen.findByText('Vence em 10/01/2027')).toBeVisible();
+    expect(screen.getByText('vence').parentElement).toHaveTextContent('vence hoje');
     cleanup();
     show(closed);
-    expect(await screen.findByText('Encerrada em 30/11/2026 · só o administrador entra, para ler')).toBeVisible();
+    expect(await screen.findByText('Encerrada em 30/11/2026')).toBeVisible();
+    expect(screen.getByText('Só o administrador entra, para ler')).toBeVisible();
     expect(states()).toEqual(['passed', 'passed', 'passed', 'passed', 'current']);
     expect(await moves()).toEqual(['Reabrir', 'Sem prazo', 'Inativar']);
   });
