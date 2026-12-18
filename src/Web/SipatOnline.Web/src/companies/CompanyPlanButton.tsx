@@ -11,7 +11,7 @@ export default function CompanyPlanButton({ companyId, plan, onChanged, compact 
   const [open, setOpen] = useState(false);
   return <>
     <button aria-label={`Plano da empresa: ${plan}. Alterar`} className="m-0 shrink-0 justify-self-start border-0 bg-transparent p-0" onClick={() => setOpen(true)} type="button">
-      <PlanBadge className={cn('cursor-pointer hover:brightness-95', compact && 'gap-1 px-2')} plan={plan} />
+      <PlanBadge className={cn('cursor-pointer hover:brightness-95', compact && 'gap-1 px-1.5')} plan={plan} />
     </button>
     {open && <CompanyPlanDialog companyId={companyId} onChanged={chosen => { onChanged(chosen); setOpen(false); }} onClose={() => setOpen(false)} plan={plan} />}
   </>;
