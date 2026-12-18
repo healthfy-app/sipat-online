@@ -239,9 +239,6 @@ Rafa: o administrador não "reativa treinamentos que já estão concluídos". O 
 
 1. **Todos os administradores** continuam entrando; coordenadores não. "Principal" não existe no sistema hoje.
 2. Os 30 dias contam do dia em que a empresa **abre** (pagamento confirmado ou liberação da operação), e não do dia em que o boleto foi gerado. Isso cobre as duas falas do Rafa.
-10. Numa renovação bloqueada ou devolvida, a data volta à anterior; venda direta no Gestor financeiro não mexe na data.
-11. O congelamento de treinamento terminado só vale em empresa com prazo; duplicar continua valendo.
-12. Pela regra do "Juntar", a empresa criada por engano é inativada, nunca apagada.
 3. O último dia vai até a **meia-noite de Brasília**.
 4. A faixa de aviso aparece **7 dias antes**, sem e-mail.
 5. Na empresa encerrada, o lado de participante do administrador também fecha.
@@ -249,3 +246,6 @@ Rafa: o administrador não "reativa treinamentos que já estão concluídos". O 
 7. Na renovação, **plano e limite vêm da compra nova**.
 8. "Fazer outra SIPAT" aparece para todos os planos.
 9. Na empresa ativa, **nenhum treinamento pode terminar depois do prazo**, exceto quando quem marca é a operação.
+10. Numa renovação bloqueada ou devolvida, a data volta à anterior; venda direta no Gestor financeiro não mexe na data.
+11. O congelamento de treinamento terminado só vale em empresa com prazo; duplicar continua valendo.
+12. Pela regra do "Juntar", a empresa criada por engano é inativada, nunca apagada.
