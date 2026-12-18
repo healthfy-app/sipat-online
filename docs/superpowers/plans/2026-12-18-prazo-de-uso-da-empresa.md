@@ -602,6 +602,39 @@ Run: `npx vitest run src/companies src/entries`
 
 ---
 
+### Task 11b: OPS — tela "Ciclo de vida" (fluxograma + etapa de cada empresa)
+
+Pedido do operador em 18/12/2026: "algo simples mas visual"; na mesma tela, o fluxo com quantas empresas há em cada etapa e outra visão que mostra em qual etapa está cada empresa.
+
+**Files:**
+- Create: `src/Web/SipatOnline.Web/src/companies/LifecyclePage.tsx`, `src/Web/SipatOnline.Web/src/companies/lifecycleStage.ts` (etapa de uma empresa a partir dos dados que a lista de empresas já recebe), testes `lifecycleStage.test.ts` e `LifecyclePage.test.tsx`
+- Modify: o menu da operação (item "Ciclo de vida", junto de Empresas) e a rota da página
+
+**Etapas (uma por empresa, nesta ordem de decisão):**
+1. **Inativa** — `isActive = false` (o Inativar da OPS ou boleto bloqueado).
+2. **Aguardando liberação** — pedido do site com entrada `Waiting` (o que Pendentes já mostra).
+3. **Sem prazo** — ativa e `accessUntil = null` (todas as atuais até a operação pôr data; demonstrações).
+4. **Encerrada** — `accessUntil` antes de hoje em Brasília.
+5. **Vence em 7 dias** — `accessUntil` entre hoje e hoje + 7.
+6. **Aberta** — o resto.
+
+**Interfaces:**
+- Consumes: `accessUntil` e `isActive` do overview de empresas (Task 3); a entrada do pedido (`entry`) — se o overview não trouxer, acrescentar um campo `entry` ao overview no servidor, só leitura.
+- Produces: `lifecycleStage(company, today): Stage` (função pura) e a página.
+
+**Tela (linguagem visual do painel, só Tailwind):**
+- No alto, o fluxo: Compra no site / Venda direta → Aguardando liberação → Aberta (com o ramo "vence em 7 dias") → Encerrada (só o administrador lê), e a seta de volta "Fazer outra SIPAT" para Aberta. Cada caixa mostra o número de empresas. Ao lado, as caixas soltas "Sem prazo" e "Inativas".
+- Clicar numa caixa filtra a lista de baixo.
+- Embaixo, a lista: empresa · etapa (selo com a cor da caixa) · aberta até · ação "Prazo de uso" (abre o mesmo diálogo da Task 11). Usa a paginação e ordenação comuns (100 por página).
+
+- [ ] **Step 1: Write the failing tests** — `lifecycleStage` para cada etapa e para a virada (último dia ainda Aberta; dia seguinte Encerrada; 7 dias antes Vence em 7 dias); a página mostra os números certos e filtra ao clicar.
+- [ ] **Step 2: Run and see them fail** — `npx vitest run src/companies/lifecycle`
+- [ ] **Step 3: Implement**
+- [ ] **Step 4: Run tests, lint and build** — `npm run lint && npm test && npm run build`
+- [ ] **Step 5: Commit** — `feat(prazo): the operation sees every company's stage of life on one screen`
+
+---
+
 ### Task 12: Site — checkout de renovação, aviso de CNPJ e textos
 
 **Files:**
