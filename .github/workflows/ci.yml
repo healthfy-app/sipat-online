@@ -136,6 +136,7 @@ jobs:
           for attempt in 1 2 3 4 5 6 7 8 9 10; do curl --fail --silent http://127.0.0.1:8089/health && break; sleep 1; done
           curl --fail --silent --show-error --head http://127.0.0.1:8089/libras/avatar/index.html
           curl --fail --silent --show-error --head http://127.0.0.1:8089/libras/avatar/playerweb.data.unityweb | tee /dev/stderr | grep -qi 'immutable'
+          curl --fail --silent --show-error --head http://127.0.0.1:8089/libras/avatar/sinais-sw.js | tee /dev/stderr | grep -qi 'javascript'
           # the dictionary is the government's: when it does not answer, the build still passes and says so
           if curl --fail --silent --show-error --output /tmp/sign --dump-header /tmp/sign.headers http://127.0.0.1:8089/libras/sinais/2018.3.1/WEBGL/CASA; then
             test "$(stat --format=%s /tmp/sign)" -gt 1000
