@@ -37,5 +37,11 @@ public static class TenantErrors
         "tenant.custom_domain.invalid",
         "O domínio personalizado deve ser um nome de host válido, sem protocolo ou caminho.");
 
+    public static DomainError CnpjInvalid { get; } = new("tenant.cnpj.invalid", "O CNPJ não é válido.");
+
+    public static DomainError NotAPartner { get; } = new("tenant.partner.not_a_partner", "A empresa só pode ser ligada a um parceiro.");
+
+    public static DomainError PartnerCannotHavePartner { get; } = new("tenant.partner.of_partner", "Um parceiro não pode ser ligado a outro parceiro.");
+
     public static DomainError BrandColorInvalid { get; } = new("tenant.brand_color.invalid", "A cor deve estar no formato hexadecimal #RRGGBB.");
 }

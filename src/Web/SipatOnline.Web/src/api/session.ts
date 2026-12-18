@@ -10,6 +10,8 @@ export interface TenantBranding {
   bannerReference?: string | null;
   /** The address is the operation's own, whatever look came with it (the operator inside a company gets the company's). */
   platformPortal?: boolean;
+  /** The address is a partner's own (a reseller of SIPAT Online), not a company's. */
+  partnerPortal?: boolean;
   /** The company has the 3D character on, as every company starts; the operation turns it off, and each person's avatar is its picture. */
   avatar3d?: boolean;
 }
@@ -38,6 +40,8 @@ export interface IdentitySession {
     delegate: boolean;
     /** Is of SIPAT Online. */
     operate: boolean;
+    /** Manages a partner of SIPAT Online and, inside its companies, administers them. */
+    resell?: boolean;
   };
   /** Where the video files come from: the address of the storage, or null when our own server hands them over. */
   videoStorageOrigin?: string | null;
@@ -92,16 +96,23 @@ export function saveTenantAppearance(data: TenantAppearanceData): Promise<Tenant
     body: JSON.stringify(data),
   });
 }
+/**
+ * Inside a company of the partner its manager administers it as a whole: the session, read on the partner's address,
+ * knows no company, and the server's list says what each page may do there.
+ */
+const inPartnerCompany = (session: IdentitySession | null): IdentitySession | null => (session?.can.resell && companyAdministrationId
+  ? { ...session, can: { ...session.can, manage: true, wholeCompany: true, delegate: false, learn: false } } : session);
+
 export async function getSession(platform = false): Promise<IdentitySession | null> {
   if (!platform) {
     // null: nobody signed in; undefined: no early answer, ask now
     const early = await takeBoot<IdentitySession | null>('session', async response => (response.status === 401 ? null : okJson<IdentitySession>(response)));
-    if (early !== undefined) return early;
+    if (early !== undefined) return inPartnerCompany(early);
   }
   try {
-    return await requestJson<IdentitySession>(
+    return inPartnerCompany(await requestJson<IdentitySession>(
       platform ? '/api/platform/identity/session' : '/api/identity/session',
-    );
+    ));
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       return null;

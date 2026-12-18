@@ -1,10 +1,11 @@
+using SipatOnline.BuildingBlocks.Application;
 namespace SipatOnline.Engagement.Application.Chat.Platform;
 
 /// <summary>Where the chat and the help are on, as the operation switches them. Changes wait for <see cref="SaveAsync"/>.</summary>
 public interface IChatSwitches
 {
     /// <summary>Every active company, by name, with its active units.</summary>
-    Task<IReadOnlyList<ChatCompanySwitch>> CompaniesAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<ChatCompanySwitch>> CompaniesAsync(CompanyScope scope, CancellationToken cancellationToken);
 
     Task<ChatCompany?> CompanyAsync(Guid companyId, CancellationToken cancellationToken);
 

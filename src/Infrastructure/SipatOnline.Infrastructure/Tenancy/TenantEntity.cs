@@ -87,6 +87,15 @@ public sealed class TenantEntity
 
     public string? Address { get; set; }
 
+    /// <summary>A company (0) or a partner that takes care of companies (1); see TenantKind.</summary>
+    public int Kind { get; set; }
+
+    /// <summary>The partner that takes care of this company; null for a direct sale, and always for a partner.</summary>
+    public Guid? PartnerId { get; set; }
+
+    /// <summary>The registration of the company or the partner: 14 characters, no punctuation.</summary>
+    public string? Cnpj { get; set; }
+
     /// <summary>The last day the company is open, inclusive, in Brasília; null is no term (see CompanyAccess).</summary>
     public DateOnly? AccessUntil { get; set; }
 }

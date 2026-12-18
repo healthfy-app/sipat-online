@@ -27,6 +27,9 @@ public sealed record PlatformCompanyOverview(
     string? Address = null,
     // the login page takes the signup of who has no login, as every company starts
     bool LoginSignup = true,
+    // the partner (reseller) that takes care of the company; null when it is the operation's own
+    Guid? PartnerId = null,
+    string? PartnerName = null,
     // the last day the company is open; null is no term
     DateOnly? AccessUntil = null,
     // how many times the company was opened again: renewals bought on the site and not undone, and the operation's reopenings

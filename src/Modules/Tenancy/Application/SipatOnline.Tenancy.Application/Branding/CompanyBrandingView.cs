@@ -11,4 +11,5 @@ public sealed record CompanyBrandingView(
     string? CustomDomain,
     CompanyPlan Plan,
     bool Avatar3dDisabled,
-    int? BannerLength);
+    int? BannerLength,
+    bool IsPartner = false);

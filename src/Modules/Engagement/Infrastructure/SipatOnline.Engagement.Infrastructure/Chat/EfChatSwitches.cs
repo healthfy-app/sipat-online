@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Engagement.Application.Chat;
 using SipatOnline.Engagement.Application.Chat.Platform;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Chat;
 
@@ -12,11 +14,13 @@ namespace SipatOnline.Engagement.Infrastructure.Chat;
 /// </summary>
 public sealed class EfChatSwitches(PlatformDbContext db) : IChatSwitches
 {
-    public async Task<IReadOnlyList<ChatCompanySwitch>> CompaniesAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ChatCompanySwitch>> CompaniesAsync(CompanyScope scope, CancellationToken cancellationToken)
     {
-        var companies = await db.Tenants.AsNoTracking().Where(item => item.IsActive).OrderBy(item => item.Name)
+        // every company is read as the operation reads them, kept to the companies of the scope (a partner's units too)
+        using var across = db.AcrossCompanies();
+        var companies = await db.Tenants.Companies().AsNoTracking().Where(item => item.IsActive && (scope.Companies == null || scope.Companies.Contains(item.Id))).OrderBy(item => item.Name)
             .Select(item => new { item.Id, item.Name, item.Plan, item.ChatEnabled, item.HelpDisabled }).ToListAsync(cancellationToken);
-        var units = (await db.CompanyUnits.AsNoTracking().Where(item => item.IsActive).OrderBy(item => item.Name)
+        var units = (await db.CompanyUnits.AsNoTracking().InScope(scope).Where(item => item.IsActive).OrderBy(item => item.Name)
             .Select(item => new { item.TenantId, item.Id, item.Name, item.ChatDisabled }).ToListAsync(cancellationToken)).ToLookup(item => item.TenantId);
         return companies.Select(company =>
         {

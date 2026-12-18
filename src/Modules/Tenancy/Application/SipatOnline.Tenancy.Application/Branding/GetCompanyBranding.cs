@@ -30,7 +30,8 @@ public sealed class GetCompanyBranding(ITenantContext tenantContext, ICompanyBra
         var saved = SavedLook(company);
         // the operator inside a company: the look is the company's, the address is still the operation's
         var look = new TenantBrandingResponse(company.Key, company.Name, saved.LogoReference, saved.PrimaryColor.Value,
-            saved.SecondaryColor.Value, saved.CustomDomain, PlatformPortal: query.OnPlatformHost, Avatar3d: !company.Avatar3dDisabled);
+            saved.SecondaryColor.Value, saved.CustomDomain, PlatformPortal: query.OnPlatformHost, Avatar3d: !company.Avatar3dDisabled,
+            PartnerPortal: company.IsPartner);
 
         // logo e cores da empresa são do plano Ouro em diante: nos outros planos o portal usa a identidade padrão
         if (Enum.IsDefined(company.Plan) && !CompanyCapabilities.For(company.Plan).CustomBranding)

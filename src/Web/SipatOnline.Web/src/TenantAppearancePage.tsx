@@ -25,11 +25,11 @@ export function readAsBase64(file: File, failure: string): Promise<string> {
   });
 }
 
-/** `embedded`: inside a tab of the Identidade visual page, which has the header. */
-export default function TenantAppearancePage({ tenant, onSaved, embedded = false }: {
+/** `embedded`: inside a tab of the Identidade visual page, which has the header. `store`: where the look is kept (a partner keeps its own). */
+export default function TenantAppearancePage({ tenant, onSaved, embedded = false, store = saveTenantAppearance }: {
   tenant: TenantBranding;
   onSaved: (tenant: TenantBranding) => void;
-  embedded?: boolean;
+  embedded?: boolean; store?: typeof saveTenantAppearance;
 }) {
   const [primary, setPrimary] = useState(shownPrimary(tenant.primaryColor));
   const [secondary, setSecondary] = useState(tenant.secondaryColor);
@@ -107,7 +107,7 @@ export default function TenantAppearancePage({ tenant, onSaved, embedded = false
     }
     setBusy(true); setError(''); setNotice('');
     try {
-      const saved = await saveTenantAppearance({
+      const saved = await store({
         primaryColor: primary.toUpperCase(), secondaryColor: secondary.toUpperCase(),
         logoBase64, removeLogo, bannerBase64, removeBanner,
       });

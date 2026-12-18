@@ -62,7 +62,7 @@ public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenan
             return Result<bool>.Failure(new DomainError("tenant.plan.forbidden", "Somente a operação pode decidir de qual empresa é um assunto."));
         if (!await db.PlatformCourses.AnyAsync(item => item.Id == courseId, token))
             return Result<bool>.Failure(new DomainError("tenant.subject.not_found", "O assunto não foi encontrado."));
-        if (tenantId is { } company && !await db.Tenants.AnyAsync(item => item.Id == company, token))
+        if (tenantId is { } company && !await db.Tenants.Companies().AnyAsync(item => item.Id == company, token))
             return Result<bool>.Failure(new DomainError("tenant.plan.not_found", "A empresa não foi encontrada."));
         var current = await db.CompanySubjects.SingleOrDefaultAsync(item => item.CourseId == courseId, token);
         if (tenantId is null && current is not null) db.CompanySubjects.Remove(current);

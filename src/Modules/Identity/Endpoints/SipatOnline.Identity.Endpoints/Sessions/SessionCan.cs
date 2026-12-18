@@ -8,8 +8,9 @@ namespace SipatOnline.Identity.Endpoints.Sessions;
 /// <param name="WholeCompany">Administrates the whole of it.</param>
 /// <param name="Delegate">Chooses who coordinates each unit.</param>
 /// <param name="Operate">Is of SIPAT Online: chooses the administrators of every company.</param>
-public sealed record SessionCan(bool Learn, bool Manage, bool WholeCompany, bool Delegate, bool Operate)
+/// <param name="Resell">Manages a partner: takes care of the partner's companies, from the partner's address.</param>
+public sealed record SessionCan(bool Learn, bool Manage, bool WholeCompany, bool Delegate, bool Operate, bool Resell = false)
 {
-    public static SessionCan Of(CompanyReach reach, bool learns) =>
-        new(learns, reach.Manages, reach.WholeCompany, reach.WholeCompany, reach.Level == CompanyLevel.Operation);
+    public static SessionCan Of(CompanyReach reach, bool learns, bool resells = false) =>
+        new(learns, reach.Manages, reach.WholeCompany, reach.WholeCompany, reach.Level == CompanyLevel.Operation, resells);
 }

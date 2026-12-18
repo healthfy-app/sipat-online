@@ -7,7 +7,7 @@ import { unplacedName, useUnitScope } from '@/trainings/unitScope';
 import { forWhom, useAudiences } from '@/trainings/useAudiences';
 import { filterByTraining, useTrainingFilter } from '@/trainings/useTrainingFilter';
 import {
-  changeUserStatus, getCompanyRegistry, listAllParticipants, listLearningParticipation, listParticipantProfiles, NO_UNIT,
+  changeUserStatus, getCompanyRegistry, listAllParticipants, listLearningParticipation, listParticipantProfiles, NO_UNIT, partnerActing,
   type CompanyLevel, type CompanyRegistry, type LearningParticipantProgress, type MovedCoordinator, type ParticipantAccount, type ParticipantProfile,
 } from '@/api';
 import { Badge } from '@/components/ui/badge';
@@ -287,7 +287,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
       {chosen.some(delegable) && <Button disabled={busy} onClick={() => setAccountAction('delegate')} size="sm" variant="outline">{readOnly && <Lock />} Delegar coordenação</Button>}
       {canAppoint && chosen.length > 0 && chosen.every(person => person.isActive && person.level !== 'Administrator') && <Button disabled={busy} onClick={() => setAccountAction('promote')} size="sm" variant="outline">{readOnly && <Lock />} Tornar administrador</Button>}
       {removable.length > 0 && <Button disabled={busy} onClick={() => setAccountAction('password')} size="sm" variant="outline">{readOnly ? <Lock /> : <KeyRound />} Redefinir senha</Button>}
-      {removable.length > 0 && <Button disabled={busy} onClick={() => setAccountAction('delete')} size="sm" variant="danger">{readOnly ? <Lock /> : <Trash2 />} Excluir {removable.length.toLocaleString('pt-BR')}</Button>}
+      {removable.length > 0 && !partnerActing() && <Button disabled={busy} onClick={() => setAccountAction('delete')} size="sm" variant="danger">{readOnly ? <Lock /> : <Trash2 />} Excluir {removable.length.toLocaleString('pt-BR')}</Button>}
       <Button disabled={busy} onClick={() => setSelected(new Set())} size="sm" variant="ghost">Limpar seleção</Button>
     </div>}
 
@@ -349,7 +349,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
                 </div>
               </TableCell>
               {/* held at the right edge: never hidden by the table scroll */}
-              <TableCell className="sticky right-0 bg-card">{person.isActive && may(person, 'Account') && <Button aria-label={`Excluir ${person.displayName}`} onClick={() => rowAccountAction(person, 'delete')} size="sm" variant="danger">{readOnly ? <Lock /> : <Trash2 />} <span className="max-sm:sr-only">Excluir</span></Button>}</TableCell>
+              <TableCell className="sticky right-0 bg-card">{person.isActive && may(person, 'Account') && !partnerActing() && <Button aria-label={`Excluir ${person.displayName}`} onClick={() => rowAccountAction(person, 'delete')} size="sm" variant="danger">{readOnly ? <Lock /> : <Trash2 />} <span className="max-sm:sr-only">Excluir</span></Button>}</TableCell>
             </TableRow>;
           })}
         </TableBody>

@@ -9,7 +9,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.Infrastructure.Chat;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
@@ -31,45 +33,47 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
     /// <summary>The chart of "all the time" shows at most this many days.</summary>
     private const int ChartDays = 90;
     private static readonly TimeSpan Kept = TimeSpan.FromSeconds(30);
-    public Task<VideoLikeReport> ReportAsync(Guid? companyId, int? days, CancellationToken token)
+    public Task<VideoLikeReport> ReportAsync(CompanyScope scope, int? days, CancellationToken token)
     {
         var period = days is > 0 and <= 366 ? days : null;
-        return cache.GetOrCreateAsync($"video-like-report:{companyId:N}:{period}", entry =>
+        return cache.GetOrCreateAsync($"video-like-report:{scope.Key}:{period}", entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = Kept;
-            return LoadAsync(companyId, period, token);
+            return LoadAsync(scope, period, token);
         })!;
     }
 
-    private async Task<VideoLikeReport> LoadAsync(Guid? companyId, int? days, CancellationToken token)
+    private async Task<VideoLikeReport> LoadAsync(CompanyScope scope, int? days, CancellationToken token)
     {
+        // every company is read as the operation reads them, and every query keeps to the companies of the scope
+        using var across = db.AcrossCompanies();
         var now = clock.GetUtcNow();
         var today = DateOnly.FromDateTime(now.ToOffset(Brasilia.Offset).DateTime);
         // the period starts at the beginning of a day in Brasília, so the chart and the totals agree
         DateTimeOffset? since = days is { } length ? new DateTimeOffset(today.AddDays(1 - length).ToDateTime(TimeOnly.MinValue), Brasilia.Offset).ToUniversalTime() : null;
-        var names = await db.Tenants.AsNoTracking().Select(company => new { company.Id, company.Name }).ToDictionaryAsync(item => item.Id, item => item.Name, token);
-        var allLikes = db.VideoLikes.AsNoTracking();
-        // the companies with likes, for the filter: always all of them
+        var names = await db.Tenants.Companies().AsNoTracking().Select(company => new { company.Id, company.Name }).ToDictionaryAsync(item => item.Id, item => item.Name, token);
+        var allLikes = db.VideoLikes.AsNoTracking().InScope(scope);
+        // the companies with likes, for the filter: every one of the scope
         var byCompany = await allLikes.GroupBy(item => item.TenantId).Select(group => new { group.Key, Likes = group.Count() }).ToListAsync(token);
         var companies = byCompany.Select(item => new VideoLikeCompany(item.Key, names.GetValueOrDefault(item.Key) ?? "Empresa removida", item.Likes))
             .OrderByDescending(item => item.Likes).ThenBy(item => item.Name).ToArray();
 
-        var everLiked = companyId is { } only ? allLikes.OfCompany(only) : allLikes;
+        var everLiked = allLikes;
         var likes = since is { } start ? everLiked.Where(item => item.LikedAt >= start) : everLiked;
         int? previous = since is { } from && days is { } span
             ? await everLiked.CountAsync(item => item.LikedAt >= from.AddDays(-span) && item.LikedAt < from, token)
             : null;
         var total = await likes.CountAsync(token);
         var people = await likes.Select(item => item.UserId).Distinct().CountAsync(token);
-        var comments = db.VideoComments.AsNoTracking().Where(item => item.ParentId == null && item.RemovedAt == null && item.HiddenAt == null &&
-            (companyId == null || item.TenantId == companyId) && (since == null || item.SentAt >= since));
+        var comments = db.VideoComments.AsNoTracking().InScope(scope).Where(item => item.ParentId == null && item.RemovedAt == null && item.HiddenAt == null &&
+            (since == null || item.SentAt >= since));
         var commentTotal = await comments.CountAsync(token);
         // the answers to them, in the same period, while the comment they answer is still there
-        var replyTotal = await db.VideoComments.AsNoTracking().Where(item => item.ParentId != null && item.RemovedAt == null && item.HiddenAt == null &&
-            (companyId == null || item.TenantId == companyId) && (since == null || item.SentAt >= since) &&
+        var replyTotal = await db.VideoComments.AsNoTracking().InScope(scope).Where(item => item.ParentId != null && item.RemovedAt == null && item.HiddenAt == null &&
+            (since == null || item.SentAt >= since) &&
             db.VideoComments.Any(parent => parent.Id == item.ParentId && parent.RemovedAt == null && parent.HiddenAt == null)).CountAsync(token);
         // the likes the comments under the videos got, in the period: a comment liked is one that people agree with
-        var commentLikes = await db.CommentLikes.AsNoTracking().Where(like => (companyId == null || like.TenantId == companyId) && (since == null || like.LikedAt >= since) &&
+        var commentLikes = await db.CommentLikes.AsNoTracking().InScope(scope).Where(like => (since == null || like.LikedAt >= since) &&
             db.VideoComments.Any(comment => comment.Id == like.CommentId && comment.RemovedAt == null && comment.HiddenAt == null &&
                 (comment.ParentId == null || db.VideoComments.Any(parent => parent.Id == comment.ParentId && parent.RemovedAt == null && parent.HiddenAt == null)))).CountAsync(token);
         var feedbacks = likes.Where(item => item.Comment != null);
@@ -78,8 +82,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
 
         // who watched each video, all the time: anyone with progress on a lesson of it
         var watched = await (from progress in db.LearningProgress.AsNoTracking()
-                             join lesson in db.LearningLessons.AsNoTracking() on progress.LessonId equals lesson.Id
-                             where companyId == null || lesson.TenantId == companyId
+                             join lesson in db.LearningLessons.AsNoTracking().InScope(scope) on progress.LessonId equals lesson.Id
                              group progress.ParticipantId by lesson.ProviderAssetReference into watchers
                              select new { Reference = watchers.Key, People = watchers.Distinct().Count() })
             .ToDictionaryAsync(item => item.Reference, item => item.People, token);
@@ -103,7 +106,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
 
         // the comments (and answers) under the videos that got the most likes in the period
         var topLiked = await db.CommentLikes.AsNoTracking()
-            .Where(like => (companyId == null || like.TenantId == companyId) && (since == null || like.LikedAt >= since))
+            .InScope(scope).Where(like => since == null || like.LikedAt >= since)
             .GroupBy(like => like.CommentId).Select(group => new { CommentId = group.Key, Likes = group.Count() })
             .Join(db.VideoComments.AsNoTracking().Where(comment => comment.RemovedAt == null && comment.HiddenAt == null &&
                     // an answer counts while the comment it answers is still there
@@ -118,7 +121,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
                 .Select(group => new { group.Key.VideoReference, group.Key.TenantId, Likes = group.Count() }).ToListAsync(token))
             .ToLookup(item => item.VideoReference);
         // the name a company gave a video is that company's: inside one, only its own lessons name the videos
-        var lessons = companyId is { } owner ? db.LearningLessons.AsNoTracking().OfCompany(owner) : db.LearningLessons.AsNoTracking();
+        var lessons = db.LearningLessons.AsNoTracking().InScope(scope);
         var titles = await lessons.Where(lesson => references.Contains(lesson.ProviderAssetReference))
             .GroupBy(lesson => lesson.ProviderAssetReference)
             .Select(group => new { group.Key, Title = group.Max(lesson => lesson.Title) }).ToDictionaryAsync(item => item.Key, item => item.Title, token);
@@ -186,14 +189,15 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
     /// Everything said about one video, in every company or in one, all the time: every feedback of its likes (the newest
     /// first) and every comment under it that is still visible, each with its whole conversation (the oldest answer first).
     /// </summary>
-    public async Task<VideoLikeConversation> ConversationAsync(string reference, Guid? companyId, CancellationToken token)
+    public async Task<VideoLikeConversation> ConversationAsync(string reference, CompanyScope scope, CancellationToken token)
     {
-        var feedback = await db.VideoLikes.AsNoTracking()
-            .Where(item => item.VideoReference == reference && item.Comment != null && (companyId == null || item.TenantId == companyId))
+        using var across = db.AcrossCompanies();
+        var feedback = await db.VideoLikes.AsNoTracking().InScope(scope)
+            .Where(item => item.VideoReference == reference && item.Comment != null)
             .OrderByDescending(item => item.CommentedAt).Take(ConversationLimit)
             .Select(item => new { item.TenantId, item.UserId, Body = item.Comment!, At = item.CommentedAt ?? item.LikedAt }).ToListAsync(token);
-        var visible = db.VideoComments.AsNoTracking()
-            .Where(item => item.VideoReference == reference && item.RemovedAt == null && item.HiddenAt == null && (companyId == null || item.TenantId == companyId));
+        var visible = db.VideoComments.AsNoTracking().InScope(scope)
+            .Where(item => item.VideoReference == reference && item.RemovedAt == null && item.HiddenAt == null);
         var roots = await visible.Where(item => item.ParentId == null).OrderByDescending(item => item.Id).Take(ConversationLimit)
             .Select(item => new { item.Id, item.TenantId, item.AuthorId, item.FromOperation, item.Body, item.SentAt }).ToListAsync(token);
         var rootIds = roots.Select(item => item.Id).ToArray();

@@ -12,6 +12,6 @@ public sealed class GetCompanyTeam(CompanyPeopleAccess people, ICompanyTeamQueri
         var manager = await people.AdministratorAsync(cancellationToken);
         if (!manager.IsSuccess) return Result<CompanyTeam>.Failure(manager.Error);
         var team = await queries.TeamAsync(manager.Value.Tenant, cancellationToken);
-        return Result<CompanyTeam>.Success(team with { Appoints = manager.Value.Reach.Level == CompanyLevel.Operation });
+        return Result<CompanyTeam>.Success(team with { Appoints = manager.Value.Reach.Level == CompanyLevel.Operation || manager.Value.Reach.ForPartner });
     }
 }

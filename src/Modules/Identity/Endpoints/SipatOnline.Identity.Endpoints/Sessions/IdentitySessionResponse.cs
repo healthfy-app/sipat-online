@@ -23,7 +23,7 @@ public sealed record IdentitySessionResponse(
         session.DisplayName,
         session.Reach.Level,
         session.Coordinates,
-        SessionCan.Of(session.Reach, session.Learns),
+        SessionCan.Of(session.Reach, session.Learns, session.Resells),
         session.VideoStorageOrigin,
         session.Roles);
 }

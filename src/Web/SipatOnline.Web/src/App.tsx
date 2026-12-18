@@ -62,6 +62,7 @@ import { dayLabel } from './access/dates';
 import PlanDoor from './plans/PlanDoor';
 import { useNewVersionReload } from './versionWatch';
 import VideoUploadTray from './videoUploads/VideoUploadTray';
+import { PartnerCompanyBanner, partnerActing, partnerCompanyKey, partnerPages, partnerPortalTenant, resells, restorePartnerCompany } from './partners/partnerPages';
 
 // The pages of the company's administration and of the operation load when they are opened: a participant, who only
 // ever sees the learning pages, does not download them.
@@ -124,8 +125,9 @@ export default function App() {
         // whose address this is comes from the server, not from the look: the operation's address painted as a company
         // still signs in as the operation (taken for a company's, it refused the operator and hid a session that was on)
         const platformPortal = portalTenant.platformPortal ?? portalTenant.tenantKey === 'platform';
+        if (portalTenant.partnerPortal) restorePartnerCompany();
         const session = await getSession(platformPortal);
-        let tenant = portalTenant;
+        let tenant = portalTenant.partnerPortal ? await partnerPortalTenant(portalTenant, session) : portalTenant;
         if (platformPortal && session?.can.operate &&
             window.location.pathname.startsWith('/admin/')) {
           const companyId = new URLSearchParams(window.location.search).get('companyId')
@@ -237,9 +239,7 @@ export default function App() {
   ): Promise<IdentitySession> {
     await signIn(loginIdentifier, password, isPlatformPortal);
     const session = await getSession(isPlatformPortal);
-    if (!session) {
-      throw new Error('A sessão não foi iniciada. Confira suas credenciais.');
-    }
+    if (!session) throw new Error('A sessão não foi iniciada. Confira suas credenciais.');
 
     sessionReadAt.current = Date.now();
     setState((current) =>
@@ -341,6 +341,7 @@ export default function App() {
                   </Suspense>
                 : <Navigate to="/" replace />}
           />
+          {partnerPages({ tenant: state.tenant, session: state.session, onSignOut: handleSignOut, onSaved: tenant => setState(current => (current.status === 'ready' ? { ...current, tenant } : current)) })}
           <Route
             element={
               <ProtectedPortal
@@ -392,7 +393,7 @@ export default function App() {
             <Route element={<LegacySipatRedirect to={({ companyId, sipatId }) => `/platform/companies/${companyId}/treinamentos/${sipatId}`} />} path="/platform/companies/:companyId/sipats/:sipatId" />
             <Route
               path="/admin/learning"
-              element={managed(<CollaboratorsPage canAppoint={session?.can.operate} canDelegate={session?.can.delegate} />)}
+              element={managed(<CollaboratorsPage canAppoint={session?.can.operate || partnerActing()} canDelegate={session?.can.delegate} />)}
             />
             <Route path="/admin/certificados" element={managed(<CertificatesRepositoryPage />)} />
             <Route
@@ -804,6 +805,7 @@ function ProtectedPortal({
           </a>
         </aside>
       )}
+      {partnerActing() && <PartnerCompanyBanner company={tenant.tenantName} />}
       <div className={`portal-body${isLearnerOnly ? ' portal-body-learner' : ''}`}>
         {isLearnerOnly && (
           <aside aria-label="Área do aluno" className="learner-sidebar">
@@ -984,7 +986,7 @@ function managesCompany(session: IdentitySession): boolean {
 
 function clearCompanyAdministration(): void {
   configureCompanyAdministration(null);
-  sessionStorage.removeItem(companyContextKey);
+  [companyContextKey, partnerCompanyKey].forEach(key => sessionStorage.removeItem(key));
 }
 
 /**
@@ -1004,13 +1006,10 @@ function LeaveCompanyPanel({ active }: { active: boolean }) {
 
 function getLandingPage(session: IdentitySession): string {
   // arrived by the link of a training: after signing in, straight to it
-  if (session.can.learn && linkedTraining()) {
-    return '/learning';
-  }
-
-  if (session.can.operate) {
-    return '/platform';
-  }
+  if (session.can.learn && linkedTraining()) return '/learning';
+  if (session.can.operate) return '/platform';
+  // the partner's manager starts on the partner's panel; inside one of its companies, on the company's
+  if (resells(session) && !getCompanyAdministrationId()) return '/parceiro';
 
   return managesCompany(session) || !session.can.learn ? '/admin/dashboard' : '/learning';
 }

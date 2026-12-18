@@ -7,6 +7,7 @@ using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Infrastructure.Persistence;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Identity.Infrastructure.Platform;
 
@@ -15,7 +16,7 @@ public sealed class EfPlatformEmployeeStatusStore(PlatformDbContext dbContext, U
 {
     public async Task<Result<IReadOnlyList<Guid>>?> SetActiveAsync(Guid tenantId, IReadOnlyCollection<Guid> userIds, bool isActive, CancellationToken cancellationToken)
     {
-        if (!await dbContext.Tenants.AnyAsync(tenant => tenant.Id == tenantId, cancellationToken))
+        if (!await dbContext.Tenants.Companies().AnyAsync(tenant => tenant.Id == tenantId, cancellationToken))
         {
             return null;
         }

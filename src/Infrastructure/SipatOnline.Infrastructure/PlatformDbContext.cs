@@ -20,7 +20,32 @@ public sealed class PlatformDbContext(
     /// The company of the request, read by the global company filter (<see cref="CompanyFilter"/>) at each query. Null
     /// for the operation and the work in the background, which see every company.
     /// </summary>
-    internal Guid? CurrentCompanyId => tenantContext?.CurrentTenantId?.Value;
+    internal Guid? CurrentCompanyId => readingAcross > 0 ? null : tenantContext?.CurrentTenantId?.Value;
+
+    private int readingAcross;
+
+    /// <summary>
+    /// Every query of this context reads every company while the returned scope lasts, as the operation's do: for a page of
+    /// many companies that keeps to its companies by hand (<see cref="CompanyFilter.InScope{T}"/>), where a partner's
+    /// request would otherwise read only the partner's own rows. In the closed list of CompanyFilterExceptionsTests.
+    /// </summary>
+    public IDisposable AcrossCompanies()
+    {
+        readingAcross++;
+        return new ReadingAcross(this);
+    }
+
+    private sealed class ReadingAcross(PlatformDbContext context) : IDisposable
+    {
+        private bool done;
+
+        public void Dispose()
+        {
+            if (done) return;
+            done = true;
+            context.readingAcross--;
+        }
+    }
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 

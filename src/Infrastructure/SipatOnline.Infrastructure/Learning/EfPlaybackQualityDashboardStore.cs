@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Learning.Application.Quality;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Infrastructure.Learning;
 
@@ -16,7 +17,7 @@ public sealed class EfPlaybackQualityDashboardStore(PlatformDbContext dbContext)
 
     public async Task<CompanyQualityScope?> FindScopeAsync(Guid companyId, CancellationToken cancellationToken)
     {
-        var company = await dbContext.Tenants.AsNoTracking()
+        var company = await dbContext.Tenants.Companies().AsNoTracking()
             .Where(item => item.Id == companyId)
             .Select(item => new { item.Id, item.Name, item.Key })
             .FirstOrDefaultAsync(cancellationToken);
@@ -98,7 +99,7 @@ public sealed class EfPlaybackQualityDashboardStore(PlatformDbContext dbContext)
     public async Task<IReadOnlyList<CompanyQualityTotals>> CompareAsync(
         DateTimeOffset from, DateTimeOffset toExclusive, CancellationToken cancellationToken)
     {
-        var companies = await dbContext.Tenants.AsNoTracking()
+        var companies = await dbContext.Tenants.Companies().AsNoTracking()
             .Where(company => dbContext.SipatEvents.Any(sipat =>
                 sipat.TenantId == company.Id && sipat.StartsAt < toExclusive && sipat.EndsAt >= from))
             .OrderBy(company => company.Name)

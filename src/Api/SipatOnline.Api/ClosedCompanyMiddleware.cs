@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
+using SipatOnline.Infrastructure;
 
 namespace SipatOnline.Api;
 
@@ -14,7 +15,9 @@ public sealed class ClosedCompanyMiddleware(RequestDelegate next)
     {
         var user = context.User;
         if (user.IsInRole(PlatformRoles.PlatformOperator) ||
-            ClosedCompany.Lets(context.Request.Method, context.Request.Path, user.Identity?.IsAuthenticated is true, user.IsInRole(PlatformRoles.ClientAdmin)) ||
+            // a partner's manager inside one of its companies counts as its administrator: a closed one, they only read
+            ClosedCompany.Lets(context.Request.Method, context.Request.Path, user.Identity?.IsAuthenticated is true,
+                user.IsInRole(PlatformRoles.ClientAdmin) || PartnerActing.Is(context)) ||
             await ClosedCompany.RefusalAsync(context) is not { } refusal)
         {
             await next(context);

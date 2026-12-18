@@ -8,10 +8,11 @@ public sealed class CompanyReach
 {
     private readonly HashSet<Guid>? units;
 
-    private CompanyReach(CompanyLevel level, HashSet<Guid>? units)
+    private CompanyReach(CompanyLevel level, HashSet<Guid>? units, bool forPartner = false)
     {
         Level = level;
         this.units = units;
+        ForPartner = forPartner;
     }
 
     /// <summary>The operation: the whole company, and the accounts of who administrates it.</summary>
@@ -20,10 +21,19 @@ public sealed class CompanyReach
     /// <summary>An administrator: the whole company.</summary>
     public static CompanyReach Administrator { get; } = new(CompanyLevel.Administrator, null);
 
+    /// <summary>
+    /// The manager of the company's partner, inside it: the whole company, as an administrator, but the administrators
+    /// only to see. They choose new ones and never change nor remove one.
+    /// </summary>
+    public static CompanyReach PartnerManager { get; } = new(CompanyLevel.Administrator, null, forPartner: true);
+
     /// <summary>A collaborator: nobody's but their own.</summary>
     public static CompanyReach Collaborator { get; } = new(CompanyLevel.Collaborator, []);
 
     public CompanyLevel Level { get; }
+
+    /// <summary>The partner's manager (see <see cref="PartnerManager"/>).</summary>
+    public bool ForPartner { get; }
 
     /// <summary>The units reached; null is the whole company, with who has no unit.</summary>
     public IReadOnlyCollection<Guid>? Units => units;
@@ -71,7 +81,7 @@ public sealed class CompanyReach
     public AccountPower Over(CompanyLevel other, Guid? otherUnit, bool self) => Level switch
     {
         CompanyLevel.Operation => AccountPower.Account,
-        CompanyLevel.Administrator => self || other >= CompanyLevel.Administrator ? AccountPower.Record : AccountPower.Account,
+        CompanyLevel.Administrator => self || other >= CompanyLevel.Administrator ? ForPartner ? AccountPower.See : AccountPower.Record : AccountPower.Account,
         CompanyLevel.Coordinator => !Covers(otherUnit) ? AccountPower.None
             : self || other >= CompanyLevel.Coordinator ? AccountPower.See : AccountPower.Account,
         _ => AccountPower.None,

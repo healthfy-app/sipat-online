@@ -25,7 +25,7 @@ public sealed class ProvisionUser(
         if (!company.IsSuccess) return Result<User>.Failure(company.Error);
         var reach = await access.ReachAsync(cancellationToken);
         if (!reach.WholeCompany) return Result<User>.Failure(IdentityErrors.CannotProvision);
-        if (reach.Level != CompanyLevel.Operation && request.Role != PlatformRoles.Participant)
+        if (reach.Level != CompanyLevel.Operation && request.Role != PlatformRoles.Participant && !(reach.ForPartner && request.Role == PlatformRoles.ClientAdmin))
             return Result<User>.Failure(IdentityErrors.OnlyOperationAppoints);
         var user = User.Create(company.Value, request.LoginIdentifier, request.DisplayName, clock.GetUtcNow());
         if (!user.IsSuccess) return Result<User>.Failure(user.Error);

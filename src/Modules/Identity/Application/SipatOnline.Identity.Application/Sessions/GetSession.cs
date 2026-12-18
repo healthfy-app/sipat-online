@@ -36,6 +36,7 @@ public sealed class GetSession(
             units,
             Learns: account.Roles.Contains(PlatformRoles.Participant),
             videoStorage.Origin,
-            account.Roles));
+            account.Roles,
+            Resells: account.Roles.Contains(PlatformRoles.PartnerManager)));
     }
 }

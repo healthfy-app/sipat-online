@@ -34,6 +34,9 @@ export interface PlatformCompanyOverview extends PlatformCompany {
   /** How to reach the company (e-mail, telephone, or both) and its street address, for the map. */
   contact?: string | null;
   address?: string | null;
+  /** The partner (reseller) the company is under; absent or null: sold by SIPAT Online itself. */
+  partnerId?: string | null;
+  partnerName?: string | null;
   /** The last day the company is open (yyyy-MM-dd); absent or null is no term. */
   accessUntil?: string | null;
   /** How many times it was opened again: renewals bought on the site and not undone, and the operation's reopenings. */

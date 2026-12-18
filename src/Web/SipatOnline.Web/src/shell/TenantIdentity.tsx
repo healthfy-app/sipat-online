@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import type { TenantBranding } from '@/api';
 
-/** Whose portal this is: the company's logo (alone when it is wide, or when the plan gives it its own identity) or SIPAT's, with the name. */
+/**
+ * Whose portal this is, at the top of the side menu and of the sign-in: the logo and the name (or the SIPAT Online logo
+ * when there is none). The company's, the operation's and the partner's portals show it the same way.
+ */
 export default function TenantIdentity({
   tenant,
   compact,

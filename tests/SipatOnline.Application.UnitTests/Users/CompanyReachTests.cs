@@ -116,4 +116,17 @@ public sealed class CompanyReachTests
         CompanyLevel.Coordinator => Coordinator,
         _ => CompanyReach.Collaborator
     };
+
+    [Fact]
+    public void The_manager_of_a_partner_sees_the_administrators_and_changes_nobody_above_a_collaborator()
+    {
+        var partner = CompanyReach.PartnerManager;
+
+        Assert.True(partner.WholeCompany);
+        Assert.True(partner.ForPartner);
+        Assert.Equal(AccountPower.See, partner.Over(CompanyLevel.Administrator, null, self: false));
+        Assert.Equal(AccountPower.Account, partner.Over(CompanyLevel.Collaborator, null, self: false));
+        Assert.Equal(AccountPower.Account, partner.Over(CompanyLevel.Coordinator, Serra, self: false));
+        Assert.False(CompanyReach.Administrator.ForPartner);
+    }
 }

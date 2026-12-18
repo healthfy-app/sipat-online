@@ -77,6 +77,7 @@ export function CompanyAdminNav({ administers, capabilities, learns, operation, 
       // the operation inside a company is on its own address: the company's is made from the company's key
       address: tenant.platformPortal ? companyAddress(tenant.tenantKey) : window.location.origin,
     })} />
+    {/* the partner's manager buys it too, at the site's checkout: the way up is everyone's who administers */}
     {administers && capabilities?.plan && capabilities.plan !== 'Diamante' && <NavLink
       // made of the metal of the next plan, like everything that leads to it
       className={`mt-3 flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${metalButton[planOptions[planRank(capabilities.plan) + 1].id]}`}

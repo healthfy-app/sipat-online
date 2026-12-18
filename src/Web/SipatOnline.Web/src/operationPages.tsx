@@ -10,6 +10,8 @@ const FinancePage = lazy(() => import('./finance/FinancePage').catch(reloadForNe
 const EntriesPage = lazy(() => import('./entries/EntriesPage').catch(reloadForNewVersion));
 const DrawPage = lazy(() => import('./draws/DrawPage').catch(reloadForNewVersion));
 const CompanyFeaturesPage = lazy(() => import('./companies/CompanyFeaturesPage').catch(reloadForNewVersion));
+const PlatformPartnersPage = lazy(() => import('./partners/PlatformPartnersPage').catch(reloadForNewVersion));
+const PartnerSeeAsPage = lazy(() => import('./partners/PartnerSeeAsPage').catch(reloadForNewVersion));
 const CompanyLifecyclePage = lazy(() => import('./companies/CompanyLifecyclePage').catch(reloadForNewVersion));
 
 // the draw in the company's menu (only where it is on) goes with the draw's pages
@@ -27,6 +29,9 @@ export function operationPages(operated: (page: ReactNode) => ReactNode, managed
     <Route path="/platform/curtidas" element={operated(<ReactionsPage />)} />
     <Route path="/platform/mapa" element={operated(<MapPage />)} />
     <Route path="/platform/financeiro" element={operated(<FinancePage />)} />
+    {/* the partners (resellers), and the operation seeing a partner's panel as its managers do */}
+    <Route path="/platform/parceiros" element={operated(<PlatformPartnersPage />)} />
+    <Route path="/platform/parceiros/:partnerId/ver/*" element={operated(<PartnerSeeAsPage />)} />
     {/* the prize draw at the end of a training, and every switch of a company: the operation turns the draw on there */}
     <Route path="/admin/sorteio" element={managed(<DrawPage />)} />
     <Route path="/platform/companies/:companyId/sorteio" element={operated(<CompanyContext>{companyId => <DrawPage key={companyId} />}</CompanyContext>)} />
