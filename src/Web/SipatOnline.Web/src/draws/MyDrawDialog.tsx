@@ -5,7 +5,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { Avatar } from '@/profile/Avatar';
 import PrizePhoto from './PrizePhoto';
-import { day, plural } from './drawWords';
+import { day, drawWhenLong, plural } from './drawWords';
 
 /**
  * The draw of a training as the participant sees it: the prizes, with their photos; whether they are in, with how many
@@ -14,7 +14,7 @@ import { day, plural } from './drawWords';
 export default function MyDrawDialog({ draw, onClose }: { draw: MyDraw; onClose: () => void }) {
   const published = draw.stage === 'Published';
   const title = published ? (draw.won ? 'Parabéns, você ganhou!' : 'Resultado do sorteio') : (draw.name ?? 'Sorteio de encerramento');
-  const when = draw.scheduledAt ? new Date(draw.scheduledAt).toLocaleString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : null;
+  const when = draw.scheduledAt ? drawWhenLong(draw.scheduledAt) : null;
   const won = draw.prizeList.find(prize => prize.prize === draw.prize);
   const photoOf = (prize: number) => draw.prizeList.find(item => item.prize === prize)?.photo ?? null;
   return <Dialog description={published && draw.name ? `${draw.name} · ${draw.title}` : draw.title} onClose={onClose} title={title}>

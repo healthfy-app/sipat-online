@@ -26,6 +26,14 @@ export const releases: Release[] = [
     ],
   },
   {
+    version: '1.62.1', date: '18/12/2026', title: 'Tela de Sorteios mais clara',
+    changes: [
+      { kind: 'melhoria', text: 'Em Sorteios, cada sorteio tem a sua linha, com os seus botões: Ver ganhadores, Telão ou Continuar. Com vários sorteios no mesmo treinamento, fica claro qual é qual.' },
+      { kind: 'melhoria', text: '"Programar sorteio" fica sempre à mão em cada treinamento, e o sorteio programado mostra quanto falta ("em 6 min"). Quando chega a hora, a lista se atualiza sozinha.' },
+      { kind: 'correcao', text: 'O dia e a hora dos sorteios aparecem sempre no horário de Brasília, também para o participante, e o período do treinamento é o mesmo de Conteúdos.' },
+    ],
+  },
+  {
     version: '1.62.0', date: '18/12/2026', title: 'Prazo de uso da empresa e "Fazer outra SIPAT"',
     changes: [
       { kind: 'novo', text: 'A empresa pode ter um prazo de uso, a data "Aberta até". Até esse dia, tudo funciona como sempre. Quando a empresa tem prazo de uso, o administrador vê um aviso com a data nos últimos 7 dias. Empresa sem prazo de uso continua como sempre.' },
