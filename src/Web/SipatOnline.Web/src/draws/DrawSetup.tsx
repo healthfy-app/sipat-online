@@ -1,4 +1,6 @@
-import { ArrowLeft, Camera, Gift, Plus, X } from 'lucide-react';
+import {
+  ArrowLeft, Building2, CalendarCheck, Camera, ChartPie, Check, CircleCheckBig, Gift, MapPinned, Plus, Ticket, Users, X, type LucideIcon,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { previewDraw, startDraw, type DrawChances, type DrawMode, type DrawPreview, type DrawRule, type DrawTraining } from '@/api';
 import { Button } from '@/components/ui/button';
@@ -16,14 +18,43 @@ let keys = 0;
 const blank = (): Prize => ({ key: ++keys, name: '', photo: null, preview: null, failure: '' });
 const keyOf = (unitId: string | null) => unitId ?? NONE;
 
-function Options<T extends string>({ name, options, value, onChange }: { name: string; options: { value: T; label: string; hint: string }[]; value: T; onChange: (value: T) => void }) {
-  return <div className="grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]" role="radiogroup">
-    {options.map(option => <label className={cn('m-0 grid cursor-pointer gap-0.5 rounded-lg border bg-card p-3 transition-colors',
-      value === option.value ? 'border-primary bg-primary/5 shadow-[inset_0_0_0_1px_var(--color-primary)]' : 'border-border hover:bg-accent')} key={option.value}>
-      <input checked={value === option.value} className="sr-only" name={name} onChange={() => onChange(option.value)} type="radio" />
-      <span className="text-sm font-semibold">{option.label}</span>
-      <span className="text-xs text-muted-foreground">{option.hint}</span>
-    </label>)}
+/** The picture of each choice, beside its words. */
+const icons: Record<DrawMode | DrawRule | DrawChances, LucideIcon> = {
+  Company: Building2, Unit: MapPinned,
+  Completed: CircleCheckBig, Half: ChartPie, Everyone: Users,
+  One: Ticket, PerDay: CalendarCheck,
+};
+
+/**
+ * One choice among a few, as cards: the chosen one takes the company's colour, its picture filled and its mark ticked;
+ * the others answer the pointer. A real radio underneath, so the keyboard moves between them and shows where it is.
+ */
+function Options<T extends DrawMode | DrawRule | DrawChances>({ name, options, value, onChange }: { name: string; options: { value: T; label: string; hint: string }[]; value: T; onChange: (value: T) => void }) {
+  return <div className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]" role="radiogroup">
+    {options.map(option => {
+      const chosen = value === option.value;
+      const Icon: LucideIcon = icons[option.value];
+      return <label className={cn('group relative m-0 flex cursor-pointer items-center gap-3 rounded-xl border bg-card py-3.5 pr-12 pl-3.5',
+        'transition-[border-color,box-shadow,background-color,translate] duration-200 ease-out motion-reduce:transition-none',
+        'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary',
+        chosen
+          ? 'border-primary bg-[linear-gradient(135deg,color-mix(in_oklab,var(--color-primary)_8%,transparent),transparent_70%)] shadow-[0_0_0_1px_var(--color-primary),0_10px_24px_-16px_var(--color-primary)]'
+          : 'border-border hover:-translate-y-px hover:border-[color-mix(in_oklab,var(--color-primary)_40%,var(--color-border))] hover:shadow-[0_8px_20px_-16px_rgb(0_0_0/0.35)] motion-reduce:hover:translate-y-0')} key={option.value}>
+        <input checked={chosen} className="sr-only" name={name} onChange={() => onChange(option.value)} type="radio" />
+        <span aria-hidden="true" className={cn('grid size-10 shrink-0 place-items-center rounded-lg transition-colors duration-200',
+          chosen ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground group-hover:text-primary')}>
+          <Icon className="size-5" />
+        </span>
+        <span className="grid min-w-0 gap-0.5">
+          <span className="text-sm leading-snug font-semibold">{option.label}</span>
+          <span className="text-xs leading-snug text-muted-foreground">{option.hint}</span>
+        </span>
+        <span aria-hidden="true" className={cn('absolute top-1/2 right-3.5 grid size-5 -translate-y-1/2 place-items-center rounded-full border-2 transition-colors duration-200',
+          chosen ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card group-hover:border-[color-mix(in_oklab,var(--color-primary)_50%,var(--color-border))]')}>
+          <Check className={cn('size-3 transition-[opacity,scale] duration-200', chosen ? 'scale-100 opacity-100' : 'scale-50 opacity-0')} strokeWidth={3.5} />
+        </span>
+      </label>;
+    })}
   </div>;
 }
 

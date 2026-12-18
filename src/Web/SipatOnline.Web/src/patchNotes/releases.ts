@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.60.1', date: '18/12/2026', title: 'Ranking visto pela SIPAT Online e escolhas do sorteio mais claras',
+    changes: [
+      { kind: 'melhoria', text: 'A SIPAT Online, ao entrar como administrador de uma empresa, vê o Ranking dos jogos como as pessoas da empresa veem: pódio, lista, setores e unidades. Os números de cada jogo continuam a um clique, na página da empresa.' },
+      { kind: 'melhoria', text: 'Ao preparar o sorteio, as escolhas de como separar, quem participa e as chances ganharam ícones, um marcador de escolha e a cor da empresa na opção marcada.' },
+    ],
+  },
+  {
     version: '1.60.0', date: '18/12/2026', title: 'Sorteio de encerramento, Funcionalidades por empresa e Libras mais rápida',
     changes: [
       { kind: 'novo', text: 'Sorteio de encerramento: no fim de cada treinamento, o administrador (ou o coordenador, nas suas unidades) sorteia prêmios entre quem participou, na empresa inteira ou separado por unidade. Ele escolhe quem entra (quem concluiu, quem fez metade ou todos), se cada dia concluído vale uma chance a mais e quais são os prêmios, cada um com nome e foto. Quem ganha não concorre de novo, e quem não está presente dá a vez a outro sorteado.' },
