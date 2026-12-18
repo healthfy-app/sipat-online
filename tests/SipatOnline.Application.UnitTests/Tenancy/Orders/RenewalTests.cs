@@ -130,6 +130,27 @@ public sealed class RenewalTests
     }
 
     [Fact]
+    public async Task Refunded_renewal_never_reopens_again()
+    {
+        var scene = new RenewalScene(Open);
+        await scene.PlacedAsync("boleto");
+        await scene.SayAsync("Paid");
+        await scene.MoveAsync("Allowed");
+        await scene.SayAsync("Refunded");
+        await scene.MoveAsync("Blocked");
+        Assert.Equal(Open, scene.Company.AccessUntil);
+
+        // let in again, the money that went back opens nothing, and nobody hears that it did
+        var told = scene.Mails.Rows.Select(row => row.Id).ToList();
+        Assert.True((await scene.MoveAsync("Allowed")).IsSuccess);
+        Assert.Equal(told, scene.Mails.Rows.Select(row => row.Id));
+        await scene.Renewals.ApplyAsync(scene.Order, "site", CancellationToken.None);
+
+        Assert.Equal((Open, CompanyPlan.Prata, (int?)50), (scene.Company.AccessUntil, scene.Company.Plan, scene.Company.MaxPeople));
+        Assert.Null(scene.Order.PreviousPlan);
+    }
+
+    [Fact]
     public async Task Undoing_an_older_renewal_after_a_newer_one_takes_back_only_its_own_days()
     {
         var scene = new RenewalScene(Open);

@@ -68,6 +68,8 @@ public sealed class EntryDoor(ISiteEntryStore entries, CompanySwitch companies, 
             return;
         }
 
+        // the money of it went back: letting it in opens nothing, and nobody is told that it did
+        if (order.Payment == OrderPaymentStatus.Refunded) return;
         await renewals.ApplyAsync(order, actor, cancellationToken);
         var kind = order.Payment == OrderPaymentStatus.Paid ? SiteMailKind.OrderPaid : SiteMailKind.PortalOpened;
         await mails.AgainAsync(kind, order.Id, TimeSpan.Zero, cancellationToken);
