@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.60.1', date: '18/12/2026', title: 'Libras mais rápida, no ritmo do vídeo e sem fundo branco',
+    changes: [
+      { kind: 'correcao', text: 'Os sinais de Libras ficam guardados no navegador depois da primeira vez. Antes, o boneco pedia cada sinal de novo ao governo, mais de um segundo por sinal, e ficava para trás do vídeo.' },
+      { kind: 'melhoria', text: 'O boneco sinaliza cada frase na velocidade que cabe no tempo dela, aprende o ritmo do próprio aparelho e acompanha a velocidade do vídeo. Ele não corta mais frases nem fica muito atrás da fala.' },
+      { kind: 'melhoria', text: 'O boneco de Libras aparece sem o quadro branco, direto sobre o vídeo, embaixo e à direita. A legenda abre espaço para ele, e o botão do quadro leva o boneco para a esquerda.' },
+    ],
+  },
+  {
     version: '1.60.0', date: '17/12/2026', title: 'Sorteio de encerramento e Funcionalidades por empresa',
     changes: [
       { kind: 'novo', text: 'Sorteio de encerramento: no fim de cada treinamento, o administrador (ou o coordenador, nas suas unidades) sorteia prêmios entre quem participou, na empresa inteira ou separado por unidade. Ele escolhe quem entra (quem concluiu, quem fez metade ou todos), se cada dia concluído vale uma chance a mais e quais são os prêmios, cada um com nome e foto. Quem ganha não concorre de novo, e quem não está presente dá a vez a outro sorteado.' },
