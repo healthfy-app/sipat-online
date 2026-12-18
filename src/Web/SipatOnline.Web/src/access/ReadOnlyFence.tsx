@@ -46,6 +46,6 @@ export default function ReadOnlyFence({ children }: { children: ReactNode }) {
     </button>
     <div className="contents [&_[data-write]]:opacity-60 [&_[data-write]]:cursor-not-allowed [&_form[data-write]]:opacity-100" onClickCapture={stop}
       onDropCapture={event => { if ((event.target as Element).closest?.("[data-write]")) { event.preventDefault(); event.stopPropagation(); explain("closed"); } }}
-      onSubmitCapture={event => { if ((event.target as Element).closest('[data-write]')) { event.preventDefault(); explain('closed'); } }} ref={root}>{children}</div>
+      onSubmitCapture={event => { if ((event.target as Element).closest('[data-write]')) { event.preventDefault(); event.stopPropagation(); explain('closed'); } }} ref={root}>{children}</div>
   </>;
 }
