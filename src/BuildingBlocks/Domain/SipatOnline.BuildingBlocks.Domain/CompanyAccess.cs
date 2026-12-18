@@ -36,15 +36,29 @@ public sealed record CompanyAccess(DateOnly? Until)
     /// <summary>Whether the term is over on the given day.</summary>
     public bool IsClosed(DateOnly today) => Until is { } until && today > until;
 
-    /// <summary>Whether a training that ended at <paramref name="endsAt"/> is frozen at <paramref name="now"/>.</summary>
-    public bool Freezes(DateTimeOffset endsAt, DateTimeOffset now) => HasTerm && now >= endsAt;
+    /// <summary>
+    /// The last day of a training that ends at <paramref name="endsAt"/>: the Brasília date of the instant just before it.
+    /// The panel saves the end as the UTC midnight after the last day, which is still that day in Brasília.
+    /// </summary>
+    public static DateOnly LastDay(DateTimeOffset endsAt) => Brasilia.DateOf(endsAt.AddTicks(-1));
 
     /// <summary>
-    /// Whether a training may end at <paramref name="endsAt"/>. A training ends at the midnight (UTC) after its last day, so the
-    /// latest end allowed is the one after the company's last open day.
+    /// The instant from which a training is over, at <paramref name="now"/>: the Brasília midnight that began today. A
+    /// training ends at the Brasília midnight after its last day, so one that ends at or before this instant is over.
     /// </summary>
-    public bool AllowsEnd(DateTimeOffset endsAt) =>
-        Until is not { } until || endsAt <= new DateTimeOffset(until.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+    public static DateTimeOffset EndedBy(DateTimeOffset now) => Brasilia.StartOf(Brasilia.DateOf(now));
+
+    /// <summary>
+    /// Whether a training that ends at <paramref name="endsAt"/> is frozen at <paramref name="now"/>: its last day is over in
+    /// Brasília.
+    /// </summary>
+    public bool Freezes(DateTimeOffset endsAt, DateTimeOffset now) => HasTerm && endsAt <= EndedBy(now);
+
+    /// <summary>
+    /// Whether a training may end at <paramref name="endsAt"/>: its last day, counted in Brasília, is not after the company's
+    /// last open day.
+    /// </summary>
+    public bool AllowsEnd(DateTimeOffset endsAt) => Until is not { } until || LastDay(endsAt) <= until;
 
     /// <summary>What the people of a closed company read, at the login and on the closed screen.</summary>
     public static string ClosedMessage(DateOnly until, string company) =>

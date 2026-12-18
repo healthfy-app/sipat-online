@@ -12,7 +12,7 @@ internal static class EndedTrainings
         this IQueryable<LearningAssignmentEntity> assignments, PlatformDbContext db, TrainingFreeze freeze)
     {
         if (!freeze.Applies) return assignments;
-        var ended = Ended(db, freeze.Now);
+        var ended = Ended(db, freeze.EndedBy);
         return assignments.Where(assignment => !ended.Contains(assignment.TrackId));
     }
 
@@ -20,13 +20,16 @@ internal static class EndedTrainings
         this IQueryable<LearningLessonEntity> lessons, PlatformDbContext db, TrainingFreeze freeze)
     {
         if (!freeze.Applies) return lessons;
-        var ended = Ended(db, freeze.Now);
+        var ended = Ended(db, freeze.EndedBy);
         return lessons.Where(lesson => !ended.Contains(lesson.TrackId));
     }
 
-    /// <summary>The days whose training ended at or before <paramref name="now"/>.</summary>
-    private static IQueryable<Guid> Ended(PlatformDbContext db, DateTimeOffset now) =>
+    /// <summary>
+    /// The days whose training ends at or before <paramref name="endedBy"/>, the Brasília midnight that began today: their
+    /// last day is over. The instant comes ready, so the comparison stays one the database runs.
+    /// </summary>
+    private static IQueryable<Guid> Ended(PlatformDbContext db, DateTimeOffset endedBy) =>
         db.LearningTracks
-            .Where(track => db.SipatEvents.Any(training => training.Id == track.SipatEventId && training.EndsAt <= now))
+            .Where(track => db.SipatEvents.Any(training => training.Id == track.SipatEventId && training.EndsAt <= endedBy))
             .Select(track => track.Id);
 }

@@ -9,6 +9,12 @@ const dayNumber = (day: string): number => { const [year, month, date] = day.sli
 /** Whole days from today to a day: 0 on that day, negative after it. */
 export const daysUntil = (day: string, now: Date = new Date()): number => dayNumber(day) - dayNumber(brasiliaToday(now));
 
+/** The last day (yyyy-MM-dd) of a training that ends at `endsAt`: the day in Brasília of the instant just before it ends. */
+export const lastDayOf = (endsAt: string): string => brasiliaToday(new Date(Date.parse(endsAt) - 1));
+
+/** Whether a training that ends at `endsAt` is over: its last day ended at the Brasília midnight after it, as the server says. */
+export const trainingEnded = (endsAt: string, now: Date = new Date()): boolean => daysUntil(lastDayOf(endsAt), now) < 0;
+
 /** The days before the end in which the panel already says it is coming. */
 export const warningDays = 7;
 

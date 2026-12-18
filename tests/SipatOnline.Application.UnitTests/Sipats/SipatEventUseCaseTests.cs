@@ -190,7 +190,8 @@ public sealed class SipatEventUseCaseTests
     {
         var tenantId = new TenantId(Guid.NewGuid());
         var world = new World(tenantId, PlatformRoles.ClientAdmin) { Term = new CompanyAccess(DateOnly.FromDateTime(CurrentTime.AddDays(10).Date)) };
-        var ended = SipatEvent.Reconstitute(Guid.NewGuid(), tenantId, "SIPAT", null, CurrentTime.AddDays(-3), CurrentTime.AddHours(-1),
+        // its last day was yesterday: the panel saves the UTC midnight that began today
+        var ended = SipatEvent.Reconstitute(Guid.NewGuid(), tenantId, "SIPAT", null, CurrentTime.AddDays(-3), new DateTimeOffset(CurrentTime.Date, TimeSpan.Zero),
             CurrentTime.AddDays(-5), SipatEventStatus.Cancelled).Value;
         world.Store.Events.Add(ended);
 

@@ -16,8 +16,8 @@ public sealed class TrainingWindowApiTests
 
     private static DateOnly Today => Brasilia.Today(TimeProvider.System);
 
-    // its last day was yesterday: it ended at the midnight (UTC) that began today
-    private static DateTimeOffset EndedAt => new(DateTime.UtcNow.Date, TimeSpan.Zero);
+    // its last day was yesterday in Brasília: the panel saves the UTC midnight of today, and it is over since the Brasília midnight
+    private static DateTimeOffset EndedAt => new(Today.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
 
     [DockerFact]
     public async Task Ended_training_is_frozen_for_the_company()

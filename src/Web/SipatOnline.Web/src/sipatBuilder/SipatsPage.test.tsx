@@ -213,4 +213,17 @@ describe('SIPATs of a company with a term', () => {
     await user.click(screen.getByRole('button', { name: /Novo treinamento/ }));
     expect(await screen.findByRole('dialog')).toHaveTextContent('A SIPAT da Aurora terminou em 15/01/2027.');
   });
+
+  // its last day is 13/11: the panel saved the end as 14/11 00:00 UTC, which is 21:00 of the 13th in Brasília
+  it.each([
+    ['23:59 of its last day in Brasília', '2026-11-14T02:59:00Z', 'Editar treinamento'],
+    ['the Brasília midnight after it', '2026-11-14T03:00:00Z', 'Editar treinamento (a SIPAT terminou)'],
+  ])('a training is frozen only from the Brasília midnight after its last day: %s', async (_, now, title) => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(now));
+    vi.mocked(api.listSipatEvents).mockResolvedValue({ offset: 0, limit: 100, totalCount: 1, items: [event('a', 'SIPAT Aurora', '2026-11-09T00:00:00Z', 'Published')] });
+    vi.mocked(api.listSipatPlans).mockResolvedValue([{ sipatEventId: 'a', days: 1, videos: 2, targets: [] }]);
+    open();
+    await screen.findByRole('link', { name: 'Abrir SIPAT Aurora' });
+    expect(screen.getByRole('button', { name: /Editar treinamento: SIPAT Aurora/ })).toHaveAttribute('title', title);
+  });
 });

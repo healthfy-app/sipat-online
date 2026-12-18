@@ -5,6 +5,7 @@ import {
   cancelSipatEvent, deleteSipat, setTrainingCover, getCompanyAdministrationId, getCompanyRegistry, launchSipat, listReadyTrainings, listSipatEvents, listSipatPlans, openSipatWeek, reactivateSipatEvent,
   type CompanyRegistry, type ReadyTraining, type SipatEvent, type SipatPlanSummary,
 } from '@/api';
+import { trainingEnded } from '@/access/dates';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
@@ -48,7 +49,7 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
   const closed = plan.readOnly;
   const frozen = (event: SipatEvent): ReadonlySet<Shut> | undefined => {
     if (closed) return allShut;
-    return plan.termed && new Date(event.endsAt) <= new Date() ? endedShut : undefined;
+    return plan.termed && trainingEnded(event.endsAt) ? endedShut : undefined;
   };
   const [events, setEvents] = useState<SipatEvent[] | null>(null);
   const [plans, setPlans] = useState<SipatPlanSummary[]>([]);

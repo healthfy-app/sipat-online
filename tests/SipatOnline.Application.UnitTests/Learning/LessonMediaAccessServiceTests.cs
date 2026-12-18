@@ -59,7 +59,8 @@ public sealed class LessonMediaAccessServiceTests
         var withTerm = store.Freeze;
         await Service(Tenant, Participant.ToString(), store, CompanyAccess.Open, now).AuthorizeAsync(Lesson, CancellationToken.None);
 
-        Assert.Equal(new TrainingFreeze(true, now), withTerm);
+        // the Brasília midnight that began the 10th
+        Assert.Equal(new TrainingFreeze(true, new DateTimeOffset(2027, 3, 10, 3, 0, 0, TimeSpan.Zero)), withTerm);
         Assert.Equal(TrainingFreeze.None, store.Freeze);
     }
 

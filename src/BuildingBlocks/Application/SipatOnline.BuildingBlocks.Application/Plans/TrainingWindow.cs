@@ -14,7 +14,7 @@ public sealed class TrainingWindow(ICompanyAccessReader companies, ICurrentActor
     {
         if (actor.IsInRole(PlatformRoles.PlatformOperator)) return TrainingFreeze.None;
         var access = await companies.CurrentAsync(cancellationToken);
-        return access.HasTerm ? new TrainingFreeze(true, clock.GetUtcNow()) : TrainingFreeze.None;
+        return access.HasTerm ? new TrainingFreeze(true, CompanyAccess.EndedBy(clock.GetUtcNow())) : TrainingFreeze.None;
     }
 
     /// <summary>
