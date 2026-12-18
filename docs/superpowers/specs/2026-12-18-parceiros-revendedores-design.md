@@ -176,6 +176,7 @@ Rota `/parceiro` no host do parceiro. Linguagem visual: a identidade do `/learni
   - A OPS pode abrir o portal antes do pagamento (como libera a entrada do boleto hoje).
 
 **Empresa pelo painel do parceiro**
+- **Decisão do operador (18/12/2026): para pôr uma empresa, o parceiro paga, pelo mesmo fluxo do site de vendas e o mesmo backend.** Nada de segundo caminho de compra: as mesmas telas do `/contratar` (abertas a partir do painel), o mesmo `SiteOrder`, a mesma cobrança no Asaas, o mesmo `ActivateSiteOrder`/`SiteCompanyOpener` e os mesmos Pendentes. O que muda é só o pedido levar o `PartnerId` (e o preço de parceiro): a empresa nasce ligada a ele. Até a etapa 3, quem liga empresa a parceiro é a OPS.
 - "Nova empresa": CNPJ do cliente (BrasilAPI) → plano e faixa de pessoas (tabela de preço de parceiro) → endereço da empresa → administrador do cliente (nome e e-mail, opcional: sem ele, o gestor monta tudo e convida depois) → pagamento avulso no Asaas, no cliente Asaas do parceiro (Pix, cartão, boleto) → a empresa abre com `PartnerId` e, pelo RAFA-0009, `AccessUntil` = abertura + 30.
 - "Fazer outra SIPAT" no cartão de uma empresa reabre a **mesma** empresa (renovação do RAFA-0009), com o preço de parceiro.
 - Esses pedidos entram em Pendentes com a marca do parceiro; a regra de entrada é a mesma da venda direta.
