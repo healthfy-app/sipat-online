@@ -2,15 +2,18 @@ import { Gift, Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { plural } from './drawWords';
-import { useDrawMoment } from './useDrawMoment';
+import type { useDrawMoment } from './useDrawMoment';
+
+type Moment = ReturnType<typeof useDrawMoment>['moment'];
 
 /**
- * The draw at the top of the company's overview: the big card on a training's last day (or after it, until the draw is
- * published), a short line in the week before, and the published result for a week. Nothing where it is off.
+ * The draw in the company's overview. `note`: a short mark in the line of the training on screen, in the week before
+ * and for a week after the result is published. `card`: the big card on a training's last day (or after it, until the
+ * draw is published). Nothing where it is off.
  */
-export default function DrawBanner({ to = '/admin/sorteio' }: { to?: string }) {
-  const { moment } = useDrawMoment();
+export default function DrawBanner({ moment, part, to = '/admin/sorteio' }: { moment: Moment; part: 'note' | 'card'; to?: string }) {
   if (!moment) return null;
+  if ((moment.kind === 'soon' || moment.kind === 'published') !== (part === 'note')) return null;
   if (moment.kind === 'soon') return <p className="m-0 inline-flex items-center gap-2 justify-self-start rounded-full bg-signal/15 px-3 py-1.5 text-sm">
     <Gift aria-hidden="true" className="size-4 text-warning" />Sorteio de <strong className="font-semibold">{moment.training.title}</strong> em {plural(moment.days, 'dia', 'dias')}
   </p>;
