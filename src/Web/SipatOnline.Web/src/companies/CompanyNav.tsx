@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BookOpen, Gauge, Heart, ShieldCheck, SlidersHorizontal, Trophy, UserPlus, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { NavLink, useLocation } from 'react-router-dom';
@@ -9,6 +9,7 @@ import { SignupBadge } from '@/signup/SignupBadge';
 import { offers, type PlanLock } from '@/plans/offers';
 import { PlanTag } from '@/plans/PlanPieces';
 import { UnitMenu } from '@/trainings/unitScope';
+import { SideLink } from '@/shell/SideLink';
 import { companyAddress } from './CompanyAddress';
 import CompanyAvatar from './CompanyAvatar';
 import CompanyPlanButton from './CompanyPlanButton';
@@ -48,7 +49,6 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
   }, [companyId]);
 
   const beyond = (lock: PlanLock) => plan !== null && planRank(plan) < planRank(offers[lock].from) && <PlanTag className="ml-auto" compact plan={offers[lock].from} />;
-  const link = (active: boolean) => `sidebar-link${active ? ' active' : ''}`;
   const inSipat = pathname === `${base}/treinamentos` || pathname.startsWith(`${base}/treinamentos/`);
   return <>
     <NavLink className="sidebar-link text-[0.8125rem] text-muted-foreground" end to="/platform"><ArrowLeft aria-hidden="true" className="mr-1.5 inline size-3.5" />Todas as empresas</NavLink>
@@ -68,16 +68,16 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
       <UnitMenu className="mb-0" />
     </div>
 
-    <NavLink className={link(inSipat)} to={`${base}/treinamentos`}>Conteúdos</NavLink>
-    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/colaboradores`}>Colaboradores</NavLink>
-    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/administracao`}>Administração</NavLink>
-    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/autocadastro`}>Autocadastro<SignupBadge key={companyId} /></NavLink>
+    <SideLink active={inSipat} icon={BookOpen} to={`${base}/treinamentos`}>Conteúdos</SideLink>
+    <SideLink icon={Users} to={`${base}/colaboradores`}>Colaboradores</SideLink>
+    <SideLink icon={ShieldCheck} to={`${base}/administracao`}>Administração</SideLink>
+    <SideLink icon={UserPlus} to={`${base}/autocadastro`} trail={<SignupBadge key={companyId} />}>Autocadastro</SideLink>
     {/* the likes are of every plan, so the item opens on them; the comments are the tab beside */}
-    <NavLink className={({ isActive }) => link(isActive || pathname === `${base}/comentarios`)} to={`${base}/curtidas`}>Curtidas e comentários<CommentsBadge key={companyId} /></NavLink>
-    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/ranking`}>Ranking dos jogos{beyond('ranking')}</NavLink>
+    <SideLink active={pathname === `${base}/curtidas` || pathname === `${base}/comentarios`} icon={Heart} to={`${base}/curtidas`} trail={<CommentsBadge key={companyId} />}>Curtidas e comentários</SideLink>
+    <SideLink icon={Trophy} to={`${base}/ranking`} trail={beyond('ranking')}>Ranking dos jogos</SideLink>
     <DrawLink companyId={companyId} key={companyId} to={`${base}/sorteio`} />
-    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/qualidade`}>Monitor de Desempenho</NavLink>
-    <NavLink className={({ isActive }) => link(isActive)} to={`${base}/funcionalidades`}>Funcionalidades</NavLink>
+    <SideLink icon={Gauge} to={`${base}/qualidade`}>Monitor de Desempenho</SideLink>
+    <SideLink icon={SlidersHorizontal} to={`${base}/funcionalidades`}>Funcionalidades</SideLink>
 
     {/* the company's address on its poster, with the look its own portal has (logo and colour follow its plan) */}
     {name && !inactive && <PromoteButton load={() => inCompany(companyId, getTenantBranding).then(look => ({
