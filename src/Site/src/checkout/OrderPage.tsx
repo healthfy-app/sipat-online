@@ -145,6 +145,7 @@ export default function OrderPage() {
             {renewed && <Part><Renewed order={order} heading={heading} /></Part>}
             {pays && (
               <Part ref={payment}>
+                {order.renewal && order.entry === 'Blocked' && <p role="status" className="text-base leading-relaxed text-muted">A renovação não foi liberada pela nossa equipe. Ela abre quando o banco confirmar o pagamento.</p>}
                 <PaymentPending order={order} payments={payments} said={said} heading={first((!order.opened || order.renewal) && !shut && !renewed)} onSay={setSaid} onOrder={answer('payment')}
                   onCheck={() => load(true)} onAccess={creates ? toAccess : undefined} />
               </Part>

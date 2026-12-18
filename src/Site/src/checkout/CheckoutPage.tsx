@@ -21,6 +21,7 @@ type Errors = Partial<Record<'cnpj' | 'company' | 'key' | 'name' | 'email' | 'ph
 
 const stepNames = ['Empresa', 'Administrador', 'Pagamento'];
 const expiredLink = 'Este link de renovação venceu. Peça outro no painel da empresa.';
+const unavailableLink = 'Não foi possível abrir a renovação agora. Tente de novo.';
 const knownNotice = "Essa empresa já é cliente da SIPAT Online. Para fazer outra SIPAT no mesmo endereço, use 'Fazer outra SIPAT' no painel da empresa.";
 
 /**
@@ -52,7 +53,8 @@ export default function CheckoutPage() {
 
   // another SIPAT of a company that exists: the link of the company's panel carries a ticket, and the server tells what it points to
   const renewalTicket = params.get('renovar');
-  const [renewal, setRenewal] = useState<{ state: 'loading' } | { state: 'ready'; data: Renewal } | { state: 'refused'; message: string } | null>(renewalTicket ? { state: 'loading' } : null);
+  const [renewal, setRenewal] = useState<{ state: 'loading' } | { state: 'ready'; data: Renewal } | { state: 'refused'; message: string; retry: boolean } | null>(renewalTicket ? { state: 'loading' } : null);
+  const [attempt, setAttempt] = useState(0);
   const fixed = renewal?.state === 'ready' ? renewal.data : null;
 
   // a returning customer is warned once for each CNPJ that adds up, never for a key pressed, and the purchase goes on either way
@@ -94,10 +96,13 @@ export default function CheckoutPage() {
       setEmail(data.email ?? '');
       setRenewal({ state: 'ready', data });
     }, problem => {
-      if (current) setRenewal({ state: 'refused', message: problem instanceof OrderError && problem.code !== 'order.renewal.invalid' ? problem.message : expiredLink });
+      if (!current) return;
+      // only a ticket the server calls invalid or ended is "venceu"; a failure on the way (offline, 5xx) can be tried again
+      const ended = problem instanceof OrderError && problem.code.startsWith('order.renewal');
+      setRenewal({ state: 'refused', message: ended ? expiredLink : unavailableLink, retry: !ended });
     });
     return () => { current = false; };
-  }, [renewalTicket]);
+  }, [renewalTicket, attempt]);
 
   useEffect(() => {
     if (renewalTicket || !isCnpj(cnpj)) return;
@@ -188,7 +193,10 @@ export default function CheckoutPage() {
                 <h1 ref={heading} tabIndex={-1} className={stepTitle}>Não foi possível abrir a renovação</h1>
                 <p role="alert" className="mt-1.5 text-base leading-relaxed text-muted">{renewal.message}</p>
               </div>
-              <Link to="/contratar" className={button('outline')}>Contratar uma nova SIPAT <ArrowRight aria-hidden="true" className="size-[18px]" /></Link>
+              <div className="flex flex-wrap gap-3">
+                {renewal.retry && <button type="button" onClick={() => { setRenewal({ state: 'loading' }); setAttempt(attempt + 1); }} className={button('signal')}>Tentar de novo</button>}
+                <Link to="/contratar" className={button('outline')}>Contratar uma nova SIPAT <ArrowRight aria-hidden="true" className="size-[18px]" /></Link>
+              </div>
             </div>
           )}
 
@@ -285,7 +293,7 @@ export default function CheckoutPage() {
           )}
 
           {open && step === 3 && (
-            <PaymentChoice key="pagamento" proposal={price.kind === 'proposal'} off={payments !== null && !payments.on}
+            <PaymentChoice key="pagamento" renewal={fixed !== null} proposal={price.kind === 'proposal'} off={payments !== null && !payments.on}
               busy={placing || payments === null} error={refusal} plan={plan} people={count} ways={ways} way={way} onWay={setChosen}
               onBack={() => go(2, false)} onPay={() => void pay()} heading={heading} className={motion} />
           )}

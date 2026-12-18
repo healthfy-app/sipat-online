@@ -88,7 +88,10 @@ public sealed class RenewalApiTests
         asaas.Payments[charge]["status"] = "RECEIVED";
         Assert.Equal(HttpStatusCode.OK, await Notice(site, charge));
         Assert.Equal(HttpStatusCode.OK, await Notice(site, charge));
-        Assert.Equal("Active", (await Post(site, "/api/site/orders/status", new { ticket = orderTicket, check = false })).GetProperty("status").GetString());
+        var paid = await Post(site, "/api/site/orders/status", new { ticket = orderTicket, check = false });
+        Assert.Equal("Active", paid.GetProperty("status").GetString());
+        // the page says the new last day, written aaaa-mm-dd
+        Assert.Equal(today.AddDays(30).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), paid.GetProperty("renewedUntil").GetString());
         // there is no password to create: the buyer comes in with the one they have
         await Post(site, "/api/site/orders/activate", new { ticket = orderTicket, password = "senha-da-ana" }, HttpStatusCode.Conflict);
 
