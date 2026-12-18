@@ -108,6 +108,11 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
   const [placing, setPlacing] = useState(false);
   const [accountAction, setAccountActionNow] = useState<'promote' | 'delete' | 'delegate' | 'password' | null>(null);
   // closed: no account is deleted, promoted or has its password reset; the lock says why
+  // one person's action from a row: refused before it leaves a selection behind
+  const rowAccountAction = (person: ParticipantAccount, action: NonNullable<typeof accountAction>) => {
+    if (readOnly) { explain('closed'); return; }
+    setSelected(new Set([person.id])); setAccountAction(action);
+  };
   const setAccountAction = (action: typeof accountAction) => (action && readOnly ? explain('closed') : setAccountActionNow(action));
   const [levelFilter, setLevelFilter] = useState<CompanyLevel | 'all'>('all');
   // who changed unit and coordinates another: asked about before the page goes on
@@ -201,6 +206,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
   const toggle = (id: string) => setSelected(current => { const next = new Set(current); if (!next.delete(id)) next.add(id); return next; });
 
   async function setStatus(active: boolean) {
+    if (readOnly) { explain('closed'); return; }
     const targets = (people ?? []).filter(person => selected.has(person.id) && person.isActive !== active && may(person, 'Account'));
     if (targets.length === 0) { setNotice(active ? 'As pessoas escolhidas já estão ativas.' : 'As pessoas escolhidas já estão inativas.'); return; }
     const coordinating = active ? 0 : targets.filter(person => person.level === 'Coordinator').length;
@@ -307,10 +313,10 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
 
     {selected.size > 0 && <div aria-label="Ações para os selecionados" className="flex flex-wrap items-center gap-2 rounded-lg bg-accent px-3 py-2" role="group">
       <strong className="text-sm">{selected.size} {selected.size === 1 ? 'selecionado' : 'selecionados'}</strong>
-      {chosen.some(person => !person.isActive && may(person, 'Account')) && <Button disabled={busy} onClick={() => void setStatus(true)} size="sm" variant="outline">Reativar</Button>}
-      {removable.length > 0 && <Button disabled={busy} onClick={() => void setStatus(false)} size="sm" variant="outline">Inativar</Button>}
+      {chosen.some(person => !person.isActive && may(person, 'Account')) && <Button disabled={busy} onClick={() => void setStatus(true)} size="sm" variant="outline">{readOnly && <Lock />} Reativar</Button>}
+      {removable.length > 0 && <Button disabled={busy} onClick={() => void setStatus(false)} size="sm" variant="outline">{readOnly && <Lock />} Inativar</Button>}
       {/* always there: a company with no unit yet makes the first one right in the dialog */}
-      {showPlacement && placeable.length > 0 && <Button disabled={busy} onClick={() => setPlacing(true)} size="sm" variant="outline">Unidade e setor</Button>}
+      {showPlacement && placeable.length > 0 && <Button disabled={busy} onClick={() => (readOnly ? explain('closed') : setPlacing(true))} size="sm" variant="outline">{readOnly && <Lock />} Unidade e setor</Button>}
       {chosen.some(delegable) && <Button disabled={busy} onClick={() => setAccountAction('delegate')} size="sm" variant="outline">Delegar coordenação</Button>}
       {canAppoint && chosen.length > 0 && chosen.every(person => person.isActive && person.level !== 'Administrator') && <Button disabled={busy} onClick={() => setAccountAction('promote')} size="sm" variant="outline">{readOnly && <Lock />} Tornar administrador</Button>}
       {removable.length > 0 && <Button disabled={busy} onClick={() => setAccountAction('password')} size="sm" variant="outline">{readOnly ? <Lock /> : <KeyRound />} Redefinir senha</Button>}
@@ -365,18 +371,18 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
               <TableCell className="text-right">
                 <div className="inline-flex gap-1.5">
                   <Button aria-label={`Ver andamento de ${person.displayName}`} onClick={() => setViewing(person)} size="sm" title="Ver andamento" variant="ghost"><ChartNoAxesColumn className="min-[1600px]:hidden" /><span className="max-[1599px]:sr-only">Ver andamento</span></Button>
-                  {may(person, 'Record') && <Button aria-label={`Editar ${person.displayName}`} onClick={() => setEditing(person)} size="sm" variant="outline"><Pencil /> Editar</Button>}
+                  {may(person, 'Record') && <Button aria-label={`Editar ${person.displayName}`} onClick={() => (readOnly ? explain('closed') : setEditing(person))} size="sm" variant="outline">{readOnly ? <Lock /> : <Pencil />} Editar</Button>}
                   {(delegable(person) || (canAppoint && person.isActive && person.level !== 'Administrator')) && <DropdownMenu modal={false}>
                     <DropdownMenuTrigger asChild><Button aria-label={`Ações de ${person.displayName}`} size="icon-sm" variant="ghost"><MoreHorizontal /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent>
-                      {delegable(person) && <DropdownMenuItem onSelect={() => { setSelected(new Set([person.id])); setAccountAction('delegate'); }}><MapPinned /> {person.level === 'Coordinator' ? 'Mudar coordenação' : 'Delegar coordenação'}</DropdownMenuItem>}
-                      {canAppoint && <DropdownMenuItem onSelect={() => { setSelected(new Set([person.id])); setAccountAction('promote'); }}>{readOnly ? <Lock /> : <ShieldCheck />} Tornar administrador</DropdownMenuItem>}
+                      {delegable(person) && <DropdownMenuItem onSelect={() => rowAccountAction(person, 'delegate')}><MapPinned /> {person.level === 'Coordinator' ? 'Mudar coordenação' : 'Delegar coordenação'}</DropdownMenuItem>}
+                      {canAppoint && <DropdownMenuItem onSelect={() => rowAccountAction(person, 'promote')}>{readOnly ? <Lock /> : <ShieldCheck />} Tornar administrador</DropdownMenuItem>}
                     </DropdownMenuContent>
                   </DropdownMenu>}
                 </div>
               </TableCell>
               {/* held at the right edge: never hidden by the table scroll */}
-              <TableCell className="sticky right-0 bg-card">{person.isActive && may(person, 'Account') && <Button aria-label={`Excluir ${person.displayName}`} onClick={() => { setSelected(new Set([person.id])); setAccountAction('delete'); }} size="sm" variant="danger">{readOnly ? <Lock /> : <Trash2 />} <span className="max-sm:sr-only">Excluir</span></Button>}</TableCell>
+              <TableCell className="sticky right-0 bg-card">{person.isActive && may(person, 'Account') && <Button aria-label={`Excluir ${person.displayName}`} onClick={() => rowAccountAction(person, 'delete')} size="sm" variant="danger">{readOnly ? <Lock /> : <Trash2 />} <span className="max-sm:sr-only">Excluir</span></Button>}</TableCell>
             </TableRow>;
           })}
         </TableBody>

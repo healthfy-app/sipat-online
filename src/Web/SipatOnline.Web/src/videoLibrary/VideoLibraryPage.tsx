@@ -345,14 +345,14 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
     {canSend && (needsTerms
       ? <section className="grid justify-items-start gap-3 rounded-3xl border border-border bg-card p-6">
         <p className="m-0 max-w-prose text-[0.9375rem] leading-relaxed">Os vídeos que você enviar são da sua empresa: ela tem o direito de usá-los e a autorização de imagem de quem aparece neles.</p>
-        <Button onClick={() => void agree()}>Concordo, quero enviar</Button>
+        <Button data-write onClick={() => void agree()}>Concordo, quero enviar</Button>
       </section>
       : <div className="grid gap-2.5 sm:flex sm:items-center">
         <div className="grid min-w-0 flex-1"><DropZone compact={sending.length > 0 || all.length > 0} onFiles={send} /></div>
-        <Button onClick={() => { setError(''); setAddingLink(true); }} variant="outline"><Link2 /> YouTube ou Vimeo</Button>
+        <Button data-write onClick={() => { setError(''); setAddingLink(true); }} variant="outline"><Link2 /> YouTube ou Vimeo</Button>
       </div>)}
     {/* a link takes no room and needs no plan: a company that does not send files still adds YouTube and Vimeo */}
-    {company && (!canSend || needsTerms) && <Button className="justify-self-start" onClick={() => { setError(''); setAddingLink(true); }} variant="outline"><Link2 /> YouTube ou Vimeo</Button>}
+    {company && (!canSend || needsTerms) && <Button className="justify-self-start" data-write onClick={() => { setError(''); setAddingLink(true); }} variant="outline"><Link2 /> YouTube ou Vimeo</Button>}
 
     {tasting && all.length === 0 && <SampleVideos onOpen={() => plan.ask('videos')} />}
 
@@ -383,9 +383,9 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
       </label>
       {selected.size > 0 && <Button aria-label="Limpar seleção" onClick={() => setSelected(new Set())} size="icon-sm" title="Limpar seleção" variant="ghost"><X /></Button>}
       <span className="ml-auto flex flex-wrap gap-2 max-[640px]:ml-0 max-[640px]:w-full">
-        <Button className="max-[640px]:flex-1" disabled={selected.size === 0 || busy} onClick={() => void removeSelected()} variant="outline"><Trash2 /> Excluir</Button>
+        <Button className="max-[640px]:flex-1" data-write disabled={selected.size === 0 || busy} onClick={() => void removeSelected()} variant="outline"><Trash2 /> Excluir</Button>
         {!company && <Button className="max-[640px]:flex-1" disabled={selected.size === 0 || busy} onClick={() => void caption([...selected])} variant="outline"><Captions /> Legendar</Button>}
-        {!company && <Button className="max-[640px]:flex-[2]" disabled={selected.size === 0 || busy} onClick={() => setAssociating([...selected])}><Tags /> Associar a assunto ou empresa</Button>}
+        {!company && <Button className="max-[640px]:flex-[2]" data-write disabled={selected.size === 0 || busy} onClick={() => setAssociating([...selected])}><Tags /> Associar a assunto ou empresa</Button>}
       </span>
     </div>}
 
@@ -447,6 +447,7 @@ function DropZone({ onFiles, compact = false }: { onFiles: (files: FileList | Fi
     onFiles(event.dataTransfer.files);
   };
   return <label
+    data-write
     className={cn('m-0 cursor-pointer border-dashed transition-[border-color,background-color,padding] duration-200 focus-within:border-primary',
       compact ? 'flex items-center gap-3 rounded-2xl border px-4 py-3 text-left' : 'grid justify-items-center gap-2 rounded-3xl border-2 px-6 py-12 text-center',
       over ? 'border-primary bg-accent' : 'border-border bg-card hover:border-primary/60')}
@@ -461,7 +462,7 @@ function DropZone({ onFiles, compact = false }: { onFiles: (files: FileList | Fi
         <strong className="text-lg font-semibold tracking-tight">{over ? 'Pode soltar' : 'Arraste seus vídeos aqui'}</strong>
         <span className="text-sm text-muted-foreground">ou <span className="font-semibold text-primary underline-offset-2 hover:underline">escolha do computador</span> · MP4 ou WebM, até 2 GB cada</span>
       </>}
-    <input accept="video/mp4,video/webm,.mp4,.webm" aria-label="Enviar vídeos" className="sr-only" multiple onChange={event => { onFiles(event.target.files); event.target.value = ''; }} type="file" />
+    <input accept="video/mp4,video/webm,.mp4,.webm" aria-label="Enviar vídeos" data-write className="sr-only" multiple onChange={event => { onFiles(event.target.files); event.target.value = ''; }} type="file" />
   </label>;
 }
 
@@ -585,17 +586,17 @@ function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbn
     {/* one bounded column: left to auto, the nowrap assunto line sized the column to its whole text and pushed the title, the menu and "Editar" past the card */}
     <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-2 px-4 pt-3.5 pb-3">
       <div className="flex items-start gap-1">
-        <div className="-ml-1.5 min-w-0 flex-1" ref={nameField}>
+        <div className="-ml-1.5 min-w-0 flex-1" data-write ref={nameField}>
           <InlineText className="text-[1.0625rem] font-extrabold tracking-[-0.01em] text-[#12332c]" label={`Nome do vídeo ${video.title}`} onCommit={onRename} value={video.title} />
         </div>
-        <input accept="image/png,image/jpeg,image/webp" aria-label={`Miniatura de ${video.title}`} className="sr-only" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) onThumbnail(file); }} ref={picker} tabIndex={-1} type="file" />
+        <input accept="image/png,image/jpeg,image/webp" aria-label={`Miniatura de ${video.title}`} data-write className="sr-only" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) onThumbnail(file); }} ref={picker} tabIndex={-1} type="file" />
         {onUploadCaptions && <input accept=".vtt,text/vtt" aria-label={`Legenda em espanhol de ${video.title}`} className="sr-only" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void onUploadCaptions(file).then(state => { if (state) setCaptionState(state); }); }} ref={captionPicker} tabIndex={-1} type="file" />}
         <DropdownMenu modal={false} onOpenChange={open => { if (open && onCaptionsOff && ownVideo) getVideoCaptionState(video.id).then(setCaptionState).catch(() => setCaptionState(null)); }}>
           <DropdownMenuTrigger asChild><Button aria-label={`Mais opções de ${video.title}`} size="icon-sm" variant="ghost"><MoreHorizontal /></Button></DropdownMenuTrigger>
           <DropdownMenuContent>
-            <DropdownMenuItem onSelect={() => window.setTimeout(() => nameField.current?.querySelector('input')?.select(), 0)}><Pencil /> Renomear</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => picker.current?.click()}><ImagePlus /> {video.thumbnailUrl ? 'Trocar miniatura' : 'Escolher miniatura'}</DropdownMenuItem>
-            {video.thumbnailUrl && <DropdownMenuItem onSelect={() => onThumbnail(null)}><ImageMinus /> Usar um quadro do vídeo</DropdownMenuItem>}
+            <DropdownMenuItem data-write onSelect={() => window.setTimeout(() => nameField.current?.querySelector('input')?.select(), 0)}><Pencil /> Renomear</DropdownMenuItem>
+            <DropdownMenuItem data-write onSelect={() => picker.current?.click()}><ImagePlus /> {video.thumbnailUrl ? 'Trocar miniatura' : 'Escolher miniatura'}</DropdownMenuItem>
+            {video.thumbnailUrl && <DropdownMenuItem data-write onSelect={() => onThumbnail(null)}><ImageMinus /> Usar um quadro do vídeo</DropdownMenuItem>}
             {onCaption && ownVideo && <DropdownMenuItem onSelect={onCaption}><Captions /> Legendar este vídeo</DropdownMenuItem>}
             {front && captionState?.status === 'Queued' && <DropdownMenuItem onSelect={() => front('pt-BR', false)}><ChevronsUp /> Passar a legenda na frente da fila</DropdownMenuItem>}
             {onCaptionsOff && ownVideo && hasCaptions && <DropdownMenuItem onSelect={() => void onCaptionsOff(!captionsOff).then(state => { if (state) setCaptionState(state); })}>
@@ -629,7 +630,7 @@ function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbn
               {trainings.map(title => <DropdownMenuItem disabled key={title}>{title}</DropdownMenuItem>)}
             </>}
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={onRemove} variant="destructive"><Trash2 /> Excluir</DropdownMenuItem>
+            <DropdownMenuItem data-write onSelect={onRemove} variant="destructive"><Trash2 /> Excluir</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -638,7 +639,7 @@ function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbn
         <Lock aria-hidden="true" className="size-3.5 shrink-0" /><span className="min-w-0 truncate">Privado: {privateTo.join(', ')}</span>
       </p>}
       {/* the assuntos of the video, with the way to change them (and the companies it is private to) */}
-      {onAssociate && <button className="m-0 flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-lg border border-border bg-transparent px-2.5 text-left text-[0.8125rem] transition-colors hover:border-primary/50 hover:bg-accent/50" onClick={onAssociate} type="button">
+      {onAssociate && <button data-write className="m-0 flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-lg border border-border bg-transparent px-2.5 text-left text-[0.8125rem] transition-colors hover:border-primary/50 hover:bg-accent/50" onClick={onAssociate} type="button">
         <Tags aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
         <span className={cn('min-w-0 flex-1 truncate', subjects.length === 0 && 'text-muted-foreground')}>{subjects.length > 0 ? subjects.join(' · ') : 'Sem assunto'}</span>
         <span className="shrink-0 text-xs font-semibold text-primary">Editar</span>
@@ -649,7 +650,7 @@ function VideoCard({ item, checked, playing, onCheck, onPlay, onRename, onThumbn
       <span className={cn('min-w-0 truncate rounded-full px-2.5 py-0.5 text-xs font-semibold', uses > 0 ? 'bg-accent text-primary' : 'bg-warning-soft text-warning')}>
         {trainings.length === 1 ? `Usado em ${trainings[0]}` : uses > 0 ? `Usado em ${pluralize(uses, 'treinamento', 'treinamentos')}` : 'Ainda não usado em treinamentos'}
       </span>
-      <Button aria-label={`Excluir vídeo ${video.title}`} onClick={onRemove} size="icon-sm" title="Excluir vídeo" variant="ghost"><Trash2 /></Button>
+      <Button aria-label={`Excluir vídeo ${video.title}`} data-write onClick={onRemove} size="icon-sm" title="Excluir vídeo" variant="ghost"><Trash2 /></Button>
     </footer>
   </article>;
 }

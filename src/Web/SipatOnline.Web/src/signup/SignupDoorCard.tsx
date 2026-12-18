@@ -73,7 +73,7 @@ export function SignupDoorCard({ door, origin, canChange, onChanged }: {
     {canChange && <div className="grid content-center gap-2">
       {door.isOpen && <div aria-label="Como entra quem se cadastra pela tela de login" className="grid grid-cols-2 gap-1 rounded-lg bg-white/10 p-1" role="group">
         {([[true, 'Entra direto'], [false, 'Pedido de espera']] as const).map(([direct, label]) =>
-          <button aria-pressed={door.direct === direct} className={cn('m-0 min-h-9 cursor-pointer rounded-md border-0 px-2 text-[0.8125rem] font-semibold transition-colors disabled:cursor-default',
+          <button data-write aria-pressed={door.direct === direct} className={cn('m-0 min-h-9 cursor-pointer rounded-md border-0 px-2 text-[0.8125rem] font-semibold transition-colors disabled:cursor-default',
             door.direct === direct ? 'bg-white text-[#0b241f]' : 'bg-transparent text-white/80 hover:text-white')}
             disabled={busy} key={label} type="button"
             onClick={() => {
@@ -83,8 +83,8 @@ export function SignupDoorCard({ door, origin, canChange, onChanged }: {
             }}>{label}</button>)}
       </div>}
       <div className="grid grid-cols-2 gap-2">
-        <Button className={onGreen} disabled={busy} onClick={() => setEditing(true)} variant="outline"><Pencil aria-hidden="true" />O que pedir</Button>
-        <Button className={door.isOpen ? onGreen : 'bg-signal text-[#0b241f] hover:bg-[#ffdc85]'} disabled={busy} variant={door.isOpen ? 'outline' : 'default'}
+        <Button data-write className={onGreen} disabled={busy} onClick={() => setEditing(true)} variant="outline"><Pencil aria-hidden="true" />O que pedir</Button>
+        <Button data-write className={door.isOpen ? onGreen : 'bg-signal text-[#0b241f] hover:bg-[#ffdc85]'} disabled={busy} variant={door.isOpen ? 'outline' : 'default'}
           onClick={() => void run('Salvando…', () => changeSignupDoor({ ...changeOf(door), isOpen: !door.isOpen }))}>
           {door.isOpen ? <><PowerOff aria-hidden="true" />Desligar</> : <><Power aria-hidden="true" />Ligar</>}
         </Button>
@@ -95,7 +95,7 @@ export function SignupDoorCard({ door, origin, canChange, onChanged }: {
       <p className="m-0 min-w-0 flex-1 basis-72 text-sm leading-snug">
         {door.full ? 'A fila da tela de login está cheia: ninguém mais consegue pedir por ali até você decidir quem já está nela.' : 'São pessoas que você não conhece? Dá para recusar de uma vez todos os que pediram pela tela de login.'}
       </p>
-      <Button className={onGreen} disabled={busy} onClick={refuseAll} size="sm" variant="outline"><UserX aria-hidden="true" />Recusar todos da tela de login</Button>
+      <Button data-write className={onGreen} disabled={busy} onClick={refuseAll} size="sm" variant="outline"><UserX aria-hidden="true" />Recusar todos da tela de login</Button>
     </div>}
     {editing && <DoorDialog door={door} onClose={() => setEditing(false)} onSaved={async () => { setEditing(false); await onChanged(); }} />}
   </section>;
