@@ -1,6 +1,6 @@
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Info, LoaderCircle } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { button, errorText, field, stepTitle } from '../components/ui';
 import { isKey, keyFrom, portalDomain, reservedKeys } from '../lib/address';
 import { privacyPage } from '../lib/company';
@@ -12,7 +12,7 @@ import { CompanyRecord, useCompanyRecord } from './CompanyRecord';
 import { Field } from './Field';
 import { OrderSummary } from './OrderSummary';
 import { PaymentChoice } from './PaymentChoice';
-import { OrderError, paymentsState, newRequest, placeOrder, type NewOrder, type PaymentsState } from './payment';
+import { OrderError, isKnownCompany, paymentsState, newRequest, placeOrder, readRenewal, type NewOrder, type PaymentsState, type Renewal } from './payment';
 import { keepTicket, orderPage } from './ticket';
 import { waysOf, type Way } from './ways';
 
@@ -20,6 +20,8 @@ type Step = 1 | 2 | 3;
 type Errors = Partial<Record<'cnpj' | 'company' | 'key' | 'name' | 'email' | 'phone' | 'terms', string>>;
 
 const stepNames = ['Empresa', 'Administrador', 'Pagamento'];
+const expiredLink = 'Este link de renovação venceu. Peça outro no painel da empresa.';
+const knownNotice = "Essa empresa já é cliente da SIPAT Online. Para fazer outra SIPAT no mesmo endereço, use 'Fazer outra SIPAT' no painel da empresa.";
 
 /**
  * The purchase, in three steps beside the order. It starts from the plan and people the home page chose, and ends when the
@@ -48,6 +50,15 @@ export default function CheckoutPage() {
   const [phone, setPhone] = useState('');
   const [terms, setTerms] = useState(false);
 
+  // another SIPAT of a company that exists: the link of the company's panel carries a ticket, and the server tells what it points to
+  const renewalTicket = params.get('renovar');
+  const [renewal, setRenewal] = useState<{ state: 'loading' } | { state: 'ready'; data: Renewal } | { state: 'refused'; message: string } | null>(renewalTicket ? { state: 'loading' } : null);
+  const fixed = renewal?.state === 'ready' ? renewal.data : null;
+
+  // a returning customer is warned once for each CNPJ that adds up, never for a key pressed, and the purchase goes on either way
+  const [knownCnpj, setKnownCnpj] = useState<string | null>(null);
+  const askedCnpj = useRef('');
+
   const [payments, setPayments] = useState<PaymentsState | null>(null);
   const [chosen, setChosen] = useState<Way>('pix');
   const [placing, setPlacing] = useState(false);
@@ -58,7 +69,7 @@ export default function CheckoutPage() {
   /** The last purchase sent and its request's id: trying the same one again must not make a second order. */
   const sent = useRef({ content: '', request: '' });
 
-  const address = keyTyped ? key : keyFrom(company);
+  const address = fixed ? fixed.key : keyTyped ? key : keyFrom(company);
   const count = peopleFrom(people);
   const price = priceOf(plan, count);
   const ways = waysOf(payments);
@@ -69,6 +80,32 @@ export default function CheckoutPage() {
     document.title = 'Contratar · SIPAT Online';
     void paymentsState().then(setPayments);
   }, []);
+
+  useEffect(() => {
+    if (!renewalTicket) return;
+    let current = true;
+    readRenewal(renewalTicket).then(data => {
+      if (!current) return;
+      // the name and the address are the company's; the buyer's own data start from who bought last, and may be changed
+      companyTyped.current = true;
+      setCompany(data.company);
+      setCnpj(data.cnpj ? maskCnpj(data.cnpj) : '');
+      setName(data.name ?? '');
+      setEmail(data.email ?? '');
+      setRenewal({ state: 'ready', data });
+    }, problem => {
+      if (current) setRenewal({ state: 'refused', message: problem instanceof OrderError && problem.code !== 'order.renewal.invalid' ? problem.message : expiredLink });
+    });
+    return () => { current = false; };
+  }, [renewalTicket]);
+
+  useEffect(() => {
+    if (renewalTicket || !isCnpj(cnpj)) return;
+    const asked = cnpjKey(cnpj);
+    if (askedCnpj.current === asked) return;
+    askedCnpj.current = asked;
+    void isKnownCompany(asked).then(known => { if (known && askedCnpj.current === asked) setKnownCnpj(asked); });
+  }, [cnpj, renewalTicket]);
 
   // Each new step is announced by its heading, and brought into view on a phone where the form starts above the screen.
   useEffect(() => {
@@ -83,8 +120,8 @@ export default function CheckoutPage() {
     const found: Errors = {};
     if (step === 1) {
       if (!isCnpj(cnpj)) found.cnpj = 'Confira o CNPJ: são 14 caracteres, e os dois últimos são os dígitos que conferem o número.';
-      if (!company.trim()) found.company = 'Digite o nome da empresa.';
-      if (!isKey(address)) found.key = reservedKeys.includes(address) ? 'Esse endereço é da própria plataforma. Escolha outro.' : 'Use letras, números e hífen, sem hífen no começo ou no fim.';
+      if (!fixed && !company.trim()) found.company = 'Digite o nome da empresa.';
+      if (!fixed && !isKey(address)) found.key = reservedKeys.includes(address) ? 'Esse endereço é da própria plataforma. Escolha outro.' : 'Use letras, números e hífen, sem hífen no começo ou no fim.';
     }
     if (step === 2) {
       if (name.trim().length < 2) found.name = 'Digite o nome de quem vai administrar.';
@@ -112,7 +149,7 @@ export default function CheckoutPage() {
     setPlacing(true);
     setRefusal(null);
     try {
-      const purchase: Omit<NewOrder, 'request'> = { plan, people: count, value: price.value, cnpj: cnpjKey(cnpj), company: company.trim(), key: address, name: name.trim(), email: email.trim(), phone };
+      const purchase: Omit<NewOrder, 'request'> = { plan, people: count, value: price.value, cnpj: cnpjKey(cnpj), company: company.trim(), key: address, name: name.trim(), email: email.trim(), phone, ...(fixed && renewalTicket ? { renewalTicket } : {}) };
       const content = JSON.stringify(purchase);
       if (sent.current.content !== content) sent.current = { content, request: newRequest() };
       const order = await placeOrder({ ...purchase, request: sent.current.request }, way);
@@ -130,6 +167,7 @@ export default function CheckoutPage() {
 
   const clear = (field: keyof Errors) => setErrors(current => (current[field] ? { ...current, [field]: undefined } : current));
   const described = (field: keyof Errors, hint?: boolean) => (errors[field] ? `campo-${field}-erro` : hint ? `campo-${field}-dica` : undefined);
+  const open = renewal === null || renewal.state === 'ready';
   const motion = forward ? 'motion-safe:animate-step-next' : 'motion-safe:animate-step-back';
 
   return (
@@ -137,7 +175,24 @@ export default function CheckoutPage() {
       <CheckoutHeader test={payments?.test ?? false} />
       <div className="mx-auto grid max-w-[1180px] items-start gap-6 px-5 pt-8 pb-16 sm:px-8 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_360px]">
         <main ref={panel} className="flex min-w-0 scroll-mt-4 flex-col gap-7 rounded-[28px] bg-surface p-6 sm:p-9">
-          <ol aria-label="Etapas da compra" className="flex flex-wrap gap-2 sm:gap-2.5">
+          {renewal?.state === 'loading' && (
+            <div role="status" className="flex min-h-[260px] flex-col items-center justify-center gap-4 text-center">
+              <LoaderCircle aria-hidden="true" className="size-9 text-brand motion-safe:animate-spin" />
+              <p className="text-xl font-extrabold">Abrindo a renovação…</p>
+            </div>
+          )}
+
+          {renewal?.state === 'refused' && (
+            <div className="flex flex-col items-start gap-5">
+              <div>
+                <h1 ref={heading} tabIndex={-1} className={stepTitle}>Não foi possível abrir a renovação</h1>
+                <p role="alert" className="mt-1.5 text-base leading-relaxed text-muted">{renewal.message}</p>
+              </div>
+              <Link to="/contratar" className={button('outline')}>Contratar uma nova SIPAT <ArrowRight aria-hidden="true" className="size-[18px]" /></Link>
+            </div>
+          )}
+
+          {open && <ol aria-label="Etapas da compra" className="flex flex-wrap gap-2 sm:gap-2.5">
             {stepNames.map((label, index) => {
               const number = index + 1;
               const now = number === step;
@@ -152,19 +207,30 @@ export default function CheckoutPage() {
                 </li>
               );
             })}
-          </ol>
+          </ol>}
 
-          {step === 1 && (
+          {open && step === 1 && (
             <form key="empresa" onSubmit={next} noValidate className={cn('flex flex-col gap-5', motion)}>
               <div>
-                <h1 ref={heading} tabIndex={-1} className={stepTitle}>Sua empresa</h1>
-                <p className="mt-1.5 text-base text-muted">Com o CNPJ a gente preenche o resto.</p>
+                <h1 ref={heading} tabIndex={-1} className={stepTitle}>{fixed ? 'Outra SIPAT da sua empresa' : 'Sua empresa'}</h1>
+                <p className="mt-1.5 text-base text-muted">{fixed ? 'A empresa e o endereço do portal continuam os mesmos. Confira o CNPJ de quem compra.' : 'Com o CNPJ a gente preenche o resto.'}</p>
               </div>
               <Field id="campo-cnpj" label="CNPJ" error={errors.cnpj}>
                 <input id="campo-cnpj" value={cnpj} onChange={event => { setCnpj(maskCnpj(event.target.value)); clear('cnpj'); }} placeholder="00.000.000/0000-00"
                   autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-invalid={!!errors.cnpj} aria-describedby={described('cnpj')} className={field} />
                 <CompanyRecord lookup={lookup} />
+                {knownCnpj !== null && isCnpj(cnpj) && cnpjKey(cnpj) === knownCnpj && (
+                  <p role="status" className="mt-2 flex items-start gap-2 text-sm leading-relaxed font-semibold text-muted">
+                    <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand" />{knownNotice}
+                  </p>
+                )}
               </Field>
+              {fixed ? (
+                <dl className="flex flex-col gap-1 rounded-[20px] bg-canvas px-5 py-4 text-[15px]">
+                  <div className="flex flex-wrap gap-x-2"><dt className="text-muted">Empresa:</dt><dd className="font-bold [overflow-wrap:anywhere]">{fixed.company}</dd></div>
+                  <div className="flex flex-wrap gap-x-2"><dt className="text-muted">Endereço:</dt><dd className="font-bold [overflow-wrap:anywhere]">{fixed.key}.{portalDomain()}</dd></div>
+                </dl>
+              ) : <>
               <Field id="campo-company" label="Nome da empresa, como as pessoas vão ver" error={errors.company}>
                 <input id="campo-company" value={company} onChange={event => { setCompany(event.target.value); companyTyped.current = true; clear('company'); }}
                   autoComplete="organization" aria-invalid={!!errors.company} aria-describedby={described('company')} className={field} />
@@ -178,15 +244,16 @@ export default function CheckoutPage() {
                   <span className="pr-3.5 pl-0.5 font-semibold text-muted">.{portalDomain()}</span>
                 </div>
               </Field>
+              </>}
               <button type="submit" className={button('signal', 'md', 'self-start')}>Continuar <ArrowRight aria-hidden="true" className="size-[18px]" /></button>
             </form>
           )}
 
-          {step === 2 && (
+          {open && step === 2 && (
             <form key="administrador" onSubmit={next} noValidate className={cn('flex flex-col gap-5', motion)}>
               <div>
                 <h1 ref={heading} tabIndex={-1} className={stepTitle}>Quem vai administrar</h1>
-                <p className="mt-1.5 text-base text-muted">Esta pessoa entra com o e-mail e cria a senha no fim da compra.</p>
+                <p className="mt-1.5 text-base text-muted">{fixed ? 'Esta pessoa recebe o recibo. Quem já administra a empresa continua entrando com a conta de sempre.' : 'Esta pessoa entra com o e-mail e cria a senha no fim da compra.'}</p>
               </div>
               <Field id="campo-name" label="Nome completo" error={errors.name}>
                 <input id="campo-name" value={name} onChange={event => { setName(event.target.value); clear('name'); }} autoComplete="name"
@@ -217,7 +284,7 @@ export default function CheckoutPage() {
             </form>
           )}
 
-          {step === 3 && (
+          {open && step === 3 && (
             <PaymentChoice key="pagamento" proposal={price.kind === 'proposal'} off={payments !== null && !payments.on}
               busy={placing || payments === null} error={refusal} plan={plan} people={count} ways={ways} way={way} onWay={setChosen}
               onBack={() => go(2, false)} onPay={() => void pay()} heading={heading} className={motion} />

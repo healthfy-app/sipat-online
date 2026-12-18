@@ -48,5 +48,6 @@ internal static class SiteOrderAnswer
         Opened = view.Order.CompanyId is not null,
         // another SIPAT of a company that exists: there is no password to create, the buyer comes in with theirs
         Renewal = view.Order.IsRenewal,
+        RenewedUntil = view.Order.RenewedAccessUntil,
     });
 }
