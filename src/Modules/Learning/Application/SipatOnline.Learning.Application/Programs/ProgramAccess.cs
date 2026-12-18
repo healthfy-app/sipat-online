@@ -27,6 +27,15 @@ public sealed class ProgramAccess(ITenantContext tenantContext, IProgramTraining
             : found;
     }
 
+    /// <summary>A training created in this same request, to undo it: theirs, ended or not (see <see cref="DeleteProgramCommand"/>).</summary>
+    public async Task<Result<ProgramTraining>> FindJustCreatedAsync(Guid sipatId, CancellationToken cancellationToken)
+    {
+        var company = Company();
+        return company.IsSuccess
+            ? await trainings.FindAsync(company.Value, sipatId, changes: true, cancellationToken)
+            : Result<ProgramTraining>.Failure(company.Error);
+    }
+
     /// <summary>Why the training may not end at <paramref name="endsAt"/> (after the company's last day), or null.</summary>
     public Task<DomainError?> RefuseEndAsync(DateTimeOffset endsAt, CancellationToken cancellationToken) =>
         window.RefuseEndAsync(endsAt, cancellationToken);

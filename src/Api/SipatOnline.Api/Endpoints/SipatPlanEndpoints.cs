@@ -94,7 +94,7 @@ public static class SipatPlanEndpoints
             var taken = await take.HandleAsync(new TakeReadyTrainingCommand(created.Value.Id, ready.Value, request.EndsOn, request.OpensByDay), token);
             if (taken.IsSuccess) return Results.Created($"/api/admin/sipats/{created.Value.Id:D}", new { id = created.Value.Id });
             // nothing half made stays behind
-            await delete.HandleAsync(new DeleteProgramCommand(created.Value.Id), token);
+            await delete.HandleAsync(new DeleteProgramCommand(created.Value.Id, JustCreated: true), token);
             return ToProblem(taken.Error);
         })
         .RequireAuthorization("ManageCompany")
