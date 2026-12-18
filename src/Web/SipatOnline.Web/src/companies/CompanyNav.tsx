@@ -67,17 +67,19 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
 
     {/* which company this is, and the unit it is looked at through: one card, so the menu below reads as "of this company" */}
     <div className="mt-1 mb-3 grid gap-2.5 rounded-xl border border-[#dfe6e3] bg-white p-2.5">
-      <div className="flex items-start gap-2.5">
-        {name && <CompanyAvatar className="mt-0.5 size-9" logo={logo} name={name} />}
-        {/* the plan sits beside the name; a name too long for both goes on, and the plan drops under it */}
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5">
+      <div className="flex items-center gap-2.5">
+        {name && <CompanyAvatar className="size-8 shrink-0" logo={logo} name={name} />}
+        <div className="grid min-w-0 flex-1 gap-1">
           {/* two even lines instead of a long one and a leftover word; the whole name is in the tooltip */}
           <strong className="min-w-0 text-sm font-semibold leading-snug text-balance [overflow-wrap:anywhere]" title={name || undefined}>{name ? breakAtSeparator(name) : 'Carregando...'}</strong>
-          {plan && <CompanyPlanButton companyId={companyId} onChanged={setPlan} plan={plan} />}
-          {inactive && <Badge title="O portal desta empresa não abre: ela está inativa" variant="warning">Inativa</Badge>}
+          {/* under the name, quietly: its plan and its term on one line, which wraps only when it has to */}
+          {name && <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+            {plan && <CompanyPlanButton companyId={companyId} compact onChanged={setPlan} plan={plan} />}
+            <CompanyAccessButton accessUntil={accessUntil} companyId={companyId} companyName={name} isDemo={demo} onChanged={setAccessUntil} />
+            {inactive && <Badge title="O portal desta empresa não abre: ela está inativa" variant="warning">Inativa</Badge>}
+          </div>}
         </div>
       </div>
-      {name && <CompanyAccessButton accessUntil={accessUntil} companyId={companyId} companyName={name} isDemo={demo} onChanged={setAccessUntil} />}
       <UnitMenu className="mb-0" />
     </div>
 

@@ -29,14 +29,16 @@ describe('company sidebar', () => {
     expect(name).toHaveClass('text-balance');
   });
 
-  it('shows the plan beside the company name, on the same row, not on a line of its own', async () => {
-    vi.mocked(api.getPlatformDashboard).mockResolvedValue([{ id: 'c-1', name: 'Microsoft', key: 'ms', isActive: true, plan: 'Bronze', employeeCount: 1, administratorCount: 1, totalUserCount: 2 }] as never);
+  it('shows the plan and the term together, as one quiet line under the company name', async () => {
+    vi.mocked(api.getPlatformDashboard).mockResolvedValue([{ id: 'c-1', name: 'Microsoft', key: 'ms', isActive: true, plan: 'Bronze', accessUntil: null, employeeCount: 1, administratorCount: 1, totalUserCount: 2 }] as never);
     render(<MemoryRouter initialEntries={['/platform/companies/c-1/treinamentos']}><CompanyNav companyId="c-1" /></MemoryRouter>);
 
     const name = await screen.findByTitle('Microsoft');
     const plan = await screen.findByRole('button', { name: /Plano da empresa: Bronze/ });
-    expect(name.parentElement).toBe(plan.parentElement);
-    expect(name.parentElement).toHaveClass('flex');
+    const term = screen.getByRole('button', { name: /Prazo de uso da empresa: Sem prazo/ });
+    expect(plan.parentElement).toBe(term.parentElement);
+    expect(plan.parentElement).toHaveClass('flex', 'flex-wrap');
+    expect(name.nextElementSibling).toBe(plan.parentElement);
   });
 
   it('links to the video quality of the company', async () => {
