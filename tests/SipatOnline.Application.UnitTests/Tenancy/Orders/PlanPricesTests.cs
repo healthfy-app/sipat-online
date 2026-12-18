@@ -49,18 +49,18 @@ public sealed class PlanPricesTests
     [Fact]
     public void Only_a_quote_at_our_own_price_goes_out_on_our_letterhead()
     {
-        Assert.True(QuoteRequestRules.IsOurs(CompanyPlan.Ouro, 200, 1186m, "20261214-OURO-200-K7M"));
+        Assert.True(QuoteRequestRules.IsOurs(CompanyPlan.Ouro, 200, 1780m, "20261214-OURO-200-K7M"));
         Assert.False(QuoteRequestRules.IsOurs(CompanyPlan.Ouro, 200, 10m, "20261214-OURO-200-K7M"));
-        Assert.False(QuoteRequestRules.IsOurs(CompanyPlan.Ouro, 180, 1186m, "20261214-OURO-200-K7M"));
-        Assert.False(QuoteRequestRules.IsOurs(CompanyPlan.Ouro, 200, 1186m, "ligue para 0800"));
+        Assert.False(QuoteRequestRules.IsOurs(CompanyPlan.Ouro, 180, 1780m, "20261214-OURO-200-K7M"));
+        Assert.False(QuoteRequestRules.IsOurs(CompanyPlan.Ouro, 200, 1780m, "ligue para 0800"));
     }
 
     [Fact]
     public void A_number_of_people_pays_the_bracket_above_it()
     {
-        Assert.Equal((50, 325m), PlanPrices.Of(CompanyPlan.Bronze, 1));
-        Assert.Equal((100, 650m), PlanPrices.Of(CompanyPlan.Bronze, 51));
-        Assert.Equal((2000, 6060m), PlanPrices.Of(CompanyPlan.Diamante, 2000));
+        Assert.Equal((50, 512m), PlanPrices.Of(CompanyPlan.Bronze, 1));
+        Assert.Equal((100, 815m), PlanPrices.Of(CompanyPlan.Bronze, 51));
+        Assert.Equal((2000, 9360m), PlanPrices.Of(CompanyPlan.Diamante, 2000));
     }
 
     [Theory]

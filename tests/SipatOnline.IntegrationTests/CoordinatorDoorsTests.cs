@@ -25,7 +25,9 @@ public sealed class CoordinatorDoorsTests
         "GET /api/admin/company-videos",
         "GET /api/admin/draws",
         "GET /api/admin/draws/preview",
+        "GET /api/admin/draws/schedule",
         "GET /api/admin/draws/{drawId:guid}",
+        "GET /api/admin/draws/{drawId:guid}/faces",
         "GET /api/admin/draws/{drawId:guid}/prizes/{prize:int}/photo",
         "GET /api/admin/draws/{drawId:guid}/record",
         "GET /api/admin/help/requests",
@@ -63,6 +65,7 @@ public sealed class CoordinatorDoorsTests
     /// reach: one of another unit is not found.</summary>
     private static readonly string[] Makes =
     [
+        "DELETE /api/admin/draws/schedule/{drawId:guid}",
         "POST /api/admin/company-videos",
         "POST /api/admin/company-videos/external",
         "POST /api/admin/company-videos/uploads",
@@ -73,6 +76,7 @@ public sealed class CoordinatorDoorsTests
         "POST /api/admin/company-videos/uploads/{videoId:guid}/parts",
         "POST /api/admin/company-videos/uploads/{videoId:guid}/parts/list",
         "POST /api/admin/draws",
+        "POST /api/admin/draws/schedule",
         "POST /api/admin/draws/{drawId:guid}/cancel",
         "POST /api/admin/draws/{drawId:guid}/publish",
         "POST /api/admin/draws/{drawId:guid}/rounds/{round:int}/pick",

@@ -5,9 +5,14 @@ import { request, requestJson } from './http';
 export type DrawMode = 'Company' | 'Unit';
 export type DrawRule = 'Completed' | 'Half' | 'Everyone';
 export type DrawChances = 'One' | 'PerDay';
-export type DrawStatus = 'Running' | 'Published' | 'Cancelled';
+/** Scheduled: set ahead on a day and an hour; the platform draws and publishes it at that hour. */
+export type DrawStatus = 'Running' | 'Published' | 'Cancelled' | 'Scheduled';
 
-export interface DrawSummary { id: string; status: DrawStatus; mode: DrawMode; unitNames: string[]; people: number; createdAt: string; publishedAt: string | null }
+export interface DrawSummary {
+  id: string; status: DrawStatus; mode: DrawMode; unitNames: string[]; people: number; createdAt: string; publishedAt: string | null;
+  /** A draw set ahead: its name, the position of its day (from 1) and the moment it is drawn. */
+  name?: string | null; dayNumber?: number | null; scheduledAt?: string | null; prizes?: number;
+}
 /** A training of the company, with the draws made at its end. */
 export interface DrawTraining { id: string; title: string; startsAt: string; endsAt: string; draws: DrawSummary[] }
 /** A unit before the draw starts; a null id is who has no unit. */
@@ -15,7 +20,11 @@ export interface DrawPreviewUnit { unitId: string | null; name: string; people: 
 export interface DrawPreview { wholeCompany: boolean; units: DrawPreviewUnit[] }
 /** A prize: its place, its name when given, the address of its photo when it has one. */
 export interface DrawPrize { prize: number; name: string | null; photo: string | null }
-export interface DrawWinner { personId: string; name: string; unitName: string | null; sectorName: string | null; daysDone: number; prize: number; prizeName: string | null }
+export interface DrawWinner { personId: string; name: string; unitName: string | null; sectorName: string | null; daysDone: number; prize: number; prizeName: string | null; picture?: string | null }
+/** A day of a training as a draw set ahead sees it. */
+export interface DrawDay { id: string; number: number; title: string; date: string | null }
+/** Someone of the urn, as the show passes them by; a null picture shows their initials. */
+export interface DrawFace { personId: string; name: string; unitName: string | null; picture: string | null }
 export interface DrawRound {
   index: number; prize: number; prizeName: string | null; unitId: string | null; unitName: string | null; left: number; leftChances: number;
   winner: DrawWinner | null; skipped: boolean; absent: string[];
@@ -29,14 +38,29 @@ export interface Draw {
   prizeList: DrawPrize[];
   /** The fingerprint of the urn when it started, and whether the urn still gives it. */
   urnCode: string; urnIntact: boolean;
+  unitIds: string[];
+  /** A draw set ahead: its name, day, hour ("HH:mm") and the moment it is drawn. */
+  name?: string | null; day?: DrawDay | null; time?: string | null; scheduledAt?: string | null;
 }
 export interface DrawStart { sipatEventId: string; mode: DrawMode; rule: DrawRule; chances: DrawChances; prizes: number; unitIds: string[]; prizeNames: string[]; prizePhotos: (string | null)[] }
+
+/** A draw set ahead, new (no id) or changed while it waits; a photo "keep:N" keeps the photo the prize N had. */
+export interface DrawSchedule {
+  sipatEventId: string; id: string | null; name: string; dayId: string; time: string; mode: DrawMode; rule: DrawRule; chances: DrawChances;
+  unitIds: string[]; prizeNames: string[]; prizePhotos: (string | null)[];
+}
 
 const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
 
 export const listDrawTrainings = (): Promise<DrawTraining[]> => requestJson<DrawTraining[]>('/api/admin/draws');
-export const previewDraw = (sipatEventId: string, rule: DrawRule, chances: DrawChances): Promise<DrawPreview> =>
-  requestJson<DrawPreview>(`/api/admin/draws/preview?sipatEventId=${sipatEventId}&rule=${rule}&chances=${chances}`);
+export const previewDraw = (sipatEventId: string, rule: DrawRule, chances: DrawChances, dayId?: string): Promise<DrawPreview> =>
+  requestJson<DrawPreview>(`/api/admin/draws/preview?sipatEventId=${sipatEventId}&rule=${rule}&chances=${chances}${dayId ? `&dayId=${dayId}` : ''}`);
+/** The draws set ahead on the days of a training, in the order they happen. */
+export const listScheduledDraws = (sipatEventId: string): Promise<Draw[]> => requestJson<Draw[]>(`/api/admin/draws/schedule?sipatEventId=${sipatEventId}`);
+export const saveScheduledDraw = (draw: DrawSchedule): Promise<Draw> => requestJson<Draw>('/api/admin/draws/schedule', json('POST', draw));
+export const deleteScheduledDraw = (id: string): Promise<unknown> => request(`/api/admin/draws/schedule/${id}`, json('DELETE'));
+/** The winners and, around them, people of the urn, for the show of the draw. */
+export const getDrawFaces = (id: string): Promise<DrawFace[]> => requestJson<DrawFace[]>(`/api/admin/draws/${id}/faces`);
 export const startDraw = (start: DrawStart): Promise<Draw> => requestJson<Draw>('/api/admin/draws', json('POST', start));
 export const getDraw = (id: string): Promise<Draw> => requestJson<Draw>(`/api/admin/draws/${id}`);
 /** Draws the winner of a round on the server; `absent`: the one just drawn is not there, and someone else is drawn. */
@@ -64,5 +88,7 @@ export interface MyDraw {
   inUrn: boolean; chances: number; unitName: string | null; won: boolean; prize: number | null; prizeName: string | null; publishedAt: string | null; winners: DrawWinner[];
   /** The fingerprint of the urn and how many were in it, to check against the record. */
   urnCode: string | null; urnPeople: number; prizeList: DrawPrize[];
+  /** The draw (none: the training has no draw yet), and of a draw set ahead its name, day and the moment it is drawn. */
+  drawId?: string | null; name?: string | null; dayNumber?: number | null; scheduledAt?: string | null;
 }
 export const listMyDraws = (): Promise<MyDraw[]> => requestJson<MyDraw[]>('/api/learning/draws');

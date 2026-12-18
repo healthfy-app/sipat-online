@@ -13,7 +13,7 @@ internal sealed class BoletoScene
 {
     public const string Address = "203.0.113.7";
 
-    public static readonly PlaceSiteOrderCommand Good = new("Ouro", 120, 981, "11.222.333/0001-81", "Boa Safra", "boa-safra", "Ana Lima",
+    public static readonly PlaceSiteOrderCommand Good = new("Ouro", 120, 1472, "11.222.333/0001-81", "Boa Safra", "boa-safra", "Ana Lima",
         "ana@boasafra.com.br", "(11) 98888-7777", "boleto", Address: Address);
 
     private readonly FakeOrderTickets tickets = new();

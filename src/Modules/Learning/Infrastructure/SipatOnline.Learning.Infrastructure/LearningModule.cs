@@ -40,11 +40,16 @@ public static class LearningModule
         services.AddScoped<ProgramDeleting>();
         services.AddScoped<ReadyCatalog>();
         services.AddScoped<GameLibraryAccess>();
-        services.AddScoped<IDrawStore, EfDrawStore>();
+        services.AddScoped<EfDrawStore>();
+        services.AddScoped<IDrawStore>(provider => provider.GetRequiredService<EfDrawStore>());
+        services.AddScoped<IScheduledDrawStore>(provider => provider.GetRequiredService<EfDrawStore>());
         services.AddScoped<IDrawDirectory, EfDrawDirectory>();
         services.AddScoped<DrawAccess>();
         services.AddScoped<DrawUrn>();
         services.AddScoped<DrawReading>();
+        services.AddScoped<DrawSchedule>();
+        services.AddScoped<ScheduledDrawRunner>();
+        services.AddHostedService<ScheduledDrawWorker>();
         services.AddScoped<ICertificateTemplateStore, EfCertificateTemplateStore>();
         services.AddSingleton<ICertificatePictures, CertificatePictureReader>();
         services.AddUseCases(typeof(CreateTrack).Assembly);

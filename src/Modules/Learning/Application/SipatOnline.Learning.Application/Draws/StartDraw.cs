@@ -36,7 +36,8 @@ public sealed class StartDraw(DrawAccess access, DrawUrn urn, IDrawStore store, 
 
         var tenantId = manager.Value.Company.Value;
         var existing = await store.ListAsync(tenantId, command.SipatEventId, cancellationToken);
-        if (existing.Any(draw => draw.Status != DrawStatus.Cancelled && (draw.UnitIds.Count == 0 || units.Length == 0 || draw.UnitIds.Intersect(units).Any())))
+        // the draws set ahead are apart: each one is its own
+        if (existing.Any(draw => !draw.IsScheduled && draw.Status != DrawStatus.Cancelled && (draw.UnitIds.Count == 0 || units.Length == 0 || draw.UnitIds.Intersect(units).Any())))
         {
             return Result<DrawView>.Failure(DrawErrors.AlreadyDrawn);
         }
