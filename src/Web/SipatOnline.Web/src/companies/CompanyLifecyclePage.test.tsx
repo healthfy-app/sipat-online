@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
@@ -27,7 +27,8 @@ describe('the lifecycle page of a company', () => {
     const section = await screen.findByRole('region', { name: 'Aurora' });
     expect(await within(section).findByRole('list', { name: 'Caminho da empresa' })).toBeVisible();
     expect(within(section).getByRole('region', { name: 'Renovações: 1' })).toBeVisible();
-    expect(api.getCompanyRenewals).toHaveBeenCalledWith('a1');
+    // the renewals are read once the company is shown, a moment later
+    await waitFor(() => expect(api.getCompanyRenewals).toHaveBeenCalledWith('a1'));
   });
 
   it('says so when the company is not found', async () => {
