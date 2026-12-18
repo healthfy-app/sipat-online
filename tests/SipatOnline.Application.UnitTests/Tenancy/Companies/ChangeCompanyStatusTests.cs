@@ -85,6 +85,18 @@ public sealed class ChangeCompanyStatusTests
     }
 
     [Fact]
+    public async Task Turned_on_again_a_company_without_date_stays_without_one()
+    {
+        var scene = CompanyScene.Operation(CompanyScene.Company with { IsActive = false, AccessUntil = null });
+        await orders.AddAsync(Waiting with { Entry = EntryStatus.Blocked }, CancellationToken.None);
+
+        await Handle(scene, isActive: true);
+
+        Assert.Null(scene.Store.Row(CompanyScene.CompanyId).AccessUntil);
+        Assert.Equal(new[] { "audit:tenant.reactivated", "save" }, scene.Journal);
+    }
+
+    [Fact]
     public async Task Turned_on_again_a_company_that_has_its_date_keeps_it()
     {
         var kept = new DateOnly(2027, 3, 1);

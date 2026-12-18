@@ -22,6 +22,23 @@ public sealed class EntryDoorAccessTests
     }
 
     [Fact]
+    public async Task Letting_back_in_a_company_without_date_gives_it_none()
+    {
+        var scene = await BoletoScene.WaitingAsync();
+        await scene.MoveAsync("Allowed");
+        // an existing company of the site, with no term
+        await scene.Companies.SaveAsync(scene.Companies.Saved! with { AccessUntil = null }, CancellationToken.None);
+        await scene.MoveAsync("Blocked");
+        scene.Audit.Records.Clear();
+
+        await scene.MoveAsync("Allowed");
+
+        Assert.True(scene.Companies.Saved!.IsActive);
+        Assert.Null(scene.Companies.Saved.AccessUntil);
+        Assert.DoesNotContain(scene.Audit.Records, record => record.Action == "tenant.access_until");
+    }
+
+    [Fact]
     public async Task Turning_off_keeps_the_date()
     {
         var scene = await BoletoScene.WaitingAsync();

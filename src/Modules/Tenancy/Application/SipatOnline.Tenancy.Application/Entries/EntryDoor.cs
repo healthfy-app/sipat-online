@@ -27,7 +27,7 @@ public sealed class EntryDoor(ISiteEntryStore entries, ICompanySettingsStore com
             return moved;
         }
 
-        await TurnAsync(company, to == EntryStatus.Allowed, actor, cancellationToken);
+        await TurnAsync(company, to == EntryStatus.Allowed, from == EntryStatus.Waiting, actor, cancellationToken);
         // each time the door opens the buyer is told, once the address has its certificate
         if (to == EntryStatus.Allowed) await mails.AgainAsync(SiteMailKind.PortalOpened, order, desk.WelcomeAfter, cancellationToken);
         return moved;
@@ -46,19 +46,19 @@ public sealed class EntryDoor(ISiteEntryStore entries, ICompanySettingsStore com
             return;
         }
 
-        // the company was turned on by its own screen, which knows nothing of the thirty days: they start now, as at the door
-        if (isActive && await companies.FindAsync(companyId, cancellationToken) is { AccessUntil: null } company)
+        // only a company let in for the first time, from the door, starts its thirty days; one let back in keeps what it has
+        if (isActive && order.Entry == EntryStatus.Waiting && await companies.FindAsync(companyId, cancellationToken) is { AccessUntil: null } company)
             await GiveFirstDaysAsync(company, actor, cancellationToken);
         if (isActive) await mails.AddAsync(SiteMailKind.PortalOpened, order.Id, desk.WelcomeAfter, cancellationToken);
     }
 
-    private async Task TurnAsync(Guid companyId, bool isOn, string actor, CancellationToken cancellationToken)
+    private async Task TurnAsync(Guid companyId, bool isOn, bool firstTime, string actor, CancellationToken cancellationToken)
     {
         if (await companies.FindAsync(companyId, cancellationToken) is not { } company || company.IsActive == isOn) return;
         await audit.WriteAsync(new AuditRecord(actor, new TenantId(companyId), isOn ? "tenant.reactivated" : "tenant.deactivated", "tenant",
             companyId.ToString("D"), clock.GetUtcNow()), cancellationToken);
-        // turned off, the date stays as it is; turned on with none, this is the day the company opens
-        if (isOn && company.AccessUntil is null)
+        // turned off, the date stays as it is; let in from waiting with none, this is the day the company opens
+        if (isOn && firstTime && company.AccessUntil is null)
         {
             await GiveFirstDaysAsync(company with { IsActive = true }, actor, cancellationToken);
             return;
