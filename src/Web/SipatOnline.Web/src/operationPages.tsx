@@ -8,7 +8,6 @@ const ReactionsPage = lazy(() => import('./comments/ReactionsPage').catch(reload
 const MapPage = lazy(() => import('./finance/map/MapPage').catch(reloadForNewVersion));
 const FinancePage = lazy(() => import('./finance/FinancePage').catch(reloadForNewVersion));
 const EntriesPage = lazy(() => import('./entries/EntriesPage').catch(reloadForNewVersion));
-const LifecyclePage = lazy(() => import('./companies/LifecyclePage').catch(reloadForNewVersion));
 const DrawPage = lazy(() => import('./draws/DrawPage').catch(reloadForNewVersion));
 const CompanyFeaturesPage = lazy(() => import('./companies/CompanyFeaturesPage').catch(reloadForNewVersion));
 
@@ -23,7 +22,6 @@ export { default as DrawLink } from './draws/DrawLink';
 export function operationPages(operated: (page: ReactNode) => ReactNode, managed: (page: ReactNode) => ReactNode) {
   return <>
     <Route path="/platform/orcamentos" element={operated(<Navigate replace to="/platform/financeiro?aba=vendas" />)} />
-    <Route path="/platform/ciclo-de-vida" element={operated(<LifecyclePage />)} />
     <Route path="/platform/pendentes" element={operated(<EntriesPage />)} />
     <Route path="/platform/curtidas" element={operated(<ReactionsPage />)} />
     <Route path="/platform/mapa" element={operated(<MapPage />)} />

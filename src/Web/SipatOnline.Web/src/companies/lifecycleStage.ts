@@ -4,7 +4,7 @@ import type { EntryState, PlatformCompanyOverview } from '@/api';
 /** Where a company is in its life: one stage each, decided in the order of {@link lifecycleStage}. */
 export type Stage = 'waiting' | 'open' | 'soon' | 'closed' | 'noTerm' | 'inactive';
 
-/** The stages in the order the screen shows them: the flow, then the loose boxes. */
+/** The stages in the order their moves are offered: the main path, then the ones off it. */
 export const stages: Stage[] = ['waiting', 'open', 'soon', 'closed', 'noTerm', 'inactive'];
 
 /** What decides the stage: what the list of companies already brings, and the entry of the order that opened it, if any. */

@@ -35,7 +35,7 @@ export function lifecycleMove(company: MovingCompany, today: string, to: Stage):
   return dated[from]?.[to] ?? null;
 }
 
-/** Every stage the company may go to, with the move that takes it there, in the order of the screen. */
+/** Every stage the company may go to, with the move that takes it there, in the order of {@link stages}. */
 export function movesOf(company: MovingCompany, today: string): { to: Stage; move: Move }[] {
   return stages.flatMap(to => {
     const move = lifecycleMove(company, today, to);
