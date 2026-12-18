@@ -57,14 +57,20 @@ public static class ClosedCompany
 
     private static readonly PathString Api = "/api";
 
+    // the lists above, read once: a closed company's door runs on every request
+    private static readonly Door[] Visitors = Doors(VisitorsRefused);
+    private static readonly Door[] Collaborators = Doors(CollaboratorsLet);
+    private static readonly Door[] Administrators = Doors(AdministratorWrites);
+
     /// <summary>Whether the request goes on in a closed company. Pages outside /api always load: the screen shows why.</summary>
     public static bool Lets(string method, PathString path, bool signedIn, bool administrator)
     {
         if (!path.StartsWithSegments(Api, StringComparison.OrdinalIgnoreCase)) return true;
-        if (!signedIn) return !Listed(VisitorsRefused, method, path);
-        if (!administrator) return Listed(CollaboratorsLet, method, path);
+        var segments = path.Value!.TrimEnd('/').Split('/');
+        if (!signedIn) return !Listed(Visitors, method, segments);
+        if (!administrator) return Listed(Collaborators, method, segments);
         if (ParticipantSide.Any(side => path.StartsWithSegments(side, StringComparison.OrdinalIgnoreCase))) return false;
-        return !HttpWrites.IsWrite(method) || Listed(AdministratorWrites, method, path);
+        return !HttpWrites.IsWrite(method) || Listed(Administrators, method, segments);
     }
 
     /// <summary>The refusal, shaped like the plan's: 403, the code, the last open day as yyyy-MM-dd and the company's name.</summary>
@@ -90,21 +96,36 @@ public static class ClosedCompany
         return Refused(access.Until!.Value, await reader.NameAsync(company.Value, context.RequestAborted));
     }
 
-    /// <summary>
-    /// Whether a line of the list ("METHOD /path", as the route is written) is this request. A segment in braces is any one
-    /// segment; a slash at the end does not count.
-    /// </summary>
-    private static bool Listed(IReadOnlyList<string> list, string method, PathString path)
+    /// <summary>Whether one of the doors is this request (its path already split, without the slash at the end).</summary>
+    private static bool Listed(Door[] doors, string method, string[] segments)
     {
-        var segments = path.Value!.TrimEnd('/').Split('/');
-        return list.Any(line =>
+        foreach (var door in doors)
+            if (door.Opens(method, segments)) return true;
+        return false;
+    }
+
+    private static Door[] Doors(IReadOnlyList<string> lines) => [.. lines.Select(Door.Of)];
+
+    /// <summary>A line of a list ("METHOD /path", as the route is written). A segment in braces is any one segment.</summary>
+    private sealed record Door(string Method, string[] Template)
+    {
+        public static Door Of(string line)
         {
             var space = line.IndexOf(' ', StringComparison.Ordinal);
-            var template = line[(space + 1)..].Split('/');
-            return line[..space].Equals(method, StringComparison.OrdinalIgnoreCase) && template.Length == segments.Length &&
-                template.Zip(segments).All(pair => pair.First.StartsWith('{')
-                    ? pair.Second.Length > 0
-                    : pair.First.Equals(pair.Second, StringComparison.OrdinalIgnoreCase));
-        });
+            return new Door(line[..space], line[(space + 1)..].Split('/'));
+        }
+
+        public bool Opens(string method, string[] segments)
+        {
+            if (!Method.Equals(method, StringComparison.OrdinalIgnoreCase) || Template.Length != segments.Length) return false;
+            for (var index = 0; index < segments.Length; index++)
+            {
+                var expected = Template[index];
+                if (expected.StartsWith('{') ? segments[index].Length == 0 : !expected.Equals(segments[index], StringComparison.OrdinalIgnoreCase))
+                    return false;
+            }
+
+            return true;
+        }
     }
 }
