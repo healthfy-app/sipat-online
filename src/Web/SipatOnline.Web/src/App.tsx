@@ -1,4 +1,4 @@
-import { LogOut, ArrowUpCircle, Menu } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import LanguageSwitch from './i18n/LanguageSwitch';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
@@ -40,24 +40,18 @@ import { linkedTraining } from './trainings/trainingLink';
 
 import { OperationNav } from './OperationNav';
 import { ReactionTabs } from './comments/ReactionTabs';
-import { CommentsBadge } from './comments/CommentsBadge';
-import { SignupBadge } from './signup/SignupBadge';
 import { SignupWay } from './signup/SignupWay';
 import CompanyNav from './companies/CompanyNav';
-import { companyAddress } from './companies/CompanyAddress';
 import PlanMedal from './companies/PlanMedal';
-import { PromoteButton } from './promote/PromoteDialog';
-import { planOptions, planRank } from './companies/PlanSelect';
 import { BrandThemeContext, BuddyBrandContext, buddyBrand, stageColors, tenantTheme } from './branding';
 import { imageEdgeColor } from './imageEdgeColor';
 import { reloadForNewVersion } from './lib/newVersion';
-import { DrawLink, operationPages } from './operationPages';
+import { operationPages } from './operationPages';
+import { CompanyAdminNav } from './shell/CompanyAdminNav';
+import { SidebarAccount } from './shell/SidebarAccount';
 import LoadingState from './LoadingState';
-import { metalButton } from './plans/metal';
-import { isLocked, offers, type PlanLock } from './plans/offers';
 import { PlanProvider } from './plans/PlanContext';
 import PlanDoor from './plans/PlanDoor';
-import { PlanTag } from './plans/PlanPieces';
 import { useNewVersionReload } from './versionWatch';
 import VideoUploadTray from './videoUploads/VideoUploadTray';
 
@@ -736,57 +730,15 @@ function ProtectedPortal({
     window.sessionStorage.removeItem(companyContextKey);
   }
 
-  /** The lock beside a page of a plan above. */
-  const planTag = (lock: PlanLock) => isLocked(capabilities, lock) && <PlanTag className="ml-auto" compact plan={offers[lock].from} />;
-
   // the same links serve the desktop sidebar and the phone menu
   const sidebarNav = (
     <>
       {/* the unit the company is looked at through: it sits above the menu it filters, in the side bar and in the phone's menu */}
       {/* inside a company the operation's menu shows the unit in the company's own card (see CompanyNav) */}
       {companyPages && !(isPlatformOperator && !isPlatformCompanyContext && companyWorkspaceId) && <UnitMenu manageHref={manages && location.pathname.startsWith('/admin') ? '/admin/cadastro' : undefined} />}
-      {session.can.learn && !isPlatformCompanyContext && (
-        <>
-          <p className="sidebar-label">APRENDIZAGEM</p>
-          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/learning">
-            Meus treinamentos
-          </NavLink>
-        </>
-      )}
-      {manages && (!isPlatformOperator || isPlatformCompanyContext) && (
-        <>
-          <p className="sidebar-label">{!mine ? 'GESTÃO DA EMPRESA' : session.coordinates.length > 1 ? 'GESTÃO DAS UNIDADES' : 'GESTÃO DA UNIDADE'}</p>
-          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/dashboard">Visão geral</NavLink>
-          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/treinamentos">Conteúdos</NavLink>
-          {administers && <>
-            <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/videos">Vídeos da empresa{planTag('videos')}</NavLink>
-            {/* the portal and the certificate template are two tabs of this page */}
-            <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/appearance">Identidade visual{planTag('branding')}</NavLink>
-          </>}
-          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/learning">Colaboradores</NavLink>
-          {/* under Colaboradores, hanging from it on a guide line: the certificates they were given, to find again and download */}
-          <div className="-mt-0.5 mb-0.5 ml-3 grid border-l border-border pl-2">
-            <NavLink className={({ isActive }) => `sidebar-link min-h-8! text-[0.8125rem]!${isActive ? ' active' : ''}`} to="/admin/certificados">Certificados</NavLink>
-          </div>
-          {administers && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/administracao">Administração</NavLink>}
-          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/autocadastro">Autocadastro<SignupBadge /></NavLink>
-          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/comentarios">Comentários{planTag('comments') || (planSettled && <CommentsBadge />)}</NavLink>
-          {administers && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/curtidas">Curtidas dos vídeos</NavLink>}
-          {/* who has the chat has its button over every page; who does not sees here what it is */}
-          {administers && isLocked(capabilities, 'chat') && <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to="/admin/chat">Chat{planTag('chat')}</NavLink>}
-          <NavLink className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} to={isPlatformOperator || isLocked(capabilities, 'ranking') ? '/admin/ranking' : '/learning/ranking'}>Ranking dos jogos{planTag('ranking')}</NavLink><DrawLink />
-          {/* the company's address on its poster, for whoever runs the company or a unit of it (and the operation inside it) */}
-          <PromoteButton load={() => Promise.resolve({
-            name: tenant.tenantName, logo: tenant.logoReference, color: tenant.primaryColor,
-            // the operation inside a company is on its own address: the company's is made from the company's key
-            address: tenant.platformPortal ? companyAddress(tenant.tenantKey) : window.location.origin,
-          })} />
-          {administers && capabilities?.plan && capabilities.plan !== 'Diamante' && <NavLink
-            // made of the metal of the next plan, like everything that leads to it
-            className={`mt-3 flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${metalButton[planOptions[planRank(capabilities.plan) + 1].id]}`}
-            to="/admin/plano"><ArrowUpCircle aria-hidden="true" className="size-4.5 shrink-0" />Fazer upgrade</NavLink>}
-        </>
-      )}
+      {manages && (!isPlatformOperator || isPlatformCompanyContext) && <CompanyAdminNav administers={administers} capabilities={capabilities}
+        learns={session.can.learn && !isPlatformCompanyContext} operation={isPlatformOperator} planSettled={planSettled} tenant={tenant}
+        scope={!mine ? 'GESTÃO DA EMPRESA' : session.coordinates.length > 1 ? 'GESTÃO DAS UNIDADES' : 'GESTÃO DA UNIDADE'} />}
       {isPlatformOperator && !isPlatformCompanyContext && companyWorkspaceId && <CompanyNav companyId={companyWorkspaceId} />}
       {isPlatformOperator && !isPlatformCompanyContext && !companyWorkspaceId && <OperationNav />}
     </>
@@ -905,25 +857,8 @@ function ProtectedPortal({
           </button>
           {/* who is in and where, with the way out beside it; then the language; then the small print */}
           <div className="sidebar-account max-[861px]:hidden!">
-            <div className="flex items-center gap-2">
-              <div className="grid min-w-0 flex-1 gap-1">
-                <span className="user-name">{session.displayName}</span>
-                <span className="flex min-w-0 items-center gap-2 pl-1 text-[0.72rem] leading-tight text-muted-foreground">
-                  <span className="tenant-indicator shrink-0" />
-                  <span className="truncate">{tenant.tenantKey === 'platform' ? 'Operação SIPAT Online' : 'Portal da empresa'}</span>
-                </span>
-              </div>
-              <button
-                className="sidebar-signout inline-flex shrink-0 items-center gap-1.5 px-3! text-[0.8125rem]!"
-                disabled={isSigningOut}
-                onClick={handleSignOut}
-                type="button"
-              >
-                <LogOut aria-hidden="true" className="size-3.5" />
-                {isSigningOut ? 'Saindo...' : 'Sair'}
-              </button>
-            </div>
-            {!isPlatformOperator && <Link className="w-fit rounded-sm text-[0.8125rem] font-semibold text-primary underline-offset-4 hover:underline" to="/perfil">Meu perfil</Link>}
+            <SidebarAccount name={session.displayName} onSignOut={handleSignOut} profile={!isPlatformOperator} signingOut={isSigningOut}
+              role={isPlatformOperator ? isPlatformCompanyContext ? 'Operação, nesta empresa' : 'Operação SIPAT Online' : administers ? 'Administrador' : mine ? 'Coordenador' : 'Portal da empresa'} />
           </div>
           <div className="sidebar-footer flex-wrap gap-y-2 [&>*]:whitespace-nowrap">
             <LanguageSwitch className="basis-full" />
@@ -937,7 +872,7 @@ function ProtectedPortal({
               aria-label="Menu"
               className={[
                 'flex min-h-full flex-col gap-0.5',
-                '[&_.sidebar-label]:mx-2 [&_.sidebar-label]:mt-3 [&_.sidebar-label]:mb-1 [&_.sidebar-label]:text-[11px] [&_.sidebar-label]:font-semibold [&_.sidebar-label]:tracking-[0.08em] [&_.sidebar-label]:text-muted-foreground [&_.sidebar-label:first-child]:mt-0',
+                '[&_.sidebar-label]:block! [&_.sidebar-label]:mx-2 [&_.sidebar-label]:mt-3 [&_.sidebar-label]:mb-1 [&_.sidebar-label]:text-[11px] [&_.sidebar-label]:font-semibold [&_.sidebar-label]:tracking-[0.08em] [&_.sidebar-label]:text-muted-foreground [&_.sidebar-label:first-child]:mt-0',
                 '[&_.sidebar-link]:flex [&_.sidebar-link]:min-h-11 [&_.sidebar-link]:items-center [&_.sidebar-link]:rounded-lg [&_.sidebar-link]:bg-transparent [&_.sidebar-link]:px-3 [&_.sidebar-link]:text-[15px] [&_.sidebar-link]:font-medium [&_.sidebar-link]:text-muted-foreground [&_.sidebar-link]:shadow-none',
                 '[&_.sidebar-link.active]:bg-accent [&_.sidebar-link.active]:font-semibold [&_.sidebar-link.active]:text-primary',
               ].join(' ')}

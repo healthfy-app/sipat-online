@@ -1,24 +1,27 @@
-import { NavLink } from 'react-router-dom';
+import { BookOpen, Building2, Gauge, Heart, Inbox, Library, Map, MessagesSquare, Settings, Wallet } from 'lucide-react';
 import { SupportBadge } from './chat/help/SupportBadge';
 import { EntriesBadge } from './entries/EntriesBadge';
+import { SideGroup, SideLink } from './shell/SideLink';
 
-const link = ({ isActive }: { isActive: boolean }) => `sidebar-link${isActive ? ' active' : ''}`;
-
-/** The operation's menu, on its own address and outside any company. */
+/** The operation's menu, on its own address and outside any company: the companies, what they watch, and the business. */
 export function OperationNav() {
   return (
     <>
-      <p className="sidebar-label sidebar-label-spaced">OPERAÇÃO</p>
-      <NavLink className={link} to="/platform" end>Empresas</NavLink>
-      <NavLink className={link} to="/platform/pendentes">Pendentes<EntriesBadge /></NavLink>
-      <NavLink className={link} to="/platform/courses">Conteúdos</NavLink>
-      <NavLink className={link} to="/platform/videos">Biblioteca de vídeos</NavLink>
-      <NavLink className={link} to="/platform/qualidade">Monitor de Desempenho</NavLink>
-      <NavLink className={link} to="/platform/curtidas">Curtidas e comentários</NavLink>
-      <NavLink className={link} to="/platform/mapa">Mapa</NavLink>
-      <NavLink className={link} to="/platform/financeiro">Gestor financeiro</NavLink>
-      <NavLink className={link} to="/platform/chat">Chat<SupportBadge /></NavLink>
-      <NavLink className={link} to="/platform/settings">Configurações</NavLink>
+      <SideGroup>EMPRESAS</SideGroup>
+      <SideLink end icon={Building2} to="/platform">Empresas</SideLink>
+      <SideLink icon={Inbox} to="/platform/pendentes" trail={<EntriesBadge />}>Pendentes</SideLink>
+      <SideLink icon={MessagesSquare} to="/platform/chat" trail={<SupportBadge />}>Chat</SideLink>
+
+      <SideGroup>CONTEÚDO</SideGroup>
+      <SideLink icon={BookOpen} to="/platform/courses">Conteúdos</SideLink>
+      <SideLink icon={Library} to="/platform/videos">Biblioteca de vídeos</SideLink>
+      <SideLink icon={Heart} to="/platform/curtidas">Curtidas e comentários</SideLink>
+
+      <SideGroup>NEGÓCIO</SideGroup>
+      <SideLink icon={Gauge} to="/platform/qualidade">Monitor de Desempenho</SideLink>
+      <SideLink icon={Map} to="/platform/mapa">Mapa</SideLink>
+      <SideLink icon={Wallet} to="/platform/financeiro">Gestor financeiro</SideLink>
+      <SideLink icon={Settings} to="/platform/settings">Configurações</SideLink>
     </>
   );
 }
