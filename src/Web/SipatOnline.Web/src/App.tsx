@@ -25,9 +25,9 @@ import {
   type CompanyCapabilities,
   getCompanyAdministrationId,
   getSession,
+  signOut,
   getTenantBranding,
   signIn,
-  signOut,
   type IdentitySession,
   type TenantBranding,
 } from './api';
@@ -103,6 +103,7 @@ const SignupDeskPage = lazy(() => import('./signup/SignupDeskPage').catch(reload
 type AppState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
+  | { status: 'closed'; accessUntil?: string; company?: string; tenant: TenantBranding | null }
   | { status: 'ready'; tenant: TenantBranding; session: IdentitySession | null; platformPortal: boolean };
 
 const companyContextKey = 'sipat-company-administration';
@@ -114,9 +115,11 @@ export default function App() {
     let active = true;
 
     async function initialize() {
+      let seen: TenantBranding | null = null;
       try {
         configureCompanyAdministration(null);
         const portalTenant = await getTenantBranding();
+        seen = portalTenant;
         // whose address this is comes from the server, not from the look: the operation's address painted as a company
         // still signs in as the operation (taken for a company's, it refused the operator and hid a session that was on)
         const platformPortal = portalTenant.platformPortal ?? portalTenant.tenantKey === 'platform';
@@ -136,6 +139,11 @@ export default function App() {
           setState({ status: 'ready', tenant, session, platformPortal });
         }
       } catch (error) {
+        // an old session of a company whose SIPAT is over: the server refuses the session itself; say why instead of "unavailable"
+        if (active && error instanceof ApiError && error.code === companyClosedCode) {
+          setState({ status: 'closed', accessUntil: error.accessUntil, company: error.company, tenant: seen });
+          return;
+        }
         if (active) {
           setState({
             status: 'error',
@@ -190,6 +198,12 @@ export default function App() {
 
   if (state.status === 'loading') {
     return <main className="app-loading"><LoadingState>Carregando o portal...</LoadingState></main>;
+  }
+
+  if (state.status === 'closed') {
+    const leave = () => { void signOut().catch(() => undefined).finally(() => window.location.assign('/login')); };
+    return <ClosedCompanyScreen accessUntil={state.accessUntil} company={state.company ?? state.tenant?.tenantName ?? ''}
+      identity={state.tenant ? <TenantIdentity tenant={state.tenant} compact={false} logoAlone /> : undefined} onSignOut={leave} />;
   }
 
   if (state.status === 'error') {
@@ -682,19 +696,22 @@ function ProtectedPortal({
   const administers = !!session && administersCompany(session);
   const [capabilities, setCapabilities] = useState<CompanyCapabilities | null>(null);
   const [planSettled, setPlanSettled] = useState(false);
+  // one read at a time: a refusal that comes during a read must not start another
+  const reading = useRef(false);
   const readPlan = useCallback(() => {
-    if (!manages) return;
-    getCompanyCapabilities().then(setCapabilities, () => undefined).finally(() => setPlanSettled(true));
+    if (!manages || reading.current) return;
+    reading.current = true;
+    getCompanyCapabilities().then(setCapabilities, () => undefined).finally(() => { reading.current = false; setPlanSettled(true); });
   }, [manages]);
   useEffect(() => { readPlan(); }, [readPlan]);
   // the server says the SIPAT is over (a session left open at the turn of the day): the people of the company get the closed
   // screen; the administration reads the term again, and its panel shows the strip and the locks
   const [closedRefusal, setClosedRefusal] = useState<ClosedRefusal | null>(null);
   useEffect(() => {
-    const refused = (event: Event) => { if (manages) readPlan(); else setClosedRefusal((event as CustomEvent<ClosedRefusal>).detail); };
+    const refused = (event: Event) => { if (administers) readPlan(); else setClosedRefusal((event as CustomEvent<ClosedRefusal>).detail); };
     window.addEventListener(companyClosed, refused);
     return () => window.removeEventListener(companyClosed, refused);
-  }, [manages, readPlan]);
+  }, [administers, readPlan]);
   // the operation changed the plan meanwhile: coming back to the tab is enough to have it
   useEffect(() => {
     const back = () => { if (document.visibilityState === 'visible') { readPlan(); onRefreshSession(); } };
@@ -748,7 +765,7 @@ function ProtectedPortal({
     window.sessionStorage.removeItem(companyContextKey);
   }
 
-  if (closedRefusal && !manages) {
+  if (closedRefusal && !administers) {
     return <ClosedCompanyScreen accessUntil={closedRefusal.accessUntil} company={closedRefusal.company ?? tenant.tenantName}
       identity={<TenantIdentity tenant={tenant} compact={false} logoAlone />} onSignOut={() => void handleSignOut()} />;
   }
