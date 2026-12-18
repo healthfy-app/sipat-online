@@ -12,7 +12,8 @@ import { CompanyRecord, useCompanyRecord } from './CompanyRecord';
 import { Field } from './Field';
 import { OrderSummary } from './OrderSummary';
 import { PaymentChoice } from './PaymentChoice';
-import { OrderError, isKnownCompany, paymentsState, newRequest, placeOrder, readRenewal, type NewOrder, type PaymentsState, type Renewal } from './payment';
+import { OrderError, isKnownCompany, paymentsState, newRequest, placeOrder, type NewOrder, type PaymentsState } from './payment';
+import { RenewalCompany, useRenewal } from './RenewalCheckout';
 import { keepTicket, orderPage } from './ticket';
 import { waysOf, type Way } from './ways';
 
@@ -20,8 +21,6 @@ type Step = 1 | 2 | 3;
 type Errors = Partial<Record<'cnpj' | 'company' | 'key' | 'name' | 'email' | 'phone' | 'terms', string>>;
 
 const stepNames = ['Empresa', 'Administrador', 'Pagamento'];
-const expiredLink = 'Este link de renovação venceu. Peça outro no painel da empresa.';
-const unavailableLink = 'Não foi possível abrir a renovação agora. Tente de novo.';
 const knownNotice = "Essa empresa já é cliente da SIPAT Online. Para fazer outra SIPAT no mesmo endereço, use 'Fazer outra SIPAT' no painel da empresa.";
 
 /**
@@ -53,9 +52,14 @@ export default function CheckoutPage() {
 
   // another SIPAT of a company that exists: the link of the company's panel carries a ticket, and the server tells what it points to
   const renewalTicket = params.get('renovar');
-  const [renewal, setRenewal] = useState<{ state: 'loading' } | { state: 'ready'; data: Renewal } | { state: 'refused'; message: string; retry: boolean } | null>(renewalTicket ? { state: 'loading' } : null);
-  const [attempt, setAttempt] = useState(0);
-  const fixed = renewal?.state === 'ready' ? renewal.data : null;
+  const { renewal, fixed, retry } = useRenewal(renewalTicket, data => {
+    // the name and the address are the company's; the buyer's own data start from who bought last, and may be changed
+    companyTyped.current = true;
+    setCompany(data.company);
+    setCnpj(data.cnpj ? maskCnpj(data.cnpj) : '');
+    setName(data.name ?? '');
+    setEmail(data.email ?? '');
+  });
 
   // a returning customer is warned once for each CNPJ that adds up, never for a key pressed, and the purchase goes on either way
   const [knownCnpj, setKnownCnpj] = useState<string | null>(null);
@@ -82,27 +86,6 @@ export default function CheckoutPage() {
     document.title = 'Contratar · SIPAT Online';
     void paymentsState().then(setPayments);
   }, []);
-
-  useEffect(() => {
-    if (!renewalTicket) return;
-    let current = true;
-    readRenewal(renewalTicket).then(data => {
-      if (!current) return;
-      // the name and the address are the company's; the buyer's own data start from who bought last, and may be changed
-      companyTyped.current = true;
-      setCompany(data.company);
-      setCnpj(data.cnpj ? maskCnpj(data.cnpj) : '');
-      setName(data.name ?? '');
-      setEmail(data.email ?? '');
-      setRenewal({ state: 'ready', data });
-    }, problem => {
-      if (!current) return;
-      // only a ticket the server calls invalid or ended is "venceu"; a failure on the way (offline, 5xx) can be tried again
-      const ended = problem instanceof OrderError && problem.code.startsWith('order.renewal');
-      setRenewal({ state: 'refused', message: ended ? expiredLink : unavailableLink, retry: !ended });
-    });
-    return () => { current = false; };
-  }, [renewalTicket, attempt]);
 
   useEffect(() => {
     if (renewalTicket || !isCnpj(cnpj)) return;
@@ -194,7 +177,7 @@ export default function CheckoutPage() {
                 <p role="alert" className="mt-1.5 text-base leading-relaxed text-muted">{renewal.message}</p>
               </div>
               <div className="flex flex-wrap gap-3">
-                {renewal.retry && <button type="button" onClick={() => { setRenewal({ state: 'loading' }); setAttempt(attempt + 1); }} className={button('signal')}>Tentar de novo</button>}
+                {renewal.retry && <button type="button" onClick={retry} className={button('signal')}>Tentar de novo</button>}
                 <Link to="/contratar" className={button('outline')}>Contratar uma nova SIPAT <ArrowRight aria-hidden="true" className="size-[18px]" /></Link>
               </div>
             </div>
@@ -234,10 +217,7 @@ export default function CheckoutPage() {
                 )}
               </Field>
               {fixed ? (
-                <dl className="flex flex-col gap-1 rounded-[20px] bg-canvas px-5 py-4 text-[15px]">
-                  <div className="flex flex-wrap gap-x-2"><dt className="text-muted">Empresa:</dt><dd className="font-bold [overflow-wrap:anywhere]">{fixed.company}</dd></div>
-                  <div className="flex flex-wrap gap-x-2"><dt className="text-muted">Endereço:</dt><dd className="font-bold [overflow-wrap:anywhere]">{fixed.key}.{portalDomain()}</dd></div>
-                </dl>
+                <RenewalCompany renewal={fixed} />
               ) : <>
               <Field id="campo-company" label="Nome da empresa, como as pessoas vão ver" error={errors.company}>
                 <input id="campo-company" value={company} onChange={event => { setCompany(event.target.value); companyTyped.current = true; clear('company'); }}
