@@ -258,6 +258,7 @@ app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<PlatformCompanyContextMiddleware>();
+app.UseMiddleware<PartnerGateMiddleware>();
 app.UseMiddleware<TenantAuthorizationMiddleware>();
 app.UseMiddleware<ObservabilityContextMiddleware>();
 app.UseAuthorization();

@@ -173,11 +173,12 @@ public static class InfrastructureServiceCollectionExtensions
             // what is of the whole company: its administrators, and the operation inside it
             options.AddPolicy(
                 "ManageCompany",
-                policy => policy.RequireRole(PlatformRoles.ClientAdmin, PlatformRoles.PlatformOperator));
+                policy => policy.RequireRole(PlatformRoles.ClientAdmin, PlatformRoles.PlatformOperator, PlatformRoles.ActingPartner));
             // what is of the units: the coordinators too, and what is behind the door reaches only theirs (ICompanyReach)
             options.AddPolicy(
                 "ManageUnits",
-                policy => policy.RequireRole(PlatformRoles.ClientAdmin, PlatformRoles.PlatformOperator, PlatformRoles.Coordinator));
+                policy => policy.RequireRole(PlatformRoles.ClientAdmin, PlatformRoles.PlatformOperator, PlatformRoles.ActingPartner,
+                    PlatformRoles.Coordinator));
             options.AddPolicy(
                 "ParticipateInLearning",
                 policy => policy.RequireRole(PlatformRoles.Participant));

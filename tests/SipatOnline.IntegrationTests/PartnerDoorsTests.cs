@@ -1,0 +1,94 @@
+using System.Net;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SipatOnline.Api;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Infrastructure;
+
+namespace SipatOnline.IntegrationTests;
+
+/// <summary>What the manager of a partner does inside one of its companies, and what stays closed to them.</summary>
+public sealed class PartnerDoorsTests
+{
+    [DockerFact]
+    public async Task Every_door_of_the_list_exists()
+    {
+        await using var scenario = await PartnerScenario.StartAsync();
+        var doors = scenario.Factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .SelectMany(endpoint => (endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? ["ANY"])
+                .Select(method => PartnerAllowList.KeyOf(method, endpoint.RoutePattern.RawText)))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        Assert.Empty(PartnerAllowList.Doors.Where(door => !doors.Contains(door)));
+        Assert.Empty(PartnerAllowList.AdministratorTargets.Where(door => !PartnerAllowList.Doors.Contains(door)));
+        Assert.DoesNotContain(PartnerAllowList.Doors, door => door.Contains("/help", StringComparison.OrdinalIgnoreCase) ||
+            door.Contains("/api/platform", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [DockerFact]
+    public async Task A_manager_reads_comments_but_does_not_answer()
+    {
+        await using var scenario = await PartnerScenario.StartAsync();
+        using var manager = await scenario.ManagerAsync(scenario.PartnerA, "parceiro-a", "gestor-a");
+        var company = scenario.CompanyOfA.TenantId;
+
+        Assert.Equal(HttpStatusCode.OK, await PartnerScenario.StatusOf(manager, HttpMethod.Get, "/api/admin/learning/tracks", company: company));
+        Assert.Equal(HttpStatusCode.OK, await PartnerScenario.StatusOf(manager, HttpMethod.Get, "/api/admin/comments", company: company));
+        Assert.Equal(HttpStatusCode.OK, await PartnerScenario.StatusOf(manager, HttpMethod.Get, "/api/admin/video-likes", company: company));
+        Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Post, "/api/admin/comments/1/replies",
+            new { text = "oi" }, company: company));
+        Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Put, "/api/admin/comments/settings",
+            new { }, company: company));
+    }
+
+    [DockerFact]
+    public async Task A_manager_does_not_see_the_help_channel()
+    {
+        await using var scenario = await PartnerScenario.StartAsync();
+        using var manager = await scenario.ManagerAsync(scenario.PartnerA, "parceiro-a", "gestor-a");
+        var company = scenario.CompanyOfA.TenantId;
+
+        Assert.Equal(HttpStatusCode.OK, await PartnerScenario.StatusOf(manager, HttpMethod.Get, "/api/admin/chat/state", company: company));
+        foreach (var path in new[] { "/api/admin/help/support", "/api/admin/help/requests" })
+            Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Get, path, company: company));
+        Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Post, "/api/admin/chat/messages",
+            new { text = "oi" }, company: company));
+    }
+
+    [DockerFact]
+    public async Task A_manager_invites_but_does_not_remove_administrators()
+    {
+        await using var scenario = await PartnerScenario.StartAsync();
+        using var manager = await scenario.ManagerAsync(scenario.PartnerA, "parceiro-a", "gestor-a");
+        var company = scenario.CompanyOfA.TenantId;
+        Guid admin;
+        await using (var scope = scenario.Factory.Services.CreateAsyncScope())
+            admin = await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().Users.IgnoreQueryFilters()
+                .Where(user => user.TenantId == company && user.EmployeeIdentifier == "client-admin").Select(user => user.Id).SingleAsync();
+
+        Assert.Equal(HttpStatusCode.Created, await PartnerScenario.StatusOf(manager, HttpMethod.Post, "/api/admin/users",
+            new { loginIdentifier = "novo-admin", displayName = "Novo Admin", initialPassword = "NovoAdmin123", role = PlatformRoles.ClientAdmin },
+            company: company));
+        Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Delete, $"/api/admin/users/{admin}/administrator",
+            company: company));
+        Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Put, $"/api/admin/users/{admin}/status",
+            new { isActive = false }, company: company));
+        Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Post, "/api/admin/users/delete",
+            new { userIds = new[] { admin } }, company: company));
+    }
+
+    [DockerFact]
+    public async Task A_manager_never_reaches_the_quality_monitor()
+    {
+        await using var scenario = await PartnerScenario.StartAsync();
+        using var manager = await scenario.ManagerAsync(scenario.PartnerA, "parceiro-a", "gestor-a");
+
+        foreach (var path in new[] { "/api/platform/playback-quality", "/api/platform/dashboard", "/api/platform/companies" })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Get, path));
+            Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Get, path, company: scenario.CompanyOfA.TenantId));
+        }
+    }
+}

@@ -17,7 +17,8 @@ public sealed class EfCompanyReach(PlatformDbContext db, ITenantContext tenantCo
     private async Task<CompanyReach> ReadAsync(CancellationToken cancellationToken)
     {
         if (actor.IsInRole(PlatformRoles.PlatformOperator)) return CompanyReach.Operation;
-        if (actor.IsInRole(PlatformRoles.ClientAdmin)) return CompanyReach.Administrator;
+        // the manager of a partner reaches the whole company; what they may do there is PartnerAllowList's
+        if (actor.IsInRole(PlatformRoles.ClientAdmin) || actor.IsInRole(PlatformRoles.ActingPartner)) return CompanyReach.Administrator;
         if (!actor.IsInRole(PlatformRoles.Coordinator) ||
             tenantContext.CurrentTenantId is not { IsEmpty: false } tenant || !Guid.TryParse(actor.UserId, out var user))
             return CompanyReach.Collaborator;
