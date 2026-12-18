@@ -293,7 +293,8 @@ public static partial class PlatformCourseCatalogEndpoints
             _ => (true, PlanFeature.Grid),
         };
         if (!allowed) return (access, sipat, PlanGate.Refused(feature));
-        if (need != TrainingNeed.View && await services.GetRequiredService<TrainingWindow>().RefuseChangeAsync(sipat.EndsAt, token) is { } ended) return (access, sipat, ErrorResults.Problem(ended));
+        if (await RefuseEndedAsync(context, need, sipat.EndsAt, token) is { } ended) return (access, sipat, ended);
+
         services.GetRequiredService<CatalogAccessGrant>().Grant();
         return (access, sipat, null);
     }
@@ -354,9 +355,6 @@ public static partial class PlatformCourseCatalogEndpoints
         return !await context.RequestServices.GetRequiredService<PlatformDbContext>().GameModules.AsNoTracking().AcrossCompanies()
             .AnyAsync(module => ids.Contains(module.Id) && module.TenantId != null && module.TenantId != tenant, token);
     }
-
-    private static IResult Denied(int status, string code, string message) =>
-        Results.Problem(statusCode: status, title: code, detail: message, extensions: new Dictionary<string, object?> { ["code"] = code });
 }
 
 /// <param name="UnavailableVideoIds">Videos of the training the company can no longer use (made private to another company, or out of its plan): the editor says so.</param>
