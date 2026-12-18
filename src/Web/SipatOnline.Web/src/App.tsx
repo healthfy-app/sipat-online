@@ -82,6 +82,7 @@ const CertificatesPage = lazy(() => import('./CertificatesPage').catch(reloadFor
 const BrandingPage = lazy(() => import('./BrandingPage').catch(reloadForNewVersion));
 const RankingPage = lazy(() => import('./ranking/RankingPage').catch(reloadForNewVersion));
 const CompanyRankingPage = lazy(() => import('./ranking/CompanyRankingPage').catch(reloadForNewVersion));
+const OperationRanking = lazy(() => import('./ranking/OperationRanking').catch(reloadForNewVersion));
 const CommentsPage = lazy(() => import('./comments/CommentsPage').catch(reloadForNewVersion));
 const ProfilePage = lazy(() => import('./profile/ProfilePage').catch(reloadForNewVersion));
 const AvatarEditorPage = lazy(() => import('./profile/AvatarEditorPage').catch(reloadForNewVersion));
@@ -384,8 +385,7 @@ export default function App() {
             />
             <Route
               path="/admin/ranking"
-              // the operation, inside the company, reads every number; the company's own people see the ranking as a participant does
-              element={managed(<PlanDoor lock="ranking" taste={<RankingTaste />}>{session?.can.operate ? <CompanyRankingPage /> : <Navigate replace to="/learning/ranking" />}</PlanDoor>)}
+              element={managed(<PlanDoor lock="ranking" taste={<RankingTaste />}>{session?.can.operate ? <OperationRanking tenant={tenant} /> : <Navigate replace to="/learning/ranking" />}</PlanDoor>)}
             />
             <Route
               path="/platform/companies/:companyId/ranking"
