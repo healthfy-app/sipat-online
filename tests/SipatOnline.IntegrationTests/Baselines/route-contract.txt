@@ -116,7 +116,13 @@ GET /api/learning/tracks/{trackId:guid}/lessons/{lessonId:guid}/comments | auth=
 GET /api/learning/tracks/{trackId:guid}/lessons/{lessonId:guid}/like | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=trackId:Path:Guid,lessonId:Path:Guid
 GET /api/learning/tracks/{trackId:guid}/training-cover | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=trackId:Path:Guid,v:Query:String
 GET /api/learning/video-reactions | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/partner/chat/companies | auth=policy:SeePartner | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/partner/comments | auth=policy:SeePartner | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/partner/panel | auth=policy:SeePartner | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/partner/people | auth=policy:SeePartner | rate=- | csrf=- | limits=- | meta=- | in=companyId:Query:Guid?,q:Query:String,page:Query:Int32?,size:Query:Int32?
+GET /api/partner/trainings | auth=policy:SeePartner | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/partner/video-likes | auth=policy:SeePartner | rate=- | csrf=- | limits=- | meta=- | in=companyId:Query:String,days:Query:String
+GET /api/partner/video-likes/conversation | auth=policy:SeePartner | rate=- | csrf=- | limits=- | meta=- | in=reference:Query:String,companyId:Query:String
 GET /api/platform/catalog/captions/progress | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/catalog/captions/videos | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/catalog/categories | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-

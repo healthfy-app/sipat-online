@@ -8,6 +8,11 @@ import PartnerPortal from './PartnerPortal';
 
 const PartnerHomePage = lazy(() => import('./PartnerHomePage').catch(reloadForNewVersion));
 const PartnerIdentityPage = lazy(() => import('./PartnerIdentityPage').catch(reloadForNewVersion));
+const PartnerTrainingsPage = lazy(() => import('./PartnerTrainingsPage').catch(reloadForNewVersion));
+const PartnerPeoplePage = lazy(() => import('./PartnerPeoplePage').catch(reloadForNewVersion));
+const PartnerChatPage = lazy(() => import('./PartnerChatPage').catch(reloadForNewVersion));
+// the operation's page of likes and comments, the same for the partner: the server keeps it to the partner's companies
+const ReactionsPage = lazy(() => import('@/comments/ReactionsPage').catch(reloadForNewVersion));
 
 export { default as PartnerCompanyBanner } from './PartnerCompanyBanner';
 export { partnerActing, partnerCompanyKey, resells, restorePartnerCompany } from './partnerMode';
@@ -32,8 +37,8 @@ function OutOfCompany({ children }: { children: ReactElement }) {
 }
 
 /**
- * The partner's own pages, on its own address and without the side menu: the companies and its look. Only its
- * managers see them; anybody else goes to the start.
+ * The partner's own pages, on its own address with its side menu: its companies, what happens in them and its look.
+ * Only its managers see them; anybody else goes to the start.
  */
 export function partnerPages({ tenant, session, onSignOut, onSaved }: {
   tenant: TenantBranding;
@@ -48,6 +53,10 @@ export function partnerPages({ tenant, session, onSignOut, onSaved }: {
     : <Navigate replace to="/" />);
   return <>
     <Route element={page(<PartnerHomePage logo={tenant.logoReference} />)} path="/parceiro" />
+    <Route element={page(<PartnerTrainingsPage />)} path="/parceiro/conteudos" />
+    <Route element={page(<PartnerPeoplePage />)} path="/parceiro/colaboradores" />
+    <Route element={page(<ReactionsPage description="O que as pessoas curtem e escrevem nos vídeos, em todas as suas empresas." eyebrow="Acompanhamento" />)} path="/parceiro/curtidas" />
+    <Route element={page(<PartnerChatPage />)} path="/parceiro/chat" />
     <Route element={page(<PartnerIdentityPage onSaved={onSaved} tenant={tenant} />)} path="/parceiro/identidade" />
   </>;
 }

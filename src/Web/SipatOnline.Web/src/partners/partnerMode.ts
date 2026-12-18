@@ -25,11 +25,11 @@ export function restorePartnerCompany(): void {
   companyCookie(companyId);
 }
 
-/** Into a company of the partner: the whole page loads again, painted as that company. */
-export function enterPartnerCompany(companyId: string): void {
+/** Into a company of the partner, at one of its pages: the whole page loads again, painted as that company. */
+export function enterPartnerCompany(companyId: string, page = '/admin/dashboard'): void {
   sessionStorage.setItem(partnerCompanyKey, companyId);
   companyCookie(companyId);
-  window.location.assign('/admin/dashboard');
+  window.location.assign(page);
 }
 
 /** Back to the partner's own panel, with the partner's look. */
@@ -39,3 +39,6 @@ export function leavePartnerCompany(): void {
   companyCookie(null);
   window.location.assign('/parceiro');
 }
+
+/** From the partner's pages a company opens inside it, at the company's own page of the same thing. */
+export const partnerDoor = (companyId: string, page: string): { go: () => void } => ({ go: () => enterPartnerCompany(companyId, `/admin/${page}`) });

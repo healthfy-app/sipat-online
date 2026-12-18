@@ -31,7 +31,7 @@ file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlatformCour
 file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalogService.cs	1211
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VideoCaptionProcessor.cs	586
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Conversion/VideoConversionProcessor.cs	481
-file-lines	src/Web/SipatOnline.Web/src/App.tsx	1030
+file-lines	src/Web/SipatOnline.Web/src/App.tsx	989
 file-lines	src/Web/SipatOnline.Web/src/CertificateTemplatePage.tsx	333
 file-lines	src/Web/SipatOnline.Web/src/TenantAppearancePage.tsx	408
 file-lines	src/Web/SipatOnline.Web/src/TenantLearningDashboardPage.tsx	601
@@ -195,7 +195,6 @@ tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlayback
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/EfPartnerQueries.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/TenantPlanService.cs	1
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/CommentReach.cs	1
-tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/VideoLikeReportService.cs	4
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/EfHelpQueries.cs	1
 tenant-filters	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/HelpReading.cs	1
 tenant-filters	src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Persistence/EfCompanyReach.cs	1

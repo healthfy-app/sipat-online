@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Infrastructure;
@@ -9,11 +10,13 @@ namespace SipatOnline.Engagement.Infrastructure.Comments;
 /// <summary>Counts as the desk of each company does, one query for all of them: a company with nothing written is there with zeros.</summary>
 public sealed class CompanyCommentsReport(PlatformDbContext db) : ICompanyCommentsReport
 {
-    public async Task<IReadOnlyList<CompanyComments>> ReadAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<CompanyComments>> ReadAsync(CompanyScope scope, CancellationToken cancellationToken)
     {
-        var companies = await db.Tenants.Companies().AsNoTracking().OrderBy(company => company.Name)
+        // every company is read as the operation reads them, and every query keeps to the companies of the scope
+        using var across = db.AcrossCompanies();
+        var companies = await db.Tenants.Companies().AsNoTracking().Where(company => scope.Companies == null || scope.Companies.Contains(company.Id)).OrderBy(company => company.Name)
             .Select(company => new { company.Id, company.Name, company.IsActive, company.Plan, company.CommentsDisabled }).ToListAsync(cancellationToken);
-        var comments = db.VideoComments.AsNoTracking();
+        var comments = db.VideoComments.AsNoTracking().InScope(scope);
         var roots = comments.Where(item => item.ParentId == null && item.RemovedAt == null && item.HiddenAt == null);
         var written = await roots.GroupBy(item => item.TenantId).Select(group => new { group.Key, Count = group.Count(), Last = group.Max(item => item.SentAt) })
             .ToDictionaryAsync(item => item.Key, cancellationToken);

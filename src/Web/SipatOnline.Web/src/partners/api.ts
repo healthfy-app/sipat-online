@@ -66,3 +66,27 @@ export const addPartnerManager = (partnerId: string, manager: PartnerManagerDraf
 export async function linkCompanyToPartner(companyId: string, partnerId: string | null): Promise<void> {
   await request(`/api/platform/companies/${companyId}/partner`, partnerId ? { method: 'PUT', body: JSON.stringify({ partnerId }) } : { method: 'DELETE' });
 }
+
+/** A published training of a partner's company, with who received it and who finished it. */
+export interface PartnerTrainingLine {
+  companyId: string; companyName: string; logoReference: string | null; trainingId: string; title: string;
+  startsAt: string; endsAt: string; received: number; finished: number;
+}
+
+/** Someone of a partner's company. */
+export interface PartnerPerson {
+  id: string; name: string; login: string; companyId: string; companyName: string; unit: string | null; administrator: boolean; isActive: boolean;
+}
+
+export interface PartnerPeoplePage { total: number; page: number; pageSize: number; items: PartnerPerson[] }
+
+/** The trainings of the partner's companies (the operation seeing as the partner names it on its own, see seeAsPartner). */
+export const getPartnerTrainings = (): Promise<PartnerTrainingLine[]> => requestJson<PartnerTrainingLine[]>('/api/partner/trainings', { cache: 'no-store' });
+
+/** The people of the partner's companies, a page at a time; `page` starts at 0, as the lists' foot counts it. */
+export function getPartnerPeople(filter: { companyId: string; search: string; page: number; size: number }): Promise<PartnerPeoplePage> {
+  const query = new URLSearchParams({ page: String(filter.page + 1), size: String(filter.size) });
+  if (filter.companyId) query.set('companyId', filter.companyId);
+  if (filter.search.trim()) query.set('q', filter.search.trim());
+  return requestJson<PartnerPeoplePage>(`/api/partner/people?${query}`, { cache: 'no-store' });
+}

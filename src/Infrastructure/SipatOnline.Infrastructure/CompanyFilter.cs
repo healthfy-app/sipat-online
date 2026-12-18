@@ -59,6 +59,25 @@ public static class CompanyFilter
         return query.Where(Expression.Lambda<Func<T, bool>>(Expression.Equal(column, company), row));
     }
 
+    /// <summary>
+    /// The rows of the companies of a scope: every row for every company, or the rows of its companies only. With the
+    /// filter off (<see cref="PlatformDbContext.AcrossCompanies"/>) this is what keeps a page of many companies to its own.
+    /// </summary>
+    public static IQueryable<T> InScope<T>(this IQueryable<T> query, SipatOnline.BuildingBlocks.Application.CompanyScope scope) where T : class
+    {
+        if (scope.Companies is null) return query;
+        var property = typeof(T).GetProperty(Columns[0]);
+        var type = property?.PropertyType;
+        if (type != typeof(Guid) && type != typeof(Guid?)) throw new InvalidOperationException($"{typeof(T).Name} has no company column.");
+        var row = Expression.Parameter(typeof(T), "row");
+        // read from an object, so the query is parameterized and its plan is shared by every set of companies; a row of
+        // no company (an optional column left empty) is of no company of the scope
+        var chosen = new ChosenCompanies([.. scope.Companies], [.. scope.Companies.Select(company => (Guid?)company)]);
+        var companies = Expression.Property(Expression.Constant(chosen), type == typeof(Guid) ? nameof(ChosenCompanies.Ids) : nameof(ChosenCompanies.Optional));
+        var contains = Expression.Call(typeof(Enumerable), nameof(Enumerable.Contains), [type!], companies, Expression.Property(row, property!));
+        return query.Where(Expression.Lambda<Func<T, bool>>(contains, row));
+    }
+
     /// <summary>The company column of a table: the first of <see cref="Columns"/> it has, holding a Guid.</summary>
     public static IReadOnlyProperty? Column(IReadOnlyEntityType entity) =>
         Columns.Select(entity.FindProperty)

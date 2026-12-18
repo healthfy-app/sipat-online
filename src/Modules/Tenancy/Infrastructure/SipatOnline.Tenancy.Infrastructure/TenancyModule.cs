@@ -61,6 +61,9 @@ public static class TenancyModule
         services.AddScoped<IFinanceQueries, EfFinanceQueries>();
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.IPartnerQueries, SipatOnline.Infrastructure.Tenancy.EfPartnerQueries>();
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.PartnerDesk>();
+        services.AddScoped<SipatOnline.Tenancy.Application.Partners.PartnerReach>();
+        services.AddScoped<SipatOnline.BuildingBlocks.Application.ICompanyAudience, SipatOnline.Tenancy.Application.Companies.CompanyAudience>();
+        services.AddScoped<SipatOnline.Tenancy.Application.Partners.IPartnerReports, SipatOnline.Infrastructure.Tenancy.EfPartnerReports>();
         services.AddUseCases(typeof(ListCompanies).Assembly);
         return services;
     }

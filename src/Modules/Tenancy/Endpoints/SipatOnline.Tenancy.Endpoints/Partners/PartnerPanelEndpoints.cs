@@ -22,6 +22,14 @@ public static class PartnerPanelEndpoints
         endpoints.MapGet("/api/partner/panel", async (IUseCase<GetPartnerPanelQuery, PartnerPanel> panel, CancellationToken cancellationToken) =>
                 (await panel.HandleAsync(new GetPartnerPanelQuery(), cancellationToken)).ToHttp(value => Results.Ok(value)))
             .RequireAuthorization("SeePartner");
+        // its companies in one place, only to read: what is done about each is inside the company (its manager enters it)
+        endpoints.MapGet("/api/partner/trainings", async (IUseCase<PartnerTrainingsQuery, IReadOnlyList<PartnerTrainingLine>> trainings, CancellationToken cancellationToken) =>
+                (await trainings.HandleAsync(new PartnerTrainingsQuery(), cancellationToken)).ToHttp(value => Results.Ok(value)))
+            .RequireAuthorization("SeePartner");
+        endpoints.MapGet("/api/partner/people", async (Guid? companyId, string? q, int? page, int? size, IUseCase<PartnerPeopleQuery, PartnerPeoplePage> people,
+                CancellationToken cancellationToken) =>
+                (await people.HandleAsync(new PartnerPeopleQuery(companyId, q, page ?? 1, size ?? PartnerPeopleQuery.MaximumPageSize), cancellationToken)).ToHttp(value => Results.Ok(value)))
+            .RequireAuthorization("SeePartner");
 
         endpoints.MapPut("/api/partner/identity", async (
                 TenantAppearanceRequest request,

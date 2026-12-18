@@ -31,6 +31,23 @@ export function setPartnerAddress(): void { partnerAddress = true; }
  */
 export const partnerActing = (): boolean => partnerAddress && companyAdministrationId !== null;
 
+/** The operation seeing a partner's pages as the partner does (only reads): the partner it sees as, or none. */
+let seeingPartner: string | null = null;
+export function seeAsPartner(partnerId: string | null): void { seeingPartner = partnerId; }
+
+/**
+ * Who only reads the chat: a partner's manager, in its companies or at its own address, and the operation seeing as a
+ * partner. They read every group and write in none; what the server would refuse is not offered.
+ */
+export const readsChatOnly = (): boolean => partnerAddress || seeingPartner !== null;
+
+/**
+ * Where a page of many companies (likes, comments, chat...) reads: the partner's routes at its address (outside its
+ * companies) or while the operation sees as a partner, the operation's anywhere else. The server decides the companies.
+ */
+export const manyCompanies = (path: string): string =>
+  `${(partnerAddress && companyAdministrationId === null) || seeingPartner ? '/api/partner' : '/api/platform'}${path}`;
+
 const companyPage = /^\/platform\/companies\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i;
 
 /**
@@ -148,6 +165,8 @@ export async function request(
   const company = path.startsWith('/api/admin/chat/') && chatCompanyId ? chatCompanyId : path.startsWith('/api/admin/') ? adminCompany()
     : path.startsWith('/api/tenant/branding') || path.startsWith('/api/tenant/certificate-template') ? companyAdministrationId : null;
   if (company) headers.set('X-Sipat-Company', company);
+  // the operation names the partner it sees as on the partner's reads only: the server refuses it on anything else
+  if (seeingPartner && method === 'GET' && path.startsWith('/api/partner/')) headers.set('X-Sipat-Partner', seeingPartner);
 
   const writes = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
   if (writes) {

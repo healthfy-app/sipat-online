@@ -25,8 +25,11 @@ public static class ChatEndpoints
         Map(endpoints.MapGroup("/api/admin/chat").RequireAuthorization("ReadCompanyChat").WithTags("Chat"));
 
         var platform = endpoints.MapGroup("/api/platform/chat").RequireAuthorization("ManagePlatform").WithTags("Chat");
-        platform.MapGet("/companies", async (IUseCase<ChatCompaniesQuery, IReadOnlyList<ChatCompanySwitch>> companies, CancellationToken token) =>
-            EngagementHttp.Shown(await companies.HandleAsync(new ChatCompaniesQuery(), token)));
+        // the companies whose chat who asks reads: the operation's every company, and a partner's own (read at its address)
+        Delegate companies = async (IUseCase<ChatCompaniesQuery, IReadOnlyList<ChatCompanySwitch>> list, CancellationToken token) =>
+            EngagementHttp.Shown(await list.HandleAsync(new ChatCompaniesQuery(), token));
+        platform.MapGet("/companies", companies);
+        endpoints.MapGet("/api/partner/chat/companies", companies).RequireAuthorization("SeePartner").WithTags("Chat");
         platform.MapPut("/companies/{companyId:guid}", async (Guid companyId, ChatSwitchRequest request, IUseCase<SwitchChatCommand, bool> chat, CancellationToken token) =>
             EngagementHttp.Done(await chat.HandleAsync(new SwitchChatCommand(companyId, request.Enabled), token)));
         platform.MapPut("/companies/{companyId:guid}/units/{unitId:guid}", async (Guid companyId, Guid unitId, ChatSwitchRequest request,

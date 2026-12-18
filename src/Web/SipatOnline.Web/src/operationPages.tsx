@@ -30,7 +30,7 @@ export function operationPages(operated: (page: ReactNode) => ReactNode, managed
     <Route path="/platform/financeiro" element={operated(<FinancePage />)} />
     {/* the partners (resellers), and the operation seeing a partner's panel as its managers do */}
     <Route path="/platform/parceiros" element={operated(<PlatformPartnersPage />)} />
-    <Route path="/platform/parceiros/:partnerId/ver" element={operated(<PartnerSeeAsPage />)} />
+    <Route path="/platform/parceiros/:partnerId/ver/*" element={operated(<PartnerSeeAsPage />)} />
     {/* the prize draw at the end of a training, and every switch of a company: the operation turns the draw on there */}
     <Route path="/admin/sorteio" element={managed(<DrawPage />)} />
     <Route path="/platform/companies/:companyId/sorteio" element={operated(<CompanyContext>{companyId => <DrawPage key={companyId} />}</CompanyContext>)} />
