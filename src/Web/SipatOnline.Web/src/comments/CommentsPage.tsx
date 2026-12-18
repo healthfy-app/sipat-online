@@ -136,7 +136,7 @@ export default function CommentsPage() {
 
       {desk?.inPlan === false && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">O plano desta empresa não tem comentários: os participantes não veem nem escrevem. O que já foi escrito continua aqui e volta se ela for para o Diamante.</p>}
       {desk && desk.inPlan !== false && mine && !desk.enabled && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">Os comentários estão desligados na sua empresa: ninguém lê nem escreve. Quem liga é o administrador.</p>}
-      {desk && desk.inPlan !== false && !mine && <Enabled enabled={desk.enabled} onTry={tasting ? () => askUpgrade('comments') : undefined} onChanged={enabled => { setDesk({ ...desk, enabled }); window.dispatchEvent(new Event(commentsChanged)); }} />}
+      {desk && desk.inPlan !== false && !mine && !partnerActing() && <Enabled enabled={desk.enabled} onTry={tasting ? () => askUpgrade('comments') : undefined} onChanged={enabled => { setDesk({ ...desk, enabled }); window.dispatchEvent(new Event(commentsChanged)); }} />}
 
       {desk && <div className="flex flex-wrap items-end gap-3">
         {desk.trainings.length > 1 && <Field className="min-w-48 flex-1 sm:max-w-xs" htmlFor="comments-training" label="Treinamento">
@@ -164,7 +164,7 @@ export default function CommentsPage() {
           {views.map(item => <TabsTrigger key={item.id} value={item.id}>
             {item.label} <TabCount className={cn(desk.counts[item.id] > 0 && (item.id === 'questions' || item.id === 'reported') && 'bg-signal! font-bold text-[#3d2c00]!')}>{desk.counts[item.id].toLocaleString('pt-BR')}</TabCount>
           </TabsTrigger>)}
-          <TabsTrigger value="muted">Silenciados</TabsTrigger>
+          {!partnerActing() && <TabsTrigger value="muted">Silenciados</TabsTrigger>}
         </TabsList>
         {views.map(item => <TabsContent className="data-[state=inactive]:hidden" key={item.id} value={item.id}>
           {view === item.id && <>

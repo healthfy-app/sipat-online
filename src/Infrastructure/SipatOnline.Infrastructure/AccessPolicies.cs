@@ -21,6 +21,9 @@ public static class AccessPolicies
         // a partner's panel: its managers, and the operation seeing as it (reading only, PartnerViewMiddleware)
         options.AddPolicy("SeePartner", policy => policy.RequireRole(PlatformRoles.PartnerManager, PlatformRoles.PlatformOperator));
         options.AddPolicy("ManagePartner", policy => policy.RequireRole(PlatformRoles.PartnerManager));
+        // a company's chat from outside it: the operation, and the manager of its partner (only reading, PartnerAllowList)
+        options.AddPolicy("ReadCompanyChat", policy => policy.RequireAssertion(context =>
+            context.User.IsInRole(PlatformRoles.PlatformOperator) || PartnerActing.Is(context.Resource as HttpContext)));
         options.AddPolicy("ParticipateInLearning", policy => policy.RequireRole(PlatformRoles.Participant));
     }
 }

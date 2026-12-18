@@ -22,7 +22,7 @@ public static class ChatEndpoints
     public static IEndpointRouteBuilder MapChatEndpoints(this IEndpointRouteBuilder endpoints)
     {
         Map(endpoints.MapGroup("/api/chat").RequireAuthorization().WithTags("Chat"));
-        Map(endpoints.MapGroup("/api/admin/chat").RequireAuthorization("ManagePlatform").WithTags("Chat"));
+        Map(endpoints.MapGroup("/api/admin/chat").RequireAuthorization("ReadCompanyChat").WithTags("Chat"));
 
         var platform = endpoints.MapGroup("/api/platform/chat").RequireAuthorization("ManagePlatform").WithTags("Chat");
         platform.MapGet("/companies", async (IUseCase<ChatCompaniesQuery, IReadOnlyList<ChatCompanySwitch>> companies, CancellationToken token) =>

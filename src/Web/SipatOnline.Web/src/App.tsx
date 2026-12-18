@@ -371,7 +371,7 @@ export default function App() {
             <Route element={<LegacySipatRedirect to={({ companyId, sipatId }) => `/platform/companies/${companyId}/treinamentos/${sipatId}`} />} path="/platform/companies/:companyId/sipats/:sipatId" />
             <Route
               path="/admin/learning"
-              element={managed(<CollaboratorsPage canAppoint={session?.can.operate} canDelegate={session?.can.delegate} />)}
+              element={managed(<CollaboratorsPage canAppoint={session?.can.operate || partnerActing()} canDelegate={session?.can.delegate} />)}
             />
             <Route path="/admin/certificados" element={managed(<CertificatesRepositoryPage />)} />
             <Route

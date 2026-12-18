@@ -33,6 +33,8 @@ public sealed class PartnerDoorsTests
         await using var scenario = await PartnerScenario.StartAsync();
         using var manager = await scenario.ManagerAsync(scenario.PartnerA, "parceiro-a", "gestor-a");
         var company = scenario.CompanyOfA.TenantId;
+        // the comments are of the plan, for the manager as for the company's administrator
+        Assert.True((int)await PartnerScenario.StatusOf(scenario.Operator, HttpMethod.Put, $"/api/platform/companies/{company:D}/plan", new { plan = "Diamante" }) < 300);
 
         Assert.Equal(HttpStatusCode.OK, await PartnerScenario.StatusOf(manager, HttpMethod.Get, "/api/admin/learning/tracks", company: company));
         Assert.Equal(HttpStatusCode.OK, await PartnerScenario.StatusOf(manager, HttpMethod.Get, "/api/admin/comments", company: company));
@@ -49,6 +51,7 @@ public sealed class PartnerDoorsTests
         await using var scenario = await PartnerScenario.StartAsync();
         using var manager = await scenario.ManagerAsync(scenario.PartnerA, "parceiro-a", "gestor-a");
         var company = scenario.CompanyOfA.TenantId;
+        Assert.True((int)await PartnerScenario.StatusOf(scenario.Operator, HttpMethod.Put, $"/api/platform/companies/{company:D}/plan", new { plan = "Diamante" }) < 300);
 
         Assert.Equal(HttpStatusCode.OK, await PartnerScenario.StatusOf(manager, HttpMethod.Get, "/api/admin/chat/state", company: company));
         foreach (var path in new[] { "/api/admin/help/support", "/api/admin/help/requests" })

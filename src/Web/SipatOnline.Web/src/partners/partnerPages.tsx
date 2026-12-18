@@ -18,7 +18,8 @@ export { partnerActing, partnerCompanyKey, resells, restorePartnerCompany } from
  */
 export async function partnerPortalTenant(portal: TenantBranding, session: IdentitySession | null): Promise<TenantBranding> {
   if (!getCompanyAdministrationId()) return portal;
-  if (resells(session)) return getTenantBranding();
+  // a company that is no longer the partner's (or no longer active) answers 404: back to the partner's panel
+  if (resells(session)) return getTenantBranding().catch(() => { leavePartnerCompany(); return portal; });
   configureCompanyAdministration(null);
   return portal;
 }
