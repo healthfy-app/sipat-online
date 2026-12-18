@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
 using Microsoft.Extensions.Options;
@@ -222,7 +223,26 @@ public sealed class RenewalTests
         Assert.Equal(isActive, scene.Company.IsActive);
         Assert.Equal(EntryStatus.Allowed, scene.Order.Entry);
         Assert.DoesNotContain(scene.Audit.Records, record => record.Action is "tenant.reactivated" or "tenant.deactivated");
-        Assert.DoesNotContain(scene.Mails.Rows, row => row.Kind == SiteMailKind.EntryRequested);
+    }
+
+    [Fact]
+    public async Task Renewal_boleto_asks_the_operation_to_let_it_in_in_its_own_words()
+    {
+        var scene = new RenewalScene(Closed);
+        await scene.PlacedAsync("boleto");
+
+        Assert.Single(scene.Mails.Rows, row => row.Kind == SiteMailKind.EntryRequested && row.Reference == scene.Order.Id);
+        var letter = await new EntryRequestedLetter(scene.Orders, new FakeMailDesk()).WriteAsync(scene.Order.Id, CancellationToken.None);
+        Assert.NotNull(letter);
+        Assert.StartsWith("Renovação pendente: Aurora", letter.Subject, StringComparison.Ordinal);
+        Assert.Equal("Renovação pendente", letter.Content.Eyebrow);
+        // nobody created a password: the company had one
+        Assert.DoesNotContain("senha", letter.Content.Preview + string.Join(' ', letter.Content.Opening), StringComparison.Ordinal);
+
+        // Pix or card never waits at the door
+        var paid = new RenewalScene(Closed);
+        await paid.PlacedAsync("pix");
+        Assert.DoesNotContain(paid.Mails.Rows, row => row.Kind == SiteMailKind.EntryRequested);
     }
 
     [Fact]
