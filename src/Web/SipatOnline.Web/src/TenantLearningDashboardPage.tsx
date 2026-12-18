@@ -266,8 +266,8 @@ export default function TenantLearningDashboardPage({
               {index > 0 && <span aria-hidden="true">·</span>}
               <span className={index === 0 && unitScope.unit ? 'font-semibold text-foreground' : undefined}>{part}</span>
             </span>)}
+            {(draw?.kind === 'soon' || draw?.kind === 'published') && <><span aria-hidden="true">·</span><DrawBanner moment={draw} part="note" /></>}
           </p>}
-          <span className="flex min-h-9 items-center empty:hidden"><DrawBanner moment={draw} part="note" /></span>
         </TrainingSelect>
 
         {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
