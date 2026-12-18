@@ -170,6 +170,26 @@ public sealed class ClosedCompanyTests
     }
 
     [DockerFact]
+    public async Task Reopening_by_the_operation_counts_as_a_renewal()
+    {
+        await using var aurora = await Aurora.StartAsync();
+        await aurora.CloseAsync();
+        using var operation = await aurora.Host.OperationAsync();
+        var until = Brasilia.Today(TimeProvider.System).AddDays(30).ToString("yyyy-MM-dd");
+
+        await TrainingAudienceScenario.SendAs(operation, HttpMethod.Put, $"/api/platform/companies/{aurora.Company.TenantId:D}/access",
+            new { accessUntil = until, reason = "Pedido da Aurora" });
+
+        var dashboard = (await ReadAsync(await operation.GetAsync("/api/platform/dashboard"))).Json;
+        var listed = Assert.Single(dashboard.EnumerateArray(), item => item.GetProperty("id").GetGuid() == aurora.Company.TenantId);
+        Assert.Equal(1, listed.GetProperty("renewals").GetInt32());
+        var renewals = (await ReadAsync(await operation.GetAsync($"/api/platform/companies/{aurora.Company.TenantId:D}/renewals"))).Json;
+        var renewal = Assert.Single(renewals.GetProperty("renewals").EnumerateArray());
+        Assert.Equal(("operation", until), (renewal.GetProperty("origin").GetString(), renewal.GetProperty("until").GetString()));
+        Assert.EndsWith("· reabertura", renewals.GetProperty("changes")[0].GetProperty("detail").GetString(), StringComparison.Ordinal);
+    }
+
+    [DockerFact]
     public async Task Signup_and_invites_stop()
     {
         await using var aurora = await Aurora.StartAsync();

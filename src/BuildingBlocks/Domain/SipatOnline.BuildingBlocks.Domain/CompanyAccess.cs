@@ -15,6 +15,19 @@ public sealed record CompanyAccess(DateOnly? Until)
     /// <summary>The code of the refusal of a closed company, at the login and at every door of the server.</summary>
     public const string ClosedCode = "sipat.company_closed";
 
+    /// <summary>The audit action of every change of the last open day.</summary>
+    public const string ChangedAction = "tenant.access_until";
+
+    /// <summary>
+    /// How the record of a change by the operation ends when it opened a closed company again: one of the company's
+    /// renewals, counted with the renewals bought on the site.
+    /// </summary>
+    public const string ReopeningMark = " · reabertura";
+
+    /// <summary>Whether a change from <paramref name="old"/> to <paramref name="changed"/> opens a company closed on <paramref name="today"/>.</summary>
+    public static bool Reopens(DateOnly? old, DateOnly? changed, DateOnly today) =>
+        old is { } before && before < today && changed is { } after && after >= today;
+
     /// <summary>A company with no term.</summary>
     public static CompanyAccess Open { get; } = new((DateOnly?)null);
 

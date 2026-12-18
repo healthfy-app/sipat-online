@@ -120,6 +120,15 @@ public static class PlatformCompanyEndpoints
                 .ToHttp(company => Results.Ok(new { accessUntil = company.AccessUntil })))
             .WithName("ChangeCompanyAccess");
 
+        // each time the company was opened again, by the site or by the operation, and the latest changes of its last day
+        companies.MapGet("/{tenantId:guid}/renewals", async (
+                Guid tenantId,
+                IUseCase<ListCompanyRenewalsQuery, CompanyRenewals> listRenewals,
+                CancellationToken cancellationToken) =>
+            (await listRenewals.HandleAsync(new ListCompanyRenewalsQuery(tenantId), cancellationToken))
+                .ToHttp(renewals => Results.Ok(renewals)))
+            .WithName("ListCompanyRenewals");
+
         return endpoints;
     }
 }

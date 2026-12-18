@@ -148,6 +148,7 @@ GET /api/platform/companies/{companyId:guid}/playback-quality | auth=policy:Mana
 GET /api/platform/companies/{companyId:guid}/playback-quality/summary.pdf | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,sipatId:Query:Guid?,day:Query:Int32?
 GET /api/platform/companies/{tenantId:guid}/employees | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,unitId:Query:Guid?,unplaced:Query:Boolean?,search:Query:String,includeInactive:Query:Boolean?,offset:Query:Int32?,limit:Query:Int32?
 GET /api/platform/companies/{tenantId:guid}/features | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid
+GET /api/platform/companies/{tenantId:guid}/renewals | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid
 GET /api/platform/company-letters | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/dashboard | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/entries/ | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
@@ -391,6 +392,7 @@ PUT /api/platform/chat/companies/{companyId:guid}/help | auth=policy:ManagePlatf
 PUT /api/platform/chat/companies/{companyId:guid}/units/{unitId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,unitId:Path:Guid,request:Body:{enabled:Boolean}
 PUT /api/platform/companies/{companyId:guid}/learning/certificate-logo | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid
 PUT /api/platform/companies/{companyId:guid}/video-quota | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,request:Body:{gigabytes:Int32?}
+PUT /api/platform/companies/{tenantId:guid}/access | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{accessUntil:DateOnly?,reason:String}
 PUT /api/platform/companies/{tenantId:guid}/avatar-3d | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{enabled:Boolean}
 PUT /api/platform/companies/{tenantId:guid}/city | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{address:String,cityCode:Int32?,contact:String}
 PUT /api/platform/companies/{tenantId:guid}/demo | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{isDemo:Boolean}

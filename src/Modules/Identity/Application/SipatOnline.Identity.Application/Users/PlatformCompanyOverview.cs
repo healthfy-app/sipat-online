@@ -28,4 +28,6 @@ public sealed record PlatformCompanyOverview(
     // the login page takes the signup of who has no login, as every company starts
     bool LoginSignup = true,
     // the last day the company is open; null is no term
-    DateOnly? AccessUntil = null);
+    DateOnly? AccessUntil = null,
+    // how many times the company was opened again: renewals bought on the site and not undone, and the operation's reopenings
+    int Renewals = 0);

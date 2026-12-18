@@ -47,6 +47,32 @@ public sealed class ChangeCompanyAccessTests
         Assert.Equal("2027-02-14→sem prazo", Assert.Single(scene.Audit.Records).Detail);
     }
 
+    [Theory]
+    [InlineData("2026-12-08", "2027-01-08", "Pedido da Aurora", "2026-12-08→2027-01-08 · Pedido da Aurora · reabertura")]
+    [InlineData("2026-11-20", "2026-12-09", null, "2026-11-20→2026-12-09 · reabertura")]
+    public async Task A_closed_company_given_today_or_later_is_recorded_as_reopened(string old, string changed, string? reason, string detail)
+    {
+        var scene = CompanyScene.Operation(CompanyScene.Company with { AccessUntil = Day(old) });
+
+        await Handle(scene, Day(changed), reason);
+
+        Assert.Equal(detail, Assert.Single(scene.Audit.Records).Detail);
+    }
+
+    [Theory]
+    [InlineData("2026-12-08", "2026-12-01")]
+    [InlineData("2026-12-08", null)]
+    [InlineData("2026-12-09", "2027-01-08")]
+    [InlineData(null, "2027-01-08")]
+    public async Task Only_a_closed_company_brought_back_open_is_a_reopening(string? old, string? changed)
+    {
+        var scene = CompanyScene.Operation(CompanyScene.Company with { AccessUntil = Day(old) });
+
+        await Handle(scene, Day(changed));
+
+        Assert.DoesNotContain("reabertura", Assert.Single(scene.Audit.Records).Detail, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task The_same_date_changes_nothing_and_records_nothing()
     {
@@ -85,6 +111,8 @@ public sealed class ChangeCompanyAccessTests
         Refused.With(await Handle(scene, Last), "tenant.access.not_found", ErrorKind.NotFound);
         Assert.Empty(scene.Journal);
     }
+
+    private static DateOnly? Day(string? text) => text is null ? null : DateOnly.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
 
     private static Task<Result<CompanySettings>> Handle(CompanyScene scene, DateOnly? accessUntil, string? reason = null) =>
         new ChangeCompanyAccess(scene.Actor, scene.TenantContext, scene.Store, scene.Audit, scene.Clock)
