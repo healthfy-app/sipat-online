@@ -90,6 +90,23 @@ public sealed class JoinOrderToCompanyTests
     }
 
     [Fact]
+    public async Task A_made_company_that_cannot_be_turned_off_still_leaves_the_record_and_tells_the_operation()
+    {
+        // the company the order opened is no longer there to be turned off
+        var scene = new JoinScene();
+        var gone = Guid.NewGuid();
+        var order = await scene.NewAsync(order => order with { Status = SiteOrderStatus.Active, PaidAt = CompanyScene.Now, CompanyId = gone });
+
+        Assert.True((await scene.JoinAsync(order.Id)).IsSuccess);
+
+        Assert.Equal(Renewed, scene.Existing.AccessUntil);
+        Assert.Equal((gone, "tenant.status.not_found"), Assert.Single(scene.Alarm.Raised));
+        var joined = scene.Audit.Records.Single(record => record.Action == "tenant.joined");
+        Assert.Equal((gone, $"aurora-2→aurora · pedido {order.Number} · não foi desligada (tenant.status.not_found)"), (joined.TenantId?.Value, joined.Detail));
+        Assert.DoesNotContain(scene.Audit.Records, record => record.Action == "tenant.deactivated");
+    }
+
+    [Fact]
     public async Task Order_already_a_renewal_cannot_be_joined_again()
     {
         var scene = new JoinScene();

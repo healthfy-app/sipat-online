@@ -61,6 +61,8 @@ internal sealed class JoinScene
 
     public FakeKnownCompanies Known { get; } = new();
 
+    public FakeJoinAlarm Alarm { get; } = new();
+
     public EntryLines Lines { get; }
 
     /// <summary>Aurora's first order, the one that opened it.</summary>
@@ -108,7 +110,7 @@ internal sealed class JoinScene
     public SiteOrder Order(Guid id) => Orders.All.Single(order => order.Id == id);
 
     public Task<Result<EntryLine>> JoinAsync(Guid order, Guid? company = null) =>
-        new JoinOrderToCompany(Desk, Orders, Companies, new CompanyJoin(Orders, Orders, Renewals, Status, Audit, Clock), Work, Lines)
+        new JoinOrderToCompany(Desk, Orders, Companies, new CompanyJoin(Orders, Orders, Renewals, new MadeCompanyOff(Status, Audit, Alarm, Clock)), Work, Lines)
             .HandleAsync(new JoinOrderToCompanyCommand(order, company ?? ExistingId), CancellationToken.None);
 
     public Task<Result<EntryLine>> SayAsync(Guid order, string payment) =>

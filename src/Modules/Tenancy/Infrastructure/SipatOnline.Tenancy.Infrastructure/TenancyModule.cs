@@ -149,6 +149,8 @@ public static class TenancyModule
         // a customer who buys again through the common checkout: the checkout warns, and the operation joins the order to its company
         services.AddScoped<IKnownCompanies, EfKnownCompanies>();
         services.AddScoped<CompanyJoin>();
+        services.AddScoped<MadeCompanyOff>();
+        services.AddSingleton<IJoinAlarm, LoggedJoinAlarm>();
         services.AddScoped<ISiteOrderStore, EfSiteOrderStore>();
         services.AddSingleton<IPortalAddresses, PortalAddresses>();
         services.AddScoped<SiteCompanyOpener>();
