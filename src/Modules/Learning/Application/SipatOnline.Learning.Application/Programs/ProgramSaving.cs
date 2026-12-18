@@ -50,7 +50,8 @@ public sealed class ProgramSaving(
             var last = limitDate is { } ahead && ahead > dates.Max() ? ahead : dates.Max();
             period = (new DateTimeOffset(dates.Min().ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
                 new DateTimeOffset(last.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero));
-            if (await access.RefuseEndAsync(period.Value.EndsAt, cancellationToken) is { } late)
+            // only a new end is weighed: the same end, after the term was shortened, is not the company's doing
+            if (period.Value.EndsAt != sipat.EndsAt && await access.RefuseEndAsync(period.Value.EndsAt, cancellationToken) is { } late)
                 return Result<IReadOnlyList<ProgramDay>>.Failure(late);
         }
 
