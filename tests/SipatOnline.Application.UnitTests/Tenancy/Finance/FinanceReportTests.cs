@@ -38,11 +38,11 @@ public sealed class FinanceReportTests
         var rows = (await Read(scene, 2026)).Value.Companies;
 
         Assert.Equal(new[] { "Aurora", "Boreal", "Cedro" }, rows.Select(row => row.Name));
-        Assert.Equal((FinanceScene.Aurora.Id, CompanyPlan.Prata, true, 400, 2_000m, 0m, 1_712m),
+        Assert.Equal((FinanceScene.Aurora.Id, CompanyPlan.Prata, true, 400, 2_000m, 0m, 2_568m),
             (rows[0].Id, rows[0].Plan, rows[0].IsActive, rows[0].People, rows[0].Received, rows[0].ToReceive, rows[0].SitePrice));
-        Assert.Equal((30, 0m, 900.50m, 375m), (rows[1].People, rows[1].Received, rows[1].ToReceive, rows[1].SitePrice));
+        Assert.Equal((30, 0m, 900.50m, 711m), (rows[1].People, rows[1].Received, rows[1].ToReceive, rows[1].SitePrice));
         // paid at 02:00 UTC of the 10th, which is still the 9th in Brasília; the company is off and still shows what it paid
-        Assert.Equal((false, 100, 650m, 650m), (rows[2].IsActive, rows[2].People, rows[2].Received, rows[2].SitePrice));
+        Assert.Equal((false, 100, 650m, 815m), (rows[2].IsActive, rows[2].People, rows[2].Received, rows[2].SitePrice));
         var site = Assert.Single(rows[2].Sales);
         Assert.Equal((FinanceSaleOrigin.Site, new DateOnly(2026, 12, 9), true, order.Number), (site.Origin, site.Day, site.Received, site.Number));
         var direct = Assert.Single(rows[0].Sales);
@@ -57,13 +57,13 @@ public sealed class FinanceReportTests
         // Cedro is off: nobody expects it to buy again
         Assert.Equal(new[]
         {
-            new ExpectedRenewal(FinanceScene.Boreal.Id, "Boreal", new DateOnly(2027, 11, 20), 30, new RenewalAmount(900.50m, 375m)),
-            new ExpectedRenewal(FinanceScene.Aurora.Id, "Aurora", new DateOnly(2027, 12, 5), 400, new RenewalAmount(2_000m, 1_712m)),
+            new ExpectedRenewal(FinanceScene.Boreal.Id, "Boreal", new DateOnly(2027, 11, 20), 30, new RenewalAmount(900.50m, 711m)),
+            new ExpectedRenewal(FinanceScene.Aurora.Id, "Aurora", new DateOnly(2027, 12, 5), 400, new RenewalAmount(2_000m, 2_568m)),
         }, report.Forecast.Renewals);
-        Assert.Equal((0, 0m, 2_650m, new RenewalAmount(2_900.50m, 2_087m)),
+        Assert.Equal((0, 0m, 2_650m, new RenewalAmount(2_900.50m, 3_279m)),
             (report.Totals.Sales, report.Totals.Received, report.Totals.PreviousReceived, report.Totals.Renewal));
-        Assert.Equal(new RenewalAmount(900.50m, 375m), report.Months[10].Renewal);
-        Assert.Equal(new RenewalAmount(2_000m, 1_712m), report.Months[11].Renewal);
+        Assert.Equal(new RenewalAmount(900.50m, 711m), report.Months[10].Renewal);
+        Assert.Equal(new RenewalAmount(2_000m, 2_568m), report.Months[11].Renewal);
         Assert.Equal(0, report.Totals.Companies);
         Assert.Equal(3, report.Companies.Count);
     }
@@ -75,8 +75,8 @@ public sealed class FinanceReportTests
 
         Assert.Equal(13, months.Count);
         Assert.Equal(new ForecastMonth(2026, 12, 900.50m, new RenewalAmount(0m, 0m)), months[0]);
-        Assert.Equal(new ForecastMonth(2027, 11, 0m, new RenewalAmount(900.50m, 375m)), months[11]);
-        Assert.Equal(new ForecastMonth(2027, 12, 0m, new RenewalAmount(2_000m, 1_712m)), months[12]);
+        Assert.Equal(new ForecastMonth(2027, 11, 0m, new RenewalAmount(900.50m, 711m)), months[11]);
+        Assert.Equal(new ForecastMonth(2027, 12, 0m, new RenewalAmount(2_000m, 2_568m)), months[12]);
     }
 
     [Fact]
@@ -93,8 +93,8 @@ public sealed class FinanceReportTests
 
         Assert.Equal(new[]
         {
-            new ExpectedRenewal(FinanceScene.Aurora.Id, "Aurora", new DateOnly(2027, 6, 10), 20, new RenewalAmount(300m, 350m)),
-            new ExpectedRenewal(FinanceScene.Aurora.Id, "Aurora", new DateOnly(2027, 12, 5), 120, new RenewalAmount(1_200m, 909m)),
+            new ExpectedRenewal(FinanceScene.Aurora.Id, "Aurora", new DateOnly(2027, 6, 10), 20, new RenewalAmount(300m, 671m)),
+            new ExpectedRenewal(FinanceScene.Aurora.Id, "Aurora", new DateOnly(2027, 12, 5), 120, new RenewalAmount(1_200m, 1_364m)),
         }, renewals);
     }
 
