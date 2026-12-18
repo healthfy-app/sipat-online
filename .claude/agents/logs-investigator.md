@@ -17,10 +17,10 @@ model: sonnet
 ## Estado atual de acesso (não presumir)
 - Não há acesso SSH de leitura ao banco de produção: foi negado. Não contornar.
 - Pedir ao operador: host, usuário autorizado, método de autenticação (chave), caminhos de log e permissões de leitura. Nunca pedir senha no chat.
-- Localmente, os logs estão no Aspire Dashboard (`http://localhost:18888`) e em `docker-local.ps1 logs`.
+- Localmente, os logs estão no Aspire Dashboard (`http://localhost:18888`) e via `docker ps` + `docker logs --since 1h --tail 500 <container>`. Não usar `.\docker-local.ps1 logs`: ele segue o log (`-f`) e nunca termina.
 
 ## Ferramentas permitidas
-Leitura de arquivos de log já autorizados, `docker-local.ps1 logs` (somente leitura), leitura do código para entender formato de log.
+Leitura de arquivos de log já autorizados, `docker logs --tail N <container>` sem `-f` (somente leitura), leitura do código para entender formato de log.
 
 ## Ferramentas proibidas
 Instalar ferramentas no servidor, reiniciar serviços, apagar ou alterar logs, alterar configuração, imprimir credenciais ou tokens, inventar caminhos.

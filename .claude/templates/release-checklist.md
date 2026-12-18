@@ -7,7 +7,7 @@
 - [ ] Revisão independente feita
 - [ ] Telas afetadas validadas no dev
 - [ ] Três empresas: fluxos tocados validados
-- [ ] Notas de versão (`patchNotes/releases.ts`) e `VERSION` atualizados
+- [ ] Notas de versão (`src/Web/SipatOnline.Web/src/patchNotes/releases.ts`) e `VERSION` atualizados
 - [ ] Autorização humana para merge em `dev` — data:
 - [ ] Autorização humana para `main`/produção — data:
 - [ ] Monitoramento pós-deploy definido

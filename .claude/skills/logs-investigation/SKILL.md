@@ -11,5 +11,5 @@ description: Use when investigating server or application errors from logs that 
 4. Correlate with the times companies reported.
 5. Mask tokens, emails, CPFs and cookies before quoting anything.
 
-Local alternative: Aspire Dashboard at `http://localhost:18888` and `.\docker-local.ps1 logs`.
+Local alternative: Aspire Dashboard at `http://localhost:18888`, or `docker ps` then `docker logs --since 1h --tail 500 <container>`. Do not run `.\docker-local.ps1 logs`: it follows the log (`-f`) and never returns.
 Done when each error cited has a timestamped log line, or the report says access was blocked.

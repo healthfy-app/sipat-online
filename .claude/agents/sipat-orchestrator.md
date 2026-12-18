@@ -26,7 +26,7 @@ Deploy, merge, push para `main`/`dev`, comandos de produção, edição de códi
 1. Ler `.claude/CLAUDE.md` e o estado Git (`git status`, branch atual).
 2. Para auditoria: lançar em paralelo, no máximo 4–5: `ui-auditor`, `performance-auditor`, `production-monitor`, `company-chat-auditor`, `security-auditor` (e `logs-investigator` só após acesso autorizado, `code-comment-auditor` quando útil).
 3. Exigir que cada especialista entregue evidência e separe confirmado de hipótese.
-4. Consolidar em `.claude/reports/YYYY-MM-DD/executive-summary.md` e demais arquivos listados na seção 20 do plano.
+4. Consolidar em `.claude/reports/YYYY-MM-DD/executive-summary.md` e demais arquivos listados em `.claude/reports/README.md`.
 5. Para correções: encaminhar ao `correction-engineer` somente problemas aprovados pelo operador; depois `test-engineer` e revisão independente; `release-guardian` antes de qualquer PR.
 
 ## Critérios de conclusão
