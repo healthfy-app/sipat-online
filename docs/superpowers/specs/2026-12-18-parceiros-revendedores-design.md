@@ -127,9 +127,9 @@ Regra no servidor por **lista do que é permitido**: cada grupo de rotas de `/ap
 | Identidade visual e capa da empresa | escreve (decisão minha: faz parte de montar a SIPAT para o cliente) |
 | Comentários | **só lê** (sem responder, silenciar ou configurar) |
 | Curtidas | lê |
-| Chat da empresa | **só lê** as conversas; o widget não deixa enviar |
+| Chat da empresa | **só lê** as conversas entre as pessoas da empresa; o widget não deixa enviar. **Não vê** o canal "Ajuda e suporte" (administrador com a SIPAT Online), nem para ler (decisão do operador, 18/12/2026) |
 | Ranking | lê |
-| Administradores da empresa (promover, excluir) | não (decisão minha: fica com a OPS e o próprio administrador) |
+| Administradores da empresa | **convida** administradores (nome e e-mail, inclusive o primeiro, numa empresa aberta sem administrador); **não** rebaixa nem exclui (decisão do operador, 18/12/2026) |
 | Plano, limite de pessoas, prazo de uso, inativar | não (só a OPS) |
 | Monitor de Desempenho | não |
 
@@ -169,8 +169,11 @@ Rota `/parceiro` no host do parceiro. Linguagem visual: a identidade do `/learni
 
 **Parceiro (mensalidade)**
 - Site: seção e link "Seja um revendedor" no menu e no rodapé → página `/revenda` (o que é, preço da mensalidade, preço por empresa) → `/revenda/contratar`.
-- Passos, reaproveitando `src/Site/src/checkout/*`: CNPJ (BrasilAPI) → dados do gestor (nome, e-mail, telefone) → endereço desejado (`<chave>.sipatonline.com`, com a mesma checagem de chave livre) → pagamento da primeira mensalidade (assinatura do Asaas: cartão recorrente, ou boleto/Pix mensal) → criar senha → entra no portal novo e cai no assistente de Identidade.
-- Entrada: o pedido aparece nos **Pendentes** da OPS com a marca "Parceiro". Decisão minha: o parceiro só abre depois que a OPS libera a entrada (como o boleto hoje), porque é alguém que vai vender em nome da SIPAT Online. Ver Em aberto.
+- Passos, reaproveitando `src/Site/src/checkout/*`: CNPJ (BrasilAPI) → dados do gestor (nome, e-mail, telefone) → endereço desejado (`<chave>.sipatonline.com`, com a mesma checagem de chave livre) → criar senha → **pedido enviado** ("Recebemos seu pedido; a SIPAT Online libera em até 1 dia útil"). Ainda sem cobrança.
+- Entrada (decisão do operador, 18/12/2026): o pedido aparece nos **Pendentes** da OPS com a marca "Parceiro". **A OPS libera primeiro; só depois o Asaas cobra**, para nunca precisar estornar um parceiro recusado.
+  - Liberado: cria a assinatura no Asaas e manda ao gestor o e-mail com o link da primeira mensalidade (cartão recorrente, ou boleto/Pix mensal). O portal abre quando a primeira mensalidade é confirmada, e o gestor cai no assistente de Identidade.
+  - Recusado: e-mail educado ao gestor, nenhuma cobrança criada.
+  - A OPS pode abrir o portal antes do pagamento (como libera a entrada do boleto hoje).
 
 **Empresa pelo painel do parceiro**
 - "Nova empresa": CNPJ do cliente (BrasilAPI) → plano e faixa de pessoas (tabela de preço de parceiro) → endereço da empresa → administrador do cliente (nome e e-mail, opcional: sem ele, o gestor monta tudo e convida depois) → pagamento avulso no Asaas, no cliente Asaas do parceiro (Pix, cartão, boleto) → a empresa abre com `PartnerId` e, pelo RAFA-0009, `AccessUntil` = abertura + 30.
@@ -217,11 +220,13 @@ Testes de integração (Testcontainers), no padrão do `OpenDoorsTests`:
 
 Dependência: a etapa 1 mostra as etapas do ciclo de vida e a trava de Encerrada só depois que o RAFA-0009 estiver na dev. Se a etapa 1 subir antes, o cartão mostra só Ativa/Inativa.
 
-## Decisões minhas (o operador pode corrigir)
+## Decisões (minhas, aceitas pelo operador com "Segue as tuas" em 18/12/2026)
 
 - Nome no sistema: **Parceiro**; papel **Gestor**; no site, "revendedor".
-- O gestor cadastra colaboradores e unidades, e mexe na identidade visual da empresa; não mexe em administradores, plano, limite nem prazo.
-- O parceiro só abre depois que a OPS libera a entrada.
+- O gestor cadastra colaboradores e unidades, e mexe na identidade visual da empresa; não mexe em plano, limite nem prazo.
+- O gestor convida administradores da empresa, sem rebaixar nem excluir.
+- O gestor não vê o canal "Ajuda e suporte".
+- A OPS libera o parceiro antes da primeira cobrança.
 - Mensalidade atrasada: 7 dias de tolerância; depois, parceiro só lê; as empresas seguem até o prazo delas.
 - Na saída do parceiro, a OPS decide se desliga as empresas dele (viram venda direta).
 - O prazo das empresas do parceiro e as exceções continuam só com a OPS.
@@ -229,9 +234,7 @@ Dependência: a etapa 1 mostra as etapas do ciclo de vida e a trava de Encerrada
 
 ## Em aberto (do operador)
 
-- Valor da mensalidade e tabela de preço por empresa para parceiro.
-- Confirmar o que o gestor faz dentro da empresa (tabela do item 4), principalmente colaboradores e identidade visual.
-- Confirmar se a OPS libera a entrada de cada parceiro novo.
+- Valor da mensalidade e tabela de preço por empresa para parceiro. Não trava as etapas 1 e 2 (a OPS põe o valor da mensalidade ao liberar); trava a etapa 3.
 
 ## O que fica com quem construir
 
