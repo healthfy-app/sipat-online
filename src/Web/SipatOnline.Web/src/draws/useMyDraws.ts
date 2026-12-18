@@ -18,15 +18,22 @@ export function useMyDraws(enabled = true): MyDraw[] {
   return draws;
 }
 
-/** The draw to show first: a result just out, then one the person is in, then any. */
+const recent = (draw: MyDraw) => draw.stage === 'Published' && !!draw.publishedAt && Date.now() - new Date(draw.publishedAt).getTime() < 3 * 86_400_000;
+const nextUp = (draws: MyDraw[]) => draws.filter(draw => draw.stage !== 'Published' && draw.scheduledAt && new Date(draw.scheduledAt).getTime() > Date.now())
+  .sort((a, b) => a.scheduledAt!.localeCompare(b.scheduledAt!))[0];
+
+/** The draw to show first: a result out in the last days (one the person won first), then the next one set ahead, then one the person is in, then any. */
 export function mainDraw(draws: MyDraw[]): MyDraw | null {
-  return draws.find(draw => draw.stage === 'Published' && draw.won)
+  return draws.find(draw => recent(draw) && draw.won)
+    ?? draws.find(recent)
+    ?? nextUp(draws)
+    ?? draws.find(draw => draw.stage === 'Published' && draw.won)
     ?? draws.find(draw => draw.stage === 'Published')
     ?? draws.find(draw => draw.inUrn)
     ?? draws[0] ?? null;
 }
 
-const seenKey = (draw: MyDraw) => `sipat:draw-seen:${draw.sipatEventId}:${draw.publishedAt ?? ''}`;
+const seenKey = (draw: MyDraw) => `sipat:draw-seen:${draw.drawId ?? draw.sipatEventId}:${draw.publishedAt ?? ''}`;
 /** Whether the person already saw this published result (it opens by itself only once). */
 export function resultSeen(draw: MyDraw): boolean {
   try { return localStorage.getItem(seenKey(draw)) === '1'; } catch { return true; }

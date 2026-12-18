@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.61.0', date: '18/12/2026', title: 'Sorteios programados nos dias e sorteio no telão',
+    changes: [
+      { kind: 'novo', text: 'Os sorteios agora são programados nos dias do treinamento, em Conteúdos: cada dia tem "+ Sorteio", com nome, dia, hora, quem participa, chances, unidades e prêmios com foto. Um treinamento pode ter vários sorteios.' },
+      { kind: 'novo', text: 'Na hora marcada, a plataforma sorteia sozinha e publica os ganhadores para todos. "Quem concluiu" conta os dias até o dia do sorteio.' },
+      { kind: 'novo', text: 'Sorteio no telão: contagem regressiva até a hora, e depois as fotos das pessoas da urna passam até parar em quem ganhou, com a foto, o nome, a unidade, o prêmio e confete. Aberto antes da hora, ele roda sozinho, prêmio por prêmio.' },
+      { kind: 'melhoria', text: 'O participante vê o nome, o dia e a hora de cada sorteio, e a foto de quem ganhou no resultado.' },
+    ],
+  },
+  {
     version: '1.60.1', date: '18/12/2026', title: 'Ranking visto pela SIPAT Online e escolhas do sorteio mais claras',
     changes: [
       { kind: 'melhoria', text: 'A SIPAT Online, ao entrar como administrador de uma empresa, vê o Ranking dos jogos como as pessoas da empresa veem: pódio, lista, setores e unidades. Os números de cada jogo continuam a um clique, na página da empresa.' },
@@ -32,6 +41,12 @@ export const releases: Release[] = [
       { kind: 'correcao', text: 'Os sinais de Libras ficam guardados no navegador depois da primeira vez. Antes, o boneco pedia cada sinal de novo ao governo, mais de um segundo por sinal, e ficava para trás do vídeo.' },
       { kind: 'melhoria', text: 'O boneco sinaliza cada frase na velocidade que cabe no tempo dela, aprende o ritmo do próprio aparelho e acompanha a velocidade do vídeo. Ele não corta mais frases nem fica muito atrás da fala.' },
       { kind: 'melhoria', text: 'O boneco de Libras aparece sem o quadro branco, direto sobre o vídeo, embaixo e à direita. A legenda abre espaço para ele, e o botão do quadro leva o boneco para a esquerda.' },
+    ],
+  },
+  {
+    version: '1.59.6', date: '18/12/2026', title: 'Nova tabela de preços no site',
+    changes: [
+      { kind: 'melhoria', text: 'O site passa a mostrar e cobrar a nova tabela de preços para o cliente final, em todos os planos e faixas de pessoas, de 50 a 2.000. Pedidos, orçamentos em PDF e o Gestor financeiro usam os mesmos valores.' },
     ],
   },
   {

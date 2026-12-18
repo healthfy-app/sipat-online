@@ -96,34 +96,34 @@ export function rangeText(people: number): string | null {
 }
 
 /**
- * The price of each plan for each bracket, in whole reais, for one SIPAT with 30 days of access: "Projeção 1" of the
- * owners' sheet "Tabela de Preços SIPAT Online", chosen on 10/12/2026. Each plan has a price per person that falls from
- * 100 to 5,000 people (Bronze R$ 6,50 to R$ 1,50; Prata R$ 7,00 to R$ 1,75; Ouro R$ 7,50 to R$ 2,00; Diamante R$ 8,00 to
- * R$ 2,25), and the price is the top of the bracket times it. The values are the sheet's, copied as it rounds them.
- * The sheet starts at 100: the bracket of 50 was set on 10/12/2026 at the price per person of the bracket of 100, the
- * sheet's ceiling, so it costs half of it.
+ * The price of each plan for each bracket, in whole reais, for one SIPAT with 30 days of access: the "Preço Cliente"
+ * (final customer) tab of the owners' sheet "Tabela de Preços SIPAT Online_V2", sent on 18/12/2026. Each plan has a
+ * price per person that falls from 100 to 5,000 people (Bronze R$ 8,15 to R$ 2,25; Prata R$ 10,50 to R$ 2,63; Ouro
+ * R$ 11,25 to R$ 3,00; Diamante R$ 13,60 to R$ 3,38), and the price is the top of the bracket times it. The values are
+ * the sheet's, copied as it rounds them, the bracket of 50 included. The sheet's "Preço Revenda" tab, the table the
+ * site had before, is not on the page.
  * A bracket without a price (null) shows "R$ [preço]" until it gets one.
  */
 export const prices: Record<PlanName, Record<Bracket, number | null>> = {
   Bronze: {
-    50: 325, 100: 650, 150: 837, 200: 1002, 250: 1153, 300: 1293, 350: 1421, 400: 1548, 450: 1665, 500: 1780,
-    600: 1992, 700: 2191, 800: 2384, 900: 2565, 1000: 2740,
-    1500: 3540, 2000: 4220,
+    50: 512, 100: 815, 150: 1070, 200: 1298, 250: 1508, 300: 1704, 350: 1890, 400: 2068, 450: 2237, 500: 2400,
+    600: 2712, 700: 3010, 800: 3288, 900: 3564, 1000: 3820,
+    1500: 5010, 2000: 6080,
   },
   Prata: {
-    50: 350, 100: 700, 150: 909, 200: 1096, 250: 1265, 300: 1422, 350: 1572, 400: 1712, 450: 1850, 500: 1980,
-    600: 2226, 700: 2457, 800: 2680, 900: 2889, 1000: 3100,
-    1500: 4020, 2000: 4840,
+    50: 671, 100: 1050, 150: 1364, 200: 1642, 250: 1898, 300: 2133, 350: 2359, 400: 2568, 450: 2772, 500: 2970,
+    600: 3336, 700: 3689, 800: 4024, 900: 4338, 1000: 4640,
+    1500: 6030, 2000: 7260,
   },
   Ouro: {
-    50: 375, 100: 750, 150: 981, 200: 1186, 250: 1375, 300: 1551, 350: 1719, 400: 1880, 450: 2030, 500: 2175,
-    600: 2454, 700: 2723, 800: 2968, 900: 3213, 1000: 3450,
-    1500: 4500, 2000: 5460,
+    50: 711, 100: 1125, 150: 1472, 200: 1780, 250: 2063, 300: 2328, 350: 2580, 400: 2816, 450: 3047, 500: 3265,
+    600: 3684, 700: 4081, 800: 4456, 900: 4815, 1000: 5170,
+    1500: 6765, 2000: 8180,
   },
   Diamante: {
-    50: 400, 100: 800, 150: 1052, 200: 1278, 250: 1485, 300: 1680, 350: 1866, 400: 2040, 450: 2210, 500: 2375,
-    600: 2682, 700: 2982, 800: 3264, 900: 3528, 1000: 3790,
-    1500: 4980, 2000: 6060,
+    50: 871, 100: 1360, 150: 1766, 200: 2124, 250: 2453, 300: 2760, 350: 3045, 400: 3320, 450: 3582, 500: 3835,
+    600: 4308, 700: 4760, 800: 5184, 900: 5598, 1000: 5990,
+    1500: 7770, 2000: 9360,
   },
 };
 

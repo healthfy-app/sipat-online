@@ -37,7 +37,7 @@ public sealed class FinanceApiTests
         Assert.Equal(0, report.GetProperty("totals").GetProperty("sales").GetInt32());
         Assert.Equal(12, report.GetProperty("months").GetArrayLength());
         Assert.Equal(13, report.GetProperty("forecast").GetProperty("months").GetArrayLength());
-        Assert.Equal(350m, report.GetProperty("prices")[0].GetProperty("values").GetProperty("Prata").GetDecimal());
+        Assert.Equal(671m, report.GetProperty("prices")[0].GetProperty("values").GetProperty("Prata").GetDecimal());
         var today = report.GetProperty("today").GetString()!;
         var year = report.GetProperty("year").GetInt32();
 
@@ -53,13 +53,13 @@ public sealed class FinanceApiTests
         Assert.Equal(1250.50m, report.GetProperty("totals").GetProperty("received").GetDecimal());
         Assert.Equal(1, report.GetProperty("totals").GetProperty("companies").GetInt32());
         var company = Company(report, "Acme Caixa");
-        Assert.Equal((120, 1250.50m, 909m), (company.GetProperty("people").GetInt32(), company.GetProperty("received").GetDecimal(), company.GetProperty("sitePrice").GetDecimal()));
+        Assert.Equal((120, 1250.50m, 1364m), (company.GetProperty("people").GetInt32(), company.GetProperty("received").GetDecimal(), company.GetProperty("sitePrice").GetDecimal()));
         var line = Assert.Single(company.GetProperty("sales").EnumerateArray());
         Assert.Equal((saleId, "Direct", today, true, "Fechada por telefone"), (line.GetProperty("id").GetGuid(), line.GetProperty("origin").GetString(),
             line.GetProperty("day").GetString(), line.GetProperty("received").GetBoolean(), line.GetProperty("note").GetString()));
         var renewal = Assert.Single(report.GetProperty("forecast").GetProperty("renewals").EnumerateArray());
         Assert.Equal(DateOnly.Parse(today, CultureInfo.InvariantCulture).AddYears(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), renewal.GetProperty("day").GetString());
-        Assert.Equal((1250.50m, 909m), (renewal.GetProperty("amount").GetProperty("sameValue").GetDecimal(), renewal.GetProperty("amount").GetProperty("sitePrice").GetDecimal()));
+        Assert.Equal((1250.50m, 1364m), (renewal.GetProperty("amount").GetProperty("sameValue").GetDecimal(), renewal.GetProperty("amount").GetProperty("sitePrice").GetDecimal()));
 
         // a demonstration is no client: it leaves with its sale, and both come back when it stops being one
         var demo = $"/api/platform/companies/{companyId}/demo";

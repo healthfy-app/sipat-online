@@ -11,7 +11,7 @@ namespace SipatOnline.Application.UnitTests.Tenancy.Orders;
 /// <summary>A purchase from the checkout to the company's portal, and what must never open one.</summary>
 public sealed class SitePurchaseTests
 {
-    private static readonly PlaceSiteOrderCommand Good = new("Ouro", 120, 981, "11.222.333/0001-81", "Boa Safra", "boa-safra", "Ana Lima", "Ana@BoaSafra.com.br",
+    private static readonly PlaceSiteOrderCommand Good = new("Ouro", 120, 1472, "11.222.333/0001-81", "Boa Safra", "boa-safra", "Ana Lima", "Ana@BoaSafra.com.br",
         "(11) 98888-7777", "pix");
 
     private readonly List<string> journal = [];
@@ -41,7 +41,7 @@ public sealed class SitePurchaseTests
         var view = (await Place(Good)).Value;
 
         var order = orders.Only;
-        Assert.Equal((CompanyPlan.Ouro, 150, 981m, SiteOrderStatus.Pending), (order.Plan, order.People, order.Value, order.Status));
+        Assert.Equal((CompanyPlan.Ouro, 150, 1472m, SiteOrderStatus.Pending), (order.Plan, order.People, order.Value, order.Status));
         Assert.Equal(new SiteBuyer("11222333000181", "Boa Safra", "boa-safra", "Ana Lima", "ana@boasafra.com.br", "11988887777"), order.Buyer);
         Assert.Equal(("pay_1", "codigo"), (order.Charge!.Id, order.Charge.PixCode));
         Assert.Equal(tickets.Issue(order.Id), view.Ticket);
@@ -176,11 +176,11 @@ public sealed class SitePurchaseTests
     {
         await Place(Good);
 
-        gateway.Set("pay_1", PaymentState.Paid, value: 980.99m);
+        gateway.Set("pay_1", PaymentState.Paid, value: 1471.99m);
         await Settle("pay_1");
         Assert.Equal(SiteOrderStatus.Pending, orders.Only.Status);
 
-        gateway.Set("pay_1", PaymentState.Paid, value: 981m, orderId: Guid.NewGuid());
+        gateway.Set("pay_1", PaymentState.Paid, value: 1472m, orderId: Guid.NewGuid());
         Assert.False((await Settle("pay_1")).Value);
         Assert.False((await Settle("pay_99")).Value);
         Assert.Equal(SiteOrderStatus.Pending, orders.Only.Status);

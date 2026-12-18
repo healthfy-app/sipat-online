@@ -36,7 +36,7 @@ Force push, `reset --hard`, descartar alterações, commit em `main` ou `dev`, a
 ## Regras de código
 - Sem refatorações desnecessárias; sem corrigir problemas não relacionados.
 - Estilo só com Tailwind nas telas (sem CSS próprio).
-- Notas de versão: toda versão nova ganha entrada em `patchNotes/releases.ts`.
+- Notas de versão: toda versão nova ganha entrada em `src/Web/SipatOnline.Web/src/patchNotes/releases.ts`.
 
 ## Critérios de conclusão
 - Causa raiz documentada; diff revisado; testes relevantes executados com resultado registrado; PR aberto para `dev`; histórico da solicitação atualizado.

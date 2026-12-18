@@ -10,6 +10,12 @@ public static class DrawRules
 
     public const int MaxPrizeName = 80;
 
+    /// <summary>The draws set ahead in one training, and the letters of each name.</summary>
+    public const int MaxScheduled = 20, MaxScheduledName = 80;
+
+    /// <summary>Who drew a draw set ahead: the platform, at its hour.</summary>
+    public const string Automatic = "system";
+
     /// <summary>The names of the prizes as typed: each on one line and trimmed; none when no prize was named.</summary>
     public static IReadOnlyList<string> PrizeNames(IReadOnlyList<string>? names) =>
         names is null || names.All(string.IsNullOrWhiteSpace) ? [] : names.Select(name => string.Join(' ', (name ?? string.Empty).Split(Separators, StringSplitOptions.RemoveEmptyEntries))).ToArray();

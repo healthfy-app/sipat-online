@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Profile;
 using SipatOnline.Learning.Application.Draws;
 using SipatOnline.Sipats.Domain.Sipats;
 
@@ -30,8 +31,11 @@ public sealed class EfDrawDirectory(PlatformDbContext db) : IDrawDirectory
             .ToListAsync(cancellationToken);
         var units = await db.CompanyUnits.AsNoTracking().OfCompany(tenantId).ToDictionaryAsync(unit => unit.Id, unit => unit.Name, cancellationToken);
         var sectors = await db.CompanySectors.AsNoTracking().OfCompany(tenantId).ToDictionaryAsync(sector => sector.Id, sector => sector.Name, cancellationToken);
+        var pictures = await db.UserPictures.AsNoTracking().OfCompany(tenantId).Where(picture => ids.Contains(picture.UserId))
+            .ToDictionaryAsync(picture => picture.UserId, picture => picture.Version, cancellationToken);
         return people.ToDictionary(person => person.Id, person => new DrawPerson(person.Id, person.DisplayName, person.UnitId,
             person.UnitId is { } unit ? units.GetValueOrDefault(unit) : null,
-            person.SectorId is { } sector ? sectors.GetValueOrDefault(sector) : null));
+            person.SectorId is { } sector ? sectors.GetValueOrDefault(sector) : null,
+            pictures.TryGetValue(person.Id, out var version) ? UserPictureEntity.Link(person.Id, version) : null));
     }
 }
