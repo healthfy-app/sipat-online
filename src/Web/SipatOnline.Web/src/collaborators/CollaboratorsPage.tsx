@@ -106,7 +106,9 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
   const audiences = useAudiences();
   const [sectorFilter, setSectorFilter] = useState<PlacementFilter>('all');
   const [placing, setPlacing] = useState(false);
-  const [accountAction, setAccountAction] = useState<'promote' | 'delete' | 'delegate' | 'password' | null>(null);
+  const [accountAction, setAccountActionNow] = useState<'promote' | 'delete' | 'delegate' | 'password' | null>(null);
+  // closed: no account is deleted, promoted or has its password reset; the lock says why
+  const setAccountAction = (action: typeof accountAction) => (action && readOnly ? explain('closed') : setAccountActionNow(action));
   const [levelFilter, setLevelFilter] = useState<CompanyLevel | 'all'>('all');
   // who changed unit and coordinates another: asked about before the page goes on
   const [moved, setMoved] = useState<{ people: MovedCoordinator[]; message: string } | null>(null);
@@ -310,9 +312,9 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
       {/* always there: a company with no unit yet makes the first one right in the dialog */}
       {showPlacement && placeable.length > 0 && <Button disabled={busy} onClick={() => setPlacing(true)} size="sm" variant="outline">Unidade e setor</Button>}
       {chosen.some(delegable) && <Button disabled={busy} onClick={() => setAccountAction('delegate')} size="sm" variant="outline">Delegar coordenação</Button>}
-      {canAppoint && chosen.length > 0 && chosen.every(person => person.isActive && person.level !== 'Administrator') && <Button disabled={busy} onClick={() => setAccountAction('promote')} size="sm" variant="outline">Tornar administrador</Button>}
-      {removable.length > 0 && <Button disabled={busy} onClick={() => setAccountAction('password')} size="sm" variant="outline"><KeyRound /> Redefinir senha</Button>}
-      {removable.length > 0 && <Button disabled={busy} onClick={() => setAccountAction('delete')} size="sm" variant="danger"><Trash2 /> Excluir {removable.length.toLocaleString('pt-BR')}</Button>}
+      {canAppoint && chosen.length > 0 && chosen.every(person => person.isActive && person.level !== 'Administrator') && <Button disabled={busy} onClick={() => setAccountAction('promote')} size="sm" variant="outline">{readOnly && <Lock />} Tornar administrador</Button>}
+      {removable.length > 0 && <Button disabled={busy} onClick={() => setAccountAction('password')} size="sm" variant="outline">{readOnly ? <Lock /> : <KeyRound />} Redefinir senha</Button>}
+      {removable.length > 0 && <Button disabled={busy} onClick={() => setAccountAction('delete')} size="sm" variant="danger">{readOnly ? <Lock /> : <Trash2 />} Excluir {removable.length.toLocaleString('pt-BR')}</Button>}
       <Button disabled={busy} onClick={() => setSelected(new Set())} size="sm" variant="ghost">Limpar seleção</Button>
     </div>}
 
@@ -368,13 +370,13 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
                     <DropdownMenuTrigger asChild><Button aria-label={`Ações de ${person.displayName}`} size="icon-sm" variant="ghost"><MoreHorizontal /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent>
                       {delegable(person) && <DropdownMenuItem onSelect={() => { setSelected(new Set([person.id])); setAccountAction('delegate'); }}><MapPinned /> {person.level === 'Coordinator' ? 'Mudar coordenação' : 'Delegar coordenação'}</DropdownMenuItem>}
-                      {canAppoint && <DropdownMenuItem onSelect={() => { setSelected(new Set([person.id])); setAccountAction('promote'); }}><ShieldCheck /> Tornar administrador</DropdownMenuItem>}
+                      {canAppoint && <DropdownMenuItem onSelect={() => { setSelected(new Set([person.id])); setAccountAction('promote'); }}>{readOnly ? <Lock /> : <ShieldCheck />} Tornar administrador</DropdownMenuItem>}
                     </DropdownMenuContent>
                   </DropdownMenu>}
                 </div>
               </TableCell>
               {/* held at the right edge: never hidden by the table scroll */}
-              <TableCell className="sticky right-0 bg-card">{person.isActive && may(person, 'Account') && <Button aria-label={`Excluir ${person.displayName}`} onClick={() => { setSelected(new Set([person.id])); setAccountAction('delete'); }} size="sm" variant="danger"><Trash2 /> <span className="max-sm:sr-only">Excluir</span></Button>}</TableCell>
+              <TableCell className="sticky right-0 bg-card">{person.isActive && may(person, 'Account') && <Button aria-label={`Excluir ${person.displayName}`} onClick={() => { setSelected(new Set([person.id])); setAccountAction('delete'); }} size="sm" variant="danger">{readOnly ? <Lock /> : <Trash2 />} <span className="max-sm:sr-only">Excluir</span></Button>}</TableCell>
             </TableRow>;
           })}
         </TableBody>
