@@ -3234,6 +3234,16 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<bool>("HelpDisabled")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Cnpj")
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("PartnerId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
@@ -3304,6 +3314,8 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.HasIndex("CustomDomain")
                         .IsUnique()
                         .HasFilter("\"CustomDomain\" IS NOT NULL");
+
+                    b.HasIndex("PartnerId");
 
                     b.HasIndex("Key")
                         .IsUnique();
@@ -3417,6 +3429,14 @@ namespace SipatOnline.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("OriginId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.TenantEntity", b =>
+                {
+                    b.HasOne("SipatOnline.Infrastructure.Tenancy.TenantEntity", null)
+                        .WithMany()
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SipatOnline.Infrastructure.Identity.CompanyProfileRulesEntity", b =>

@@ -31,6 +31,48 @@ public sealed class Tenant
 
     public bool IsActive { get; private set; }
 
+    /// <summary>A company, or a partner that takes care of companies.</summary>
+    public TenantKind Kind { get; private init; } = TenantKind.Company;
+
+    /// <summary>The partner that takes care of this company; null for a direct sale and always for a partner.</summary>
+    public TenantId? PartnerId { get; private set; }
+
+    /// <summary>The registration of the company or the partner; always there for a partner.</summary>
+    public Cnpj? Cnpj { get; private init; }
+
+    /// <summary>A partner: a reseller with its own address and brand, that takes care of companies.</summary>
+    public static Result<Tenant> CreatePartner(string? key, string? name, string? cnpj, DateTimeOffset createdAt)
+    {
+        var cnpjResult = Cnpj.Create(cnpj);
+        if (!cnpjResult.IsSuccess) return Result<Tenant>.Failure(cnpjResult.Error);
+
+        var tenant = Create(key, name, createdAt);
+        return tenant.IsSuccess
+            ? Result<Tenant>.Success(new Tenant(tenant.Value.Id, tenant.Value.Key, tenant.Value.Name, tenant.Value.Branding, createdAt)
+            {
+                Kind = TenantKind.Partner,
+                Cnpj = cnpjResult.Value
+            })
+            : tenant;
+    }
+
+    /// <summary>The partner starts taking care of this company.</summary>
+    public Result<Tenant> LinkToPartner(Tenant partner)
+    {
+        if (Kind == TenantKind.Partner) return Result<Tenant>.Failure(TenantErrors.PartnerCannotHavePartner);
+        if (partner.Kind != TenantKind.Partner) return Result<Tenant>.Failure(TenantErrors.NotAPartner);
+        PartnerId = partner.Id;
+        return Result<Tenant>.Success(this);
+    }
+
+    /// <summary>The company becomes a direct sale again; false when no partner took care of it.</summary>
+    public bool UnlinkFromPartner()
+    {
+        if (PartnerId is null) return false;
+        PartnerId = null;
+        return true;
+    }
+
     public static Result<Tenant> Create(string? key, string? name, DateTimeOffset createdAt)
     {
         var keyResult = TenantKey.Create(key);
@@ -61,7 +103,10 @@ public sealed class Tenant
         string? name,
         TenantBranding? branding,
         DateTimeOffset createdAt,
-        bool isActive)
+        bool isActive,
+        TenantKind kind = TenantKind.Company,
+        TenantId? partnerId = null,
+        string? cnpj = null)
     {
         if (id.IsEmpty)
         {
@@ -96,7 +141,10 @@ public sealed class Tenant
         return Result<Tenant>.Success(
             new Tenant(id, keyResult.Value, nameResult.Value, branding, createdAt)
             {
-                IsActive = isActive
+                IsActive = isActive,
+                Kind = kind,
+                PartnerId = kind == TenantKind.Company ? partnerId : null,
+                Cnpj = Cnpj.Create(cnpj) is { IsSuccess: true } registration ? registration.Value : null
             });
     }
 
