@@ -8,7 +8,7 @@ namespace SipatOnline.Tenancy.Application.Entries;
 /// The operation says by hand where the money of an order is, as when the company paid by a bank transfer or sent the
 /// receipt before the bank told the gateway. Said to be paid, the order is worth as much as one the gateway confirmed, and
 /// keeps the mark of who said it until the gateway says the same. Back to waiting or given back, the company's door stays as
-/// it is: that is another decision.
+/// it is: that is another decision. A renewal given back is undone too: its company goes back to the date, plan and limit it had.
 /// </summary>
 public sealed class SayPayment(EntryDesk desk, ISiteOrderStore orders, ISiteEntryStore entries, PaidOrder paid, IApplicationUnitOfWork unitOfWork,
     TimeProvider clock)
@@ -28,6 +28,7 @@ public sealed class SayPayment(EntryDesk desk, ISiteOrderStore orders, ISiteEntr
         if (!await entries.SayPaymentAsync(order.Id, order.Status, to, clock.GetUtcNow(), cancellationToken))
             return Result<EntryLine>.Failure(EntryErrors.Moved);
         if (to == OrderPaymentStatus.Paid) await paid.FollowAsync(order.Id, desk.Actor, cancellationToken);
+        if (to == OrderPaymentStatus.Refunded) await paid.GivenBackAsync(order, desk.Actor, cancellationToken);
         await desk.WriteAsync(order, $"order.payment.{to.ToString().ToLowerInvariant()}", cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result<EntryLine>.Success(EntryLine.Of(await orders.FindAsync(order.Id, cancellationToken) ?? order, clock));

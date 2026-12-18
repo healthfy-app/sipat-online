@@ -1,0 +1,215 @@
+using Microsoft.AspNetCore.DataProtection;
+using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application.Mail;
+using SipatOnline.Tenancy.Application.Orders;
+using Microsoft.Extensions.Options;
+using SipatOnline.Tenancy.Infrastructure.Orders;
+using SipatOnline.Tenancy.Infrastructure.Mail;
+
+namespace SipatOnline.Application.UnitTests.Tenancy.Orders;
+
+/// <summary>
+/// Another SIPAT bought from the panel reopens the same company: the date moves, the plan and the limit are the new order's,
+/// and nothing ever turns the company on or off. Kept out or given back, it goes back to what it had.
+/// </summary>
+public sealed class RenewalTests
+{
+    /// <summary>Closed since the first of December; today is the ninth.</summary>
+    private static readonly DateOnly Closed = new(2026, 12, 1);
+
+    /// <summary>Still open until the twentieth.</summary>
+    private static readonly DateOnly Open = new(2026, 12, 20);
+
+    [Fact]
+    public async Task Paid_renewal_of_a_closed_company_reopens_for_thirty_days_from_today()
+    {
+        var scene = new RenewalScene(Closed);
+        await scene.PlacedAsync("pix");
+
+        Assert.True((await scene.PayAsync()).IsSuccess);
+
+        Assert.Equal(new DateOnly(2027, 1, 8), scene.Company.AccessUntil);
+        // the same company, and no other was made
+        Assert.Single(scene.Tenants.Tenants);
+        Assert.DoesNotContain("add", scene.Journal);
+        Assert.Equal((scene.CompanyId, scene.CompanyId), (scene.Order.RenewsCompanyId, scene.Order.CompanyId));
+        var record = scene.Audit.Records.Single(record => record.Action == "tenant.access_until");
+        Assert.Equal(("site", "2026-12-01→2027-01-08 · renovação"), (record.ActorId, record.Detail));
+    }
+
+    [Fact]
+    public async Task Paid_renewal_of_an_open_company_adds_thirty_days()
+    {
+        var scene = new RenewalScene(Open);
+        await scene.PlacedAsync("pix");
+
+        await scene.PayAsync();
+
+        Assert.Equal(new DateOnly(2027, 1, 19), scene.Company.AccessUntil);
+        Assert.Equal(Open, scene.Order.PreviousAccessUntil);
+    }
+
+    [Fact]
+    public async Task Renewal_takes_plan_and_people_of_the_new_order()
+    {
+        var scene = new RenewalScene(Closed);
+        await scene.PlacedAsync("pix");
+
+        await scene.PayAsync();
+
+        Assert.Equal((CompanyPlan.Ouro, (int?)150), (scene.Company.Plan, scene.Company.MaxPeople));
+        Assert.Equal((CompanyPlan.Prata, (int?)50), (scene.Order.PreviousPlan, scene.Order.PreviousPeople));
+        Assert.Contains(scene.Audit.Records, record => record.Action == "tenant.plan.changed");
+        Assert.Contains(scene.Audit.Records, record => record.Action == "tenant.people_limit.changed");
+    }
+
+    [Fact]
+    public async Task Applying_twice_adds_once()
+    {
+        var scene = new RenewalScene(Open);
+        await scene.PlacedAsync("pix");
+        await scene.PayAsync();
+
+        await scene.Renewals.ApplyAsync(scene.Order, "site", CancellationToken.None);
+        await scene.PayAsync();
+        await scene.SayAsync("Paid");
+
+        Assert.Equal(new DateOnly(2027, 1, 19), scene.Company.AccessUntil);
+        Assert.Equal(Open, scene.Order.PreviousAccessUntil);
+        Assert.Single(scene.Audit.Records, record => record.Action == "tenant.access_until");
+    }
+
+    [Fact]
+    public async Task Blocked_renewal_goes_back_to_the_previous_date_plan_and_people()
+    {
+        var scene = new RenewalScene(Closed);
+        await scene.PlacedAsync("boleto");
+        Assert.Equal(EntryStatus.Waiting, scene.Order.Entry);
+        // the boleto alone opens nothing
+        Assert.Equal(Closed, scene.Company.AccessUntil);
+
+        await scene.MoveAsync("Allowed");
+        Assert.Equal((new DateOnly(2027, 1, 8), CompanyPlan.Ouro, (int?)150), (scene.Company.AccessUntil, scene.Company.Plan, scene.Company.MaxPeople));
+
+        await scene.MoveAsync("Blocked");
+
+        Assert.Equal((Closed, CompanyPlan.Prata, (int?)50), (scene.Company.AccessUntil, scene.Company.Plan, scene.Company.MaxPeople));
+        var undone = scene.Audit.Records.Where(record => record.Action == "tenant.access_until").Last();
+        Assert.Equal(("operator-1", "2027-01-08→2026-12-01 · renovação desfeita"), (undone.ActorId, undone.Detail));
+
+        // paid while the operation keeps it out, it stays out until the operation says otherwise
+        await scene.PayAsync();
+        Assert.Equal(Closed, scene.Company.AccessUntil);
+
+        // let in again, it reopens once more, from today
+        await scene.MoveAsync("Allowed");
+        Assert.Equal(new DateOnly(2027, 1, 8), scene.Company.AccessUntil);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Refunded_renewal_goes_back(bool byTheOperation)
+    {
+        // the operation says where the money is of the orders at its door: the boletos
+        var scene = new RenewalScene(Open);
+        await scene.PlacedAsync(byTheOperation ? "boleto" : "pix");
+        if (byTheOperation) await scene.SayAsync("Paid");
+        else await scene.PayAsync();
+        Assert.Equal(new DateOnly(2027, 1, 19), scene.Company.AccessUntil);
+
+        if (byTheOperation) Assert.True((await scene.SayAsync("Refunded")).IsSuccess);
+        else await scene.GiveBackAsync();
+
+        Assert.Equal(SiteOrderStatus.Refunded, scene.Order.Status);
+        Assert.Equal((Open, CompanyPlan.Prata, (int?)50), (scene.Company.AccessUntil, scene.Company.Plan, scene.Company.MaxPeople));
+        Assert.Contains(scene.Audit.Records, record => record.Detail == "2027-01-19→2026-12-20 · renovação desfeita");
+        Assert.True(scene.Company.IsActive);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Renewal_never_turns_the_company_off_or_on(bool isActive)
+    {
+        var scene = new RenewalScene(Closed, isActive);
+        await scene.PlacedAsync("boleto");
+
+        foreach (var entry in new[] { "Allowed", "Blocked", "Waiting", "Allowed" })
+        {
+            Assert.True((await scene.MoveAsync(entry)).IsSuccess);
+            Assert.Equal(isActive, scene.Company.IsActive);
+        }
+
+        await scene.PayAsync();
+        await scene.GiveBackAsync();
+        // the operator's own switch of the company is not the renewal's door
+        await scene.FollowAsync(!isActive);
+
+        Assert.Equal(isActive, scene.Company.IsActive);
+        Assert.Equal(EntryStatus.Allowed, scene.Order.Entry);
+        Assert.DoesNotContain(scene.Audit.Records, record => record.Action is "tenant.reactivated" or "tenant.deactivated");
+        Assert.DoesNotContain(scene.Mails.Rows, row => row.Kind == SiteMailKind.EntryRequested);
+    }
+
+    [Fact]
+    public async Task Ticket_of_another_purpose_or_expired_is_refused()
+    {
+        var protection = new EphemeralDataProtectionProvider();
+        var clock = new SteppedClock(CompanyScene.Now);
+        var renewals = new ProtectedRenewalTickets(protection, Options.Create(new SiteMailOptions()), clock);
+        var company = Guid.NewGuid();
+
+        var ticket = renewals.Issue(company);
+        Assert.Equal(company, renewals.Read(ticket));
+        // an order's ticket of the same id is not a renewal's
+        Assert.Null(renewals.Read(new ProtectedOrderTickets(protection).Issue(company)));
+        Assert.Null(renewals.Read(ticket + "x"));
+        Assert.Null(renewals.Read(null));
+
+        clock.Now = CompanyScene.Now.AddHours(2).AddSeconds(-1);
+        Assert.Equal(company, renewals.Read(ticket));
+        clock.Now = CompanyScene.Now.AddHours(2);
+        Assert.Null(renewals.Read(ticket));
+
+        // and the checkout refuses it, as one of a company that is not there
+        var scene = new RenewalScene(Closed);
+        var refused = await scene.PlaceAsync(scene.Command("pix", "bilhete-vencido"));
+        Refused.With(refused, "order.renewal.invalid", ErrorKind.Validation);
+        Assert.Equal("Este link de renovação venceu. Peça outro no painel da empresa.", refused.Error.Message);
+        Refused.With(await scene.PlaceAsync(scene.Command("pix", scene.RenewalTickets.Issue(Guid.NewGuid()))), "order.renewal.invalid", ErrorKind.Validation);
+        Assert.Equal(0, scene.Orders.Count);
+    }
+
+    [Fact]
+    public async Task Renewal_order_cannot_be_activated()
+    {
+        var scene = new RenewalScene(Closed);
+        await scene.PlacedAsync("pix");
+        await scene.PayAsync();
+        scene.Journal.Clear();
+
+        Refused.With(await scene.ActivateAsync(), "order.already_used", ErrorKind.Conflict);
+
+        Assert.Single(scene.Tenants.Tenants);
+        Assert.Empty(scene.Journal);
+    }
+
+    [Fact]
+    public async Task Paid_renewal_is_told_its_new_date_and_never_asked_for_a_password()
+    {
+        var scene = new RenewalScene(Closed);
+        await scene.PlacedAsync("pix");
+        await scene.PayAsync();
+
+        var letter = await new OrderPaidLetter(scene.Orders, new FakeOrderTickets(), new FakeMailDesk(), scene.Companies, new FakePortalAddresses())
+            .WriteAsync(scene.Order.Id, CancellationToken.None);
+
+        Assert.NotNull(letter);
+        Assert.Contains("Sua SIPAT está aberta de novo até 08/01/2027", string.Join(' ', letter.Content.Opening));
+        Assert.DoesNotContain("senha", letter.Content.Action!.Label, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(scene.Mails.Rows, row => row.Kind == SiteMailKind.PortalOpened);
+    }
+}

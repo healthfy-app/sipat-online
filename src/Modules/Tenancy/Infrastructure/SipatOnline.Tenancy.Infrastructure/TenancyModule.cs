@@ -78,6 +78,8 @@ public static class TenancyModule
             .Bind(configuration.GetSection(SiteMailOptions.SectionName))
             .Validate(options => options.Interval > TimeSpan.Zero && options.Batch > 0,
                 $"{SiteMailOptions.SectionName}: {nameof(SiteMailOptions.Interval)} and {nameof(SiteMailOptions.Batch)} must be greater than zero.")
+            .Validate(options => options.RenewalTicketLifetime > TimeSpan.Zero,
+                $"{SiteMailOptions.SectionName}: {nameof(SiteMailOptions.RenewalTicketLifetime)} must be greater than zero.")
             .ValidateOnStart();
         services.AddScoped<ISiteMailOutbox, EfSiteMailOutbox>();
         services.AddSingleton<ISiteMailDesk, SiteMailDesk>();
@@ -139,6 +141,10 @@ public static class TenancyModule
         services.AddScoped<IWaitingOrders, EfWaitingOrders>();
         services.AddHostedService<SiteOrderWatch>();
         services.AddSingleton<ISiteOrderTickets, ProtectedOrderTickets>();
+        // another SIPAT of a company, bought from its panel: the ticket that takes the checkout to it, and what it does to the company
+        services.AddSingleton<IRenewalTickets, ProtectedRenewalTickets>();
+        services.AddScoped<ISiteRenewalStore, EfSiteRenewalStore>();
+        services.AddScoped<RenewalAccess>();
         services.AddScoped<ISiteOrderStore, EfSiteOrderStore>();
         services.AddSingleton<IPortalAddresses, PortalAddresses>();
         services.AddScoped<SiteCompanyOpener>();
@@ -150,6 +156,7 @@ public static class TenancyModule
         services.AddScoped<LeftCharges>();
         services.AddSingleton<IBoletoCeiling, BoletoCeiling>();
         services.AddScoped<ISiteEntryStore, EfSiteEntryStore>();
+        services.AddScoped<CompanySwitch>();
         services.AddScoped<EntryDoor>();
         services.AddScoped<EntryDesk>();
     }

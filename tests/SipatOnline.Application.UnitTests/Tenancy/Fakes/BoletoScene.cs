@@ -29,7 +29,8 @@ internal sealed class BoletoScene
         Audit = new FakeAuditTrail(Journal);
         Mails = new FakeSiteMailOutbox(Journal, Clock);
         Work = new FakeUnitOfWork(Journal);
-        Door = new EntryDoor(Entries, Companies, Audit, Mails, desk, Clock);
+        Renewals = new RenewalAccess(Orders, Orders, Companies, Audit, Clock);
+        Door = new EntryDoor(Entries, new CompanySwitch(Companies, Audit, Clock), Mails, desk, Renewals, Clock);
         Desk = new EntryDesk(actor ?? FakeCurrentActor.Operator, new FakeTenantContext(workingIn), Audit, Clock);
     }
 
@@ -63,11 +64,13 @@ internal sealed class BoletoScene
 
     private FakeUnitOfWork Work { get; }
 
+    private RenewalAccess Renewals { get; }
+
     private EntryDoor Door { get; }
 
     private EntryDesk Desk { get; }
 
-    private PaidOrder Paid => new(Door, Mails);
+    private PaidOrder Paid => new(Door, Orders, Renewals, Mails);
 
     private SettlePayment Settler => new(Orders, Gateway, Paid, Work, new LeftCharges(Loose, Alarm), Clock);
 
@@ -94,7 +97,7 @@ internal sealed class BoletoScene
     }
 
     public Task<Result<SiteOrderView>> PlaceAsync(PlaceSiteOrderCommand command) =>
-        new PlaceSiteOrder(Orders, tickets, Gateway, new SiteKeys(Tenants, new FakePortalAddresses()), Next, Clock).HandleAsync(command, CancellationToken.None);
+        new PlaceSiteOrder(Orders, tickets, Gateway, new SiteKeys(Tenants, new FakePortalAddresses(), new FakeRenewalTickets()), Next, Clock).HandleAsync(command, CancellationToken.None);
 
     public Task<Result<SiteOrderView>> ChangeAsync(string method) => new ChangePaymentMethod(Orders, tickets, Gateway, Last, Next)
         .HandleAsync(new ChangePaymentMethodCommand(Ticket, method, Address), CancellationToken.None);

@@ -107,7 +107,7 @@ public sealed class BoletoLettersTests
 
     private Task<MailLetter?> Welcome(SiteOrder order) => Write(new PortalOpenedLetter(orders, desk, new FakePortalAddresses(), new BoughtCompanies([])), order);
 
-    private Task<MailLetter?> Receipt(SiteOrder order) => Write(new OrderPaidLetter(orders, tickets, desk), order);
+    private Task<MailLetter?> Receipt(SiteOrder order) => Write(new OrderPaidLetter(orders, tickets, desk, new BoughtCompanies([]), new FakePortalAddresses()), order);
 
     private Task<MailLetter?> Sold(SiteOrder order) => Write(new OrderSoldLetter(orders, desk), order);
 

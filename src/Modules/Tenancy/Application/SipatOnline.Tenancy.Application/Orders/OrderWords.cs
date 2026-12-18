@@ -15,6 +15,9 @@ public static class OrderWords
     /// <summary>What the welcome says of the term: "Sua SIPAT fica aberta até 14/02/2027."</summary>
     public static string OpenUntil(DateOnly day) => $"Sua SIPAT fica aberta até {Day(day)}.";
 
+    /// <summary>What a renewal says of the term: "Sua SIPAT está aberta de novo até 14/02/2027."</summary>
+    public static string OpenAgainUntil(DateOnly day) => $"Sua SIPAT está aberta de novo até {Day(day)}.";
+
     public static string Plan(SiteOrder order) => $"{order.Plan}, até {order.People.ToString("N0", Brazil)} pessoas";
 
     /// <summary>The ways the site takes now, as a quote says them: "Pix, cartão de crédito ou boleto".</summary>

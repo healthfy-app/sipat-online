@@ -48,6 +48,7 @@ public sealed class OrderSoldLetter(ISiteOrderStore orders, ISiteMailDesk desk) 
     private static string Next(SiteOrder order) => order switch
     {
         { IsLetIn: false } => "Falta emitir a nota fiscal. A entrada desta empresa está fechada: abra em Pendentes, se for o caso.",
+        { IsRenewal: true } => "Falta emitir a nota fiscal. É uma renovação: a empresa já tem o portal, e a data, o plano e o limite dela já mudaram.",
         { CompanyId: not null, Entry: not EntryStatus.None } => "Falta emitir a nota fiscal. A empresa já tem o portal.",
         _ => "Falta emitir a nota fiscal; o comprador recebe à parte o link para criar o acesso.",
     };

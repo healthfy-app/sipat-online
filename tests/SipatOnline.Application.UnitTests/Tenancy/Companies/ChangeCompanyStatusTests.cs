@@ -119,6 +119,7 @@ public sealed class ChangeCompanyStatusTests
 
     private Task<Result<bool>> Handle(CompanyScene scene, bool isActive) =>
         new ChangeCompanyStatus(scene.Actor, scene.TenantContext, scene.Store, scene.Audit,
-                new EntryDoor(new FakeSiteEntryStore(orders), scene.Store, scene.Audit, mails, new FakeMailDesk(), scene.Clock), scene.Clock)
+                new EntryDoor(new FakeSiteEntryStore(orders), new CompanySwitch(scene.Store, scene.Audit, scene.Clock), mails, new FakeMailDesk(),
+                    new RenewalAccess(orders, orders, scene.Store, scene.Audit, scene.Clock), scene.Clock), scene.Clock)
             .HandleAsync(new ChangeCompanyStatusCommand(CompanyScene.CompanyId, isActive), CancellationToken.None);
 }

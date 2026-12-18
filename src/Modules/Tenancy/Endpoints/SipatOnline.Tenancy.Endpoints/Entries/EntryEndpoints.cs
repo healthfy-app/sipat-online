@@ -58,6 +58,8 @@ public static class EntryEndpoints
         line.Order.EntryAt,
         // none while the buyer has not created the password: the company is only born then
         line.Order.CompanyId,
+        // another SIPAT of a company that exists: "Renovação · {empresa}", never a portal to open
+        Renewal = line.Order.IsRenewal,
         Payment = line.Order.Payment.ToString(),
         line.Order.PaidAt,
         line.Order.PaidByHand,

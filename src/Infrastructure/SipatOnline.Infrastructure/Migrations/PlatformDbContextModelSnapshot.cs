@@ -2302,6 +2302,18 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<int>("Plan")
                         .HasColumnType("integer");
 
+                    b.Property<DateOnly?>("PreviousAccessUntil")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("PreviousPeople")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PreviousPlan")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("RenewsCompanyId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 

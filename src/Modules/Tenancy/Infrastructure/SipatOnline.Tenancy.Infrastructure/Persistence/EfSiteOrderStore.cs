@@ -17,7 +17,8 @@ public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
             ? null
             : new PaymentCharge(item.ChargeId, item.ChargePageUrl, item.BoletoUrl, item.PixCode, item.ChargeUntil,
                 item.BoletoLine == null || item.BoletoDueOn == null ? null : new BoletoSlip(item.BoletoLine, item.BoletoDueOn.Value)),
-        item.PaidAt, item.OpenedCompanyId, (EntryStatus)item.Entry, item.EntryAt, item.PaidByHand);
+        item.PaidAt, item.OpenedCompanyId, (EntryStatus)item.Entry, item.EntryAt, item.PaidByHand, item.RenewsCompanyId, item.PreviousAccessUntil,
+        (CompanyPlan?)item.PreviousPlan, item.PreviousPeople);
 
     public async Task<bool> AddAsync(SiteOrder order, CancellationToken cancellationToken)
     {
@@ -36,6 +37,9 @@ public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
             Email = order.Buyer.Email,
             Phone = order.Buyer.Phone,
             Method = (int)order.Method,
+            // a renewal belongs to its company from the start; any other order, once it opens one
+            OpenedCompanyId = order.CompanyId,
+            RenewsCompanyId = order.RenewsCompanyId,
         };
         db.SiteOrders.Add(row);
         try

@@ -13,7 +13,7 @@ internal sealed class FakeSiteEntryStore(FakeSiteOrderStore orders) : ISiteEntry
         order is { Entry: EntryStatus.Waiting, CompanyId: not null, Status: not SiteOrderStatus.Refunded } || order.IsPaidAfterBlocked));
 
     public Task<SiteOrder?> OfCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
-        Task.FromResult(orders.All.FirstOrDefault(order => order.CompanyId == companyId && order.Entry != EntryStatus.None));
+        Task.FromResult(orders.All.FirstOrDefault(order => order.CompanyId == companyId && !order.IsRenewal && order.Entry != EntryStatus.None));
 
     /// <summary>What happens between an order being read and its entry being moved, once: the other operator.</summary>
     public Func<Task>? Meanwhile { get; set; }

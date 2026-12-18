@@ -22,6 +22,8 @@
     <ProjectReference Include="..\..\src\BuildingBlocks\Endpoints\SipatOnline.BuildingBlocks.Endpoints\SipatOnline.BuildingBlocks.Endpoints.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\Application\SipatOnline.Identity.Application\SipatOnline.Identity.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\Tenancy\Application\SipatOnline.Tenancy.Application\SipatOnline.Tenancy.Application.csproj" />
+    <!-- the renewal ticket is tested as it is sealed, with the server's own Data Protection -->
+    <ProjectReference Include="..\..\src\Modules\Tenancy\Infrastructure\SipatOnline.Tenancy.Infrastructure\SipatOnline.Tenancy.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sipats\Application\SipatOnline.Sipats.Application\SipatOnline.Sipats.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\Learning\Application\SipatOnline.Learning.Application\SipatOnline.Learning.Application.csproj" />
   </ItemGroup>

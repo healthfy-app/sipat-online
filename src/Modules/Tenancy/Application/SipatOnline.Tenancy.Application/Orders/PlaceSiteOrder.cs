@@ -9,6 +9,8 @@ namespace SipatOnline.Tenancy.Application.Orders;
 /// <summary>
 /// The buyer asks to pay. The price is the server's, and the order is kept before the charge is made: a payment always finds
 /// the order it belongs to, even if the answer never reaches the browser. The same request sent again finds the order it made.
+/// With a renewal ticket it is another SIPAT of the company of the ticket: its name and address are the company's, whatever
+/// the page sent, and the address being in use is the point.
 /// </summary>
 public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tickets, IPaymentGateway gateway, SiteKeys keys,
     NextCharge next, TimeProvider clock)
@@ -26,6 +28,15 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
 
         if (price.Value != command.Value) return Result<SiteOrderView>.Failure(SiteOrderErrors.PriceChanged);
 
+        Guid? renews = null;
+        if (command.RenewalTicket is not null)
+        {
+            if (await keys.RenewedAsync(command.RenewalTicket, cancellationToken) is not { } company)
+                return Result<SiteOrderView>.Failure(SiteOrderErrors.RenewalInvalid);
+            renews = company.Id.Value;
+            command = command with { Company = company.Name.Value, Key = company.Key.Value };
+        }
+
         var buyer = Read(command);
         if (!buyer.IsSuccess) return Result<SiteOrderView>.Failure(buyer.Error);
 
@@ -33,9 +44,9 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
         if (!key.IsSuccess) return Result<SiteOrderView>.Failure(key.Error);
 
         var order = new SiteOrder(SiteOrderId.Of(command.Request), clock.GetUtcNow(), SiteOrderStatus.Pending, plan, price.Top, price.Value,
-            buyer.Value with { Key = key.Value.Value }, method);
+            buyer.Value with { Key = key.Value.Value }, method, CompanyId: renews, RenewsCompanyId: renews);
         if (await orders.FindAsync(order.Id, cancellationToken) is { } made) return await AgainAsync(made, order, command.Address, cancellationToken);
-        if (await keys.IsTakenAsync(key.Value, cancellationToken)) return Result<SiteOrderView>.Failure(SiteOrderErrors.KeyTaken);
+        if (renews is null && await keys.IsTakenAsync(key.Value, cancellationToken)) return Result<SiteOrderView>.Failure(SiteOrderErrors.KeyTaken);
 
         if (await orders.AddAsync(order, cancellationToken)) return await OpenAsync(order, command.Address, cancellationToken);
 
@@ -51,7 +62,7 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
     /// </summary>
     private async Task<Result<SiteOrderView>> AgainAsync(SiteOrder made, SiteOrder asked, string? address, CancellationToken cancellationToken)
     {
-        if ((made.Plan, made.People, made.Value, made.Buyer) != (asked.Plan, asked.People, asked.Value, asked.Buyer))
+        if ((made.Plan, made.People, made.Value, made.Buyer, made.RenewsCompanyId) != (asked.Plan, asked.People, asked.Value, asked.Buyer, asked.RenewsCompanyId))
             return Result<SiteOrderView>.Failure(SiteOrderErrors.Invalid);
         return made.Charge is null && made.Status == SiteOrderStatus.Pending
             ? await OpenAsync(made with { Method = asked.Method }, address, cancellationToken)

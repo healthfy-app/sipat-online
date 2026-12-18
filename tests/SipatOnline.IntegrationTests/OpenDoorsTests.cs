@@ -33,6 +33,9 @@ public sealed class OpenDoorsTests
         "POST /api/site/orders/activate",
         // the boleto of the order as a PDF, for who has its ticket
         "POST /api/site/orders/boleto",
+        // the checkout of another SIPAT, for who has the signed ticket of two hours the company's administrator asked for in the
+        // panel: only the company's name, its address and the last buyer's CNPJ, name and e-mail come out, to fill it in
+        "POST /api/site/orders/renewal",
         "POST /api/site/payments/asaas",
         "GET /api/training-links/{sipatId:guid}",
         "GET /api/identity/antiforgery",

@@ -79,6 +79,21 @@ public static class SiteOrderEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("ActivateSiteOrder");
 
+        // the checkout of another SIPAT reads, by the ticket the panel gave, the company and who bought last; nothing else of it
+        site.MapPost("/orders/renewal", async (
+                GetRenewalQuery query, IUseCase<GetRenewalQuery, RenewalCheckout> find, CancellationToken cancellationToken) =>
+            (await find.HandleAsync(query, cancellationToken)).ToHttp(renewal => Results.Ok(new
+            {
+                renewal.Company,
+                renewal.Key,
+                renewal.Cnpj,
+                renewal.Name,
+                renewal.Email,
+            })))
+            .RequireRateLimiting(ReadPolicy)
+            .WithMetadata(new RequestSizeLimitAttribute(4_096))
+            .WithName("SiteRenewal");
+
         // only a forged notice and a gateway that is away are refused. One that is lost is made up for by SettleWaitingOrders, but
         // for a payment given back after the portal is open: there only the notice tells
         site.MapPost("/payments/asaas", async (
@@ -109,6 +124,7 @@ public static class SiteOrderEndpoints
                 Method = order.Method.ToString(),
                 order.PaidAt,
                 order.CompanyId,
+                Renewal = order.IsRenewal,
                 // a company let in before its boleto was paid owes it, by this day
                 LetIn = order is { Entry: EntryStatus.Allowed, CompanyId: not null },
                 KeptOut = !order.IsLetIn,
@@ -117,6 +133,14 @@ public static class SiteOrderEndpoints
             .RequireAuthorization("ManagePlatform")
             .WithTags("Platform operations")
             .WithName("ListSiteOrders");
+
+        // "Fazer outra SIPAT" in the panel: the site's checkout for this company. A closed company's administrator still asks it
+        endpoints.MapPost("/api/admin/renewals", async (
+                IUseCase<IssueRenewalTicketCommand, string> issue, CancellationToken cancellationToken) =>
+            (await issue.HandleAsync(new IssueRenewalTicketCommand(), cancellationToken)).ToHttp(url => Results.Ok(new { url })))
+            .RequireAuthorization("ManageCompany")
+            .WithTags("Company renewal")
+            .WithName("IssueRenewalTicket");
 
         return endpoints;
     }

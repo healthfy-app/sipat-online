@@ -77,7 +77,7 @@ public sealed class SiteLettersTests
     {
         await orders.AddAsync(Paid, CancellationToken.None);
 
-        var letter = await new OrderPaidLetter(orders, tickets, desk).WriteAsync(Paid.Id, CancellationToken.None);
+        var letter = await new OrderPaidLetter(orders, tickets, desk, companies, addresses).WriteAsync(Paid.Id, CancellationToken.None);
 
         Assert.NotNull(letter);
         Assert.Equal("ana@boasafra.com.br", letter.To);
@@ -91,7 +91,7 @@ public sealed class SiteLettersTests
     {
         await orders.AddAsync(Paid with { Status = status }, CancellationToken.None);
 
-        Assert.Null(await new OrderPaidLetter(orders, tickets, desk).WriteAsync(Paid.Id, CancellationToken.None));
+        Assert.Null(await new OrderPaidLetter(orders, tickets, desk, companies, addresses).WriteAsync(Paid.Id, CancellationToken.None));
     }
 
     [Fact]

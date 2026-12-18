@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Tenancy.Application.Orders;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
@@ -6,7 +7,7 @@ namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 /// The orders, with the same conditions of the real store: each step forward says whether it was this call that took it. The
 /// tries of a card are kept here too, as in the real one they are columns of the order.
 /// </summary>
-internal sealed class FakeSiteOrderStore : ISiteOrderStore
+internal sealed class FakeSiteOrderStore : ISiteOrderStore, ISiteRenewalStore
 {
     private readonly Dictionary<Guid, SiteOrder> rows = [];
 
@@ -96,6 +97,23 @@ internal sealed class FakeSiteOrderStore : ISiteOrderStore
 
     public Task<IReadOnlyList<SiteOrder>> LatestAsync(int take, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SiteOrder>>([.. rows.Values.OrderByDescending(order => order.CreatedAt).Take(take)]);
+
+    public Task<SiteOrder?> LastOfCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
+        Task.FromResult(rows.Values.Where(order => order.CompanyId == companyId).OrderByDescending(order => order.CreatedAt).FirstOrDefault());
+
+    public async Task<bool> KeepPreviousAsync(Guid id, DateOnly? accessUntil, CompanyPlan plan, int? people, CancellationToken cancellationToken)
+    {
+        if (rows[id] is not { IsRenewal: true, PreviousPlan: null }) return false;
+        await Change(id, order => order with { PreviousAccessUntil = accessUntil, PreviousPlan = plan, PreviousPeople = people });
+        return true;
+    }
+
+    public async Task<bool> ForgetPreviousAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (rows[id].PreviousPlan is null) return false;
+        await Change(id, order => order with { PreviousAccessUntil = null, PreviousPlan = null, PreviousPeople = null });
+        return true;
+    }
 
     public Task Change(Guid id, Func<SiteOrder, SiteOrder> change)
     {

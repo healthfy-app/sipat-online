@@ -14,7 +14,7 @@ public interface ISiteEntryStore
     /// <summary>How many companies the operation has to decide about: the ones ready at the door, and the ones that paid after it kept them out.</summary>
     Task<int> CountWaitingAsync(CancellationToken cancellationToken);
 
-    /// <summary>The order that opened a company, when it has an entry.</summary>
+    /// <summary>The order that opened a company, when it has an entry; never a renewal, which opened none.</summary>
     Task<SiteOrder?> OfCompanyAsync(Guid companyId, CancellationToken cancellationToken);
 
     /// <summary>

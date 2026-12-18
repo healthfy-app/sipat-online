@@ -26,4 +26,6 @@ public sealed class SiteMailDesk(IOptions<QuoteMailOptions> server, IOptions<Sit
     public string OrderPage(string ticket) => $"{address.Value}/pedido#{ticket}";
 
     public string BuyPage(string plan, int people) => $"{address.Value}/contratar?plano={Uri.EscapeDataString(plan)}&pessoas={people}";
+
+    public string RenewPage(string ticket) => $"{address.Value}/contratar?renovar={Uri.EscapeDataString(ticket)}";
 }
