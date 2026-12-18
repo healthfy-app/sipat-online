@@ -7,6 +7,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
+using SipatOnline.Tenancy.Application.Partners;
 using SipatOnline.Tenancy.Application.Provisioning;
 
 namespace SipatOnline.Identity.Infrastructure.Adapters;
@@ -16,14 +17,26 @@ public sealed class EfInitialClientAdminProvisioner(
     UserManager<PlatformIdentityUser> userManager,
     ICurrentActor actor,
     IAuditTrail audit,
-    TimeProvider timeProvider) : IInitialClientAdminProvisioner
+    TimeProvider timeProvider) : IInitialClientAdminProvisioner, IPartnerManagerProvisioner
 {
+    // the admin also takes the trainings of its company
+    public Task<Result<Guid>> ProvisionAsync(TenantId tenantId, string? loginIdentifier, string? displayName, string? initialPassword,
+        CancellationToken cancellationToken) =>
+        AccountAsync(tenantId, loginIdentifier, displayName, initialPassword, [PlatformRoles.ClientAdmin, PlatformRoles.Participant],
+            cancellationToken);
+
+    // a manager of a partner takes care of its companies and takes no training
+    Task<Result<Guid>> IPartnerManagerProvisioner.ProvisionAsync(TenantId partnerId, string? loginIdentifier, string? displayName,
+        string? password, CancellationToken cancellationToken) =>
+        AccountAsync(partnerId, loginIdentifier, displayName, password, [PlatformRoles.PartnerManager], cancellationToken);
+
     // the login is taken: a conflict with what exists, not a mistake in what was sent
-    public async Task<Result<Guid>> ProvisionAsync(
+    private async Task<Result<Guid>> AccountAsync(
         TenantId tenantId,
         string? loginIdentifier,
         string? displayName,
         string? initialPassword,
+        string[] roles,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -76,8 +89,7 @@ public sealed class EfInitialClientAdminProvisioner(
                 return Result<Guid>.Failure(invalidPassword ? InitialAdminErrors.PasswordInvalid : InitialAdminErrors.CreateFailed);
             }
 
-            // the admin also takes the trainings of its company
-            var roleResult = await userManager.AddToRolesAsync(account, [PlatformRoles.ClientAdmin, PlatformRoles.Participant]);
+            var roleResult = await userManager.AddToRolesAsync(account, roles);
             if (!roleResult.Succeeded)
             {
                 return Result<Guid>.Failure(InitialAdminErrors.RoleFailed);

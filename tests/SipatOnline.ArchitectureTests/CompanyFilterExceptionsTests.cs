@@ -30,6 +30,8 @@ public sealed class CompanyFilterExceptionsTests
         [Infrastructure + "Learning/EfPlaybackQualityStore.cs"] = 1,
         // the operation's game library counts every company, in one cache entry
         [Infrastructure + "Learning/GameRanking.cs"] = 1,
+        // the panel of a partner reads the trainings of the companies linked to it, from the partner's address
+        [Infrastructure + "Tenancy/EfPartnerQueries.cs"] = 1,
     };
 
     [Fact]

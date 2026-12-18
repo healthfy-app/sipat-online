@@ -1,0 +1,42 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Endpoints;
+using SipatOnline.Tenancy.Application.Appearance;
+using SipatOnline.Tenancy.Application.Branding;
+using SipatOnline.Tenancy.Application.Partners;
+using SipatOnline.Tenancy.Endpoints.Appearance;
+
+namespace SipatOnline.Tenancy.Endpoints.Partners;
+
+/// <summary>
+/// The partner's own address: its panel, seen by its managers and by the operation (which only reads), and its look,
+/// changed only by its managers. Its look is read like any address's, at /api/tenant/branding.
+/// </summary>
+public static class PartnerPanelEndpoints
+{
+    public static IEndpointRouteBuilder MapPartnerPanelEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapGet("/api/partner/panel", async (IUseCase<GetPartnerPanelQuery, PartnerPanel> panel, CancellationToken cancellationToken) =>
+                (await panel.HandleAsync(new GetPartnerPanelQuery(), cancellationToken)).ToHttp(value => Results.Ok(value)))
+            .RequireAuthorization("SeePartner");
+
+        endpoints.MapPut("/api/partner/identity", async (
+                TenantAppearanceRequest request,
+                ITenantContext tenant,
+                IUseCase<ChangeCompanyAppearanceCommand, TenantBrandingResponse> changeAppearance,
+                CancellationToken cancellationToken) =>
+            {
+                if (tenant.PartnerPortalId is null || tenant.CurrentTenantId != tenant.PartnerPortalId)
+                    return Results.NotFound(new { title = PartnerErrors.PanelNotFound.Message });
+                var result = await changeAppearance.HandleAsync(new ChangeCompanyAppearanceCommand(request.PrimaryColor, request.SecondaryColor,
+                    request.LogoBase64, request.RemoveLogo, request.BannerBase64, request.RemoveBanner), cancellationToken);
+                return result.ToHttp(branding => Results.Ok(branding));
+            })
+            .RequireAuthorization("ManagePartner")
+            .WithMetadata(new RequestSizeLimitAttribute(TenantImageLimits.AppearanceRequestMaximumBytes));
+        return endpoints;
+    }
+}

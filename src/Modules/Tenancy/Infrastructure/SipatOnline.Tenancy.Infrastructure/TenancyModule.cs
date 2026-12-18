@@ -59,6 +59,8 @@ public static class TenancyModule
         // the operation's finance: the sales written by hand, read beside the site's paid orders
         services.AddScoped<IDirectSaleStore, EfDirectSaleStore>();
         services.AddScoped<IFinanceQueries, EfFinanceQueries>();
+        services.AddScoped<SipatOnline.Tenancy.Application.Partners.IPartnerQueries, SipatOnline.Infrastructure.Tenancy.EfPartnerQueries>();
+        services.AddScoped<SipatOnline.Tenancy.Application.Partners.PartnerDesk>();
         services.AddUseCases(typeof(ListCompanies).Assembly);
         return services;
     }

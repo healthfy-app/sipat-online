@@ -24,7 +24,11 @@ public sealed class PartnerIsNotACompanyTests
         foreach (var path in Lists)
         {
             var text = await PartnerScenario.TextAsync(scenario.Operator, path);
-            Assert.False(text.Contains(PartnerScenario.PartnerMark, StringComparison.Ordinal), $"{path} lists a partner: {text}");
+            Assert.False(text.Contains("\"parceiro-a\"", StringComparison.Ordinal) || text.Contains("\"parceiro-b\"", StringComparison.Ordinal),
+                $"{path} lists a partner: {text}");
+            // the dashboard names the partner of a company (partnerName); nowhere else is a partner's name
+            if (path != "/api/platform/dashboard")
+                Assert.False(text.Contains(PartnerScenario.PartnerMark, StringComparison.Ordinal), $"{path} lists a partner: {text}");
         }
 
         Assert.Contains("Empresa do A", await PartnerScenario.TextAsync(scenario.Operator, "/api/platform/dashboard"));

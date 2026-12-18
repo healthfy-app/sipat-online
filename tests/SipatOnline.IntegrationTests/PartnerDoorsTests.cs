@@ -21,8 +21,8 @@ public sealed class PartnerDoorsTests
                 .Select(method => PartnerAllowList.KeyOf(method, endpoint.RoutePattern.RawText)))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        Assert.Empty(PartnerAllowList.Doors.Where(door => !doors.Contains(door)));
-        Assert.Empty(PartnerAllowList.AdministratorTargets.Where(door => !PartnerAllowList.Doors.Contains(door)));
+        Assert.DoesNotContain(PartnerAllowList.Doors, door => !doors.Contains(door));
+        Assert.DoesNotContain(PartnerAllowList.AdministratorTargets, door => !PartnerAllowList.Doors.Contains(door));
         Assert.DoesNotContain(PartnerAllowList.Doors, door => door.Contains("/help", StringComparison.OrdinalIgnoreCase) ||
             door.Contains("/api/platform", StringComparison.OrdinalIgnoreCase));
     }

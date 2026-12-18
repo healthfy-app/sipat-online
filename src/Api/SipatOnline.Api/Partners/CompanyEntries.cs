@@ -12,8 +12,6 @@ namespace SipatOnline.Api;
 /// </summary>
 public static class CompanyEntries
 {
-    private static readonly TimeSpan Window = TimeSpan.FromHours(8);
-
     public static async Task WriteAsync(HttpContext context, TenantId company, string via, TenantId? partner)
     {
         var seen = context.RequestServices.GetRequiredService<IMemoryCache>();
@@ -22,7 +20,7 @@ public static class CompanyEntries
         var actor = context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
         var key = $"company-entry:{actor}:{company.Value:N}";
         if (seen.TryGetValue(key, out _)) return;
-        seen.Set(key, true, Window);
+        seen.Set(key, true, clock.GetUtcNow().AddHours(8));
         var subject = partner is { } owner ? $"{via}:{owner.Value:D}" : via;
         await audit.WriteAsync(new AuditRecord(actor, company, "tenant.entered", subject, company.Value.ToString("D"), clock.GetUtcNow()),
             context.RequestAborted);

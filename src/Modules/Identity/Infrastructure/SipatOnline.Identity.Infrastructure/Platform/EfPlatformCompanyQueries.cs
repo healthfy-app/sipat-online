@@ -57,7 +57,9 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
                 tenant.Contact,
                 tenant.Address,
                 // a door nobody used or changed is not in the table, and is open
-                LoginSignup = !dbContext.SignupLinks.Any(link => link.TenantId == tenant.Id && link.AtLogin && !link.IsOpen)
+                LoginSignup = !dbContext.SignupLinks.Any(link => link.TenantId == tenant.Id && link.AtLogin && !link.IsOpen),
+                tenant.PartnerId,
+                PartnerName = dbContext.Tenants.Where(partner => partner.Id == tenant.PartnerId).Select(partner => partner.Name).FirstOrDefault()
             })
             .OrderByDescending(company => company.EmployeeCount)
             .ThenBy(company => company.Name)
@@ -81,6 +83,8 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
             company.CityCode,
             company.Contact,
             company.Address,
-            company.LoginSignup)).ToArray();
+            company.LoginSignup,
+            company.PartnerId,
+            company.PartnerName)).ToArray();
     }
 }
