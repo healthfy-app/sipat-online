@@ -64,7 +64,7 @@ public sealed class SiteBoletoApiTests
             request = Guid.NewGuid(),
             plan = "Ouro",
             people = 120,
-            value = 981,
+            value = 1472,
             cnpj = "98765432000198",
             company = "Boa Safra",
             key = "boa-safra",
@@ -95,7 +95,7 @@ public sealed class SiteBoletoApiTests
         Assert.Equal(HttpStatusCode.NoContent, await SignIn(portal));
         Assert.Equal(0, (await Get(operation, $"{Entries}/waiting")).GetProperty("waiting").GetInt32());
         var due = order.GetProperty("boleto").GetProperty("dueOn").GetDateTime();
-        Assert.Equal(981m, (await Get(operation, $"/api/platform/finance?year={due.Year}")).GetProperty("totals").GetProperty("toReceive").GetDecimal());
+        Assert.Equal(1472m, (await Get(operation, $"/api/platform/finance?year={due.Year}")).GetProperty("totals").GetProperty("toReceive").GetDecimal());
 
         // nobody in a company reads or moves the door, not even from inside it
         Assert.Equal(HttpStatusCode.NotFound, (await portal.GetAsync(Entries)).StatusCode);

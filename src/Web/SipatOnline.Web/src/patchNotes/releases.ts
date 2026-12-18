@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.59.6', date: '18/12/2026', title: 'Nova tabela de preços no site',
+    changes: [
+      { kind: 'melhoria', text: 'O site passa a mostrar e cobrar a nova tabela de preços para o cliente final, em todos os planos e faixas de pessoas, de 50 a 2.000. Pedidos, orçamentos em PDF e o Gestor financeiro usam os mesmos valores.' },
+    ],
+  },
+  {
     version: '1.59.5', date: '17/12/2026', title: 'Libras sem atraso e sem frases cortadas',
     changes: [
       { kind: 'correcao', text: 'O boneco de Libras deixou de esperar cada sinal chegar do governo no meio da frase: o player já baixa os sinais dos próximos 45 segundos enquanto o vídeo toca, e o boneco os encontra prontos no navegador.' },
