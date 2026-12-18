@@ -40,13 +40,17 @@ public sealed class ManagedSipatEvents(SipatEventAccess access, ISipatEventStore
         var owned = await store.CheckOwnedAsync(access.Company().Value, id, cancellationToken);
         if (!owned.IsSuccess) return Result<SipatEvent>.Failure(owned.Error);
 
-        // one that ended stays as it was; none, changed, ends after the company's last day
+        // one that ended stays as it was
         if (await window.RefuseChangeAsync(found.Value.EndsAt, cancellationToken) is { } ended) return Result<SipatEvent>.Failure(ended);
 
+        var (endsBefore, liveBefore) = (found.Value.EndsAt, found.Value.Status == SipatEventStatus.Published);
         var changed = change(found.Value);
         if (!changed.IsSuccess) return changed;
 
-        if (await window.RefuseEndAsync(changed.Value.EndsAt, cancellationToken) is { } late) return Result<SipatEvent>.Failure(late);
+        // a new end, or going out, ends by the company's last day; cancelling or bringing back one still running does not ask
+        var goesLive = !liveBefore && changed.Value.Status == SipatEventStatus.Published;
+        if ((changed.Value.EndsAt != endsBefore || goesLive) && await window.RefuseEndAsync(changed.Value.EndsAt, cancellationToken) is { } late)
+            return Result<SipatEvent>.Failure(late);
 
         return await journal.SaveAsync(changed.Value, actor.Value, action, async token =>
         {

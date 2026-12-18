@@ -225,6 +225,26 @@ public sealed class SipatEventUseCaseTests
         Assert.Empty(world.Audit.Records);
     }
 
+    [Fact]
+    public async Task One_still_running_past_a_shortened_term_is_cancelled_and_brought_back_but_not_published()
+    {
+        var tenantId = new TenantId(Guid.NewGuid());
+        // open through today; the training runs until after tomorrow
+        var world = new World(tenantId, PlatformRoles.ClientAdmin) { Term = new CompanyAccess(DateOnly.FromDateTime(CurrentTime.Date)) };
+        var training = CreateEvent(tenantId);
+        world.Store.Events.Add(training);
+
+        var cancelled = await world.Cancel().HandleAsync(new CancelSipatEventCommand(training.Id), CancellationToken.None);
+        var back = await world.Reactivate().HandleAsync(new ReactivateSipatEventCommand(training.Id), CancellationToken.None);
+        var published = await world.Publish().HandleAsync(new PublishSipatEventCommand(training.Id), CancellationToken.None);
+
+        Assert.True(cancelled.IsSuccess);
+        Assert.True(back.IsSuccess);
+        Assert.Equal("sipat.training_after_access", published.Error.Code);
+        Assert.Equal(ErrorKind.Conflict, published.Error.Kind);
+        Assert.Equal(new[] { "sipat.cancelled", "sipat.reactivated" }, world.Audit.Records.Select(record => record.Action));
+    }
+
     private static SipatEvent CreateEvent(TenantId tenantId)
     {
         var result = SipatEvent.Create(tenantId, "SIPAT", null, CurrentTime.AddDays(1), CurrentTime.AddDays(2), CurrentTime);
