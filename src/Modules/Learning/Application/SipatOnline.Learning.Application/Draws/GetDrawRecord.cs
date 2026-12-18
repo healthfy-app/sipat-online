@@ -10,6 +10,8 @@ namespace SipatOnline.Learning.Application.Draws;
 public sealed class GetDrawRecord(DrawAccess access, DrawReading reading, IDrawDirectory directory) : IUseCase<DrawRecordQuery, DrawRecord>
 {
     private const string Operation = "Operação SIPAT Online";
+
+    private const string Automatic = "Sorteio automático, na hora marcada";
     private const string Gone = "Pessoa desativada";
 
     public async Task<Result<DrawRecord>> HandleAsync(DrawRecordQuery query, CancellationToken cancellationToken)
@@ -26,7 +28,7 @@ public sealed class GetDrawRecord(DrawAccess access, DrawReading reading, IDrawD
             .Select(by => Guid.TryParse(by, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty);
         var people = await directory.PeopleAsync(tenantId, draw.Entries.Select(entry => entry.PersonId).Concat(actors).Distinct().ToArray(), cancellationToken);
         string name(Guid? id) => id is { } person && people.TryGetValue(person, out var found) ? found.Name : Gone;
-        string actor(string? by) => Guid.TryParse(by, out var id) && people.TryGetValue(id, out var found) ? found.Name : Operation;
+        string actor(string? by) => by == DrawRules.Automatic ? Automatic : Guid.TryParse(by, out var id) && people.TryGetValue(id, out var found) ? found.Name : Operation;
 
         var urn = draw.Entries.OrderBy(entry => entry.PersonId).Select(entry => people.TryGetValue(entry.PersonId, out var person)
             ? new DrawRecordEntry(person.Name, person.UnitName, person.SectorName, entry.DaysDone, entry.Chances)

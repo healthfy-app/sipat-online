@@ -476,8 +476,15 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<Guid?>("DayId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Mode")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
 
                     b.Property<int>("Prizes")
                         .HasColumnType("integer");
@@ -502,6 +509,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
 
+                    b.Property<TimeOnly?>("Time")
+                        .HasColumnType("time without time zone");
+
                     b.Property<string>("UnitIds")
                         .IsRequired()
                         .HasMaxLength(3700)
@@ -513,6 +523,8 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasColumnType("character varying(19)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Status");
 
                     b.HasIndex("TenantId", "SipatEventId");
 

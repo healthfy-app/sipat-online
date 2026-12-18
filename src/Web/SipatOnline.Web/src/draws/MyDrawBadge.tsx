@@ -19,6 +19,7 @@ export default function MyDrawBadge({ draws, sipatEventId, className }: { draws:
   if (!draw) return null;
   const published = draw.stage === 'Published';
   const line = published ? (draw.won ? 'Você ganhou · ver' : 'Ver ganhadores')
+    : draw.scheduledAt ? `${new Date(draw.scheduledAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${draw.inUrn ? ` · ${plural(draw.chances, 'chance', 'chances')}` : ''}`
     : draw.inUrn ? `${plural(draw.chances, 'chance', 'chances')} · ver` : 'Conclua os dias para entrar';
   return <>
     <button className={cn('group inline-flex min-h-12 cursor-pointer items-center gap-2.5 rounded-full border-0 bg-signal py-1.5 pr-3.5 pl-1.5 text-left font-display text-[#0b241f]',
@@ -29,7 +30,7 @@ export default function MyDrawBadge({ draws, sipatEventId, className }: { draws:
         {published ? <Trophy className="size-[1.125rem]" /> : <Gift className="size-[1.125rem]" />}
       </span>
       <span className="grid leading-[1.15]">
-        <strong className="text-[0.9375rem] font-bold">{published ? 'Resultado do sorteio' : 'Sorteio de encerramento'}</strong>
+        <strong className="text-[0.9375rem] font-bold">{published ? 'Resultado do sorteio' : (draw.name ?? 'Sorteio de encerramento')}</strong>
         <span className="text-[0.8125rem] opacity-85">{line}</span>
       </span>
       <ChevronRight aria-hidden="true" className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />

@@ -32,6 +32,8 @@ public sealed class DrawAccess(ICompanyReach companyReach, LearningActor actor, 
         return !draw.IsSuccess || draw.Value.Status == DrawStatus.Running ? draw : Result<PrizeDraw>.Failure(DrawErrors.Closed);
     }
 
+    public DateTimeOffset Now => clock.GetUtcNow();
+
     /// <summary>The administrator, coordinator or operator acting, for the record of who started the draw.</summary>
     public string Who => actor.AdministratorId;
 

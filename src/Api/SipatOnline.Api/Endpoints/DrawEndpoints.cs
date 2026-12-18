@@ -21,11 +21,29 @@ public static class DrawEndpoints
                 (await list.HandleAsync(new DrawTrainingsQuery(), cancellationToken)).ToHttp(rows => Results.Ok(rows)))
             .WithName("ListDrawTrainings");
 
-        draws.MapGet("/preview", async (Guid? sipatEventId, DrawRule? rule, DrawChances? chances,
+        draws.MapGet("/preview", async (Guid? sipatEventId, DrawRule? rule, DrawChances? chances, Guid? dayId,
                 IUseCase<DrawPreviewQuery, DrawPreview> preview, CancellationToken cancellationToken) =>
-                (await preview.HandleAsync(new DrawPreviewQuery(sipatEventId ?? Guid.Empty, rule ?? DrawRule.Completed, chances ?? DrawChances.One), cancellationToken))
-                    .ToHttp(found => Results.Ok(found)))
+                (await preview.HandleAsync(new DrawPreviewQuery(sipatEventId ?? Guid.Empty, rule ?? DrawRule.Completed, chances ?? DrawChances.One, dayId),
+                    cancellationToken)).ToHttp(found => Results.Ok(found)))
             .WithName("PreviewDraw");
+
+        // the draws set ahead on the days of a training, each with its name, day, hour, rules and prizes; the platform draws them at the hour
+        draws.MapGet("/schedule", async (Guid? sipatEventId, IUseCase<ScheduledDrawsQuery, IReadOnlyList<DrawView>> list, CancellationToken cancellationToken) =>
+                (await list.HandleAsync(new ScheduledDrawsQuery(sipatEventId ?? Guid.Empty), cancellationToken)).ToHttp(found => Results.Ok(found)))
+            .WithName("ListScheduledDraws");
+
+        draws.MapPost("/schedule", async (SaveScheduledDrawCommand command, IUseCase<SaveScheduledDrawCommand, DrawView> save, CancellationToken cancellationToken) =>
+                (await save.HandleAsync(command, cancellationToken)).ToHttp(saved => Results.Ok(saved)))
+            .WithName("SaveScheduledDraw");
+
+        draws.MapDelete("/schedule/{drawId:guid}", async (Guid drawId, IUseCase<DeleteScheduledDrawCommand, bool> delete, CancellationToken cancellationToken) =>
+                (await delete.HandleAsync(new DeleteScheduledDrawCommand(drawId), cancellationToken)).ToHttp(_ => Results.NoContent()))
+            .WithName("DeleteScheduledDraw");
+
+        // the people the show of the draw passes by before stopping on each winner
+        draws.MapGet("/{drawId:guid}/faces", async (Guid drawId, IUseCase<DrawFacesQuery, IReadOnlyList<DrawFace>> faces, CancellationToken cancellationToken) =>
+                (await faces.HandleAsync(new DrawFacesQuery(drawId), cancellationToken)).ToHttp(found => Results.Ok(found)))
+            .WithName("GetDrawFaces");
 
         draws.MapPost("/", async (StartDrawCommand command, IUseCase<StartDrawCommand, DrawView> start, CancellationToken cancellationToken) =>
                 (await start.HandleAsync(command, cancellationToken)).ToHttp(draw => Results.Created($"/api/admin/draws/{draw.Id:D}", draw)))

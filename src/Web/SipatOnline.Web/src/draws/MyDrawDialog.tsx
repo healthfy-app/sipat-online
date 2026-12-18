@@ -1,8 +1,9 @@
-import { Gift, PartyPopper, ShieldCheck, Trophy } from 'lucide-react';
+import { CalendarClock, Gift, PartyPopper, ShieldCheck, Trophy } from 'lucide-react';
 import type { MyDraw } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { Avatar } from '@/profile/Avatar';
 import PrizePhoto from './PrizePhoto';
 import { day, plural } from './drawWords';
 
@@ -12,11 +13,16 @@ import { day, plural } from './drawWords';
  */
 export default function MyDrawDialog({ draw, onClose }: { draw: MyDraw; onClose: () => void }) {
   const published = draw.stage === 'Published';
-  const title = published ? (draw.won ? 'Parabéns, você ganhou!' : 'Resultado do sorteio') : 'Sorteio de encerramento';
+  const title = published ? (draw.won ? 'Parabéns, você ganhou!' : 'Resultado do sorteio') : (draw.name ?? 'Sorteio de encerramento');
+  const when = draw.scheduledAt ? new Date(draw.scheduledAt).toLocaleString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : null;
   const won = draw.prizeList.find(prize => prize.prize === draw.prize);
   const photoOf = (prize: number) => draw.prizeList.find(item => item.prize === prize)?.photo ?? null;
-  return <Dialog description={draw.title} onClose={onClose} title={title}>
+  return <Dialog description={published && draw.name ? `${draw.name} · ${draw.title}` : draw.title} onClose={onClose} title={title}>
     <div className="grid gap-4">
+      {!published && when && <p className="m-0 inline-flex items-center gap-2 rounded-xl bg-[#0b241f] px-4 py-3 text-sm font-semibold text-white">
+        <CalendarClock aria-hidden="true" className="size-5 text-signal" />
+        <span>Sorteio {draw.dayNumber ? `do Dia ${draw.dayNumber}` : ''}: {when}</span>
+      </p>}
       {published && draw.won && <div className="grid justify-items-center gap-3 rounded-xl bg-[radial-gradient(120%_120%_at_50%_0%,#14694b_0%,#0b241f_70%)] px-4 py-6 text-center text-white">
         {won?.photo
           ? <PrizePhoto alt={won.name ?? `${draw.prize}º prêmio`} className="size-36 rounded-2xl shadow-[0_18px_40px_-18px_rgb(0_0_0/80%)] ring-4 ring-white/15" url={won.photo} />
@@ -33,7 +39,8 @@ export default function MyDrawDialog({ draw, onClose }: { draw: MyDraw; onClose:
         </span>
         <span className="text-sm text-muted-foreground">
           {draw.inUrn ? `Com ${plural(draw.chances, 'chance', 'chances')}.` : 'Assista aos dias do treinamento para entrar.'} Você concluiu {draw.daysDone} de {plural(draw.daysTotal, 'dia', 'dias')}.
-          {draw.stage === 'Waiting' && ` O sorteio é no fim do treinamento, em ${day(draw.endsAt)}.`}
+          {draw.stage === 'Waiting' && !when && ` O sorteio é no fim do treinamento, em ${day(draw.endsAt)}.`}
+          {draw.stage === 'Waiting' && when && draw.dayNumber && ` Contam os dias até o Dia ${draw.dayNumber}.`}
           {draw.stage === 'Running' && ' O sorteio está acontecendo agora.'}
         </span>
       </div>}
@@ -55,14 +62,16 @@ export default function MyDrawDialog({ draw, onClose }: { draw: MyDraw; onClose:
           {draw.winners.map(winner => {
             const mine = winner.prize === draw.prize && draw.won;
             return <li className={cn('flex items-center gap-3 rounded-lg px-3 py-2', mine ? 'bg-signal/20' : 'bg-muted/60')} key={`${winner.prize}-${winner.personId}`}>
-              {photoOf(winner.prize)
-                ? <PrizePhoto alt={winner.prizeName ?? `${winner.prize}º prêmio`} className="size-11 rounded-lg" url={photoOf(winner.prize)} />
-                : <span className={cn('grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold', mine ? 'bg-signal text-[#0b241f]' : 'bg-card text-foreground')}>{winner.prize}º</span>}
+              <span className="relative shrink-0">
+                <Avatar className="size-11" name={winner.name} picture={winner.picture ?? null} />
+                <span className={cn('absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full text-[0.625rem] font-bold shadow', mine ? 'bg-signal text-[#0b241f]' : 'bg-card text-foreground')}>{winner.prize}º</span>
+              </span>
               <span className="grid min-w-0">
                 <strong className="truncate text-sm">{winner.name}</strong>
                 <span className="truncate text-xs text-muted-foreground">{[winner.prizeName ?? `${winner.prize}º prêmio`, winner.sectorName].filter(Boolean).join(' · ')}</span>
               </span>
-              {mine && <Trophy aria-hidden="true" className="ml-auto size-4 shrink-0 text-warning" />}
+              {photoOf(winner.prize) && <PrizePhoto alt={winner.prizeName ?? `${winner.prize}º prêmio`} className="ml-auto size-10 shrink-0 rounded-lg" url={photoOf(winner.prize)} />}
+              {mine && <Trophy aria-hidden="true" className={cn('size-4 shrink-0 text-warning', !photoOf(winner.prize) && 'ml-auto')} />}
             </li>;
           })}
         </ol>
