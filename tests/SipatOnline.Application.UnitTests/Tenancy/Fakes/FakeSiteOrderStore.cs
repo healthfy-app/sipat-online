@@ -101,17 +101,17 @@ internal sealed class FakeSiteOrderStore : ISiteOrderStore, ISiteRenewalStore
     public Task<SiteOrder?> LastOfCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
         Task.FromResult(rows.Values.Where(order => order.CompanyId == companyId).OrderByDescending(order => order.CreatedAt).FirstOrDefault());
 
-    public async Task<bool> KeepPreviousAsync(Guid id, DateOnly? accessUntil, CompanyPlan plan, int? people, CancellationToken cancellationToken)
+    public async Task<bool> KeepPreviousAsync(Guid id, DateOnly? accessUntil, CompanyPlan plan, int? people, DateOnly renewedUntil, CancellationToken cancellationToken)
     {
         if (rows[id] is not { IsRenewal: true, PreviousPlan: null }) return false;
-        await Change(id, order => order with { PreviousAccessUntil = accessUntil, PreviousPlan = plan, PreviousPeople = people });
+        await Change(id, order => order with { PreviousAccessUntil = accessUntil, PreviousPlan = plan, PreviousPeople = people, RenewedAccessUntil = renewedUntil });
         return true;
     }
 
     public async Task<bool> ForgetPreviousAsync(Guid id, CancellationToken cancellationToken)
     {
         if (rows[id].PreviousPlan is null) return false;
-        await Change(id, order => order with { PreviousAccessUntil = null, PreviousPlan = null, PreviousPeople = null });
+        await Change(id, order => order with { PreviousAccessUntil = null, PreviousPlan = null, PreviousPeople = null, RenewedAccessUntil = null });
         return true;
     }
 

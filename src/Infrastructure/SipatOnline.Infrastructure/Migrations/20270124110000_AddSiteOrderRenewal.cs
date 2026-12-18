@@ -8,7 +8,7 @@ namespace SipatOnline.Infrastructure.Migrations
 {
     /// <summary>
     /// The company an order renews, and what that company had before the renewal reopened it: the date, the plan and the
-    /// limit of people, to give back if the renewal is kept out or given back. Null in every order there is.
+    /// limit of people, to give back if the renewal is kept out or given back, and the date it gave. Null in every order there is.
     /// </summary>
     [DbContext(typeof(PlatformDbContext))]
     [Migration("20270124110000_AddSiteOrderRenewal")]
@@ -21,11 +21,13 @@ namespace SipatOnline.Infrastructure.Migrations
             migrationBuilder.AddColumn<DateOnly>(name: "PreviousAccessUntil", schema: "tenancy", table: "SiteOrders", type: "date", nullable: true);
             migrationBuilder.AddColumn<int>(name: "PreviousPlan", schema: "tenancy", table: "SiteOrders", type: "integer", nullable: true);
             migrationBuilder.AddColumn<int>(name: "PreviousPeople", schema: "tenancy", table: "SiteOrders", type: "integer", nullable: true);
+            migrationBuilder.AddColumn<DateOnly>(name: "RenewedAccessUntil", schema: "tenancy", table: "SiteOrders", type: "date", nullable: true);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropColumn(name: "RenewedAccessUntil", schema: "tenancy", table: "SiteOrders");
             migrationBuilder.DropColumn(name: "PreviousPeople", schema: "tenancy", table: "SiteOrders");
             migrationBuilder.DropColumn(name: "PreviousPlan", schema: "tenancy", table: "SiteOrders");
             migrationBuilder.DropColumn(name: "PreviousAccessUntil", schema: "tenancy", table: "SiteOrders");

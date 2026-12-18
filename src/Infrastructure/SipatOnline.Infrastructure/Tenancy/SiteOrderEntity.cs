@@ -75,5 +75,9 @@ public sealed class SiteOrderEntity
     /// <summary>The plan before the renewal, as the companies keep theirs; null until the renewal reopened the company.</summary>
     public int? PreviousPlan { get; set; }
 
+    /// <summary>The limit of people before the renewal, null meaning none as in the companies; read only once <see cref="PreviousPlan"/> is there.</summary>
     public int? PreviousPeople { get; set; }
+
+    /// <summary>The last open day the renewal gave its company: undoing it gives back everything only while the company still has it.</summary>
+    public DateOnly? RenewedAccessUntil { get; set; }
 }

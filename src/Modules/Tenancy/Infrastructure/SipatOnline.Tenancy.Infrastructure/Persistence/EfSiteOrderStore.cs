@@ -18,7 +18,7 @@ public sealed class EfSiteOrderStore(PlatformDbContext db) : ISiteOrderStore
             : new PaymentCharge(item.ChargeId, item.ChargePageUrl, item.BoletoUrl, item.PixCode, item.ChargeUntil,
                 item.BoletoLine == null || item.BoletoDueOn == null ? null : new BoletoSlip(item.BoletoLine, item.BoletoDueOn.Value)),
         item.PaidAt, item.OpenedCompanyId, (EntryStatus)item.Entry, item.EntryAt, item.PaidByHand, item.RenewsCompanyId, item.PreviousAccessUntil,
-        (CompanyPlan?)item.PreviousPlan, item.PreviousPeople);
+        (CompanyPlan?)item.PreviousPlan, item.PreviousPeople, item.RenewedAccessUntil);
 
     public async Task<bool> AddAsync(SiteOrder order, CancellationToken cancellationToken)
     {

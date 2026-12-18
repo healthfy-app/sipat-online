@@ -10,10 +10,10 @@ public interface ISiteRenewalStore
     Task<SiteOrder?> LastOfCompanyAsync(Guid companyId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Keeps in a renewal what its company had before it: the date, the plan and the limit. False when it keeps them already,
+    /// Keeps in a renewal what its company had before it, the date, the plan and the limit, and the date it gives. False when it keeps them already,
     /// because the renewal reopened the company before: then nothing changes.
     /// </summary>
-    Task<bool> KeepPreviousAsync(Guid id, DateOnly? accessUntil, CompanyPlan plan, int? people, CancellationToken cancellationToken);
+    Task<bool> KeepPreviousAsync(Guid id, DateOnly? accessUntil, CompanyPlan plan, int? people, DateOnly renewedUntil, CancellationToken cancellationToken);
 
     /// <summary>Forgets what a renewal kept, once it was given back to the company. False when it kept nothing.</summary>
     Task<bool> ForgetPreviousAsync(Guid id, CancellationToken cancellationToken);

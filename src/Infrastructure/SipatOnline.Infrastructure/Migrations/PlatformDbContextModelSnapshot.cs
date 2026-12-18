@@ -2311,6 +2311,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<int?>("PreviousPlan")
                         .HasColumnType("integer");
 
+                    b.Property<DateOnly?>("RenewedAccessUntil")
+                        .HasColumnType("date");
+
                     b.Property<Guid?>("RenewsCompanyId")
                         .HasColumnType("uuid");
 

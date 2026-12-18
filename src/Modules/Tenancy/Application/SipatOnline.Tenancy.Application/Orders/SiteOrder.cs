@@ -8,7 +8,7 @@ namespace SipatOnline.Tenancy.Application.Orders;
 /// operation to let it in (<see cref="Entry"/>). The charge is the last one made for it, since the way to pay may change.
 /// A renewal (<see cref="RenewsCompanyId"/>) is bought from the panel of a company that exists: it opens no company, its
 /// <see cref="CompanyId"/> is that one from the start, and it only moves the company's date, plan and limit, keeping what the
-/// company had (<see cref="PreviousPlan"/>) to give it back.
+/// company had (<see cref="PreviousPlan"/>) and the date it gave (<see cref="RenewedAccessUntil"/>) to give it back.
 /// </summary>
 public sealed record SiteOrder(
     Guid Id,
@@ -28,16 +28,14 @@ public sealed record SiteOrder(
     Guid? RenewsCompanyId = null,
     DateOnly? PreviousAccessUntil = null,
     CompanyPlan? PreviousPlan = null,
-    int? PreviousPeople = null)
+    int? PreviousPeople = null,
+    DateOnly? RenewedAccessUntil = null)
 {
     /// <summary>What people quote back: the day and the end of the id, as 20261212-7F3A9C01.</summary>
     public string Number => $"{CreatedAt:yyyyMMdd}-{Id.ToString("N")[^8..].ToUpperInvariant()}";
 
     /// <summary>Whether it is another SIPAT of a company that exists, bought from its panel.</summary>
     public bool IsRenewal => RenewsCompanyId is not null;
-
-    /// <summary>Whether the renewal reopened its company and keeps what the company had: the plan is always there once it did.</summary>
-    public bool IsRenewalApplied => PreviousPlan is not null;
 
     /// <summary>Where the money is, whether its company is open or not.</summary>
     public OrderPaymentStatus Payment => Status switch
