@@ -7,5 +7,8 @@ namespace SipatOnline.BuildingBlocks.Domain;
 public static class Brasilia
 {
     public static TimeSpan Offset { get; } = TimeSpan.FromHours(-3);
+
+    /// <summary>The date it is now in Brasília.</summary>
+    public static DateOnly Today(TimeProvider clock) => DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(Offset).DateTime);
 }
 
