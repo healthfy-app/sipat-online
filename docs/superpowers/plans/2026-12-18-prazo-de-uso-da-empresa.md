@@ -641,6 +641,10 @@ Pedido do operador em 18/12/2026: "algo simples mas visual"; na mesma tela, o fl
   - Qualquer ativa → Inativa: o Inativar de hoje (`/status`). Inativa → volta: Reativar.
   - Ninguém entra em "Aguardando liberação" (só uma compra põe lá) nem em "Vence em 7 dias" (é consequência da data).
   - Empresas de demonstração não se movem para Encerrada.
+- **Renovações** (pedido do operador, 18/12/2026: "quantas vezes a empresa renovou"): número mostrado no cartão (selo "↻ 2"), no resumo e numa coluna da aba Empresas, ordenável.
+  - Conta: pedidos de renovação pagos e não desfeitos (`RenewsCompanyId` = a empresa, Task 8) **mais** as reaberturas feitas pela operação (Encerrada → Aberta, e todo `Prazo de uso` que leva uma empresa encerrada de volta a aberta), lidas da auditoria `tenant.access_until` com a origem "reabertura". A compra que abriu a empresa não conta.
+  - No resumo, a lista das vezes: data, origem (site ou operação) e até quando ficou aberta.
+  - Servidor: o overview de empresas ganha `renewals` (int), só leitura, calculado numa consulta (sem N+1); a reabertura pela operação grava a origem " · reabertura" no detalhe da auditoria (ajuste em `ChangeCompanyAccess`: quando a data antiga já passou e a nova é hoje ou depois).
 - O servidor continua decidindo: se a rota recusar, o cartão volta e a mensagem aparece. A tela nunca inventa estado.
 - Visual: cartões claros com sombra leve, a cor de cada etapa só no topo da caixa e no selo, cantos arredondados, arraste suave; com "reduzir movimento" ligado, sem animação (o Windows do operador pede isso). Só Tailwind. Teclado: cartão focável, Enter abre o resumo.
 - Arrastar e soltar: usar o que o projeto já tiver; se não tiver, HTML5 drag and drop nativo (sem biblioteca nova).
