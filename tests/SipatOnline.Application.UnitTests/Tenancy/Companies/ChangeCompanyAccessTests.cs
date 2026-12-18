@@ -1,0 +1,90 @@
+using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Application.Companies;
+
+namespace SipatOnline.Application.UnitTests.Tenancy.Companies;
+
+public sealed class ChangeCompanyAccessTests
+{
+    private static readonly DateOnly Last = new(2027, 2, 14);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Only_the_operation_on_its_own_address_changes_the_last_day(bool operatorInsideTheCompany)
+    {
+        var scene = CompanyScene.NotTheOperation(operatorInsideTheCompany);
+
+        Refused.With(await Handle(scene, Last), "tenant.access.forbidden", ErrorKind.Forbidden);
+        Assert.Empty(scene.Journal);
+    }
+
+    [Fact]
+    public async Task Saves_the_date_and_audits_before_the_save_under_the_operator()
+    {
+        var scene = CompanyScene.Operation(CompanyScene.Company with { AccessUntil = new DateOnly(2027, 1, 15) });
+
+        var result = await Handle(scene, Last, "Renovação de Aurora");
+
+        Assert.Equal(Last, result.Value.AccessUntil);
+        Assert.Equal(Last, scene.Store.Row(CompanyScene.CompanyId).AccessUntil);
+        Assert.Equal(new[] { "audit:tenant.access_until", "save" }, scene.Journal);
+        var record = Assert.Single(scene.Audit.Records);
+        Assert.Equal(("operator-1", "tenant", CompanyScene.CompanyId.ToString("D")), (record.ActorId, record.SubjectType, record.SubjectId));
+    }
+
+    [Fact]
+    public async Task Clears_the_date()
+    {
+        var scene = CompanyScene.Operation(CompanyScene.Company with { AccessUntil = Last });
+
+        var result = await Handle(scene, null);
+
+        Assert.Null(result.Value.AccessUntil);
+        Assert.Null(scene.Store.Row(CompanyScene.CompanyId).AccessUntil);
+        Assert.Equal(new[] { "audit:tenant.access_until", "save" }, scene.Journal);
+    }
+
+    [Fact]
+    public async Task The_same_date_changes_nothing_and_records_nothing()
+    {
+        var scene = CompanyScene.Operation(CompanyScene.Company with { AccessUntil = Last });
+
+        var result = await Handle(scene, Last);
+
+        Assert.Equal(Last, result.Value.AccessUntil);
+        Assert.Empty(scene.Journal);
+    }
+
+    [Fact]
+    public async Task Reason_longer_than_200_is_refused()
+    {
+        var scene = CompanyScene.Operation();
+
+        Refused.With(await Handle(scene, Last, new string('a', 201)), "tenant.access.reason_too_long", ErrorKind.Validation);
+        Assert.Empty(scene.Journal);
+    }
+
+    [Fact]
+    public async Task A_reason_of_200_after_trimming_is_accepted()
+    {
+        var scene = CompanyScene.Operation();
+
+        var result = await Handle(scene, Last, "  " + new string('a', 200) + "  ");
+
+        Assert.True(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task Unknown_company_is_not_found()
+    {
+        var scene = CompanyScene.OperationWithoutCompanies();
+
+        Refused.With(await Handle(scene, Last), "tenant.access.not_found", ErrorKind.NotFound);
+        Assert.Empty(scene.Journal);
+    }
+
+    private static Task<Result<CompanySettings>> Handle(CompanyScene scene, DateOnly? accessUntil, string? reason = null) =>
+        new ChangeCompanyAccess(scene.Actor, scene.TenantContext, scene.Store, scene.Audit, scene.Clock)
+            .HandleAsync(new ChangeCompanyAccessCommand(CompanyScene.CompanyId, accessUntil, reason), CancellationToken.None);
+}

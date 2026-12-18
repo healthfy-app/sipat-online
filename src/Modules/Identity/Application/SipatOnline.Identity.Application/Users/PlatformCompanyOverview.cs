@@ -26,4 +26,6 @@ public sealed record PlatformCompanyOverview(
     string? Contact = null,
     string? Address = null,
     // the login page takes the signup of who has no login, as every company starts
-    bool LoginSignup = true);
+    bool LoginSignup = true,
+    // the last day the company is open; null is no term
+    DateOnly? AccessUntil = null);

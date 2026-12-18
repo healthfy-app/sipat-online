@@ -110,6 +110,16 @@ public static class PlatformCompanyEndpoints
                 .ToHttp(isActive => Results.Ok(new { isActive })))
             .WithName("ChangeCompanyStatus");
 
+        // the last day the company is open; null is no term
+        companies.MapPut("/{tenantId:guid}/access", async (
+                Guid tenantId,
+                ChangeCompanyAccessRequest request,
+                IUseCase<ChangeCompanyAccessCommand, CompanySettings> changeAccess,
+                CancellationToken cancellationToken) =>
+            (await changeAccess.HandleAsync(new ChangeCompanyAccessCommand(tenantId, request.AccessUntil, request.Reason), cancellationToken))
+                .ToHttp(company => Results.Ok(new { accessUntil = company.AccessUntil })))
+            .WithName("ChangeCompanyAccess");
+
         return endpoints;
     }
 }
