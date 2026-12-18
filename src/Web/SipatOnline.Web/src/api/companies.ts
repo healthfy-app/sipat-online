@@ -34,6 +34,8 @@ export interface PlatformCompanyOverview extends PlatformCompany {
   /** How to reach the company (e-mail, telephone, or both) and its street address, for the map. */
   contact?: string | null;
   address?: string | null;
+  /** The last day the company is open (yyyy-MM-dd); absent or null is no term. */
+  accessUntil?: string | null;
 }
 
 /** Where a company or one of its units is, as the operation says it on the map. */
@@ -72,6 +74,8 @@ export interface PlatformCompanyData {
   adminPassword: string;
   plan?: CompanyPlan;
   maxPeople?: number | null;
+  /** The last day the company is open (yyyy-MM-dd); null is no term. */
+  accessUntil?: string | null;
 }
 
 export interface PlatformUserSummary {
@@ -172,6 +176,11 @@ export function changeUnitCity(companyId: string, unitId: string, place: PlaceDr
 /** The operator turns a company off (its address stops answering) or back on. */
 export function changeCompanyStatus(companyId: string, isActive: boolean): Promise<{ isActive: boolean }> {
   return requestJson<{ isActive: boolean }>(`/api/platform/companies/${companyId}/status`, { method: 'PUT', body: JSON.stringify({ isActive }) });
+}
+
+/** The operator sets the last day a company is open (yyyy-MM-dd), or takes the term away with null; the reason is kept in the history. */
+export function changeCompanyAccess(companyId: string, accessUntil: string | null, reason?: string): Promise<{ accessUntil: string | null }> {
+  return requestJson<{ accessUntil: string | null }>(`/api/platform/companies/${companyId}/access`, { method: 'PUT', body: JSON.stringify({ accessUntil, reason: reason?.trim() || undefined }) });
 }
 
 /** What the company can do, and the plan that grants it. */

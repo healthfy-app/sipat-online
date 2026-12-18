@@ -12,6 +12,7 @@ import { UnitMenu } from '@/trainings/unitScope';
 import { SideLink } from '@/shell/SideLink';
 import { companyAddress } from './CompanyAddress';
 import CompanyAvatar from './CompanyAvatar';
+import CompanyAccessButton from './CompanyAccessButton';
 import CompanyPlanButton from './CompanyPlanButton';
 import DrawLink from '@/draws/DrawLink';
 import { planRank } from './PlanSelect';
@@ -32,6 +33,8 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
   const [plan, setPlan] = useState<CompanyPlan | null>(null);
   const [logo, setLogo] = useState<string | null>(null);
   const [inactive, setInactive] = useState(false);
+  const [accessUntil, setAccessUntil] = useState<string | null>(null);
+  const [demo, setDemo] = useState(false);
   const { pathname } = useLocation();
   const base = `/platform/companies/${companyId}`;
 
@@ -43,6 +46,7 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
         const company = companies.find(item => item.id === companyId);
         setName(company?.name ?? ''); setPlan(company?.plan ?? null); setLogo(company?.logoReference ?? null);
         setInactive(company ? !company.isActive : false);
+        setAccessUntil(company?.accessUntil ?? null); setDemo(company?.isDemo ?? false);
       })
       .catch(() => { if (current) setName(''); });
     return () => { current = false; };
@@ -65,6 +69,7 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
           {inactive && <Badge title="O portal desta empresa não abre: ela está inativa" variant="warning">Inativa</Badge>}
         </div>
       </div>
+      {name && !demo && <CompanyAccessButton accessUntil={accessUntil} companyId={companyId} companyName={name} onChanged={setAccessUntil} />}
       <UnitMenu className="mb-0" />
     </div>
 

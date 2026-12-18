@@ -8,6 +8,9 @@ export type EntryState = 'Waiting' | 'Allowed' | 'Blocked';
 /** Where the money of the order is, whatever its door is. */
 export type EntryPayment = 'Pending' | 'Paid' | 'Refunded';
 
+/** The company that already has the CNPJ of an order. */
+export interface KnownCompany { id: string; name: string }
+
 /** A company that bought by boleto on the site and did not wait for the payment to come in. */
 export interface EntryRow {
   id: string; number: string; createdAt: string;
@@ -18,6 +21,10 @@ export interface EntryRow {
   entryAt: string | null;
   /** Null while the buyer has not created the password: the company is only born then. */
   companyId: string | null;
+  /** Another SIPAT of a company that exists: it never opens a portal of its own. */
+  renewal: boolean;
+  /** The company that already has this CNPJ, when the order did not come as its renewal. */
+  knownCompany: KnownCompany | null;
   payment: EntryPayment; paidAt: string | null;
   /** The operation said it was paid, and Asaas did not confirm it so far. */
   paidByHand: boolean;
@@ -42,3 +49,6 @@ export const changeEntry = (id: string, entry: EntryState) => requestJson<EntryR
 
 /** Says by hand where the money is. */
 export const sayEntryPayment = (id: string, payment: EntryPayment) => requestJson<EntryRow>(`${address}/${id}/payment`, json('PUT', { payment }));
+
+/** The operation makes an order another SIPAT of a company that already exists; the company the order created, if any, is turned off. */
+export const joinOrderToCompany = (orderId: string, companyId: string) => requestJson<EntryRow>(`${address}/${orderId}/join/${companyId}`, json('POST'));

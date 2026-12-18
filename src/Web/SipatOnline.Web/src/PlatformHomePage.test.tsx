@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { addDays, brasiliaToday } from '@/access/dates';
 import PlatformHomePage from './PlatformHomePage';
 import * as api from './api';
 
@@ -167,6 +168,8 @@ describe('Platform companies', () => {
 
     expect(api.createPlatformCompany).toHaveBeenCalledWith({
       key: 'gama-ltda', name: 'Gama Ltda', adminLoginIdentifier: 'bruno', adminDisplayName: 'Bruno', adminPassword: 'SenhaSegura123!', plan: 'Ouro',
+      // the term starts at today + 30
+      accessUntil: addDays(brasiliaToday(), 30),
     });
     expect(await screen.findByRole('status')).toHaveTextContent('Gama Ltda foi cadastrada');
   });

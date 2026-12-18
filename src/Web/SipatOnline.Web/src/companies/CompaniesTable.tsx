@@ -1,5 +1,6 @@
-import { ArrowRight, EllipsisVertical, FlaskConical, Gem, IdCardLanyard, LogIn, PersonStanding, Power, PowerOff, UserPlus, Users } from 'lucide-react';
+import { ArrowRight, CalendarClock, EllipsisVertical, FlaskConical, Gem, IdCardLanyard, LogIn, PersonStanding, Power, PowerOff, UserPlus, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { daysUntil, termText, warningDays } from '@/access/dates';
 import type { PlatformCompanyOverview } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,7 @@ export interface CompanyRowActions {
   admin: (company: PlatformCompanyOverview) => void;
   plan: (company: PlatformCompanyOverview) => void;
   limit: (company: PlatformCompanyOverview) => void;
+  access: (company: PlatformCompanyOverview) => void;
   status: (company: PlatformCompanyOverview) => void;
   change: (company: PlatformCompanyOverview, what: CompanySwitch) => Promise<void>;
 }
@@ -36,6 +38,7 @@ export default function CompaniesTable({ actions, items, label, sort }: { action
             <SortHead column="name" sort={sort}>Empresa</SortHead>
             <TableHead className="max-lg:hidden" scope="col">Plano</TableHead>
             <SortHead className="text-right max-md:hidden" column="participants" sort={sort}>Participantes</SortHead>
+            <TableHead className="max-md:hidden" scope="col">Aberta até</TableHead>
             <SortHead className="max-sm:hidden" column="status" sort={sort}>Status</SortHead>
             <TableHead className="w-12"><span className="sr-only">Ações</span></TableHead>
           </TableRow>
@@ -61,6 +64,7 @@ export default function CompaniesTable({ actions, items, label, sort }: { action
                 title={company.isActive ? undefined : 'Não entram no total: a empresa está inativa'}><button aria-label={`Pessoas da ${company.name}: ${company.employeeCount}, ${limitText(company.maxPeople ?? null)}. Mudar plano e limite`} className="m-0 cursor-pointer rounded-md border-0 bg-transparent p-0 transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary text-inherit hover:underline" onClick={(event) => { event.stopPropagation(); actions.contract(company); }} title="Mudar plano e limite" type="button">
                   <PeopleCount company={company} />
                 </button></TableCell>
+              <TableCell className="whitespace-nowrap tabular-nums max-md:hidden"><AccessUntil company={company} /></TableCell>
               <TableCell className="max-sm:hidden">
                 {/* active is the normal case and stays quiet; only an inactive company stands out */}
                 {company.isActive
@@ -85,6 +89,7 @@ export default function CompaniesTable({ actions, items, label, sort }: { action
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onSelect={() => actions.plan(company)}><Gem /> Mudar plano</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => actions.limit(company)}><Users /> Mudar limite de pessoas</DropdownMenuItem>
+                      {!company.isDemo && <DropdownMenuItem onSelect={() => actions.access(company)}><CalendarClock /> Prazo de uso</DropdownMenuItem>}
                       <DropdownMenuItem onSelect={() => void actions.change(company, signupSwitch)}><IdCardLanyard /> {company.loginSignup === false ? 'Ligar cadastro na tela de login' : 'Desligar cadastro na tela de login'}</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => void actions.change(company, avatarSwitch)}><PersonStanding /> {company.avatar3d ? 'Desligar personagem 3D' : 'Ligar personagem 3D'}</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => void actions.change(company, demoSwitch)}><FlaskConical /> {company.isDemo ? 'Não é demonstração' : 'Marcar como demonstração'}</DropdownMenuItem>
@@ -101,4 +106,12 @@ export default function CompaniesTable({ actions, items, label, sort }: { action
         </TableBody>
       </Table></div>
   );
+}
+
+/** The last day of a company, in the colour of how near it is; a demonstration has none to move. */
+function AccessUntil({ company }: { company: PlatformCompanyOverview }) {
+  if (company.isDemo) return <span className="text-sm text-muted-foreground">sem prazo · demonstração</span>;
+  const day = company.accessUntil ?? null;
+  const left = day ? daysUntil(day) : null;
+  return <span className={cn('text-sm', left === null ? 'text-muted-foreground' : left < 0 ? 'font-medium text-destructive' : left <= warningDays ? 'font-medium text-warning' : undefined)}>{termText(day)}</span>;
 }

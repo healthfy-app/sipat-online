@@ -1,6 +1,7 @@
 import { FlaskConical, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { dayLabel, daysUntil, warningDays } from '@/access/dates';
 import { getPlatformDashboard, type PlatformCompanyOverview } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
@@ -12,6 +13,7 @@ import { pluralize } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import { CountUp } from '@/components/ui/count-up';
 import AddAdministratorDialog from './AddAdministratorDialog';
+import CompanyAccessDialog from './CompanyAccessDialog';
 import CompanyContractDialog from './CompanyContractDialog';
 import CompanyPlanDialog from './CompanyPlanDialog';
 import CompanyStatusDialog from './CompanyStatusDialog';
@@ -20,8 +22,18 @@ import CompaniesTable, { type CompanyRowActions, type CompanySortKey } from './C
 import CreateCompanyDialog from './CreateCompanyDialog';
 import PeopleLimitDialog, { limitText } from './PeopleLimitDialog';
 
-type StatusFilter = 'all' | 'active' | 'inactive';
+type StatusFilter = 'all' | 'active' | 'inactive' | 'closed' | 'soon';
 type SortKey = CompanySortKey;
+
+/** A company that has a term: whether its last day is past, or comes within the week the panel already warns about. */
+function matchesStatus(company: PlatformCompanyOverview, filter: StatusFilter): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'active') return company.isActive;
+  if (filter === 'inactive') return !company.isActive;
+  if (!company.accessUntil || company.isDemo) return false;
+  const left = daysUntil(company.accessUntil);
+  return filter === 'closed' ? left < 0 : left >= 0 && left <= warningDays;
+}
 
 export default function CompaniesPage() {
   const navigate = useNavigate();
@@ -40,6 +52,7 @@ export default function CompaniesPage() {
   const [contractTarget, setContractTarget] = useState<PlatformCompanyOverview | null>(null);
   const [planTarget, setPlanTarget] = useState<PlatformCompanyOverview | null>(null);
   const [limitTarget, setLimitTarget] = useState<PlatformCompanyOverview | null>(null);
+  const [accessTarget, setAccessTarget] = useState<PlatformCompanyOverview | null>(null);
   const [statusTarget, setStatusTarget] = useState<PlatformCompanyOverview | null>(null);
   const isCreating = searchParams.get('nova-empresa') === '1';
 
@@ -79,7 +92,7 @@ export default function CompaniesPage() {
   const term = search.trim().toLocaleLowerCase('pt-BR');
   const visible = useMemo(() => companies.filter((company) =>
     `${company.name} ${company.key}`.toLocaleLowerCase('pt-BR').includes(term)
-    && (statusFilter === 'all' || (statusFilter === 'active' ? company.isActive : !company.isActive))), [companies, statusFilter, term]);
+    && matchesStatus(company, statusFilter)), [companies, statusFilter, term]);
 
   // the numbers of the top speak of what is running: an inactive company and its people are out of them
   // a demonstration is no client: it has a count of its own
@@ -105,7 +118,7 @@ export default function CompaniesPage() {
 
   const rowActions: CompanyRowActions = {
     open: (company) => navigate(`/platform/companies/${company.id}`),
-    contract: setContractTarget, admin: setAdminTarget, plan: setPlanTarget, limit: setLimitTarget, status: setStatusTarget, change,
+    contract: setContractTarget, admin: setAdminTarget, plan: setPlanTarget, limit: setLimitTarget, access: setAccessTarget, status: setStatusTarget, change,
   };
 
   return (
@@ -144,6 +157,8 @@ export default function CompaniesPage() {
             <option value="all">Todos os status</option>
             <option value="active">Ativas</option>
             <option value="inactive">Inativas</option>
+            <option value="closed">Encerradas</option>
+            <option value="soon">Vencem em 7 dias</option>
           </NativeSelect>
         </div>
 
@@ -233,6 +248,20 @@ export default function CompaniesPage() {
             void load();
           }}
           onClose={() => setLimitTarget(null)}
+        />
+      )}
+
+      {accessTarget && (
+        <CompanyAccessDialog
+          accessUntil={accessTarget.accessUntil ?? null}
+          companyId={accessTarget.id}
+          companyName={accessTarget.name}
+          onClose={() => setAccessTarget(null)}
+          onSaved={(day) => {
+            setNotice(day ? `${accessTarget.name}: aberta até ${dayLabel(day)}.` : `${accessTarget.name}: sem prazo.`);
+            setAccessTarget(null);
+            void load();
+          }}
         />
       )}
 
