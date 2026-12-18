@@ -31,7 +31,7 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
         Guid? renews = null;
         if (command.RenewalTicket is not null)
         {
-            if (await keys.RenewedAsync(command.RenewalTicket, cancellationToken) is not { } company)
+            if (await keys.RenewedAsync(command.RenewalTicket, cancellationToken) is not ({ } company, _))
                 return Result<SiteOrderView>.Failure(SiteOrderErrors.RenewalInvalid);
             renews = company.Id.Value;
             command = command with { Company = company.Name.Value, Key = company.Key.Value };

@@ -13,7 +13,7 @@ public sealed class SiteKeys(ITenantStore tenants, IPortalAddresses addresses, I
     public async Task<bool> IsTakenAsync(TenantKey key, CancellationToken cancellationToken) =>
         addresses.IsOperation(key.Value) || await tenants.FindByKeyAsync(key, cancellationToken) is not null;
 
-    /// <summary>The company a renewal ticket is of; null when the ticket is not one, its time is over, or the company is not there.</summary>
-    public async Task<Tenant?> RenewedAsync(string? ticket, CancellationToken cancellationToken) =>
-        renewals.Read(ticket) is { } id ? await tenants.FindAsync(new TenantId(id), cancellationToken) : null;
+    /// <summary>The company a renewal ticket is of, and what the ticket carries; null when the ticket is not one, its time is over, or the company is not there.</summary>
+    public async Task<(Tenant Company, RenewalTicketData Ticket)?> RenewedAsync(string? ticket, CancellationToken cancellationToken) =>
+        renewals.Read(ticket) is { } data && await tenants.FindAsync(new TenantId(data.CompanyId), cancellationToken) is { } company ? (company, data) : null;
 }

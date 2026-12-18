@@ -6,14 +6,15 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
+using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Payments;
-using Microsoft.Extensions.Options;
-using SipatOnline.Tenancy.Infrastructure.Orders;
 using SipatOnline.Tenancy.Infrastructure.Mail;
+using SipatOnline.Tenancy.Infrastructure.Orders;
 using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
@@ -61,8 +62,8 @@ public sealed class RenewalApiTests
         var checkout = await Post(site, "/api/site/orders/renewal", new { ticket });
         Assert.Equal(new[] { "cnpj", "company", "email", "key", "name" }, checkout.EnumerateObject().Select(property => property.Name).Order());
         Assert.Equal("integration-test", checkout.GetProperty("key").GetString());
-        // it never bought on the site: there is nobody to start from
-        Assert.Equal(JsonValueKind.Null, checkout.GetProperty("cnpj").ValueKind);
+        // it never bought on the site: the checkout starts from the administrator who asked, with no CNPJ
+        Assert.Equal((JsonValueKind.Null, "Integration Administrator"), (checkout.GetProperty("cnpj").ValueKind, checkout.GetProperty("name").GetString()));
 
         // the address in use is the point, and the one the page sends is not taken
         var order = await Post(site, "/api/site/orders", new
@@ -131,9 +132,9 @@ public sealed class RenewalApiTests
             // the ticket of an order is sealed for another use
             new ProtectedOrderTickets(protection).Issue(company),
             // sealed with the server's own keys, but its two hours are over
-            new ProtectedRenewalTickets(protection, Options.Create(new SiteMailOptions()), new Past(DateTimeOffset.UtcNow.AddHours(-3))).Issue(company),
+            new ProtectedRenewalTickets(protection, Options.Create(new SiteMailOptions()), new Past(DateTimeOffset.UtcNow.AddHours(-3))).Issue(new RenewalTicketData(company, null, null)),
             // of a company that is not there
-            new ProtectedRenewalTickets(protection, Options.Create(new SiteMailOptions()), TimeProvider.System).Issue(Guid.NewGuid()),
+            new ProtectedRenewalTickets(protection, Options.Create(new SiteMailOptions()), TimeProvider.System).Issue(new RenewalTicketData(Guid.NewGuid(), null, null)),
         ];
 
         using var site = Client(factory, "https://localhost");

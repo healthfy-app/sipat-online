@@ -6,14 +6,18 @@ namespace SipatOnline.Tenancy.Application.Orders;
 
 /// <summary>
 /// The panel's "Fazer outra SIPAT": the address of the site's checkout with a renewal ticket of the company of the request,
-/// so that the purchase reopens this company and no other. Who may ask is the route's to say; there is no company to renew on
-/// the operation's own address.
+/// so that the purchase reopens this company and no other. The ticket carries the name and e-mail of who asked, for a company
+/// that never bought on the site. Who may ask is the route's to say; there is no company to renew on the operation's own address.
 /// </summary>
-public sealed class IssueRenewalTicket(ITenantContext tenantContext, IRenewalTickets tickets, ISiteMailDesk desk)
+public sealed class IssueRenewalTicket(ITenantContext tenantContext, ICurrentActor actor, IRenewalContacts contacts, IRenewalTickets tickets,
+    ISiteMailDesk desk)
     : IUseCase<IssueRenewalTicketCommand, string>
 {
-    public Task<Result<string>> HandleAsync(IssueRenewalTicketCommand command, CancellationToken cancellationToken) =>
-        Task.FromResult(tenantContext.CurrentTenantId is { } company
-            ? Result<string>.Success(desk.RenewPage(tickets.Issue(company.Value)))
-            : Result<string>.Failure(SiteOrderErrors.RenewalNoCompany));
+    public async Task<Result<string>> HandleAsync(IssueRenewalTicketCommand command, CancellationToken cancellationToken)
+    {
+        if (tenantContext.CurrentTenantId is not { } company) return Result<string>.Failure(SiteOrderErrors.RenewalNoCompany);
+
+        var asker = await contacts.FindAsync(actor.UserId, cancellationToken);
+        return Result<string>.Success(desk.RenewPage(tickets.Issue(new RenewalTicketData(company.Value, asker?.Name, asker?.Email))));
+    }
 }
