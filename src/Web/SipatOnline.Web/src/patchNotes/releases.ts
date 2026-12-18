@@ -18,10 +18,10 @@ export const releases: Release[] = [
   {
     version: '1.62.0', date: '18/12/2026', title: 'Prazo de uso da empresa e "Fazer outra SIPAT"',
     changes: [
-      { kind: 'novo', text: 'Cada empresa tem um prazo de uso, a data "Aberta até". Até esse dia, tudo funciona como sempre. Nos últimos 7 dias, o administrador vê um aviso com a data.' },
-      { kind: 'novo', text: 'Depois do prazo, só os administradores entram, e só para ler e baixar: relatórios, números e certificados continuam guardados na plataforma. Os colaboradores e coordenadores não entram mais.' },
-      { kind: 'novo', text: 'Treinamento que já terminou fica congelado: ninguém da empresa muda nome, datas, dias ou vídeos, e o participante não assiste mais nem soma progresso. Assim, o resultado de uma SIPAT antiga não muda. Para usar de novo, é só duplicar.' },
-      { kind: 'novo', text: '"Fazer outra SIPAT" leva o administrador à compra de mais uma SIPAT para a mesma empresa. Com o pagamento confirmado, a empresa abre de novo, com as mesmas pessoas, o mesmo endereço e todo o histórico.' },
+      { kind: 'novo', text: 'A empresa pode ter um prazo de uso, a data "Aberta até". Até esse dia, tudo funciona como sempre. Quando a empresa tem prazo de uso, o administrador vê um aviso com a data nos últimos 7 dias. Empresa sem prazo de uso continua como sempre.' },
+      { kind: 'novo', text: 'Quando a empresa tem prazo de uso, depois dele só os administradores entram, e só para ler e baixar: relatórios, números e certificados continuam guardados na plataforma. Os colaboradores e coordenadores não entram mais.' },
+      { kind: 'novo', text: 'Quando a empresa tem prazo de uso, o treinamento fica congelado à meia-noite depois do último dia: ninguém da empresa muda nome, datas, dias ou vídeos, e o participante não assiste mais nem soma progresso. Assim, o resultado de uma SIPAT antiga não muda. Para usar de novo, é só duplicar.' },
+      { kind: 'novo', text: 'Quando a empresa tem prazo de uso, "Fazer outra SIPAT" leva o administrador à compra de mais uma SIPAT para a mesma empresa. Com o pagamento confirmado, a empresa abre de novo, com as mesmas pessoas, o mesmo endereço e todo o histórico.' },
       { kind: 'novo', text: 'Na SIPAT Online, cada empresa ganhou a tela Ciclo de vida, que mostra em que ponto ela está, e a lista de empresas ganhou a coluna "Aberta até". O botão "Prazo de uso" muda a data, e "Juntar à empresa" leva um pedido do site para uma empresa que já existe.' },
     ],
   },
