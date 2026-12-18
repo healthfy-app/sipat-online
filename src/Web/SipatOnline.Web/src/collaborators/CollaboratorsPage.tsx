@@ -22,7 +22,7 @@ import MovedCoordinatorsDialog from '@/coordination/MovedCoordinatorsDialog';
 import LoadingState from '@/LoadingState';
 import { usePlan } from '@/plans/PlanContext';
 import {
-  filterParticipantProgress, receiving, summarizeParticipants, type ParticipantProgressFilter, type ParticipantProgressStatus, type ParticipantProgressSummary,
+  filterParticipantProgress, receiving, summarizeParticipants, type ParticipantProgressSummary,
 } from '@/participantProgress';
 import { companyReportCsv, reportFileName } from '@/participantReports';
 import { DeleteAccountsDialog, PromoteDialog, ResetPasswordsDialog } from './AccountDialogs';
@@ -34,40 +34,7 @@ import PlacementDialog from './PlacementDialog';
 import { filterByPlacement, type PlacementFilter } from './profileFilter';
 import ProgressDialog from './ProgressDialog';
 import UnplacedNotice from './UnplacedNotice';
-
-/** Who was taken out (inactive) is not in the list unless it is asked for. */
-type ListFilter = ParticipantProgressFilter | 'active';
-const filters: { value: ListFilter; label: string }[] = [
-  { value: 'active', label: 'Com acesso' },
-  { value: 'all', label: 'Todos, com inativos' },
-  { value: 'in-progress', label: 'Em andamento' },
-  { value: 'completed', label: 'Concluíram' },
-  { value: 'not-started', label: 'Não iniciaram' },
-  { value: 'no-tracks', label: 'Não recebem' },
-  { value: 'inactive', label: 'Inativos' },
-];
-
-/** Everyone is a collaborator; the filter finds who, besides it, takes care of something. */
-const levelFilters: { value: CompanyLevel | 'all'; label: string }[] = [
-  { value: 'all', label: 'Todos os papéis' },
-  { value: 'Administrator', label: 'Administradores' },
-  { value: 'Coordinator', label: 'Coordenadores' },
-  { value: 'Collaborator', label: 'Só colaboradores' },
-];
-
-const statusText: Record<ParticipantProgressStatus, string> = {
-  completed: 'Concluiu', 'in-progress': 'Em andamento', 'not-started': 'Não iniciou', 'no-tracks': 'Não recebe', inactive: 'Inativo',
-};
-
-const missingFields = [
-  { rule: 'requireRegistration', label: 'matrícula', missing: (profile?: ParticipantProfile) => !profile?.registrationNumber },
-  { rule: 'requireEmail', label: 'e-mail', missing: (profile?: ParticipantProfile) => !profile?.email },
-  { rule: 'requirePhone', label: 'telefone', missing: (profile?: ParticipantProfile) => !profile?.phone },
-  { rule: 'requireUnit', label: 'unidade', missing: (profile?: ParticipantProfile) => !profile?.unitId, filter: 'unit' },
-  { rule: 'requireSector', label: 'setor', missing: (profile?: ParticipantProfile) => !profile?.sectorId, filter: 'sector' },
-] as const;
-
-const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(word => word[0]?.toUpperCase() ?? '').join('') || '?';
+import { filters, initials, levelFilters, missingFields, statusText, type ListFilter } from './collaboratorsLists';
 
 /**
  * The collaborators of the company (a coordinator's: of their units) in one list: who they are, how far each one got in
