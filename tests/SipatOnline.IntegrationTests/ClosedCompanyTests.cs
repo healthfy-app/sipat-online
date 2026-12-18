@@ -37,7 +37,15 @@ public sealed class ClosedCompanyTests
         "POST /api/admin/renewals",
     ];
 
-    private static readonly string[] CompanyPrefixes = ["/api/admin", "/api/learning", "/api/chat", "/api/profile", "/api/signup"];
+    /// <summary>The writes that answer anyone, signed in or not, as to someone who never signed in: the page's own reports.</summary>
+    private static readonly string[] EveryoneWrites =
+    [
+        "POST /api/client-errors",
+        "POST /api/client-vitals",
+    ];
+
+    /// <summary>What is not of a company: the operation's panel and the public site, which no company's door stands in front of.</summary>
+    private static readonly string[] OutsideTheCompany = ["/api/platform", "/api/site"];
 
     private static readonly string[] Writes = ["POST", "PUT", "PATCH", "DELETE"];
 
@@ -241,13 +249,17 @@ public sealed class ClosedCompanyTests
         var passed = new List<string>();
         foreach (var endpoint in aurora.Host.Factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>())
         {
+            // every route of the API, the company's own and the shared ones (/api/tenant, /api/help, /api/identity...), but the
+            // operation's and the site's
             var pattern = "/" + endpoint.RoutePattern.RawText?.TrimStart('/');
-            if (!CompanyPrefixes.Any(prefix => pattern.StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase) || pattern.Equals(prefix, StringComparison.OrdinalIgnoreCase)))
+            if (!pattern.StartsWith("/api/", StringComparison.OrdinalIgnoreCase) ||
+                OutsideTheCompany.Any(prefix => pattern.StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase) || pattern.Equals(prefix, StringComparison.OrdinalIgnoreCase)))
                 continue;
             foreach (var method in (endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? []).Intersect(Writes))
             {
                 // a route written with a slash at the end (MapPost("") in a group) is the same address without it
-                if (AdministratorWrites.Contains($"{method} {pattern.TrimEnd('/')}")) continue;
+                var line = $"{method} {pattern.TrimEnd('/')}";
+                if (AdministratorWrites.Contains(line) || EveryoneWrites.Contains(line)) continue;
                 var path = pattern;
                 foreach (var parameter in endpoint.RoutePattern.Parameters)
                     path = path.Replace($"{{{Text(parameter)}}}", parameter.ParameterPolicies.Any(policy => policy.Content is "int" or "long") ? "1" : Guid.NewGuid().ToString("D"));
