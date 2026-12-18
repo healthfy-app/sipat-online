@@ -38,9 +38,11 @@ public static class TenancyModule
                 $"{TenancyOptions.SectionName}:{nameof(TenancyOptions.HostCacheLifetime)} must be greater than zero.")
             .ValidateOnStart();
         services.AddSingleton<TenantHostCache>();
+        services.AddSingleton<CompanyAccessCache>();
         services.AddSingleton<IPlatformHost, PlatformHost>();
         services.AddScoped<ITenantStore, EfTenantStore>();
         services.AddScoped<ICompanyPlans, EfCompanyPlans>();
+        services.AddScoped<ICompanyAccessReader, EfCompanyAccessReader>();
         services.AddScoped<ICompanySettingsStore, EfCompanySettingsStore>();
         services.AddScoped<ICompanyFeatureQueries, EfCompanyFeatureQueries>();
         services.AddScoped<ICompanyBrandingQueries, EfCompanyBrandingQueries>();
