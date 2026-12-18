@@ -21,6 +21,16 @@ export function configureCompanyAdministration(companyId: string | null): void {
   companyAdministrationId = companyId;
 }
 
+/** The address is a partner's own: there, a company set is one of the partner's, with its manager in it. */
+let partnerAddress = false;
+export function setPartnerAddress(): void { partnerAddress = true; }
+
+/**
+ * The partner's manager is inside one of the partner's companies: the server lets through only what a manager may do
+ * there (its list), so the screens show what is read and hide what would be refused, the chat's help included.
+ */
+export const partnerActing = (): boolean => partnerAddress && companyAdministrationId !== null;
+
 const companyPage = /^\/platform\/companies\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i;
 
 /**
@@ -198,9 +208,10 @@ export const trainingEditor = '/api/admin/training-editor';
 /**
  * The links of the operation's catalog (cover, video file) as the company's own routes. The operation inside a
  * company keeps the catalog's links: an <img> or a <video> cannot send the company header the admin routes ask for.
+ * The partner's manager has no catalog: its company goes by a cookie on the admin routes (partners/partnerMode).
  */
 export function companyEditorLinks<T>(value: T): T {
-  if (adminCompany()) return value;
+  if (adminCompany() && !partnerActing()) return value;
   return JSON.parse(JSON.stringify(value).replaceAll(`${platformCatalog}/`, `${trainingEditor}/`)) as T;
 }
 

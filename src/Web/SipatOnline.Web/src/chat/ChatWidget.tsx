@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Link } from 'react-router-dom';
 import {
   acceptChatNotice, dismissChatReport, getChatMessages, getChatState, listChatAudit, listChatMuted, listChatReports, markChatRead,
-  removeChatMessage, reportChatMessage, sendChatMessage, setChatMuted,
+  partnerActing, removeChatMessage, reportChatMessage, sendChatMessage, setChatMuted,
   type ChatAuditLine, type ChatGroup, type ChatMessage, type ChatMuted, type ChatReport, type ChatState, type HelpThread,
 } from '@/api';
 import { Button } from '@/components/ui/button';
@@ -95,7 +95,7 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
   const [soundSaid, setSoundSaid] = useState('');
   const listening = sound.on && state !== null && (state.available || state.help.answers || state.help.open > 0);
 
-  const refresh = useCallback(() => getChatState().then(next => setState({ ...next, help: next.help ?? noHelp }), () => undefined), []);
+  const refresh = useCallback(() => getChatState().then(next => setState({ ...next, help: partnerActing() ? noHelp : next.help ?? noHelp }), () => undefined), []);
   const reading = place.at === 'group' || place.at === 'request';
   useEffect(() => {
     void refresh();
@@ -437,7 +437,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
           <Button aria-label="Fechar o aviso" onClick={() => setSilenced(null)} size="icon-sm" variant="ghost"><X aria-hidden="true" /></Button>
         </div>
       )}
-      {state.muted
+      {state.muted || partnerActing()
         ? <p className="m-0 border-t border-border px-4 py-3.5 text-center text-sm text-muted-foreground">Você pode ler, mas não pode escrever no chat.</p>
         : (
           <Composer id="chat-text" label="Mensagem" maximum={MAXIMUM} onSend={() => void send()} onText={setText} placeholder="Escreva uma mensagem" sending={sending} text={text} />

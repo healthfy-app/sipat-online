@@ -91,4 +91,23 @@ public sealed class PartnerDoorsTests
             Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Get, path, company: scenario.CompanyOfA.TenantId));
         }
     }
+
+    [DockerFact]
+    public async Task A_file_of_the_company_is_read_by_the_cookie_but_nothing_is_written_by_it()
+    {
+        await using var scenario = await PartnerScenario.StartAsync();
+        using var manager = await scenario.ManagerAsync(scenario.PartnerA, "parceiro-a", "gestor-a");
+
+        async Task<HttpStatusCode> ByCookie(HttpMethod method, Guid company)
+        {
+            using var request = new HttpRequestMessage(method, "/api/admin/learning/tracks");
+            request.Headers.Add("Cookie", $"{PartnerDoors.CompanyCookie}={company:D}");
+            using var response = await manager.SendAsync(request);
+            return response.StatusCode;
+        }
+
+        Assert.Equal(HttpStatusCode.OK, await ByCookie(HttpMethod.Get, scenario.CompanyOfA.TenantId));
+        Assert.Equal(HttpStatusCode.NotFound, await ByCookie(HttpMethod.Get, scenario.CompanyOfB.TenantId));
+        Assert.NotEqual(HttpStatusCode.OK, await ByCookie(HttpMethod.Post, scenario.CompanyOfA.TenantId));
+    }
 }

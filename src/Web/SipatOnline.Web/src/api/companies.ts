@@ -34,6 +34,9 @@ export interface PlatformCompanyOverview extends PlatformCompany {
   /** How to reach the company (e-mail, telephone, or both) and its street address, for the map. */
   contact?: string | null;
   address?: string | null;
+  /** The partner (reseller) the company is under; absent or null: sold by SIPAT Online itself. */
+  partnerId?: string | null;
+  partnerName?: string | null;
 }
 
 /** Where a company or one of its units is, as the operation says it on the map. */

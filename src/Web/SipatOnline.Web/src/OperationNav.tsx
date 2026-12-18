@@ -1,4 +1,4 @@
-import { BookOpen, Building2, Gauge, Heart, Inbox, Library, Map, MessagesSquare, Settings, Wallet } from 'lucide-react';
+import { BookOpen, Building2, Gauge, Handshake, Heart, Inbox, Library, Map, MessagesSquare, Settings, Wallet } from 'lucide-react';
 import { SupportBadge } from './chat/help/SupportBadge';
 import { EntriesBadge } from './entries/EntriesBadge';
 import { SideGroup, SideLink } from './shell/SideLink';
@@ -9,6 +9,7 @@ export function OperationNav() {
     <>
       <SideGroup>EMPRESAS</SideGroup>
       <SideLink end icon={Building2} to="/platform">Empresas</SideLink>
+      <SideLink icon={Handshake} to="/platform/parceiros">Parceiros</SideLink>
       <SideLink icon={Inbox} to="/platform/pendentes" trail={<EntriesBadge />}>Pendentes</SideLink>
       <SideLink icon={MessagesSquare} to="/platform/chat" trail={<SupportBadge />}>Chat</SideLink>
 

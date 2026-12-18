@@ -1,7 +1,7 @@
 import { Archive, Check, EyeOff, Flag, ImageOff, MoreHorizontal, Reply, Search, ShieldCheck, Trash2, Volume2, VolumeX } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
-  keepComment, listCommentMuted, listComments, releaseComment, removeComment, removePictureOf, replyToComment, saveCommentSettings, setCommentMuted,
+  keepComment, listCommentMuted, listComments, partnerActing, releaseComment, removeComment, removePictureOf, replyToComment, saveCommentSettings, setCommentMuted,
   type CommentDesk, type CommentMuted, type CommentView, type ModeratedComment,
 } from '@/api';
 import { Avatar } from '@/profile/Avatar';
@@ -242,7 +242,7 @@ function Row({ item, view, operation, onReply, ...actions }: RowActions & {
   return (
     <li className="grid gap-3 rounded-lg bg-card p-4 shadow-card">
       <Entry item={item} operation={operation} place view={view} {...actions}>
-        {conversation && <Button aria-expanded={answering} onClick={() => setAnswering(value => !value)} size="sm" variant="outline"><Reply aria-hidden="true" />Responder</Button>}
+        {conversation && !partnerActing() && <Button aria-expanded={answering} onClick={() => setAnswering(value => !value)} size="sm" variant="outline"><Reply aria-hidden="true" />Responder</Button>}
       </Entry>
       {conversation && (item.replies.length > 0 || answering) && (
         <div className="ml-12 grid gap-3 border-l-2 border-border pl-4 max-sm:ml-3">
@@ -281,7 +281,7 @@ function Entry({ item, view, operation, place = false, children, tasting = false
     if (reported || tasting || window.confirm(item.mine ? 'Apagar este comentário?' : `Remover o comentário de ${item.author}?${item.replies.length > 0 ? ' As respostas somem junto.' : ''}`)) void run(onRemove(item));
   };
   const release = operation && item.removed && item.preserved;
-  const menu = decides && (person || removable || release);
+  const menu = !partnerActing() && decides && (person || removable || release);
   return (
     <article className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
       <Avatar className={place ? undefined : 'size-7 text-[0.625rem]'} name={item.author} operation={item.fromOperation} picture={item.picture} />
@@ -324,7 +324,7 @@ function Entry({ item, view, operation, place = false, children, tasting = false
           {item.preserved && item.removed && <Badge variant="outline"><Archive aria-hidden="true" />Guardado como prova</Badge>}
         </p>}
         {!decides && <p className="m-0 text-[0.8125rem] text-muted-foreground">O comentário é seu: outra pessoa da administração ou a operação decide.</p>}
-        {decides && (reported || children) && <div className="flex flex-wrap gap-1.5">
+        {decides && !partnerActing() && (reported || children) && <div className="flex flex-wrap gap-1.5">
           {children}
           {reported && <Button disabled={busy} onClick={() => void run(onKeep(item))} size="sm" variant="outline"><Check aria-hidden="true" />{item.removed ? 'Encerrar denúncia' : 'Manter'}</Button>}
           {reported && !item.removed && <Button disabled={busy} onClick={remove} size="sm" variant="destructive"><Trash2 aria-hidden="true" />Remover</Button>}
