@@ -15,11 +15,13 @@ public static class SipatPlanEndpoints
             .RequireAuthorization("ManageUnits");
 
         group.MapGet("/capabilities", async (
-            ICompanyPlans plans, CancellationToken token) =>
+            ICompanyPlans plans, ICompanyAccessReader companies, TimeProvider clock, CancellationToken token) =>
         {
             var plan = await plans.CurrentAsync(token);
             var capabilities = CompanyCapabilities.For(plan);
-            // the company sees its plan (the medal beside its logo) and what it can do
+            var access = await companies.CurrentAsync(token);
+            // the company sees its plan (the medal beside its logo) and what it can do; its last open day and whether it
+            // passed only draw the banner and the locks, the server decides on its own
             return Results.Ok(new
             {
                 capabilities.CustomizeGrid,
@@ -29,7 +31,9 @@ public static class SipatPlanEndpoints
                 capabilities.InternalVideos,
                 capabilities.Chat,
                 capabilities.Comments,
-                plan = plan.ToString()
+                plan = plan.ToString(),
+                accessUntil = access.Until?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                closed = access.IsClosed(Brasilia.Today(clock))
             });
         })
         .WithName("GetCompanyCapabilities");
