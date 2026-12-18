@@ -11,8 +11,6 @@ export function StageBadge({ stage, className, children }: { stage: Stage; class
   </span>;
 }
 
-export const renewalsText = (count: number) => (count === 1 ? 'renovou 1 vez' : `renovou ${count} vezes`);
-
 /** Another SIPAT of the company waits for the operation in Pendentes. */
 export function RenewalWaitingMark({ className }: { className?: string }) {
   return <span className={cn('inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full bg-amber-50 px-1.5 py-px text-[0.6875rem] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200', className)}>renovação aguardando</span>;
