@@ -20,6 +20,7 @@ import EmptyDays, { weekDays } from './EmptyDays';
 import GameDialog from './GameDialog';
 import { OpeningMark } from './Opening';
 import { DayBox, DragPreview, dropId, ThemeTray } from './ThemeCards';
+import { useDayDraws } from './dayDraws';
 import './builder.css';
 
 export { subjectColor };
@@ -57,10 +58,9 @@ const filled = (items: (string | null)[]) => items.filter((id): id is string => 
  * videos and games; the box only shows them. Changing the content of a day is done in the theme editor. A last
  * column adds a day.
  */
-export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issues, onUpload, onSendToDay, onEdit, arriving, onGamesChanged, canEditThemes = true, canCustomizeGrid = false, locked = false, readOnly = false, undated = false, template = false, held = false, opensByDay = false, lacks, onLocked, onBuild, onMore, moreDisabled }: {
-  /** Opens this training in the video editor, from "Mais opções" in the list of videos. */
-  onMore?: () => void;
-  moreDisabled?: boolean;
+export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issues, onUpload, onSendToDay, onEdit, arriving, onGamesChanged, canEditThemes = true, canCustomizeGrid = false, locked = false, readOnly = false, undated = false, template = false, held = false, opensByDay = false, lacks, onLocked, onBuild, onMore, moreDisabled, drawsOf }: {
+  /** A saved training, whose days show the draws set ahead on them (where the company has the draw on). */ drawsOf?: string;
+  /** Opens this training in the video editor, from "Mais opções" in the list of videos. */ onMore?: () => void; moreDisabled?: boolean;
   /** Each day opens to the participants on its own date: its column says whether it has. */
   opensByDay?: boolean;
   /** Opens the board to be built as a demonstration, on a plan that holds it. */
@@ -105,6 +105,7 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
   const canAddDay = days.length < maxDays && (held || !locked);
   // "Dia" when the training has dates, "Módulo" when none of its parts has one
   const word = undated ? 'Dia' : partWord(days.map(day => day.date));
+  const draws = useDayDraws({ sipatId: drawsOf, days, word, enabled: !!drawsOf });
   const lower = word.toLowerCase();
   // up to 7 days always fit the width of the page, however many there are; beyond that the days keep a minimum width and scroll
   const fits = days.length <= 7;
@@ -244,6 +245,7 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
                 {dayIssues && <ul className="m-0 grid list-none gap-0.5 p-0 text-xs font-semibold text-destructive" id={`day-issues-${day.key}`}>
                   {dayIssues.map(text => <li key={text}>{text}</li>)}
                 </ul>}
+                {draws.slot(index)}
               </div>;
             })}
 
