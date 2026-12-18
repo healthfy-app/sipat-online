@@ -21,7 +21,9 @@ describe('the Aberta até column', () => {
       company('Boreal', { accessUntil: '2026-12-11' }),
       company('Cedro'),
       company('Demo', { isDemo: true }),
+      company('Demo datada', { isDemo: true, accessUntil: '2027-03-01' }),
     ]} label="Empresas" sort={sort} /></MemoryRouter>);
+    expect(screen.getByText('01/03/2027')).toBeVisible();
     expect(screen.getByText('15/01/2027 · vence em 4 dias')).toBeVisible();
     expect(screen.getByText('Encerrada em 11/12/2026')).toBeVisible();
     expect(screen.getByText('Sem prazo')).toBeVisible();

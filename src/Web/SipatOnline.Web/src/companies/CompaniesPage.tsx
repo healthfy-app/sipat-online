@@ -30,7 +30,7 @@ function matchesStatus(company: PlatformCompanyOverview, filter: StatusFilter): 
   if (filter === 'all') return true;
   if (filter === 'active') return company.isActive;
   if (filter === 'inactive') return !company.isActive;
-  if (!company.accessUntil || company.isDemo) return false;
+  if (!company.accessUntil) return false;
   const left = daysUntil(company.accessUntil);
   return filter === 'closed' ? left < 0 : left >= 0 && left <= warningDays;
 }
@@ -256,6 +256,7 @@ export default function CompaniesPage() {
           accessUntil={accessTarget.accessUntil ?? null}
           companyId={accessTarget.id}
           companyName={accessTarget.name}
+          isDemo={accessTarget.isDemo}
           onClose={() => setAccessTarget(null)}
           onSaved={(day) => {
             setNotice(day ? `${accessTarget.name}: aberta até ${dayLabel(day)}.` : `${accessTarget.name}: sem prazo.`);

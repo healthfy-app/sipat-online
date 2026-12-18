@@ -5,8 +5,8 @@ import { cn } from '@/lib/utils';
 import CompanyAccessDialog from './CompanyAccessDialog';
 
 /** The last day of the company, for the operator: the words of the list, and a click opens the window where it is changed. */
-export default function CompanyAccessButton({ companyId, companyName, accessUntil, onChanged }: {
-  companyId: string; companyName: string; accessUntil: string | null; onChanged: (accessUntil: string | null) => void;
+export default function CompanyAccessButton({ companyId, companyName, accessUntil, isDemo = false, onChanged }: {
+  companyId: string; companyName: string; accessUntil: string | null; isDemo?: boolean; onChanged: (accessUntil: string | null) => void;
 }) {
   const [open, setOpen] = useState(false);
   const left = accessUntil ? daysUntil(accessUntil) : null;
@@ -15,6 +15,6 @@ export default function CompanyAccessButton({ companyId, companyName, accessUnti
       left === null ? 'text-muted-foreground' : left < 0 ? 'font-medium text-destructive' : left <= warningDays ? 'font-medium text-warning' : 'text-muted-foreground')} onClick={() => setOpen(true)} type="button">
       <CalendarClock aria-hidden="true" className="size-3.5 shrink-0" />{termText(accessUntil)}
     </button>
-    {open && <CompanyAccessDialog accessUntil={accessUntil} companyId={companyId} companyName={companyName} onClose={() => setOpen(false)} onSaved={day => { onChanged(day); setOpen(false); }} />}
+    {open && <CompanyAccessDialog accessUntil={accessUntil} companyId={companyId} companyName={companyName} isDemo={isDemo} onClose={() => setOpen(false)} onSaved={day => { onChanged(day); setOpen(false); }} />}
   </>;
 }

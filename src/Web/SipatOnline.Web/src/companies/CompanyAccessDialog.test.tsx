@@ -9,8 +9,8 @@ vi.mock('@/api', async importOriginal => ({ ...(await importOriginal<typeof impo
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-18T15:00:00Z')); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.resetAllMocks(); });
 
-const open = (accessUntil: string | null, onSaved = vi.fn()) => {
-  render(<CompanyAccessDialog accessUntil={accessUntil} companyId="c1" companyName="Aurora" onClose={() => undefined} onSaved={onSaved} />);
+const open = (accessUntil: string | null, onSaved = vi.fn(), isDemo = false) => {
+  render(<CompanyAccessDialog accessUntil={accessUntil} companyId="c1" companyName="Aurora" isDemo={isDemo} onClose={() => undefined} onSaved={onSaved} />);
   return { user: userEvent.setup({ advanceTimers: () => undefined }), onSaved };
 };
 
@@ -42,5 +42,18 @@ describe('the term of a company', () => {
     expect(screen.getByText(/a empresa fecha agora/)).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Salvar prazo' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('O motivo passa de 200 letras.');
+  });
+
+  it('a demonstration takes a date, but never one in the past', async () => {
+    vi.mocked(api.changeCompanyAccess).mockResolvedValue({ accessUntil: '2027-01-17' });
+    const { user, onSaved } = open(null, vi.fn(), true);
+    await user.type(screen.getByLabelText('Aberta até'), '2026-12-10');
+    expect(screen.getByRole('alert')).toHaveTextContent('Uma demonstração não é encerrada');
+    expect(screen.getByRole('button', { name: 'Salvar prazo' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: '+30 dias' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Salvar prazo' }));
+    expect(api.changeCompanyAccess).toHaveBeenCalledWith('c1', '2027-01-17', '');
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith('2027-01-17'));
   });
 });

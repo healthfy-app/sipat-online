@@ -89,7 +89,7 @@ export default function CompaniesTable({ actions, items, label, sort }: { action
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onSelect={() => actions.plan(company)}><Gem /> Mudar plano</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => actions.limit(company)}><Users /> Mudar limite de pessoas</DropdownMenuItem>
-                      {!company.isDemo && <DropdownMenuItem onSelect={() => actions.access(company)}><CalendarClock /> Prazo de uso</DropdownMenuItem>}
+                      <DropdownMenuItem onSelect={() => actions.access(company)}><CalendarClock /> Prazo de uso</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => void actions.change(company, signupSwitch)}><IdCardLanyard /> {company.loginSignup === false ? 'Ligar cadastro na tela de login' : 'Desligar cadastro na tela de login'}</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => void actions.change(company, avatarSwitch)}><PersonStanding /> {company.avatar3d ? 'Desligar personagem 3D' : 'Ligar personagem 3D'}</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => void actions.change(company, demoSwitch)}><FlaskConical /> {company.isDemo ? 'Não é demonstração' : 'Marcar como demonstração'}</DropdownMenuItem>
@@ -108,9 +108,9 @@ export default function CompaniesTable({ actions, items, label, sort }: { action
   );
 }
 
-/** The last day of a company, in the colour of how near it is; a demonstration has none to move. */
+/** The last day of a company, in the colour of how near it is; a demonstration with no date says what it is. */
 function AccessUntil({ company }: { company: PlatformCompanyOverview }) {
-  if (company.isDemo) return <span className="text-sm text-muted-foreground">sem prazo · demonstração</span>;
+  if (company.isDemo && !company.accessUntil) return <span className="text-sm text-muted-foreground">sem prazo · demonstração</span>;
   const day = company.accessUntil ?? null;
   const left = day ? daysUntil(day) : null;
   return <span className={cn('text-sm', left === null ? 'text-muted-foreground' : left < 0 ? 'font-medium text-destructive' : left <= warningDays ? 'font-medium text-warning' : undefined)}>{termText(day)}</span>;

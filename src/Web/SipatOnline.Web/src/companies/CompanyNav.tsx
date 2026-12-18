@@ -69,7 +69,7 @@ export default function CompanyNav({ companyId }: { companyId: string }) {
           {inactive && <Badge title="O portal desta empresa não abre: ela está inativa" variant="warning">Inativa</Badge>}
         </div>
       </div>
-      {name && !demo && <CompanyAccessButton accessUntil={accessUntil} companyId={companyId} companyName={name} onChanged={setAccessUntil} />}
+      {name && <CompanyAccessButton accessUntil={accessUntil} companyId={companyId} companyName={name} isDemo={demo} onChanged={setAccessUntil} />}
       <UnitMenu className="mb-0" />
     </div>
 
