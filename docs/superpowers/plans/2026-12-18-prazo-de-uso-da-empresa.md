@@ -628,7 +628,24 @@ Pedido do operador em 18/12/2026: "algo simples mas visual"; na mesma tela, o fl
 - Clicar numa caixa abre a aba Empresas já filtrada por aquela etapa.
 - Aba **Empresas**: a lista, empresa · etapa (selo com a cor da caixa) · aberta até · ação "Prazo de uso" (abre o mesmo diálogo da Task 11). Usa a paginação e ordenação comuns (100 por página).
 
-- [ ] **Step 1: Write the failing tests** — `lifecycleStage` para cada etapa e para a virada (último dia ainda Aberta; dia seguinte Encerrada; 7 dias antes Vence em 7 dias); a página mostra os números certos e filtra ao clicar.
+**Interação (pedido do operador, 18/12/2026: "caixas lindas", ver a empresa e movê-la para a etapa que quisermos, respeitando as regras):**
+- Na aba Fluxo, cada caixa mostra as empresas como cartões (logo ou inicial, nome, "aberta até"); com muitas, os primeiros e "+N". Clicar num cartão abre o resumo da empresa (plano, pessoas, aberta até, etapa, últimas mudanças de prazo) com as ações permitidas.
+- Arrastar um cartão para outra caixa (ou escolher "Mover para…" no resumo, para quem não arrasta) pede confirmação dizendo o que vai acontecer, e só então chama a rota que já existe. Caixas que não aceitam aquela empresa ficam apagadas durante o arraste.
+- Movimentos permitidos (`lifecycleMoves.ts`, função pura, testada):
+  - Sem prazo → Aberta: pede a data (padrão hoje + 30) → `PUT /api/platform/companies/{id}/access`.
+  - Aberta / Vence em 7 dias → Encerrada: "Encerrar hoje" → data = ontem em Brasília, motivo obrigatório.
+  - Encerrada → Aberta: reabrir, pede a data (padrão hoje + 30), motivo.
+  - Aberta / Encerrada → Sem prazo: "Sem prazo", motivo.
+  - Aguardando liberação → Aberta: libera a entrada (a mesma ação de Pendentes).
+  - Aguardando liberação → Inativa: bloqueia a entrada (a mesma ação de Pendentes).
+  - Qualquer ativa → Inativa: o Inativar de hoje (`/status`). Inativa → volta: Reativar.
+  - Ninguém entra em "Aguardando liberação" (só uma compra põe lá) nem em "Vence em 7 dias" (é consequência da data).
+  - Empresas de demonstração não se movem para Encerrada.
+- O servidor continua decidindo: se a rota recusar, o cartão volta e a mensagem aparece. A tela nunca inventa estado.
+- Visual: cartões claros com sombra leve, a cor de cada etapa só no topo da caixa e no selo, cantos arredondados, arraste suave; com "reduzir movimento" ligado, sem animação (o Windows do operador pede isso). Só Tailwind. Teclado: cartão focável, Enter abre o resumo.
+- Arrastar e soltar: usar o que o projeto já tiver; se não tiver, HTML5 drag and drop nativo (sem biblioteca nova).
+
+- [ ] **Step 1: Write the failing tests** — `lifecycleMoves` para cada movimento permitido e recusado; `lifecycleStage` para cada etapa e para a virada (último dia ainda Aberta; dia seguinte Encerrada; 7 dias antes Vence em 7 dias); a página mostra os números certos e filtra ao clicar.
 - [ ] **Step 2: Run and see them fail** — `npx vitest run src/companies/lifecycle`
 - [ ] **Step 3: Implement**
 - [ ] **Step 4: Run tests, lint and build** — `npm run lint && npm test && npm run build`
