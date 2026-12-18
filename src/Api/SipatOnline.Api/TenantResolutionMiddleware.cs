@@ -4,6 +4,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Domain.Tenants;
+using SipatOnline.Tenancy.Infrastructure;
 
 namespace SipatOnline.Api;
 
@@ -13,7 +14,7 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next)
         HttpContext context,
         IRequestTenantContext tenantContext,
         ITenantStore tenantStore,
-        SipatOnline.Tenancy.Infrastructure.TenantHostCache hostCache,
+        TenantHostCache hostCache,
         IOptions<TenantRuntimeOptions> tenantOptions,
         IWebHostEnvironment environment)
     {
@@ -29,7 +30,7 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next)
         var baseDomain = tenantOptions.Value.BaseDomain.Trim().TrimEnd('.').ToLowerInvariant();
         var host = context.Request.Host.Host.TrimEnd('.').ToLowerInvariant();
         var platformHost = tenantOptions.Value.IsPlatformHost(host);
-        TenantId? tenantId;
+        HostTenant? tenant;
 
         if (context.Request.Path.StartsWithSegments("/api/platform", StringComparison.OrdinalIgnoreCase) &&
             !platformHost)
@@ -60,10 +61,10 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next)
                 return;
             }
 
-            tenantId = await hostCache.GetActiveAsync(
+            tenant = await hostCache.GetActiveAsync(
                 keyResult.Value.Value,
                 async token => await tenantStore.FindByKeyAsync(keyResult.Value, token) is { IsActive: true } found
-                    ? found.Id
+                    ? new HostTenant(found.Id, found.Kind)
                     : null,
                 context.RequestAborted);
         }
@@ -73,13 +74,26 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next)
             return;
         }
 
-        if (tenantId is null)
+        if (tenant is null)
         {
             await WriteTenantNotFoundAsync(context);
             return;
         }
 
-        tenantContext.SetCurrentTenant(tenantId.Value);
+        if (tenant.Kind == TenantKind.Partner)
+        {
+            if (!PartnerDoors.Open(context.Request))
+            {
+                await WriteTenantNotFoundAsync(context);
+                return;
+            }
+
+            tenantContext.SetPartnerPortal(tenant.Id);
+            await next(context);
+            return;
+        }
+
+        tenantContext.SetCurrentTenant(tenant.Id);
         await next(context);
     }
 

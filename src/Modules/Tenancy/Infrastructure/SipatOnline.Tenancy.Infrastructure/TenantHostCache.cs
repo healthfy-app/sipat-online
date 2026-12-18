@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Options;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Infrastructure;
 
@@ -13,24 +14,27 @@ public sealed class TenantHostCache(TimeProvider clock, IOptions<TenancyOptions>
 {
     private readonly ConcurrentDictionary<string, Entry> entries = new(StringComparer.Ordinal);
 
-    /// <summary>The active company for that key, or null when there is none (unknown or deactivated).</summary>
-    public async Task<TenantId?> GetActiveAsync(
+    /// <summary>The active tenant for that key, company or partner, or null when there is none (unknown or deactivated).</summary>
+    public async Task<HostTenant?> GetActiveAsync(
         string key,
-        Func<CancellationToken, Task<TenantId?>> load,
+        Func<CancellationToken, Task<HostTenant?>> load,
         CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         if (entries.TryGetValue(key, out var cached) && cached.ExpiresAt > now)
         {
-            return cached.TenantId;
+            return cached.Tenant;
         }
 
-        var tenantId = await load(cancellationToken);
-        entries[key] = new Entry(tenantId, now.Add(options.Value.HostCacheLifetime));
-        return tenantId;
+        var tenant = await load(cancellationToken);
+        entries[key] = new Entry(tenant, now.Add(options.Value.HostCacheLifetime));
+        return tenant;
     }
 
     public void Forget(string key) => entries.TryRemove(key, out _);
 
-    private sealed record Entry(TenantId? TenantId, DateTimeOffset ExpiresAt);
+    private sealed record Entry(HostTenant? Tenant, DateTimeOffset ExpiresAt);
 }
+
+/// <summary>Whose an address is: a company, or a partner that takes care of companies.</summary>
+public sealed record HostTenant(TenantId Id, TenantKind Kind);

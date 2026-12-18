@@ -11,4 +11,13 @@ public static class PlatformRoles
     /// administration, and what is behind each one asks <see cref="ICompanyReach"/> which units they are.
     /// </summary>
     public const string Coordinator = "Coordinator";
+
+    /// <summary>A manager of a partner (a reseller): signs in at the partner's address and takes care of its companies.</summary>
+    public const string PartnerManager = "PartnerManager";
+
+    /// <summary>
+    /// Given to a request, never to an account: the manager of a partner working inside one of its companies. Only the doors
+    /// that say they let a partner in (PartnerAccess) open for it.
+    /// </summary>
+    public const string ActingPartner = "ActingPartner";
 }

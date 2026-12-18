@@ -13,4 +13,6 @@ public sealed record TenantBrandingResponse(
     bool PlatformPortal = false,
     // the company has the 3D character on, as every company starts: each person's avatar is alive where the device
     // draws it; the operation turns it off, and then it is its picture
-    bool Avatar3d = false);
+    bool Avatar3d = false,
+    // the address is a partner's: it signs in the partner's managers and opens the partner's panel
+    bool PartnerPortal = false);

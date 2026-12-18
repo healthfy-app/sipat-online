@@ -1,10 +1,14 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.IntegrationTests;
@@ -59,6 +63,30 @@ internal sealed class PartnerScenario : IAsyncDisposable
         (await db.Tenants.FindAsync(company))!.PartnerId = partner.Id;
         await db.SaveChangesAsync();
         return partner.Id;
+    }
+
+    public const string ManagerPassword = "GestorSenha123";
+
+    /// <summary>A manager of the partner straight in the database, signed in at the partner's address.</summary>
+    public async Task<HttpClient> ManagerAsync(Guid partner, string partnerKey, string login)
+    {
+        await using (var scope = Factory.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<PlatformIdentityUser>>();
+            var identifier = LoginIdentifier.Create(login).Value;
+            var user = new PlatformIdentityUser
+            {
+                Id = Guid.NewGuid(), UserName = $"account-{Guid.NewGuid():N}", TenantId = partner,
+                EmployeeIdentifier = identifier.Value, NormalizedEmployeeIdentifier = identifier.NormalizedValue,
+                DisplayName = $"Gestor {login}", CreatedAt = DateTimeOffset.UtcNow, IsActive = true
+            };
+            Assert.True((await users.CreateAsync(user, ManagerPassword)).Succeeded);
+            Assert.True((await users.AddToRoleAsync(user, PlatformRoles.PartnerManager)).Succeeded);
+        }
+
+        var client = ClientAt($"{partnerKey}.localhost");
+        Assert.Equal(HttpStatusCode.NoContent, await StatusOf(client, HttpMethod.Post, "/api/identity/login", new LoginRequest(login, ManagerPassword)));
+        return client;
     }
 
     /// <summary>The body of a GET, as text, failing on anything but 200.</summary>
