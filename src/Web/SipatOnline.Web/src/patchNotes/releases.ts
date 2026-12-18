@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.61.0', date: '18/12/2026', title: 'Sorteios programados nos dias e sorteio no telão',
+    changes: [
+      { kind: 'novo', text: 'Os sorteios agora são programados nos dias do treinamento, em Conteúdos: cada dia tem "+ Sorteio", com nome, dia, hora, quem participa, chances, unidades e prêmios com foto. Um treinamento pode ter vários sorteios.' },
+      { kind: 'novo', text: 'Na hora marcada, a plataforma sorteia sozinha e publica os ganhadores para todos. "Quem concluiu" conta os dias até o dia do sorteio.' },
+      { kind: 'novo', text: 'Sorteio no telão: contagem regressiva até a hora, e depois as fotos das pessoas da urna passam até parar em quem ganhou, com a foto, o nome, a unidade, o prêmio e confete. Aberto antes da hora, ele roda sozinho, prêmio por prêmio.' },
+      { kind: 'melhoria', text: 'O participante vê o nome, o dia e a hora de cada sorteio, e a foto de quem ganhou no resultado.' },
+    ],
+  },
+  {
     version: '1.60.1', date: '18/12/2026', title: 'Ranking visto pela SIPAT Online e escolhas do sorteio mais claras',
     changes: [
       { kind: 'melhoria', text: 'A SIPAT Online, ao entrar como administrador de uma empresa, vê o Ranking dos jogos como as pessoas da empresa veem: pódio, lista, setores e unidades. Os números de cada jogo continuam a um clique, na página da empresa.' },
