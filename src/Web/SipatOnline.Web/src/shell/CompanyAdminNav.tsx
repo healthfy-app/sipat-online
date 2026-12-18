@@ -3,7 +3,7 @@ import {
   ShieldCheck, Trophy, UserPlus, Users,
 } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
-import { partnerActing, type CompanyCapabilities, type TenantBranding } from '@/api';
+import type { CompanyCapabilities, TenantBranding } from '@/api';
 import { CommentsBadge } from '@/comments/CommentsBadge';
 import { companyAddress } from '@/companies/CompanyAddress';
 import { planOptions, planRank } from '@/companies/PlanSelect';
@@ -77,8 +77,8 @@ export function CompanyAdminNav({ administers, capabilities, learns, operation, 
       // the operation inside a company is on its own address: the company's is made from the company's key
       address: tenant.platformPortal ? companyAddress(tenant.tenantKey) : window.location.origin,
     })} />
-    {/* the plan is the operation's business with the company: the partner's manager does not buy it */}
-    {administers && !partnerActing() && capabilities?.plan && capabilities.plan !== 'Diamante' && <NavLink
+    {/* the partner's manager buys it too, at the site's checkout: the way up is everyone's who administers */}
+    {administers && capabilities?.plan && capabilities.plan !== 'Diamante' && <NavLink
       // made of the metal of the next plan, like everything that leads to it
       className={`mt-3 flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${metalButton[planOptions[planRank(capabilities.plan) + 1].id]}`}
       to="/admin/plano"><ArrowUpCircle aria-hidden="true" className="size-4.5 shrink-0" />Fazer upgrade</NavLink>}

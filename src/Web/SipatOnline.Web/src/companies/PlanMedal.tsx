@@ -1,6 +1,6 @@
 import { Check, Lock } from 'lucide-react';
 import { useEffect, useState, type MouseEvent } from 'react';
-import { partnerActing, type CompanyPlan } from '@/api';
+import type { CompanyPlan } from '@/api';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { planFeatures, planIncludes, planInfo, planOptions } from './PlanSelect';
@@ -25,7 +25,7 @@ function useNarrowShell() {
  * The medal of the company's plan, beside its logo in the menu. Hovering it, focusing it or tapping it opens a card with
  * everything the plans offer: what the company has and what a higher plan would add.
  */
-export default function PlanMedal({ plan, className }: { plan: CompanyPlan; className?: string }) {
+export default function PlanMedal({ plan, className, upgrade = true }: { plan: CompanyPlan; className?: string; upgrade?: boolean }) {
   const info = planInfo(plan);
   const Icon = info.icon;
   const narrow = useNarrowShell();
@@ -72,7 +72,7 @@ export default function PlanMedal({ plan, className }: { plan: CompanyPlan; clas
             </li>;
           })}
         </ul>
-        {!isTop && !partnerActing() && <p className="m-0 border-t border-border px-3.5 py-2.5 text-xs text-muted-foreground">Quer mais recursos? <a className="font-semibold text-primary underline-offset-2 hover:underline" href="/admin/plano">Fazer upgrade</a></p>}
+        {!isTop && upgrade && <p className="m-0 border-t border-border px-3.5 py-2.5 text-xs text-muted-foreground">Quer mais recursos? <a className="font-semibold text-primary underline-offset-2 hover:underline" href="/admin/plano">Fazer upgrade</a></p>}
       </TooltipContent>
     </Tooltip>
   </TooltipProvider>;

@@ -1,9 +1,10 @@
-import { ArrowRight, CalendarDays, Users } from 'lucide-react';
+import { ArrowRight, ArrowUpCircle, CalendarDays, Users } from 'lucide-react';
 import CompanyAvatar from '@/companies/CompanyAvatar';
 import { companyAddress } from '@/companies/CompanyAddress';
 import PlanMedal from '@/companies/PlanMedal';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { metalButton } from '@/plans/metal';
 import type { PartnerCompanyCard as Card } from './api';
 
 /** The company's address beside the one on screen (the partner's, or the operation's): only the first name changes. */
@@ -30,9 +31,13 @@ const tones = {
 
 /**
  * One company of the partner, wide and alone on its line: the logo, the name and address, the plan, how many people of
- * how many, the training and where it stands, and the way in. Seen by the operation (`seeing`), there is no way in.
+ * how many, the training and where it stands, and the way in. A company below the Diamante has the way up to it, made of
+ * its metal: it opens the company's plans, where the partner buys it at the site's checkout. Seen by the operation
+ * (`seeing`), there is no way in nor up.
  */
-export default function PartnerCompanyCard({ card, seeing, onEnter }: { card: Card; seeing: boolean; onEnter: (card: Card) => void }) {
+export default function PartnerCompanyCard({ card, seeing, onEnter, onUpgrade }: {
+  card: Card; seeing: boolean; onEnter: (card: Card) => void; onUpgrade: (card: Card) => void;
+}) {
   const moment = trainingMoment(card);
   const share = card.maxPeople ? Math.min(100, Math.round((card.people / card.maxPeople) * 100)) : null;
   return (
@@ -46,7 +51,7 @@ export default function PartnerCompanyCard({ card, seeing, onEnter }: { card: Ca
       <div className="grid min-w-0 gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="m-0 truncate text-lg font-semibold tracking-tight">{card.name}</h3>
-          <PlanMedal plan={card.plan} />
+          <PlanMedal plan={card.plan} upgrade={false} />
           {!card.isActive && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">Inativa</span>}
         </div>
         <p className="m-0 truncate text-sm text-muted-foreground">{companyAddress(card.key, besideOps()).replace(/^https?:\/\//, '')}</p>
@@ -67,10 +72,14 @@ export default function PartnerCompanyCard({ card, seeing, onEnter }: { card: Ca
           <CalendarDays aria-hidden="true" className="size-3.5" />{moment.label}
         </span>
       </div>
-      {!seeing && <Button aria-label={`Entrar na ${card.name}`} className="max-[1100px]:row-start-1 max-[1100px]:col-start-3 max-[640px]:col-span-2 max-[640px]:col-start-1 max-[640px]:row-start-auto max-[640px]:w-full"
-        disabled={!card.isActive} onClick={() => onEnter(card)}>
-        Entrar<ArrowRight aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-0.5" />
-      </Button>}
+      {!seeing && <div className="grid gap-2 max-[1100px]:row-start-1 max-[1100px]:col-start-3 max-[640px]:col-span-2 max-[640px]:col-start-1 max-[640px]:row-start-auto">
+        <Button aria-label={`Entrar na ${card.name}`} className="max-[640px]:w-full" disabled={!card.isActive} onClick={() => onEnter(card)}>
+          Entrar<ArrowRight aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-0.5" />
+        </Button>
+        {card.isActive && card.plan !== 'Diamante' && <button aria-label={`Subir a ${card.name} para o Diamante`}
+          className={cn('inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-0 px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring', metalButton.Diamante)}
+          onClick={() => onUpgrade(card)} type="button"><ArrowUpCircle aria-hidden="true" className="size-4" />Diamante</button>}
+      </div>}
     </article>
   );
 }

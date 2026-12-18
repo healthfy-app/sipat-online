@@ -61,4 +61,17 @@ public sealed class PartnerCompanyContextTests
         Assert.Equal(1, lines.Count(subject => subject.StartsWith("partner:", StringComparison.Ordinal)));
         Assert.Equal(1, lines.Count(subject => subject == "operation"));
     }
+
+    [DockerFact]
+    public async Task A_manager_opens_the_site_checkout_of_their_company_and_of_no_other()
+    {
+        await using var scenario = await PartnerScenario.StartAsync();
+        using var manager = await scenario.ManagerAsync(scenario.PartnerA, "parceiro-a", "gestor-a");
+
+        var (status, text) = await PartnerScenario.AnswerOf(manager, HttpMethod.Post, "/api/admin/renewals", new { }, company: scenario.CompanyOfA.TenantId);
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Contains("/contratar?renovar=", text, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound,
+            await PartnerScenario.StatusOf(manager, HttpMethod.Post, "/api/admin/renewals", new { }, company: scenario.CompanyOfB.TenantId));
+    }
 }

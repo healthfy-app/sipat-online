@@ -5,12 +5,15 @@ namespace SipatOnline.Api;
 /// opens for them: a new address of the administration is closed to partners until someone decides and writes it down.
 /// They build the trainings, take care of people, units and the company's look; they read reports, comments, likes and the
 /// company's chat. They never answer or moderate comments, never write in the chat, never see "Ajuda e suporte", never
-/// demote or remove an administrator, and never touch plan, limit, deadline or the operation's screens.
+/// demote or remove an administrator, and never touch plan, limit or deadline by hand, nor the operation's screens: a
+/// bigger plan they buy, paid at the site's checkout of the company, like its administrator.
 /// </summary>
 public static class PartnerAllowList
 {
     public static readonly IReadOnlySet<string> Doors = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
+        // a bigger plan: the site's checkout of this company, paid (the sale lands in the operation's Pendentes)
+        "POST /api/admin/renewals",
         // reads
         "GET /api/admin/capabilities",
         "GET /api/admin/team",

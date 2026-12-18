@@ -22,6 +22,7 @@ export const releases: Release[] = [
       { kind: 'novo', text: 'O gestor do parceiro entra em cada empresa dele para montar os treinamentos, cuidar das pessoas e da marca. Comentários, curtidas e chat ficam só para leitura, e o Ajuda e suporte e o Monitor de Desempenho não aparecem para ele. As empresas continuam como são, com a marca e o login delas.' },
       { kind: 'novo', text: 'Na SIPAT Online, o menu Parceiros cria parceiros, adiciona gestores, liga e desliga empresas e mostra o painel de cada parceiro como os gestores dele veem. A lista de empresas mostra de qual parceiro cada uma é.' },
       { kind: 'novo', text: 'O portal do parceiro tem barra lateral: Empresas, Conteúdos, Colaboradores, Curtidas e comentários, Chat e Identidade visual. Cada tela junta todas as empresas dele, com filtro por empresa, e é a mesma tela que a SIPAT Online usa. Numa empresa com o prazo de uso vencido, o gestor só lê, como o administrador.' },
+      { kind: 'novo', text: 'O parceiro sobe as empresas dele para o Diamante: cada empresa fora do Diamante tem o botão Diamante no painel, e dentro dela o "Quero o Diamante" abre o pagamento do site para essa empresa, com o plano já escolhido. Pago, a empresa vira Diamante e a venda aparece em Pendentes, como toda venda do site.' },
     ],
   },
   {

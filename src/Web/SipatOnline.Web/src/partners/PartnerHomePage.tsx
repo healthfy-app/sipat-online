@@ -81,7 +81,8 @@ export default function PartnerHomePage({ seeAs, logo }: { seeAs?: string; logo?
           </div>
           {shown.length === 0 && <p className="m-0 text-sm text-muted-foreground">Nenhuma empresa com esse nome.</p>}
           {shown.slice(page * size, (page + 1) * size).map(card => (
-            <PartnerCompanyCard card={card} key={card.id} onEnter={target => enterPartnerCompany(target.id)} seeing={!!seeAs} />
+            <PartnerCompanyCard card={card} key={card.id} onEnter={target => enterPartnerCompany(target.id)}
+              onUpgrade={target => enterPartnerCompany(target.id, '/admin/plano')} seeing={!!seeAs} />
           ))}
           {shown.length > size && <Pagination label="empresas" onPage={setPage} onSize={setSize} page={page} size={size} total={shown.length} />}
         </section>

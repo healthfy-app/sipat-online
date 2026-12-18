@@ -2,6 +2,7 @@ import { ArrowUpRight, Check } from 'lucide-react';
 import { planFeatures, planOptions, planRank } from '@/companies/PlanSelect';
 import { cn } from '@/lib/utils';
 import { metalButton } from './metal';
+import { onUpgrade } from './buyPlan';
 import { upgradeLink } from './offers';
 import { usePlan } from './PlanContext';
 
@@ -30,7 +31,7 @@ export default function PlanLadder() {
             </li>)}
           </ul>
           {above && <a className={cn('inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring', metalButton[plan.id])}
-            href={upgradeLink(plan.id, companyName)} rel="noreferrer" target="_blank">Quero o {plan.label} <ArrowUpRight aria-hidden="true" className="size-4" /></a>}
+            href={upgradeLink(plan.id, companyName)} onClick={onUpgrade(plan.id)} rel="noreferrer" target="_blank">Quero o {plan.label} <ArrowUpRight aria-hidden="true" className="size-4" /></a>}
         </li>;
       })}
     </ul>
