@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
+using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Orders;
 
 namespace SipatOnline.Tenancy.Endpoints.Orders;
@@ -114,31 +115,8 @@ public static class SiteOrderEndpoints
             .WithName("AsaasPaymentNotice");
 
         endpoints.MapGet("/api/platform/site-orders", async (
-                IUseCase<ListSiteOrdersQuery, IReadOnlyList<SiteOrder>> list, CancellationToken cancellationToken) =>
-            (await list.HandleAsync(new ListSiteOrdersQuery(), cancellationToken)).ToHttp(orders => Results.Ok(orders.Select(order => new
-            {
-                order.Id,
-                order.Number,
-                order.CreatedAt,
-                Status = order.Status.ToString(),
-                Plan = order.Plan.ToString(),
-                order.People,
-                order.Value,
-                order.Buyer.Company,
-                order.Buyer.Cnpj,
-                order.Buyer.Key,
-                order.Buyer.Name,
-                order.Buyer.Email,
-                order.Buyer.Phone,
-                Method = order.Method.ToString(),
-                order.PaidAt,
-                order.CompanyId,
-                Renewal = order.IsRenewal,
-                // a company let in before its boleto was paid owes it, by this day
-                LetIn = order is { Entry: EntryStatus.Allowed, CompanyId: not null },
-                KeptOut = !order.IsLetIn,
-                DueOn = order.Charge?.Boleto?.DueOn,
-            }))))
+                IUseCase<ListSiteOrdersQuery, IReadOnlyList<EntryLine>> list, CancellationToken cancellationToken) =>
+            (await list.HandleAsync(new ListSiteOrdersQuery(), cancellationToken)).ToHttp(lines => Results.Ok(lines.Select(Sale))))
             .RequireAuthorization("ManagePlatform")
             .WithTags("Platform operations")
             .WithName("ListSiteOrders");
@@ -152,6 +130,38 @@ public static class SiteOrderEndpoints
             .WithName("IssueRenewalTicket");
 
         return endpoints;
+    }
+
+    /// <summary>A sale as the operation's list reads it, with the company of the customer whose CNPJ bought before it.</summary>
+    private static object Sale(EntryLine line)
+    {
+        var order = line.Order;
+        return new
+        {
+            order.Id,
+            order.Number,
+            order.CreatedAt,
+            Status = order.Status.ToString(),
+            Plan = order.Plan.ToString(),
+            order.People,
+            order.Value,
+            order.Buyer.Company,
+            order.Buyer.Cnpj,
+            order.Buyer.Key,
+            order.Buyer.Name,
+            order.Buyer.Email,
+            order.Buyer.Phone,
+            Method = order.Method.ToString(),
+            order.PaidAt,
+            order.CompanyId,
+            Renewal = order.IsRenewal,
+            // a company let in before its boleto was paid owes it, by this day
+            LetIn = order is { Entry: EntryStatus.Allowed, CompanyId: not null },
+            KeptOut = !order.IsLetIn,
+            DueOn = order.Charge?.Boleto?.DueOn,
+            // "CNPJ de cliente: {empresa}": the operation may join the order to it, as in Pendentes
+            KnownCompany = line.Known is { } known ? new { known.Id, known.Name } : null,
+        };
     }
 
     /// <summary>

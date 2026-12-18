@@ -37,6 +37,20 @@ public sealed class KnownCompanyTests
     }
 
     [Fact]
+    public async Task The_list_of_sales_marks_a_paid_card_order_of_a_customer()
+    {
+        // a card never waits at the door, so it is never in Pendentes: the list of sales is where the operation finds it
+        var scene = new JoinScene();
+        var order = await scene.PaidAsync();
+
+        var lines = (await scene.ListSalesAsync()).Value;
+
+        Assert.Equal(new KnownCompany(scene.ExistingId, "Aurora"), lines.Single(line => line.Order.Id == order.Id).Known);
+        Assert.Null(lines.Single(line => line.Order.Id == scene.First.Id).Known);
+        Assert.Equal(1, scene.Known.Asked);
+    }
+
+    [Fact]
     public async Task The_order_that_opened_the_company_and_an_older_one_are_not_marked()
     {
         var scene = new JoinScene();
