@@ -58,7 +58,7 @@ describe('tenant learning dashboard', () => {
 
     expect(await screen.findByRole('heading', { name: 'Onde as pessoas estão' })).toBeVisible();
     expect(screen.getByText('2 pessoas recebem')).toBeVisible();
-    expect(screen.getByText('1 pessoa com acesso não recebe')).toBeVisible();
+    expect(screen.getByText('1 com acesso não recebe')).toBeVisible();
     expect(screen.queryByText(/contas no total/)).not.toBeInTheDocument();
     // who started and has a day open to finish is what the administrator acts on
     expect(screen.getByRole('button', { name: /^Pendentes/ })).toHaveTextContent(/^Pendentes1/);
@@ -127,7 +127,7 @@ describe('tenant learning dashboard', () => {
     render(<MemoryRouter><TenantLearningDashboardPage /></MemoryRouter>);
 
     expect(await screen.findByRole('heading', { name: 'Ninguém recebe um treinamento ainda' })).toBeVisible();
-    expect(screen.getByText('2 pessoas com acesso não recebem')).toBeVisible();
+    expect(screen.getByText('2 com acesso não recebem')).toBeVisible();
     expect(screen.queryByRole('list', { name: 'Pessoas em cada etapa' })).not.toBeInTheDocument();
     expect(screen.queryByText('PRÓXIMO PASSO')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Escolher participantes' })).not.toBeInTheDocument();

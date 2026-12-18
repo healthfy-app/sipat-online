@@ -233,10 +233,10 @@ export default function TenantLearningDashboardPage({
     standing?.phase === 'before' && nextOpens ? `Começa em ${dayAndMonth(nextOpens)}` : null,
     standing?.phase === 'running' ? `${openDays} de ${standing.days.length} dias abertos` : null,
     standing?.phase === 'running' && nextOpens ? `O próximo abre em ${dayAndMonth(nextOpens)}` : null,
-    standing?.phase === 'open' && standing.days.length > 1 ? 'Todos os dias estão abertos' : null,
+    standing?.phase === 'open' && standing.days.length > 1 ? 'Todos os dias abertos' : null,
     training.current || standing ? pluralize(people, 'pessoa recebe', 'pessoas recebem') : pluralize(people, 'pessoa recebe algum treinamento', 'pessoas recebem algum treinamento'),
-    data.outside > 0 ? pluralize(data.outside, 'pessoa com acesso não recebe', 'pessoas com acesso não recebem') : people > 0 ? 'Todos os que têm acesso recebem' : null,
-    watched > 0 ? `${formatDuration(watched)} de treinamento${people > 0 ? ` (${formatDuration(watched / people)} por pessoa)` : ''}` : null,
+    data.outside > 0 ? pluralize(data.outside, 'com acesso não recebe', 'com acesso não recebem') : people > 0 ? 'Todos os que têm acesso recebem' : null,
+    watched > 0 ? `${formatDuration(watched)} assistidos` : null,
   ].filter((part): part is string => !!part) : [];
   const unitLabels = standing ? groupLabels(standing) : { ok: 'Concluíram', behind: 'Em andamento', 'not-started': 'Não começaram' };
 
