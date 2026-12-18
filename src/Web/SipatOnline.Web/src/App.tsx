@@ -15,6 +15,9 @@ import {
 } from 'react-router-dom';
 import {
   ApiError,
+  companyClosed,
+  companyClosedCode,
+  type ClosedRefusal,
   configureCompanyAdministration,
   getCompanyCapabilities,
   isInsideCompany,
@@ -51,6 +54,10 @@ import { CompanyAdminNav } from './shell/CompanyAdminNav';
 import { SidebarAccount } from './shell/SidebarAccount';
 import LoadingState from './LoadingState';
 import { PlanProvider } from './plans/PlanContext';
+import AccessStrip from './access/AccessStrip';
+import ClosedCompanyScreen from './access/ClosedCompanyScreen';
+import ReadOnlyFence from './access/ReadOnlyFence';
+import { dayLabel } from './access/dates';
 import PlanDoor from './plans/PlanDoor';
 import { useNewVersionReload } from './versionWatch';
 import VideoUploadTray from './videoUploads/VideoUploadTray';
@@ -349,7 +356,7 @@ export default function App() {
             />
             <Route
               path="/admin/videos"
-              element={administered(<VideoLibraryPage company />)}
+              element={administered(<ReadOnlyFence><VideoLibraryPage company /></ReadOnlyFence>)}
             />
             <Route
               path="/admin/treinamentos/:sipatId/editar"
@@ -406,7 +413,7 @@ export default function App() {
             />
             <Route
               path="/admin/autocadastro"
-              element={managed(<SignupDeskPage changesDoor={session?.can.operate} company={state.tenant.tenantName} logo={state.tenant.logoReference} />)}
+              element={managed(<ReadOnlyFence><SignupDeskPage changesDoor={session?.can.operate} company={state.tenant.tenantName} logo={state.tenant.logoReference} /></ReadOnlyFence>)}
             />
             <Route
               path="/platform/companies/:companyId/autocadastro"
@@ -421,8 +428,8 @@ export default function App() {
               path="/admin/appearance"
               element={administered(
                 <PlanDoor lock="branding">
-                  <BrandingPage tenant={state.tenant} onSaved={tenant => setState(current =>
-                    current.status === 'ready' ? { ...current, tenant } : current)} />
+                  <ReadOnlyFence><BrandingPage tenant={state.tenant} onSaved={tenant => setState(current =>
+                    current.status === 'ready' ? { ...current, tenant } : current)} /></ReadOnlyFence>
                 </PlanDoor>,
               )}
             />
@@ -509,7 +516,10 @@ function LoginPage({
       const session = await onSignIn(loginIdentifier.trim(), password);
       navigate(getLandingPage(session), { replace: true });
     } catch (submitError) {
-      setError(getErrorMessage(submitError));
+      // right password, but the company's SIPAT is over: only its administrators come in now
+      setError(submitError instanceof ApiError && submitError.code === companyClosedCode && submitError.accessUntil && submitError.company
+        ? `A SIPAT da ${submitError.company} terminou em ${dayLabel(submitError.accessUntil)}.`
+        : getErrorMessage(submitError));
     } finally {
       setIsSubmitting(false);
     }
@@ -677,6 +687,14 @@ function ProtectedPortal({
     getCompanyCapabilities().then(setCapabilities, () => undefined).finally(() => setPlanSettled(true));
   }, [manages]);
   useEffect(() => { readPlan(); }, [readPlan]);
+  // the server says the SIPAT is over (a session left open at the turn of the day): the people of the company get the closed
+  // screen; the administration reads the term again, and its panel shows the strip and the locks
+  const [closedRefusal, setClosedRefusal] = useState<ClosedRefusal | null>(null);
+  useEffect(() => {
+    const refused = (event: Event) => { if (manages) readPlan(); else setClosedRefusal((event as CustomEvent<ClosedRefusal>).detail); };
+    window.addEventListener(companyClosed, refused);
+    return () => window.removeEventListener(companyClosed, refused);
+  }, [manages, readPlan]);
   // the operation changed the plan meanwhile: coming back to the tab is enough to have it
   useEffect(() => {
     const back = () => { if (document.visibilityState === 'visible') { readPlan(); onRefreshSession(); } };
@@ -730,6 +748,11 @@ function ProtectedPortal({
     window.sessionStorage.removeItem(companyContextKey);
   }
 
+  if (closedRefusal && !manages) {
+    return <ClosedCompanyScreen accessUntil={closedRefusal.accessUntil} company={closedRefusal.company ?? tenant.tenantName}
+      identity={<TenantIdentity tenant={tenant} compact={false} logoAlone />} onSignOut={() => void handleSignOut()} />;
+  }
+
   // the same links serve the desktop sidebar and the phone menu
   const sidebarNav = (
     <>
@@ -746,7 +769,7 @@ function ProtectedPortal({
 
   return (
     // the operation's own pages are held by no plan, not even while they look at one company
-    <PlanProvider buys={!mine} capabilities={isPlatformOperator && !isPlatformCompanyContext ? null : capabilities} companyName={tenant.tenantName} settled={planSettled || !manages}>
+    <PlanProvider buys={!mine} operator={isPlatformOperator} capabilities={isPlatformOperator && !isPlatformCompanyContext ? null : capabilities} companyName={tenant.tenantName} settled={planSettled || !manages}>
     <UnitScopeProvider companyId={isPlatformOperator && !isPlatformCompanyContext ? companyWorkspaceId ?? undefined : undefined} enabled={companyPages} mine={mine}
       reaches={mine ? session.coordinates.map(unit => unit.id).join() : undefined} scopeKey={unitScopeCompany ? `company:${unitScopeCompany}` : tenant.tenantKey}>
     {/* the chat: for the people of a company, and for the operation while it is inside one */}
@@ -894,6 +917,8 @@ function ProtectedPortal({
           tabIndex={-1}
         >
           {error && <p className="form-error" role="alert">{error}</p>}
+          {/* when the SIPAT closes, and once closed: on every page of the company's panel */}
+          {!isLearnerOnly && manages && <div className="mb-4 empty:hidden"><AccessStrip /></div>}
           {/* an administrator who also takes trainings keeps the admin menu, and the participant pages keep their look */}
           {/* a page that loads on demand shows this for the moment it takes; the menu around it stays */}
           <Suspense fallback={<LoadingState>Carregando...</LoadingState>}>

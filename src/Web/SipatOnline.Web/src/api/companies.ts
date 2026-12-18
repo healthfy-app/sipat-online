@@ -178,6 +178,8 @@ export function changeCompanyStatus(companyId: string, isActive: boolean): Promi
 export interface CompanyCapabilities {
   customizeGrid: boolean; customBranding: boolean; customCertificate: boolean; quizzes: boolean; internalVideos: boolean;
   chat?: boolean; comments?: boolean; plan?: CompanyPlan | null;
+  /** The last day the company is open (yyyy-MM-dd), or none; and whether that day has passed. Said by the server, never worked out here. */
+  accessUntil?: string | null; closed?: boolean;
 }
 
 export function getCompanyCapabilities(): Promise<CompanyCapabilities> {
@@ -217,4 +219,9 @@ export function changeCompanyDraw(companyId: string, enabled: boolean): Promise<
 export interface CompanyFeatures { companyId: string; plan: CompanyPlan; chat: boolean; help: boolean; comments: boolean; ranking: boolean; avatar3d: boolean; draw: boolean }
 export function getCompanyFeatures(companyId: string): Promise<CompanyFeatures> {
   return requestJson<CompanyFeatures>(`/api/platform/companies/${companyId}/features`);
+}
+
+/** The administrator asks to renew: the address of the site's checkout, already tied to this company. Allowed even when the SIPAT is over. */
+export function createCompanyRenewal(): Promise<{ url: string }> {
+  return requestJson<{ url: string }>('/api/admin/renewals', { method: 'POST', body: '{}' });
 }

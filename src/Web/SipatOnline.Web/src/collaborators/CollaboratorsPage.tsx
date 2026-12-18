@@ -1,4 +1,4 @@
-import { ChartNoAxesColumn, KeyRound, MapPinned, MoreHorizontal, Pencil, Search, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
+import { ChartNoAxesColumn, KeyRound, Lock, MapPinned, MoreHorizontal, Pencil, Search, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { cn } from '@/lib/utils';
@@ -20,6 +20,7 @@ import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import DelegateDialog from '@/coordination/DelegateDialog';
 import MovedCoordinatorsDialog from '@/coordination/MovedCoordinatorsDialog';
 import LoadingState from '@/LoadingState';
+import { usePlan } from '@/plans/PlanContext';
 import {
   filterParticipantProgress, receiving, summarizeParticipants, type ParticipantProgressFilter, type ParticipantProgressStatus, type ParticipantProgressSummary,
 } from '@/participantProgress';
@@ -86,6 +87,9 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
   const [editing, setEditing] = useState<ParticipantAccount | null>(null);
   const [viewing, setViewing] = useState<ParticipantAccount | null>(null);
   const [adding, setAdding] = useState(false);
+  // the SIPAT is over: the people are read, not changed (the one and the many, by hand or by sheet, come in the same dialog)
+  const { readOnly, explain } = usePlan();
+  const add = () => (readOnly ? explain('closed') : setAdding(true));
   const [profiles, setProfiles] = useState<Map<string, ParticipantProfile> | null>(null);
   const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
   // the unit (or "sem unidade") comes from the switch at the top; its own filter is there only while that cannot be read
@@ -228,7 +232,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
     <PageHeader
       actions={<>
         <Button disabled={reported.length === 0} onClick={() => downloadCsv(reportFileName(training.selected?.title ?? 'empresa'), companyReportCsv(reported, trainingRows))} variant="outline">Baixar relatório (CSV)</Button>
-        <Button onClick={() => setAdding(true)}><UserPlus /> Adicionar colaboradores</Button>
+        <Button onClick={add} variant={readOnly ? 'outline' : 'default'}>{readOnly ? <Lock /> : <UserPlus />} Adicionar colaboradores</Button>
       </>}
       description={unitScope.mine ? 'As pessoas da sua unidade e até onde cada uma chegou em cada treinamento.' : 'Todos os colaboradores da empresa e até onde cada um chegou em cada treinamento.'}
       eyebrow={unitScope.mine ? 'Gestão da unidade' : 'Gestão da empresa'}
@@ -313,7 +317,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
     </div>}
 
     {!people && <LoadingState>Carregando os colaboradores...</LoadingState>}
-    {people && people.length === 0 && !error && <EmptyState action={<Button onClick={() => setAdding(true)}>Adicionar colaboradores</Button>} description="Adicione um a um ou importe uma planilha." title="Nenhum colaborador ainda." />}
+    {people && people.length === 0 && !error && <EmptyState action={<Button onClick={add} variant={readOnly ? 'outline' : 'default'}>{readOnly && <Lock />} Adicionar colaboradores</Button>} description="Adicione um a um ou importe uma planilha." title="Nenhum colaborador ainda." />}
     {people && people.length > 0 && visible.length === 0 && <EmptyState description="Tente outro nome ou login, ou mude o filtro." title="Nenhum colaborador encontrado." />}
     {visible.length > 0 && <>
       <Table aria-label="Colaboradores da empresa">
