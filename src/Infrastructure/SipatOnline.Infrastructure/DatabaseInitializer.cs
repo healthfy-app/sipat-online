@@ -114,8 +114,7 @@ public sealed class DatabaseInitializer(
                  {
                      PlatformRoles.ClientAdmin,
                      PlatformRoles.Participant,
-                     PlatformRoles.PlatformOperator,
-                     PlatformRoles.PartnerManager
+                     PlatformRoles.PlatformOperator, PlatformRoles.PartnerManager
                  })
         {
             if (await roleManager.RoleExistsAsync(roleName))

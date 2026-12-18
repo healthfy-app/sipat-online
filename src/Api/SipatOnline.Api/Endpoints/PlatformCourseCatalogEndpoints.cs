@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Api.Endpoints;
 
@@ -224,7 +223,7 @@ public static partial class PlatformCourseCatalogEndpoints
         {
             var videoIds = request.VideoIds.Distinct().ToArray();
             var add = request.Add.Distinct().ToArray();
-            if (await db.Tenants.Companies().CountAsync(tenant => add.Contains(tenant.Id), cancellationToken) != add.Length)
+            if (await SipatOnline.Infrastructure.Tenancy.TenantKinds.Companies(db.Tenants).CountAsync(tenant => add.Contains(tenant.Id), cancellationToken) != add.Length)
                 return Results.Problem(statusCode: 400, title: "catalog.company_not_found", detail: "Uma das empresas não foi encontrada.");
             var existing = await db.PlatformCourseVideos.Where(video => videoIds.Contains(video.Id)).Select(video => video.Id).ToListAsync(cancellationToken);
             var rows = await db.CompanyVideos.Where(row => existing.Contains(row.VideoId)).ToListAsync(cancellationToken);
