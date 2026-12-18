@@ -11,6 +11,7 @@ import { money, phoneText, plural } from '@/finance/format';
 import { cn } from '@/lib/utils';
 import { entryChoices, entryHint, entryLook, noteOf, paymentChoices, paymentHint, paymentLook, placeOf, since } from './entryStatus';
 import type { EntryChange } from './entryWords';
+import { JoinToCompany, OrderMarks } from './JoinToCompany';
 import { StatusMenu } from './StatusMenu';
 
 /** On the phone each one is as tall as a finger needs. */
@@ -26,8 +27,8 @@ const greeting = (row: EntryRow) => `Olá, ${row.name.trim().split(/\s+/)[0]}! A
  * A company that did not wait for the payment: what it bought, how to reach who bought, and its two statuses side by side,
  * each changed on its own. One that waits for the operation has the decision at the foot, a click away.
  */
-export function EntryCard({ row, chatAddress, busy, onChange, onCopy }: {
-  row: EntryRow; chatAddress: string; busy: boolean; onChange: (change: EntryChange) => void; onCopy: (row: EntryRow) => void;
+export function EntryCard({ row, chatAddress, busy, onChange, onCopy, onJoined }: {
+  row: EntryRow; chatAddress: string; busy: boolean; onChange: (change: EntryChange) => void; onCopy: (row: EntryRow) => void; onJoined: (line: EntryRow, company: string) => void;
 }) {
   const number = whatsappNumber(row.phone);
   const note = noteOf(row);
@@ -48,6 +49,11 @@ export function EntryCard({ row, chatAddress, busy, onChange, onCopy }: {
         </DropdownMenuContent>
       </DropdownMenu>}
     </div>
+
+    {(row.renewal || row.knownCompany) && <div className="flex flex-wrap items-center gap-2">
+      <OrderMarks order={row} />
+      <JoinToCompany onJoined={onJoined} order={row} />
+    </div>}
 
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
       <PlanBadge plan={row.plan} />

@@ -12,6 +12,7 @@ const DrawPage = lazy(() => import('./draws/DrawPage').catch(reloadForNewVersion
 const CompanyFeaturesPage = lazy(() => import('./companies/CompanyFeaturesPage').catch(reloadForNewVersion));
 const PlatformPartnersPage = lazy(() => import('./partners/PlatformPartnersPage').catch(reloadForNewVersion));
 const PartnerSeeAsPage = lazy(() => import('./partners/PartnerSeeAsPage').catch(reloadForNewVersion));
+const CompanyLifecyclePage = lazy(() => import('./companies/CompanyLifecyclePage').catch(reloadForNewVersion));
 
 // the draw in the company's menu (only where it is on) goes with the draw's pages
 export { default as DrawLink } from './draws/DrawLink';
@@ -35,5 +36,7 @@ export function operationPages(operated: (page: ReactNode) => ReactNode, managed
     <Route path="/admin/sorteio" element={managed(<DrawPage />)} />
     <Route path="/platform/companies/:companyId/sorteio" element={operated(<CompanyContext>{companyId => <DrawPage key={companyId} />}</CompanyContext>)} />
     <Route path="/platform/companies/:companyId/funcionalidades" element={operated(<CompanyContext>{companyId => <CompanyFeaturesPage companyId={companyId} key={companyId} />}</CompanyContext>)} />
+    {/* where the company is on its path (Compra, Aberta, Encerrada...) and the moves from there */}
+    <Route path="/platform/companies/:companyId/ciclo-de-vida" element={operated(<CompanyLifecyclePage />)} />
   </>;
 }

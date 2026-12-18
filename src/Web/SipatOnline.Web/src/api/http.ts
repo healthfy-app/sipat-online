@@ -9,6 +9,9 @@ export class ApiError extends Error {
     /** Refused by the company's plan: the first plan that has it, and what it is. */
     public readonly plan?: CompanyPlan,
     public readonly feature?: string,
+    /** Refused because the company's SIPAT is over: its last open day (yyyy-MM-dd) and its name. */
+    public readonly accessUntil?: string,
+    public readonly company?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -89,29 +92,42 @@ export function inCompany<T>(companyId: string, action: () => Promise<T>): Promi
   try { return action(); } finally { companyAdministrationId = previous; }
 }
 
+export const companyClosedCode = 'sipat.company_closed';
+export const trainingEndedCode = 'sipat.training_ended';
+const inAdministration = (): boolean => typeof window !== 'undefined' && /^\/(admin|platform)(\/|$)/.test(window.location.pathname);
+
 export async function readError(response: Response): Promise<ApiError> {
   let message = `Não foi possível concluir a solicitação (HTTP ${response.status}).`;
 
   let code: string | undefined;
   let plan: CompanyPlan | undefined;
   let feature: string | undefined;
+  let accessUntil: string | undefined;
+  let company: string | undefined;
   try {
-    const problem = (await response.json()) as { detail?: string; title?: string; code?: string; plan?: CompanyPlan; feature?: string };
+    const problem = (await response.json()) as { detail?: string; title?: string; code?: string; plan?: CompanyPlan; feature?: string; accessUntil?: string; company?: string };
     message = problem.detail ?? problem.title ?? message;
     code = problem.code;
     if (response.status === 403) ({ plan, feature } = problem);
+    if (code === companyClosedCode) ({ accessUntil, company } = problem);
+    // the server's words for an ended training are for administrators (they mention Duplicar); who is only taking it reads its own
+    if (code === trainingEndedCode && !inAdministration()) message = 'Este treinamento já terminou.';
   } catch (error) {
     if (!(error instanceof SyntaxError)) {
       throw error;
     }
   }
 
-  return new ApiError(message, response.status, code, plan, feature);
+  return new ApiError(message, response.status, code, plan, feature, accessUntil, company);
 }
 
 /** Said on the window when the server refuses a change because of the company's plan (see plans/PlanContext). */
 export const planRequired = 'sipat:plan-required';
 export interface PlanRefusal { plan: CompanyPlan; feature?: string }
+
+/** Said on the window when the server refuses because the company's SIPAT is over (see access/ClosedCompanyScreen). */
+export const companyClosed = 'sipat:company-closed';
+export interface ClosedRefusal { accessUntil?: string; company?: string }
 
 async function getAntiforgeryToken(): Promise<string> {
   const response = await fetch('/api/identity/antiforgery', {
@@ -209,6 +225,8 @@ export async function request(
     const error = await readError(response);
     // only for what someone tried to do: a page that merely reads what it has not shows its own locked face
     if (writes && error.plan) window.dispatchEvent(new CustomEvent<PlanRefusal>(planRequired, { detail: { plan: error.plan, feature: error.feature } }));
+    // a session that was open when the SIPAT ended: the portal shows the closed screen, or reads the term again
+    if (error.code === companyClosedCode) window.dispatchEvent(new CustomEvent<ClosedRefusal>(companyClosed, { detail: { accessUntil: error.accessUntil, company: error.company } }));
     throw error;
   }
 

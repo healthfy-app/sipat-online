@@ -7,4 +7,6 @@ public sealed record CreateTenantRequest(
     string? AdminDisplayName,
     string? AdminPassword,
     string? Plan = null,
-    int? MaxPeople = null);
+    int? MaxPeople = null,
+    // the last day the company is open; null is no term
+    DateOnly? AccessUntil = null);

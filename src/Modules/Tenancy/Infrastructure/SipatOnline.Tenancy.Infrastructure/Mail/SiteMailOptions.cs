@@ -35,6 +35,9 @@ public sealed class SiteMailOptions
     /// </summary>
     public TimeSpan WelcomeAfter { get; set; } = TimeSpan.FromMinutes(12);
 
+    /// <summary>How long the ticket of a company's "Fazer outra SIPAT" opens the checkout: enough to choose and pay, short enough that a forwarded link dies.</summary>
+    public TimeSpan RenewalTicketLifetime { get; set; } = TimeSpan.FromHours(2);
+
     /// <summary>What the foot of every e-mail says: the WhatsApp of SIPAT Online and who is behind it.</summary>
     public string Whatsapp { get; set; } = "https://api.whatsapp.com/send?phone=5511932264036";
 

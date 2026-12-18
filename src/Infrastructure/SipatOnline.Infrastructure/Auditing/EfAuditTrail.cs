@@ -14,7 +14,8 @@ public sealed class EfAuditTrail(PlatformDbContext dbContext) : IAuditTrail
             Action = record.Action,
             SubjectType = record.SubjectType,
             SubjectId = record.SubjectId,
-            OccurredAt = record.OccurredAt
+            OccurredAt = record.OccurredAt,
+            Detail = record.Detail
         });
 
         return Task.CompletedTask;

@@ -1,3 +1,4 @@
+using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Mail;
 
 namespace SipatOnline.Tenancy.Application.Orders;
@@ -5,9 +6,10 @@ namespace SipatOnline.Tenancy.Application.Orders;
 /// <summary>
 /// The welcome: to the buyer, once the company's portal exists and is open. It is the e-mail people keep, so it carries the
 /// address, the user, where to start and what was bought, and never the password. A company let in before it paid reads here
-/// that the boleto still waits.
+/// that the boleto still waits. The day the company is open until comes from the company itself, which is there by now.
+/// A renewal let in before it paid hears only that its company is open again; once paid, the receipt says it.
 /// </summary>
-public sealed class PortalOpenedLetter(ISiteOrderStore orders, ISiteMailDesk desk, IPortalAddresses addresses) : ISiteMailWriter
+public sealed class PortalOpenedLetter(ISiteOrderStore orders, ISiteMailDesk desk, IPortalAddresses addresses, ICompanySettingsStore companies) : ISiteMailWriter
 {
     public SiteMailKind Kind => SiteMailKind.PortalOpened;
 
@@ -20,7 +22,9 @@ public sealed class PortalOpenedLetter(ISiteOrderStore orders, ISiteMailDesk des
         }
 
         var company = order.Buyer.Company;
+        var until = order.CompanyId is { } id ? (await companies.FindAsync(id, cancellationToken))?.AccessUntil : null;
         var portal = addresses.Of(order.Buyer.Key);
+        if (order.IsRenewal) return order.Payment == OrderPaymentStatus.Paid ? null : Reopened(order, until, portal);
         var content = new MailContent(
             $"O endereço, o seu usuário e os primeiros passos da SIPAT da {company}.",
             "Boas-vindas à SIPAT Online",
@@ -29,6 +33,7 @@ public sealed class PortalOpenedLetter(ISiteOrderStore orders, ISiteMailDesk des
             [
                 OrderWords.Greeting(order.Buyer.Name),
                 "A SIPAT da sua empresa já tem endereço próprio. É nele que você monta a programação, cadastra as pessoas e acompanha quem assistiu.",
+                .. until is { } day ? [OrderWords.OpenUntil(day)] : Array.Empty<string>(),
             ])
         {
             Action = new MailAction("Entrar no portal", portal,
@@ -46,6 +51,25 @@ public sealed class PortalOpenedLetter(ISiteOrderStore orders, ISiteMailDesk des
             Closing = ["Precisa de ajuda para começar? É só responder a este e-mail."],
         };
         return new MailLetter(order.Buyer.Email, desk.Answers, null, $"Boas-vindas à SIPAT Online: o portal da {company} está no ar", content);
+    }
+
+    /// <summary>A company that already had its portal: no first steps, the new last day and the boleto that still waits.</summary>
+    private MailLetter Reopened(SiteOrder order, DateOnly? until, string portal)
+    {
+        var company = order.Buyer.Company;
+        var content = new MailContent(
+            until is { } day ? OrderWords.OpenAgainUntil(day) : $"A SIPAT da {company} está aberta de novo.",
+            "Outra SIPAT",
+            $"A SIPAT da {company}",
+            "está aberta de novo.",
+            [OrderWords.Greeting(order.Buyer.Name), .. until is { } last ? [OrderWords.OpenAgainUntil(last)] : Array.Empty<string>()])
+        {
+            Action = new MailAction("Entrar no portal", portal, "Entre com o seu e-mail e a senha de sempre. Os treinamentos, as pessoas e os relatórios continuam lá."),
+            FactsTitle = "O seu pedido",
+            Facts = [.. OrderWords.Summary(order).Take(1), new("Endereço", portal), .. OrderWords.Summary(order).Skip(1), .. Owed(order)],
+            Closing = ["Dúvidas? É só responder a este e-mail."],
+        };
+        return new MailLetter(order.Buyer.Email, desk.Answers, null, $"A SIPAT da {company} está aberta de novo", content);
     }
 
     private static IEnumerable<MailFact> Owed(SiteOrder order)

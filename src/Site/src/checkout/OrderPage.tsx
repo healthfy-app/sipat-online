@@ -7,11 +7,13 @@ import type { Said } from './Answer';
 import { CheckoutHeader } from './CheckoutHeader';
 import { CreateAccess, passwordField } from './CreateAccess';
 import { Done } from './Done';
+import { Renewed } from './Renewed';
 import { Door, isShut } from './Door';
 import { OrderReceipt } from './OrderReceipt';
 import { OrderError, paymentsState, readOrder, type Order, type PaymentsState } from './payment';
 import { PaymentPending } from './PaymentPending';
 import { forgetTicket, takeTicketFromAddress, ticket } from './ticket';
+import { Title } from './Title';
 
 /** How often the page asks whether something changed: a Pix or a card enters in seconds, the bank takes days and the operation, minutes. */
 const soon = 5_000;
@@ -19,7 +21,13 @@ const later = 30_000;
 
 /** What the page says of an order: while it is the same, what the buyer was told holds; when it changes, a heading says so. */
 const stateOf = (order: Order) =>
-  [order.status, order.entry, order.opened, order.method, order.pageUrl, order.pixCode, order.boleto?.line, order.boleto?.over].join();
+  [order.status, order.entry, order.opened, order.renewal, order.renewedUntil, order.method, order.pageUrl, order.pixCode, order.boleto?.line, order.boleto?.over].join();
+
+/** What a renewal the operation kept out says, before and after the payment: paying does not open it, the operation does. */
+const heldRenewal = 'A nossa equipe ainda não liberou a renovação. Assim que liberar, a sua SIPAT abre de novo.';
+
+/** A renewal the operation kept out: the server keeps the company closed, paid or not, until the operation lets it in. */
+const isHeld = (order: Order) => order.renewal && order.entry === 'Blocked';
 
 /** An order with nothing to pay it with: what the page offers comes from the ways there are. */
 const asksForAWay = (order: Order) => order.status === 'Pending' && ((order.method === 'Card' && !order.pageUrl) || (order.method === 'Boleto' && (order.boleto?.over ?? true)));
@@ -42,8 +50,8 @@ export default function OrderPage() {
 
   const show = useCallback((next: Order) => {
     seen.current = next;
-    // paid and with its portal open, there is nothing left to come back to
-    if (next.status === 'Active' && !isShut(next)) forgetTicket();
+    // paid and with its portal open, there is nothing left to come back to; a renewal kept out still waits for the operation
+    if ((next.status === 'Active' || (next.renewal && next.status === 'Paid')) && (next.renewal ? !isHeld(next) : !isShut(next))) forgetTicket();
     setOrder(next);
   }, []);
 
@@ -85,8 +93,11 @@ export default function OrderPage() {
     return () => window.removeEventListener('hashchange', arrived);
   }, [load]);
 
-  const shut = order !== null && isShut(order);
-  const waiting = order?.status === 'Pending' || shut;
+  // a renewal has no portal to wait for: the company is there, and what it waits for is the payment
+  const shut = order !== null && !order.renewal && isShut(order);
+  // a renewal kept out is told when the operation lets it in, paid or not
+  const held = order !== null && isHeld(order);
+  const waiting = order?.status === 'Pending' || shut || held;
   const pace = order?.status === 'Pending' && order.method !== 'Boleto' ? soon : later;
   useEffect(() => {
     if (!waiting) return;
@@ -119,8 +130,9 @@ export default function OrderPage() {
     show(next);
   };
   const pays = order?.status === 'Pending';
-  const opened = order !== null && order.opened && !shut;
-  const creates = order !== null && !order.opened && !shut && (order.status === 'Paid' || (pays && order.entry !== 'None'));
+  const opened = order !== null && !order.renewal && order.opened && !shut;
+  const renewed = order !== null && order.renewal && !held && (order.status === 'Paid' || order.status === 'Active' || order.entry === 'Allowed');
+  const creates = order !== null && !order.renewal && !order.opened && !shut && (order.status === 'Paid' || (pays && order.entry !== 'None'));
   /** Only the first part has the page's heading. */
   const first = (is: boolean) => (is ? heading : undefined);
 
@@ -139,9 +151,12 @@ export default function OrderPage() {
           ) : order.status === 'Refunded' ? <Part><Refunded number={order.number} /></Part> : <>
             {shut && <Part><Door order={order} heading={heading} /></Part>}
             {opened && <Part><Done order={order} heading={heading} /></Part>}
+            {renewed && <Part><Renewed order={order} heading={heading} /></Part>}
+            {held && !pays && <Part><div><Title heading={heading}>Pagamento confirmado</Title><p role="status" className="mt-1.5 text-base leading-relaxed text-muted">{heldRenewal}</p></div></Part>}
             {pays && (
               <Part ref={payment}>
-                <PaymentPending order={order} payments={payments} said={said} heading={first(!order.opened && !shut)} onSay={setSaid} onOrder={answer('payment')}
+                {held && <p role="status" className="text-base leading-relaxed text-muted">{heldRenewal}</p>}
+                <PaymentPending order={order} payments={payments} said={said} heading={first((!order.opened || order.renewal) && !shut && !renewed)} onSay={setSaid} onOrder={answer('payment')}
                   onCheck={() => load(true)} onAccess={creates ? toAccess : undefined} />
               </Part>
             )}

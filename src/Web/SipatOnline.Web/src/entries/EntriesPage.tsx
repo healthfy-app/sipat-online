@@ -112,6 +112,14 @@ export default function EntriesPage() {
       throw failure;
     } finally { setWorking(now => now.filter(item => item !== id)); }
   }
+  /** The order became another SIPAT of an existing company: the line the server answered takes the place of the old one. */
+  const joined = (line: EntryRow, company: string) => {
+    asking.current++;
+    setBook(now => now && { ...now, entries: now.entries.map(item => (item.id === line.id ? line : item)) });
+    setRefusal('');
+    setNotice(`O pedido ${line.number} agora é outra SIPAT da ${company}.`);
+    window.dispatchEvent(new Event(entriesChanged));
+  };
   const change = (wanted: EntryChange) => {
     if (askingOf(wanted)) setDoubtful(wanted);
     else make(wanted).catch((failure: unknown) => setRefusal(say(failure)));
@@ -120,7 +128,7 @@ export default function EntriesPage() {
     .then(() => { setRefusal(''); setNotice(`Linha do boleto da ${row.company} copiada.`); }, () => setRefusal('Não foi possível copiar. Confira se o navegador deixa copiar.'));
 
   const cards = (label: string, shown: EntryRow[]) => <EntryList label={label} rows={shown}>
-    {row => <EntryCard busy={working.includes(row.id)} chatAddress={book?.chatAddress ?? ''} key={row.id} onChange={change} onCopy={copy} row={row} />}
+    {row => <EntryCard busy={working.includes(row.id)} chatAddress={book?.chatAddress ?? ''} key={row.id} onChange={change} onCopy={copy} onJoined={joined} row={row} />}
   </EntryList>;
   const counts: Record<Tab, number> = { pendentes: places.deciding.length + places.owing.length, 'em-dia': places.settled.length, encerradas: places.closed.length };
   const nothing = (title: string, description: string) => (query.trim()

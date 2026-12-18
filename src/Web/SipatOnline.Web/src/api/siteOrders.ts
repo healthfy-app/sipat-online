@@ -1,3 +1,4 @@
+import type { KnownCompany } from './entries';
 import { requestJson } from './http';
 
 // ---------- Compras do site ----------
@@ -16,6 +17,10 @@ export interface SiteOrderRow {
   keptOut: boolean;
   /** When its boleto falls due (yyyy-MM-dd); null without one. */
   dueOn: string | null;
+  /** Another SIPAT of a company that exists. */
+  renewal: boolean;
+  /** The company that already has this CNPJ; the operation may join the order to it. */
+  knownCompany: KnownCompany | null;
 }
 
 /** The newest orders of the site, up to the last 500, for the operation. */

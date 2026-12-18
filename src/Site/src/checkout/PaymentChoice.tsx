@@ -9,6 +9,8 @@ import type { Way } from './ways';
 interface WayText { icon: LucideIcon; title: string; detail: string; alone: string; lead: string; next: string; go: string; going: string }
 
 const atOnce = 'Assim que o pagamento for aprovado, você cria a senha e o portal entra no ar.';
+const renewedAtOnce = 'Assim que o pagamento for aprovado, a sua SIPAT abre de novo por 30 dias.';
+const renewedBoleto = { lead: 'Com o boleto gerado, a nossa equipe pode liberar a renovação antes da compensação. Se não liberar, ela abre quando o banco confirmar.', next: 'O boleto sai no nome e no CNPJ da empresa, com PDF e linha digitável. A renovação abre quando o banco confirmar o pagamento, ou antes, se a nossa equipe liberar.' };
 
 /** What each way is, what happens next and what the button does. */
 const texts: Record<Way, WayText> = {
@@ -34,14 +36,16 @@ const texts: Record<Way, WayText> = {
  * the largest bracket it asks for a proposal on WhatsApp, and while the platform cannot charge ("off") it closes the sale
  * there too.
  */
-export function PaymentChoice({ proposal, off, busy, error, plan, people, ways, way, onWay, onBack, onPay, heading, className }: {
-  proposal: boolean; off: boolean; busy: boolean; error: string | null; plan: PlanName; people: number;
+export function PaymentChoice({ renewal = false, proposal, off, busy, error, plan, people, ways, way, onWay, onBack, onPay, heading, className }: {
+  renewal?: boolean; proposal: boolean; off: boolean; busy: boolean; error: string | null; plan: PlanName; people: number;
   ways: Way[]; way: Way; onWay: (way: Way) => void;
   onBack: () => void; onPay: () => void; heading: RefObject<HTMLHeadingElement | null>; className: string;
 }) {
   const charging = !off && !proposal;
   const choosing = charging && ways.length > 1;
-  const { icon: Icon, alone, lead, next, go, going } = texts[way];
+  const { icon: Icon, alone, go, going } = texts[way];
+  const lead = renewal ? (way === 'boleto' ? renewedBoleto.lead : renewedAtOnce) : texts[way].lead;
+  const next = renewal && way === 'boleto' ? renewedBoleto.next : texts[way].next;
   return (
     <div className={cn('flex flex-col gap-5', className)}>
       <div>

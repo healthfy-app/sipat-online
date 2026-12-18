@@ -63,6 +63,21 @@ public sealed class SiteOrderEntity
     /// <summary>Since when the entry stands as it is; null until the company exists or the operation decides.</summary>
     public DateTimeOffset? EntryAt { get; set; }
 
-    /// <summary>The company it opened. No foreign key: the sale outlives the company.</summary>
+    /// <summary>The company it opened, or the one it renews. No foreign key: the sale outlives the company.</summary>
     public Guid? OpenedCompanyId { get; set; }
+
+    /// <summary>The company that bought another SIPAT from its panel; null for a purchase that opens a new one.</summary>
+    public Guid? RenewsCompanyId { get; set; }
+
+    /// <summary>What the renewed company had before the renewal reopened it, to give back; all null until it did.</summary>
+    public DateOnly? PreviousAccessUntil { get; set; }
+
+    /// <summary>The plan before the renewal, as the companies keep theirs; null until the renewal reopened the company.</summary>
+    public int? PreviousPlan { get; set; }
+
+    /// <summary>The limit of people before the renewal, null meaning none as in the companies; read only once <see cref="PreviousPlan"/> is there.</summary>
+    public int? PreviousPeople { get; set; }
+
+    /// <summary>The last open day the renewal gave its company: undoing it gives back everything only while the company still has it.</summary>
+    public DateOnly? RenewedAccessUntil { get; set; }
 }

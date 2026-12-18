@@ -6,7 +6,7 @@ namespace SipatOnline.Tenancy.Application.Orders;
 /// <summary>
 /// Makes the next charge of an order and keeps it. A boleto is issued in the name of the CNPJ that was typed, so there is a
 /// ceiling for them; and it leaves by e-mail too, because who pays it is often not who buys. The e-mail is asked again for
-/// each boleto: the line of the one before is not worth paying any more.
+/// each boleto: the line of the one before is not worth paying any more. A renewal's first boleto also asks the operation to let it in.
 /// </summary>
 public sealed class NextCharge(IPaymentGateway gateway, LastCharge last, IBoletoCeiling ceiling, ISiteMailOutbox mails)
 {
@@ -26,7 +26,13 @@ public sealed class NextCharge(IPaymentGateway gateway, LastCharge last, IBoleto
 
         var kept = await last.KeepAsync(order, method, charge);
         if (method == PaymentMethod.Boleto && kept.Charge?.Id == charge.Id)
+        {
             await mails.AgainAsync(SiteMailKind.BoletoIssued, order.Id, TimeSpan.Zero, CancellationToken.None);
+            // a renewal has its company already: its boleto is what puts it at the door, and the operation hears it now
+            if (kept is { IsRenewal: true, Entry: EntryStatus.Waiting })
+                await mails.AddAsync(SiteMailKind.EntryRequested, order.Id, TimeSpan.Zero, CancellationToken.None);
+        }
+
         return Result<SiteOrderView>.Success(new SiteOrderView(ticket, kept));
     }
 

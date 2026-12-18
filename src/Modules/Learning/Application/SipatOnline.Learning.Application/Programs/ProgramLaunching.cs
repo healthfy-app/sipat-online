@@ -18,6 +18,8 @@ public sealed class ProgramLaunching(
         if (!found.IsSuccess) return Result<ProgramApplication>.Failure(found.Error);
         var sipat = found.Value;
         if (sipat.Cancelled) return Result<ProgramApplication>.Failure(ProgramErrors.Cancelled);
+        // what goes live ends by the company's last day
+        if (await access.RefuseEndAsync(sipat.EndsAt, cancellationToken) is { } late) return Result<ProgramApplication>.Failure(late);
 
         // what goes live is the days as the planner and the video editor last left them
         var saved = await programDays.ReadAsync(sipat.CourseId, cancellationToken);

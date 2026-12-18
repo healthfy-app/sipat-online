@@ -125,7 +125,7 @@ export default function TenantAppearancePage({ tenant, onSaved, embedded = false
   const working = busy || reading;
 
   const form = (
-        <form className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]" onSubmit={(event) => void save(event)}>
+        <form data-write className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]" onSubmit={(event) => void save(event)}>
           <div className="grid min-w-0 gap-4">
             <Card aria-labelledby="appearance-logo-title" role="region">
               <CardHeader>
@@ -151,7 +151,7 @@ export default function TenantAppearancePage({ tenant, onSaved, embedded = false
                       title="Escolher arquivo PNG"
                     />
                     {(previewLogo || logoBase64) && (
-                      <Button className="justify-self-start" disabled={working} size="sm" variant="ghost"
+                      <Button data-write className="justify-self-start" disabled={working} size="sm" variant="ghost"
                         onClick={() => { setRemoveLogo(true); setLogoBase64(null); setLogoName(''); setFileVersion((value) => value + 1); setNotice(''); }}>
                         <Trash2 /> Remover logo
                       </Button>
@@ -188,7 +188,7 @@ export default function TenantAppearancePage({ tenant, onSaved, embedded = false
                       title="Escolher imagem 1:1"
                     />
                     {previewBanner && (
-                      <Button className="justify-self-start" disabled={working} size="sm" variant="ghost"
+                      <Button data-write className="justify-self-start" disabled={working} size="sm" variant="ghost"
                         onClick={() => { setRemoveBanner(true); setBannerBase64(null); setBannerName(''); setFileVersion((value) => value + 1); setNotice(''); }}>
                         <Trash2 /> Remover capa
                       </Button>
@@ -226,10 +226,10 @@ export default function TenantAppearancePage({ tenant, onSaved, embedded = false
               </p>
               {changed && (
                 <div className="flex flex-wrap gap-2">
-                  <Button aria-busy={working} disabled={working || !colorsValid} type="submit">
+                  <Button data-write aria-busy={working} disabled={working || !colorsValid} type="submit">
                     {busy ? 'Salvando...' : reading ? 'Lendo arquivo...' : 'Salvar identidade visual'}
                   </Button>
-                  <Button disabled={working} onClick={reset} variant="outline">Descartar alterações</Button>
+                  <Button data-write disabled={working} onClick={reset} variant="outline">Descartar alterações</Button>
                 </div>
               )}
             </div>
@@ -332,7 +332,7 @@ export function Dropzone({ id, ariaLabel, accept, title, hint, fileName, disable
 }) {
   return (
     <div className="grid gap-2">
-      <label
+      <label data-write
         className={cn(
           'relative m-0 grid cursor-pointer justify-items-start gap-0.5 rounded-lg border border-dashed border-input px-4 py-3.5 text-sm transition-colors',
           'hover:bg-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
@@ -345,7 +345,7 @@ export function Dropzone({ id, ariaLabel, accept, title, hint, fileName, disable
         <span aria-hidden="true" className="mb-1 text-primary"><ImagePlus className="size-5" /></span>
         <strong className="font-semibold">{title}</strong>
         <span className="text-[0.8125rem] text-muted-foreground">{hint}</span>
-        <input
+        <input data-write
           accept={accept}
           aria-label={ariaLabel}
           className="absolute inset-0 size-full cursor-pointer opacity-0"

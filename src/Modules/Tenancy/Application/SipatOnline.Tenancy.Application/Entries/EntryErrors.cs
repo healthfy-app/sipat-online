@@ -22,4 +22,21 @@ public static class EntryErrors
 
     public static DomainError NeverPaid { get; } =
         new("entry.payment.never_paid", "Este pedido ainda não foi pago: não há o que devolver.", ErrorKind.Conflict);
+
+    /// <summary>A renewal is of its company already, from the panel or joined before.</summary>
+    public static DomainError JoinRenewal { get; } =
+        new("entry.join.renewal", "Este pedido já é de uma empresa que existe.", ErrorKind.Conflict);
+
+    public static DomainError JoinCompanyNotFound { get; } =
+        new("entry.join.company_not_found", "Esta empresa não está mais aqui. Atualize a página.", ErrorKind.NotFound);
+
+    /// <summary>A renewal never turns its company on: whoever turned it off decides that first.</summary>
+    public static DomainError JoinCompanyInactive { get; } =
+        new("entry.join.company_inactive", "Esta empresa está inativa. Reative a empresa antes de juntar o pedido a ela.", ErrorKind.Conflict);
+
+    public static DomainError JoinRefunded { get; } =
+        new("entry.join.refunded", "O dinheiro deste pedido foi devolvido: não há o que juntar.", ErrorKind.Conflict);
+
+    public static DomainError JoinSameCompany { get; } =
+        new("entry.join.same_company", "Esta é a empresa que o próprio pedido abriu.", ErrorKind.Conflict);
 }

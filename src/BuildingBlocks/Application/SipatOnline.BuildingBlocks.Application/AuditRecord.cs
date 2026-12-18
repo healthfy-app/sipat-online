@@ -8,4 +8,6 @@ public sealed record AuditRecord(
     string Action,
     string SubjectType,
     string SubjectId,
-    DateTimeOffset OccurredAt);
+    DateTimeOffset OccurredAt,
+    // what changed, in a few words (for example "old→new"); null when the action says it all
+    string? Detail = null);

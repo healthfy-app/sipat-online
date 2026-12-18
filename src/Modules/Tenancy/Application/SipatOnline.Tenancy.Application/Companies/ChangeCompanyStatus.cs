@@ -28,7 +28,7 @@ public sealed class ChangeCompanyStatus(ICurrentActor actor, ITenantContext tena
         }
 
         // asked again after a failure halfway, the company is already as it was wanted and its entry may not be
-        await door.FollowAsync(company.Id, command.IsActive, cancellationToken);
+        await door.FollowAsync(company.Id, command.IsActive, actor.UserId ?? "system", cancellationToken);
 
         return Result<bool>.Success(command.IsActive);
     }

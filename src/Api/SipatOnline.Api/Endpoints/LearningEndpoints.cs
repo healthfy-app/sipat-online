@@ -278,7 +278,7 @@ public static class LearningEndpoints
     {
         var statusCode = error.Code switch
         {
-            "learning.forbidden" or "learning.actor_required" => StatusCodes.Status403Forbidden,
+            "learning.forbidden" or "learning.actor_required" or SipatOnline.BuildingBlocks.Application.Plans.TrainingWindowErrors.EndedCode => StatusCodes.Status403Forbidden,
             "learning.track_not_found" or "learning.lesson_not_found" or
                 "learning.sipat_not_found" or "learning.participant_not_found" => StatusCodes.Status404NotFound,
             "learning.assignment_exists" or "learning.track_not_published" or

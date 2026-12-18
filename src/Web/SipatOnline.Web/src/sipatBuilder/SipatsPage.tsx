@@ -1,10 +1,11 @@
-import { Plus, Search } from 'lucide-react';
+import { Lock, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   cancelSipatEvent, deleteSipat, setTrainingCover, getCompanyAdministrationId, getCompanyRegistry, launchSipat, listReadyTrainings, listSipatEvents, listSipatPlans, openSipatWeek, reactivateSipatEvent,
   type CompanyRegistry, type ReadyTraining, type SipatEvent, type SipatPlanSummary,
 } from '@/api';
+import { trainingEnded } from '@/access/dates';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
@@ -19,13 +20,16 @@ import { phaseGroup, phaseGroups, phaseLabel, preparing, sipatPhase, type PhaseG
 import AudienceFilter from '@/trainings/AudienceFilter';
 import { audienceLabel } from '@/trainings/audienceLabel';
 import { duplicateTraining, myGroups } from '@/trainings/duplicateTraining';
-import TrainingCard from '@/trainings/TrainingCard';
+import TrainingCard, { type Shut } from '@/trainings/TrainingCard';
 import { periodLabel, runtime } from '@/trainings/trainingFormat';
 import PublishDialog from '@/trainings/PublishDialog';
 import { copyTrainingLink } from '@/trainings/trainingLink';
 import { inChoice } from '@/trainings/UnitTree';
 import { trainingInPlace, useUnitScope } from '@/trainings/unitScope';
 import { trainingGrid } from '@/trainings/trainingGrid';
+
+const endedShut: ReadonlySet<Shut> = new Set<Shut>(['edit', 'cover', 'publish', 'end', 'reactivate', 'delete']);
+const allShut: ReadonlySet<Shut> = new Set<Shut>([...endedShut, 'duplicate']);
 
 /**
  * The trainings of a company, the way Conteúdos lists its own: a search, a filter by phase and by who they are for, and
@@ -41,6 +45,12 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
   const unitScope = useUnitScope();
   const plan = usePlan();
   const held = !operator && plan.locked('grid');
+  // the SIPAT is over (the company reads only), and its trainings that ended are frozen: the operation is held by neither
+  const closed = plan.readOnly;
+  const frozen = (event: SipatEvent): ReadonlySet<Shut> | undefined => {
+    if (closed) return allShut;
+    return plan.termed && trainingEnded(event.endsAt) ? endedShut : undefined;
+  };
   const [events, setEvents] = useState<SipatEvent[] | null>(null);
   const [plans, setPlans] = useState<SipatPlanSummary[]>([]);
   // the units and sectors, to say who each training is for; the list works without them
@@ -178,14 +188,16 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
   const filtered = query.trim() !== '' || phase !== 'all' || audience.size > 0;
   const showAll = () => { setQuery(''); setPhase('all'); setAudience(new Map()); };
   // building one is another plan's: the button opens the board to be tried
-  const create = !(held && unitScope.mine) && <Link className={buttonVariants()} to={`${basePath}/nova${held ? '?montar=1' : ''}`}><Plus /> Novo treinamento {held && <PlanTag compact plan="Prata" />}</Link>;
+  const create = !(held && unitScope.mine) && (closed
+    ? <Button className="opacity-70" onClick={() => plan.explain('closed')} variant="outline"><Lock /> Novo treinamento</Button>
+    : <Link className={buttonVariants()} to={`${basePath}/nova${held ? '?montar=1' : ''}`}><Plus /> Novo treinamento {held && <PlanTag compact plan="Prata" />}</Link>);
   return <Page>
     <PageHeader actions={create} description={held ? 'Os treinamentos que a SIPAT Online preparou para a sua empresa. Entre e veja a grade de cada um.' : unitScope.mine ? 'Os treinamentos da sua unidade, e os da empresa que chegam a ela.' : 'Os treinamentos da empresa, cada um com os seus dias.'} title="Conteúdos" />
     {!operator && <PlanStrip />}
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
     {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
     {!events && !error && <LoadingState>Carregando os treinamentos...</LoadingState>}
-    {events && total === 0 && !held && <EmptyState action={<Link className={buttonVariants()} to={`${basePath}/nova`}>Criar o primeiro treinamento</Link>}
+    {events && total === 0 && !held && <EmptyState action={closed ? <Button onClick={() => plan.explain('closed')} variant="outline"><Lock /> Criar o primeiro treinamento</Button> : <Link className={buttonVariants()} to={`${basePath}/nova`}>Criar o primeiro treinamento</Link>}
       description="Defina a data de início, quantos dias e o assunto de cada dia." title="Nenhum treinamento ainda." />}
     {events && total === 0 && held && unitScope.mine && <EmptyState description="Quando a empresa publicar um treinamento para a sua unidade, ele aparece aqui." title="Nenhum treinamento ainda." />}
     {events && total === 0 && held && !unitScope.mine && ready && <EmptyState
@@ -238,6 +250,8 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
               onPublish={current === 'created' && theirs(event) ? () => setPublishing(event) : undefined}
               onReactivate={cancelled && theirs(event) ? () => void reactivate(event) : undefined}
               onShare={event.status === 'Published' ? () => void share(event) : undefined}
+              onShut={() => plan.explain(closed ? 'closed' : 'ended')}
+              shut={frozen(event)}
               openTo={`${basePath}/${event.id}`}
               period={periodLabel(event.startsAt, event.endsAt)}
               phase={held && phaseGroup(current) === 'draft' ? preparing : phaseLabel[current]}

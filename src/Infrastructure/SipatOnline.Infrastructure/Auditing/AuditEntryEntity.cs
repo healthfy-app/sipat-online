@@ -15,4 +15,6 @@ public sealed class AuditEntryEntity
     public string SubjectId { get; set; } = string.Empty;
 
     public DateTimeOffset OccurredAt { get; set; }
+
+    public string? Detail { get; set; }
 }

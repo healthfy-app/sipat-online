@@ -1,4 +1,5 @@
 import type { FinanceCompanyRow, FinanceReport, FinanceSale, SiteOrderRow } from '@/api';
+import type { JoinableOrder } from '@/entries/JoinToCompany';
 import { finder } from '@/lib/search';
 import { cnpjText, dayOf, phoneText, saleStatus, statusNames, type SaleStatus } from './format';
 
@@ -15,6 +16,8 @@ export interface HistorySale {
   /** Paid on the site, and nobody created the company's access yet. */
   noAccess: boolean;
   direct: { company: FinanceCompanyRow; sale: FinanceSale } | null;
+  /** An order of the site that the operation may join to a company that exists, or that already is another SIPAT of one. */
+  order: JoinableOrder | null;
 }
 
 const orderStatus: Record<SiteOrderRow['status'], HistoryStatus> = { Pending: 'waiting', Paid: 'received', Active: 'received', Refunded: 'refunded' };
@@ -35,12 +38,14 @@ export function salesHistory(report: FinanceReport, orders: SiteOrderRow[]): His
   const written = report.companies.flatMap(company => company.sales.filter(sale => !known.has(sale.id)).map((sale): HistorySale => ({
     key: sale.id, day: sale.day, origin: sale.origin, company: company.name, value: sale.value, people: sale.people, plan: company.plan,
     status: saleStatus(sale, report.today), number: sale.number, note: sale.note, buyer: null, noAccess: false,
-    direct: sale.origin === 'Direct' ? { company, sale } : null,
+    direct: sale.origin === 'Direct' ? { company, sale } : null, order: null,
   })));
   const site = orders.map((order): HistorySale => ({
     key: order.id, ...standing(order, report.today), origin: 'Site', company: order.company, value: order.value, people: order.people, plan: order.plan,
     number: order.number, note: null, noAccess: order.status === 'Paid',
     buyer: { name: order.name, email: order.email, phone: phoneText(order.phone), cnpj: cnpjText(order.cnpj) }, direct: null,
+    // a given-back order is over: there is nothing left to join
+    order: order.status === 'Refunded' ? null : { id: order.id, number: order.number, company: order.company, companyId: order.companyId, renewal: order.renewal, knownCompany: order.knownCompany },
   })).filter(sale => sale.day.startsWith(`${report.year}-`));
   return [...written, ...site].sort((a, b) => b.day.localeCompare(a.day));
 }

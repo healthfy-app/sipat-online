@@ -35,6 +35,14 @@ public static class TenancyErrors
 
     public static DomainError PeopleLimitNotFound { get; } = new("tenant.people_limit.not_found", CompanyNotFound, ErrorKind.NotFound);
 
+    public static DomainError AccessForbidden { get; } =
+        new("tenant.access.forbidden", "Somente a operação pode alterar o prazo de uso de uma empresa.", ErrorKind.Forbidden);
+
+    public static DomainError AccessReasonTooLong { get; } =
+        new("tenant.access.reason_too_long", "O motivo deve ter no máximo 200 caracteres.");
+
+    public static DomainError AccessNotFound { get; } = new("tenant.access.not_found", CompanyNotFound, ErrorKind.NotFound);
+
     public static DomainError Avatar3dForbidden { get; } =
         new("tenant.avatar_3d.forbidden", "Somente a operação pode ligar ou desligar o personagem 3D de uma empresa.", ErrorKind.Forbidden);
 

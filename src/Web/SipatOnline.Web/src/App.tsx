@@ -11,10 +11,12 @@ import {
   Routes,
   useNavigate,
   useLocation,
-  useNavigationType,
 } from 'react-router-dom';
 import {
   ApiError,
+  companyClosed,
+  companyClosedCode,
+  type ClosedRefusal,
   configureCompanyAdministration,
   getCompanyCapabilities,
   isInsideCompany,
@@ -22,9 +24,9 @@ import {
   type CompanyCapabilities,
   getCompanyAdministrationId,
   getSession,
+  signOut,
   getTenantBranding,
   signIn,
-  signOut,
   type IdentitySession,
   type TenantBranding,
 } from './api';
@@ -49,9 +51,14 @@ import { reloadForNewVersion } from './lib/newVersion';
 import { operationPages } from './operationPages';
 import { CompanyAdminNav } from './shell/CompanyAdminNav';
 import { SidebarAccount } from './shell/SidebarAccount';
+import ScrollToTopOnNavigate from './shell/ScrollToTopOnNavigate';
 import TenantIdentity from './shell/TenantIdentity';
 import LoadingState from './LoadingState';
 import { PlanProvider } from './plans/PlanContext';
+import AccessStrip from './access/AccessStrip';
+import ClosedCompanyScreen from './access/ClosedCompanyScreen';
+import ReadOnlyFence from './access/ReadOnlyFence';
+import { dayLabel } from './access/dates';
 import PlanDoor from './plans/PlanDoor';
 import { useNewVersionReload } from './versionWatch';
 import VideoUploadTray from './videoUploads/VideoUploadTray';
@@ -98,6 +105,7 @@ const SignupDeskPage = lazy(() => import('./signup/SignupDeskPage').catch(reload
 type AppState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
+  | { status: 'closed'; accessUntil?: string; company?: string; tenant: TenantBranding | null }
   | { status: 'ready'; tenant: TenantBranding; session: IdentitySession | null; platformPortal: boolean };
 
 const companyContextKey = 'sipat-company-administration';
@@ -109,9 +117,11 @@ export default function App() {
     let active = true;
 
     async function initialize() {
+      let seen: TenantBranding | null = null;
       try {
         configureCompanyAdministration(null);
         const portalTenant = await getTenantBranding();
+        seen = portalTenant;
         // whose address this is comes from the server, not from the look: the operation's address painted as a company
         // still signs in as the operation (taken for a company's, it refused the operator and hid a session that was on)
         const platformPortal = portalTenant.platformPortal ?? portalTenant.tenantKey === 'platform';
@@ -132,6 +142,11 @@ export default function App() {
           setState({ status: 'ready', tenant, session, platformPortal });
         }
       } catch (error) {
+        // an old session of a company whose SIPAT is over: the server refuses the session itself; say why instead of "unavailable"
+        if (active && error instanceof ApiError && error.code === companyClosedCode) {
+          setState({ status: 'closed', accessUntil: error.accessUntil, company: error.company, tenant: seen });
+          return;
+        }
         if (active) {
           setState({
             status: 'error',
@@ -186,6 +201,12 @@ export default function App() {
 
   if (state.status === 'loading') {
     return <main className="app-loading"><LoadingState>Carregando o portal...</LoadingState></main>;
+  }
+
+  if (state.status === 'closed') {
+    const leave = () => { void signOut().catch(() => undefined).finally(() => window.location.assign('/login')); };
+    return <ClosedCompanyScreen accessUntil={state.accessUntil} company={state.company ?? state.tenant?.tenantName ?? ''}
+      identity={state.tenant ? <TenantIdentity tenant={state.tenant} compact={false} logoAlone /> : undefined} onSignOut={leave} />;
   }
 
   if (state.status === 'error') {
@@ -351,7 +372,7 @@ export default function App() {
             />
             <Route
               path="/admin/videos"
-              element={administered(<VideoLibraryPage company />)}
+              element={administered(<ReadOnlyFence><VideoLibraryPage company /></ReadOnlyFence>)}
             />
             <Route
               path="/admin/treinamentos/:sipatId/editar"
@@ -408,7 +429,7 @@ export default function App() {
             />
             <Route
               path="/admin/autocadastro"
-              element={managed(<SignupDeskPage changesDoor={session?.can.operate} company={state.tenant.tenantName} logo={state.tenant.logoReference} />)}
+              element={managed(<ReadOnlyFence><SignupDeskPage changesDoor={session?.can.operate} company={state.tenant.tenantName} logo={state.tenant.logoReference} /></ReadOnlyFence>)}
             />
             <Route
               path="/platform/companies/:companyId/autocadastro"
@@ -423,8 +444,8 @@ export default function App() {
               path="/admin/appearance"
               element={administered(
                 <PlanDoor lock="branding">
-                  <BrandingPage tenant={state.tenant} onSaved={tenant => setState(current =>
-                    current.status === 'ready' ? { ...current, tenant } : current)} />
+                  <ReadOnlyFence><BrandingPage tenant={state.tenant} onSaved={tenant => setState(current =>
+                    current.status === 'ready' ? { ...current, tenant } : current)} /></ReadOnlyFence>
                 </PlanDoor>,
               )}
             />
@@ -511,7 +532,10 @@ function LoginPage({
       const session = await onSignIn(loginIdentifier.trim(), password);
       navigate(getLandingPage(session), { replace: true });
     } catch (submitError) {
-      setError(getErrorMessage(submitError));
+      // right password, but the company's SIPAT is over: only its administrators come in now
+      setError(submitError instanceof ApiError && submitError.code === companyClosedCode && submitError.accessUntil && submitError.company
+        ? `A SIPAT da ${submitError.company} terminou em ${dayLabel(submitError.accessUntil)}.`
+        : getErrorMessage(submitError));
     } finally {
       setIsSubmitting(false);
     }
@@ -674,11 +698,22 @@ function ProtectedPortal({
   const administers = !!session && administersCompany(session);
   const [capabilities, setCapabilities] = useState<CompanyCapabilities | null>(null);
   const [planSettled, setPlanSettled] = useState(false);
+  // one read at a time: a refusal that comes during a read must not start another
+  const reading = useRef(false);
   const readPlan = useCallback(() => {
-    if (!manages) return;
-    getCompanyCapabilities().then(setCapabilities, () => undefined).finally(() => setPlanSettled(true));
+    if (!manages || reading.current) return;
+    reading.current = true;
+    getCompanyCapabilities().then(setCapabilities, () => undefined).finally(() => { reading.current = false; setPlanSettled(true); });
   }, [manages]);
   useEffect(() => { readPlan(); }, [readPlan]);
+  // the server says the SIPAT is over (a session left open at the turn of the day): the people of the company get the closed
+  // screen; the administration reads the term again, and its panel shows the strip and the locks
+  const [closedRefusal, setClosedRefusal] = useState<ClosedRefusal | null>(null);
+  useEffect(() => {
+    const refused = (event: Event) => { if (administers) readPlan(); else setClosedRefusal((event as CustomEvent<ClosedRefusal>).detail); };
+    window.addEventListener(companyClosed, refused);
+    return () => window.removeEventListener(companyClosed, refused);
+  }, [administers, readPlan]);
   // the operation changed the plan meanwhile: coming back to the tab is enough to have it
   useEffect(() => {
     const back = () => { if (document.visibilityState === 'visible') { readPlan(); onRefreshSession(); } };
@@ -732,6 +767,11 @@ function ProtectedPortal({
     window.sessionStorage.removeItem(companyContextKey);
   }
 
+  if (closedRefusal && !administers) {
+    return <ClosedCompanyScreen accessUntil={closedRefusal.accessUntil} company={closedRefusal.company ?? tenant.tenantName}
+      identity={<TenantIdentity tenant={tenant} compact={false} logoAlone />} onSignOut={() => void handleSignOut()} />;
+  }
+
   // the same links serve the desktop sidebar and the phone menu
   const sidebarNav = (
     <>
@@ -748,7 +788,7 @@ function ProtectedPortal({
 
   return (
     // the operation's own pages are held by no plan, not even while they look at one company
-    <PlanProvider buys={!mine} capabilities={isPlatformOperator && !isPlatformCompanyContext ? null : capabilities} companyName={tenant.tenantName} settled={planSettled || !manages}>
+    <PlanProvider buys={!mine} operator={isPlatformOperator} capabilities={isPlatformOperator && !isPlatformCompanyContext ? null : capabilities} companyName={tenant.tenantName} settled={planSettled || !manages}>
     <UnitScopeProvider companyId={isPlatformOperator && !isPlatformCompanyContext ? companyWorkspaceId ?? undefined : undefined} enabled={companyPages} mine={mine}
       reaches={mine ? session.coordinates.map(unit => unit.id).join() : undefined} scopeKey={unitScopeCompany ? `company:${unitScopeCompany}` : tenant.tenantKey}>
     {/* the chat: for the people of a company, and for the operation while it is inside one */}
@@ -897,6 +937,8 @@ function ProtectedPortal({
           tabIndex={-1}
         >
           {error && <p className="form-error" role="alert">{error}</p>}
+          {/* when the SIPAT closes, and once closed: on every page of the company's panel */}
+          {!isLearnerOnly && manages && <div className="mb-4 empty:hidden"><AccessStrip /></div>}
           {/* an administrator who also takes trainings keeps the admin menu, and the participant pages keep their look */}
           {/* a page that loads on demand shows this for the moment it takes; the menu around it stays */}
           <Suspense fallback={<LoadingState>Carregando...</LoadingState>}>
@@ -976,14 +1018,4 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error
     ? error.message
     : 'Ocorreu um erro inesperado. Tente novamente.';
-}
-
-/** A new screen opens at its top; going back (POP) keeps the browser's own scroll restore. */
-function ScrollToTopOnNavigate() {
-  const { pathname } = useLocation();
-  const navigationType = useNavigationType();
-  useEffect(() => {
-    if (navigationType !== 'POP') window.scrollTo(0, 0);
-  }, [pathname, navigationType]);
-  return null;
 }

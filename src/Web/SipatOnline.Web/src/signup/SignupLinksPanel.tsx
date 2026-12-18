@@ -86,7 +86,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
     {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
 
     {desk.links.length === 0
-      ? <EmptyState action={<Button onClick={() => onCreating(true)}><Link2 aria-hidden="true" />Criar o primeiro link</Button>}
+      ? <EmptyState action={<Button data-write onClick={() => onCreating(true)}><Link2 aria-hidden="true" />Criar o primeiro link</Button>}
         description={desk.door ? 'Um link serve para muita gente. Crie um para a empresa toda, ou um para cada unidade ou turno: se um vazar, você encerra só ele.'
           : 'Um link serve para muita gente, e quem se cadastra por ele cai na sua unidade. Crie um por turno, se quiser: se um vazar, você encerra só ele.'} title="Nenhum link de cadastro ainda" />
       : <ul className={cn('m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-3 p-0', cascade)}>
@@ -115,13 +115,13 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
               <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild><Button aria-label={`Opções do link ${link.name}`} className="-mt-1 -mr-1 rounded-full text-white/80 hover:bg-white/10 hover:text-white" disabled={busy} size="icon-sm" variant="ghost"><MoreHorizontal aria-hidden="true" /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent>
-                  <DropdownMenuItem onSelect={() => setEditing(link)}><Pencil aria-hidden="true" />Editar</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => changeKey(link)}><KeyRound aria-hidden="true" />Trocar a chave</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void run(() => changeSignupLink(link.id, { ...changeOf(link), isOpen: !link.isOpen }), link.isOpen ? 'Link encerrado. Ninguém mais se cadastra por ele.' : 'Link aberto de novo.')}>
+                  <DropdownMenuItem data-write onSelect={() => setEditing(link)}><Pencil aria-hidden="true" />Editar</DropdownMenuItem>
+                  <DropdownMenuItem data-write onSelect={() => changeKey(link)}><KeyRound aria-hidden="true" />Trocar a chave</DropdownMenuItem>
+                  <DropdownMenuItem data-write onSelect={() => void run(() => changeSignupLink(link.id, { ...changeOf(link), isOpen: !link.isOpen }), link.isOpen ? 'Link encerrado. Ninguém mais se cadastra por ele.' : 'Link aberto de novo.')}>
                     {link.isOpen ? <><Lock aria-hidden="true" />Encerrar</> : <><LockOpen aria-hidden="true" />Abrir de novo</>}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => {
+                  <DropdownMenuItem data-write onSelect={() => {
                     if (window.confirm(`Excluir o link “${link.name}”? Quem já se cadastrou por ele continua, e quem está esperando também.`)) void run(() => removeSignupLink(link.id), 'Link excluído.');
                   }} variant="destructive"><Trash2 aria-hidden="true" />Excluir</DropdownMenuItem>
                 </DropdownMenuContent>
@@ -133,8 +133,8 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
               <p className="m-0 flex items-start gap-2 text-sm leading-snug font-medium"><ShieldAlert aria-hidden="true" className="mt-px size-4.5 shrink-0" />
                 <span>Ninguém entra direto por este link agora. {whole(link.misses)} tentativas deram nome ou matrícula que não batem com a lista do RH: pode ser alguém adivinhando. Todos esperam você liberar.</span></p>
               <div className="flex flex-wrap gap-2">
-                <Button disabled={busy} onClick={() => changeKey(link)} size="sm" variant="outline"><KeyRound aria-hidden="true" />Trocar a chave</Button>
-                <Button disabled={busy} onClick={() => {
+                <Button data-write disabled={busy} onClick={() => changeKey(link)} size="sm" variant="outline"><KeyRound aria-hidden="true" />Trocar a chave</Button>
+                <Button data-write disabled={busy} onClick={() => {
                   if (window.confirm('Conferiu quem se cadastrou por este link e são pessoas da empresa? Quem estiver na lista do RH volta a entrar na hora.')) void run(() => trustSignupLink(link.id), 'O link voltou ao normal.');
                 }} size="sm" variant="ghost">São pessoas da empresa</Button>
               </div>
@@ -150,7 +150,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
 
             {!mine && <div aria-label={`Como entra quem se cadastra por ${link.name}`} className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="group">
               {([[true, 'Entra direto'], [false, 'Pedido de espera']] as const).map(([direct, label]) =>
-                <button aria-pressed={link.direct === direct} className={cn('m-0 min-h-9 cursor-pointer rounded-md border-0 px-2 text-[0.8125rem] font-semibold transition-colors disabled:cursor-default',
+                <button data-write aria-pressed={link.direct === direct} className={cn('m-0 min-h-9 cursor-pointer rounded-md border-0 px-2 text-[0.8125rem] font-semibold transition-colors disabled:cursor-default',
                   link.direct === direct ? 'bg-card text-foreground shadow-card' : 'bg-transparent text-muted-foreground hover:text-foreground')}
                   disabled={busy} key={label} onClick={() => setDirect(link, direct)} type="button">{label}</button>)}
             </div>}

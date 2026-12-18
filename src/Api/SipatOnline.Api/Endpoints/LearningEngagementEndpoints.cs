@@ -16,7 +16,7 @@ public static class LearningEngagementEndpoints
     public static IEndpointRouteBuilder MapLearningEngagementEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var learning = endpoints.MapGroup("/api/learning").RequireAuthorization("ParticipateInLearning").WithTags("Learning activities");
-        learning.MapGet("/tracks/{trackId:guid}/activities", async (Guid trackId, LearningEngagementService service, CancellationToken token) =>
+        learning.MapGet("/tracks/{trackId:guid}/activities", async (Guid trackId, LearningActivitiesService service, CancellationToken token) =>
         {
             var result = await service.GetActivitiesAsync(trackId, token);
             return result.IsSuccess ? Results.Ok(new
@@ -46,7 +46,7 @@ public static class LearningEngagementEndpoints
         });
         learning.MapPut("/tracks/{trackId:guid}/activities/{activityId}/outcome", async (
             Guid trackId, string activityId, ActivityOutcomeRequest request, HttpContext context,
-            LearningEngagementService service, CancellationToken token) =>
+            LearningActivitiesService service, CancellationToken token) =>
         {
             var result = await service.SaveOutcomeAsync(trackId, activityId, request.Outcome, request.LessonId, token, request.Score ?? 0, request.Stars ?? 0,
                 request.Answers?.Take(ActivityOutcomeRequest.MaximumAnswers).ToArray(), request.GameId);
@@ -54,7 +54,7 @@ public static class LearningEngagementEndpoints
         });
         // what the participant says of the game on its result screen: liked it, did not, or took it back
         learning.MapPut("/tracks/{trackId:guid}/activities/{activityId}/reaction", async (
-            Guid trackId, string activityId, ActivityReactionRequest request, LearningEngagementService service, CancellationToken token) =>
+            Guid trackId, string activityId, ActivityReactionRequest request, LearningActivitiesService service, CancellationToken token) =>
         {
             var result = await service.SaveReactionAsync(trackId, activityId, request.Liked, token, request.GameId);
             return result.IsSuccess ? Results.Ok(new { saved = true }) : Problem(result.Error);
@@ -438,7 +438,7 @@ public static class LearningEngagementEndpoints
 
     internal static IResult Problem(DomainError error) => Results.Problem(
         statusCode: error.Code.EndsWith("_not_found", StringComparison.Ordinal) ? 404 :
-            error.Code.EndsWith("forbidden", StringComparison.Ordinal) ? 403 :
+            error.Code.EndsWith("forbidden", StringComparison.Ordinal) || error.Kind == ErrorKind.Forbidden ? 403 :
             error.Code is "learning.certificate_pending" or "learning.certificate_logo_pending" or "learning.certificate_busy"
                 or "learning.activity.stale" or DayOpening.ClosedCode ? 409 : 400,
         title: error.Code, detail: error.Message, extensions: new Dictionary<string, object?> { ["code"] = error.Code });

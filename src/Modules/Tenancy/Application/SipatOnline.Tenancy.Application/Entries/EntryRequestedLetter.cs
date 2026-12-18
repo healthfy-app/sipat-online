@@ -5,7 +5,7 @@ namespace SipatOnline.Tenancy.Application.Entries;
 
 /// <summary>
 /// To SIPAT Online, once a company that did not wait for the payment created its password: somebody has to let it in, or
-/// not. An answer goes to the buyer.
+/// not. An answer goes to the buyer. A renewal paid by boleto asks the same as soon as the boleto is issued, in its own words.
 /// </summary>
 public sealed class EntryRequestedLetter(ISiteOrderStore orders, ISiteMailDesk desk) : ISiteMailWriter
 {
@@ -17,11 +17,13 @@ public sealed class EntryRequestedLetter(ISiteOrderStore orders, ISiteMailDesk d
 
         var buyer = order.Buyer;
         var content = new MailContent(
-            $"{buyer.Company} criou a senha e espera a liberação.",
-            "Empresa pendente",
+            order.IsRenewal ? $"Renovação de {buyer.Company}: o boleto saiu e espera a liberação." : $"{buyer.Company} criou a senha e espera a liberação.",
+            order.IsRenewal ? "Renovação pendente" : "Empresa pendente",
             $"{buyer.Company} espera",
             "a sua liberação.",
-            [$"{buyer.Company} contratou pelo site e já criou a senha. O portal só abre quando a operação liberar a entrada, ou quando o pagamento for confirmado."])
+            [order.IsRenewal
+                ? $"{buyer.Company} pediu outra SIPAT pelo painel e escolheu boleto. A data, o plano e o limite da empresa só mudam quando a operação liberar a entrada, ou quando o pagamento for confirmado."
+                : $"{buyer.Company} contratou pelo site e já criou a senha. O portal só abre quando a operação liberar a entrada, ou quando o pagamento for confirmado."])
         {
             Action = new MailAction("Abrir as empresas pendentes", desk.EntriesPage,
                 "Liberar a entrada não muda o pagamento: ele continua pendente até o banco confirmar ou a operação mudar."),
@@ -41,7 +43,7 @@ public sealed class EntryRequestedLetter(ISiteOrderStore orders, ISiteMailDesk d
             Closing = ["Para falar com o comprador, é só responder a este e-mail."],
         };
         return new MailLetter(desk.Operation, buyer.Email, buyer.Name,
-            $"Pendente de liberação: {buyer.Company} - {order.Plan}, {OrderWords.Money(order.Value)}", content);
+            $"{(order.IsRenewal ? "Renovação pendente" : "Pendente de liberação")}: {buyer.Company} - {order.Plan}, {OrderWords.Money(order.Value)}", content);
     }
 
     private static IEnumerable<MailFact> Due(SiteOrder order)

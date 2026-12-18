@@ -26,16 +26,17 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
         if (experience is null) return null;
         var track = await db.LearningTracks.AsNoTracking().SingleAsync(item => item.TenantId == tenantId && item.Id == trackId, token);
         var revisionId = track.CurrentRevisionId!.Value;
+        var endsAt = experience.Track.SipatEndsAt;
         // the games are of a plan: a company that came down from it keeps the days it delivered, without them, and has
         // them back with the plan
         var plan = await db.Tenants.AsNoTracking().Where(item => item.Id == tenantId).Select(item => item.Plan).SingleAsync(token);
-        if (!CompanyCapabilities.Of(plan).Quizzes) return new LearningActivities(revisionId, [], track.OpensOn);
+        if (!CompanyCapabilities.Of(plan).Quizzes) return new LearningActivities(revisionId, [], track.OpensOn, endsAt);
         var snapshot = await db.LearningContentSnapshots.AsNoTracking()
             .SingleOrDefaultAsync(item => item.TenantId == tenantId && item.RevisionId == revisionId, token);
-        if (snapshot is null) return new LearningActivities(revisionId, [], track.OpensOn);
+        if (snapshot is null) return new LearningActivities(revisionId, [], track.OpensOn, endsAt);
         var content = JsonSerializer.Deserialize<LearningContentSnapshot>(snapshot.ContentJson, JsonOptions)
             ?? throw new InvalidOperationException("The published learning snapshot is invalid.");
-        if (!content.GamificationEnabled) return new LearningActivities(revisionId, [], track.OpensOn);
+        if (!content.GamificationEnabled) return new LearningActivities(revisionId, [], track.OpensOn, endsAt);
         var outcomes = await db.LearningActivityOutcomes.AsNoTracking()
             .OfCompany(tenantId).Where(item => item.ParticipantId == participantId && item.RevisionId == revisionId)
             .ToDictionaryAsync(item => item.ActivityId, item => item.Outcome, token);
@@ -68,7 +69,7 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
                     lesson.Id, checkpoint.TimeMilliseconds, outcomes.GetValueOrDefault(id)));
             }
         }
-        return new LearningActivities(revisionId, activities, track.OpensOn);
+        return new LearningActivities(revisionId, activities, track.OpensOn, endsAt);
     }
 
     public async Task SaveOutcomeAsync(Guid tenantId, Guid participantId, Guid revisionId, string activityId, string outcome,

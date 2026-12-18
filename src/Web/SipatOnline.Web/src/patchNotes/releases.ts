@@ -16,11 +16,22 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.62.0', date: '18/12/2026', title: 'Parceiros: revendedores com painel próprio',
+    version: '1.63.0', date: '18/12/2026', title: 'Parceiros: revendedores com painel próprio',
     changes: [
       { kind: 'novo', text: 'Parceiros (revendedores) da SIPAT Online: cada parceiro tem endereço e marca próprios e um painel com as empresas que cuida, uma por linha, com a logo, o plano, quantas pessoas de quantas, o treinamento e em que pé ele está.' },
       { kind: 'novo', text: 'O gestor do parceiro entra em cada empresa dele para montar os treinamentos, cuidar das pessoas e da marca. Comentários, curtidas e chat ficam só para leitura, e o Ajuda e suporte e o Monitor de Desempenho não aparecem para ele. As empresas continuam como são, com a marca e o login delas.' },
       { kind: 'novo', text: 'Na SIPAT Online, o menu Parceiros cria parceiros, adiciona gestores, liga e desliga empresas e mostra o painel de cada parceiro como os gestores dele veem. A lista de empresas mostra de qual parceiro cada uma é.' },
+      { kind: 'novo', text: 'O portal do parceiro tem barra lateral: Empresas, Conteúdos, Colaboradores, Curtidas e comentários, Chat e Identidade visual. Cada tela junta todas as empresas dele, com filtro por empresa, e é a mesma tela que a SIPAT Online usa. Numa empresa com o prazo de uso vencido, o gestor só lê, como o administrador.' },
+    ],
+  },
+  {
+    version: '1.62.0', date: '18/12/2026', title: 'Prazo de uso da empresa e "Fazer outra SIPAT"',
+    changes: [
+      { kind: 'novo', text: 'A empresa pode ter um prazo de uso, a data "Aberta até". Até esse dia, tudo funciona como sempre. Quando a empresa tem prazo de uso, o administrador vê um aviso com a data nos últimos 7 dias. Empresa sem prazo de uso continua como sempre.' },
+      { kind: 'novo', text: 'Quando a empresa tem prazo de uso, depois dele só os administradores entram, e só para ler e baixar: relatórios, números e certificados continuam guardados na plataforma. Os colaboradores e coordenadores não entram mais.' },
+      { kind: 'novo', text: 'Quando a empresa tem prazo de uso, o treinamento fica congelado à meia-noite depois do último dia: ninguém da empresa muda nome, datas, dias ou vídeos, e o participante não assiste mais nem soma progresso. Assim, o resultado de uma SIPAT antiga não muda. Para usar de novo, é só duplicar.' },
+      { kind: 'novo', text: 'Quando a empresa tem prazo de uso, "Fazer outra SIPAT" leva o administrador à compra de mais uma SIPAT para a mesma empresa. Com o pagamento confirmado, a empresa abre de novo, com as mesmas pessoas, o mesmo endereço e todo o histórico.' },
+      { kind: 'novo', text: 'Na SIPAT Online, cada empresa ganhou a tela Ciclo de vida, que mostra em que ponto ela está, e a lista de empresas ganhou a coluna "Aberta até". O botão "Prazo de uso" muda a data, e "Juntar à empresa" leva um pedido do site para uma empresa que já existe.' },
     ],
   },
   {

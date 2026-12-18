@@ -12,7 +12,7 @@ namespace SipatOnline.Infrastructure.Learning;
 /// any moment of them; the ones that also reach others (the whole company, several units, a sector of every unit) they
 /// see once those are out, and do not change. Who says whose a training is, is its audience now, never who made it.
 /// </summary>
-public sealed class TrainingReach(PlatformDbContext db, ICompanyReach companyReach)
+public sealed class TrainingReach(PlatformDbContext db, ICompanyReach companyReach, TrainingWindow window)
 {
     /// <summary>Only the trainings they see.</summary>
     public async Task<IQueryable<SipatEventEntity>> VisibleAsync(IQueryable<SipatEventEntity> trainings, CancellationToken token)
@@ -45,6 +45,16 @@ public sealed class TrainingReach(PlatformDbContext db, ICompanyReach companyRea
         return !changes || await OwnsAsync(tenant, trainingId, token)
             ? Result<SipatEventEntity>.Success(training)
             : Result<SipatEventEntity>.Failure(NotTheirs);
+    }
+
+    /// <summary>The training, tracked, to change: theirs, and not ended (<see cref="TrainingWindow"/>).</summary>
+    public async Task<Result<SipatEventEntity>> FindToChangeAsync(Guid tenant, Guid trainingId, CancellationToken token)
+    {
+        var found = await FindAsync(tenant, trainingId, changes: true, token);
+        if (!found.IsSuccess) return found;
+        return await window.RefuseChangeAsync(found.Value.EndsAt, token) is { } ended
+            ? Result<SipatEventEntity>.Failure(ended)
+            : found;
     }
 
     /// <summary>Whether it is theirs to change.</summary>

@@ -19,6 +19,8 @@ public sealed class ActivateSiteOrder(ISiteOrderStore orders, ISiteOrderTickets 
     {
         if (tickets.Read(command.Ticket) is not { } id || await orders.FindAsync(id, cancellationToken) is not { } order)
             return Result<SiteOrderView>.Failure(SiteOrderErrors.NotFound);
+        // a renewal's company is there already, and its buyer comes in with the password they have
+        if (order.IsRenewal) return Result<SiteOrderView>.Failure(SiteOrderErrors.AlreadyUsed);
         if (order is { Status: SiteOrderStatus.Pending, Entry: EntryStatus.None }) return Result<SiteOrderView>.Failure(SiteOrderErrors.NotPaid);
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);

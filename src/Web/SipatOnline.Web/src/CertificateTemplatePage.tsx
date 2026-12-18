@@ -133,7 +133,7 @@ export default function CertificateTemplatePage({ tenant, embedded = false }: { 
         {saved === null && error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
 
         {saved !== null && (
-          <form className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" onSubmit={(event) => void save(event)}>
+          <form data-write className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" onSubmit={(event) => void save(event)}>
             <div className="grid min-w-0 gap-4">
               {slots.map(({ slot, title, description, pick, hint, maxBytes, maxSide, limit, frame }) => {
                 const source = preview(slot);
@@ -166,7 +166,7 @@ export default function CertificateTemplatePage({ tenant, embedded = false }: { 
                             title={pick}
                           />
                           {source && (
-                            <Button className="justify-self-start" disabled={working} size="sm" variant="ghost"
+                            <Button data-write className="justify-self-start" disabled={working} size="sm" variant="ghost"
                               onClick={() => { setDraft(slot, { ...untouched, remove: true }); setFileVersion((value) => value + 1); setNotice(''); }}>
                               <Trash2 /> Remover
                             </Button>
@@ -187,10 +187,10 @@ export default function CertificateTemplatePage({ tenant, embedded = false }: { 
                 </p>
                 {changed && (
                   <div className="flex flex-wrap gap-2">
-                    <Button aria-busy={working} disabled={working} type="submit">
+                    <Button data-write aria-busy={working} disabled={working} type="submit">
                       {busy ? 'Salvando...' : reading ? 'Lendo arquivo...' : 'Salvar certificado'}
                     </Button>
-                    <Button disabled={working} onClick={reset} variant="outline">Descartar alterações</Button>
+                    <Button data-write disabled={working} onClick={reset} variant="outline">Descartar alterações</Button>
                   </div>
                 )}
               </div>

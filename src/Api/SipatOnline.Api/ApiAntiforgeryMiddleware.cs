@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
+using SipatOnline.BuildingBlocks.Endpoints;
 
 namespace SipatOnline.Api;
 
@@ -48,6 +49,5 @@ public sealed class ApiAntiforgeryMiddleware(RequestDelegate next)
         !request.Path.Equals(ClientErrorsPath, StringComparison.OrdinalIgnoreCase) &&
         !request.Path.Equals(ClientVitalsPath, StringComparison.OrdinalIgnoreCase) &&
         !request.Path.StartsWithSegments(SitePath, StringComparison.OrdinalIgnoreCase) &&
-        !(HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method) ||
-          HttpMethods.IsOptions(request.Method) || HttpMethods.IsTrace(request.Method));
+        HttpWrites.IsWrite(request.Method);
 }

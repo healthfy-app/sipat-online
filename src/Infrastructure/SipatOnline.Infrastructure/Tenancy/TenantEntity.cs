@@ -95,4 +95,7 @@ public sealed class TenantEntity
 
     /// <summary>The registration of the company or the partner: 14 characters, no punctuation.</summary>
     public string? Cnpj { get; set; }
+
+    /// <summary>The last day the company is open, inclusive, in Brasília; null is no term (see CompanyAccess).</summary>
+    public DateOnly? AccessUntil { get; set; }
 }

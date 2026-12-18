@@ -45,6 +45,7 @@ public static class IdentityModule
         services.AddScoped<IParticipantArrival, LearningParticipantArrival>();
         services.AddScoped<ISessionQueries, EfSessionQueries>();
         services.AddScoped<ILoginThrottle, LoginAttemptLimiter>();
+        services.AddScoped<ClosedCompanyLogin>();
         services.AddOptions<LoginRateLimitOptions>().BindConfiguration(LoginRateLimitOptions.SectionName);
         services.AddScoped<ILoginAttemptCounter, EfLoginAttemptCounter>();
         services.AddScoped<IPendingSignups, PendingSignups>();

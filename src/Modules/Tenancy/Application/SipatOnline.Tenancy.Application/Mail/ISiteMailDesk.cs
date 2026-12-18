@@ -27,6 +27,9 @@ public interface ISiteMailDesk
     /// <summary>The checkout of the site with a plan and a number of people already chosen.</summary>
     string BuyPage(string plan, int people);
 
+    /// <summary>The checkout of the site for another SIPAT of a company, opened by its renewal ticket.</summary>
+    string RenewPage(string ticket);
+
     /// <summary>
     /// How long the welcome waits after the portal is created: the certificate of a new address takes a few minutes, and
     /// the link of the e-mail must open.

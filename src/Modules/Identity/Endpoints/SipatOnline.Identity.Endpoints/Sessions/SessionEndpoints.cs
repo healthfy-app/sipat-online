@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Endpoints;
 using SipatOnline.Identity.Application.Sessions;
 
 namespace SipatOnline.Identity.Endpoints.Sessions;
@@ -44,7 +45,11 @@ public static class SessionEndpoints
                 var result = await signIn.HandleAsync(
                     new SignInCommand(context.Request.Host.Host, request.LoginIdentifier, request.Password),
                     cancellationToken);
-                return result.IsSuccess ? Results.NoContent() : SignInProblems.Of(result.Error);
+                if (result.IsSuccess) return Results.NoContent();
+                // a closed company answers as at every other door, with the date the screen shows
+                return result.Error.Code == ClosedCompany.Code && await ClosedCompany.RefusalAsync(context) is { } closed
+                    ? closed
+                    : SignInProblems.Of(result.Error);
             })
             .AllowAnonymous()
             .RequireRateLimiting(SignInPolicy)

@@ -10,7 +10,7 @@ using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
-public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache hostCache) : ITenantStore
+public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache hostCache, CompanyAccessCache accessCache) : ITenantStore
 {
     public async Task<Tenant?> FindAsync(TenantId tenantId, CancellationToken cancellationToken)
     {
@@ -151,5 +151,7 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
         entity.PartnerId = tenant.PartnerId?.Value;
         await dbContext.SaveChangesAsync(cancellationToken);
         hostCache.Forget(entity.Key);
+        // the name a closed company's refusal says is the new one from the next request
+        accessCache.Forget(entity.Id);
     }
 }

@@ -142,7 +142,7 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
         <Search aria-hidden="true" className="pointer-events-none absolute left-3 size-4" />
         <Input aria-label="Buscar por nome ou matrícula" className="pl-9" onChange={event => setQuery(event.target.value)} placeholder="Buscar por nome ou matrícula" type="search" value={query} />
       </label>
-      {queue && queue.clean > 1 && !search && chosen.length === 0 && <Button className="w-full" disabled={busy} onClick={() => void approveClean()}>
+      {queue && queue.clean > 1 && !search && chosen.length === 0 && <Button data-write className="w-full" disabled={busy} onClick={() => void approveClean()}>
         <CheckCheck aria-hidden="true" />Liberar {queue.clean === queue.total ? `todas as ${whole(queue.clean)}` : `as ${whole(queue.clean)} sem alerta`}
       </Button>}
     </div>
@@ -155,9 +155,9 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
 
     {chosen.length > 0 && <div aria-label="Ações para os selecionados" className="flex flex-wrap items-center gap-2 rounded-lg bg-accent px-3 py-2" role="group">
       <strong className="text-sm">{pluralize(chosen.length, 'selecionada', 'selecionadas')}</strong>
-      <Button disabled={busy} onClick={() => void approve(chosen)} size="sm"><Check aria-hidden="true" />Liberar</Button>
-      <Button disabled={busy} onClick={() => void refuse(chosen)} size="sm" variant="destructive"><X aria-hidden="true" />Recusar</Button>
-      {mine && <Button disabled={busy} onClick={() => void notMine(chosen)} size="sm" variant="outline"><MapPinOff aria-hidden="true" />Não é da minha unidade</Button>}
+      <Button data-write disabled={busy} onClick={() => void approve(chosen)} size="sm"><Check aria-hidden="true" />Liberar</Button>
+      <Button data-write disabled={busy} onClick={() => void refuse(chosen)} size="sm" variant="destructive"><X aria-hidden="true" />Recusar</Button>
+      {mine && <Button data-write disabled={busy} onClick={() => void notMine(chosen)} size="sm" variant="outline"><MapPinOff aria-hidden="true" />Não é da minha unidade</Button>}
       <Button disabled={busy} onClick={() => setSelected(new Set())} size="sm" variant="ghost">Limpar seleção</Button>
     </div>}
 
@@ -188,9 +188,9 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild><Button aria-label={`Opções de ${item.name}`} className="-mt-1 -mr-1 rounded-full" disabled={busy} size="icon-sm" variant="ghost"><MoreHorizontal aria-hidden="true" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent>
-                <DropdownMenuItem onSelect={() => setCorrecting(item)}><Pencil aria-hidden="true" />Corrigir os dados</DropdownMenuItem>
-                {item.picture && <DropdownMenuItem onSelect={() => void approve([item], true)}><ImageOff aria-hidden="true" />Liberar sem a foto</DropdownMenuItem>}
-                {mine && <DropdownMenuItem onSelect={() => void notMine([item])}><MapPinOff aria-hidden="true" />Não é da minha unidade</DropdownMenuItem>}
+                <DropdownMenuItem data-write onSelect={() => setCorrecting(item)}><Pencil aria-hidden="true" />Corrigir os dados</DropdownMenuItem>
+                {item.picture && <DropdownMenuItem data-write onSelect={() => void approve([item], true)}><ImageOff aria-hidden="true" />Liberar sem a foto</DropdownMenuItem>}
+                {mine && <DropdownMenuItem data-write onSelect={() => void notMine([item])}><MapPinOff aria-hidden="true" />Não é da minha unidade</DropdownMenuItem>}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -198,8 +198,8 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
             {item.alerts.map(alert => <li key={alert}><Badge className="w-full items-start justify-start rounded-md px-2 py-1.5 leading-snug whitespace-normal" variant="warning"><TriangleAlert aria-hidden="true" className="mt-0.5 size-3.5!" />{alertText(alert, item)}</Badge></li>)}
           </ul>}
           <div className="mt-auto grid grid-cols-2 gap-2">
-            <Button aria-label={`Liberar ${item.name}`} disabled={busy} onClick={() => void approve([item])} variant={item.alerts.length > 0 ? 'outline' : 'default'}><Check aria-hidden="true" />Liberar</Button>
-            <Button aria-label={`Recusar ${item.name}`} disabled={busy} onClick={() => void refuse([item])} variant="destructive"><X aria-hidden="true" />Recusar</Button>
+            <Button data-write aria-label={`Liberar ${item.name}`} disabled={busy} onClick={() => void approve([item])} variant={item.alerts.length > 0 ? 'outline' : 'default'}><Check aria-hidden="true" />Liberar</Button>
+            <Button data-write aria-label={`Recusar ${item.name}`} disabled={busy} onClick={() => void refuse([item])} variant="destructive"><X aria-hidden="true" />Recusar</Button>
           </div>
         </li>;
       })}

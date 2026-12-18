@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Catalog;
 
@@ -9,10 +10,10 @@ public sealed class EfLessonMediaStore(PlatformDbContext db, TimeProvider clock)
     private const string Prefix = "catalog:";
 
     public async Task<LessonMedia?> FindAssignedCatalogMediaAsync(
-        Guid tenantId, Guid participantId, Guid lessonId, CancellationToken cancellationToken)
+        Guid tenantId, Guid participantId, Guid lessonId, TrainingFreeze freeze, CancellationToken cancellationToken)
     {
         var today = DayOpening.Today(clock);
-        var lesson = await db.LearningLessons.AsNoTracking().SingleOrDefaultAsync(item =>
+        var lesson = await db.LearningLessons.AsNoTracking().StillRunning(db, freeze).SingleOrDefaultAsync(item =>
             item.Id == lessonId && item.TenantId == tenantId && !item.IsBonus &&
             db.LearningTracks.Any(track => track.Id == item.TrackId && track.TenantId == tenantId &&
                 track.CurrentRevisionId == item.RevisionId && (track.OpensOn == null || track.OpensOn <= today)) &&

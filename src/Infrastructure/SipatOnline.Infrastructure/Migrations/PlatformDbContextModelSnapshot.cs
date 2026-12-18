@@ -187,6 +187,10 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<string>("Detail")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2310,6 +2314,21 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<int>("Plan")
                         .HasColumnType("integer");
 
+                    b.Property<DateOnly?>("PreviousAccessUntil")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("PreviousPeople")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PreviousPlan")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("RenewedAccessUntil")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("RenewsCompanyId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -3203,6 +3222,9 @@ namespace SipatOnline.Infrastructure.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("AccessUntil")
+                        .HasColumnType("date");
 
                     b.Property<string>("Address")
                         .HasMaxLength(300)
