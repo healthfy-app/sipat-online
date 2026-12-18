@@ -300,6 +300,7 @@ POST /api/platform/companies/{companyId:guid}/learning/sipats/{sipatId:guid}/cou
 POST /api/platform/companies/{companyId:guid}/learning/sipats/{sipatId:guid}/programs/{programId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,sipatId:Path:Guid,programId:Path:Guid
 POST /api/platform/company-letters | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{channel:String,companyId:Guid,companyName:String,isClient:Boolean,look:String,subject:String,text:String,to:String}
 POST /api/platform/company-letters/preview | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{channel:String,companyId:Guid,companyName:String,isClient:Boolean,look:String,subject:String,text:String,to:String}
+POST /api/platform/entries/{orderId:guid}/join/{companyId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=orderId:Path:Guid,companyId:Path:Guid
 POST /api/platform/finance/sales | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{companyId:Guid,day:DateOnly,note:String,people:Int32,received:Boolean,value:Decimal}
 POST /api/platform/help/faq | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:65536 | meta=- | in=draft:Body:{answer:String,audience:String,published:Boolean,question:String,sourceRequestId:Int64?,subject:String}
 POST /api/platform/help/requests/{id:long}/close | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64
@@ -318,6 +319,7 @@ POST /api/signup/status | auth=anonymous | rate=signup-status | csrf=- | limits=
 POST /api/site/orders | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=command:Body:{cnpj:String,company:String,email:String,key:String,method:String,name:String,people:Int32,phone:String,plan:String,renewalTicket:String,request:Guid?,value:Decimal}
 POST /api/site/orders/activate | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=command:Body:{key:String,password:String,ticket:String}
 POST /api/site/orders/boleto | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=query:Body:{ticket:String}
+POST /api/site/orders/known-company | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=query:Body:{cnpj:String}
 POST /api/site/orders/method | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=command:Body:{method:String,ticket:String}
 POST /api/site/orders/renewal | auth=anonymous | rate=site-order-status | csrf=- | limits=body:4096 | meta=- | in=query:Body:{ticket:String}
 POST /api/site/orders/status | auth=anonymous | rate=site-order-status | csrf=- | limits=body:4096 | meta=- | in=query:Body:{check:Boolean,ticket:String}

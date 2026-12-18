@@ -26,5 +26,14 @@ public sealed class EfSiteRenewalStore(PlatformDbContext db) : ISiteRenewalStore
             .SetProperty(item => item.PreviousPeople, (int?)null)
             .SetProperty(item => item.RenewedAccessUntil, (DateOnly?)null), cancellationToken) == 1;
 
+    public async Task<bool> JoinAsync(Guid id, Guid? seenCompanyId, Guid companyId, string key, CancellationToken cancellationToken) =>
+        await One(id).Where(item => item.RenewsCompanyId == null && item.Status != (int)SiteOrderStatus.Refunded && item.OpenedCompanyId == seenCompanyId)
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(item => item.RenewsCompanyId, companyId)
+                .SetProperty(item => item.OpenedCompanyId, companyId)
+                .SetProperty(item => item.Key, key)
+                // a paid one that had no company yet has one now: there is no password to create
+                .SetProperty(item => item.Status, item => item.Status == (int)SiteOrderStatus.Paid ? (int)SiteOrderStatus.Active : item.Status), cancellationToken) == 1;
+
     private IQueryable<SiteOrderEntity> One(Guid id) => db.SiteOrders.Where(item => item.Id == id);
 }

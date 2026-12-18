@@ -69,6 +69,8 @@ internal sealed class RenewalScene
 
     private EntryDesk Desk { get; }
 
+    private EntryLines Lines => new(new FakeKnownCompanies(), Clock);
+
     private PaidOrder Paid => new(Door, Orders, Renewals, Mails);
 
     private SettlePayment Settler => new(Orders, Gateway, Paid, Work, new LeftCharges(new FakeLooseCharges(Gateway), new FakePaidTwiceAlarm()), Clock);
@@ -109,10 +111,10 @@ internal sealed class RenewalScene
     }
 
     public Task<Result<EntryLine>> MoveAsync(string entry) =>
-        new ChangeEntry(Desk, Orders, Door, Work, Clock).HandleAsync(new ChangeEntryCommand(Order.Id, entry), CancellationToken.None);
+        new ChangeEntry(Desk, Orders, Door, Work, Lines).HandleAsync(new ChangeEntryCommand(Order.Id, entry), CancellationToken.None);
 
     public Task<Result<EntryLine>> SayAsync(string payment) =>
-        new SayPayment(Desk, Orders, Entries, Paid, Work, Clock).HandleAsync(new SayPaymentCommand(Order.Id, payment), CancellationToken.None);
+        new SayPayment(Desk, Orders, Entries, Paid, Work, Lines).HandleAsync(new SayPaymentCommand(Order.Id, payment), CancellationToken.None);
 
     public Task<Result<SiteOrderView>> ActivateAsync() => new ActivateSiteOrder(Orders, tickets, Work,
             new SiteCompanyOpener(Tenants, new FakeAdministrators(Journal), Companies, Audit, new FakePortalAddresses(), Clock), Mails, desk)

@@ -36,6 +36,12 @@ public static class EntryEndpoints
             (await say.HandleAsync(new SayPaymentCommand(id, request.Payment), cancellationToken)).ToHttp(line => Results.Ok(Line(line))))
             .WithName("SayEntryPayment");
 
+        // "Juntar à empresa {empresa}": an order of a customer bought through the common checkout becomes another SIPAT of its company
+        entries.MapPost("/{orderId:guid}/join/{companyId:guid}", async (
+                Guid orderId, Guid companyId, IUseCase<JoinOrderToCompanyCommand, EntryLine> join, CancellationToken cancellationToken) =>
+            (await join.HandleAsync(new JoinOrderToCompanyCommand(orderId, companyId), cancellationToken)).ToHttp(line => Results.Ok(Line(line))))
+            .WithName("JoinEntryToCompany");
+
         return endpoints;
     }
 
@@ -60,6 +66,8 @@ public static class EntryEndpoints
         line.Order.CompanyId,
         // another SIPAT of a company that exists: "Renovação · {empresa}", never a portal to open
         Renewal = line.Order.IsRenewal,
+        // the CNPJ bought before and has this company: "CNPJ de cliente: {empresa}", and the operation may join the order to it
+        KnownCompany = line.Known is { } known ? new { known.Id, known.Name } : null,
         Payment = line.Order.Payment.ToString(),
         line.Order.PaidAt,
         line.Order.PaidByHand,

@@ -70,6 +70,8 @@ internal sealed class BoletoScene
 
     private EntryDesk Desk { get; }
 
+    private EntryLines Lines => new(new FakeKnownCompanies(), Clock);
+
     private PaidOrder Paid => new(Door, Orders, Renewals, Mails);
 
     private SettlePayment Settler => new(Orders, Gateway, Paid, Work, new LeftCharges(Loose, Alarm), Clock);
@@ -120,12 +122,12 @@ internal sealed class BoletoScene
         new GetBoletoFile(Orders, tickets, boletos).HandleAsync(new GetBoletoFileQuery(Ticket), CancellationToken.None);
 
     public Task<Result<EntryLine>> MoveAsync(string entry) =>
-        new ChangeEntry(Desk, Orders, Door, Work, Clock).HandleAsync(new ChangeEntryCommand(Order.Id, entry), CancellationToken.None);
+        new ChangeEntry(Desk, Orders, Door, Work, Lines).HandleAsync(new ChangeEntryCommand(Order.Id, entry), CancellationToken.None);
 
     public Task<Result<EntryLine>> SayAsync(string payment) =>
-        new SayPayment(Desk, Orders, Entries, Paid, Work, Clock).HandleAsync(new SayPaymentCommand(Order.Id, payment), CancellationToken.None);
+        new SayPayment(Desk, Orders, Entries, Paid, Work, Lines).HandleAsync(new SayPaymentCommand(Order.Id, payment), CancellationToken.None);
 
-    public Task<Result<EntryBook>> ListAsync() => new ListEntries(Desk, Entries, desk, Clock).HandleAsync(new ListEntriesQuery(), CancellationToken.None);
+    public Task<Result<EntryBook>> ListAsync() => new ListEntries(Desk, Entries, desk, Lines).HandleAsync(new ListEntriesQuery(), CancellationToken.None);
 
     public Task<Result<int>> CountAsync() => new CountWaitingEntries(Desk, Entries).HandleAsync(new CountWaitingEntriesQuery(), CancellationToken.None);
 }

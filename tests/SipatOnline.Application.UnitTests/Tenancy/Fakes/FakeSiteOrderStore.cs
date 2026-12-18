@@ -115,6 +115,19 @@ internal sealed class FakeSiteOrderStore : ISiteOrderStore, ISiteRenewalStore
         return true;
     }
 
+    public async Task<bool> JoinAsync(Guid id, Guid? seenCompanyId, Guid companyId, string key, CancellationToken cancellationToken)
+    {
+        if (rows[id] is { IsRenewal: true } or { Status: SiteOrderStatus.Refunded } || rows[id].CompanyId != seenCompanyId) return false;
+        await Change(id, order => order with
+        {
+            RenewsCompanyId = companyId,
+            CompanyId = companyId,
+            Buyer = order.Buyer with { Key = key },
+            Status = order.Status == SiteOrderStatus.Paid ? SiteOrderStatus.Active : order.Status,
+        });
+        return true;
+    }
+
     public Task Change(Guid id, Func<SiteOrder, SiteOrder> change)
     {
         rows[id] = change(rows[id]);

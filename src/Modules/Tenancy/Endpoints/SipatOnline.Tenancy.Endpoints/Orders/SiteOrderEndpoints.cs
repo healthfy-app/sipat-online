@@ -94,6 +94,15 @@ public static class SiteOrderEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("SiteRenewal");
 
+        // the common checkout warns a customer who buys again: only whether the CNPJ bought before comes out, never which company,
+        // and the purchase goes on; joining it to the company is the operation's
+        site.MapPost("/orders/known-company", async (
+                KnownCompanyQuery query, IUseCase<KnownCompanyQuery, bool> check, CancellationToken cancellationToken) =>
+            (await check.HandleAsync(query, cancellationToken)).ToHttp(known => Results.Ok(new { known })))
+            .RequireRateLimiting(WritePolicy)
+            .WithMetadata(new RequestSizeLimitAttribute(4_096))
+            .WithName("SiteKnownCompany");
+
         // only a forged notice and a gateway that is away are refused. One that is lost is made up for by SettleWaitingOrders, but
         // for a payment given back after the portal is open: there only the notice tells
         site.MapPost("/payments/asaas", async (

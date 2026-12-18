@@ -17,4 +17,11 @@ public interface ISiteRenewalStore
 
     /// <summary>Forgets what a renewal kept, once it was given back to the company. False when it kept nothing.</summary>
     Task<bool> ForgetPreviousAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Makes an order of the common checkout a renewal of a company that exists: it renews it, belongs to it and has its
+    /// address, and a paid one has its company now. False when the order is a renewal already, its money went back, or its
+    /// company is not <paramref name="seenCompanyId"/> any more, because the buyer created the password meanwhile.
+    /// </summary>
+    Task<bool> JoinAsync(Guid id, Guid? seenCompanyId, Guid companyId, string key, CancellationToken cancellationToken);
 }

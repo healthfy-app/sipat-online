@@ -36,6 +36,9 @@ public sealed class OpenDoorsTests
         // the checkout of another SIPAT, for who has the signed ticket of two hours the company's administrator asked for in the
         // panel: only the company's name, its address and the last buyer's CNPJ, name and e-mail come out, to fill it in
         "POST /api/site/orders/renewal",
+        // the common checkout asks whether the CNPJ typed bought before, to warn a customer that "Fazer outra SIPAT" is in the
+        // panel: only yes or no comes out, never the company's name nor its address, at the limit of the purchases
+        "POST /api/site/orders/known-company",
         "POST /api/site/payments/asaas",
         "GET /api/training-links/{sipatId:guid}",
         "GET /api/identity/antiforgery",

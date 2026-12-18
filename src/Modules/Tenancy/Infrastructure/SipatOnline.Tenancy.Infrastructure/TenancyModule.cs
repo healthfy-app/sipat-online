@@ -146,6 +146,9 @@ public static class TenancyModule
         services.AddScoped<IRenewalContacts, EfRenewalContacts>();
         services.AddScoped<ISiteRenewalStore, EfSiteRenewalStore>();
         services.AddScoped<RenewalAccess>();
+        // a customer who buys again through the common checkout: the checkout warns, and the operation joins the order to its company
+        services.AddScoped<IKnownCompanies, EfKnownCompanies>();
+        services.AddScoped<CompanyJoin>();
         services.AddScoped<ISiteOrderStore, EfSiteOrderStore>();
         services.AddSingleton<IPortalAddresses, PortalAddresses>();
         services.AddScoped<SiteCompanyOpener>();
@@ -160,5 +163,6 @@ public static class TenancyModule
         services.AddScoped<CompanySwitch>();
         services.AddScoped<EntryDoor>();
         services.AddScoped<EntryDesk>();
+        services.AddScoped<EntryLines>();
     }
 }
