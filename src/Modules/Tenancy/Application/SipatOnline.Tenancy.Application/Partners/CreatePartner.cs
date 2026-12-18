@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Branding;
+using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Application.Partners;
@@ -14,6 +15,7 @@ public sealed class CreatePartner(
     ITenantStore tenants,
     IPartnerManagerProvisioner managers,
     IApplicationUnitOfWork unitOfWork,
+    IPortalAddresses addresses,
     TimeProvider clock) : IUseCase<CreatePartnerCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(CreatePartnerCommand command, CancellationToken cancellationToken)
@@ -22,6 +24,7 @@ public sealed class CreatePartner(
         var created = Tenant.CreatePartner(command.Key, command.Name, command.Cnpj, clock.GetUtcNow());
         if (!created.IsSuccess) return Result<Guid>.Failure(created.Error);
         var partner = created.Value;
+        if (addresses.IsOperation(partner.Key.Value)) return Result<Guid>.Failure(TenancyErrors.KeyDuplicate);
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         var added = await tenants.AddAsync(partner, cancellationToken);

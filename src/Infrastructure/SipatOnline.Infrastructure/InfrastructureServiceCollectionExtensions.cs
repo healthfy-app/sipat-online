@@ -165,25 +165,7 @@ public static class InfrastructureServiceCollectionExtensions
             };
         });
 
-        services.AddAuthorization(options =>
-        {
-            options.AddPolicy(
-                "ManagePlatform",
-                policy => policy.RequireRole(PlatformRoles.PlatformOperator));
-            // what is of the whole company: its administrators, and the operation inside it
-            options.AddPolicy(
-                "ManageCompany",
-                policy => policy.RequireRole(PlatformRoles.ClientAdmin, PlatformRoles.PlatformOperator, PlatformRoles.ActingPartner));
-            // what is of the units: the coordinators too, and what is behind the door reaches only theirs (ICompanyReach)
-            options.AddPolicy(
-                "ManageUnits",
-                policy => policy.RequireRole(PlatformRoles.ClientAdmin, PlatformRoles.PlatformOperator, PlatformRoles.ActingPartner, PlatformRoles.Coordinator));
-            options.AddPolicy("SeePartner", policy => policy.RequireRole(PlatformRoles.PartnerManager, PlatformRoles.PlatformOperator));
-            options.AddPolicy("ManagePartner", policy => policy.RequireRole(PlatformRoles.PartnerManager));
-            options.AddPolicy(
-                "ParticipateInLearning",
-                policy => policy.RequireRole(PlatformRoles.Participant));
-        });
+        services.AddAuthorization(AccessPolicies.Add);
 
         services.AddHttpContextAccessor();
         services.AddSingleton<TimeProvider>(TimeProvider.System);

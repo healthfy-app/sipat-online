@@ -16,7 +16,7 @@ public static class PlatformRoles
     public const string PartnerManager = "PartnerManager";
 
     /// <summary>
-    /// Given to a request, never to an account: the manager of a partner working inside one of its companies. Only the doors
+    /// Asked of ICurrentActor, never kept in an account or a sign-in: the manager of a partner working inside one of its companies. Only the doors
     /// that say they let a partner in (PartnerAccess) open for it.
     /// </summary>
     public const string ActingPartner = "ActingPartner";

@@ -13,7 +13,7 @@ public sealed class PartnerGateMiddleware(RequestDelegate next)
 {
     public async Task InvokeAsync(HttpContext context, PlatformDbContext db)
     {
-        if (!context.User.IsInRole(PlatformRoles.ActingPartner))
+        if (!PartnerActing.Is(context))
         {
             await next(context);
             return;

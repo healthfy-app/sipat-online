@@ -10,5 +10,7 @@ public sealed class HttpCurrentActor(IHttpContextAccessor httpContextAccessor) :
 
     public string? UserId => User?.FindFirstValue(ClaimTypes.NameIdentifier);
 
-    public bool IsInRole(string role) => User?.IsInRole(role) is true;
+    // the manager of a partner inside one of its companies is its administrator there (PartnerActing)
+    public bool IsInRole(string role) => User?.IsInRole(role) is true ||
+        (role is PlatformRoles.ActingPartner or PlatformRoles.ClientAdmin && PartnerActing.Is(httpContextAccessor.HttpContext));
 }

@@ -69,6 +69,7 @@ public sealed class PartnerHostTests
             scope.ServiceProvider.GetRequiredService<SipatOnline.Tenancy.Infrastructure.TenantHostCache>().Forget("parceiro-a");
         }
 
-        Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Get, "/api/identity/session"));
+        using var session = await manager.GetAsync("/api/identity/session");
+        Assert.Equal(HttpStatusCode.NotFound, session.StatusCode);
     }
 }

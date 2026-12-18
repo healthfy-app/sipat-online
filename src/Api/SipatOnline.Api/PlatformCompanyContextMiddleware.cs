@@ -91,7 +91,6 @@ public sealed class PlatformCompanyContextMiddleware(RequestDelegate next)
 
         var company = new TenantId(companyId);
         tenantContext.EnterCompanyOfPartner(company);
-        context.User.AddIdentity(new ClaimsIdentity([new Claim(ClaimTypes.Role, PlatformRoles.ActingPartner)], "partner"));
         await CompanyEntries.WriteAsync(context, company, "partner", partner);
         await next(context);
     }
