@@ -16,12 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
-    version: '1.60.0', date: '17/12/2026', title: 'Sorteio de encerramento e Funcionalidades por empresa',
+    version: '1.60.0', date: '18/12/2026', title: 'Sorteio de encerramento, Funcionalidades por empresa e Libras mais rápida',
     changes: [
       { kind: 'novo', text: 'Sorteio de encerramento: no fim de cada treinamento, o administrador (ou o coordenador, nas suas unidades) sorteia prêmios entre quem participou, na empresa inteira ou separado por unidade. Ele escolhe quem entra (quem concluiu, quem fez metade ou todos), se cada dia concluído vale uma chance a mais e quais são os prêmios, cada um com nome e foto. Quem ganha não concorre de novo, e quem não está presente dá a vez a outro sorteado.' },
       { kind: 'novo', text: 'O participante vê o sorteio ao lado do ranking, com as suas chances, e a etiqueta "Vale sorteio" no treinamento. Quando o resultado é publicado, ele abre sozinho uma vez: quem ganhou vê o prêmio, e todos veem os ganhadores da sua urna. Antes do sorteio, ele já vê os prêmios com as fotos.' },
       { kind: 'novo', text: 'Cada sorteio tem a sua ata, para imprimir ou salvar em PDF: quem começou e quando, a urna inteira como ficou guardada, cada rodada na ordem (com o bilhete sorteado e quem apertou o botão) e o código da urna, que muda se alguém for posto ou tirado depois do começo. O participante vê o mesmo código no resultado.' },
       { kind: 'novo', text: 'Na SIPAT Online, cada empresa ganhou a tela Funcionalidades: plano, limite de pessoas e tudo o que se liga ou desliga (sorteio, ranking, comentários, chat, pedidos de ajuda, personagem 3D, cadastro na tela de login e demonstração), num lugar só. O sorteio começa desligado e é ligado ali.' },
+      { kind: 'correcao', text: 'Os sinais de Libras ficam guardados no navegador depois da primeira vez. Antes, o boneco pedia cada sinal de novo ao governo, mais de um segundo por sinal, e ficava para trás do vídeo.' },
+      { kind: 'melhoria', text: 'O boneco sinaliza cada frase na velocidade que cabe no tempo dela, aprende o ritmo do próprio aparelho e acompanha a velocidade do vídeo. Ele não corta mais frases nem fica muito atrás da fala.' },
+      { kind: 'melhoria', text: 'O boneco de Libras aparece sem o quadro branco, direto sobre o vídeo, embaixo e à direita. A legenda abre espaço para ele, e o botão do quadro leva o boneco para a esquerda.' },
     ],
   },
   {

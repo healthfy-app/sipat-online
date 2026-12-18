@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextSignSpeed, parseSignCues, signCueAt } from '../../src/core/signs';
+import { fitSignSpeed, learnSecondsPerSign, parseSignCues, signCueAt, signWindow, signWork } from '../../src/core/signs';
 
 const vtt = 'WEBVTT\n\n00:00:01.000 --> 00:00:03.500\nUSAR CAPACETE\n\n1:00:04,000 --> 1:00:06,000\nENTRAR\nOBRA\n';
 
@@ -19,12 +19,30 @@ describe('the signs of a video', () => {
     expect(signCueAt(cues, 3605)).toBe(1);
   });
 
-  it('signs faster when cut short and slower after two sentences with time to spare', () => {
-    expect(nextSignSpeed(1.5, true, 0)).toBe(2);
-    expect(nextSignSpeed(2.5, true, 0)).toBe(2.5);
-    expect(nextSignSpeed(2, false, 1)).toBe(2);
-    expect(nextSignSpeed(2, false, 2)).toBe(1.5);
-    expect(nextSignSpeed(1, false, 5)).toBe(1);
+  it('signs each sentence at the speed that fits it in its time', () => {
+    expect(fitSignSpeed(2, 4, 0.9)).toBe(1);
+    expect(fitSignSpeed(6, 3, 0.9)).toBe(2);
+    expect(fitSignSpeed(20, 2, 0.9)).toBe(2.5);
+    expect(fitSignSpeed(3, 0, 0.9)).toBe(2.5);
+  });
+
+  it('counts a word with no sign as the time the avatar takes to spell it', () => {
+    const has = (name: string) => name !== 'EPI' && name !== 'NR';
+    expect(signWork('USAR CAPACETE')).toBe(2);
+    expect(signWork('USAR CAPACETE', has)).toBe(2);
+    expect(signWork('USAR NR TRINTAECINCO', name => name === 'USAR')).toBe(1 + 1 + 12 / 3);
+  });
+
+  it('learns the pace of the avatar a little at a time', () => {
+    expect(learnSecondsPerSign(0.9, 4, 3, 1.5)).toBeCloseTo(0.9 * 0.7 + 1.125 * 0.3);
+    expect(learnSecondsPerSign(0.9, 1, 3, 1.5)).toBe(0.9);
+    expect(learnSecondsPerSign(0.9, 4, 60, 2)).toBe(0.9);
+  });
+
+  it('gives a sentence the time until the next one, and at most a second past its end', () => {
+    const cues = parseSignCues(vtt);
+    expect(signWindow(cues, 0, 1)).toBe(3.5);
+    expect(signWindow(cues, 1, 3604)).toBe(3);
   });
 });
 

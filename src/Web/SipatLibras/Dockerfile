@@ -27,6 +27,8 @@ FROM nginx:1.28-alpine
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY sign.conf /etc/nginx/libras-sign.conf
 COPY --from=avatar /avatar/ /usr/share/nginx/html/libras/avatar/
+# ours: keeps each sign in the browser the first time the avatar asks for it (see the file)
+COPY sinais-sw.js /usr/share/nginx/html/libras/avatar/sinais-sw.js
 RUN rm -rf /etc/nginx/conf.d/default.conf /usr/share/nginx/html/index.html /usr/share/nginx/html/50x.html \
     && mkdir -p /var/cache/libras/sinais \
     && chown -R nginx:nginx /var/cache/libras \
