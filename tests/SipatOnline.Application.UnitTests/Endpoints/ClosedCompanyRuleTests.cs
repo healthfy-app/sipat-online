@@ -23,6 +23,26 @@ public sealed class ClosedCompanyRuleTests
     }
 
     [Theory]
+    [InlineData(Who.Visitor, "GET", "/api/tenant/branding")]
+    [InlineData(Who.Collaborator, "GET", "/api/tenant/branding")]
+    [InlineData(Who.Administrator, "GET", "/api/tenant/branding")]
+    [InlineData(Who.Collaborator, "GET", "/api/tenant/logo/aurora")]
+    [InlineData(Who.Collaborator, "GET", "/api/tenant/banner/aurora")]
+    [InlineData(Who.Collaborator, "POST", "/api/client-errors")]
+    [InlineData(Who.Collaborator, "POST", "/api/client-vitals")]
+    [InlineData(Who.Administrator, "POST", "/api/client-errors")]
+    [InlineData(Who.Administrator, "POST", "/api/client-vitals")]
+    public void The_look_of_the_login_and_the_page_reports_answer_anyone(Who who, string method, string path) =>
+        Assert.True(Lets(who, method, path));
+
+    [Theory]
+    [InlineData("PUT", "/api/tenant/branding")]
+    [InlineData("GET", "/api/tenant/logo")]
+    [InlineData("GET", "/api/tenant/logo/aurora/extra")]
+    [InlineData("GET", "/api/client-errors")]
+    public void Only_those_addresses_answer_a_collaborator(string method, string path) => Assert.False(Lets(Who.Collaborator, method, path));
+
+    [Theory]
     [InlineData("GET", "/api/signup/available")]
     [InlineData("POST", "/api/signup/open")]
     [InlineData("POST", "/api/signup/register")]

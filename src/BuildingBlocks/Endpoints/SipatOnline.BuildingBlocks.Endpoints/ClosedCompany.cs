@@ -15,6 +15,19 @@ public static class ClosedCompany
 {
     public const string Code = CompanyAccess.ClosedCode;
 
+    /// <summary>
+    /// What answers anyone, signed in or not, as it does to someone who never signed in: the look of the login page and the
+    /// page's error and speed reports. They tell nothing the public login page does not show.
+    /// </summary>
+    public static IReadOnlyList<string> EveryoneLet { get; } =
+    [
+        "GET /api/tenant/branding",
+        "GET /api/tenant/logo/{key}",
+        "GET /api/tenant/banner/{key}",
+        "POST /api/client-errors",
+        "POST /api/client-vitals",
+    ];
+
     /// <summary>What stops for whoever is not signed in: the signup and the invitations. The login stays, for the administrators.</summary>
     public static IReadOnlyList<string> VisitorsRefused { get; } =
     [
@@ -58,6 +71,7 @@ public static class ClosedCompany
     private static readonly PathString Api = "/api";
 
     // the lists above, read once: a closed company's door runs on every request
+    private static readonly Door[] Everyone = Doors(EveryoneLet);
     private static readonly Door[] Visitors = Doors(VisitorsRefused);
     private static readonly Door[] Collaborators = Doors(CollaboratorsLet);
     private static readonly Door[] Administrators = Doors(AdministratorWrites);
@@ -67,6 +81,7 @@ public static class ClosedCompany
     {
         if (!path.StartsWithSegments(Api, StringComparison.OrdinalIgnoreCase)) return true;
         var segments = path.Value!.TrimEnd('/').Split('/');
+        if (Listed(Everyone, method, segments)) return true;
         if (!signedIn) return !Listed(Visitors, method, segments);
         if (!administrator) return Listed(Collaborators, method, segments);
         if (ParticipantSide.Any(side => path.StartsWithSegments(side, StringComparison.OrdinalIgnoreCase))) return false;

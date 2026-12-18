@@ -58,6 +58,9 @@ public sealed class ClosedCompanyTests
 
         // the position of a video being watched at midnight is refused the same way, and leaving still works
         AssertClosed(await SendAsync(ana, HttpMethod.Put, $"/api/learning/tracks/{Guid.NewGuid()}/lessons/{Guid.NewGuid()}/position", new { positionMilliseconds = 1000 }));
+        // the closed page still wears the company's look, and its error reports still go in
+        Assert.Equal(HttpStatusCode.OK, (await ana.GetAsync("/api/tenant/branding")).StatusCode);
+        AssertNotClosed(await SendAsync(ana, HttpMethod.Post, "/api/client-errors", new { message = "teste" }));
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(ana, HttpMethod.Post, "/api/identity/logout", new { })).Status);
 
         // the right password hears the SIPAT is over, and no session stays open
