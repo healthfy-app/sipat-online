@@ -4,9 +4,13 @@ import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { ShutDot, ShutIcon } from '@/access/ShutMark';
 import { LockDot, PlanTag } from '@/plans/PlanPieces';
 
 const iconAction = 'relative grid size-9 min-h-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-default disabled:opacity-40 data-[state=open]:bg-muted [&_svg]:size-4';
+
+/** What the end of the SIPAT can freeze on a card (a copy is the one thing that stays free). */
+export type Shut = 'edit' | 'duplicate' | 'cover' | 'publish' | 'end' | 'reactivate' | 'delete';
 
 export interface TrainingCardProps {
   title: string;
@@ -40,6 +44,9 @@ export interface TrainingCardProps {
   onDelete?: () => void;
   /** The plan holds these back: they show with a lock, and call it instead of doing anything. */
   onLocked?: (what: 'edit' | 'duplicate' | 'cover' | 'stage') => void;
+  /** The SIPAT's end froze these: they show a gray lock and, clicked, call `onShut` to say why. */
+  shut?: ReadonlySet<Shut>;
+  onShut?: () => void;
   /** More to say under the stats (a category, a mark). */
   children?: ReactNode;
 }
@@ -51,11 +58,15 @@ export interface TrainingCardProps {
  */
 export default function TrainingCard({
   title, phase, cover, owner, period, stats, audience, ended = false, live = false, busy = false, openTo,
-  onEdit, editLabel = 'Editar treinamento', onShare, onDuplicate, duplicateLabel = 'Duplicar', onCover, onPublish, onEnd, onReactivate, onDelete, onLocked, children,
+  onEdit, editLabel = 'Editar treinamento', onShare, onDuplicate, duplicateLabel = 'Duplicar', onCover, onPublish, onEnd, onReactivate, onDelete, onLocked, shut, onShut, children,
 }: TrainingCardProps) {
   const hasMenu = !!(onPublish || onEnd || onReactivate || onDelete);
   // what changes where it stands, or the upgrade that has it
   const stage = (action: () => void) => (onLocked ? () => onLocked('stage') : action);
+  const isShut = (what: Shut) => !!shut?.has(what);
+  /** A menu line: frozen (says why), held by the plan (the upgrade) or free. */
+  const line = (what: Shut, action: () => void) => (isShut(what) ? () => onShut?.() : stage(action));
+  const mark = (what: Shut) => (isShut(what) ? <ShutIcon className="ml-auto" /> : tag);
   const tag = onLocked && <PlanTag className="ml-auto" compact plan="Prata" />;
   return <div className={cn('group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[1.25rem] border bg-card shadow-[0_1px_2px_rgb(18_51_44/0.05)] transition-[box-shadow,transform,border-color] duration-200 ease-out-soft hover:-translate-y-1 hover:border-[#12332c] hover:shadow-[0_18px_34px_-18px_rgb(18_51_44/0.5)] motion-reduce:hover:translate-y-0',
     ended ? 'border-dashed border-border bg-muted/40' : live ? 'border-primary/40' : 'border-[#dfe6e3]')}>
@@ -83,11 +94,14 @@ export default function TrainingCard({
       </div>
     </Link>
     {/* the cover is changed right on the card: a quiet button over the picture, in view on the card under the pointer */}
-    {onLocked && <button aria-label={`${cover ? 'Trocar' : 'Adicionar'} capa de ${title}, disponível a partir do plano Prata`} className={cn('absolute top-3 right-3 z-10 m-0 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-black/55 px-3 text-xs font-semibold text-white backdrop-blur-sm transition-opacity hover:bg-black/75 focus-visible:opacity-100 group-hover:opacity-100 max-[760px]:opacity-100',
+    {isShut('cover') && onCover && <button aria-label={`${cover ? 'Trocar' : 'Adicionar'} capa de ${title}, bloqueado: a SIPAT terminou`} className={cn('absolute top-3 right-3 z-10 m-0 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-black/55 px-3 text-xs font-semibold text-white/80 backdrop-blur-sm transition-opacity hover:bg-black/75 focus-visible:opacity-100 group-hover:opacity-100 max-[760px]:opacity-100', cover ? 'opacity-0' : 'opacity-100')} onClick={() => onShut?.()} type="button">
+      <Lock aria-hidden="true" className="size-3.5" /> {cover ? 'Trocar capa' : 'Adicionar capa'}
+    </button>}
+    {onLocked && !isShut('cover') && <button aria-label={`${cover ? 'Trocar' : 'Adicionar'} capa de ${title}, disponível a partir do plano Prata`} className={cn('absolute top-3 right-3 z-10 m-0 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-black/55 px-3 text-xs font-semibold text-white backdrop-blur-sm transition-opacity hover:bg-black/75 focus-visible:opacity-100 group-hover:opacity-100 max-[760px]:opacity-100',
       cover ? 'opacity-0' : 'opacity-100')} onClick={() => onLocked('cover')} type="button">
       <Lock aria-hidden="true" className="size-3.5 text-signal" /> {cover ? 'Trocar capa' : 'Adicionar capa'}
     </button>}
-    {onCover && !onLocked && <label className={cn('absolute top-3 right-3 z-10 m-0 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full bg-black/55 px-3 text-xs font-semibold text-white backdrop-blur-sm transition-opacity hover:bg-black/75 focus-within:opacity-100 group-hover:opacity-100 max-[760px]:opacity-100',
+    {onCover && !onLocked && !isShut('cover') && <label className={cn('absolute top-3 right-3 z-10 m-0 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full bg-black/55 px-3 text-xs font-semibold text-white backdrop-blur-sm transition-opacity hover:bg-black/75 focus-within:opacity-100 group-hover:opacity-100 max-[760px]:opacity-100',
       cover ? 'opacity-0' : 'opacity-100', busy && 'pointer-events-none opacity-50')}>
       <ImagePlus aria-hidden="true" className="size-3.5" /> {cover ? 'Trocar capa' : 'Adicionar capa'}
       <input accept="image/png,image/jpeg,image/webp" aria-label={`Capa de ${title}`} className="sr-only"
@@ -95,19 +109,19 @@ export default function TrainingCard({
     </label>}
     <footer className="mt-1 flex items-center gap-1 border-t border-[#dfe6e3] px-4 py-3">
       <Link aria-hidden="true" className="mr-auto inline-block whitespace-nowrap rounded-full bg-[#12332c] px-3.5 py-1.5 text-[0.8125rem] font-bold text-white no-underline transition-colors hover:bg-[#0f7a3d]" tabIndex={-1} to={openTo}>Abrir →</Link>
-      {onEdit && <button aria-label={`${editLabel}: ${title}`} className={cn(iconAction, !onLocked && 'max-[760px]:hidden')} disabled={busy} onClick={() => (onLocked ? onLocked('edit') : onEdit())} title={onLocked ? `${editLabel} (a partir do plano Prata)` : editLabel} type="button"><Pencil aria-hidden="true" />{onLocked && <LockDot />}</button>}
+      {onEdit && <button aria-label={`${editLabel}: ${title}`} className={cn(iconAction, !onLocked && !isShut('edit') && 'max-[760px]:hidden', isShut('edit') && 'opacity-60')} disabled={busy} onClick={() => (isShut('edit') ? onShut?.() : onLocked ? onLocked('edit') : onEdit())} title={isShut('edit') ? `${editLabel} (a SIPAT terminou)` : onLocked ? `${editLabel} (a partir do plano Prata)` : editLabel} type="button"><Pencil aria-hidden="true" />{isShut('edit') ? <ShutDot /> : onLocked && <LockDot />}</button>}
       {onShare && <button aria-label={`Copiar o link de ${title}`} className={iconAction} disabled={busy} onClick={onShare} title="Copiar link para os participantes" type="button"><Link2 aria-hidden="true" /></button>}
-      {onDuplicate && <button aria-label={`${duplicateLabel}${duplicateLabel === 'Duplicar' ? '' : ':'} ${title}`} className={iconAction} disabled={busy} onClick={() => (onLocked ? onLocked('duplicate') : onDuplicate())} title={onLocked ? `${duplicateLabel} (a partir do plano Prata)` : duplicateLabel} type="button"><Copy aria-hidden="true" />{onLocked && <LockDot />}</button>}
+      {onDuplicate && <button aria-label={`${duplicateLabel}${duplicateLabel === 'Duplicar' ? '' : ':'} ${title}`} className={cn(iconAction, isShut('duplicate') && 'opacity-60')} disabled={busy} onClick={() => (isShut('duplicate') ? onShut?.() : onLocked ? onLocked('duplicate') : onDuplicate())} title={isShut('duplicate') ? `${duplicateLabel} (a SIPAT terminou)` : onLocked ? `${duplicateLabel} (a partir do plano Prata)` : duplicateLabel} type="button"><Copy aria-hidden="true" />{isShut('duplicate') ? <ShutDot /> : onLocked && <LockDot />}</button>}
       {hasMenu && <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <button aria-label={`Mais ações de ${title}`} className={iconAction} disabled={busy} title="Mais ações" type="button"><Ellipsis aria-hidden="true" /></button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
-          {onPublish && <DropdownMenuItem onSelect={stage(onPublish)}><Send aria-hidden="true" /> Publicar {tag}</DropdownMenuItem>}
-          {onReactivate && <DropdownMenuItem onSelect={stage(onReactivate)}><RotateCcw aria-hidden="true" /> Reativar {tag}</DropdownMenuItem>}
-          {onEnd && <DropdownMenuItem onSelect={stage(onEnd)}><CircleSlash aria-hidden="true" /> Encerrar {tag}</DropdownMenuItem>}
+          {onPublish && <DropdownMenuItem onSelect={line('publish', onPublish)}><Send aria-hidden="true" /> Publicar {mark('publish')}</DropdownMenuItem>}
+          {onReactivate && <DropdownMenuItem onSelect={line('reactivate', onReactivate)}><RotateCcw aria-hidden="true" /> Reativar {mark('reactivate')}</DropdownMenuItem>}
+          {onEnd && <DropdownMenuItem onSelect={line('end', onEnd)}><CircleSlash aria-hidden="true" /> Encerrar {mark('end')}</DropdownMenuItem>}
           {onDelete && (onPublish || onReactivate || onEnd) && <DropdownMenuSeparator />}
-          {onDelete && <DropdownMenuItem onSelect={stage(onDelete)} variant="destructive"><Trash2 aria-hidden="true" /> Excluir {tag}</DropdownMenuItem>}
+          {onDelete && <DropdownMenuItem onSelect={line('delete', onDelete)} variant="destructive"><Trash2 aria-hidden="true" /> Excluir {mark('delete')}</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>}
     </footer>

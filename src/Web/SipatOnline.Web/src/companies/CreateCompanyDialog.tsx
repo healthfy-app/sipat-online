@@ -1,5 +1,6 @@
 import { Check, Copy, Eye, EyeOff, KeyRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { addDays, brasiliaToday } from '@/access/dates';
 import { generatePassword, passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { createPlatformCompany, type PlatformCompany, type PlatformCompanyData } from '@/api';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,8 @@ import { companyAddress } from './CompanyAddress';
 import PlanSelect from './PlanSelect';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
 
-const emptyForm: PlatformCompanyData = { key: '', name: '', adminLoginIdentifier: '', adminDisplayName: '', adminPassword: '', plan: 'Bronze' };
+/** A company opens for 30 days from today in Brasília, unless the operation says otherwise. */
+const newForm = (): PlatformCompanyData => ({ key: '', name: '', adminLoginIdentifier: '', adminDisplayName: '', adminPassword: '', plan: 'Bronze', accessUntil: addDays(brasiliaToday(), 30) });
 
 /** Sugere o identificador do portal a partir do nome (sem acentos, minúsculo, com hífens). */
 function suggestKey(name: string) {
@@ -25,7 +27,7 @@ export default function CreateCompanyDialog({
   onClose: () => void;
   onCreated: (company: PlatformCompany) => Promise<void>;
 }) {
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(newForm);
   const [keyEdited, setKeyEdited] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
@@ -42,7 +44,7 @@ export default function CreateCompanyDialog({
     }
   }
 
-  const update = (field: Exclude<keyof PlatformCompanyData, 'plan' | 'maxPeople'>, value: string) => setForm((current) => ({ ...current, [field]: value }));
+  const update = (field: Exclude<keyof PlatformCompanyData, 'plan' | 'maxPeople' | 'accessUntil'>, value: string) => setForm((current) => ({ ...current, [field]: value }));
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,6 +94,15 @@ export default function CreateCompanyDialog({
           <Field hint="Quantas pessoas podem ter acesso, com o administrador, como foi vendido. Em branco, sem limite." htmlFor="company-max-people" label="Limite de pessoas">
             <Input className="max-w-40" id="company-max-people" inputMode="numeric" max={1000000} min={1} step={1} type="number"
               value={form.maxPeople ?? ''} onChange={(event) => setForm((current) => ({ ...current, maxPeople: event.target.value ? Number(event.target.value) : null }))} />
+          </Field>
+        </fieldset>
+        <fieldset className="m-0 grid gap-3 border-0 p-0">
+          <legend className="mb-3 p-0 text-xs font-bold uppercase tracking-[0.06em] text-muted-foreground">Prazo de uso</legend>
+          <Field hint="O último dia em que a empresa fica aberta. Começa em hoje mais 30 dias." htmlFor="company-access-until" label="Aberta até">
+            <div className="flex flex-wrap items-center gap-3">
+              <Input className="w-auto" disabled={form.accessUntil === null} id="company-access-until" onChange={(event) => setForm((current) => ({ ...current, accessUntil: event.target.value || null }))} type="date" value={form.accessUntil ?? ''} />
+              <label className="flex items-center gap-2 text-sm"><input checked={form.accessUntil === null} onChange={(event) => setForm((current) => ({ ...current, accessUntil: event.target.checked ? null : addDays(brasiliaToday(), 30) }))} type="checkbox" />Sem prazo</label>
+            </div>
           </Field>
         </fieldset>
         <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">

@@ -12,6 +12,9 @@ public sealed class EntryDesk(ICurrentActor actor, ITenantContext tenantContext,
 
     public string Actor => actor.UserId ?? "system";
 
+    /// <summary>The moment of the change, as its record says it.</summary>
+    public DateTimeOffset Now => clock.GetUtcNow();
+
     /// <summary>Saved with the change itself, at the end of its transaction.</summary>
     public Task WriteAsync(SiteOrder order, string action, CancellationToken cancellationToken) => audit.WriteAsync(
         new AuditRecord(Actor, order.CompanyId is { } company ? new TenantId(company) : null, action, "site_order", order.Id.ToString("D"), clock.GetUtcNow()),

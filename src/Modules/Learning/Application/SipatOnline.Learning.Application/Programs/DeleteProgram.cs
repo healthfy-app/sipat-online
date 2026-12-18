@@ -7,5 +7,5 @@ namespace SipatOnline.Learning.Application.Programs;
 public sealed class DeleteProgram(ProgramDeleting deleting) : IUseCase<DeleteProgramCommand, bool>
 {
     public Task<Result<bool>> HandleAsync(DeleteProgramCommand command, CancellationToken cancellationToken) =>
-        deleting.DeleteAsync(command.SipatId, cancellationToken);
+        deleting.DeleteAsync(command.SipatId, command.JustCreated, cancellationToken);
 }

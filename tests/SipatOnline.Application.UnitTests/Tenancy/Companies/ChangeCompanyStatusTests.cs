@@ -79,7 +79,34 @@ public sealed class ChangeCompanyStatusTests
         await Handle(scene, isActive: true);
 
         Assert.Equal(EntryStatus.Allowed, orders.Only.Entry);
-        Assert.Empty(scene.Journal);
+        // the first turn-on of a company of the site gives it its thirty days, even when the turn-on itself had been saved
+        Assert.Equal(new DateOnly(2027, 1, 8), scene.Store.Row(CompanyScene.CompanyId).AccessUntil);
+        Assert.Equal(new[] { "audit:tenant.access_until", "save" }, scene.Journal);
+    }
+
+    [Fact]
+    public async Task Turned_on_again_a_company_without_date_stays_without_one()
+    {
+        var scene = CompanyScene.Operation(CompanyScene.Company with { IsActive = false, AccessUntil = null });
+        await orders.AddAsync(Waiting with { Entry = EntryStatus.Blocked }, CancellationToken.None);
+
+        await Handle(scene, isActive: true);
+
+        Assert.Null(scene.Store.Row(CompanyScene.CompanyId).AccessUntil);
+        Assert.Equal(new[] { "audit:tenant.reactivated", "save" }, scene.Journal);
+    }
+
+    [Fact]
+    public async Task Turned_on_again_a_company_that_has_its_date_keeps_it()
+    {
+        var kept = new DateOnly(2027, 3, 1);
+        var scene = CompanyScene.Operation(CompanyScene.Company with { IsActive = false, AccessUntil = kept });
+        await orders.AddAsync(Waiting with { Entry = EntryStatus.Blocked }, CancellationToken.None);
+
+        await Handle(scene, isActive: true);
+
+        Assert.Equal(kept, scene.Store.Row(CompanyScene.CompanyId).AccessUntil);
+        Assert.Equal(new[] { "audit:tenant.reactivated", "save" }, scene.Journal);
     }
 
     /// <summary>A company of the site that waits to be let in.</summary>
@@ -92,6 +119,7 @@ public sealed class ChangeCompanyStatusTests
 
     private Task<Result<bool>> Handle(CompanyScene scene, bool isActive) =>
         new ChangeCompanyStatus(scene.Actor, scene.TenantContext, scene.Store, scene.Audit,
-                new EntryDoor(new FakeSiteEntryStore(orders), scene.Store, scene.Audit, mails, new FakeMailDesk(), scene.Clock), scene.Clock)
+                new EntryDoor(new FakeSiteEntryStore(orders), new CompanySwitch(scene.Store, scene.Audit, scene.Clock), mails, new FakeMailDesk(),
+                    new RenewalAccess(orders, orders, scene.Store, scene.Audit, scene.Clock), scene.Clock), scene.Clock)
             .HandleAsync(new ChangeCompanyStatusCommand(CompanyScene.CompanyId, isActive), CancellationToken.None);
 }

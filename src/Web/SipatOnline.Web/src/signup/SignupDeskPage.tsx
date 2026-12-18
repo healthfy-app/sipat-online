@@ -67,7 +67,7 @@ export default function SignupDeskPage({ company, logo, companyId, changesDoor =
 
   return <div className="page-content xl:-mb-8 xl:h-[calc(100dvh-3rem)] xl:min-h-[34rem] xl:grid-rows-[minmax(0,1fr)]">
     <Page className="xl:flex xl:flex-col">
-      <PageHeader actions={<Button onClick={() => setCreating(true)}><Link2 aria-hidden="true" />Novo link</Button>}
+      <PageHeader actions={<Button data-write onClick={() => setCreating(true)}><Link2 aria-hidden="true" />Novo link</Button>}
         description={mine ? 'As pessoas da unidade se cadastram sozinhas. Isso só deixa pedir: quem põe para dentro é você.'
           : 'As pessoas se cadastram sozinhas, pela tela de login ou por um link da empresa. Isso só deixa pedir: quem põe para dentro é você.'}
         eyebrow={mine ? 'Gestão da unidade' : 'Gestão da empresa'} title="Autocadastro" />

@@ -34,6 +34,10 @@ export interface PlatformCompanyOverview extends PlatformCompany {
   /** How to reach the company (e-mail, telephone, or both) and its street address, for the map. */
   contact?: string | null;
   address?: string | null;
+  /** The last day the company is open (yyyy-MM-dd); absent or null is no term. */
+  accessUntil?: string | null;
+  /** How many times it was opened again: renewals bought on the site and not undone, and the operation's reopenings. */
+  renewals?: number;
 }
 
 /** Where a company or one of its units is, as the operation says it on the map. */
@@ -72,6 +76,8 @@ export interface PlatformCompanyData {
   adminPassword: string;
   plan?: CompanyPlan;
   maxPeople?: number | null;
+  /** The last day the company is open (yyyy-MM-dd); null is no term. */
+  accessUntil?: string | null;
 }
 
 export interface PlatformUserSummary {
@@ -174,10 +180,28 @@ export function changeCompanyStatus(companyId: string, isActive: boolean): Promi
   return requestJson<{ isActive: boolean }>(`/api/platform/companies/${companyId}/status`, { method: 'PUT', body: JSON.stringify({ isActive }) });
 }
 
+/** The operator sets the last day a company is open (yyyy-MM-dd), or takes the term away with null; the reason is kept in the history. */
+export function changeCompanyAccess(companyId: string, accessUntil: string | null, reason?: string): Promise<{ accessUntil: string | null }> {
+  return requestJson<{ accessUntil: string | null }>(`/api/platform/companies/${companyId}/access`, { method: 'PUT', body: JSON.stringify({ accessUntil, reason: reason?.trim() || undefined }) });
+}
+
+/** One time a company was opened again: a renewal bought on the site, or a closed company the operation opened. */
+export interface CompanyRenewal { at: string; origin: 'site' | 'operation'; /** The last open day it gave (yyyy-MM-dd); null when the record does not say. */ until: string | null }
+
+/** The times a company was opened again, newest first, and the latest changes of its last day ("old→new · origin"). */
+export interface CompanyRenewals { renewals: CompanyRenewal[]; changes: { at: string; detail: string }[] }
+
+/** For the operation: each renewal of the company and the latest changes of its last open day. */
+export function getCompanyRenewals(companyId: string): Promise<CompanyRenewals> {
+  return requestJson<CompanyRenewals>(`/api/platform/companies/${companyId}/renewals`);
+}
+
 /** What the company can do, and the plan that grants it. */
 export interface CompanyCapabilities {
   customizeGrid: boolean; customBranding: boolean; customCertificate: boolean; quizzes: boolean; internalVideos: boolean;
   chat?: boolean; comments?: boolean; plan?: CompanyPlan | null;
+  /** The last day the company is open (yyyy-MM-dd), or none; and whether that day has passed. Said by the server, never worked out here. */
+  accessUntil?: string | null; closed?: boolean;
 }
 
 export function getCompanyCapabilities(): Promise<CompanyCapabilities> {
@@ -217,4 +241,9 @@ export function changeCompanyDraw(companyId: string, enabled: boolean): Promise<
 export interface CompanyFeatures { companyId: string; plan: CompanyPlan; chat: boolean; help: boolean; comments: boolean; ranking: boolean; avatar3d: boolean; draw: boolean }
 export function getCompanyFeatures(companyId: string): Promise<CompanyFeatures> {
   return requestJson<CompanyFeatures>(`/api/platform/companies/${companyId}/features`);
+}
+
+/** The administrator asks to renew: the address of the site's checkout, already tied to this company. Allowed even when the SIPAT is over. */
+export function createCompanyRenewal(): Promise<{ url: string }> {
+  return requestJson<{ url: string }>('/api/admin/renewals', { method: 'POST', body: '{}' });
 }

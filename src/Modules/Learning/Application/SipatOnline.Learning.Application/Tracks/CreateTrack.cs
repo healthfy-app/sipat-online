@@ -20,6 +20,11 @@ public sealed class CreateTrack(LearningActor actor, ILearningStore learningStor
             return Result<LearningTrack>.Failure(LearningErrors.SipatNotFound);
         }
 
+        if (await changes.RefuseAsync(command.SipatEventId, cancellationToken) is { } refused)
+        {
+            return Result<LearningTrack>.Failure(refused);
+        }
+
         var trackResult = LearningTrack.Create(
             tenant.Value, command.SipatEventId, command.Title, command.Description, timeProvider.GetUtcNow());
         if (!trackResult.IsSuccess)

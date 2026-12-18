@@ -15,9 +15,9 @@ public sealed class ProgramDeleting(
     ProgramAudit audit,
     TimeProvider clock)
 {
-    public async Task<Result<bool>> DeleteAsync(Guid sipatId, CancellationToken cancellationToken)
+    public async Task<Result<bool>> DeleteAsync(Guid sipatId, bool justCreated, CancellationToken cancellationToken)
     {
-        var found = await access.FindAsync(sipatId, changes: true, cancellationToken);
+        var found = justCreated ? await access.FindJustCreatedAsync(sipatId, cancellationToken) : await access.FindAsync(sipatId, changes: true, cancellationToken);
         if (!found.IsSuccess) return Result<bool>.Failure(found.Error);
         var sipat = found.Value;
         var use = await trainings.UseAsync(sipatId, cancellationToken);

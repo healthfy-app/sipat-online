@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Platform;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Infrastructure;
@@ -55,6 +56,11 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
                 tenant.CityCode,
                 tenant.Contact,
                 tenant.Address,
+                tenant.AccessUntil,
+                // the renewals that reopened it and were not undone keep what the company had; the operation's reopenings are marked in the audit
+                Renewals = dbContext.SiteOrders.Count(order => order.RenewsCompanyId == tenant.Id && order.PreviousPlan != null)
+                    + dbContext.AuditEntries.Count(entry => entry.TenantId == tenant.Id && entry.Action == CompanyAccess.ChangedAction
+                        && entry.Detail != null && entry.Detail.EndsWith(CompanyAccess.ReopeningMark)),
                 // a door nobody used or changed is not in the table, and is open
                 LoginSignup = !dbContext.SignupLinks.Any(link => link.TenantId == tenant.Id && link.AtLogin && !link.IsOpen)
             })
@@ -80,6 +86,8 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
             company.CityCode,
             company.Contact,
             company.Address,
-            company.LoginSignup)).ToArray();
+            company.LoginSignup,
+            company.AccessUntil,
+            company.Renewals)).ToArray();
     }
 }

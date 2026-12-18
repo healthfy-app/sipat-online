@@ -259,6 +259,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<PlatformCompanyContextMiddleware>();
 app.UseMiddleware<TenantAuthorizationMiddleware>();
+app.UseMiddleware<ClosedCompanyMiddleware>();
 app.UseMiddleware<ObservabilityContextMiddleware>();
 app.UseAuthorization();
 app.UseMiddleware<ApiAntiforgeryMiddleware>();

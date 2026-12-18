@@ -21,6 +21,11 @@ public sealed class AddLesson(LearningActor actor, ILearningStore learningStore,
             return Result<LearningLesson>.Failure(LearningErrors.TrackNotFound);
         }
 
+        if (await changes.RefuseAsync(track.SipatEventId, cancellationToken) is { } refused)
+        {
+            return Result<LearningLesson>.Failure(refused);
+        }
+
         var revision = await learningStore.FindDraftRevisionAsync(tenant.Value, command.TrackId, cancellationToken);
         if (revision is null)
         {

@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application;
 using SipatOnline.Identity.Application.Sessions;
@@ -263,7 +264,7 @@ public sealed class SessionUseCaseTests
         Assert.True(world.SignedOut);
     }
 
-    private static SignIn CompanySignIn(World world) => new(new UserAccess(world, world, world), world, world, world);
+    private static SignIn CompanySignIn(World world) => new(new UserAccess(world, world, world), world, world, world, new ClosedCompanyLogin(world, new NoTerm(), TimeProvider.System));
 
     private static GetSession CompanySession(World world) => new(world, world, world, world, world);
 
@@ -342,10 +343,21 @@ public sealed class SessionUseCaseTests
         public Task<SessionAccount?> AccountAsync(Guid userId, CancellationToken cancellationToken) =>
             Task.FromResult(Account?.Id == userId ? Account : null);
 
+        public Task<SessionAccount?> AccountAsync(TenantId tenantId, string loginIdentifier, CancellationToken cancellationToken) =>
+            Task.FromResult(Account?.TenantId == tenantId.Value && Account.LoginIdentifier == loginIdentifier ? Account : null);
+
         public Task<IReadOnlyList<CoordinatedUnit>> UnitsAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken)
         {
             UnitsAskedFor = (tenantId, userId);
             return Task.FromResult(Units);
         }
+    }
+
+    /// <summary>The companies of these logins have no term (a closed company has tests of its own).</summary>
+    private sealed class NoTerm : ICompanyAccessReader
+    {
+        public Task<CompanyAccess> GetAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(CompanyAccess.Open);
+        public Task<CompanyAccess> CurrentAsync(CancellationToken cancellationToken) => Task.FromResult(CompanyAccess.Open);
+        public Task<string> NameAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult("Empresa Boreal");
     }
 }

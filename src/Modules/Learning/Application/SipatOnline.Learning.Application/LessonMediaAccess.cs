@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Application;
@@ -13,10 +14,11 @@ public interface ILessonMediaStore
 {
     /// <summary>
     /// The ready catalog video of a lesson of the company, in the track's current revision, of a day that has opened,
-    /// assigned to the participant and not revoked; null when any of that does not hold.
+    /// assigned to the participant and not revoked, of a training the freeze does not leave out; null when any of that
+    /// does not hold.
     /// </summary>
     Task<LessonMedia?> FindAssignedCatalogMediaAsync(
-        Guid tenantId, Guid participantId, Guid lessonId, CancellationToken cancellationToken);
+        Guid tenantId, Guid participantId, Guid lessonId, TrainingFreeze freeze, CancellationToken cancellationToken);
 
     /// <summary>The picture of the catalog video; null when it has none.</summary>
     Task<LessonThumbnail?> FindThumbnailAsync(Guid videoId, CancellationToken cancellationToken) =>
@@ -26,7 +28,8 @@ public interface ILessonMediaStore
 public sealed class LessonMediaAccessService(
     ITenantContext tenantContext,
     ICurrentActor currentActor,
-    ILessonMediaStore store)
+    ILessonMediaStore store,
+    TrainingWindow window)
 {
     public async Task<Result<LessonMedia>> AuthorizeAsync(Guid lessonId, CancellationToken cancellationToken)
     {
@@ -37,7 +40,9 @@ public sealed class LessonMediaAccessService(
                 new DomainError("learning.forbidden", "Não foi possível identificar o participante."));
         }
 
-        var media = await store.FindAssignedCatalogMediaAsync(tenantId.Value, participantId, lessonId, cancellationToken);
+        // the video of a training that ended is not served, when the company has a term
+        var freeze = await window.FreezeAsync(cancellationToken);
+        var media = await store.FindAssignedCatalogMediaAsync(tenantId.Value, participantId, lessonId, freeze, cancellationToken);
         return media is null
             ? Result<LessonMedia>.Failure(new DomainError("learning.lesson_not_found", "Aula não encontrada."))
             : Result<LessonMedia>.Success(media);

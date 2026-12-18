@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Domain.Quality;
 
@@ -30,6 +31,7 @@ public sealed class PlaybackQualityService(
     ICurrentActor actor,
     ILearningStore learning,
     IPlaybackQualityStore store,
+    TrainingWindow window,
     TimeProvider clock)
 {
     public async Task<Result<bool>> RecordAsync(
@@ -57,6 +59,12 @@ public sealed class PlaybackQualityService(
         if (lesson is null)
         {
             return Failure("learning.lesson_not_found", "O vídeo não foi encontrado ou não está disponível para você.");
+        }
+
+        // a training that ended is out of the participant's reach: nothing of its videos is recorded any more
+        if (lesson.EndsAt is { } endsAt && await window.RefuseUseAsync(endsAt, cancellationToken) is { } ended)
+        {
+            return Result<bool>.Failure(ended);
         }
 
         if (lesson.IsBonus)

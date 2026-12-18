@@ -1,3 +1,4 @@
+import { usePlan } from '@/plans/PlanContext';
 import * as DropdownPrimitive from '@radix-ui/react-dropdown-menu';
 import { Check } from 'lucide-react';
 import type { ComponentProps } from 'react';
@@ -30,11 +31,16 @@ const item = [
   '[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground',
 ];
 
-export function DropdownMenuItem({ className, variant = 'default', ...props }: ComponentProps<typeof DropdownPrimitive.Item> & { variant?: 'default' | 'destructive' }) {
+export function DropdownMenuItem({ className, variant = 'default', onSelect, ...props }: ComponentProps<typeof DropdownPrimitive.Item> & { variant?: 'default' | 'destructive' }) {
+  const { readOnly, explain } = usePlan();
+  // a line marked data-write changes something: once the SIPAT is over it only says why (the menu is out of the page, where the fence cannot see it)
+  const shut = readOnly && (props as Record<string, unknown>)['data-write'] !== undefined;
   return (
     <DropdownPrimitive.Item
+      onSelect={shut ? () => explain('closed') : onSelect}
       className={cn(
         item,
+        shut && 'opacity-50',
         variant === 'destructive' && 'text-destructive data-[highlighted]:bg-destructive-soft data-[highlighted]:text-destructive [&_svg]:text-destructive',
         className,
       )}

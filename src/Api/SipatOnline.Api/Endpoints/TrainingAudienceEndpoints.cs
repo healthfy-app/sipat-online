@@ -48,7 +48,7 @@ public static class TrainingAudienceEndpoints
         statusCode: error.Code switch
         {
             "sipat.not_found" => StatusCodes.Status404NotFound,
-            "sipat.forbidden" or "sipat.audience.reach" => StatusCodes.Status403Forbidden,
+            "sipat.forbidden" or "sipat.audience.reach" or TrainingWindowErrors.EndedCode => StatusCodes.Status403Forbidden,
             _ => StatusCodes.Status400BadRequest
         },
         title: error.Code, detail: error.Message, extensions: new Dictionary<string, object?> { ["code"] = error.Code });

@@ -38,11 +38,16 @@ public static class TenancyModule
                 $"{TenancyOptions.SectionName}:{nameof(TenancyOptions.HostCacheLifetime)} must be greater than zero.")
             .ValidateOnStart();
         services.AddSingleton<TenantHostCache>();
+        services.AddSingleton<CompanyAccessCache>();
         services.AddSingleton<IPlatformHost, PlatformHost>();
         services.AddScoped<ITenantStore, EfTenantStore>();
         services.AddScoped<ICompanyPlans, EfCompanyPlans>();
+        services.AddScoped<ICompanyAccessReader, EfCompanyAccessReader>();
+        // every door that changes a training asks it whether the training ended, or would end after the company's last day
+        services.AddScoped<TrainingWindow>();
         services.AddScoped<ICompanySettingsStore, EfCompanySettingsStore>();
         services.AddScoped<ICompanyFeatureQueries, EfCompanyFeatureQueries>();
+        services.AddScoped<ICompanyRenewalHistory, EfCompanyRenewalHistory>();
         services.AddScoped<ICompanyBrandingQueries, EfCompanyBrandingQueries>();
         services.AddScoped<ICompanyAppearanceStore, EfCompanyAppearanceStore>();
         services.AddScoped<ICompanyImages, EfCompanyImages>();
@@ -74,6 +79,8 @@ public static class TenancyModule
             .Bind(configuration.GetSection(SiteMailOptions.SectionName))
             .Validate(options => options.Interval > TimeSpan.Zero && options.Batch > 0,
                 $"{SiteMailOptions.SectionName}: {nameof(SiteMailOptions.Interval)} and {nameof(SiteMailOptions.Batch)} must be greater than zero.")
+            .Validate(options => options.RenewalTicketLifetime > TimeSpan.Zero,
+                $"{SiteMailOptions.SectionName}: {nameof(SiteMailOptions.RenewalTicketLifetime)} must be greater than zero.")
             .ValidateOnStart();
         services.AddScoped<ISiteMailOutbox, EfSiteMailOutbox>();
         services.AddSingleton<ISiteMailDesk, SiteMailDesk>();
@@ -135,6 +142,16 @@ public static class TenancyModule
         services.AddScoped<IWaitingOrders, EfWaitingOrders>();
         services.AddHostedService<SiteOrderWatch>();
         services.AddSingleton<ISiteOrderTickets, ProtectedOrderTickets>();
+        // another SIPAT of a company, bought from its panel: the ticket that takes the checkout to it, and what it does to the company
+        services.AddSingleton<IRenewalTickets, ProtectedRenewalTickets>();
+        services.AddScoped<IRenewalContacts, EfRenewalContacts>();
+        services.AddScoped<ISiteRenewalStore, EfSiteRenewalStore>();
+        services.AddScoped<RenewalAccess>();
+        // a customer who buys again through the common checkout: the checkout warns, and the operation joins the order to its company
+        services.AddScoped<IKnownCompanies, EfKnownCompanies>();
+        services.AddScoped<CompanyJoin>();
+        services.AddScoped<MadeCompanyOff>();
+        services.AddSingleton<IJoinAlarm, LoggedJoinAlarm>();
         services.AddScoped<ISiteOrderStore, EfSiteOrderStore>();
         services.AddSingleton<IPortalAddresses, PortalAddresses>();
         services.AddScoped<SiteCompanyOpener>();
@@ -146,7 +163,9 @@ public static class TenancyModule
         services.AddScoped<LeftCharges>();
         services.AddSingleton<IBoletoCeiling, BoletoCeiling>();
         services.AddScoped<ISiteEntryStore, EfSiteEntryStore>();
+        services.AddScoped<CompanySwitch>();
         services.AddScoped<EntryDoor>();
         services.AddScoped<EntryDesk>();
+        services.AddScoped<EntryLines>();
     }
 }

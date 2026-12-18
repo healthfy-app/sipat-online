@@ -14,6 +14,7 @@ public sealed class CreateCompanyTests
     private readonly RecordingUseCase<ProvisionCompanyCommand, TenantSummary> provision;
     private readonly RecordingUseCase<ChangeCompanyPlanCommand, CompanyPlan> plan;
     private readonly RecordingUseCase<ChangeCompanyPeopleLimitCommand, bool> limit;
+    private readonly RecordingUseCase<ChangeCompanyAccessCommand, CompanySettings> access;
     private Result<TenantSummary> provisioned = Result<TenantSummary>.Success(Created);
 
     public CreateCompanyTests()
@@ -21,6 +22,7 @@ public sealed class CreateCompanyTests
         provision = new("provision", journal, _ => provisioned);
         plan = new("plan", journal, _ => Result<CompanyPlan>.Success(CompanyPlan.Bronze));
         limit = new("limit", journal, _ => Result<bool>.Success(true));
+        access = new("access", journal, _ => Result<CompanySettings>.Success(CompanyScene.Company));
     }
 
     [Theory]
@@ -76,8 +78,27 @@ public sealed class CreateCompanyTests
         Assert.Equal(new ChangeCompanyPeopleLimitCommand(CompanyScene.CompanyId, 50), Assert.Single(limit.Calls));
     }
 
+    [Fact]
+    public async Task CreateCompany_keeps_the_date_it_was_given()
+    {
+        var last = new DateOnly(2027, 1, 15);
+
+        await Handle(Request() with { AccessUntil = last });
+
+        Assert.Equal(new[] { "provision", "plan", "access" }, journal);
+        Assert.Equal(new ChangeCompanyAccessCommand(CompanyScene.CompanyId, last, null), Assert.Single(access.Calls));
+    }
+
+    [Fact]
+    public async Task CreateCompany_without_date_has_no_term()
+    {
+        await Handle(Request());
+
+        Assert.Empty(access.Calls);
+    }
+
     private Task<Result<TenantSummary>> Handle(CreateTenantRequest request) =>
-        new CreateCompany(provision, plan, limit).HandleAsync(request, CancellationToken.None);
+        new CreateCompany(provision, plan, limit, access).HandleAsync(request, CancellationToken.None);
 
     private static CreateTenantRequest Request(string? planName = null, int? maxPeople = null) =>
         new("donima", "Dônima", "donima-admin", "Admin Dônima", "AdminPassword123", planName, maxPeople);

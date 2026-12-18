@@ -51,7 +51,7 @@ public sealed class BoletoPurchaseTests
 
         Assert.Equal((SiteOrderStatus.Active, EntryStatus.Allowed, false), (scene.Order.Status, scene.Order.Entry, scene.Order.PaidByHand));
         Assert.True(scene.Companies.Saved!.IsActive);
-        Assert.Equal(["begin", "audit:tenant.reactivated", "settings", "mail:PortalOpened", "mail:OrderPaid", "mail:OrderSold", "commit"], scene.Journal);
+        Assert.Equal(["begin", "audit:tenant.reactivated", "audit:tenant.access_until", "settings", "mail:PortalOpened", "mail:OrderPaid", "mail:OrderSold", "commit"], scene.Journal);
         Assert.Equal(scene.Clock.Now + TimeSpan.FromMinutes(12), scene.Mails.Rows.Single(row => row.Kind == SiteMailKind.PortalOpened).DueAt);
     }
 

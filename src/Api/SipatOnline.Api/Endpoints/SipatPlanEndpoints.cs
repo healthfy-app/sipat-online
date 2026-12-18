@@ -15,11 +15,13 @@ public static class SipatPlanEndpoints
             .RequireAuthorization("ManageUnits");
 
         group.MapGet("/capabilities", async (
-            ICompanyPlans plans, CancellationToken token) =>
+            ICompanyPlans plans, ICompanyAccessReader companies, TimeProvider clock, CancellationToken token) =>
         {
             var plan = await plans.CurrentAsync(token);
             var capabilities = CompanyCapabilities.For(plan);
-            // the company sees its plan (the medal beside its logo) and what it can do
+            var access = await companies.CurrentAsync(token);
+            // the company sees its plan (the medal beside its logo) and what it can do; its last open day and whether it
+            // passed only draw the banner and the locks, the server decides on its own
             return Results.Ok(new
             {
                 capabilities.CustomizeGrid,
@@ -29,7 +31,9 @@ public static class SipatPlanEndpoints
                 capabilities.InternalVideos,
                 capabilities.Chat,
                 capabilities.Comments,
-                plan = plan.ToString()
+                plan = plan.ToString(),
+                accessUntil = access.Until?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                closed = access.IsClosed(Brasilia.Today(clock))
             });
         })
         .WithName("GetCompanyCapabilities");
@@ -90,7 +94,7 @@ public static class SipatPlanEndpoints
             var taken = await take.HandleAsync(new TakeReadyTrainingCommand(created.Value.Id, ready.Value, request.EndsOn, request.OpensByDay), token);
             if (taken.IsSuccess) return Results.Created($"/api/admin/sipats/{created.Value.Id:D}", new { id = created.Value.Id });
             // nothing half made stays behind
-            await delete.HandleAsync(new DeleteProgramCommand(created.Value.Id), token);
+            await delete.HandleAsync(new DeleteProgramCommand(created.Value.Id, JustCreated: true), token);
             return ToProblem(taken.Error);
         })
         .RequireAuthorization("ManageCompany")
@@ -175,8 +179,8 @@ public static class SipatPlanEndpoints
         statusCode: error.Code switch
         {
             "sipat.not_found" => StatusCodes.Status404NotFound,
-            "sipat.already_published" or "sipat.cancelled" or "sipat.delivered" => StatusCodes.Status409Conflict,
-            "sipat.week.forbidden" or "sipat.forbidden" => StatusCodes.Status403Forbidden,
+            "sipat.already_published" or "sipat.cancelled" or "sipat.delivered" or TrainingWindowErrors.AfterAccessCode => StatusCodes.Status409Conflict,
+            "sipat.week.forbidden" or "sipat.forbidden" or TrainingWindowErrors.EndedCode => StatusCodes.Status403Forbidden,
             _ => StatusCodes.Status400BadRequest
         },
         title: error.Code, detail: error.Message, extensions: new Dictionary<string, object?> { ["code"] = error.Code });

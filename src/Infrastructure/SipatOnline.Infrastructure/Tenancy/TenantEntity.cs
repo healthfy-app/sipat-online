@@ -86,4 +86,7 @@ public sealed class TenantEntity
     public string? Contact { get; set; }
 
     public string? Address { get; set; }
+
+    /// <summary>The last day the company is open, inclusive, in Brasília; null is no term (see CompanyAccess).</summary>
+    public DateOnly? AccessUntil { get; set; }
 }

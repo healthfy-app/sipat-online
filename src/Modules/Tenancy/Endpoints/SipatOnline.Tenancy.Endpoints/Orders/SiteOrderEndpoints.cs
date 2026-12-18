@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
+using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Orders;
 
 namespace SipatOnline.Tenancy.Endpoints.Orders;
@@ -79,6 +80,30 @@ public static class SiteOrderEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("ActivateSiteOrder");
 
+        // the checkout of another SIPAT reads, by the ticket the panel gave, the company and who bought last; nothing else of it
+        site.MapPost("/orders/renewal", async (
+                GetRenewalQuery query, IUseCase<GetRenewalQuery, RenewalCheckout> find, CancellationToken cancellationToken) =>
+            (await find.HandleAsync(query, cancellationToken)).ToHttp(renewal => Results.Ok(new
+            {
+                renewal.Company,
+                renewal.Key,
+                renewal.Cnpj,
+                renewal.Name,
+                renewal.Email,
+            })))
+            .RequireRateLimiting(ReadPolicy)
+            .WithMetadata(new RequestSizeLimitAttribute(4_096))
+            .WithName("SiteRenewal");
+
+        // the common checkout warns a customer who buys again: only whether the CNPJ bought before comes out, never which company,
+        // and the purchase goes on; joining it to the company is the operation's
+        site.MapPost("/orders/known-company", async (
+                KnownCompanyQuery query, IUseCase<KnownCompanyQuery, bool> check, CancellationToken cancellationToken) =>
+            (await check.HandleAsync(query, cancellationToken)).ToHttp(known => Results.Ok(new { known })))
+            .RequireRateLimiting(WritePolicy)
+            .WithMetadata(new RequestSizeLimitAttribute(4_096))
+            .WithName("SiteKnownCompany");
+
         // only a forged notice and a gateway that is away are refused. One that is lost is made up for by SettleWaitingOrders, but
         // for a payment given back after the portal is open: there only the notice tells
         site.MapPost("/payments/asaas", async (
@@ -90,35 +115,53 @@ public static class SiteOrderEndpoints
             .WithName("AsaasPaymentNotice");
 
         endpoints.MapGet("/api/platform/site-orders", async (
-                IUseCase<ListSiteOrdersQuery, IReadOnlyList<SiteOrder>> list, CancellationToken cancellationToken) =>
-            (await list.HandleAsync(new ListSiteOrdersQuery(), cancellationToken)).ToHttp(orders => Results.Ok(orders.Select(order => new
-            {
-                order.Id,
-                order.Number,
-                order.CreatedAt,
-                Status = order.Status.ToString(),
-                Plan = order.Plan.ToString(),
-                order.People,
-                order.Value,
-                order.Buyer.Company,
-                order.Buyer.Cnpj,
-                order.Buyer.Key,
-                order.Buyer.Name,
-                order.Buyer.Email,
-                order.Buyer.Phone,
-                Method = order.Method.ToString(),
-                order.PaidAt,
-                order.CompanyId,
-                // a company let in before its boleto was paid owes it, by this day
-                LetIn = order is { Entry: EntryStatus.Allowed, CompanyId: not null },
-                KeptOut = !order.IsLetIn,
-                DueOn = order.Charge?.Boleto?.DueOn,
-            }))))
+                IUseCase<ListSiteOrdersQuery, IReadOnlyList<EntryLine>> list, CancellationToken cancellationToken) =>
+            (await list.HandleAsync(new ListSiteOrdersQuery(), cancellationToken)).ToHttp(lines => Results.Ok(lines.Select(Sale))))
             .RequireAuthorization("ManagePlatform")
             .WithTags("Platform operations")
             .WithName("ListSiteOrders");
 
+        // "Fazer outra SIPAT" in the panel: the site's checkout for this company. A closed company's administrator still asks it
+        endpoints.MapPost("/api/admin/renewals", async (
+                IUseCase<IssueRenewalTicketCommand, string> issue, CancellationToken cancellationToken) =>
+            (await issue.HandleAsync(new IssueRenewalTicketCommand(), cancellationToken)).ToHttp(url => Results.Ok(new { url })))
+            .RequireAuthorization("ManageCompany")
+            .WithTags("Company renewal")
+            .WithName("IssueRenewalTicket");
+
         return endpoints;
+    }
+
+    /// <summary>A sale as the operation's list reads it, with the company of the customer whose CNPJ bought before it.</summary>
+    private static object Sale(EntryLine line)
+    {
+        var order = line.Order;
+        return new
+        {
+            order.Id,
+            order.Number,
+            order.CreatedAt,
+            Status = order.Status.ToString(),
+            Plan = order.Plan.ToString(),
+            order.People,
+            order.Value,
+            order.Buyer.Company,
+            order.Buyer.Cnpj,
+            order.Buyer.Key,
+            order.Buyer.Name,
+            order.Buyer.Email,
+            order.Buyer.Phone,
+            Method = order.Method.ToString(),
+            order.PaidAt,
+            order.CompanyId,
+            Renewal = order.IsRenewal,
+            // a company let in before its boleto was paid owes it, by this day
+            LetIn = order is { Entry: EntryStatus.Allowed, CompanyId: not null },
+            KeptOut = !order.IsLetIn,
+            DueOn = order.Charge?.Boleto?.DueOn,
+            // "CNPJ de cliente: {empresa}": the operation may join the order to it, as in Pendentes
+            KnownCompany = line.Known is { } known ? new { known.Id, known.Name } : null,
+        };
     }
 
     /// <summary>

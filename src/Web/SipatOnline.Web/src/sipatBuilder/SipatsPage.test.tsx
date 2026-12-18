@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
 import { UnitScopeProvider } from '@/trainings/unitScope';
+import { PlanProvider } from '@/plans/PlanContext';
 import SipatsPage from './SipatsPage';
 
 vi.mock('@/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/api')>()), listSipatEvents: vi.fn(), listSipatPlans: vi.fn(), reactivateSipatEvent: vi.fn(), createSipatEvent: vi.fn(), copySipatPlan: vi.fn(), launchSipat: vi.fn(), countAudience: vi.fn(), getCompanyRegistry: vi.fn().mockRejectedValue(new Error('sem cadastro')) }));
@@ -159,5 +160,70 @@ describe('SIPATs of a company', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Reativar' }));
     expect(api.reactivateSipatEvent).toHaveBeenCalledWith('a');
     expect(await screen.findByRole('status')).toHaveTextContent('voltou como rascunho');
+  });
+});
+
+describe('SIPATs of a company with a term', () => {
+  const caps = (closed: boolean): api.CompanyCapabilities => ({ customizeGrid: true, customBranding: true, customCertificate: true, quizzes: true, internalVideos: true, plan: 'Diamante', accessUntil: '2027-01-15', closed });
+  const open = (operator = false, closed = false) => render(<MemoryRouter><PlanProvider capabilities={caps(closed)} companyName="Aurora" operator={operator} settled>
+    <SipatsPage basePath="/admin/treinamentos" /></PlanProvider></MemoryRouter>);
+  const ended = () => {
+    vi.mocked(api.reactivateSipatEvent).mockReset();
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2027-01-10T12:00:00Z'));
+    vi.mocked(api.listSipatEvents).mockResolvedValue({ offset: 0, limit: 100, totalCount: 1, items: [event('a', 'SIPAT Aurora', '2026-11-09T00:00:00Z', 'Cancelled')] });
+    vi.mocked(api.listSipatPlans).mockResolvedValue([{ sipatEventId: 'a', days: 1, videos: 2, targets: [] }]);
+  };
+
+  it('ended training: edit, reactivate and delete locked, duplicate free', async () => {
+    const user = userEvent.setup();
+    ended();
+    open();
+    expect(await screen.findByRole('link', { name: 'Abrir SIPAT Aurora' })).toBeVisible();
+    // the pencil explains instead of opening the editor
+    await user.click(screen.getByRole('button', { name: /Editar treinamento: SIPAT Aurora/ }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Este treinamento já terminou');
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Mais ações de SIPAT Aurora' }));
+    await user.click(await screen.findByRole('menuitem', { name: /Reativar/ }));
+    expect(api.reactivateSipatEvent).not.toHaveBeenCalled();
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Este treinamento já terminou');
+    await user.keyboard('{Escape}');
+    // the copy is free
+    expect(screen.getByRole('button', { name: 'Duplicar SIPAT Aurora' })).not.toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Duplicar SIPAT Aurora.*Prata/ })).not.toBeInTheDocument();
+  });
+
+  it('the operator inside an ended company has no locks', async () => {
+    const user = userEvent.setup();
+    ended();
+    vi.mocked(api.reactivateSipatEvent).mockResolvedValue(event('a', 'SIPAT Aurora', '2026-11-09T00:00:00Z', 'Draft'));
+    open(true, true);
+    await screen.findByRole('link', { name: 'Abrir SIPAT Aurora' });
+    await user.click(screen.getByRole('button', { name: 'Mais ações de SIPAT Aurora' }));
+    await user.click(await screen.findByRole('menuitem', { name: /Reativar/ }));
+    expect(api.reactivateSipatEvent).toHaveBeenCalledWith('a');
+  });
+
+  it('a closed company: new training is a padlock that explains', async () => {
+    const user = userEvent.setup();
+    ended();
+    open(false, true);
+    await screen.findByRole('link', { name: 'Abrir SIPAT Aurora' });
+    expect(screen.queryByRole('link', { name: 'Novo treinamento' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Novo treinamento/ }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('A SIPAT da Aurora terminou em 15/01/2027.');
+  });
+
+  // its last day is 13/11: the panel saved the end as 14/11 00:00 UTC, which is 21:00 of the 13th in Brasília
+  it.each([
+    ['23:59 of its last day in Brasília', '2026-11-14T02:59:00Z', 'Editar treinamento'],
+    ['the Brasília midnight after it', '2026-11-14T03:00:00Z', 'Editar treinamento (a SIPAT terminou)'],
+  ])('a training is frozen only from the Brasília midnight after its last day: %s', async (_, now, title) => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(now));
+    vi.mocked(api.listSipatEvents).mockResolvedValue({ offset: 0, limit: 100, totalCount: 1, items: [event('a', 'SIPAT Aurora', '2026-11-09T00:00:00Z', 'Published')] });
+    vi.mocked(api.listSipatPlans).mockResolvedValue([{ sipatEventId: 'a', days: 1, videos: 2, targets: [] }]);
+    open();
+    await screen.findByRole('link', { name: 'Abrir SIPAT Aurora' });
+    expect(screen.getByRole('button', { name: /Editar treinamento: SIPAT Aurora/ })).toHaveAttribute('title', title);
   });
 });

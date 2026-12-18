@@ -46,3 +46,18 @@ describe('New company', () => {
     expect(screen.getByText(companyAddress('aco-forte'))).toBeVisible();
   });
 });
+
+describe('New company term', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('starts at today + 30 in Brasília, and Sem prazo takes the date away', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-18T01:30:00Z')); // still the 17th in Brasília
+    const user = userEvent.setup({ advanceTimers: () => undefined });
+    render(<CreateCompanyDialog onClose={() => undefined} onCreated={async () => undefined} />);
+    expect(screen.getByLabelText('Aberta até')).toHaveValue('2027-01-16');
+    await user.click(screen.getByLabelText('Sem prazo'));
+    expect(screen.getByLabelText('Aberta até')).toHaveValue('');
+    expect(screen.getByLabelText('Aberta até')).toBeDisabled();
+  });
+});

@@ -67,7 +67,7 @@ public sealed class SettlePayment(ISiteOrderStore orders, IPaymentGateway gatewa
         // a first charge given back after the buyer paid by another one does not undo the purchase; and an order that was
         // never paid has nothing to undo, as with a card the bank took and gave back by itself: it goes on waiting, for another charge
         if (payment.State == PaymentState.Returned && payment.Id == order.Charge?.Id && order.Status != SiteOrderStatus.Pending)
-            await orders.MarkRefundedAsync(id, cancellationToken);
+            await RefundAsync(order, cancellationToken);
         if (payment.State is PaymentState.Ended or PaymentState.Returned) await EndAsync(order, payment.Id, cancellationToken);
         return true;
     }
@@ -81,6 +81,21 @@ public sealed class SettlePayment(ISiteOrderStore orders, IPaymentGateway gatewa
         var now = clock.GetUtcNow();
         if (order is { Status: SiteOrderStatus.Pending, Charge: { } charge } && charge.Id == chargeId && !(charge.Until <= now))
             await orders.SetChargeAsync(order.Id, charge.Id, order.Method, charge with { Until = now }, cancellationToken);
+    }
+
+    /// <summary>The purchase is undone. A renewal also takes its company back to what it had, in the same transaction as the mark.</summary>
+    private async Task RefundAsync(SiteOrder order, CancellationToken cancellationToken)
+    {
+        if (!order.IsRenewal)
+        {
+            await orders.MarkRefundedAsync(order.Id, cancellationToken);
+            return;
+        }
+
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
+        await orders.MarkRefundedAsync(order.Id, cancellationToken);
+        await paid.GivenBackAsync(order, Actor, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private async Task<bool> PayAsync(SiteOrder order, GatewayPayment payment, CancellationToken cancellationToken)

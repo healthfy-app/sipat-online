@@ -9,7 +9,7 @@ import { entriesChanged } from './entryStatus';
 
 vi.mock('@/api', async importOriginal => ({
   ...(await importOriginal<typeof import('@/api')>()),
-  listEntries: vi.fn(), changeEntry: vi.fn(), sayEntryPayment: vi.fn(), getPaymentAccount: vi.fn(),
+  listEntries: vi.fn(), changeEntry: vi.fn(), sayEntryPayment: vi.fn(), getPaymentAccount: vi.fn(), joinOrderToCompany: vi.fn(),
 }));
 
 const boreal = row({ id: 'e2', company: 'Boreal', key: 'boreal', name: 'Bruno Reis', email: 'bruno@boreal.com.br', entry: 'Allowed', companyId: 'c2', value: 600 });
@@ -24,6 +24,46 @@ const choose = async (user: ReturnType<typeof userEvent.setup>, status: RegExp, 
 
 beforeEach(() => { vi.mocked(api.getPaymentAccount).mockResolvedValue(account); });
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
+
+describe('an order of a CNPJ that already is a company', () => {
+  const known = { id: 'k1', name: 'Aurora' };
+
+  it('Juntar asks before joining, naming both companies, and calls the route', async () => {
+    have(row({ knownCompany: known }));
+    vi.mocked(api.joinOrderToCompany).mockResolvedValue(row({ renewal: true, companyId: 'k1', knownCompany: null }));
+    const user = userEvent.setup();
+    show();
+
+    expect(await screen.findByText('CNPJ de cliente: Aurora')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: /^Juntar à empresa Aurora/ }));
+    expect(api.joinOrderToCompany).not.toHaveBeenCalled();
+    const asked = within(screen.getByRole('dialog', { name: 'Juntar à empresa Aurora?' }));
+    expect(asked.getByText(/A empresa Boa Safra, criada por este pedido, será inativada/)).toBeVisible();
+    await user.click(asked.getByRole('button', { name: 'Juntar à empresa Aurora' }));
+
+    expect(api.joinOrderToCompany).toHaveBeenCalledWith('e1', 'k1');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('agora é outra SIPAT da Aurora'));
+    expect(screen.getByText('Renovação · Boa Safra')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Juntar à empresa/ })).not.toBeInTheDocument();
+  });
+
+  it('marks a renewal and offers no join for it', async () => {
+    have(row({ renewal: true, companyId: 'k1', knownCompany: known }));
+    show();
+    expect(await screen.findByText('Renovação · Boa Safra')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Juntar à empresa/ })).not.toBeInTheDocument();
+  });
+
+  it('keeps the dialog open with what the server refused', async () => {
+    have(row({ knownCompany: known }));
+    vi.mocked(api.joinOrderToCompany).mockRejectedValue(new Error('Este pedido já é uma renovação.'));
+    const user = userEvent.setup();
+    show();
+    await user.click(await screen.findByRole('button', { name: /^Juntar à empresa Aurora/ }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Juntar à empresa Aurora' }));
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toBeVisible();
+  });
+});
 
 describe('the companies that came in before paying', () => {
   it('lets one in with one click, keeps it among the pending ones and tells the menu', async () => {
