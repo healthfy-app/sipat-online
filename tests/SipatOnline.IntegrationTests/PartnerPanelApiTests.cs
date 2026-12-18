@@ -49,8 +49,11 @@ public sealed class PartnerPanelApiTests
         await using var scenario = await PartnerScenario.StartAsync();
         using var manager = await scenario.ManagerAsync(scenario.PartnerA, "parceiro-a", "gestor-a");
 
-        Assert.Equal(HttpStatusCode.OK, await PartnerScenario.StatusOf(manager, HttpMethod.Put, "/api/partner/identity",
-            new { primaryColor = "#112233", secondaryColor = "#445566" }));
+        var (status, text) = await PartnerScenario.AnswerOf(manager, HttpMethod.Put, "/api/partner/identity",
+            new { primaryColor = "#112233", secondaryColor = "#445566" });
+        Assert.Equal(HttpStatusCode.OK, status);
+        // what comes back is still the partner's address: the page keeps its panel instead of going round in circles
+        using (var saved = JsonDocument.Parse(text)) Assert.True(saved.RootElement.GetProperty("partnerPortal").GetBoolean());
         using var brand = JsonDocument.Parse(await PartnerScenario.TextAsync(manager, "/api/tenant/branding"));
         Assert.Equal("#112233", brand.RootElement.GetProperty("primaryColor").GetString(), ignoreCase: true);
     }

@@ -8,7 +8,7 @@ export default function PartnerIdentityPage({ tenant, onSaved }: { tenant: Tenan
   return (
     <Page>
       <PageHeader description="As cores, a logo e a capa do seu endereço. As empresas que você cuida mantêm a identidade delas." eyebrow="Parceiro" title="Identidade visual" />
-      <TenantAppearancePage embedded onSaved={onSaved} store={savePartnerIdentity} tenant={tenant} />
+      <TenantAppearancePage embedded onSaved={saved => onSaved({ ...saved, partnerPortal: true })} store={savePartnerIdentity} tenant={tenant} />
     </Page>
   );
 }

@@ -112,6 +112,10 @@ internal sealed class PartnerScenario : IAsyncDisposable
 
     /// <summary>The status of a request with the antiforgery token, as the page sends it.</summary>
     public static async Task<HttpStatusCode> StatusOf(HttpClient client, HttpMethod method, string path, object? body = null,
+        Guid? company = null, Guid? partner = null) => (await AnswerOf(client, method, path, body, company, partner)).Status;
+
+    /// <summary>The same, with what came back.</summary>
+    public static async Task<(HttpStatusCode Status, string Text)> AnswerOf(HttpClient client, HttpMethod method, string path, object? body = null,
         Guid? company = null, Guid? partner = null)
     {
         var token = (await client.GetFromJsonAsync<AntiforgeryTokenResponse>("/api/identity/antiforgery"))!.RequestToken;
@@ -121,7 +125,7 @@ internal sealed class PartnerScenario : IAsyncDisposable
         if (company is { } companyId) request.Headers.Add("X-Sipat-Company", companyId.ToString("D"));
         if (partner is { } partnerId) request.Headers.Add("X-Sipat-Partner", partnerId.ToString("D"));
         using var response = await client.SendAsync(request);
-        return response.StatusCode;
+        return (response.StatusCode, await response.Content.ReadAsStringAsync());
     }
 
     public HttpClient ClientAt(string host) =>

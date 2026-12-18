@@ -33,7 +33,8 @@ public static class PartnerPanelEndpoints
                     return Results.NotFound(new { title = PartnerErrors.PanelNotFound.Message });
                 var result = await changeAppearance.HandleAsync(new ChangeCompanyAppearanceCommand(request.PrimaryColor, request.SecondaryColor,
                     request.LogoBase64, request.RemoveLogo, request.BannerBase64, request.RemoveBanner), cancellationToken);
-                return result.ToHttp(branding => Results.Ok(branding));
+                // the look of the partner's address: it stays the partner's portal, or the page takes it for a company's
+                return result.ToHttp(branding => Results.Ok(branding with { PartnerPortal = true }));
             })
             .RequireAuthorization("ManagePartner")
             .WithMetadata(new RequestSizeLimitAttribute(TenantImageLimits.AppearanceRequestMaximumBytes));
