@@ -207,7 +207,7 @@ export default function CheckoutPage() {
           {open && step === 1 && (
             <form key="empresa" onSubmit={next} noValidate className={cn('flex flex-col gap-5', motion)}>
               <div>
-                <h1 ref={heading} tabIndex={-1} className={stepTitle}>{fixed ? 'Outra SIPAT da sua empresa' : 'Sua empresa'}</h1>
+                <h1 ref={heading} tabIndex={-1} className={stepTitle}>{fixed ? 'Outra SIPAT da sua empresa' : seller.ticket ? 'Empresa do seu cliente' : 'Sua empresa'}</h1>
                 <p className="mt-1.5 text-base text-muted">{fixed ? 'A empresa e o endereço do portal continuam os mesmos. Confira o CNPJ de quem compra.' : 'Com o CNPJ a gente preenche o resto.'}</p>
               </div>
               <Field id="campo-cnpj" label="CNPJ" error={errors.cnpj}>
@@ -283,7 +283,7 @@ export default function CheckoutPage() {
           )}
         </main>
 
-        <OrderSummary plan={plan} onPlan={setPlan} people={people} onPeople={setPeople} locked={placing} ways={ways} slow={way === 'boleto'}
+        <OrderSummary plan={plan} onPlan={setPlan} people={people} onPeople={setPeople} locked={placing} resale={seller.ticket !== null} ways={ways} slow={way === 'boleto'}
           client={{ company: lookup.state === 'found' ? lookup.legal : company.trim(), cnpj, name: name.trim(), email: email.trim() }} />
       </div>
     </div>

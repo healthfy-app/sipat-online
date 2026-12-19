@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { usePlan } from '@/plans/PlanContext';
+import { useLeaving } from '@/lib/leaving';
 import { dayLabel, warningDays } from './dates';
 import { startRenewal } from './renew';
 
@@ -12,7 +13,7 @@ import { startRenewal } from './renew';
  */
 export default function AccessStrip() {
   const { accessDay, access, buys, operator } = usePlan();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useLeaving();
   const [error, setError] = useState('');
   const { closed, daysLeft } = access;
   if (!accessDay || (!closed && (daysLeft === null || daysLeft > warningDays))) return null;
