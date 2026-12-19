@@ -1,4 +1,4 @@
-import { bracketOf, priceOf, type Bracket, type PlanName, type Price } from './plans';
+import type { Bracket, PlanName } from './plans';
 
 /**
  * What a partner (a reseller) pays for a SIPAT of a company of its own: the owners' "Preço Revenda", which is the table
@@ -28,16 +28,3 @@ export const resalePrices: Record<PlanName, Record<Bracket, number>> = {
     1500: 4980, 2000: 6060,
   },
 };
-
-export function resaleOf(plan: PlanName, people: number): Price {
-  const top = bracketOf(people);
-  return top ? { kind: 'value', value: resalePrices[plan][top] } : { kind: 'proposal' };
-}
-
-/** What stays with the partner when it sells at the page's price: the value and its share of that price, or null above the last bracket. */
-export function marginOf(plan: PlanName, people: number): { value: number; share: number } | null {
-  const pays = resaleOf(plan, people);
-  const sells = priceOf(plan, people, 'cliente');
-  if (pays.kind !== 'value' || sells.kind !== 'value') return null;
-  return { value: sells.value - pays.value, share: Math.round(((sells.value - pays.value) / sells.value) * 100) };
-}
