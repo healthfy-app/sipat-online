@@ -90,15 +90,17 @@ public static class SiteOrderEndpoints
                 renewal.Cnpj,
                 renewal.Name,
                 renewal.Email,
+                // a company of a partner is charged at the partner's table, which the site does not have
+                Prices = renewal.Resale ? PlanPrices.Resale : null,
             })))
             .RequireRateLimiting(ReadPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("SiteRenewal");
 
-        // the checkout of a partner's new company reads, by the ticket the partner's panel gave, whose purchase it is: its name only
+        // the checkout of a partner's new company reads, by the ticket the partner's panel gave, whose purchase it is: its name and the resale table
         site.MapPost("/orders/partner", async (
                 GetPartnerPurchaseQuery query, IUseCase<GetPartnerPurchaseQuery, string> find, CancellationToken cancellationToken) =>
-            (await find.HandleAsync(query, cancellationToken)).ToHttp(partner => Results.Ok(new { partner })))
+            (await find.HandleAsync(query, cancellationToken)).ToHttp(partner => Results.Ok(new { partner, prices = PlanPrices.Resale })))
             .RequireRateLimiting(ReadPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("SitePartnerPurchase");

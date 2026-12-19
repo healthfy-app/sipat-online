@@ -129,17 +129,18 @@ export const prices: Record<PlanName, Record<Bracket, number | null>> = {
 
 export type Price = { kind: 'value'; value: number } | { kind: 'pending' } | { kind: 'proposal' };
 
-/** Which table a price is read from: the page's, or the partner's (resale.ts). */
+/** Which table a price is read from: the page's, or the partner's, which only the server has. */
 export type PriceTable = 'cliente' | 'revenda';
+export type PriceValues = Record<PlanName, Record<Bracket, number>>;
 
 /**
  * The table the purchase on screen is charged at. It is the page's, except in the checkout of a company of a partner:
- * the server says so with the renewal, and from then on every price of that purchase (the summary, the payment, the
+ * the server sends the partner's table with that purchase, and from then on every price of that purchase (the summary, the payment, the
  * quote) is the partner's. Leaving the checkout puts the page's table back.
  */
 let selling: PriceTable = 'cliente';
-let resale: Record<PlanName, Record<Bracket, number>> | null = null;
-export function sellAt(table: PriceTable, values: Record<PlanName, Record<Bracket, number>> | null = null) {
+let resale: PriceValues | null = null;
+export function sellAt(table: PriceTable, values: PriceValues | null = null) {
   selling = table;
   resale = values;
 }

@@ -1,4 +1,4 @@
-import type { PlanName } from '../plans';
+import type { PlanName, PriceValues } from '../plans';
 import type { Way } from './ways';
 
 export interface NewOrder {
@@ -28,8 +28,8 @@ export interface Renewal {
   cnpj: string | null;
   name: string | null;
   email: string | null;
-  /** The company is of a partner: it is charged at the partner's table (resale.ts). */
-  resale?: boolean;
+  /** The partner's table, which only comes when the company is of a partner: it is what this purchase is charged at. */
+  prices?: PriceValues | null;
 }
 
 /** The boleto of an order, as the bank registered it. Its days are written aaaa-mm-dd. */
@@ -133,7 +133,7 @@ export const activateOrder = (ticket: string, password: string, key?: string) =>
 
 /** The company and the buyer a renewal link points to; a link that has ended is refused with its own words. */
 export const readRenewal = (ticket: string) => send<Renewal>('/orders/renewal', { ticket });
-/** The partner a purchase link of a partner's panel is of; a link that has ended is refused. */
-export const readPartnerPurchase = (ticket: string) => send<{ partner: string }>('/orders/partner', { ticket }).then(answer => answer.partner);
+/** The partner a purchase link of a partner's panel is of, and the table it buys at; a link that has ended is refused. */
+export const readPartnerPurchase = (ticket: string) => send<{ partner: string; prices: PriceValues }>('/orders/partner', { ticket });
 /** Whether a company with this CNPJ already exists. Only a notice depends on it, so a failure is the same as not knowing. */
 export const isKnownCompany = (cnpj: string) => send<{ known: boolean }>('/orders/known-company', { cnpj }).then(answer => answer.known, () => false);

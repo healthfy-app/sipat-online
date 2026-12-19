@@ -1,7 +1,6 @@
 import { Handshake, TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { sellAt } from '../plans';
-import { resalePrices } from '../resale';
 import { readPartnerPurchase } from './payment';
 
 /**
@@ -15,9 +14,9 @@ export function usePartnerPurchase(asked: string | null) {
   useEffect(() => {
     if (!asked) return;
     let current = true;
-    readPartnerPurchase(asked).then(name => {
+    readPartnerPurchase(asked).then(({ partner: name, prices }) => {
       if (!current) return;
-      sellAt('revenda', resalePrices);
+      sellAt('revenda', prices);
       setPartner(name);
     }, () => { if (current) setRefused(true); });
     return () => { current = false; sellAt('cliente'); };

@@ -19,7 +19,8 @@ public static class PlanPrices
 
     /// <summary>
     /// What a partner (a reseller) pays for a company of its own: the table the site had until 18/12/2026, the owners' "Preço
-    /// Revenda". The difference to the table above is the partner's margin. The site shows the same (src/Site/src/resale.ts).
+    /// Revenda". The difference to the table above is the partner's margin. The site has no copy: whoever reads its code would see
+    /// it, so it goes only with the checkout of a partner's purchase (<see cref="Resale"/>).
     /// </summary>
     private static readonly decimal[][] ResaleValues =
     [
@@ -30,6 +31,12 @@ public static class PlanPrices
     ];
 
     public static IReadOnlyList<int> Brackets => Tops;
+
+    /// <summary>The partner's table, as its checkout reads it: for each plan, the price of each bracket.</summary>
+    public static IReadOnlyDictionary<string, IReadOnlyDictionary<int, decimal>> Resale { get; } = Enum.GetValues<CompanyPlan>().ToDictionary(
+        plan => plan.ToString(),
+        plan => (IReadOnlyDictionary<int, decimal>)Tops.Select((top, index) => (top, value: ResaleValues[(int)plan][index]))
+            .ToDictionary(row => row.top, row => row.value));
 
     /// <summary>The bracket a number of people falls in and its price, or null where the price is a proposal.</summary>
     public static (int Top, decimal Value)? Of(CompanyPlan plan, int people, bool resale = false)
