@@ -2,14 +2,14 @@ import { CalendarClock, Gift, MonitorSmartphone, QrCode, Ticket, Users } from 'l
 import { container } from '../components/ui';
 import { cn } from '../lib/cn';
 import { Reveal, useCycle, useOnScreen } from '../lib/motion';
-import { Bust, type Outfit } from './Bust';
 import { Heading, Point } from './parts';
+import { Portrait, type Person } from './Portrait';
 
 /** Who is in the example's urn: the people of the example company's ranking (Games.tsx), so the page tells one story. */
-const urn: { name: string; group: string; tone: number; hair: number; outfit: Outfit }[] = [
-  { name: 'Carlos Lima', group: 'Produção', tone: 3, hair: 4, outfit: 'fabrica' },
-  { name: 'Maria Souza', group: 'Qualidade', tone: 1, hair: 1, outfit: 'escritorio' },
-  { name: 'Paula Rocha', group: 'Expedição', tone: 0, hair: 0, outfit: 'fabrica' },
+const urn: { name: Person; group: string }[] = [
+  { name: 'Carlos Lima', group: 'Produção' },
+  { name: 'Maria Souza', group: 'Qualidade' },
+  { name: 'Paula Rocha', group: 'Expedição' },
 ];
 const winner = urn[2];
 const confetti = [
@@ -74,8 +74,9 @@ function Screen() {
           </div>
         ) : (
           <div key={stage === 2 ? 'ganhou' : 'passando'} className={cn('flex flex-col items-center gap-3', stage === 2 && 'motion-safe:animate-pop')}>
-            <span className={cn('grid size-32 place-items-center overflow-hidden rounded-full bg-forest-800 ring-4 transition-[box-shadow] duration-300', stage === 2 ? 'ring-signal' : 'ring-white/15')}>
-              <Bust key={shown.name} tone={shown.tone} hair={shown.hair} outfit={shown.outfit} className="mt-7 size-32" />
+            {/* the three pictures stay in the circle and only the one passing shows: none is fetched in the middle of the draw */}
+            <span className={cn('relative size-32 overflow-hidden rounded-full bg-forest-800 ring-4 transition-[box-shadow] duration-300', stage === 2 ? 'ring-signal' : 'ring-white/15')}>
+              {urn.map(person => <Portrait key={person.name} person={person.name} className={cn('absolute inset-0 size-full', person.name !== shown.name && 'invisible')} />)}
             </span>
             <p className="font-display text-[28px] font-extrabold leading-none tracking-[-0.02em]">{shown.name}</p>
             <p className="text-sm font-semibold text-[#c9dbd2]">{shown.group}</p>
