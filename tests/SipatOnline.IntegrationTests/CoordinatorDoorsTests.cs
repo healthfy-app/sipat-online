@@ -13,7 +13,7 @@ namespace SipatOnline.IntegrationTests;
 /// </summary>
 public sealed class CoordinatorDoorsTests
 {
-    private const string Platform = "ManagePlatform", Company = "ManageCompany", Units = "ManageUnits";
+    private const string Platform = "ManagePlatform", Company = "ManageCompany", Units = "ManageUnits", Chat = "ReadCompanyChat";
 
     /// <summary>What a coordinator reads. A new address for them is a decision.</summary>
     private static readonly string[] Reads =
@@ -357,7 +357,9 @@ public sealed class CoordinatorDoorsTests
             if (!pattern.StartsWith("/api/admin", StringComparison.Ordinal) && !pattern.StartsWith("/api/tenant/", StringComparison.Ordinal)) continue;
             if (endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null) continue;
             var policies = endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Select(data => data.Policy).ToArray();
-            var policy = new[] { Platform, Company, Units }.FirstOrDefault(policies.Contains);
+            // a company's chat from outside it is the operation's door too: the partner's manager reads it, a coordinator never
+            var narrowest = new[] { Platform, Company, Units, Chat }.FirstOrDefault(policies.Contains);
+            var policy = narrowest == Chat ? Platform : narrowest;
             foreach (var method in endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? ["ANY"])
                 yield return new Door(method, pattern, policy);
         }
