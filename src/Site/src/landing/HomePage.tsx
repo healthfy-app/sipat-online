@@ -8,6 +8,7 @@ import { Builder } from './Builder';
 import { Clients } from './Clients';
 import { Closing } from './Closing';
 import { Contact } from './Contact';
+import { Draws } from './Draws';
 import { Partners } from './Partners';
 import { PartnerDialog } from '../partner/PartnerDialog';
 import { Content } from './Content';
@@ -43,6 +44,7 @@ export default function HomePage() {
         <Builder />
         <Content />
         <Games />
+        <Draws />
         <Plans people={people} onPeople={setPeople} recommended={recommendation(answers)} onPartner={() => setPartner(true)} />
         <Quiz answers={answers} onAnswer={setAnswers} />
         <Ai />
