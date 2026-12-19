@@ -52,7 +52,7 @@ export function useDayDraws({ sipatId, days, word, enabled }: { sipatId: string 
   /** A draw dropped on a day goes to that day, keeping its hour, its rules and its prizes. */
   const drop = (draw: Draw, index: number) => {
     const day = days[index];
-    if (!sipatId || draw.status !== 'Scheduled' || draw.day?.id === day?.id) return;
+    if (!sipatId || draw.status !== 'Scheduled' || (!!day?.id && draw.day?.id === day.id)) return;
     if (!day?.id || !day.date) { setNote(`Salve o ${word.toLowerCase()} e dê uma data a ele antes de pôr um sorteio.`); return; }
     setNote('');
     saveScheduledDraw({
@@ -78,7 +78,8 @@ export function useDayDraws({ sipatId, days, word, enabled }: { sipatId: string 
   const slot = (index: number): ReactNode => {
     const day = days[index];
     if (!draws || !sipatId || !day) return null;
-    const mine = draws.filter(draw => draw.day?.id === day.id);
+    // a day not saved yet has no id, and a draw without a day has none either: the two must not match
+    const mine = day.id ? draws.filter(draw => draw.day?.id === day.id) : [];
     const can = !!day.id && !!day.date;
     return <div className="grid gap-1" data-part="draws">
       {mine.map(draw => {
@@ -96,8 +97,8 @@ export function useDayDraws({ sipatId, days, word, enabled }: { sipatId: string 
         title={can ? 'Criar um sorteio neste dia' : 'Salve o dia e dê uma data a ele para pôr um sorteio'} type="button">
         <Plus aria-hidden="true" className="size-3.5" />Sorteio
       </button>
-      {index === 0 && editor}
     </div>;
   };
-  return { slot, tray, drop, preview };
+  // the window of a draw belongs to the board, not to the first day: a training without days opens it too
+  return { slot, tray, drop, preview, editor };
 }
