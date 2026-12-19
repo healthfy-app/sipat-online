@@ -32,4 +32,7 @@ public enum SiteMailKind
 
     /// <summary>To the partner's manager: SIPAT Online approved the partner, with the address of its portal.</summary>
     PartnerApproved = 9,
+
+    /// <summary>To someone of a company who forgot the password: the link to choose a new one. Its subject is the account.</summary>
+    PasswordReset = 10,
 }

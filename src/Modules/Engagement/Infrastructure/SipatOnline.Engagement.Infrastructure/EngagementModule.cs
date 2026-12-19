@@ -82,6 +82,7 @@ public static class EngagementModule
         services.AddScoped<HelpWriting>();
         services.AddScoped<HelpRecords>();
         services.AddScoped<HelpOpening>();
+        services.AddScoped<SipatOnline.BuildingBlocks.Application.Passwords.IPasswordHelp, PasswordHelp>();
         services.AddScoped<HelpConversation>();
         services.AddScoped<FaqReading>();
         services.AddScoped<IHelpCounter, PersonCounter>();

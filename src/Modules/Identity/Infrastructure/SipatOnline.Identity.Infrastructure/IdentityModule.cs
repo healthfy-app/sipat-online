@@ -39,6 +39,7 @@ public static class IdentityModule
         services.AddScoped<IUserSignInService, AspNetUserSignInService>();
         services.AddScoped<ICompanyPeopleStore, EfCompanyPeopleStore>();
         services.AddScoped<ICredentialStore, EfCredentialStore>();
+        services.AddScoped<IPasswordRecoveryStore, EfPasswordRecoveryStore>();
         services.AddScoped<ICompanyAccountStore, EfCompanyAccountStore>();
         services.AddScoped<ICoordinationStore, EfCoordinationStore>();
         services.AddScoped<ICompanyTeamQueries, EfCompanyTeamQueries>();

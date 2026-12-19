@@ -53,6 +53,9 @@ public static class IdentityErrors
     public static DomainError LoginTooLong { get; } = new("user.login_identifier.invalid", "O login é longo demais.");
     public static DomainError PasswordRequired { get; } = new("identity.password.invalid", "Informe a nova senha.");
     public static DomainError WeakPassword { get; } = new("identity.password.invalid", "A senha não atende aos requisitos de segurança.");
+
+    /// <summary>The link of a forgotten password was used already, is too old, or is not of an account of this company.</summary>
+    public static DomainError RecoveryLinkSpent { get; } = new("identity.password.link_spent", "Este link já foi usado ou venceu. Peça outro.");
     public static DomainError CreateFailed { get; } = new("identity.user.create_failed", "Não foi possível criar a conta.");
     public static DomainError UpdateFailed { get; } = new("identity.user.update_failed", "Não foi possível atualizar o usuário.");
 
