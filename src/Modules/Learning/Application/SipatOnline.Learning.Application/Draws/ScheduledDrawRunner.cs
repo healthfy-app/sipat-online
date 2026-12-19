@@ -12,23 +12,33 @@ namespace SipatOnline.Learning.Application.Draws;
 /// </summary>
 public sealed class ScheduledDrawRunner(IDrawStore store, IScheduledDrawStore scheduled, DrawUrn urn, DrawSchedule schedule, IAuditTrail audit, TimeProvider clock)
 {
-    /// <summary>Draws every draw set ahead whose hour came; answers how many were drawn.</summary>
-    public async Task<int> RunDueAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Draws every draw set ahead whose hour came; answers how many were drawn and the moment of the next one that waits
+    /// (null: none), for whoever calls to come back right at it. A draw on no day yet has no moment, and waits.
+    /// </summary>
+    public async Task<(int Drawn, DateTimeOffset? Next)> RunDueAsync(CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var drawn = 0;
+        DateTimeOffset? next = null;
         foreach (var training in (await scheduled.ScheduledAsync(cancellationToken)).GroupBy(draw => (draw.TenantId, draw.SipatEventId)))
         {
             var sipatEventId = training.Key.SipatEventId;
             var days = await schedule.DaysAsync(sipatEventId, cancellationToken);
-            var due = training.Where(draw => DrawSchedule.At(draw, days) <= now).ToArray();
-            foreach (var draw in due)
+            foreach (var draw in training)
             {
+                if (DrawSchedule.At(draw, days) is not { } at) continue;
+                if (at > now)
+                {
+                    if (next is null || at < next) next = at;
+                    continue;
+                }
+
                 if (await RunAsync(draw, days[draw.DayId!.Value].Number, cancellationToken)) drawn++;
             }
         }
 
-        return drawn;
+        return (drawn, next);
     }
 
     private async Task<bool> RunAsync(PrizeDraw draw, int dayNumber, CancellationToken cancellationToken)
