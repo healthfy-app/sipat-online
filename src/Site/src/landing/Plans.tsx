@@ -1,4 +1,4 @@
-import { FileDown } from 'lucide-react';
+import { FileDown, Handshake } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { button, container, numberField } from '../components/ui';
@@ -22,7 +22,17 @@ export function Plans({ people, onPeople, recommended, onPartner }: {
   return (
     <section id="planos" className="bg-canvas py-16 lg:py-20">
       <div className={container}>
-        <Heading eyebrow="Planos" parts={[{ text: 'Escolha seu plano. ' }, { text: 'Orçamento na tela.', accent: true }]} />
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+          <Heading eyebrow="Planos" parts={[{ text: 'Escolha seu plano. ' }, { text: 'Orçamento na tela.', accent: true }]} />
+          {onPartner && (
+            <Reveal delay={120} className="flex flex-col gap-2.5 max-sm:w-full">
+              <p className="text-[15px] font-semibold text-muted">Vende SIPAT para outras empresas?</p>
+              <button type="button" onClick={onPartner} className={button('outline', 'md', 'w-full')}>
+                <Handshake aria-hidden="true" className="size-5" />Quero ser parceiro
+              </button>
+            </Reveal>
+          )}
+        </div>
         <Reveal delay={120} className="mt-8 flex flex-wrap items-center gap-3">
           <label htmlFor="pessoas-planos" className="text-base font-extrabold">Quantas pessoas?</label>
           <input id="pessoas-planos" type="number" inputMode="numeric" min={1} value={people} onChange={event => onPeople(event.target.value)}
@@ -46,7 +56,6 @@ export function Plans({ people, onPeople, recommended, onPartner }: {
           ))}
         </div>
         <p className="mt-6 text-sm text-muted">
-          {onPartner && <>Vende SIPAT para outras empresas? <button type="button" onClick={onPartner} className="cursor-pointer font-bold text-brand underline underline-offset-4 hover:text-ink">Seja parceiro revendedor</button>. </>}
           Mais de {largest} pessoas? <a href={whatsapp(`Oi, somos mais de ${largest} pessoas e queremos uma proposta da SIPAT Online.`)} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4 hover:text-ink">Fale com a gente</a> e montamos a proposta da sua empresa.
         </p>
       </div>
