@@ -4,9 +4,9 @@ import { container } from '../components/ui';
 import { cn } from '../lib/cn';
 import { Reveal, useCycle, useOnScreen } from '../lib/motion';
 import { metal } from '../plans';
-import { Bust, type Outfit } from './Bust';
 import { FromPlan, Heading } from './parts';
 import podiumShot from './podio-ranking.webp';
+import { isPerson, Portrait } from './Portrait';
 
 /** The seven kinds of game of the platform (games/gameTypes.ts in src/Web). */
 const kinds = [
@@ -55,7 +55,7 @@ export function Games() {
 type Board = 'Pessoas' | 'Setores' | 'Unidades';
 const boardNames: Board[] = ['Pessoas', 'Setores', 'Unidades'];
 
-interface Entry { name: string; group?: string; points: number; tone?: number; hair?: number; outfit?: Outfit }
+interface Entry { name: string; group?: string; points: number }
 
 /**
  * The example company's ranking. The people are the ones of the real podium in the picture beside it (podio-ranking.webp),
@@ -65,9 +65,9 @@ interface Entry { name: string; group?: string; points: number; tone?: number; h
 const boards: Record<Board, { entries: Entry[]; mine: { place: number; name: string; points: number } }> = {
   Pessoas: {
     entries: [
-      { name: 'Carlos Lima', group: 'Produção', points: 1020, tone: 3, hair: 4, outfit: 'fabrica' },
-      { name: 'Paula Rocha', group: 'Expedição', points: 910, tone: 0, hair: 0, outfit: 'fabrica' },
-      { name: 'Maria Souza', group: 'Qualidade', points: 840, tone: 1, hair: 1, outfit: 'escritorio' },
+      { name: 'Carlos Lima', group: 'Produção', points: 1020 },
+      { name: 'Paula Rocha', group: 'Expedição', points: 910 },
+      { name: 'Maria Souza', group: 'Qualidade', points: 840 },
       { name: 'Pedro Alves', group: 'Produção', points: 795 },
       { name: 'Carla Dias', group: 'RH', points: 760 },
     ],
@@ -179,8 +179,8 @@ function Podium({ entry, place, board }: { entry: Entry; place: number; board: B
   return (
     <div className="flex w-[30%] max-w-[150px] flex-col items-center gap-2">
       <span className="grid size-14 place-items-center overflow-hidden rounded-full bg-forest-800 ring-2 ring-white/15 motion-safe:animate-pop" style={{ animationDelay: `${step.delay + 300}ms` }}>
-        {board === 'Pessoas'
-          ? <Bust tone={entry.tone ?? 1} hair={entry.hair ?? 2} outfit={entry.outfit ?? 'fabrica'} className="mt-3 size-14" />
+        {board === 'Pessoas' && isPerson(entry.name)
+          ? <Portrait person={entry.name} className="size-14" />
           : <Icon className="size-6 text-mint-300" />}
       </span>
       <span className="w-full truncate text-center text-[13px] font-bold">{entry.name}</span>

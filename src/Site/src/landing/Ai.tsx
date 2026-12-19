@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { container } from '../components/ui';
 import { cn } from '../lib/cn';
 import { Reveal, useCycle, useOnScreen } from '../lib/motion';
+import signer from './libras/vlibras-sinalizando.webp';
+import signerStill from './libras/vlibras-parado.webp';
 import { Heading, Point } from './parts';
 
 /** The frame is from "Práticas sustentáveis no dia a dia", at 5:16, with the line she has just said, as the platform captioned and translated it. */
@@ -48,12 +50,16 @@ function Player() {
         <span key={`badge-${track.id}`} className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-sm motion-safe:animate-caption">
           <AudioLines className="size-3.5 text-mint-300" />{track.id === 'es' ? 'ES · dublado' : 'PT · áudio original'}
         </span>
-        <div className="absolute top-4 right-4 flex h-1/2 w-[22%] min-w-[84px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-white/90 text-forest-900 shadow-lg backdrop-blur-sm">
-          <Hand className="size-7 text-brand" />
-          <span className="text-[11px] font-extrabold">Libras</span>
-        </div>
-        {/* on a phone the caption keeps to the left of the Libras window, as players do */}
-        <p key={track.id} className="absolute inset-x-6 bottom-12 text-center text-[clamp(0.8rem,2.2vw,1.35rem)] max-sm:right-28 max-sm:bottom-10 font-bold leading-snug text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.9),0_0_12px_rgba(0,0,0,0.6)] motion-safe:animate-caption">
+        {/* The Libras window as the player has it: the avatar of VLibras itself, over the video with nothing behind it,
+            at the bottom right and above the controls.
+            The picture was recorded from the avatar the platform serves (src/Web/SipatLibras) signing this very line;
+            who asked for less motion gets one sign of it, still. */}
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcSet={signerStill} />
+          <img src={signer} alt="" width={320} height={320} loading="lazy" decoding="async" className="absolute right-3 bottom-11 aspect-square w-[28%] min-w-[96px]" />
+        </picture>
+        {/* the caption keeps to the left of the Libras window, as the player does */}
+        <p key={track.id} className="absolute right-[31%] bottom-12 left-6 text-center text-[clamp(0.8rem,2.2vw,1.35rem)] max-sm:right-28 max-sm:bottom-10 font-bold leading-snug text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.9),0_0_12px_rgba(0,0,0,0.6)] motion-safe:animate-caption">
           {track.line}
         </p>
         <div className="absolute inset-x-4 bottom-4 flex items-center gap-3 text-white">
