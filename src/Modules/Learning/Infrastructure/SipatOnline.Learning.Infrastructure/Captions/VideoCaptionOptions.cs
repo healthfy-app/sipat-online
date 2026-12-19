@@ -47,10 +47,11 @@ public sealed class VideoCaptionOptions
     public string TranslationModel { get; set; } = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
     /// <summary>
-    /// The languages every new Portuguese subtitle is translated to by itself, separated by commas ("es", "es,en").
+    /// The languages every new Portuguese subtitle is translated to by itself, separated by commas ("es", "es,en,libras").
+    /// "libras" is the one that costs nothing: the government's translator makes it (see <see cref="SignLanguageCatchUp"/>).
     /// Empty: only what is asked for in the library is translated.
     /// </summary>
-    public string TranslateTo { get; set; } = "es";
+    public string TranslateTo { get; set; } = "es,libras";
 
     /// <summary>The government's translator from Portuguese to the signs of Libras (VLibras).</summary>
     public string LibrasTranslatorUrl { get; set; } = "https://traducao2.vlibras.gov.br/translate";

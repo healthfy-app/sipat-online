@@ -24,6 +24,7 @@ public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, VideoCaption
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await Task.Yield();
+        var caughtUp = false;
         while (!stoppingToken.IsCancellationRequested)
         {
             var wait = IdleInterval;
@@ -32,6 +33,14 @@ public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, VideoCaption
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
+                if (!caughtUp)
+                {
+                    // once, whatever comes of it: a trouble here never holds the subtitles
+                    caughtUp = true;
+                    var signed = await scope.ServiceProvider.GetRequiredService<SignLanguageCatchUp>().QueueAsync(stoppingToken);
+                    if (signed > 0) logger.LogInformation("{Count} captioned videos went to the Libras queue", signed);
+                }
+
                 var processor = scope.ServiceProvider.GetRequiredService<VideoCaptionProcessor>();
                 var dubs = scope.ServiceProvider.GetRequiredService<VideoDubProcessor>();
                 var paused = await processor.IsPausedAsync(stoppingToken);
