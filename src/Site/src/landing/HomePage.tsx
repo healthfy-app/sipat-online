@@ -14,6 +14,7 @@ import { PartnerDialog } from '../partner/PartnerDialog';
 import { Content } from './Content';
 import { Faq } from './Faq';
 import { Games } from './Games';
+import { useAwayParts } from '../lib/motion';
 import { Hero } from './Hero';
 import { HowItWorks } from './HowItWorks';
 import { Listening } from './Listening';
@@ -30,12 +31,13 @@ export default function HomePage() {
   const [answers, setAnswers] = useState<Answers>([null, null, null]);
   // one request to be a partner, opened from its part of the page or from a quote
   const [partner, setPartner] = useState(false);
+  const parts = useAwayParts<HTMLElement>();
   useEffect(() => { document.title = 'SIPAT Online · A SIPAT da sua empresa, no ar hoje'; }, []);
   return (
     <>
       <a href="#conteudo" className="sr-only z-50 rounded-xl bg-signal px-4 py-3 font-bold text-forest-900 focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Pular para o conteúdo</a>
       <SiteHeader />
-      <main id="conteudo">
+      <main id="conteudo" ref={parts} className="[&>[data-away]_*]:[animation-play-state:paused]">
         <Hero people={people} onPeople={setPeople} />
         <Clients />
         <Numbers />
