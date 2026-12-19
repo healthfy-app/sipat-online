@@ -1,4 +1,4 @@
-import { ArrowRight, MessageCircle } from 'lucide-react';
+import { ArrowRight, MessageCircle, Ticket } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { button, container } from '../components/ui';
 import { cn } from '../lib/cn';
@@ -20,6 +20,13 @@ export function Closing() {
             <span className="text-[clamp(4.5rem,13vw,10.5rem)]"><CountUp to={200} suffix="+" /></span>
             <span className="text-[clamp(1.5rem,3vw,2.25rem)] tracking-[-0.02em] text-[#d6e6de]">jogos</span>
           </span>
+          {/* the prize draw has no number: it closes the line with its own badge, and takes who reads to its part of the page */}
+          <Reveal delay={150} className="w-full pt-6">
+            <a href="#sorteios" className="group inline-flex items-center gap-x-4 rounded-2xl outline-offset-8">
+              <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-signal text-forest-900 transition-transform duration-200 group-hover:-rotate-6 max-sm:size-12"><Ticket aria-hidden="true" className="size-7 max-sm:size-6" /></span>
+              <span className="text-[clamp(1.5rem,3vw,2.25rem)] leading-[1.1] tracking-[-0.02em] text-[#d6e6de]">e <span className="text-signal">sorteio de prêmios</span> ao vivo, no telão e no celular</span>
+            </a>
+          </Reveal>
         </div>
         {/* the two buttons go beside the heading only where both fit in one line; below that they sit under it */}
         <div className="flex flex-col justify-between gap-8 xl:flex-row xl:items-end">
