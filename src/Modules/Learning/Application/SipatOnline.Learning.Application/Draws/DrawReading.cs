@@ -24,18 +24,27 @@ public sealed class DrawReading(IDrawDirectory directory, DrawSchedule schedule)
             draw.Entries.Sum(entry => entry.Chances), DrawRules.Current(draw)?.Index, rounds, DrawRules.Prizes(draw, DrawRules.AdminPhotos),
             draw.UrnCode, DrawRules.UrnCode(draw.Entries) == draw.UrnCode, draw.UnitIds, draw.Name);
         if (!draw.IsScheduled) return view;
+        // a draw set ahead that is on no day yet has its hour, and no moment
+        if (draw.DayId is not { } dayId) return view with { Time = DrawSchedule.Hour(draw.Time!.Value) };
         var days = await schedule.DaysAsync(draw.SipatEventId, cancellationToken);
-        return view with { Day = days.GetValueOrDefault(draw.DayId!.Value), Time = DrawSchedule.Hour(draw.Time!.Value), ScheduledAt = DrawSchedule.At(draw, days) };
+        return view with { Day = days.GetValueOrDefault(dayId), Time = DrawSchedule.Hour(draw.Time!.Value), ScheduledAt = DrawSchedule.At(draw, days) };
     }
 
     /// <summary>The winners of a draw, in the order they were drawn; of one unit's rounds only, when given.</summary>
-    public async Task<IReadOnlyList<DrawWinner>> WinnersAsync(Guid tenantId, PrizeDraw draw, Guid? unitId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<DrawWinner>> WinnersAsync(Guid tenantId, PrizeDraw draw, Guid? unitId, CancellationToken cancellationToken) =>
+        (await WinnersByRoundAsync(tenantId, draw, cancellationToken))
+            .Where(item => unitId is null || item.UnitId is null || item.UnitId == unitId)
+            .Select(item => item.Winner).ToArray();
+
+    /// <summary>Each winner of a draw with the unit of the round they won (null: the one urn), in the order they were drawn.</summary>
+    public async Task<IReadOnlyList<(Guid? UnitId, DrawWinner Winner)>> WinnersByRoundAsync(Guid tenantId, PrizeDraw draw, CancellationToken cancellationToken)
     {
         var people = await DrawnAsync(tenantId, draw, cancellationToken);
         return DrawRules.Rounds(draw)
-            .Where(round => unitId is null || round.UnitId is null || round.UnitId == unitId)
-            .Select(round => Winner(draw, DrawRules.Outcome(draw, round.Index), round.Prize, people))
-            .OfType<DrawWinner>().ToArray();
+            .Select(round => (round.UnitId, Winner: Winner(draw, DrawRules.Outcome(draw, round.Index), round.Prize, people)))
+            .Where(item => item.Winner is not null)
+            .Select(item => (item.UnitId, item.Winner!))
+            .ToArray();
     }
 
     public async Task<IReadOnlyDictionary<Guid, string>> UnitNamesAsync(Guid tenantId, CancellationToken cancellationToken) =>

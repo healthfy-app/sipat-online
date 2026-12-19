@@ -41,7 +41,11 @@ public sealed class ListMyDraws(LearningActor actor, ILearningStore learningStor
                 return (days.Count(row => row.IsCompleted), days.Length);
             }
 
-            var ofTraining = draws[training.Id].ToArray();
+            var dayOf = draws[training.Id].Any(draw => draw.IsScheduled) ? await schedule.DaysAsync(training.Id, cancellationToken) : null;
+            // a draw set ahead that is on no day yet (or whose day left the training) has no moment: it is not announced
+            var ofTraining = draws[training.Id]
+                .Where(draw => draw.Status != DrawStatus.Scheduled || (dayOf is not null && DrawSchedule.At(draw, dayOf) is not null))
+                .ToArray();
             if (ofTraining.Length == 0)
             {
                 var (done, total) = count(null);
@@ -50,7 +54,6 @@ public sealed class ListMyDraws(LearningActor actor, ILearningStore learningStor
                 continue;
             }
 
-            var dayOf = ofTraining.Any(draw => draw.IsScheduled) ? await schedule.DaysAsync(training.Id, cancellationToken) : null;
             foreach (var draw in ofTraining)
             {
                 var day = dayOf is not null && draw.DayId is { } dayId ? dayOf.GetValueOrDefault(dayId) : null;
@@ -64,7 +67,11 @@ public sealed class ListMyDraws(LearningActor actor, ILearningStore learningStor
                     DrawStatus.Running => MyDrawStage.Running,
                     _ => MyDrawStage.Waiting,
                 };
-                cards.Add(new MyDraw(training.Id, training.Title, training.EndsAt, done, total, stage, entry is not null, entry?.Chances ?? 0,
+                // while it waits there is no urn yet: the person is told how it would be if it were drawn now
+                var waits = draw.Status == DrawStatus.Scheduled;
+                var inUrn = waits ? DrawRules.Eligible(done, total, draw.Rule) : entry is not null;
+                var chances = !inUrn ? 0 : waits ? DrawRules.Weight(done, draw.Chances) : entry!.Chances;
+                cards.Add(new MyDraw(training.Id, training.Title, training.EndsAt, done, total, stage, inUrn, chances,
                     draw.Mode == DrawMode.Unit ? person.UnitName : null, won is not null, won?.Prize, won?.PrizeName, draw.PublishedAt, winners,
                     draw.Status == DrawStatus.Scheduled ? null : draw.UrnCode, draw.Entries.Count, DrawRules.Prizes(draw, DrawRules.LearnerPhotos),
                     draw.Id, draw.Name, day?.Number, dayOf is null ? null : DrawSchedule.At(draw, dayOf)));
