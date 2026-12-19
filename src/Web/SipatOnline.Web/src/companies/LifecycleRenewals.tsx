@@ -12,7 +12,7 @@ import { dayOf } from './termFigure';
 export default function LifecycleRenewals({ renewals, history, failed }: { renewals: number; history: CompanyRenewals | null; failed: boolean }) {
   const quiet = !history ? (failed ? 'Não foi possível ler agora.' : 'Carregando...') : history.renewals.length === 0 ? 'Ainda não renovou.' : null;
   return <LifecycleCard figure={<>
-    <strong className="text-[1.75rem] leading-tight font-semibold tracking-tight tabular-nums">{renewals}</strong>
+    <strong className="text-[2rem] leading-tight font-semibold tracking-tight tabular-nums">{renewals}</strong>
     <span className="text-xs text-muted-foreground">A compra que abriu a empresa não conta.</span>
   </>} icon={RefreshCw} label={`Renovações: ${renewals}`} quiet={quiet} title="Renovações">
     <ul className="m-0 grid list-none p-0">

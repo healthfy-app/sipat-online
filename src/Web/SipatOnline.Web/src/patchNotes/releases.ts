@@ -27,6 +27,7 @@ export const releases: Release[] = [
       { kind: 'novo', text: 'Empresa de demonstração: o parceiro abre uma empresa dele, sem custo, no plano Diamante e com 20 pessoas, para mostrar a plataforma antes de vender.' },
       { kind: 'melhoria', text: 'O painel do parceiro ganhou um topo novo, com a logo, o nome de quem entrou e o selo "Parceiro SIPAT Online", e os cartões das empresas ficaram mais leves.' },
       { kind: 'novo', text: 'O site apresenta o sorteio de prêmios: sorteios programados nos dias do treinamento, com o telão, a contagem regressiva e o ganhador.' },
+      { kind: 'melhoria', text: 'Na SIPAT Online, a página Ciclo de vida de cada empresa ocupa a tela inteira: o caminho da empresa ficou maior e mais fácil de ler, com as renovações e o histórico do prazo ao lado.' },
     ],
   },
   {
