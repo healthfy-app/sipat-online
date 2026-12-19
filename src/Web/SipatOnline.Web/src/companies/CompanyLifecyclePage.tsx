@@ -27,7 +27,7 @@ export default function CompanyLifecyclePage() {
   }, [companyId, reads]);
 
   return <div className="page-content">
-    <Page className="max-w-6xl">
+    <Page>
       <PageHeader description="Onde a empresa está no caminho dela, quantas vezes renovou e o que dá para fazer a partir daqui." title="Ciclo de vida" />
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
       {!company && !error && <LoadingState>Carregando a empresa...</LoadingState>}

@@ -8,6 +8,7 @@ namespace SipatOnline.Identity.Application.Sessions;
 /// <param name="Learns">Takes the trainings.</param>
 /// <param name="Resells">Manages a partner: takes care of the partner's companies.</param>
 /// <param name="VideoStorageOrigin">Where the video files come from; null when the API serves them.</param>
+/// <param name="ClosedUntil">The company's last open day, once it has passed; null while the company is open.</param>
 public sealed record IdentitySession(
     Guid Id,
     string LoginIdentifier,
@@ -17,4 +18,5 @@ public sealed record IdentitySession(
     bool Learns,
     string? VideoStorageOrigin,
     IReadOnlyList<string> Roles,
-    bool Resells = false);
+    bool Resells = false,
+    DateOnly? ClosedUntil = null);

@@ -6,23 +6,17 @@ namespace SipatOnline.Identity.Application.Sessions;
 
 /// <summary>
 /// Opens a session in the company of the request. Each login has a few tries a minute at each address. A sign-in that
-/// fails only says that it failed, except to someone whose signup still waits to be let in, or who is not an administrator
-/// of a company whose last open day has passed: they are told so only with the right password, and no session stays open.
+/// fails only says that it failed, except to someone whose signup still waits to be let in. A company whose last open day
+/// has passed still lets its people in: the door of the closed company decides what each one reaches.
 /// </summary>
-public sealed class SignIn(UserAccess access, IUserSignInService sessions, ILoginThrottle throttle, IPendingSignups signups, ClosedCompanyLogin closed)
+public sealed class SignIn(UserAccess access, IUserSignInService sessions, ILoginThrottle throttle, IPendingSignups signups)
     : IUseCase<SignInCommand, bool>
 {
     public async Task<Result<bool>> HandleAsync(SignInCommand command, CancellationToken cancellationToken)
     {
         if (!await throttle.TryAcquireAsync(command.Host, command.LoginIdentifier, cancellationToken))
             return Result<bool>.Failure(IdentityErrors.TooManySignIns);
-        if (await PasswordOpensAsync(command, cancellationToken))
-        {
-            if (await closed.RefusalAsync(access.Company().Value, command.LoginIdentifier!, cancellationToken) is not { } refusal)
-                return Result<bool>.Success(true);
-            await sessions.SignOutAsync(cancellationToken);
-            return Result<bool>.Failure(refusal);
-        }
+        if (await PasswordOpensAsync(command, cancellationToken)) return Result<bool>.Success(true);
 
         return Result<bool>.Failure(await signups.IsWaitingAsync(command.LoginIdentifier, command.Password, cancellationToken)
             ? IdentityErrors.SignupWaiting

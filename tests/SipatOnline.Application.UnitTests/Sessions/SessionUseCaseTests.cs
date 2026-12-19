@@ -133,6 +133,30 @@ public sealed class SessionUseCaseTests
         Assert.Null(world.OperatorSignedInWith);
     }
 
+    [Theory]
+    [InlineData(PlatformRoles.Participant)]
+    [InlineData(PlatformRoles.ClientAdmin)]
+    public async Task The_session_of_a_closed_company_opens_and_says_its_last_day(string role)
+    {
+        var world = World.SignedIn(Account(Company, role), role);
+
+        var session = await CompanySession(world, new DateOnly(2027, 1, 15)).HandleAsync(new GetSessionQuery(), CancellationToken.None);
+
+        Assert.True(session.IsSuccess);
+        Assert.Equal(new DateOnly(2027, 1, 15), session.Value.ClosedUntil);
+    }
+
+    [Fact]
+    public async Task The_session_on_the_last_open_day_says_nothing_of_closing()
+    {
+        var world = World.SignedIn(Account(Company, PlatformRoles.Participant), PlatformRoles.Participant);
+
+        var session = await CompanySession(world, new DateOnly(2027, 1, 16)).HandleAsync(new GetSessionQuery(), CancellationToken.None);
+
+        Assert.True(session.IsSuccess);
+        Assert.Null(session.Value.ClosedUntil);
+    }
+
     [Fact]
     public async Task The_session_of_an_administrator_reaches_the_whole_company()
     {
@@ -264,9 +288,9 @@ public sealed class SessionUseCaseTests
         Assert.True(world.SignedOut);
     }
 
-    private static SignIn CompanySignIn(World world) => new(new UserAccess(world, world, world), world, world, world, new ClosedCompanyLogin(world, new NoTerm(), TimeProvider.System));
+    private static SignIn CompanySignIn(World world) => new(new UserAccess(world, world, world), world, world, world);
 
-    private static GetSession CompanySession(World world) => new(world, world, world, world, world);
+    private static GetSession CompanySession(World world, DateOnly? until = null) => new(world, world, world, world, world, new ClosedTerm(new Term(until), new Day()));
 
     private static SessionAccount Account(TenantId? company, params string[] roles) =>
         new(Guid.NewGuid(), "Mat-001", "Ana Souza", company?.Value, IsActive: true, roles);
@@ -353,11 +377,17 @@ public sealed class SessionUseCaseTests
         }
     }
 
-    /// <summary>The companies of these logins have no term (a closed company has tests of its own).</summary>
-    private sealed class NoTerm : ICompanyAccessReader
+    /// <summary>The term of the company of these logins: none, unless the test gives its last open day.</summary>
+    private sealed class Term(DateOnly? until) : ICompanyAccessReader
     {
-        public Task<CompanyAccess> GetAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(CompanyAccess.Open);
-        public Task<CompanyAccess> CurrentAsync(CancellationToken cancellationToken) => Task.FromResult(CompanyAccess.Open);
+        public Task<CompanyAccess> GetAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(new CompanyAccess(until));
+        public Task<CompanyAccess> CurrentAsync(CancellationToken cancellationToken) => Task.FromResult(new CompanyAccess(until));
         public Task<string> NameAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult("Empresa Boreal");
+    }
+
+    /// <summary>16/01/2027 at 00:30 in Brasília.</summary>
+    private sealed class Day : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2027, 1, 16, 3, 30, 0, TimeSpan.Zero);
     }
 }

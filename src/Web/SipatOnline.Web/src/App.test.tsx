@@ -631,6 +631,23 @@ describe('portal of a company whose SIPAT is over', () => {
     await waitFor(() => expect(calls).toContain('POST /api/identity/logout'));
   });
 
+  it('a collaborator who signs in after the end gets their certificates, and none of the trainings', async () => {
+    window.history.pushState({}, '', '/learning');
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      calls.push(url);
+      if (url === '/api/tenant/branding') return Response.json(branding);
+      if (url === '/api/identity/session') return Response.json({ ...sessionOf('Collaborator'), closedUntil: '2027-01-15' });
+      if (url === '/api/learning/certificates') return Response.json([{ sipatEventId: 's1', eventTitle: 'SIPAT 2027', totalCourses: 5, completedCourses: 5, isEligible: true, hasCompanyLogo: false,
+        certificate: { id: 'c1', participantName: 'Ana Souza', companyName: 'Aurora', issuedAt: '2027-01-10T12:00:00Z', isDemonstration: false } }]);
+      return refused();
+    }));
+    render(<App />);
+    expect(await screen.findByText('A SIPAT da Aurora terminou em 15/01/2027.')).toBeVisible();
+    expect(await screen.findByRole('link', { name: 'Baixar' })).toHaveAttribute('href', '/api/learning/certificates/c1/pdf');
+    expect(calls.filter(url => url.startsWith('/api/learning/') && url !== '/api/learning/certificates')).toEqual([]);
+  });
+
   it('a refused plan read is not read again by its own refusal', async () => {
     window.history.pushState({}, '', '/admin/dashboard');
     let reads = 0;
