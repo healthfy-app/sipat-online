@@ -13,7 +13,9 @@ import { Heading } from './parts';
  * The four plans with the price of the bracket typed above them; the quiz below can point at one. Each plan gives its
  * quote in PDF, for the companies that buy only after a committee approves.
  */
-export function Plans({ people, onPeople, recommended }: { people: string; onPeople: (value: string) => void; recommended: PlanName | null }) {
+export function Plans({ people, onPeople, recommended, onPartner }: {
+  people: string; onPeople: (value: string) => void; recommended: PlanName | null; onPartner?: () => void;
+}) {
   const count = peopleFrom(people);
   // the plan stays while the dialog closes, so its content does not change on the way out
   const [quote, setQuote] = useState<{ plan: PlanName; open: boolean }>({ plan: plans[0].name, open: false });
@@ -44,10 +46,12 @@ export function Plans({ people, onPeople, recommended }: { people: string; onPeo
           ))}
         </div>
         <p className="mt-6 text-sm text-muted">
+          {onPartner && <>Vende SIPAT para outras empresas? <button type="button" onClick={onPartner} className="cursor-pointer font-bold text-brand underline underline-offset-4 hover:text-ink">Seja parceiro revendedor</button>. </>}
           Mais de {largest} pessoas? <a href={whatsapp(`Oi, somos mais de ${largest} pessoas e queremos uma proposta da SIPAT Online.`)} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4 hover:text-ink">Fale com a gente</a> e montamos a proposta da sua empresa.
         </p>
       </div>
-      <QuoteDialog open={quote.open} onClose={() => setQuote(current => ({ ...current, open: false }))} plan={quote.plan} people={count} from="planos" />
+      <QuoteDialog open={quote.open} onClose={() => setQuote(current => ({ ...current, open: false }))} plan={quote.plan} people={count} from="planos"
+        onPartner={onPartner && (() => { setQuote(current => ({ ...current, open: false })); onPartner(); })} />
     </section>
   );
 }

@@ -11,4 +11,8 @@ public sealed record PartnerOverview(
     int Companies,
     int People,
     int Managers,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    bool AwaitingApproval = false,
+    string? Contact = null,
+    string? ManagerName = null,
+    string? ManagerLogin = null);

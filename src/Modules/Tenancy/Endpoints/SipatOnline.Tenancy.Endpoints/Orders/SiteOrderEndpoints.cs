@@ -95,6 +95,14 @@ public static class SiteOrderEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(4_096))
             .WithName("SiteRenewal");
 
+        // the checkout of a partner's new company reads, by the ticket the partner's panel gave, whose purchase it is: its name only
+        site.MapPost("/orders/partner", async (
+                GetPartnerPurchaseQuery query, IUseCase<GetPartnerPurchaseQuery, string> find, CancellationToken cancellationToken) =>
+            (await find.HandleAsync(query, cancellationToken)).ToHttp(partner => Results.Ok(new { partner })))
+            .RequireRateLimiting(ReadPolicy)
+            .WithMetadata(new RequestSizeLimitAttribute(4_096))
+            .WithName("SitePartnerPurchase");
+
         // the common checkout warns a customer who buys again: only whether the CNPJ bought before comes out, never which company,
         // and the purchase goes on; joining it to the company is the operation's
         site.MapPost("/orders/known-company", async (

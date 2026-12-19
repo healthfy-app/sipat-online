@@ -8,6 +8,9 @@ import { Builder } from './Builder';
 import { Clients } from './Clients';
 import { Closing } from './Closing';
 import { Contact } from './Contact';
+import { Draws } from './Draws';
+import { Partners } from './Partners';
+import { PartnerDialog } from '../partner/PartnerDialog';
 import { Content } from './Content';
 import { Faq } from './Faq';
 import { Games } from './Games';
@@ -25,6 +28,8 @@ import { Subjects } from './Subjects';
 export default function HomePage() {
   const [people, setPeople] = useState('120');
   const [answers, setAnswers] = useState<Answers>([null, null, null]);
+  // one request to be a partner, opened from its part of the page or from a quote
+  const [partner, setPartner] = useState(false);
   useEffect(() => { document.title = 'SIPAT Online · A SIPAT da sua empresa, no ar hoje'; }, []);
   return (
     <>
@@ -39,12 +44,14 @@ export default function HomePage() {
         <Builder />
         <Content />
         <Games />
-        <Plans people={people} onPeople={setPeople} recommended={recommendation(answers)} />
+        <Draws />
+        <Plans people={people} onPeople={setPeople} recommended={recommendation(answers)} onPartner={() => setPartner(true)} />
         <Quiz answers={answers} onAnswer={setAnswers} />
         <Ai />
         <Listening />
         <Audiences />
         <Showcase />
+        <Partners people={people} onApply={() => setPartner(true)} />
         <Contact />
         <Faq />
         {/* who we are and who speaks close the page, apart from what explains the product (asked on 12/12/2026) */}
@@ -52,6 +59,7 @@ export default function HomePage() {
         <Speakers />
         <Closing />
       </main>
+      <PartnerDialog open={partner} onClose={() => setPartner(false)} />
       <SiteFooter />
     </>
   );

@@ -14,7 +14,12 @@ export interface PartnerCompanyCard {
   currentTrainingStartsAt: string | null;
   currentTrainingEndsAt: string | null;
   isActive: boolean;
+  /** The partner's own demonstration company: free, to show the platform to whoever it sells to. */
+  isDemo?: boolean;
 }
+
+/** One bracket of people of the partner's table: for each plan, smallest first, the site's price and the partner's. */
+export interface PartnerPriceRow { people: number; site: number[]; resale: number[] }
 
 /** The partner's panel: its name, its numbers and one card per company. */
 export interface PartnerPanel {
@@ -24,6 +29,9 @@ export interface PartnerPanel {
   people: number;
   trainingsRunning: number;
   cards: PartnerCompanyCard[];
+  /** When the partner started with SIPAT Online. */
+  since?: string | null;
+  prices?: PartnerPriceRow[] | null;
 }
 
 /** A partner on the operation's list. */
@@ -38,6 +46,11 @@ export interface PartnerOverview {
   people: number;
   managers: number;
   createdAt: string;
+  /** It asked on the site to be a partner and waits, turned off, for the operation's answer. */
+  awaitingApproval?: boolean;
+  contact?: string | null;
+  managerName?: string | null;
+  managerLogin?: string | null;
 }
 
 export interface PartnerManagerDraft { login: string; name: string; password: string }
@@ -61,6 +74,18 @@ export const createPartner = (draft: PartnerDraft): Promise<{ id: string }> =>
 
 export const addPartnerManager = (partnerId: string, manager: PartnerManagerDraft): Promise<{ id: string }> =>
   requestJson<{ id: string }>(`/api/platform/partners/${partnerId}/managers`, { method: 'POST', body: JSON.stringify(manager) });
+
+/** The operation's answer to a partner that asked on the site: approved (its portal opens) or not. */
+export async function decidePartner(partnerId: string, approve: boolean): Promise<void> {
+  await request(`/api/platform/partners/${partnerId}/approval`, { method: 'POST', body: JSON.stringify({ approve }) });
+}
+
+/** The partner's demonstration company, opened by its manager: one, free, in the fullest plan. */
+export const openPartnerDemo = (draft: { name: string; key: string }): Promise<{ id: string }> =>
+  requestJson<{ id: string }>('/api/partner/demo', { method: 'POST', body: JSON.stringify(draft) });
+
+/** The site's checkout for a new company of the partner, at the partner's table: asked by its manager, good for a short while. */
+export const partnerPurchasePage = (): Promise<{ url: string }> => requestJson<{ url: string }>('/api/partner/purchases', { method: 'POST' });
 
 /** Puts the company under the partner (or under none). */
 export async function linkCompanyToPartner(companyId: string, partnerId: string | null): Promise<void> {

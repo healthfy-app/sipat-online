@@ -13,4 +13,5 @@ public sealed record PartnerCompanyCard(
     string? CurrentTraining,
     DateTimeOffset? CurrentTrainingStartsAt,
     DateTimeOffset? CurrentTrainingEndsAt,
-    bool IsActive);
+    bool IsActive,
+    bool IsDemo = false);

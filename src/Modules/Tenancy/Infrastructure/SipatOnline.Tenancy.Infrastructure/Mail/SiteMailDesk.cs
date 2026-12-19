@@ -28,4 +28,6 @@ public sealed class SiteMailDesk(IOptions<QuoteMailOptions> server, IOptions<Sit
     public string BuyPage(string plan, int people) => $"{address.Value}/contratar?plano={Uri.EscapeDataString(plan)}&pessoas={people}";
 
     public string RenewPage(string ticket) => $"{address.Value}/contratar?renovar={Uri.EscapeDataString(ticket)}";
+
+    public string PartnerPage(string ticket) => $"{address.Value}/contratar?plano=Diamante&parceiro={Uri.EscapeDataString(ticket)}";
 }

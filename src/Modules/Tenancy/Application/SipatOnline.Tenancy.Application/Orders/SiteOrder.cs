@@ -9,6 +9,7 @@ namespace SipatOnline.Tenancy.Application.Orders;
 /// A renewal (<see cref="RenewsCompanyId"/>) is bought from the panel of a company that exists: it opens no company, its
 /// <see cref="CompanyId"/> is that one from the start, and it only moves the company's date, plan and limit, keeping what the
 /// company had (<see cref="PreviousPlan"/>) and the date it gave (<see cref="RenewedAccessUntil"/>) to give it back.
+/// One bought from a partner's panel (<see cref="PartnerId"/>) opens a company of that partner, at the partner's table.
 /// </summary>
 public sealed record SiteOrder(
     Guid Id,
@@ -29,7 +30,8 @@ public sealed record SiteOrder(
     DateOnly? PreviousAccessUntil = null,
     CompanyPlan? PreviousPlan = null,
     int? PreviousPeople = null,
-    DateOnly? RenewedAccessUntil = null)
+    DateOnly? RenewedAccessUntil = null,
+    Guid? PartnerId = null)
 {
     /// <summary>What people quote back: the day and the end of the id, as 20261212-7F3A9C01.</summary>
     public string Number => $"{CreatedAt:yyyyMMdd}-{Id.ToString("N")[^8..].ToUpperInvariant()}";
