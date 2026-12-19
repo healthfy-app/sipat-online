@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.Identity.Endpoints.Import;
 using SipatOnline.Identity.Endpoints.Participants;
+using SipatOnline.Identity.Endpoints.Passwords;
 using SipatOnline.Identity.Endpoints.Platform;
 using SipatOnline.Identity.Endpoints.Profile;
 using SipatOnline.Identity.Endpoints.Registry;
@@ -15,6 +16,7 @@ public static class IdentityModuleEndpoints
 {
     public static IEndpointRouteBuilder MapIdentityModuleEndpoints(this IEndpointRouteBuilder endpoints) =>
         endpoints.MapSessionEndpoints()
+            .MapPasswordRecoveryEndpoints()
             .MapOperatorSessionEndpoints()
             .MapUserAccountEndpoints()
             .MapTeamEndpoints()

@@ -43,6 +43,7 @@ import { linkedTraining } from './trainings/trainingLink';
 import { OperationNav } from './OperationNav';
 import { ReactionTabs } from './comments/ReactionTabs';
 import { SignupWay } from './signup/SignupWay';
+import { LoginHelp } from './passwords/LoginHelp';
 import CompanyNav from './companies/CompanyNav';
 import PlanMedal from './companies/PlanMedal';
 import { BrandThemeContext, BuddyBrandContext, buddyBrand, tenantTheme } from './branding';
@@ -94,6 +95,7 @@ const ChatWidget = lazy(() => import('./chat/ChatWidget').then(module => ({ defa
 const VideoLibraryPage = lazy(() => import('./videoLibrary/VideoLibraryPage').catch(reloadForNewVersion));
 const VideoLikesPage = lazy(() => import('./comments/VideoLikesPage').catch(reloadForNewVersion));
 const SignupPage = lazy(() => import('./signup/SignupPage').catch(reloadForNewVersion));
+const PasswordRecoveryPage = lazy(() => import('./passwords/PasswordRecoveryPage').catch(reloadForNewVersion));
 const RankingTaste = lazy(() => import('./ranking/RankingTaste').catch(reloadForNewVersion));
 const ChatTaste = lazy(() => import('./chat/ChatTaste').catch(reloadForNewVersion));
 const PlanPage = lazy(() => import('./plans/PlanPage').catch(reloadForNewVersion));
@@ -301,6 +303,8 @@ export default function App() {
                   <SignupPage landing={getLandingPage} onSignIn={handleSignIn} onSignOut={handleSignOut} session={state.session} tenant={state.tenant} />
                 </Suspense>}
           />
+          <Route path="/esqueci-senha" element={<Suspense fallback={<div className="min-h-dvh bg-background" />}><PasswordRecoveryPage company={state.tenant.tenantName} /></Suspense>} />
+          <Route path="/nova-senha" element={<Suspense fallback={<div className="min-h-dvh bg-background" />}><PasswordRecoveryPage company={state.tenant.tenantName} /></Suspense>} />
           {/* the legal notice is open to anyone, signed in or not */}
           <Route
             path="/privacidade"
@@ -630,11 +634,7 @@ function LoginPage({
             {isSubmitting ? 'Entrando...' : <>Entrar no portal <span aria-hidden="true">→</span></>}
           </button>
           {tenant.tenantKey !== 'platform' && <SignupWay />}
-          <p className="login-help">
-            {tenant.tenantKey === 'platform'
-              ? 'Acesso exclusivo para a equipe de operação.'
-              : 'Precisa de ajuda? Fale com o administrador da sua empresa.'}
-          </p>
+          <LoginHelp login={loginIdentifier} platform={tenant.tenantKey === 'platform'} />
           <LanguageSwitch className="mx-auto" />
           <p className="m-0 text-center text-[0.6875rem] text-muted-foreground/70">
             <Link className="rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" to="/privacidade">Aviso legal e privacidade (LGPD)</Link>
