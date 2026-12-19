@@ -16,6 +16,15 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.64.0', date: '19/12/2026', title: 'Sorteios: vários por treinamento, tela ao vivo para todos',
+    changes: [
+      { kind: 'novo', text: 'Em Sorteios, cada treinamento tem um botão só: "Novo sorteio". Em três passos (prêmios, quem participa e quando) você cria quantos sorteios quiser no mesmo treinamento.' },
+      { kind: 'novo', text: 'O sorteio pode ser criado sem dia e guardado. Em Conteúdos, ao lado de Vídeos e Jogos, a aba Sorteios mostra os sorteios criados: arraste cada um para o dia do treinamento.' },
+      { kind: 'novo', text: 'A tela do sorteio agora é para todos: o participante entra pelo selo do sorteio ou pelo QR Code do telão e vê o cronômetro. A hora vem do servidor, então todas as telas contam o mesmo segundo e mostram os ganhadores no mesmo instante.' },
+      { kind: 'melhoria', text: 'O sorteio programado sai no segundo da hora marcada, e a lista de Sorteios mostra o dia de cada um, o que falta e os botões Telão, Editar e Ver ganhadores.' },
+    ],
+  },
+  {
     version: '1.63.0', date: '18/12/2026', title: 'Parceiros: revendedores com painel próprio',
     changes: [
       { kind: 'novo', text: 'Parceiros (revendedores) da SIPAT Online: cada parceiro tem endereço e marca próprios e um painel com as empresas que cuida, uma por linha, com a logo, o plano, quantas pessoas de quantas, o treinamento e em que pé ele está.' },

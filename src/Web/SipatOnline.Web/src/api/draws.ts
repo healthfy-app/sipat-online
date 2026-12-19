@@ -17,12 +17,13 @@ export interface DrawSummary {
 export interface DrawTraining { id: string; title: string; startsAt: string; endsAt: string; draws: DrawSummary[] }
 /** A unit before the draw starts; a null id is who has no unit. */
 export interface DrawPreviewUnit { unitId: string | null; name: string; people: number; eligible: number; chances: number }
-export interface DrawPreview { wholeCompany: boolean; units: DrawPreviewUnit[] }
 /** A prize: its place, its name when given, the address of its photo when it has one. */
 export interface DrawPrize { prize: number; name: string | null; photo: string | null }
 export interface DrawWinner { personId: string; name: string; unitName: string | null; sectorName: string | null; daysDone: number; prize: number; prizeName: string | null; picture?: string | null }
 /** A day of a training as a draw set ahead sees it. */
 export interface DrawDay { id: string; number: number; title: string; date: string | null }
+/** The urn as it would be, unit by unit, and the days of the training, in order, for the draw to be put on one. */
+export interface DrawPreview { wholeCompany: boolean; units: DrawPreviewUnit[]; days: DrawDay[] }
 /** Someone of the urn, as the show passes them by; a null picture shows their initials. */
 export interface DrawFace { personId: string; name: string; unitName: string | null; picture: string | null }
 export interface DrawRound {

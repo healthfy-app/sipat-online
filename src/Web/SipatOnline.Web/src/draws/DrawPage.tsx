@@ -1,7 +1,7 @@
-import { CalendarDays, CalendarPlus, Gift } from 'lucide-react';
+import { CalendarDays, LayoutGrid, Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ApiError, listDrawTrainings, type DrawTraining } from '@/api';
+import { ApiError, getDraw, listDrawTrainings, type Draw, type DrawTraining } from '@/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
@@ -12,11 +12,11 @@ import { cascade } from '@/ui/motion';
 import DrawRecordView from './DrawRecordView';
 import DrawRow from './DrawRow';
 import DrawRun from './DrawRun';
-import DrawSetup from './DrawSetup';
+import DrawEditor from './DrawEditor';
 import DrawTelao from './DrawTelao';
 import { failureText } from './drawWords';
 
-type View = { kind: 'list' } | { kind: 'setup'; training: DrawTraining } | { kind: 'draw'; id: string } | { kind: 'record'; id: string };
+type View = { kind: 'list' } | { kind: 'draw'; id: string } | { kind: 'record'; id: string };
 
 /** How often the list looks at the clock: the "em 6 min" goes down, and a draw whose hour came is read again. */
 const TICK = 15_000;
@@ -30,6 +30,9 @@ export default function DrawPage() {
   const [problem, setProblem] = useState<{ off: boolean; text: string } | null>(null);
   const [view, setView] = useState<View>({ kind: 'list' });
   const [show, setShow] = useState<string | null>(null);
+  // the steps of a draw, new or one that waits; while the one to change is read, its button waits
+  const [editor, setEditor] = useState<{ training: DrawTraining; draw: Draw | null; ended: boolean } | null>(null);
+  const [opening, setOpening] = useState<{ id: string; failure: string } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   // the training's board, in Conteúdos, where its draws are set on the days (for the company and for the operation inside it)
   const { pathname } = useLocation();
@@ -52,47 +55,53 @@ export default function DrawPage() {
   }, [view.kind]);
   useEffect(() => { if (due) load(); }, [due, now, load]);
   const back = () => { setView({ kind: 'list' }); load(); };
+  const edit = (training: DrawTraining, id: string) => {
+    setOpening({ id, failure: '' });
+    getDraw(id).then(draw => { setOpening(null); setEditor({ training, draw, ended: false }); },
+      failure => setOpening({ id: '', failure: failureText(failure, 'Não foi possível abrir o sorteio.') }));
+  };
 
   if (problem) return <Page>
     <PageHeader title="Sorteio de encerramento" />
     <EmptyState description={problem.text} title={problem.off ? 'O sorteio não está ligado nesta empresa' : 'Algo deu errado'} />
   </Page>;
   if (!trainings) return <LoadingState>Carregando o sorteio...</LoadingState>;
-  if (view.kind === 'setup') return <DrawSetup onBack={back} onStarted={id => setView({ kind: 'draw', id })} training={view.training} />;
   if (view.kind === 'draw') return <DrawRun id={view.id} onBack={back} onRecord={() => setView({ kind: 'record', id: view.id })} />;
   if (view.kind === 'record') return <DrawRecordView id={view.id} onBack={() => setView({ kind: 'draw', id: view.id })} />;
 
   return <Page>
     {show && <DrawTelao id={show} onClose={() => { setShow(null); load(); }} />}
-    <PageHeader description="Programe os sorteios nos dias do treinamento, em Conteúdos: na hora marcada (horário de Brasília), a plataforma sorteia sozinha e publica. Abra no telão para mostrar." title="Sorteios" />
+    {editor && <DrawEditor draw={editor.draw} live onChanged={() => { setEditor(null); load(); }} onClose={() => setEditor(null)}
+      onStarted={id => { setEditor(null); setView({ kind: 'draw', id }); }} preferLive={editor.ended} training={editor.training} />}
+    <PageHeader description="Crie um ou vários sorteios em cada treinamento. Na hora marcada (horário de Brasília), a plataforma sorteia sozinha e todos veem o cronômetro e os ganhadores no mesmo instante." title="Sorteios" />
+    {opening?.failure && <p className="m-0 text-sm font-medium text-destructive" role="alert">{opening.failure}</p>}
     {trainings.length === 0
-      ? <EmptyState description="Quando houver um treinamento publicado, o sorteio dele aparece aqui." title="Nenhum treinamento para sortear" />
-      : <ul className={cn('m-0 grid list-none gap-3 p-0', cascade)}>
+      ? <EmptyState description="Quando houver um treinamento publicado, os sorteios dele aparecem aqui." title="Nenhum treinamento para sortear" />
+      : <ul className={cn('m-0 grid list-none gap-4 p-0', cascade)}>
         {trainings.map(training => {
           const draws = training.draws.filter(draw => draw.status !== 'Cancelled');
-          const running = draws.find(draw => draw.status === 'Running' && !draw.scheduledAt);
           const ended = new Date(training.endsAt).getTime() < now;
-          return <li className="grid gap-3 rounded-lg bg-card p-4 shadow-card" key={training.id}>
-            <div className="flex flex-wrap items-start justify-between gap-3">
+          return <li className="grid gap-4 rounded-xl bg-card p-5 shadow-card max-sm:p-4" key={training.id}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="grid min-w-0 gap-1">
-                <strong className="text-[0.9375rem] leading-snug">{training.title}</strong>
+                <strong className="text-base leading-snug">{training.title}</strong>
                 <span className="inline-flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground tabular-nums">
                   <CalendarDays aria-hidden="true" className="size-4" />{periodLabel(training.startsAt, training.endsAt)}
                   {ended && <Badge variant="neutral">Encerrado</Badge>}
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button asChild variant="ghost"><Link to={boardOf(training.id)}><CalendarPlus aria-hidden="true" />Programar sorteio</Link></Button>
-                {/* a draw going on is finished first, on its own line */}
-                {!running && <Button onClick={() => setView({ kind: 'setup', training })} variant="outline"><Gift aria-hidden="true" />Sorteio avulso</Button>}
+                <Button asChild variant="ghost"><Link title="Abrir o treinamento em Conteúdos e arrastar os sorteios para os dias" to={boardOf(training.id)}><LayoutGrid aria-hidden="true" />Montar por dia</Link></Button>
+                <Button onClick={() => setEditor({ training, draw: null, ended })}><Plus aria-hidden="true" />Novo sorteio</Button>
               </div>
             </div>
             {draws.length > 0
-              ? <ul className="m-0 grid list-none gap-2 p-0">
-                {draws.map(draw => <DrawRow draw={draw} key={draw.id} now={now} onOpen={() => setView({ kind: 'draw', id: draw.id })} onShow={() => setShow(draw.id)} />)}
+              ? <ul className="m-0 grid list-none p-0">
+                {draws.map(draw => <DrawRow board={boardOf(training.id)} busy={opening?.id === draw.id} draw={draw} key={draw.id} now={now}
+                  onEdit={() => edit(training, draw.id)} onOpen={() => setView({ kind: 'draw', id: draw.id })} onShow={() => setShow(draw.id)} />)}
               </ul>
-              : <p className="m-0 rounded-md border border-dashed border-border px-3 py-2.5 text-sm text-muted-foreground">
-                Nenhum sorteio ainda. Programe um nos dias do treinamento ou faça um sorteio avulso agora.
+              : <p className="m-0 rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
+                Nenhum sorteio neste treinamento ainda. Crie o primeiro: ele pode ir para um dia agora ou depois.
               </p>}
           </li>;
         })}
