@@ -24,6 +24,9 @@ public sealed class OpenDoorsTests
         "POST /api/client-vitals",
         // a quote of the public site goes in, with who asked for it; only its number comes out (RAFA-0004)
         "POST /api/site/quote-requests",
+        // who asks on the site to be a partner goes in: a portal and its manager are made, both closed until the operation
+        // approves; only the new partner's id comes out, and nobody gets in with it
+        "POST /api/site/partner-requests",
         // a purchase of the public site: an order goes in, and only its signed ticket opens it again; the gateway's notice
         // carries the secret agreed with it. A card is typed on the gateway's own page and never comes here
         "GET /api/site/payments",

@@ -1,0 +1,48 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Endpoints;
+using SipatOnline.Tenancy.Application.Partners;
+
+namespace SipatOnline.Tenancy.Endpoints.Partners;
+
+/// <summary>
+/// The way in for a new partner: the site posts who asks to be one (no session and no CSRF token, since the site has
+/// neither, with a per-address limit and a small body instead), the operation answers, and the approved partner opens
+/// its demonstration company from its own address.
+/// </summary>
+public static class PartnerApplicationEndpoints
+{
+    /// <summary>The path the site posts to; its nginx and the platform's pass it to the API.</summary>
+    public const string SitePath = "/api/site/partner-requests";
+
+    public const string RateLimitPolicy = "site-partners";
+
+    public static IEndpointRouteBuilder MapPartnerApplicationEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapPost(SitePath, async (ApplyAsPartnerCommand command, IUseCase<ApplyAsPartnerCommand, Guid> apply,
+                CancellationToken cancellationToken) =>
+            (await apply.HandleAsync(command, cancellationToken)).ToHttp(id => Results.Ok(new { id })))
+            .AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicy)
+            .WithMetadata(new RequestSizeLimitAttribute(4_096))
+            .WithTags("Site")
+            .WithName("ApplyAsPartner");
+
+        endpoints.MapPost("/api/platform/partners/{partnerId:guid}/approval", async (Guid partnerId, PartnerApprovalRequest request,
+                IUseCase<DecidePartnerApplicationCommand, bool> decide, CancellationToken cancellationToken) =>
+            (await decide.HandleAsync(new DecidePartnerApplicationCommand(partnerId, request.Approve), cancellationToken))
+                .ToHttp(approved => Results.Ok(new { approved })))
+            .RequireAuthorization("ManagePlatform")
+            .WithTags("Partners");
+
+        endpoints.MapPost("/api/partner/demo", async (OpenPartnerDemoCommand command, IUseCase<OpenPartnerDemoCommand, Guid> open,
+                CancellationToken cancellationToken) =>
+            (await open.HandleAsync(command, cancellationToken)).ToHttp(id => Results.Ok(new { id })))
+            .RequireAuthorization("ManagePartner")
+            .WithTags("Partners");
+        return endpoints;
+    }
+}

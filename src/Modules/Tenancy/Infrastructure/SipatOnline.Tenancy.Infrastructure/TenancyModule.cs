@@ -67,6 +67,8 @@ public static class TenancyModule
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.IPartnerQueries, SipatOnline.Infrastructure.Tenancy.EfPartnerQueries>();
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.PartnerDesk>();
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.PartnerReach>();
+        services.AddScoped<SipatOnline.Tenancy.Application.Partners.ActingPartner>();
+        services.AddScoped<SipatOnline.Tenancy.Application.Partners.NewAddress>();
         services.AddScoped<SipatOnline.BuildingBlocks.Application.ICompanyAudience, SipatOnline.Tenancy.Application.Companies.CompanyAudience>();
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.IPartnerReports, SipatOnline.Infrastructure.Tenancy.EfPartnerReports>();
         services.AddUseCases(typeof(ListCompanies).Assembly);
@@ -103,6 +105,8 @@ public static class TenancyModule
         services.AddScoped<ISiteMailWriter, QuoteRequestedLetter>();
         services.AddScoped<ISiteMailWriter, QuoteSentLetter>();
         services.AddScoped<ISiteMailWriter, CompanyLetterWriter>();
+        services.AddScoped<ISiteMailWriter, SipatOnline.Tenancy.Application.Partners.PartnerAppliedLetter>();
+        services.AddScoped<ISiteMailWriter, SipatOnline.Tenancy.Application.Partners.PartnerApprovedLetter>();
         services.AddHostedService<SiteMailWorker>();
     }
 

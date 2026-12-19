@@ -20,22 +20,25 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
     {
         var state = await gateway.StateAsync(cancellationToken);
         if (!state.On) return Result<SiteOrderView>.Failure(SiteOrderErrors.PaymentsOff);
-        if (!PlanCatalog.TryParse(command.Plan, out var plan) || PlanPrices.Of(plan, command.People) is not { } price ||
+        Guid? renews = null;
+        var resale = false;
+        if (command.RenewalTicket is not null)
+        {
+            if (await keys.RenewedAsync(command.RenewalTicket, cancellationToken) is not ({ } company, _))
+                return Result<SiteOrderView>.Failure(SiteOrderErrors.RenewalInvalid);
+            renews = company.Id.Value;
+            // a company of a partner is charged at the partner's table, the one its checkout showed
+            resale = company.PartnerId is not null;
+            command = command with { Company = company.Name.Value, Key = company.Key.Value };
+        }
+
+        if (!PlanCatalog.TryParse(command.Plan, out var plan) || PlanPrices.Of(plan, command.People, resale) is not { } price ||
             !Enum.TryParse<PaymentMethod>(command.Method, true, out var method) || !state.Takes(method))
         {
             return Result<SiteOrderView>.Failure(SiteOrderErrors.Invalid);
         }
 
         if (price.Value != command.Value) return Result<SiteOrderView>.Failure(SiteOrderErrors.PriceChanged);
-
-        Guid? renews = null;
-        if (command.RenewalTicket is not null)
-        {
-            if (await keys.RenewedAsync(command.RenewalTicket, cancellationToken) is not ({ } company, _))
-                return Result<SiteOrderView>.Failure(SiteOrderErrors.RenewalInvalid);
-            renews = company.Id.Value;
-            command = command with { Company = company.Name.Value, Key = company.Key.Value };
-        }
 
         var buyer = Read(command);
         if (!buyer.IsSuccess) return Result<SiteOrderView>.Failure(buyer.Error);

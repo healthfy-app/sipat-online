@@ -3233,6 +3233,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<bool>("Avatar3dDisabled")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("AwaitingApproval")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("ChatEnabled")
                         .HasColumnType("boolean");
 

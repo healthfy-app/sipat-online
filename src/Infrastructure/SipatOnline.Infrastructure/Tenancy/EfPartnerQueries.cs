@@ -20,7 +20,7 @@ public sealed class EfPartnerQueries(PlatformDbContext db) : IPartnerQueries
     {
         var participant = PlatformRoles.Participant.ToUpperInvariant();
         var manager = PlatformRoles.PartnerManager.ToUpperInvariant();
-        return await db.Tenants.Partners().AsNoTracking()
+        var partners = await db.Tenants.Partners().AsNoTracking()
             .OrderBy(partner => partner.Name).ThenBy(partner => partner.Id)
             .Select(partner => new PartnerOverview(partner.Id, partner.Key, partner.Name, partner.Cnpj, partner.LogoReference, partner.IsActive,
                 db.Tenants.Count(company => company.PartnerId == partner.Id),
@@ -30,8 +30,19 @@ public sealed class EfPartnerQueries(PlatformDbContext db) : IPartnerQueries
                 db.Users.Count(user => user.TenantId == partner.Id && user.IsActive &&
                     db.UserRoles.Any(link => link.UserId == user.Id &&
                         db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == manager))),
-                partner.CreatedAt))
+                partner.CreatedAt, partner.AwaitingApproval, partner.Contact))
             .ToListAsync(cancellationToken);
+
+        // who asked on the site and waits: the operation reads who asked and the e-mail they enter with, to decide
+        var waiting = partners.Where(partner => partner.AwaitingApproval).Select(partner => (Guid?)partner.Id).ToArray();
+        if (waiting.Length == 0) return partners;
+        var asked = (await db.Users.AsNoTracking().Where(user => waiting.Contains(user.TenantId))
+                .OrderBy(user => user.CreatedAt).Select(user => new { user.TenantId, user.DisplayName, user.EmployeeIdentifier })
+                .ToListAsync(cancellationToken))
+            .GroupBy(user => user.TenantId!.Value).ToDictionary(group => group.Key, group => group.First());
+        return [.. partners.Select(partner => asked.TryGetValue(partner.Id, out var first)
+            ? partner with { ManagerName = first.DisplayName, ManagerLogin = first.EmployeeIdentifier }
+            : partner)];
     }
 
     public async Task<IReadOnlyList<PartnerCompanyCard>> CompaniesAsync(Guid partnerId, DateTimeOffset now, CancellationToken cancellationToken)
@@ -48,6 +59,7 @@ public sealed class EfPartnerQueries(PlatformDbContext db) : IPartnerQueries
                 tenant.Plan,
                 tenant.MaxPeople,
                 tenant.IsActive,
+                tenant.IsDemo,
                 People = db.Users.Count(user => user.TenantId == tenant.Id && user.IsActive &&
                     db.UserRoles.Any(link => link.UserId == user.Id &&
                         db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == participant)))
@@ -70,7 +82,7 @@ public sealed class EfPartnerQueries(PlatformDbContext db) : IPartnerQueries
             var training = trainings.GetValueOrDefault(company.Id);
             return new PartnerCompanyCard(company.Id, company.Key, company.Name, company.LogoReference,
                 Enum.IsDefined(typeof(CompanyPlan), company.Plan) ? ((CompanyPlan)company.Plan).ToString() : nameof(CompanyPlan.Bronze),
-                company.People, company.MaxPeople, training?.Title, training?.StartsAt, training?.EndsAt, company.IsActive);
+                company.People, company.MaxPeople, training?.Title, training?.StartsAt, training?.EndsAt, company.IsActive, company.IsDemo);
         }).ToArray();
     }
 }

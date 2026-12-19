@@ -26,6 +26,8 @@ export interface Renewal {
   cnpj: string | null;
   name: string | null;
   email: string | null;
+  /** The company is of a partner: it is charged at the partner's table (resale.ts). */
+  resale?: boolean;
 }
 
 /** The boleto of an order, as the bank registered it. Its days are written aaaa-mm-dd. */

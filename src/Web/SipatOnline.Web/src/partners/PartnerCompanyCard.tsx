@@ -43,7 +43,7 @@ export default function PartnerCompanyCard({ card, seeing, onEnter, onUpgrade }:
   return (
     <article aria-label={card.name} className={cn(
       'group grid grid-cols-[auto_minmax(0,1fr)_minmax(0,14rem)_minmax(0,16rem)_auto] items-center gap-x-6 gap-y-4 rounded-2xl bg-card p-5 shadow-card',
-      'transition-shadow duration-200 hover:shadow-card-hover',
+      'transition-[box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:shadow-card-hover motion-reduce:hover:translate-y-0',
       'max-[1100px]:grid-cols-[auto_minmax(0,1fr)_auto] max-[640px]:grid-cols-[auto_minmax(0,1fr)]',
       !card.isActive && 'opacity-70',
     )}>
@@ -52,6 +52,7 @@ export default function PartnerCompanyCard({ card, seeing, onEnter, onUpgrade }:
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="m-0 truncate text-lg font-semibold tracking-tight">{card.name}</h3>
           <PlanMedal plan={card.plan} upgrade={false} />
+          {card.isDemo && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">Demonstração</span>}
           {!card.isActive && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">Inativa</span>}
         </div>
         <p className="m-0 truncate text-sm text-muted-foreground">{companyAddress(card.key, besideOps()).replace(/^https?:\/\//, '')}</p>

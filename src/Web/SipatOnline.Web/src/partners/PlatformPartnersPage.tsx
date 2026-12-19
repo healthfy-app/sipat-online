@@ -10,7 +10,8 @@ import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { cnpjText } from '@/finance/format';
 import LoadingState from '@/LoadingState';
 import AddManagerDialog from './AddManagerDialog';
-import { linkCompanyToPartner, listPartners, type PartnerOverview } from './api';
+import { decidePartner, linkCompanyToPartner, listPartners, type PartnerOverview } from './api';
+import PartnerRequests from './PartnerRequests';
 import CreatePartnerDialog from './CreatePartnerDialog';
 import LinkCompanyDialog from './LinkCompanyDialog';
 
@@ -23,7 +24,10 @@ const count = (value: number, one: string, many: string) => `${value} ${value ==
  * sees it, and to give it a manager or a company.
  */
 export default function PlatformPartnersPage() {
-  const [partners, setPartners] = useState<PartnerOverview[] | null>(null);
+  const [all, setPartners] = useState<PartnerOverview[] | null>(null);
+  // who asked on the site and still waits has its own list, above: it is not a partner until the operation says so
+  const waiting = all?.filter(partner => partner.awaitingApproval) ?? [];
+  const partners = all?.filter(partner => !partner.awaitingApproval) ?? null;
   const [companies, setCompanies] = useState<PlatformCompanyOverview[]>([]);
   const [action, setAction] = useState<Action | null>(null);
   const [notice, setNotice] = useState('');
@@ -35,6 +39,12 @@ export default function PlatformPartnersPage() {
   useEffect(() => { void load(); }, [load]);
 
   const done = async (message: string) => { setAction(null); setNotice(message); setError(''); await load(); };
+  const decide = async (partner: PartnerOverview, approve: boolean) => {
+    try {
+      await decidePartner(partner.id, approve);
+      await done(approve ? `${partner.name} agora é parceiro da SIPAT Online. O gestor foi avisado por e-mail.` : `O pedido da ${partner.name} foi recusado.`);
+    } catch (failure) { setError(getErrorMessage(failure)); }
+  };
   const unlink = async (company: PlatformCompanyOverview) => {
     if (!window.confirm(`Desligar a ${company.name} do parceiro? Os gestores dele deixam de entrar nela.`)) return;
     try { await linkCompanyToPartner(company.id, null); await done(`${company.name} não é mais de um parceiro.`); } catch (failure) { setError(getErrorMessage(failure)); }
@@ -47,7 +57,8 @@ export default function PlatformPartnersPage() {
       {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
       {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
       {!partners && !error && <LoadingState>Carregando os parceiros...</LoadingState>}
-      {partners?.length === 0 && <EmptyState action={<Button onClick={() => setAction({ kind: 'create' })}><Plus aria-hidden="true" />Novo parceiro</Button>}
+      {waiting.length > 0 && <PartnerRequests onDecide={decide} waiting={waiting} />}
+      {partners?.length === 0 && waiting.length === 0 && <EmptyState action={<Button onClick={() => setAction({ kind: 'create' })}><Plus aria-hidden="true" />Novo parceiro</Button>}
         description="Um parceiro revende a SIPAT Online e cuida das empresas que contratou." title="Nenhum parceiro ainda" />}
       <div className="grid gap-3">
         {partners?.map(partner => {
