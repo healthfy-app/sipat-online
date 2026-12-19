@@ -8,8 +8,8 @@ using SipatOnline.BuildingBlocks.Domain;
 namespace SipatOnline.BuildingBlocks.Endpoints;
 
 /// <summary>
-/// The door of a company whose last open day has passed. Only its administrators come in, and only to read; the operation
-/// never reaches this rule. A new route is refused here until it is written in one of the lists below, with a test.
+/// The door of a company whose last open day has passed. Its administrators come in only to read, and everybody else only
+/// for their own certificates; the operation never reaches this rule. A new route is refused here until it is written in one of the lists below, with a test.
 /// </summary>
 public static class ClosedCompany
 {
@@ -36,11 +36,18 @@ public static class ClosedCompany
         "POST /api/signup/register",
     ];
 
-    /// <summary>All a collaborator or a coordinator still does: leave, with the token that leaving needs.</summary>
+    /// <summary>
+    /// All a collaborator or a coordinator still does: come in and leave, and see, issue and download their own certificates.
+    /// The proof of the SIPAT they took is theirs for good.
+    /// </summary>
     public static IReadOnlyList<string> CollaboratorsLet { get; } =
     [
+        "GET /api/identity/session",
         "POST /api/identity/logout",
         "GET /api/identity/antiforgery",
+        "GET /api/learning/certificates",
+        "GET /api/learning/certificates/{certificateId:guid}/pdf",
+        "POST /api/learning/sipats/{sipatId:guid}/certificate",
     ];
 
     /// <summary>The writes an administrator still makes. Everything else they change is refused.</summary>
