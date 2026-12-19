@@ -46,7 +46,7 @@ export default function PlatformPartnersPage() {
     } catch (failure) { setError(getErrorMessage(failure)); }
   };
   const unlink = async (company: PlatformCompanyOverview) => {
-    if (!window.confirm(`Desligar a ${company.name} do parceiro? Os gestores dele deixam de entrar nela.`)) return;
+    if (!window.confirm(`Desvincular a ${company.name} do parceiro? Os gestores dele deixam de entrar nela.`)) return;
     try { await linkCompanyToPartner(company.id, null); await done(`${company.name} não é mais de um parceiro.`); } catch (failure) { setError(getErrorMessage(failure)); }
   };
 
@@ -84,7 +84,7 @@ export default function PlatformPartnersPage() {
                 <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
                   <Button asChild variant="outline"><Link to={`/platform/parceiros/${partner.id}/ver`}><Eye aria-hidden="true" />Ver como o parceiro</Link></Button>
                   <Button onClick={() => setAction({ kind: 'manager', partner })} variant="outline"><UserPlus aria-hidden="true" />Gestor</Button>
-                  <Button onClick={() => setAction({ kind: 'link', partner })} variant="outline"><Link2 aria-hidden="true" />Ligar empresa</Button>
+                  <Button onClick={() => setAction({ kind: 'link', partner })} variant="outline"><Link2 aria-hidden="true" />Vincular empresa</Button>
                 </div>
               </div>
               {own.length > 0 && <ul aria-label={`Empresas da ${partner.name}`} className="m-0 flex list-none flex-wrap gap-2 border-t border-border p-0 pt-4">
@@ -92,8 +92,8 @@ export default function PlatformPartnersPage() {
                   <li className="flex items-center gap-2 rounded-full bg-muted py-1 pr-1 pl-1.5 text-sm" key={company.id}>
                     <CompanyAvatar className="size-6 rounded-full p-0.5 text-[0.625rem]" logo={company.logoReference} name={company.name} />
                     <span className="font-medium">{company.name}</span>
-                    <button aria-label={`Desligar ${company.name}`} className="grid size-6 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-muted-foreground hover:bg-card hover:text-destructive"
-                      onClick={() => void unlink(company)} title="Desligar do parceiro" type="button"><X aria-hidden="true" className="size-3.5" /></button>
+                    <button aria-label={`Desvincular ${company.name}`} className="grid size-6 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-muted-foreground hover:bg-card hover:text-destructive"
+                      onClick={() => void unlink(company)} title="Desvincular do parceiro" type="button"><X aria-hidden="true" className="size-3.5" /></button>
                   </li>
                 ))}
               </ul>}
