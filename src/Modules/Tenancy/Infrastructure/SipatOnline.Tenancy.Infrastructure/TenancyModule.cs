@@ -153,6 +153,7 @@ public static class TenancyModule
         services.AddSingleton<ISiteOrderTickets, ProtectedOrderTickets>();
         // another SIPAT of a company, bought from its panel: the ticket that takes the checkout to it, and what it does to the company
         services.AddSingleton<IRenewalTickets, ProtectedRenewalTickets>();
+        services.AddSingleton<IPartnerTickets, ProtectedPartnerTickets>();
         services.AddScoped<IRenewalContacts, EfRenewalContacts>();
         services.AddScoped<ISiteRenewalStore, EfSiteRenewalStore>();
         services.AddScoped<RenewalAccess>();

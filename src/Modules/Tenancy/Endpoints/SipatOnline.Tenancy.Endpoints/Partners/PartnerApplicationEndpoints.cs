@@ -43,6 +43,13 @@ public static class PartnerApplicationEndpoints
             (await open.HandleAsync(command, cancellationToken)).ToHttp(id => Results.Ok(new { id })))
             .RequireAuthorization("ManagePartner")
             .WithTags("Partners");
+
+        // "Nova empresa" in the partner's panel: the site's checkout for a company of this partner, at its table
+        endpoints.MapPost("/api/partner/purchases", async (
+                IUseCase<IssuePartnerPurchaseCommand, string> issue, CancellationToken cancellationToken) =>
+            (await issue.HandleAsync(new IssuePartnerPurchaseCommand(), cancellationToken)).ToHttp(url => Results.Ok(new { url })))
+            .RequireAuthorization("ManagePartner")
+            .WithTags("Partners");
         return endpoints;
     }
 }

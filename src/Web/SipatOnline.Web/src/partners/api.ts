@@ -84,6 +84,9 @@ export async function decidePartner(partnerId: string, approve: boolean): Promis
 export const openPartnerDemo = (draft: { name: string; key: string }): Promise<{ id: string }> =>
   requestJson<{ id: string }>('/api/partner/demo', { method: 'POST', body: JSON.stringify(draft) });
 
+/** The site's checkout for a new company of the partner, at the partner's table: asked by its manager, good for a short while. */
+export const partnerPurchasePage = (): Promise<{ url: string }> => requestJson<{ url: string }>('/api/partner/purchases', { method: 'POST' });
+
 /** Puts the company under the partner (or under none). */
 export async function linkCompanyToPartner(companyId: string, partnerId: string | null): Promise<void> {
   await request(`/api/platform/companies/${companyId}/partner`, partnerId ? { method: 'PUT', body: JSON.stringify({ partnerId }) } : { method: 'DELETE' });

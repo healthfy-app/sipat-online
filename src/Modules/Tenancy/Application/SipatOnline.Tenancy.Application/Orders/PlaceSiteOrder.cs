@@ -32,6 +32,16 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
             command = command with { Company = company.Name.Value, Key = company.Key.Value };
         }
 
+        // a new company bought from a partner's panel: it is the partner's from the start, at the partner's table
+        Guid? partner = null;
+        if (renews is null && command.PartnerTicket is not null)
+        {
+            if (await keys.BoughtByAsync(command.PartnerTicket, cancellationToken) is not { } seller)
+                return Result<SiteOrderView>.Failure(SiteOrderErrors.PartnerInvalid);
+            partner = seller.Id.Value;
+            resale = true;
+        }
+
         if (!PlanCatalog.TryParse(command.Plan, out var plan) || PlanPrices.Of(plan, command.People, resale) is not { } price ||
             !Enum.TryParse<PaymentMethod>(command.Method, true, out var method) || !state.Takes(method))
         {
@@ -47,7 +57,8 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
         if (!key.IsSuccess) return Result<SiteOrderView>.Failure(key.Error);
 
         var order = new SiteOrder(SiteOrderId.Of(command.Request), clock.GetUtcNow(), SiteOrderStatus.Pending, plan, price.Top, price.Value,
-            buyer.Value with { Key = key.Value.Value }, method, CompanyId: renews, RenewsCompanyId: renews);
+            buyer.Value with { Key = key.Value.Value }, method, CompanyId: renews, RenewsCompanyId: renews,
+            PartnerId: partner);
         if (await orders.FindAsync(order.Id, cancellationToken) is { } made) return await AgainAsync(made, order, command.Address, cancellationToken);
         if (renews is null && await keys.IsTakenAsync(key.Value, cancellationToken)) return Result<SiteOrderView>.Failure(SiteOrderErrors.KeyTaken);
 
@@ -65,7 +76,8 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
     /// </summary>
     private async Task<Result<SiteOrderView>> AgainAsync(SiteOrder made, SiteOrder asked, string? address, CancellationToken cancellationToken)
     {
-        if ((made.Plan, made.People, made.Value, made.Buyer, made.RenewsCompanyId) != (asked.Plan, asked.People, asked.Value, asked.Buyer, asked.RenewsCompanyId))
+        if ((made.Plan, made.People, made.Value, made.Buyer, made.RenewsCompanyId, made.PartnerId) !=
+            (asked.Plan, asked.People, asked.Value, asked.Buyer, asked.RenewsCompanyId, asked.PartnerId))
             return Result<SiteOrderView>.Failure(SiteOrderErrors.Invalid);
         return made.Charge is null && made.Status == SiteOrderStatus.Pending
             ? await OpenAsync(made with { Method = asked.Method }, address, cancellationToken)

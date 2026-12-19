@@ -6,6 +6,7 @@ import { Pagination, usePageSize } from '@/components/ui/pagination';
 import LoadingState from '@/LoadingState';
 import { getPartnerPanel, type PartnerCompanyCard as Card, type PartnerPanel } from './api';
 import PartnerCompanyCard, { trainingMoment } from './PartnerCompanyCard';
+import NewCompanyButton from './NewCompanyButton';
 import PartnerDemoCard from './PartnerDemoCard';
 import PartnerHero from './PartnerHero';
 import { enterPartnerCompany } from './partnerMode';
@@ -51,16 +52,18 @@ export default function PartnerHomePage({ seeAs, logo, manager }: { seeAs?: stri
       {!seeAs && !panel.cards.some(card => card.isDemo) && <PartnerDemoCard onOpened={() => setOpened(count => count + 1)} partner={panel.name} />}
 
       {panel.cards.length === 0 ? (
-        <EmptyState className="rounded-2xl bg-card py-14" description={seeAs ? 'Este parceiro ainda não tem empresas.' : 'Quando uma empresa for contratada por você, ela aparece aqui, pronta para montar o treinamento.'}
+        <EmptyState className="rounded-2xl bg-card py-14" action={seeAs ? undefined : <NewCompanyButton />}
+          description={seeAs ? 'Este parceiro ainda não tem empresas.' : 'Contrate a SIPAT do seu cliente pela sua tabela de revenda. Paga, a empresa aparece aqui, pronta para você montar o treinamento.'}
           title="Sua primeira empresa começa aqui" />
       ) : (
         <section aria-label="Empresas" className="grid gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="m-0 text-lg font-semibold tracking-tight">Empresas</h2>
+            <h2 className="m-0 mr-auto text-lg font-semibold tracking-tight">Empresas</h2>
             <label className="relative flex min-w-56 items-center text-muted-foreground max-sm:w-full">
               <Search aria-hidden="true" className="pointer-events-none absolute left-3 size-4" />
               <Input aria-label="Buscar empresa" className="pl-9" onChange={event => { setSearch(event.target.value); setPage(0); }} placeholder="Buscar empresa" value={search} />
             </label>
+            {!seeAs && <NewCompanyButton className="max-sm:w-full" />}
           </div>
           {shown.length === 0 && <p className="m-0 text-sm text-muted-foreground">Nenhuma empresa com esse nome.</p>}
           {shown.slice(page * size, (page + 1) * size).map(card => (
