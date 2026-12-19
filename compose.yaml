@@ -8,6 +8,8 @@ x-api-environment: &api-environment
   SipatOnline__Tenant__Name: ${TENANT_NAME:?Set TENANT_NAME in your local .env file}
   SipatOnline__Tenant__BaseDomain: ${TENANT_BASE_DOMAIN:-localhost}
   SipatOnline__Tenant__PlatformHost: ${PLATFORM_HOST:-ops.localhost}
+  # the links to the site (the checkout of a renewal or of the Diamante): here it has a port of its own
+  SipatOnline__SiteOrders__SiteUrl: http://localhost:${SITE_PORT:-5190}
   SipatOnline__DevelopmentProxy__Host: ${DEVELOPMENT_PROXY_HOST:-web}
   SipatOnline__Learning__DevelopmentSampleEnabled: ${DEVELOPMENT_SAMPLE_ENABLED:-true}
   SipatOnline__DemoPresentation__Enabled: ${DEMO_PRESENTATION_ENABLED:-false}
@@ -118,7 +120,9 @@ services:
       context: ./src/Site
       dockerfile: Dockerfile
     ports:
-      - "${LOCAL_BIND_ADDRESS:-0.0.0.0}:${SITE_PORT:-5190}:80"
+      - "${LOCAL_BIND_ADDRESS:-0.0.0.0}:${SITE_PORT:-5190}:8080"
+    volumes:
+      - ./deploy/nginx/site-local.conf:/etc/nginx/conf.d/site-local.conf:ro
     restart: unless-stopped
 
 volumes:
