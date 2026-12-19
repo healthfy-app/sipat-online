@@ -16,9 +16,11 @@ public sealed class GetChatState(ChatAccess access, IChatDirectory directory, IC
         if (!found.IsSuccess) return Result<ChatState>.Failure(found.Error);
         var viewer = found.Value;
         var picture = await directory.PictureAsync(viewer.User, cancellationToken);
-        // the help of the company is between it and SIPAT Online: the manager of its partner sees none of it
-        var channel = actor.IsInRole(PlatformRoles.ActingPartner) ? new ChatHelp(false, false, 0, 0, 0)
-            : await help.ChannelAsync(new HelpViewer(viewer.Tenant, viewer.User, viewer.Operation, viewer.Reach, viewer.HelpEnabled), cancellationToken);
+        // the manager of the company's partner reads what its people asked (a forgotten password comes there); the support
+        // of SIPAT Online is between the company and it, and they see none of that
+        var partner = actor.IsInRole(PlatformRoles.ActingPartner);
+        var channel = await help.ChannelAsync(
+            new HelpViewer(viewer.Tenant, viewer.User, viewer.Operation && !partner, viewer.Reach, viewer.HelpEnabled, partner), cancellationToken);
         if (!viewer.Available)
             return Result<ChatState>.Success(new ChatState(false, false, false, viewer.Moderates, viewer.Operation, viewer.User, viewer.Name,
                 picture, ChatLimits.NoticeVersion, 0, [], channel, viewer.Reach.WholeCompany));

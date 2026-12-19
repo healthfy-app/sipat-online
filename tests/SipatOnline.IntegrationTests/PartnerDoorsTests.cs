@@ -23,7 +23,8 @@ public sealed class PartnerDoorsTests
 
         Assert.DoesNotContain(PartnerAllowList.Doors, door => !doors.Contains(door));
         Assert.DoesNotContain(PartnerAllowList.AdministratorTargets, door => !PartnerAllowList.Doors.Contains(door));
-        Assert.DoesNotContain(PartnerAllowList.Doors, door => door.Contains("/help", StringComparison.OrdinalIgnoreCase) ||
+        Assert.DoesNotContain(PartnerAllowList.Doors, door => door.Contains("/help/support", StringComparison.OrdinalIgnoreCase) ||
+            (door.Contains("/help", StringComparison.OrdinalIgnoreCase) && door.EndsWith("/messages", StringComparison.OrdinalIgnoreCase)) ||
             door.Contains("/api/platform", StringComparison.OrdinalIgnoreCase));
     }
 
@@ -46,7 +47,7 @@ public sealed class PartnerDoorsTests
     }
 
     [DockerFact]
-    public async Task A_manager_does_not_see_the_help_channel()
+    public async Task A_manager_reads_what_people_asked_but_not_the_support()
     {
         await using var scenario = await PartnerScenario.StartAsync();
         using var manager = await scenario.ManagerAsync(scenario.PartnerA, "parceiro-a", "gestor-a");
@@ -54,8 +55,12 @@ public sealed class PartnerDoorsTests
         Assert.True((int)await PartnerScenario.StatusOf(scenario.Operator, HttpMethod.Put, $"/api/platform/companies/{company:D}/plan", new { plan = "Diamante" }) < 300);
 
         Assert.Equal(HttpStatusCode.OK, await PartnerScenario.StatusOf(manager, HttpMethod.Get, "/api/admin/chat/state", company: company));
-        foreach (var path in new[] { "/api/admin/help/support", "/api/admin/help/requests" })
-            Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Get, path, company: company));
+        Assert.Equal(HttpStatusCode.OK, await PartnerScenario.StatusOf(manager, HttpMethod.Get, "/api/admin/help/requests", company: company));
+        Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Get, "/api/admin/help/support", company: company));
+        Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Post, "/api/admin/help/requests/1/messages",
+            new { text = "oi" }, company: company));
+        Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Post, "/api/admin/help/support",
+            new { subject = "plano", text = "oi" }, company: company));
         Assert.Equal(HttpStatusCode.NotFound, await PartnerScenario.StatusOf(manager, HttpMethod.Post, "/api/admin/chat/messages",
             new { text = "oi" }, company: company));
     }

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Link } from 'react-router-dom';
 import {
   acceptChatNotice, dismissChatReport, getChatMessages, getChatState, listChatAudit, listChatMuted, listChatReports, markChatRead,
-  readsChatOnly, removeChatMessage, reportChatMessage, sendChatMessage, setChatMuted,
+  partnerActing, readsChatOnly, removeChatMessage, reportChatMessage, sendChatMessage, setChatMuted,
   type ChatAuditLine, type ChatGroup, type ChatMessage, type ChatMuted, type ChatReport, type ChatState, type HelpThread,
 } from '@/api';
 import { Button } from '@/components/ui/button';
@@ -95,7 +95,7 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
   const [soundSaid, setSoundSaid] = useState('');
   const listening = sound.on && state !== null && (state.available || state.help.answers || state.help.open > 0);
 
-  const refresh = useCallback(() => getChatState().then(next => setState({ ...next, help: readsChatOnly() ? noHelp : next.help ?? noHelp }), () => undefined), []);
+  const refresh = useCallback(() => getChatState().then(next => setState({ ...next, help: readsChatOnly() && !partnerActing() ? noHelp : next.help ?? noHelp }), () => undefined), []);
   const reading = place.at === 'group' || place.at === 'request';
   useEffect(() => {
     void refresh();
