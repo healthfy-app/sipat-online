@@ -41,7 +41,7 @@ GET /api/admin/draws/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | m
 GET /api/admin/draws/preview | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=sipatEventId:Query:Guid?,rule:Query:DrawRule?,chances:Query:DrawChances?,dayId:Query:Guid?
 GET /api/admin/draws/schedule | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=sipatEventId:Query:Guid?
 GET /api/admin/draws/{drawId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
-GET /api/admin/draws/{drawId:guid}/faces | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
+GET /api/admin/draws/{drawId:guid}/live | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
 GET /api/admin/draws/{drawId:guid}/prizes/{prize:int}/photo | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid,prize:Path:Int32
 GET /api/admin/draws/{drawId:guid}/record | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
 GET /api/admin/help/requests | auth=policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=- | in=view:Query:String,subject:Query:String,q:Query:String,offset:Query:Int32?
@@ -101,6 +101,7 @@ GET /api/learning/certificates | auth=policy:ParticipateInLearning | rate=- | cs
 GET /api/learning/certificates/{certificateId:guid}/pdf | auth=user | rate=- | csrf=- | limits=- | meta=- | in=certificateId:Path:Guid,inline:Query:Boolean?
 GET /api/learning/comments/{commentId:long}/replies | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=commentId:Path:Int64,after:Query:Int64?
 GET /api/learning/draws | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/learning/draws/{drawId:guid}/live | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
 GET /api/learning/draws/{drawId:guid}/prizes/{prize:int}/photo | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid,prize:Path:Int32
 GET /api/learning/home | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/learning/lessons/{lessonId:guid}/audio/{language} | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=lessonId:Path:Guid,language:Path:String
@@ -219,8 +220,8 @@ POST /api/admin/company-videos/uploads/{videoId:guid}/complete | auth=policy:Man
 POST /api/admin/company-videos/uploads/{videoId:guid}/finish | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,request:Body:{uploadId:String}
 POST /api/admin/company-videos/uploads/{videoId:guid}/parts | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,request:Body:{partNumbers:IReadOnlyList<Int32>,uploadId:String}
 POST /api/admin/company-videos/uploads/{videoId:guid}/parts/list | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,request:Body:{uploadId:String}
-POST /api/admin/draws/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=command:Body:{chances:DrawChances,mode:DrawMode,prizeNames:IReadOnlyList<String>,prizePhotos:IReadOnlyList<String>,prizes:Int32,rule:DrawRule,sipatEventId:Guid,unitIds:IReadOnlyList<Guid>}
-POST /api/admin/draws/schedule | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=command:Body:{chances:DrawChances,dayId:Guid,id:Guid?,mode:DrawMode,name:String,prizeNames:IReadOnlyList<String>,prizePhotos:IReadOnlyList<String>,rule:DrawRule,sipatEventId:Guid,time:String,unitIds:IReadOnlyList<Guid>}
+POST /api/admin/draws/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=command:Body:{chances:DrawChances,mode:DrawMode,name:String,prizeNames:IReadOnlyList<String>,prizePhotos:IReadOnlyList<String>,prizes:Int32,rule:DrawRule,sipatEventId:Guid,unitIds:IReadOnlyList<Guid>}
+POST /api/admin/draws/schedule | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=command:Body:{chances:DrawChances,dayId:Guid?,id:Guid?,mode:DrawMode,name:String,prizeNames:IReadOnlyList<String>,prizePhotos:IReadOnlyList<String>,rule:DrawRule,sipatEventId:Guid,time:String,unitIds:IReadOnlyList<Guid>}
 POST /api/admin/draws/{drawId:guid}/cancel | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
 POST /api/admin/draws/{drawId:guid}/publish | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
 POST /api/admin/draws/{drawId:guid}/rounds/{round:int}/pick | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid,round:Path:Int32,absent:Query:Boolean?

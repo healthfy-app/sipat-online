@@ -34,9 +34,15 @@ export function mainDraw(draws: MyDraw[]): MyDraw | null {
 }
 
 const seenKey = (draw: MyDraw) => `sipat:draw-seen:${draw.drawId ?? draw.sipatEventId}:${draw.publishedAt ?? ''}`;
-/** Whether the person already saw this published result (it opens by itself only once). */
+const shownKey = (drawId: string) => `sipat:draw-shown:${drawId}`;
+/** Whether the person already saw this published result, here or on the draw's own screen (it opens by itself only once). */
 export function resultSeen(draw: MyDraw): boolean {
-  try { return localStorage.getItem(seenKey(draw)) === '1'; } catch { return true; }
+  try { return localStorage.getItem(seenKey(draw)) === '1' || (!!draw.drawId && localStorage.getItem(shownKey(draw.drawId)) === '1'); } catch { return true; }
+}
+/** The draw's own screen showed its winners: the result does not open by itself afterwards, and the draws are asked again. */
+export function markDrawShown(drawId: string) {
+  asked = null;
+  try { localStorage.setItem(shownKey(drawId), '1'); } catch { /* no storage: it may open once more */ }
 }
 export function markResultSeen(draw: MyDraw) {
   try { localStorage.setItem(seenKey(draw), '1'); } catch { /* no storage: it may open again next time */ }

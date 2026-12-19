@@ -22,9 +22,7 @@ export function Stage({ tenantName, tenantLogo, brandColor, back, embedded = fal
 }) {
   return <div className={cn('relative isolate overflow-hidden bg-(--rank-deep) font-rank text-base leading-normal text-white', !embedded && 'min-h-dvh')}
     id={embedded ? undefined : 'app-content'} style={stageColors(brandColor)} tabIndex={embedded ? undefined : -1}>
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_70%_at_50%_0%,var(--rank-glow)_0%,var(--rank-mid)_46%,var(--rank-deep)_100%)]" />
-    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-linear-to-r from-transparent via-white/25 to-transparent" />
-    <Backdrop />
+    <StageBackdrop />
 
     <div className={cn('mx-auto w-full max-w-6xl px-4 pt-5 pb-16 sm:px-6 lg:px-8 lg:pt-8', wide && 'xl:max-w-[96rem]')}>
       {!embedded && <header className="flex items-center justify-between gap-4">
@@ -89,8 +87,16 @@ const backdropStars = [
   'top-[88%] left-[12%] size-2 text-signal/55 [animation-delay:2100ms]',
   'top-[93%] left-[58%] size-3 text-(--rank-tint)/45 [animation-delay:1400ms]',
 ];
-function Backdrop() {
-  return <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-    {backdropStars.map(place => <Sparkle className={cn('absolute motion-safe:animate-twinkle', place)} key={place} />)}
-  </div>;
+/**
+ * What is painted behind a stage: the glow of the company's colour from the top, a thin line of light, and the stars.
+ * For a box of its own stacking (`relative isolate`, or fixed) on the stage's deep colour, as the stage itself is.
+ */
+export function StageBackdrop() {
+  return <>
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_70%_at_50%_0%,var(--rank-glow)_0%,var(--rank-mid)_46%,var(--rank-deep)_100%)]" />
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-linear-to-r from-transparent via-white/25 to-transparent" />
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+      {backdropStars.map(place => <Sparkle className={cn('absolute motion-safe:animate-twinkle', place)} key={place} />)}
+    </div>
+  </>;
 }

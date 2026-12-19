@@ -5,16 +5,16 @@ using SipatOnline.Learning.Application.Programs;
 namespace SipatOnline.Learning.Application.Draws;
 
 /// <summary>
-/// Sets a draw ahead on a day of a training, at an hour, with its rules and prizes, or changes one that still waits. Who
-/// changes the training does it, with the draw on; a training has up to <see cref="DrawRules.MaxScheduled"/> of them. The
-/// urn is not fixed now: the platform fixes it and draws the winners at the hour.
+/// Sets a draw ahead in a training, at an hour, with its rules and prizes, or changes one that still waits: on a day of it,
+/// or on none yet (it is kept, and is put on a day later). Who changes the training does it, with the draw on; a training has
+/// up to <see cref="DrawRules.MaxScheduled"/> of them. The urn is not fixed now: the platform fixes it and draws the winners at the hour.
 /// </summary>
 public sealed class SaveScheduledDraw(DrawAccess access, ProgramAccess programs, IDrawStore store, IScheduledDrawStore scheduled, DrawSchedule schedule, DrawReading reading)
     : IUseCase<SaveScheduledDrawCommand, DrawView>
 {
     public async Task<Result<DrawView>> HandleAsync(SaveScheduledDrawCommand command, CancellationToken cancellationToken)
     {
-        var name = string.Join(' ', (command.Name ?? string.Empty).Split((char[])[' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
+        var name = DrawRules.Name(command.Name);
         if (name.Length is 0 or > DrawRules.MaxScheduledName) return Result<DrawView>.Failure(DrawErrors.ScheduleNameInvalid);
         if (!TimeOnly.TryParseExact((command.Time ?? string.Empty).Trim(), "HH:mm", System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.None, out var time))
@@ -59,8 +59,12 @@ public sealed class SaveScheduledDraw(DrawAccess access, ProgramAccess programs,
         if (prizes.Value.Names.Count == 0) return Result<DrawView>.Failure(DrawErrors.PrizeNameInvalid);
 
         var days = await schedule.DaysAsync(command.SipatEventId, cancellationToken);
-        if (!days.TryGetValue(command.DayId, out var day)) return Result<DrawView>.Failure(DrawErrors.ScheduleDayInvalid);
-        if (day.Date is null) return Result<DrawView>.Failure(DrawErrors.ScheduleDayUndated);
+        // with no day it is kept as it is, to be put on one later: only then are the day and the moment looked at
+        if (command.DayId is { } dayId)
+        {
+            if (!days.TryGetValue(dayId, out var day)) return Result<DrawView>.Failure(DrawErrors.ScheduleDayInvalid);
+            if (day.Date is null) return Result<DrawView>.Failure(DrawErrors.ScheduleDayUndated);
+        }
 
         var draw = new PrizeDraw(before?.Id ?? Guid.NewGuid(), tenantId, command.SipatEventId, command.Mode, command.Rule, command.Chances,
             prizes.Value.Count, units, DrawStatus.Scheduled, before?.CreatedAt ?? access.Now, before?.CreatedBy ?? access.Who, null, [], [],

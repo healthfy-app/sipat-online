@@ -40,10 +40,10 @@ public static class DrawEndpoints
                 (await delete.HandleAsync(new DeleteScheduledDrawCommand(drawId), cancellationToken)).ToHttp(_ => Results.NoContent()))
             .WithName("DeleteScheduledDraw");
 
-        // the people the show of the draw passes by before stopping on each winner
-        draws.MapGet("/{drawId:guid}/faces", async (Guid drawId, IUseCase<DrawFacesQuery, IReadOnlyList<DrawFace>> faces, CancellationToken cancellationToken) =>
-                (await faces.HandleAsync(new DrawFacesQuery(drawId), cancellationToken)).ToHttp(found => Results.Ok(found)))
-            .WithName("GetDrawFaces");
+        // the draw's screen, by the server's clock: the countdown and, once published, the winners shown to every screen at the same moment
+        draws.MapGet("/{drawId:guid}/live", async (Guid drawId, IUseCase<DrawLiveQuery, DrawLive> live, HttpContext context, CancellationToken cancellationToken) =>
+                Live(await live.HandleAsync(new DrawLiveQuery(drawId), cancellationToken), context))
+            .WithName("GetDrawLive");
 
         draws.MapPost("/", async (StartDrawCommand command, IUseCase<StartDrawCommand, DrawView> start, CancellationToken cancellationToken) =>
                 (await start.HandleAsync(command, cancellationToken)).ToHttp(draw => Results.Created($"/api/admin/draws/{draw.Id:D}", draw)))
@@ -87,6 +87,14 @@ public static class DrawEndpoints
             .RequireAuthorization("ParticipateInLearning")
             .WithName("ListMyDraws");
 
+        // the same screen for every participant of the draw: all of them count down and see each winner together
+        endpoints.MapGet("/api/learning/draws/{drawId:guid}/live", async (Guid drawId, IUseCase<MyDrawLiveQuery, DrawLive> live, HttpContext context,
+                CancellationToken cancellationToken) =>
+                Live(await live.HandleAsync(new MyDrawLiveQuery(drawId), cancellationToken), context))
+            .WithTags("Prize draws")
+            .RequireAuthorization("ParticipateInLearning")
+            .WithName("GetMyDrawLive");
+
         endpoints.MapGet("/api/learning/draws/{drawId:guid}/prizes/{prize:int}/photo", async (Guid drawId, int prize,
                 IUseCase<MyDrawPhotoQuery, DrawPhoto> photo, HttpContext context, CancellationToken cancellationToken) =>
                 Photo(await photo.HandleAsync(new MyDrawPhotoQuery(drawId, prize), cancellationToken), context))
@@ -95,6 +103,13 @@ public static class DrawEndpoints
             .WithName("GetMyDrawPhoto");
 
         return endpoints;
+    }
+
+    /// <summary>The screen carries the server's clock of this instant: nothing on the way may keep it and hand it out later.</summary>
+    private static IResult Live(Result<DrawLive> found, HttpContext context)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return found.ToHttp(live => Results.Ok(live));
     }
 
     /// <summary>A photo never changes once the draw starts, so the browser keeps it; WebP and no wider than shown, where the browser takes it.</summary>

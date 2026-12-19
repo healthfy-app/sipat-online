@@ -27,7 +27,7 @@ public sealed class CoordinatorDoorsTests
         "GET /api/admin/draws/preview",
         "GET /api/admin/draws/schedule",
         "GET /api/admin/draws/{drawId:guid}",
-        "GET /api/admin/draws/{drawId:guid}/faces",
+        "GET /api/admin/draws/{drawId:guid}/live",
         "GET /api/admin/draws/{drawId:guid}/prizes/{prize:int}/photo",
         "GET /api/admin/draws/{drawId:guid}/record",
         "GET /api/admin/help/requests",

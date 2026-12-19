@@ -6,7 +6,8 @@ namespace SipatOnline.Learning.Application.Draws;
 
 /// <summary>
 /// Before starting, or while setting a draw ahead: each unit within reach, with who the rule would put in the urn (on a
-/// day, counting the days up to it). A training not published yet has nobody in it: its units come with no one. Nothing is kept.
+/// day, counting the days up to it), and the days of the training. A training not published yet has nobody in it: its
+/// units come with no one. Nothing is kept.
 /// </summary>
 public sealed class PreviewDraw(DrawAccess access, ProgramAccess programs, DrawUrn urn, IDrawDirectory directory, DrawSchedule schedule) : IUseCase<DrawPreviewQuery, DrawPreview>
 {
@@ -15,14 +16,13 @@ public sealed class PreviewDraw(DrawAccess access, ProgramAccess programs, DrawU
         var manager = await access.ManagerAsync(cancellationToken);
         if (!manager.IsSuccess) return Result<DrawPreview>.Failure(manager.Error);
         int? upToDay = null;
-        if (query.DayId is not null && await programs.FindAsync(query.SipatEventId, changes: false, cancellationToken) is not { IsSuccess: true })
-        {
-            return Result<DrawPreview>.Failure(DrawErrors.TrainingNotFound);
-        }
-
-        if (query.DayId is { } dayId && (await schedule.DaysAsync(query.SipatEventId, cancellationToken)).TryGetValue(dayId, out var day)) upToDay = day.Number;
+        // a training within reach is one a draw can be set in, published or not: its days come with the urn
+        var within = await programs.FindAsync(query.SipatEventId, changes: false, cancellationToken) is { IsSuccess: true };
+        if (query.DayId is not null && !within) return Result<DrawPreview>.Failure(DrawErrors.TrainingNotFound);
+        var days = within ? await schedule.DaysAsync(query.SipatEventId, cancellationToken) : null;
+        if (query.DayId is { } dayId && days is not null && days.TryGetValue(dayId, out var day)) upToDay = day.Number;
         var found = await urn.CandidatesAsync(manager.Value, query.SipatEventId, PeopleScope.Everyone, cancellationToken, upToDay);
-        if (!found.IsSuccess && (query.DayId is null || found.Error != DrawErrors.TrainingNotFound)) return Result<DrawPreview>.Failure(found.Error);
+        if (!found.IsSuccess && (!within || found.Error != DrawErrors.TrainingNotFound)) return Result<DrawPreview>.Failure(found.Error);
         var candidates = found.IsSuccess ? found.Value : [];
         var reach = manager.Value.Reach;
         var units = (await directory.UnitsAsync(manager.Value.Company.Value, cancellationToken))
@@ -37,6 +37,6 @@ public sealed class PreviewDraw(DrawAccess access, ProgramAccess programs, DrawU
             return new DrawPreviewUnit(unit.Id, unit.Name, people.Length, eligible.Length,
                 eligible.Sum(candidate => DrawRules.Weight(candidate.DaysDone, query.Chances)));
         }).ToArray();
-        return Result<DrawPreview>.Success(new DrawPreview(reach.WholeCompany, rows));
+        return Result<DrawPreview>.Success(new DrawPreview(reach.WholeCompany, rows, days is null ? [] : days.Values.OrderBy(item => item.Number).ToArray()));
     }
 }

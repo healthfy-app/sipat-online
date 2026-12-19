@@ -16,6 +16,15 @@ public static class DrawRules
     /// <summary>Who drew a draw set ahead: the platform, at its hour.</summary>
     public const string Automatic = "system";
 
+    /// <summary>
+    /// The seconds between a draw being published and its screens starting to show the winners: time for every screen to
+    /// learn of it, so all of them show each winner at the same moment.
+    /// </summary>
+    public const int RevealSeconds = 7;
+
+    /// <summary>The name of a draw as typed, on one line and trimmed; empty when none was given.</summary>
+    public static string Name(string? name) => string.Join(' ', (name ?? string.Empty).Split(Separators, StringSplitOptions.RemoveEmptyEntries));
+
     /// <summary>The names of the prizes as typed: each on one line and trimmed; none when no prize was named.</summary>
     public static IReadOnlyList<string> PrizeNames(IReadOnlyList<string>? names) =>
         names is null || names.All(string.IsNullOrWhiteSpace) ? [] : names.Select(name => string.Join(' ', (name ?? string.Empty).Split(Separators, StringSplitOptions.RemoveEmptyEntries))).ToArray();

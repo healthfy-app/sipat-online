@@ -36,7 +36,7 @@ public static class DrawErrors
         new("draw.empty_pool", "Ninguém cumpre a regra escolhida: a urna ficaria vazia.", ErrorKind.Conflict);
 
     public static DomainError AlreadyDrawn { get; } =
-        new("draw.exists", "Já existe um sorteio deste treinamento para estas unidades. Cancele o que está em andamento ou veja o resultado.", ErrorKind.Conflict);
+        new("draw.exists", "Já existe um sorteio ao vivo em andamento neste treinamento para estas unidades. Termine ou cancele esse sorteio antes de começar outro.", ErrorKind.Conflict);
 
     public static DomainError Closed { get; } =
         new("draw.closed", "Este sorteio já foi publicado ou cancelado.", ErrorKind.Conflict);

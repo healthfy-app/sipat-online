@@ -37,6 +37,7 @@ public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDr
             PublishedAt = draw.PublishedAt,
             PrizeNames = string.Join('\n', draw.PrizeNames),
             UrnCode = draw.UrnCode,
+            Name = draw.Name,
         });
         db.PrizeDrawEntries.AddRange(draw.Entries.Select(entry => new PrizeDrawEntryEntity
         {
