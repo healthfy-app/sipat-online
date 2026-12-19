@@ -11,7 +11,7 @@ const proof = ['Sem burocracias', 'Customizável', 'Não necessita instalação 
 export function Hero({ people, onPeople }: { people: string; onPeople: (value: string) => void }) {
   const showPlans = (event: FormEvent) => { event.preventDefault(); scrollToPart('planos'); };
   return (
-    <section id="topo" className="relative isolate overflow-hidden bg-forest-900 text-white">
+    <section id="topo" className="relative isolate overflow-clip bg-forest-900 text-white">
       <Backdrop />
       <div className={cn(container, 'grid items-center gap-14 pt-14 pb-20 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-10 lg:pt-20 lg:pb-28')}>
         <div className="flex min-w-0 flex-col gap-6">

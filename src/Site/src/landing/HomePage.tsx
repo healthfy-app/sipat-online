@@ -51,7 +51,7 @@ export default function HomePage() {
         <Listening />
         <Audiences />
         <Showcase />
-        <Partners people={people} onApply={() => setPartner(true)} />
+        <Partners onApply={() => setPartner(true)} />
         <Contact />
         <Faq />
         {/* who we are and who speaks close the page, apart from what explains the product (asked on 12/12/2026) */}

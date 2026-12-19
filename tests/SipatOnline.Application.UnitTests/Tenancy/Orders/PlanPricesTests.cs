@@ -25,23 +25,32 @@ public sealed class PlanPricesTests
         }
     }
 
-    /// <summary>A partner sees its margin from the site's resale table and pays the server's: the two are one table.</summary>
+    /// <summary>The checkout of a partner shows the table the server sends, which is the one it charges.</summary>
     [Fact]
-    public void The_site_and_the_server_have_the_same_resale_prices()
+    public void The_table_sent_to_a_partner_is_the_one_charged()
     {
-        var source = File.ReadAllText(Path.Combine(Path.GetDirectoryName(SitePlans())!, "resale.ts"));
-        var table = source[source.IndexOf("export const resalePrices", StringComparison.Ordinal)..];
+        Assert.Equal(Enum.GetNames<CompanyPlan>().Order(), PlanPrices.Resale.Keys.Order());
         foreach (var plan in Enum.GetValues<CompanyPlan>())
         {
-            var block = Regex.Match(table, $@"{plan}: \{{(?<rows>[^}}]*)\}}").Groups["rows"].Value;
-            var shown = Regex.Matches(block, @"(\d+): (\d+)")
-                .ToDictionary(match => Number(match.Groups[1].Value), match => (decimal)Number(match.Groups[2].Value));
+            var shown = PlanPrices.Resale[plan.ToString()];
 
             Assert.Equal(PlanPrices.Brackets, shown.Keys);
             Assert.All(shown, row => Assert.Equal((row.Key, row.Value), PlanPrices.Of(plan, row.Key, resale: true)));
             // the partner never pays more than its customer would on the site
             Assert.All(shown, row => Assert.True(row.Value < PlanPrices.Of(plan, row.Key)!.Value.Value));
         }
+
+        Assert.Equal((325m, 1052m, 6060m), (PlanPrices.Resale["Bronze"][50], PlanPrices.Resale["Diamante"][150], PlanPrices.Resale["Diamante"][2000]));
+    }
+
+    /// <summary>The resale table stays on the server: anybody can read the site's code.</summary>
+    [Fact]
+    public void The_site_has_no_copy_of_the_resale_table()
+    {
+        var folder = Path.GetDirectoryName(SitePlans())!;
+
+        Assert.DoesNotContain(Directory.EnumerateFiles(folder, "*.ts*", SearchOption.AllDirectories),
+            file => Regex.IsMatch(File.ReadAllText(file), @"\b150: 1052\b|\b2000: 6060\b"));
     }
 
     /// <summary>The quote by e-mail is drawn by the server and the one to download by the site: both say the same of each plan.</summary>

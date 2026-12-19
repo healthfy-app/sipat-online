@@ -11,7 +11,7 @@ import { Reveal } from '../lib/motion';
  */
 export function Contact() {
   return (
-    <section id="contato" aria-labelledby="contato-titulo" className="scroll-mt-24 bg-surface pb-16 lg:pb-20">
+    <section id="contato" aria-labelledby="contato-titulo" className="bg-surface pt-16 lg:pt-20">
       <div className={container}>
         <Reveal className="grid gap-8 rounded-[28px] bg-mint-50 p-5 ring-1 ring-mint-100 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] lg:items-center lg:gap-12">
           <div className="flex flex-col gap-4">

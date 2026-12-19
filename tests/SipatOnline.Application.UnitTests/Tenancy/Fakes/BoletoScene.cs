@@ -42,6 +42,8 @@ internal sealed class BoletoScene
 
     public FakeSiteEntryStore Entries { get; }
 
+    public FakePartnerTickets PartnerTickets { get; } = new();
+
     public FakePaymentGateway Gateway { get; }
 
     public FakeTenantStore Tenants { get; }
@@ -99,7 +101,7 @@ internal sealed class BoletoScene
     }
 
     public Task<Result<SiteOrderView>> PlaceAsync(PlaceSiteOrderCommand command) =>
-        new PlaceSiteOrder(Orders, tickets, Gateway, new SiteKeys(Tenants, new FakePortalAddresses(), new FakeRenewalTickets()), Next, Clock).HandleAsync(command, CancellationToken.None);
+        new PlaceSiteOrder(Orders, tickets, Gateway, new SiteKeys(Tenants, new FakePortalAddresses(), new FakeRenewalTickets(), PartnerTickets), Next, Clock).HandleAsync(command, CancellationToken.None);
 
     public Task<Result<SiteOrderView>> ChangeAsync(string method) => new ChangePaymentMethod(Orders, tickets, Gateway, Last, Next)
         .HandleAsync(new ChangePaymentMethodCommand(Ticket, method, Address), CancellationToken.None);

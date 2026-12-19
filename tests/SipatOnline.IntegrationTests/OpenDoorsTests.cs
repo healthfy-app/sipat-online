@@ -40,7 +40,7 @@ public sealed class OpenDoorsTests
         // panel: only the company's name, its address and the last buyer's CNPJ, name and e-mail come out, to fill it in
         "POST /api/site/orders/renewal",
         // the checkout of a partner's new company, for who has the signed ticket of two hours the partner's manager asked for in
-        // the partner's panel: only the partner's name comes out
+        // the partner's panel: only the partner's name and the resale table come out
         "POST /api/site/orders/partner",
         // the common checkout asks whether the CNPJ typed bought before, to warn a customer that "Fazer outra SIPAT" is in the
         // panel: only yes or no comes out, never the company's name nor its address, at the limit of the purchases
@@ -54,6 +54,10 @@ public sealed class OpenDoorsTests
         "GET /api/tenant/logo/{key}",
         "GET /api/tenant/branding",
         "POST /api/identity/login",
+        // "Esqueci minha senha": asking answers the same whether the login exists or not, with a few asks a minute for each
+        // login; the new password needs the key of the link sent to the person's e-mail, which opens once
+        "POST /api/identity/password/forgot",
+        "POST /api/identity/password/new",
         "POST /api/platform/identity/login",
         "POST /api/signup/open",
         "POST /api/signup/register",

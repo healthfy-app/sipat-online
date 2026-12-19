@@ -85,8 +85,9 @@ public sealed class ClosedCompanyTests
         Assert.Equal(HttpStatusCode.OK, (await again.GetAsync("/api/identity/session")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await again.GetAsync("/api/learning/certificates")).StatusCode);
 
-        // the wrong password hears what it always heard
-        var wrong = await SendAsync(again, HttpMethod.Post, "/api/identity/login", new LoginRequest("aurora-ana", "SenhaErrada123"));
+        // the wrong password hears what it always heard, from someone not signed in
+        using var visitor = aurora.Client();
+        var wrong = await SendAsync(visitor, HttpMethod.Post, "/api/identity/login", new LoginRequest("aurora-ana", "SenhaErrada123"));
         Assert.Equal(HttpStatusCode.Unauthorized, wrong.Status);
     }
 

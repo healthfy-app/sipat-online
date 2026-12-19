@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
+import { useLeaving } from '@/lib/leaving';
 import { partnerPurchasePage } from './api';
 
 /**
@@ -9,7 +10,7 @@ import { partnerPurchasePage } from './api';
  * for the checkout of this partner and goes there; the company bought appears on the panel.
  */
 export default function NewCompanyButton({ className }: { className?: string }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useLeaving();
   const [error, setError] = useState('');
   const open = async () => {
     setBusy(true); setError('');

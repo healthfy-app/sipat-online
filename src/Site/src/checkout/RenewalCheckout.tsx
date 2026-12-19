@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { portalDomain } from '../lib/address';
 import { sellAt } from '../plans';
-import { resalePrices } from '../resale';
 import { OrderError, readRenewal, type Renewal } from './payment';
 
 const expiredLink = 'Este link de renovação venceu. Peça outro no painel da empresa.';
@@ -25,7 +24,7 @@ export function useRenewal(ticket: string | null, onReady: (data: Renewal) => vo
     readRenewal(ticket).then(data => {
       if (!current) return;
       // a company of a partner: the prices of this purchase are the partner's, before anything of it is drawn
-      if (data.resale) sellAt('revenda', resalePrices);
+      if (data.prices) sellAt('revenda', data.prices);
       ready.current(data);
       setRenewal({ state: 'ready', data });
     }, problem => {

@@ -19,7 +19,7 @@ function Subject({ name }: { name: string }) {
 export function Subjects() {
   const [paused, setPaused] = useState(false);
   return (
-    <section aria-label="Assuntos dos vídeos" className="group flex items-center gap-4 overflow-hidden bg-mint-50 py-5">
+    <section aria-label="Assuntos dos vídeos" className="group flex items-center gap-4 overflow-clip bg-mint-50 py-5">
       <button type="button" onClick={() => setPaused(value => !value)} aria-label={paused ? 'Continuar a faixa de assuntos' : 'Pausar a faixa de assuntos'}
         className="ml-5 grid size-11 shrink-0 place-items-center rounded-2xl border-[1.5px] border-ink bg-surface text-ink transition-[scale,background-color] duration-150 hover:bg-canvas active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:hidden sm:ml-8">
         {paused ? <Play aria-hidden="true" className="size-[18px]" /> : <Pause aria-hidden="true" className="size-[18px]" />}
