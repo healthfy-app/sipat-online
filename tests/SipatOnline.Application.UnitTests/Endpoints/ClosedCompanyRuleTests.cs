@@ -57,13 +57,21 @@ public sealed class ClosedCompanyRuleTests
     public void A_visitor_reaches_the_login(string method, string path) => Assert.True(Lets(Who.Visitor, method, path));
 
     [Theory]
+    [InlineData("GET", "/api/identity/session")]
     [InlineData("POST", "/api/identity/logout")]
     [InlineData("GET", "/api/identity/antiforgery")]
-    public void A_collaborator_may_only_leave(string method, string path) => Assert.True(Lets(Who.Collaborator, method, path));
+    [InlineData("GET", "/api/learning/certificates")]
+    [InlineData("GET", "/api/learning/certificates/1/pdf")]
+    [InlineData("POST", "/api/learning/sipats/1/certificate")]
+    public void A_collaborator_comes_in_for_their_certificates_and_leaves(string method, string path) => Assert.True(Lets(Who.Collaborator, method, path));
 
     [Theory]
-    [InlineData("GET", "/api/identity/session")]
     [InlineData("GET", "/api/learning/home")]
+    [InlineData("GET", "/api/learning/tracks")]
+    [InlineData("GET", "/api/learning/ranking")]
+    [InlineData("GET", "/api/admin/learning/certificates")]
+    [InlineData("GET", "/api/admin/learning/certificates/zip")]
+    [InlineData("DELETE", "/api/learning/certificates/1/pdf")]
     [InlineData("PUT", "/api/learning/tracks/1/lessons/2/position")]
     [InlineData("POST", "/api/chat/messages")]
     [InlineData("GET", "/api/admin/capabilities")]

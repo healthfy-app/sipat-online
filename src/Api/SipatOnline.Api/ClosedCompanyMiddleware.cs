@@ -5,7 +5,7 @@ using SipatOnline.Infrastructure;
 namespace SipatOnline.Api;
 
 /// <summary>
-/// The one door of a closed company (see <see cref="ClosedCompany"/>): collaborators and coordinators stay out, its
+/// The one door of a closed company (see <see cref="ClosedCompany"/>): collaborators and coordinators reach only their certificates, its
 /// administrators only read, the operation passes. It runs right after the session is known to be of this company, so a
 /// session open at midnight is refused on its next request, a video's position included.
 /// </summary>

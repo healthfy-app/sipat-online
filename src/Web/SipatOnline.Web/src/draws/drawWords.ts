@@ -25,6 +25,10 @@ export const untilText = (value: string, now: number) => {
   return minutes < 60 ? `em ${minutes} min` : `em ${Math.round(minutes / 60)} h`;
 };
 export const failureText = (failure: unknown, fallback: string) => (failure instanceof Error ? failure.message : fallback);
+/** A day of the training (yyyy-MM-dd) said short: "seg., 07/12". */
+export const dayShort = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+/** The instant of a day (yyyy-MM-dd) at an hour ("HH:mm") in Brasília, which keeps the same hour all year, as the server takes it. */
+export const brasiliaMoment = (date: string, time: string) => Date.parse(`${date}T${time}:00-03:00`);
 
 /** Said by the Funcionalidades page when the operation turns the draw on or off, for the menu to ask again. */
 export const DRAW_CHANGED = 'sipat:draw-changed';

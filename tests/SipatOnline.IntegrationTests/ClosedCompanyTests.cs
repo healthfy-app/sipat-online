@@ -52,17 +52,24 @@ public sealed class ClosedCompanyTests
     private static string Yesterday => Brasilia.Today(TimeProvider.System).AddDays(-1).ToString("yyyy-MM-dd");
 
     [DockerFact]
-    public async Task Collaborator_session_is_refused_with_the_date()
+    public async Task Collaborator_keeps_only_the_certificates()
     {
         await using var aurora = await Aurora.StartAsync();
         using var ana = await aurora.SignInAsync("aurora-ana", Password);
         await aurora.CloseAsync();
 
-        var refusal = await ReadAsync(await ana.GetAsync("/api/identity/session"));
+        // the session answers and says the last open day; the certificates are still theirs
+        var session = await ReadAsync(await ana.GetAsync("/api/identity/session"));
+        Assert.Equal(HttpStatusCode.OK, session.Status);
+        Assert.Equal(Yesterday, session.Json.GetProperty("closedUntil").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await ana.GetAsync("/api/learning/certificates")).StatusCode);
 
+        // the trainings closed, with the date
+        var refusal = await ReadAsync(await ana.GetAsync("/api/learning/home"));
         AssertClosed(refusal);
         Assert.Equal(Yesterday, refusal.Json.GetProperty("accessUntil").GetString());
         Assert.Equal("Empresa Aurora", refusal.Json.GetProperty("company").GetString());
+        AssertClosed(await ReadAsync(await ana.GetAsync("/api/learning/tracks")));
 
         // the position of a video being watched at midnight is refused the same way, and leaving still works
         AssertClosed(await SendAsync(ana, HttpMethod.Put, $"/api/learning/tracks/{Guid.NewGuid()}/lessons/{Guid.NewGuid()}/position", new { positionMilliseconds = 1000 }));
@@ -71,12 +78,12 @@ public sealed class ClosedCompanyTests
         AssertNotClosed(await SendAsync(ana, HttpMethod.Post, "/api/client-errors", new { message = "teste" }));
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(ana, HttpMethod.Post, "/api/identity/logout", new { })).Status);
 
-        // the right password hears the SIPAT is over, and no session stays open
+        // the right password still comes in, for the certificates
         using var again = aurora.Client();
         var login = await SendAsync(again, HttpMethod.Post, "/api/identity/login", new LoginRequest("aurora-ana", Password));
-        AssertClosed(login);
-        Assert.Equal(Yesterday, login.Json.GetProperty("accessUntil").GetString());
-        Assert.Equal(HttpStatusCode.Unauthorized, (await again.GetAsync("/api/identity/session")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, login.Status);
+        Assert.Equal(HttpStatusCode.OK, (await again.GetAsync("/api/identity/session")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await again.GetAsync("/api/learning/certificates")).StatusCode);
 
         // the wrong password hears what it always heard
         var wrong = await SendAsync(again, HttpMethod.Post, "/api/identity/login", new LoginRequest("aurora-ana", "SenhaErrada123"));
@@ -84,16 +91,19 @@ public sealed class ClosedCompanyTests
     }
 
     [DockerFact]
-    public async Task Coordinator_is_refused_like_a_collaborator()
+    public async Task Coordinator_keeps_only_the_certificates_like_a_collaborator()
     {
         await using var aurora = await Aurora.StartAsync();
         using var bruno = await aurora.SignInAsync("aurora-bruno", Password);
         await aurora.CloseAsync();
 
-        AssertClosed(await ReadAsync(await bruno.GetAsync("/api/identity/session")));
+        Assert.Equal(HttpStatusCode.OK, (await bruno.GetAsync("/api/identity/session")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await bruno.GetAsync("/api/learning/certificates")).StatusCode);
+        // the panel of the units is closed to them, the certificates of the others included
         AssertClosed(await ReadAsync(await bruno.GetAsync("/api/admin/learning/participation")));
+        AssertClosed(await ReadAsync(await bruno.GetAsync("/api/admin/learning/certificates")));
         using var again = aurora.Client();
-        AssertClosed(await SendAsync(again, HttpMethod.Post, "/api/identity/login", new LoginRequest("aurora-bruno", Password)));
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(again, HttpMethod.Post, "/api/identity/login", new LoginRequest("aurora-bruno", Password))).Status);
     }
 
     [DockerFact]

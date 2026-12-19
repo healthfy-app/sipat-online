@@ -34,11 +34,11 @@ const icons: Record<DrawMode | DrawRule | DrawChances, LucideIcon> = {
  * One choice among a few, as cards: the chosen one takes the company's colour, its picture filled and its mark ticked;
  * the others answer the pointer. A real radio underneath, so the keyboard moves between them and shows where it is.
  */
-export function Options<T extends DrawMode | DrawRule | DrawChances>({ name, options, value, onChange }: { name: string; options: { value: T; label: string; hint: string }[]; value: T; onChange: (value: T) => void }) {
+export function Options<T extends string>({ name, options, value, onChange }: { name: string; options: { value: T; label: string; hint: string; icon?: LucideIcon }[]; value: T; onChange: (value: T) => void }) {
   return <div className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]" role="radiogroup">
     {options.map(option => {
       const chosen = value === option.value;
-      const Icon: LucideIcon = icons[option.value];
+      const Icon: LucideIcon = option.icon ?? icons[option.value as keyof typeof icons] ?? Ticket;
       return <label className={cn('group relative m-0 flex cursor-pointer items-center gap-3 rounded-xl border bg-card py-3.5 pr-12 pl-3.5',
         'transition-[border-color,box-shadow,background-color,translate] duration-200 ease-out motion-reduce:transition-none',
         'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary',

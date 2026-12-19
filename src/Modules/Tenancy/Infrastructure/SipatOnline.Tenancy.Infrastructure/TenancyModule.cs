@@ -107,6 +107,9 @@ public static class TenancyModule
         services.AddScoped<ISiteMailWriter, CompanyLetterWriter>();
         services.AddScoped<ISiteMailWriter, SipatOnline.Tenancy.Application.Partners.PartnerAppliedLetter>();
         services.AddScoped<ISiteMailWriter, SipatOnline.Tenancy.Application.Partners.PartnerApprovedLetter>();
+        services.AddScoped<ISiteMailWriter, PasswordResetLetter>();
+        services.AddScoped<IPasswordResetTickets, EfPasswordResetTickets>();
+        services.AddScoped<SipatOnline.BuildingBlocks.Application.Passwords.IPasswordLinkMail, EfPasswordLinkMail>();
         services.AddHostedService<SiteMailWorker>();
     }
 

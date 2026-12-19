@@ -1,5 +1,6 @@
 import { ChevronRight, Gift, Trophy } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { MyDraw } from '@/api';
 import { cn } from '@/lib/utils';
 import MyDrawDialog from './MyDrawDialog';
@@ -21,11 +22,10 @@ export default function MyDrawBadge({ draws, sipatEventId, className }: { draws:
   const line = published ? (draw.won ? 'Você ganhou · ver' : 'Ver ganhadores')
     : draw.scheduledAt ? `${new Date(draw.scheduledAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${draw.inUrn ? ` · ${plural(draw.chances, 'chance', 'chances')}` : ''}`
     : draw.inUrn ? `${plural(draw.chances, 'chance', 'chances')} · ver` : 'Conclua os dias para entrar';
-  return <>
-    <button className={cn('group inline-flex min-h-12 cursor-pointer items-center gap-2.5 rounded-full border-0 bg-signal py-1.5 pr-3.5 pl-1.5 text-left font-display text-[#0b241f]',
+  const look = cn('group inline-flex min-h-12 cursor-pointer items-center gap-2.5 rounded-full border-0 bg-signal py-1.5 pr-3.5 pl-1.5 text-left font-display text-[#0b241f]',
       'shadow-[0_12px_26px_-14px_rgb(0_0_0/70%)] transition-transform duration-200 ease-out-soft motion-safe:animate-rise-in hover:-translate-y-0.5 active:scale-[0.97]',
-      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white', className)}
-      onClick={() => setOpen(true)} type="button">
+      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white', className);
+  const inside = <>
       <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-[#0b241f] text-signal">
         {published ? <Trophy className="size-[1.125rem]" /> : <Gift className="size-[1.125rem]" />}
       </span>
@@ -34,7 +34,12 @@ export default function MyDrawBadge({ draws, sipatEventId, className }: { draws:
         <span className="text-[0.8125rem] opacity-85">{line}</span>
       </span>
       <ChevronRight aria-hidden="true" className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
-    </button>
+  </>;
+  // a draw with its hour has a screen of its own, with the countdown and the winners as they come out
+  return <>
+    {draw.drawId && draw.scheduledAt
+      ? <Link className={cn(look, 'no-underline')} to={`/learning/sorteio/${draw.drawId}`}>{inside}</Link>
+      : <button className={look} onClick={() => setOpen(true)} type="button">{inside}</button>}
     {open && <MyDrawDialog draw={draw} onClose={() => setOpen(false)} />}
   </>;
 }
