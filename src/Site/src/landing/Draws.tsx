@@ -1,4 +1,4 @@
-import { CalendarClock, Gift, MonitorPlay, Ticket, Users } from 'lucide-react';
+import { CalendarClock, Gift, MonitorSmartphone, QrCode, Ticket, Users } from 'lucide-react';
 import { container } from '../components/ui';
 import { cn } from '../lib/cn';
 import { Reveal, useCycle, useOnScreen } from '../lib/motion';
@@ -19,9 +19,10 @@ const confetti = [
 const stages = ['Contagem', 'Sorteando', 'Ganhou'] as const;
 
 /**
- * The prize draw at the end of the SIPAT (platform 1.61.0): scheduled on a day of the training, drawn by the platform at
- * the hour set, shown on the big screen with a countdown and the people of the urn passing until the winner. The screen
- * here plays its three moments by itself while it is on screen.
+ * The prize draw at the end of the SIPAT (platform 1.65.0): scheduled on a day of the training or started live, drawn by
+ * the platform, shown on the big screen and on each person's phone (by the big screen's QR Code) at the same second,
+ * with a countdown and the people of the urn passing until the winner. The screen here plays its three moments by
+ * itself while it is on screen.
  */
 export function Draws() {
   return (
@@ -32,10 +33,10 @@ export function Draws() {
           <Heading eyebrow="Sorteio de prêmios" parts={[{ text: 'A SIPAT termina com ' }, { text: 'sorteio no telão.', accent: true }]}
             lead="Programe os sorteios nos dias do treinamento. Na hora marcada, a plataforma sorteia sozinha entre quem participou e publica os ganhadores para todos." />
           <Reveal as="ul" delay={200} className="flex flex-col gap-5">
-            <Point icon={CalendarClock} title="Dia e hora marcados">Cada dia do treinamento pode ter os seus sorteios, com nome, data e horário.</Point>
+            <Point icon={CalendarClock} title="Na hora marcada ou ao vivo">Cada dia do treinamento pode ter os seus sorteios, com nome, data e horário. Se preferir, comece o sorteio na hora.</Point>
             <Point icon={Users} title="Você escolhe quem concorre">Todas as pessoas ou só quem concluiu os dias, por unidade, com mais chances para quem fez mais.</Point>
             <Point icon={Gift} title="Prêmios com foto">Cada prêmio aparece com a foto, e o resultado mostra quem ganhou o quê.</Point>
-            <Point icon={MonitorPlay} title="Telão para o auditório">Contagem regressiva, as fotos das pessoas passando e o ganhador com confete, prêmio por prêmio.</Point>
+            <Point icon={MonitorSmartphone} title="Telão e celular no mesmo segundo">Contagem regressiva, as fotos das pessoas passando e o ganhador com confete. Cada pessoa acompanha no celular, pelo QR Code do telão.</Point>
           </Reveal>
         </div>
       </div>
@@ -90,6 +91,10 @@ function Screen() {
           <li key={label} className={cn('rounded-2xl px-2 py-2.5 transition-[background-color,color] duration-500', index === stage ? 'bg-white text-forest-900' : 'bg-white/[0.06] text-[#9fbcae]')}>{label}</li>
         ))}
       </ol>
+      <p className="mt-4 flex items-center gap-2.5 text-[13px] font-semibold text-[#9fbcae]">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white text-forest-900"><QrCode className="size-5" /></span>
+        Pelo QR Code do telão, cada pessoa acompanha no celular.
+      </p>
     </div>
   );
 }
