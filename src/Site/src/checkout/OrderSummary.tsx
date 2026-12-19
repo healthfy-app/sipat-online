@@ -12,8 +12,10 @@ import { inWords, type Way } from './ways';
  * "Seu pedido": the plan and the number of people, which can change until the order is placed, and the quote in PDF with the
  * company the buyer has typed so far. A placed order has its own page (OrderPage).
  */
-export function OrderSummary({ plan, onPlan, people, onPeople, locked, ways, slow, client }: {
+export function OrderSummary({ plan, onPlan, people, onPeople, locked, resale = false, ways, slow, client }: {
   plan: PlanName; onPlan: (plan: PlanName) => void; people: string; onPeople: (value: string) => void; locked: boolean;
+  /** A partner buying at its own table: no quote here, which would show the partner's cost to its customer. */
+  resale?: boolean;
   /** The ways the purchase can be paid, and whether the one chosen takes days to be confirmed: then the portal opens before it. */
   ways: Way[]; slow: boolean; client: Client;
 }) {
@@ -56,7 +58,7 @@ export function OrderSummary({ plan, onPlan, people, onPeople, locked, ways, slo
           <li key={item} className="flex items-start gap-2"><Check aria-hidden="true" className="mt-px size-[18px] shrink-0 text-brand" />{item}</li>
         ))}
       </ul>
-      {price.kind === 'value' && (
+      {price.kind === 'value' && !resale && (
         <div className="flex flex-col gap-2.5 border-t border-hairline pt-4">
           <p className="text-sm font-semibold text-ink-soft">A compra passa por aprovação?</p>
           <button type="button" onClick={() => setQuoting(true)} className={button('outline', 'sm', 'w-full')}>

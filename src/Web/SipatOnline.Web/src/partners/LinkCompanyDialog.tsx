@@ -38,7 +38,7 @@ export default function LinkCompanyDialog({ partner, companies, onClose, onLinke
   }
 
   return (
-    <Dialog busy={busy} description={`A empresa passa a aparecer no painel da ${partner.name}, e os gestores dela podem entrar.`} onClose={onClose} title="Ligar empresa ao parceiro">
+    <Dialog busy={busy} description={`A empresa passa a aparecer no painel da ${partner.name}, e os gestores dela podem entrar.`} onClose={onClose} title="Vincular empresa ao parceiro">
       <form className="grid gap-4" onSubmit={submit}>
         {error && <p className="m-0 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
         <Field htmlFor="link-company" label="Empresa">
@@ -49,7 +49,7 @@ export default function LinkCompanyDialog({ partner, companies, onClose, onLinke
         </Field>
         <DialogActions>
           <Button disabled={busy} onClick={onClose} variant="outline">Cancelar</Button>
-          <Button disabled={busy || !companyId} type="submit">{busy ? 'Ligando...' : 'Ligar empresa'}</Button>
+          <Button disabled={busy || !companyId} type="submit">{busy ? 'Vinculando...' : 'Vincular empresa'}</Button>
         </DialogActions>
       </form>
     </Dialog>

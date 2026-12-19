@@ -6,14 +6,16 @@ namespace SipatOnline.Identity.Application.Sessions;
 
 /// <summary>
 /// Who signed in to the company of the request, and how far they reach in it. A level given or taken since they signed in
-/// is written to the session at once, so what this answer says they may do, they may.
+/// is written to the session at once, so what this answer says they may do, they may. In a company whose last open day
+/// has passed it says that day, so the screen opens on what is left: the panel to read, or the person's certificates.
 /// </summary>
 public sealed class GetSession(
     ICurrentActor actor,
     ITenantContext tenantContext,
     ISessionQueries queries,
     IUserSignInService sessions,
-    IVideoStorageOrigin videoStorage) : IUseCase<GetSessionQuery, IdentitySession>
+    IVideoStorageOrigin videoStorage,
+    ClosedTerm closed) : IUseCase<GetSessionQuery, IdentitySession>
 {
     public async Task<Result<IdentitySession>> HandleAsync(GetSessionQuery query, CancellationToken cancellationToken)
     {
@@ -37,6 +39,7 @@ public sealed class GetSession(
             Learns: account.Roles.Contains(PlatformRoles.Participant),
             videoStorage.Origin,
             account.Roles,
-            Resells: account.Roles.Contains(PlatformRoles.PartnerManager)));
+            Resells: account.Roles.Contains(PlatformRoles.PartnerManager),
+            ClosedUntil: await closed.UntilAsync(company, cancellationToken)));
     }
 }

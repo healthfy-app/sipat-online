@@ -60,7 +60,9 @@ public sealed class RenewalApiTests
 
         using var site = Client(factory, "https://localhost");
         var checkout = await Post(site, "/api/site/orders/renewal", new { ticket });
-        Assert.Equal(new[] { "cnpj", "company", "email", "key", "name" }, checkout.EnumerateObject().Select(property => property.Name).Order());
+        Assert.Equal(new[] { "cnpj", "company", "email", "key", "name", "prices" }, checkout.EnumerateObject().Select(property => property.Name).Order());
+        // the resale table goes only to a company of a partner
+        Assert.Equal(JsonValueKind.Null, checkout.GetProperty("prices").ValueKind);
         Assert.Equal("integration-test", checkout.GetProperty("key").GetString());
         // it never bought on the site: the checkout starts from the administrator who asked, with no CNPJ
         Assert.Equal((JsonValueKind.Null, "Integration Administrator"), (checkout.GetProperty("cnpj").ValueKind, checkout.GetProperty("name").GetString()));

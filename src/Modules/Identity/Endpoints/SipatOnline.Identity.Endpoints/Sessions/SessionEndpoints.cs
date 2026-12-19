@@ -45,11 +45,7 @@ public static class SessionEndpoints
                 var result = await signIn.HandleAsync(
                     new SignInCommand(context.Request.Host.Host, request.LoginIdentifier, request.Password),
                     cancellationToken);
-                if (result.IsSuccess) return Results.NoContent();
-                // a closed company answers as at every other door, with the date the screen shows
-                return result.Error.Code == ClosedCompany.Code && await ClosedCompany.RefusalAsync(context) is { } closed
-                    ? closed
-                    : SignInProblems.Of(result.Error);
+                return result.IsSuccess ? Results.NoContent() : SignInProblems.Of(result.Error);
             })
             .AllowAnonymous()
             .RequireRateLimiting(SignInPolicy)

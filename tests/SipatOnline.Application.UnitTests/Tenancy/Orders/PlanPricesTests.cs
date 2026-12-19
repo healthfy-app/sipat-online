@@ -25,6 +25,34 @@ public sealed class PlanPricesTests
         }
     }
 
+    /// <summary>The checkout of a partner shows the table the server sends, which is the one it charges.</summary>
+    [Fact]
+    public void The_table_sent_to_a_partner_is_the_one_charged()
+    {
+        Assert.Equal(Enum.GetNames<CompanyPlan>().Order(), PlanPrices.Resale.Keys.Order());
+        foreach (var plan in Enum.GetValues<CompanyPlan>())
+        {
+            var shown = PlanPrices.Resale[plan.ToString()];
+
+            Assert.Equal(PlanPrices.Brackets, shown.Keys);
+            Assert.All(shown, row => Assert.Equal((row.Key, row.Value), PlanPrices.Of(plan, row.Key, resale: true)));
+            // the partner never pays more than its customer would on the site
+            Assert.All(shown, row => Assert.True(row.Value < PlanPrices.Of(plan, row.Key)!.Value.Value));
+        }
+
+        Assert.Equal((325m, 1052m, 6060m), (PlanPrices.Resale["Bronze"][50], PlanPrices.Resale["Diamante"][150], PlanPrices.Resale["Diamante"][2000]));
+    }
+
+    /// <summary>The resale table stays on the server: anybody can read the site's code.</summary>
+    [Fact]
+    public void The_site_has_no_copy_of_the_resale_table()
+    {
+        var folder = Path.GetDirectoryName(SitePlans())!;
+
+        Assert.DoesNotContain(Directory.EnumerateFiles(folder, "*.ts*", SearchOption.AllDirectories),
+            file => Regex.IsMatch(File.ReadAllText(file), @"\b150: 1052\b|\b2000: 6060\b"));
+    }
+
     /// <summary>The quote by e-mail is drawn by the server and the one to download by the site: both say the same of each plan.</summary>
     [Fact]
     public void The_site_and_the_server_say_the_same_of_each_plan()

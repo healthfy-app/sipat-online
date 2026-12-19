@@ -26,4 +26,13 @@ public enum SiteMailKind
 
     /// <summary>To SIPAT Online: a company that did not wait for the payment asks to come in.</summary>
     EntryRequested = 7,
+
+    /// <summary>To SIPAT Online: someone asked on the site to be a partner (a reseller) and waits for the approval.</summary>
+    PartnerApplied = 8,
+
+    /// <summary>To the partner's manager: SIPAT Online approved the partner, with the address of its portal.</summary>
+    PartnerApproved = 9,
+
+    /// <summary>To someone of a company who forgot the password: the link to choose a new one. Its subject is the account.</summary>
+    PasswordReset = 10,
 }

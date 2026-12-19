@@ -16,6 +16,34 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.65.0', date: '19/12/2026', title: 'Sorteios: vários por treinamento, tela ao vivo para todos',
+    changes: [
+      { kind: 'novo', text: 'Em Sorteios, cada treinamento tem um botão só: "Novo sorteio". Em três passos (prêmios, quem participa e quando) você cria quantos sorteios quiser no mesmo treinamento.' },
+      { kind: 'novo', text: 'O sorteio pode ser criado sem dia e guardado. Em Conteúdos, ao lado de Vídeos e Jogos, a aba Sorteios mostra os sorteios criados: arraste cada um para o dia do treinamento.' },
+      { kind: 'novo', text: 'A tela do sorteio agora é para todos: o participante entra pelo selo do sorteio ou pelo QR Code do telão e vê o cronômetro. A hora vem do servidor, então todas as telas contam o mesmo segundo e mostram os ganhadores no mesmo instante.' },
+      { kind: 'melhoria', text: 'O sorteio programado sai no segundo da hora marcada, e a lista de Sorteios mostra o dia de cada um, o que falta e os botões Telão, Editar e Ver ganhadores.' },
+      { kind: 'melhoria', text: 'Todo vídeo com legenda em português ganha Libras sozinho, sem precisar pedir vídeo por vídeo. Os vídeos já legendados entram na fila, e o painel de legendas mostra quantos já têm Libras.' },
+      { kind: 'correcao', text: 'Em Conteúdos, "Novo sorteio" e o cartão do sorteio abrem mesmo quando o treinamento ainda não tem dias, e o sorteio sem dia não aparece mais repetido nos dias que ainda não foram salvos.' },
+    ],
+  },
+  {
+    version: '1.64.0', date: '19/12/2026', title: 'Seja parceiro revendedor pelo site',
+    changes: [
+      { kind: 'novo', text: 'Quando a SIPAT da empresa termina, cada pessoa continua entrando com o mesmo login e senha para ver e baixar os próprios certificados. Os treinamentos e o resto do portal seguem fechados para ela.' },
+      { kind: 'novo', text: 'No site, quem organiza SIPATs para outras empresas pede para ser parceiro revendedor: pela seção "Parceiros revendedores" ou pelo botão dentro do orçamento. Não custa nada: o portal do parceiro é criado na hora e abre quando a SIPAT Online aprova o pedido.' },
+      { kind: 'novo', text: 'Esqueci minha senha: na tela de login de cada empresa, a pessoa escreve o login e recebe por e-mail um link para criar uma senha nova. O link vale por 30 minutos e só funciona uma vez. Quem não tem e-mail no cadastro vira um pedido na Ajuda do administrador, que dá a senha nova em Colaboradores.' },
+      { kind: 'novo', text: 'Na SIPAT Online, o menu Parceiros mostra os pedidos de parceria esperando aprovação, com quem pediu e o contato, e os botões Aprovar e Recusar. A operação recebe um e-mail a cada pedido, e o parceiro aprovado é avisado por e-mail.' },
+      { kind: 'novo', text: 'O parceiro tem a tabela de revenda no painel: para cada tamanho de empresa, quanto ele paga em cada plano, quanto custa no site e quanto fica com ele. As empresas do parceiro pagam por essa tabela ao renovar ou subir de plano.' },
+      { kind: 'novo', text: 'Nova empresa: no painel, o parceiro contrata a SIPAT de cada cliente pelo botão "Nova empresa", que abre o pagamento do site com a tabela de revenda. Paga, a empresa já aparece no painel dele.' },
+      { kind: 'melhoria', text: 'Colaboradores do parceiro mostra uma empresa de cada vez: primeiro as empresas, com quantas pessoas cada uma tem, e depois as pessoas da empresa escolhida.' },
+      { kind: 'melhoria', text: 'Em Parceiros, "Ligar empresa" passou a se chamar "Vincular empresa".' },
+      { kind: 'novo', text: 'Empresa de demonstração: o parceiro abre uma empresa dele, sem custo, no plano Diamante e com 20 pessoas, para mostrar a plataforma antes de vender.' },
+      { kind: 'melhoria', text: 'O painel do parceiro ganhou um topo novo, com a logo, o nome de quem entrou e o selo "Parceiro SIPAT Online", e os cartões das empresas ficaram mais leves.' },
+      { kind: 'novo', text: 'O site apresenta o sorteio de prêmios: sorteios programados nos dias do treinamento, com o telão, a contagem regressiva e o ganhador.' },
+      { kind: 'melhoria', text: 'Na SIPAT Online, a página Ciclo de vida de cada empresa ocupa a tela inteira: o caminho da empresa ficou maior e mais fácil de ler, com as renovações e o histórico do prazo ao lado.' },
+    ],
+  },
+  {
     version: '1.63.0', date: '18/12/2026', title: 'Parceiros: revendedores com painel próprio',
     changes: [
       { kind: 'novo', text: 'Parceiros (revendedores) da SIPAT Online: cada parceiro tem endereço e marca próprios e um painel com as empresas que cuida, uma por linha, com a logo, o plano, quantas pessoas de quantas, o treinamento e em que pé ele está.' },

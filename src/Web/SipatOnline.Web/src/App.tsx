@@ -43,12 +43,14 @@ import { linkedTraining } from './trainings/trainingLink';
 import { OperationNav } from './OperationNav';
 import { ReactionTabs } from './comments/ReactionTabs';
 import { SignupWay } from './signup/SignupWay';
+import { LoginHelp } from './passwords/LoginHelp';
 import CompanyNav from './companies/CompanyNav';
 import PlanMedal from './companies/PlanMedal';
-import { BrandThemeContext, BuddyBrandContext, buddyBrand, stageColors, tenantTheme } from './branding';
+import { BrandThemeContext, BuddyBrandContext, buddyBrand, tenantTheme } from './branding';
 import { imageEdgeColor } from './imageEdgeColor';
 import { reloadForNewVersion } from './lib/newVersion';
 import { operationPages } from './operationPages';
+import { afterSignIn, signInReason, stagePages } from './stagePages';
 import { CompanyAdminNav } from './shell/CompanyAdminNav';
 import { SidebarAccount } from './shell/SidebarAccount';
 import ScrollToTopOnNavigate from './shell/ScrollToTopOnNavigate';
@@ -58,7 +60,6 @@ import { PlanProvider } from './plans/PlanContext';
 import AccessStrip from './access/AccessStrip';
 import ClosedCompanyScreen from './access/ClosedCompanyScreen';
 import ReadOnlyFence from './access/ReadOnlyFence';
-import { dayLabel } from './access/dates';
 import PlanDoor from './plans/PlanDoor';
 import { useNewVersionReload } from './versionWatch';
 import VideoUploadTray from './videoUploads/VideoUploadTray';
@@ -83,12 +84,10 @@ const PlaybackQualityComparisonPage = lazy(() => import('./quality/PlaybackQuali
 const PlatformSettingsPage = lazy(() => import('./PlatformSettingsPage').catch(reloadForNewVersion));
 const CertificatesPage = lazy(() => import('./CertificatesPage').catch(reloadForNewVersion));
 const BrandingPage = lazy(() => import('./BrandingPage').catch(reloadForNewVersion));
-const RankingPage = lazy(() => import('./ranking/RankingPage').catch(reloadForNewVersion));
 const CompanyRankingPage = lazy(() => import('./ranking/CompanyRankingPage').catch(reloadForNewVersion));
 const OperationRanking = lazy(() => import('./ranking/OperationRanking').catch(reloadForNewVersion));
 const CommentsPage = lazy(() => import('./comments/CommentsPage').catch(reloadForNewVersion));
 const ProfilePage = lazy(() => import('./profile/ProfilePage').catch(reloadForNewVersion));
-const AvatarEditorPage = lazy(() => import('./profile/AvatarEditorPage').catch(reloadForNewVersion));
 const PatchNotesPage = lazy(() => import('./patchNotes/PatchNotesPage').catch(reloadForNewVersion));
 const ChatOperationPage = lazy(() => import('./chat/ChatOperationPage').catch(reloadForNewVersion));
 const LegalPage = lazy(() => import('./legal/LegalPage').catch(reloadForNewVersion));
@@ -96,6 +95,7 @@ const ChatWidget = lazy(() => import('./chat/ChatWidget').then(module => ({ defa
 const VideoLibraryPage = lazy(() => import('./videoLibrary/VideoLibraryPage').catch(reloadForNewVersion));
 const VideoLikesPage = lazy(() => import('./comments/VideoLikesPage').catch(reloadForNewVersion));
 const SignupPage = lazy(() => import('./signup/SignupPage').catch(reloadForNewVersion));
+const PasswordRecoveryPage = lazy(() => import('./passwords/PasswordRecoveryPage').catch(reloadForNewVersion));
 const RankingTaste = lazy(() => import('./ranking/RankingTaste').catch(reloadForNewVersion));
 const ChatTaste = lazy(() => import('./chat/ChatTaste').catch(reloadForNewVersion));
 const PlanPage = lazy(() => import('./plans/PlanPage').catch(reloadForNewVersion));
@@ -289,7 +289,7 @@ export default function App() {
             path="/login"
             element={
               state.session ? (
-                <Navigate to={new URLSearchParams(window.location.search).get('depois') === 'novidades' ? '/novidades' : getLandingPage(state.session)} replace />
+                <Navigate to={afterSignIn(getLandingPage(state.session))} replace />
               ) : (
                 <LoginPage tenant={state.tenant} onSignIn={handleSignIn} />
               )
@@ -303,6 +303,8 @@ export default function App() {
                   <SignupPage landing={getLandingPage} onSignIn={handleSignIn} onSignOut={handleSignOut} session={state.session} tenant={state.tenant} />
                 </Suspense>}
           />
+          <Route path="/esqueci-senha" element={<Suspense fallback={<div className="min-h-dvh bg-background" />}><PasswordRecoveryPage company={state.tenant.tenantName} /></Suspense>} />
+          <Route path="/nova-senha" element={<Suspense fallback={<div className="min-h-dvh bg-background" />}><PasswordRecoveryPage company={state.tenant.tenantName} /></Suspense>} />
           {/* the legal notice is open to anyone, signed in or not */}
           <Route
             path="/privacidade"
@@ -318,29 +320,7 @@ export default function App() {
                   <PatchNotesPage back={{ to: getLandingPage(state.session), label: 'Voltar' }} current={appVersion} />
                 </Suspense>}
           />
-          {/* the games ranking is a page of its own, without the portal's side bar */}
-          <Route
-            path="/learning/ranking"
-            element={!state.session ? <Navigate to="/login" replace />
-              : state.session.can.learn || managesCompany(state.session)
-                ? <Suspense fallback={<div className="min-h-dvh bg-(--rank-deep)" style={stageColors(state.tenant.primaryColor)} />}>
-                    <RankingPage back={state.session.can.learn ? { to: '/learning', label: 'Meus treinamentos' } : { to: '/admin/dashboard', label: 'Visão geral' }}
-                      brandColor={state.tenant.primaryColor} tenantLogo={state.tenant.logoReference} tenantName={state.tenant.tenantName} />
-                    {/* the ranking has no side bar, but the chat stays one tap away */}
-                    {!state.session.can.operate && <ChatWidget />}
-                  </Suspense>
-                : <Navigate to="/" replace />}
-          />
-          {/* the character that stands for the person in the ranking, chosen on the same stage */}
-          <Route
-            path="/learning/avatar"
-            element={!state.session ? <Navigate to="/login" replace />
-              : !state.session.can.operate
-                ? <Suspense fallback={<div className="min-h-dvh bg-(--rank-deep)" style={stageColors(state.tenant.primaryColor)} />}>
-                    <AvatarEditorPage brandColor={state.tenant.primaryColor} live3d={state.tenant.avatar3d === true} tenantLogo={state.tenant.logoReference} tenantName={state.tenant.tenantName} />
-                  </Suspense>
-                : <Navigate to="/" replace />}
-          />
+          {stagePages({ tenant: state.tenant, session: state.session, manages: !!state.session && managesCompany(state.session) })}
           {partnerPages({ tenant: state.tenant, session: state.session, onSignOut: handleSignOut, onSaved: tenant => setState(current => (current.status === 'ready' ? { ...current, tenant } : current)) })}
           <Route
             element={
@@ -532,10 +512,7 @@ function LoginPage({
       const session = await onSignIn(loginIdentifier.trim(), password);
       navigate(getLandingPage(session), { replace: true });
     } catch (submitError) {
-      // right password, but the company's SIPAT is over: only its administrators come in now
-      setError(submitError instanceof ApiError && submitError.code === companyClosedCode && submitError.accessUntil && submitError.company
-        ? `A SIPAT da ${submitError.company} terminou em ${dayLabel(submitError.accessUntil)}.`
-        : getErrorMessage(submitError));
+      setError(getErrorMessage(submitError));
     } finally {
       setIsSubmitting(false);
     }
@@ -657,11 +634,7 @@ function LoginPage({
             {isSubmitting ? 'Entrando...' : <>Entrar no portal <span aria-hidden="true">→</span></>}
           </button>
           {tenant.tenantKey !== 'platform' && <SignupWay />}
-          <p className="login-help">
-            {tenant.tenantKey === 'platform'
-              ? 'Acesso exclusivo para a equipe de operação.'
-              : 'Precisa de ajuda? Fale com o administrador da sua empresa.'}
-          </p>
+          <LoginHelp login={loginIdentifier} platform={tenant.tenantKey === 'platform'} />
           <LanguageSwitch className="mx-auto" />
           <p className="m-0 text-center text-[0.6875rem] text-muted-foreground/70">
             <Link className="rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" to="/privacidade">Aviso legal e privacidade (LGPD)</Link>
@@ -669,7 +642,7 @@ function LoginPage({
           {appVersion && <p className="m-0 text-center text-[0.6875rem] text-muted-foreground/70">
             <Link className="rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" title="Ver o que mudou em cada versão" to="/novidades">Versão {appVersion} · o que mudou</Link>
           </p>}
-          {new URLSearchParams(window.location.search).get('depois') === 'novidades' && <p className="m-0 text-center text-xs text-muted-foreground motion-safe:animate-arrive" role="status">Entre para ver o histórico das versões.</p>}
+          {signInReason() && <p className="m-0 text-center text-xs text-muted-foreground motion-safe:animate-arrive" role="status">{signInReason()}</p>}
         </form>
       </div>
     </section>
@@ -767,8 +740,9 @@ function ProtectedPortal({
     window.sessionStorage.removeItem(companyContextKey);
   }
 
-  if (closedRefusal && !administers) {
-    return <ClosedCompanyScreen accessUntil={closedRefusal.accessUntil} company={closedRefusal.company ?? tenant.tenantName}
+  // the SIPAT is over, as the session says or as a refusal just said: who does not administrate keeps only their certificates
+  if ((closedRefusal || session.closedUntil) && !administers && !session.can.operate) {
+    return <ClosedCompanyScreen accessUntil={closedRefusal?.accessUntil ?? session.closedUntil} certificates company={closedRefusal?.company ?? tenant.tenantName}
       identity={<TenantIdentity tenant={tenant} compact={false} logoAlone />} onSignOut={() => void handleSignOut()} />;
   }
 

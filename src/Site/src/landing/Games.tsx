@@ -21,7 +21,7 @@ const kinds = [
 
 export function Games() {
   return (
-    <section id="jogos" className="relative isolate overflow-hidden bg-forest-950 py-16 text-white lg:py-20">
+    <section id="jogos" className="relative isolate overflow-clip bg-forest-950 py-16 text-white lg:py-20">
       <div aria-hidden="true" className="pointer-events-none absolute -top-40 left-1/2 -z-10 size-[900px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(31,140,96,0.28),transparent)]" />
       <div className={container}>
         <Heading light eyebrow="Gamificação" parts={[{ text: 'Jogos que fazem pensar e ' }, { text: 'um ranking que movimenta a empresa.', accent: true }]}

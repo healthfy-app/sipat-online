@@ -39,15 +39,16 @@ public static class IdentityModule
         services.AddScoped<IUserSignInService, AspNetUserSignInService>();
         services.AddScoped<ICompanyPeopleStore, EfCompanyPeopleStore>();
         services.AddScoped<ICredentialStore, EfCredentialStore>();
+        services.AddScoped<IPasswordRecoveryStore, EfPasswordRecoveryStore>();
         services.AddScoped<ICompanyAccountStore, EfCompanyAccountStore>();
         services.AddScoped<ICoordinationStore, EfCoordinationStore>();
         services.AddScoped<ICompanyTeamQueries, EfCompanyTeamQueries>();
         services.AddScoped<IParticipantArrival, LearningParticipantArrival>();
         services.AddScoped<ISessionQueries, EfSessionQueries>();
         services.AddScoped<ILoginThrottle, LoginAttemptLimiter>();
-        services.AddScoped<ClosedCompanyLogin>();
         services.AddOptions<LoginRateLimitOptions>().BindConfiguration(LoginRateLimitOptions.SectionName);
         services.AddScoped<ILoginAttemptCounter, EfLoginAttemptCounter>();
+        services.AddScoped<ClosedTerm>();
         services.AddScoped<IPendingSignups, PendingSignups>();
         services.AddScoped<ISignupLinks, EfSignupLinks>();
         services.AddScoped<ISignupLinkStore, EfSignupLinkStore>();

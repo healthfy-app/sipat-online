@@ -40,6 +40,24 @@ export function useOnScreen<T extends Element>() {
   return [ref, onScreen] as const;
 }
 
+/**
+ * Marks each part of the page that is off the screen with data-away, so the page can stop what moves by itself there:
+ * sixteen animations ran all the time, wherever the person was. The mark goes straight on the element, with no render.
+ */
+export function useAwayParts<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => entry.target.toggleAttribute('data-away', !entry.isIntersecting));
+    }, { rootMargin: '200px 0px' });
+    Array.from(node.children).forEach(part => observer.observe(part));
+    return () => observer.disconnect();
+  }, []);
+  return ref;
+}
+
 /** A step that moves on by itself every so often while it plays; with less motion it stays where it is. */
 export function useCycle(count: number, every: number, playing: boolean) {
   const [step, setStep] = useState(0);

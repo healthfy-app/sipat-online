@@ -30,6 +30,9 @@ public interface ISiteMailDesk
     /// <summary>The checkout of the site for another SIPAT of a company, opened by its renewal ticket.</summary>
     string RenewPage(string ticket);
 
+    /// <summary>The checkout of the site for a new company of a partner, opened by its purchase ticket.</summary>
+    string PartnerPage(string ticket);
+
     /// <summary>
     /// How long the welcome waits after the portal is created: the certificate of a new address takes a few minutes, and
     /// the link of the e-mail must open.

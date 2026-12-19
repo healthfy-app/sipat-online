@@ -1,6 +1,6 @@
 import { useDndContext, useDraggable, useDroppable } from '@dnd-kit/core';
-import { ArrowDown, ArrowUp, ChevronDown, CloudUpload, ExternalLink, Film, Gamepad2, GripVertical, Layers, Pencil, Play, Plus, Search, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { ArrowDown, ArrowUp, ChevronDown, CloudUpload, ExternalLink, Film, Gamepad2, Gift, GripVertical, Layers, Pencil, Play, Plus, Search, X } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { isExternal, isExtra, type GameModule } from '@/api';
 import { gameTypeLabel } from '@/courseEditor/courseTrack';
 import { Button } from '@/components/ui/button';
@@ -47,7 +47,8 @@ const summary = (subject: Subject) => {
  * (a filter), and, when its plan has games, the list of games beside it; Bronze sees the ready trainings, each one a
  * whole day.
  */
-export function ThemeTray({ subjects, videos = [], games = [], canCustomizeGrid = false, canEditThemes = false, usedIn, gamesUsedIn, onUpload, onOpenGame, onLockedGames, onMore, moreDisabled }: {
+export function ThemeTray({ subjects, videos = [], games = [], canCustomizeGrid = false, canEditThemes = false, usedIn, gamesUsedIn, onUpload, onOpenGame, onLockedGames, onMore, moreDisabled, draws }: {
+  /** The draws of the training, in a list of their own beside the others: dragged onto the days too. */ draws?: { count: number; body: ReactNode };
   /** Opens this training in the full editor: títulos, player, questions and cover. */
   onMore?: () => void;
   moreDisabled?: boolean;
@@ -67,12 +68,10 @@ export function ThemeTray({ subjects, videos = [], games = [], canCustomizeGrid 
 }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('');
-  // the video being watched from its card, before placing it on a day
   const [playing, setPlaying] = useState<CatalogVideo | null>(null);
-  // personalized grid: one complete list of videos, narrowed by an assunto, and the games beside it
   const hasGames = canCustomizeGrid && games.length > 0;
-  const [mode, setMode] = useState<'videos' | 'games'>('videos');
-  const current = !canCustomizeGrid ? 'subjects' : hasGames && mode === 'games' ? 'games' : 'videos';
+  const [mode, setMode] = useState<'videos' | 'games' | 'draws'>('videos');
+  const current = draws && mode === 'draws' ? 'draws' : !canCustomizeGrid ? 'subjects' : hasGames && mode === 'games' ? 'games' : 'videos';
   const shownSubjects = useMemo(() => subjects.filter(subject => normalize(subject.title).includes(normalize(query))), [subjects, query]);
   const filterIds = subjects.find(item => item.id === filter)?.videoIds;
   const shownVideos = useMemo(() => videos.filter(video => normalize(video.title).includes(normalize(query)) && (!filterIds || filterIds.includes(video.id))), [videos, query, filterIds]);
@@ -80,19 +79,18 @@ export function ThemeTray({ subjects, videos = [], games = [], canCustomizeGrid 
   const empty = shownVideos.length === 0;
   const search = current === 'videos' ? 'Buscar vídeo' : current === 'games' ? 'Buscar jogo' : 'Buscar assunto';
 
-  const hint = current === 'subjects' ? 'Arraste para um dia e ele traz todos os vídeos e jogos.'
+  const hint = current === 'draws' ? 'Arraste um sorteio para um dia; um toque abre o sorteio.' : current === 'subjects' ? 'Arraste para um dia e ele traz todos os vídeos e jogos.'
     : current === 'games' ? 'Arraste um jogo para um dia; lá as setas mudam onde ele entra.' : 'Arraste um vídeo para um dia.';
 
   return <section aria-label={current === 'videos' ? 'Biblioteca de vídeos' : current === 'games' ? 'Jogos' : 'Assuntos do acervo'} className="builder-tray ops-card grid gap-2.5 px-4 py-3 max-[760px]:hidden short:gap-1 short:pt-2 short:pb-1">
     <div className="flex flex-wrap items-center gap-2">
-      {canCustomizeGrid
+      {canCustomizeGrid || draws
         ? <>
-          {hasGames
-            // two lists, side by side: what is dragged onto the days
+          {hasGames || draws
             ? <div aria-label="O que pôr nos dias" className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-muted p-1" role="group">
-              {([['videos', Film, 'Vídeos', shownVideos.length], ['games', Gamepad2, 'Jogos', shownGames.length]] as const).map(([value, Icon, label, count]) =>
-                <button aria-pressed={current === value} className={cn('inline-flex h-8 min-h-0 cursor-pointer items-center gap-1.5 rounded-full border-0 px-3.5 text-sm font-bold transition-[background-color,color,box-shadow] duration-150',
-                  current === value ? 'bg-card text-foreground shadow-card' : 'bg-transparent text-muted-foreground hover:text-foreground')}
+              {([canCustomizeGrid ? ['videos', Film, 'Vídeos', shownVideos.length] : ['videos', Layers, 'Assuntos', shownSubjects.length], ...(hasGames ? [['games', Gamepad2, 'Jogos', shownGames.length]] : []), ...(draws ? [['draws', Gift, 'Sorteios', draws.count]] : [])] as [typeof mode, typeof Film, string, number][]).map(([value, Icon, label, count]) =>
+                <button aria-pressed={(current === 'subjects' ? 'videos' : current) === value} className={cn('inline-flex h-8 min-h-0 cursor-pointer items-center gap-1.5 rounded-full border-0 px-3.5 text-sm font-bold transition-[background-color,color,box-shadow] duration-150',
+                  (current === 'subjects' ? 'videos' : current) === value ? 'bg-card text-foreground shadow-card' : 'bg-transparent text-muted-foreground hover:text-foreground')}
                 key={value} onClick={() => setMode(value)} type="button">
                   <Icon aria-hidden="true" className="size-4" />{label}
                   <span className="text-xs font-semibold tabular-nums text-muted-foreground">{count}</span>
@@ -100,7 +98,7 @@ export function ThemeTray({ subjects, videos = [], games = [], canCustomizeGrid 
             </div>
             : <h2 className="m-0 flex items-center gap-2 text-base font-extrabold tracking-[-0.01em] text-foreground"><Film aria-hidden="true" className="size-4" /> Lista completa
               <span className="text-xs font-normal tabular-nums text-muted-foreground">{shownVideos.length}</span></h2>}
-          {onLockedGames && !hasGames && <button className="m-0 inline-flex h-8 min-h-0 cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-border bg-transparent px-3 text-sm font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-foreground" onClick={onLockedGames} type="button">
+          {canCustomizeGrid && onLockedGames && !hasGames && <button className="m-0 inline-flex h-8 min-h-0 cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-border bg-transparent px-3 text-sm font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-foreground" onClick={onLockedGames} type="button">
             <Gamepad2 aria-hidden="true" className="size-4" />Jogos <PlanTag plan="Diamante" />
           </button>}
           {current === 'videos' && <NativeSelect aria-label="Filtrar por assunto" className="h-9 w-auto max-w-64" onChange={event => setFilter(event.target.value)} value={filter}>
@@ -110,7 +108,6 @@ export function ThemeTray({ subjects, videos = [], games = [], canCustomizeGrid 
         </>
         : <h2 className="m-0 flex items-center gap-2 text-base font-extrabold tracking-[-0.01em] text-foreground"><Layers aria-hidden="true" className="size-4" /> Assuntos do acervo</h2>}
       {onMore && <Button className="rounded-full border-primary/35 bg-primary/10 px-4 font-bold text-primary hover:bg-primary/15 hover:text-primary" disabled={moreDisabled} onClick={onMore} title="Abrir a edição completa: títulos, vídeos, perguntas e capa" variant="outline"><Pencil /> Mais opções</Button>}
-      {/* the hint takes only the room left in the row, so it never pushes the search to a row of its own */}
       <p className="@container m-0 min-w-0 flex-1 basis-0 text-xs text-muted-foreground"><span className="block truncate @max-[10rem]:hidden" title={hint}>{hint}</span></p>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {/* sending a video is right here, on top of the list it will join */}
@@ -118,14 +115,14 @@ export function ThemeTray({ subjects, videos = [], games = [], canCustomizeGrid 
         {canEditThemes && <a aria-label="Gerenciar biblioteca" className="grid size-9 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-primary" href="/platform/videos" rel="noreferrer" target="_blank" title="Biblioteca de vídeos: marcar os assuntos e as empresas de cada vídeo">
           <Layers aria-hidden="true" className="size-4" />
         </a>}
-        <label className="relative">
+        <label className={cn('relative', current === 'draws' && 'hidden')}>
           <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input aria-label={search} className="h-9 w-44 pl-8 max-[640px]:w-full" onChange={event => setQuery(event.target.value)}
             placeholder={search} value={query} />
         </label>
       </div>
     </div>
-    {current === 'games'
+    {current === 'draws' ? draws?.body : current === 'games'
       ? shownGames.length === 0
         ? <p className="m-0 py-3 text-sm text-muted-foreground">Nenhum jogo encontrado.</p>
         : <ul className={shelf}>

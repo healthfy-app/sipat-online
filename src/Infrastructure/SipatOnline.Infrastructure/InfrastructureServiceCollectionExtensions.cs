@@ -141,6 +141,10 @@ public static class InfrastructureServiceCollectionExtensions
             })
             .AddEntityFrameworkStores<PlatformDbContext>()
             .AddDefaultTokenProviders();
+        // how long the link of a forgotten password lasts (the only token of this provider that travels; the e-mail says the same)
+        services.AddOptions<PasswordRecoveryOptions>().BindConfiguration(PasswordRecoveryOptions.SectionName);
+        services.AddOptions<DataProtectionTokenProviderOptions>()
+            .Configure<Microsoft.Extensions.Options.IOptions<PasswordRecoveryOptions>>((tokens, recovery) => tokens.TokenLifespan = recovery.Value.LinkLifetime);
         // how long a session outlives a deactivated account or a reset password (the framework's own 30 minutes is too long)
         services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(5));
 

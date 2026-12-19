@@ -49,6 +49,8 @@ public static class LearningModule
         services.AddScoped<DrawUrn>();
         services.AddScoped<DrawReading>();
         services.AddScoped<DrawSchedule>();
+        services.AddSingleton<IDrawMemory, DrawMemory>();
+        services.AddScoped<DrawLiveReading>();
         services.AddScoped<ScheduledDrawRunner>();
         services.AddHostedService<ScheduledDrawWorker>();
         services.AddScoped<ICertificateTemplateStore, EfCertificateTemplateStore>();

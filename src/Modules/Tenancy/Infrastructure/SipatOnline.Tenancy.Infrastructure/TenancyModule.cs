@@ -67,6 +67,8 @@ public static class TenancyModule
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.IPartnerQueries, SipatOnline.Infrastructure.Tenancy.EfPartnerQueries>();
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.PartnerDesk>();
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.PartnerReach>();
+        services.AddScoped<SipatOnline.Tenancy.Application.Partners.ActingPartner>();
+        services.AddScoped<SipatOnline.Tenancy.Application.Partners.NewAddress>();
         services.AddScoped<SipatOnline.BuildingBlocks.Application.ICompanyAudience, SipatOnline.Tenancy.Application.Companies.CompanyAudience>();
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.IPartnerReports, SipatOnline.Infrastructure.Tenancy.EfPartnerReports>();
         services.AddUseCases(typeof(ListCompanies).Assembly);
@@ -103,6 +105,11 @@ public static class TenancyModule
         services.AddScoped<ISiteMailWriter, QuoteRequestedLetter>();
         services.AddScoped<ISiteMailWriter, QuoteSentLetter>();
         services.AddScoped<ISiteMailWriter, CompanyLetterWriter>();
+        services.AddScoped<ISiteMailWriter, SipatOnline.Tenancy.Application.Partners.PartnerAppliedLetter>();
+        services.AddScoped<ISiteMailWriter, SipatOnline.Tenancy.Application.Partners.PartnerApprovedLetter>();
+        services.AddScoped<ISiteMailWriter, PasswordResetLetter>();
+        services.AddScoped<IPasswordResetTickets, EfPasswordResetTickets>();
+        services.AddScoped<SipatOnline.BuildingBlocks.Application.Passwords.IPasswordLinkMail, EfPasswordLinkMail>();
         services.AddHostedService<SiteMailWorker>();
     }
 
@@ -149,6 +156,7 @@ public static class TenancyModule
         services.AddSingleton<ISiteOrderTickets, ProtectedOrderTickets>();
         // another SIPAT of a company, bought from its panel: the ticket that takes the checkout to it, and what it does to the company
         services.AddSingleton<IRenewalTickets, ProtectedRenewalTickets>();
+        services.AddSingleton<IPartnerTickets, ProtectedPartnerTickets>();
         services.AddScoped<IRenewalContacts, EfRenewalContacts>();
         services.AddScoped<ISiteRenewalStore, EfSiteRenewalStore>();
         services.AddScoped<RenewalAccess>();

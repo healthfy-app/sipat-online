@@ -20,6 +20,7 @@ const forward: Move[] = ['extend', 'reopen', 'open', 'letIn', 'reactivate'];
  * "Ciclo de vida" of one company, on its own page in the operation: where it is on its path, in a trail and in words, how many
  * times it was opened again, and the moves it may make from there. Each move asks first and goes through the route that
  * already does it (the same windows as the list of companies and Pendentes); after it, the section and the page read again.
+ * On a wide screen the renewals and the history stand beside the path, so the page fills the window; under it on a narrower one.
  */
 export default function CompanyLifecycle({ company, onChanged }: { company: PlatformCompanyOverview; onChanged: () => void }) {
   const today = brasiliaToday();
@@ -54,9 +55,9 @@ export default function CompanyLifecycle({ company, onChanged }: { company: Plat
     window.dispatchEvent(new Event(companyChanged));
   };
 
-  return <section aria-labelledby="company-lifecycle-title" className="grid gap-5">
+  return <section aria-labelledby="company-lifecycle-title" className="grid items-start gap-5 min-[1280px]:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
     <div className="overflow-hidden rounded-lg bg-card shadow-card">
-      <div className="grid gap-5 px-6 pt-5 pb-6 max-sm:px-4">
+      <div className="grid gap-5 px-7 pt-6 pb-7 max-sm:px-4 max-sm:pt-5 max-sm:pb-5">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="m-0 mr-1 text-lg font-semibold tracking-tight" id="company-lifecycle-title">{company.name}</h2>
           {entries && <StageBadge stage={stage} />}
@@ -67,14 +68,14 @@ export default function CompanyLifecycle({ company, onChanged }: { company: Plat
         {notice && <p className="m-0 rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success" role="status">{notice}</p>}
       </div>
 
-      {entries && <div className="border-t border-border bg-muted/30 px-6 pt-6 pb-5 max-sm:px-2">
+      {entries && <div className="border-t border-border bg-muted/30 px-7 py-7 max-sm:px-2 max-sm:py-5">
         <LifecycleTrail stage={stage} start={start} until={company.accessUntil} />
       </div>}
 
-      {entries && moves.length > 0 && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-6 py-4 max-sm:px-4">
+      {entries && moves.length > 0 && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-7 py-4 max-sm:px-4">
         <span aria-hidden="true" className="text-[0.8125rem] font-medium text-muted-foreground">Mudar a etapa</span>
         <div aria-label="Mudar a etapa" className="flex flex-wrap gap-2" role="group">
-          {moves.map(({ move }) => <Button key={move} onClick={() => { setNotice(''); setMoving(move); }} size="sm" variant={forward.includes(move) ? 'default' : 'outline'}>{moveNames[move]}</Button>)}
+          {moves.map(({ move }) => <Button key={move} onClick={() => { setNotice(''); setMoving(move); }} variant={forward.includes(move) ? 'default' : 'outline'}>{moveNames[move]}</Button>)}
         </div>
       </div>}
     </div>

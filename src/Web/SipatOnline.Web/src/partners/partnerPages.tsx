@@ -52,7 +52,7 @@ export function partnerPages({ tenant, session, onSignOut, onSaved }: {
     </PartnerPortal></OutOfCompany>
     : <Navigate replace to="/" />);
   return <>
-    <Route element={page(<PartnerHomePage logo={tenant.logoReference} />)} path="/parceiro" />
+    <Route element={page(<PartnerHomePage logo={tenant.logoReference} manager={session?.displayName} />)} path="/parceiro" />
     <Route element={page(<PartnerTrainingsPage />)} path="/parceiro/conteudos" />
     <Route element={page(<PartnerPeoplePage />)} path="/parceiro/colaboradores" />
     <Route element={page(<ReactionsPage description="O que as pessoas curtem e escrevem nos vídeos, em todas as suas empresas." eyebrow="Acompanhamento" />)} path="/parceiro/curtidas" />

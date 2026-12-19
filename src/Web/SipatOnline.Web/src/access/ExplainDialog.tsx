@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
+import { useLeaving } from '@/lib/leaving';
 import { dayLabel } from './dates';
 import { startRenewal } from './renew';
 
@@ -11,7 +12,7 @@ export type Shut = 'closed' | 'ended';
 export default function ExplainDialog({ about, company, accessUntil, canRenew, onClose }: {
   about: Shut; company: string; accessUntil: string | null; canRenew: boolean; onClose: () => void;
 }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useLeaving();
   const [error, setError] = useState('');
   const renew = async () => {
     setBusy(true); setError('');

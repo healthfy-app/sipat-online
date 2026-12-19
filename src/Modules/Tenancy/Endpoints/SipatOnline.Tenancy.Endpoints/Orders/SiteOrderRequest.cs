@@ -19,7 +19,9 @@ public sealed record SiteOrderRequest(
     string? Phone,
     string? Method,
     Guid? Request = null,
-    string? RenewalTicket = null)
+    string? RenewalTicket = null,
+    string? PartnerTicket = null)
 {
-    public PlaceSiteOrderCommand From(string? address) => new(Plan, People, Value, Cnpj, Company, Key, Name, Email, Phone, Method, Request, address, RenewalTicket);
+    public PlaceSiteOrderCommand From(string? address) => new(Plan, People, Value, Cnpj, Company, Key, Name, Email, Phone, Method, Request, address, RenewalTicket,
+        PartnerTicket);
 }

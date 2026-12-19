@@ -1,4 +1,4 @@
-import { FileDown, LoaderCircle, Mail, X } from 'lucide-react';
+import { ArrowRight, FileDown, Handshake, LoaderCircle, Mail, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { CompanyRecord, useCompanyRecord } from '../checkout/CompanyRecord';
 import { Field } from '../checkout/Field';
@@ -24,8 +24,10 @@ type Result = 'saved' | 'mail' | 'unsent' | 'failed' | null;
  * file attached and nothing downloaded. It opens from a plan of the home page and from the order of the checkout, which fills in what the buyer already typed. The name and the e-mail come first and are required: SIPAT
  * Online gets each quote with who asked for it (register.ts, RAFA-0004).
  */
-export function QuoteDialog({ open, onClose, plan, people, client = noClient, from }: {
+export function QuoteDialog({ open, onClose, plan, people, client = noClient, from, onPartner }: {
   open: boolean; onClose: () => void; plan: PlanName; people: number; client?: Client; from: 'planos' | 'compra';
+  /** Whoever makes quotes to sell to other companies is a reseller: the way to ask to be a partner, where the page has one. */
+  onPartner?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const boleto = useBoleto();
@@ -158,6 +160,17 @@ export function QuoteDialog({ open, onClose, plan, people, client = noClient, fr
             : 'Por e-mail, o PDF chega em anexo no endereço acima, pronto para encaminhar a quem aprova a compra.'}
         </p>
         <p className="-mt-2 text-[13px] leading-relaxed text-muted">Seu nome e e-mail vão no orçamento e chegam à SIPAT Online, só para respondermos ao seu pedido.</p>
+        {onPartner && (
+          <button type="button" onClick={onPartner}
+            className="group flex cursor-pointer items-center gap-3.5 rounded-[18px] bg-forest-900 p-4 text-left text-white transition-[background-color,scale] duration-150 hover:bg-forest-800 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-signal text-forest-900"><Handshake aria-hidden="true" className="size-[22px]" /></span>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-[15px] font-extrabold">O orçamento é para um cliente seu?</span>
+              <span className="text-[13px] leading-relaxed text-[#c9dbd2]">Seja parceiro revendedor: tabela de revenda e portal com a sua marca, sem custo. A SIPAT Online aprova cada parceiro.</span>
+            </span>
+            <ArrowRight aria-hidden="true" className="size-5 shrink-0 text-signal transition-[translate] duration-200 group-hover:translate-x-0.5" />
+          </button>
+        )}
         <button type="button" onClick={onClose} aria-label="Fechar"
           className="absolute top-5 right-5 grid size-10 place-items-center rounded-full text-muted transition-[background-color,color,scale] duration-150 hover:bg-canvas hover:text-ink active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-brand">
           <X aria-hidden="true" className="size-5" />

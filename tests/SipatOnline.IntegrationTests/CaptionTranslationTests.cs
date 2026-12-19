@@ -120,7 +120,7 @@ public sealed class CaptionTranslationTests
     [Fact]
     public void Only_the_languages_we_translate_to_are_configured()
     {
-        Assert.Equal(["es"], new VideoCaptionOptions().Languages);
+        Assert.Equal(["es", "libras"], new VideoCaptionOptions().Languages);
         Assert.Equal(["es", "en"], new VideoCaptionOptions { TranslateTo = " es, en ,fr,es" }.Languages);
         Assert.Empty(new VideoCaptionOptions { TranslateTo = "" }.Languages);
     }

@@ -15,7 +15,7 @@ import {
   shortDate, subjectColor, themeOfDay, withDayWord,
   type Catalog, type CatalogVideo, type DaySlots, type Subject,
 } from './model';
-import type { GameModule } from '@/api';
+import type { Draw, GameModule } from '@/api';
 import EmptyDays, { weekDays } from './EmptyDays';
 import GameDialog from './GameDialog';
 import { OpeningMark } from './Opening';
@@ -163,7 +163,7 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
   const [openGame, setOpenGame] = useState<{ game: GameModule; dayIndex: number | null } | null>(null);
   const patchGames = (index: number, patch: Pick<DaySlots, 'games' | 'places'> | null) => { if (patch) patchDay(index, patch); };
   // what is being dragged rides under the pointer until it is dropped
-  const [carried, setCarried] = useState<{ video?: CatalogVideo; subject?: Subject; game?: GameModule } | null>(null);
+  const [carried, setCarried] = useState<{ video?: CatalogVideo; subject?: Subject; game?: GameModule; draw?: Draw } | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor));
   const onDragStart = ({ active }: DragStartEvent) => setCarried((active.data.current as typeof carried) ?? null);
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -173,16 +173,16 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
     const game = active.data.current?.game as { id: string } | undefined;
     const target = typeof over?.id === 'string' ? days.findIndex((_, index) => dropId(index) === over.id) : -1;
     if (target < 0) return;
-    if (subject) applyTheme(target, subject.id);
+    if (active.data.current?.draw) draws.drop(active.data.current.draw as Draw, target);
+    else if (subject) applyTheme(target, subject.id);
     else if (video && canCustomizeGrid) addVideo(target, video.id);
-    // a game comes after the day's last video; its arrows on the day move it among the videos
     else if (game && gamesEditable) patchGames(target, addGame(days[target], game.id));
   };
   const column = (index: number, order: number): CSSProperties => ({ '--i': index, '--order': order } as CSSProperties);
 
   // what a screen reader hears while something is carried: the item and the day by their names, in Portuguese
-  const carriedName = (data: { video?: { title?: string }; subject?: { title?: string }; game?: { title?: string } } | undefined) =>
-    data?.video?.title ?? data?.game?.title ?? data?.subject?.title ?? 'O item';
+  const carriedName = (data: { video?: { title?: string }; subject?: { title?: string }; game?: { title?: string }; draw?: { name?: string | null } } | undefined) =>
+    data?.draw?.name ?? data?.video?.title ?? data?.game?.title ?? data?.subject?.title ?? 'O item';
   const dayName = (id: unknown) => {
     const index = days.findIndex((_, position) => dropId(position) === id);
     return index < 0 ? null : `dia ${index + 1}`;
@@ -204,13 +204,13 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
   };
 
   return <DndContext accessibility={{ announcements, screenReaderInstructions }} onDragCancel={() => setCarried(null)} onDragEnd={onDragEnd} onDragStart={onDragStart} sensors={sensors}>
-    <DragOverlay modifiers={[followPointer]} dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' }}>{carried && <DragPreview data={carried} />}</DragOverlay>
+    <DragOverlay modifiers={[followPointer]} dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' }}>{carried && (carried.draw ? draws.preview(carried.draw) : <DragPreview data={carried} />)}</DragOverlay>{draws.editor}
     {/* on the computer the screen is as tall as the window, and the videos of the days take all that is left of it */}
     <div className="grid gap-4 short:gap-2.5 min-[761px]:flex min-[761px]:grow min-[761px]:flex-col">
       {held && onBuild && <LockedTray onBuild={onBuild} />}
       {!locked && <ThemeTray moreDisabled={moreDisabled} onMore={onMore} onLockedGames={lacks?.games && onLocked ? () => onLocked('games') : undefined} canCustomizeGrid={canCustomizeGrid} canEditThemes={canEditThemes} onUpload={onUpload} subjects={themes}
         games={gamesEditable ? games : []} gamesUsedIn={gamesUsedIn} onOpenGame={game => setOpenGame({ game, dayIndex: null })}
-        usedIn={canCustomizeGrid ? usedIn : undefined} videos={looseVideos} />}
+        usedIn={canCustomizeGrid ? usedIn : undefined} videos={looseVideos} draws={draws.tray} />}
       <div className="builder-board-card ops-card overflow-hidden min-[761px]:flex min-[761px]:grow min-[761px]:flex-col max-[760px]:overflow-visible max-[760px]:border-0! max-[760px]:bg-transparent! max-[760px]:shadow-none">
         <div className="builder-board-scroller overflow-x-auto min-[761px]:flex min-[761px]:grow min-[761px]:flex-col max-[760px]:overflow-visible" ref={scroller}>
           <div className="builder-board grid min-w-full [grid-template-columns:var(--columns)] min-[761px]:grow min-[761px]:grid-rows-[auto_minmax(0,1fr)_auto] max-[760px]:flex max-[760px]:flex-col" role="table" style={layout}>

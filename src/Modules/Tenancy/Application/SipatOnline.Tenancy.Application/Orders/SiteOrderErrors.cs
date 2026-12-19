@@ -42,6 +42,9 @@ public static class SiteOrderErrors
     /// <summary>The renewal ticket is not one, its time is over, or its company is not there.</summary>
     public static DomainError RenewalInvalid { get; } = new("order.renewal.invalid", "Este link de renovação venceu. Peça outro no painel da empresa.");
 
+    /// <summary>The partner's purchase ticket is not one, its time is over, or its partner is not there or is turned off.</summary>
+    public static DomainError PartnerInvalid { get; } = new("order.partner.invalid", "Este link de compra do parceiro venceu. Peça outro no painel do parceiro.");
+
     /// <summary>A renewal is asked for from inside a company, never from the operation's own address.</summary>
     public static DomainError RenewalNoCompany { get; } =
         new("order.renewal.no_company", "Peça outra SIPAT pelo painel da empresa.", ErrorKind.Forbidden);

@@ -3,6 +3,9 @@
  * cannot say lives here (the keyframes, and the two animations tied to the scroll). Everything that moves stops with
  * "reduce motion": the screens ask for it with motion-safe:.
  *
+ * Keyframes change `transform` and `opacity` only, never `filter` nor the scale of a large piece: those are painted
+ * again on every frame and made the page stutter (measured on 19/12/2026).
+ *
  * Keyframes move with `transform`; Tailwind's own translate-*, scale-* and rotate-* use the separate properties, so a
  * class and an animation on the same element add up instead of fighting.
  */
@@ -71,10 +74,10 @@
   --animate-backdrop: fade 220ms ease-out both;
   --animate-drop: drop 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
 
-  @keyframes rise { from { opacity: 0; transform: translateY(18px); filter: blur(8px); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
   @keyframes word { from { transform: translateY(110%); } }
   @keyframes fade { from { opacity: 0; } }
-  @keyframes caption { from { opacity: 0; transform: translateY(6px); filter: blur(4px); } }
+  @keyframes caption { from { opacity: 0; transform: translateY(6px); } }
   @keyframes pop { from { opacity: 0; transform: scale(0.6); } }
   @keyframes ring { from { opacity: 0.8; transform: scale(0.85); } to { opacity: 0; transform: scale(1.9); } }
   @keyframes step-next { from { opacity: 0; transform: translateX(20px); } }
@@ -85,7 +88,7 @@
   @keyframes marquee { to { transform: translateX(-50%); } }
   @keyframes marquee-up { to { transform: translateY(-50%); } }
   @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-  @keyframes drift { from { transform: translate3d(-6%, -4%, 0) scale(1); } to { transform: translate3d(8%, 7%, 0) scale(1.18); } }
+  @keyframes drift { from { transform: translate3d(-6%, -4%, 0); } to { transform: translate3d(8%, 7%, 0); } }
   @keyframes nudge { 50% { transform: translateY(5px); } }
   @keyframes pulse-dot { 50% { opacity: 0.35; transform: scale(0.75); } }
   @keyframes gleam { 0%, 55% { transform: translateX(-160%) skewX(-18deg); } 100% { transform: translateX(380%) skewX(-18deg); } }

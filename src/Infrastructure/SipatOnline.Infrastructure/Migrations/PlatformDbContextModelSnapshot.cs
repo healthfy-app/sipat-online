@@ -2323,6 +2323,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<int?>("PreviousPlan")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("PartnerId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateOnly?>("RenewedAccessUntil")
                         .HasColumnType("date");
 
@@ -3231,6 +3234,9 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasColumnType("character varying(300)");
 
                     b.Property<bool>("Avatar3dDisabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AwaitingApproval")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("ChatEnabled")
