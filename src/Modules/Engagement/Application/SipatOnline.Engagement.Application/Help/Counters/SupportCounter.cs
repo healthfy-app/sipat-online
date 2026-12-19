@@ -15,7 +15,7 @@ public sealed class SupportCounter(HelpAccess access) : IHelpCounter
     {
         var found = await access.ViewerAsync(cancellationToken);
         if (!found.IsSuccess) return found;
-        return found.Value.Administers ? found : Result<HelpViewer>.Failure(HelpErrors.SupportIsAdministrators);
+        return found.Value.Administers && !found.Value.Partner ? found : Result<HelpViewer>.Failure(HelpErrors.SupportIsAdministrators);
     }
 
     public HelpScope ScopeOf(HelpViewer viewer) => HelpScope.Support(viewer);

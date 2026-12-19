@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.65.1', date: '19/12/2026', title: 'Pedido de senha chega ao gestor do parceiro',
+    changes: [
+      { kind: 'correcao', text: 'Quem esquece a senha e não tem e-mail pede ajuda pela tela de login. Nas empresas de um parceiro, o gestor agora vê esses pedidos no chat da empresa, em "Pedidos de ajuda", dá a senha nova em Colaboradores e encerra o pedido. O suporte da SIPAT Online continua só para o administrador da empresa.' },
+    ],
+  },
+  {
     version: '1.65.0', date: '19/12/2026', title: 'Sorteios: vários por treinamento, tela ao vivo para todos',
     changes: [
       { kind: 'novo', text: 'Em Sorteios, cada treinamento tem um botão só: "Novo sorteio". Em três passos (prêmios, quem participa e quando) você cria quantos sorteios quiser no mesmo treinamento.' },
