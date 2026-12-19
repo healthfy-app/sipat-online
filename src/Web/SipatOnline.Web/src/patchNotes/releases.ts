@@ -22,6 +22,7 @@ export const releases: Release[] = [
       { kind: 'novo', text: 'O sorteio pode ser criado sem dia e guardado. Em Conteúdos, ao lado de Vídeos e Jogos, a aba Sorteios mostra os sorteios criados: arraste cada um para o dia do treinamento.' },
       { kind: 'novo', text: 'A tela do sorteio agora é para todos: o participante entra pelo selo do sorteio ou pelo QR Code do telão e vê o cronômetro. A hora vem do servidor, então todas as telas contam o mesmo segundo e mostram os ganhadores no mesmo instante.' },
       { kind: 'melhoria', text: 'O sorteio programado sai no segundo da hora marcada, e a lista de Sorteios mostra o dia de cada um, o que falta e os botões Telão, Editar e Ver ganhadores.' },
+      { kind: 'melhoria', text: 'Todo vídeo com legenda em português ganha Libras sozinho, sem precisar pedir vídeo por vídeo. Os vídeos já legendados entram na fila, e o painel de legendas mostra quantos já têm Libras.' },
       { kind: 'correcao', text: 'Em Conteúdos, "Novo sorteio" e o cartão do sorteio abrem mesmo quando o treinamento ainda não tem dias, e o sorteio sem dia não aparece mais repetido nos dias que ainda não foram salvos.' },
     ],
   },

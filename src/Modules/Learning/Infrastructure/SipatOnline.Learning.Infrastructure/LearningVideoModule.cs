@@ -116,6 +116,7 @@ public static class LearningVideoModule
         services.AddScoped<VideoDubProcessor>();
         services.AddSingleton<VideoCaptionActivity>();
         services.AddScoped<VideoCaptionProcessor>();
+        services.AddScoped<SignLanguageCatchUp>();
         if (options.Enabled)
         {
             services.AddHostedService<VideoCaptionWorker>();
