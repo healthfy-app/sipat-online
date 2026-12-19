@@ -86,10 +86,6 @@ public static class IdentityErrors
 
     public static DomainError SignInRefused { get; } = new("identity.signin.refused", "Login ou senha inválidos.", ErrorKind.Unauthorized);
 
-    /// <summary>The company's last open day has passed, told only to whoever got the password right and is not its administrator.</summary>
-    public static DomainError CompanyClosed(DateOnly until, string company) =>
-        new(CompanyAccess.ClosedCode, CompanyAccess.ClosedMessage(until, company), ErrorKind.Forbidden);
-
     /// <summary>No session, or one that no longer holds: the account left, stopped, or is not of this door.</summary>
     public static DomainError NotSignedIn { get; } = new("identity.session.none", "Entre de novo para continuar.", ErrorKind.Unauthorized);
 

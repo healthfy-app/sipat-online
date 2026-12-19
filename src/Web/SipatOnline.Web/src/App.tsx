@@ -58,7 +58,6 @@ import { PlanProvider } from './plans/PlanContext';
 import AccessStrip from './access/AccessStrip';
 import ClosedCompanyScreen from './access/ClosedCompanyScreen';
 import ReadOnlyFence from './access/ReadOnlyFence';
-import { dayLabel } from './access/dates';
 import PlanDoor from './plans/PlanDoor';
 import { useNewVersionReload } from './versionWatch';
 import VideoUploadTray from './videoUploads/VideoUploadTray';
@@ -532,10 +531,7 @@ function LoginPage({
       const session = await onSignIn(loginIdentifier.trim(), password);
       navigate(getLandingPage(session), { replace: true });
     } catch (submitError) {
-      // right password, but the company's SIPAT is over: only its administrators come in now
-      setError(submitError instanceof ApiError && submitError.code === companyClosedCode && submitError.accessUntil && submitError.company
-        ? `A SIPAT da ${submitError.company} terminou em ${dayLabel(submitError.accessUntil)}.`
-        : getErrorMessage(submitError));
+      setError(getErrorMessage(submitError));
     } finally {
       setIsSubmitting(false);
     }
@@ -767,8 +763,9 @@ function ProtectedPortal({
     window.sessionStorage.removeItem(companyContextKey);
   }
 
-  if (closedRefusal && !administers) {
-    return <ClosedCompanyScreen accessUntil={closedRefusal.accessUntil} company={closedRefusal.company ?? tenant.tenantName}
+  // the SIPAT is over, as the session says or as a refusal just said: who does not administrate keeps only their certificates
+  if ((closedRefusal || session.closedUntil) && !administers && !session.can.operate) {
+    return <ClosedCompanyScreen accessUntil={closedRefusal?.accessUntil ?? session.closedUntil} certificates company={closedRefusal?.company ?? tenant.tenantName}
       identity={<TenantIdentity tenant={tenant} compact={false} logoAlone />} onSignOut={() => void handleSignOut()} />;
   }
 

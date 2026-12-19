@@ -31,7 +31,7 @@ file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlatformCour
 file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalogService.cs	1211
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VideoCaptionProcessor.cs	586
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Conversion/VideoConversionProcessor.cs	481
-file-lines	src/Web/SipatOnline.Web/src/App.tsx	1021
+file-lines	src/Web/SipatOnline.Web/src/App.tsx	1018
 file-lines	src/Web/SipatOnline.Web/src/CertificateTemplatePage.tsx	333
 file-lines	src/Web/SipatOnline.Web/src/TenantAppearancePage.tsx	408
 file-lines	src/Web/SipatOnline.Web/src/TenantLearningDashboardPage.tsx	601

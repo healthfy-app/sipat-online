@@ -18,6 +18,7 @@ export const releases: Release[] = [
   {
     version: '1.64.0', date: '19/12/2026', title: 'Seja parceiro revendedor pelo site',
     changes: [
+      { kind: 'novo', text: 'Quando a SIPAT da empresa termina, cada pessoa continua entrando com o mesmo login e senha para ver e baixar os próprios certificados. Os treinamentos e o resto do portal seguem fechados para ela.' },
       { kind: 'novo', text: 'No site, quem organiza SIPATs para outras empresas pede para ser parceiro revendedor: pela seção "Parceiros revendedores" ou pelo botão dentro do orçamento. Não custa nada: o portal do parceiro é criado na hora e abre quando a SIPAT Online aprova o pedido.' },
       { kind: 'novo', text: 'Na SIPAT Online, o menu Parceiros mostra os pedidos de parceria esperando aprovação, com quem pediu e o contato, e os botões Aprovar e Recusar. A operação recebe um e-mail a cada pedido, e o parceiro aprovado é avisado por e-mail.' },
       { kind: 'novo', text: 'O parceiro tem a tabela de revenda no painel: para cada tamanho de empresa, quanto ele paga em cada plano, quanto custa no site e quanto fica com ele. As empresas do parceiro pagam por essa tabela ao renovar ou subir de plano.' },

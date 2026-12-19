@@ -26,6 +26,8 @@ export interface IdentitySession {
   id: string;
   loginIdentifier: string;
   displayName: string;
+  /** The company's last open day (yyyy-MM-dd), once it has passed: the SIPAT is over. */
+  closedUntil?: string | null;
   level: CompanyLevel;
   /** The units they coordinate; none for who reaches the whole company, or nobody. */
   coordinates: CoordinatedUnit[];

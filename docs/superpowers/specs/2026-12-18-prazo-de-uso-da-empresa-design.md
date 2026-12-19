@@ -52,7 +52,7 @@ Do usuário (18/12/2026):
 - **"Liberação de datas"** (como os dias abrem): os sócios ainda vão alinhar.
 - **Plano mensal ou recorrente** (RAFA-0001): a data foi pensada para servir a ele depois.
 - **E-mail de aviso antes de vencer**: por enquanto, o aviso é a faixa no painel.
-- **Certificado para o colaborador depois do prazo**: o Rafa disse que os usuários perdem o acesso, e o administrador baixa os certificados de todos.
+- ~~**Certificado para o colaborador depois do prazo**~~: mudou em 19/12/2026, a pedido do usuário. Colaboradores e coordenadores continuam entrando numa empresa encerrada, só para ver, emitir e baixar os próprios certificados (`ClosedCompany.CollaboratorsLet`); a sessão diz `closedUntil` e a tela mostra só isso. Onde este documento diz que o login deles é recusado, vale esta linha.
 - **Documento novo de evidência** (por exemplo, um dossiê da SIPAT em PDF): o pedido é manter acesso ao que já existe.
 
 ## O que não pode acontecer
