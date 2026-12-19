@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Link } from 'react-router-dom';
 import {
   acceptChatNotice, dismissChatReport, getChatMessages, getChatState, listChatAudit, listChatMuted, listChatReports, markChatRead,
-  removeChatMessage, reportChatMessage, sendChatMessage, setChatMuted,
+  readsChatOnly, removeChatMessage, reportChatMessage, sendChatMessage, setChatMuted,
   type ChatAuditLine, type ChatGroup, type ChatMessage, type ChatMuted, type ChatReport, type ChatState, type HelpThread,
 } from '@/api';
 import { Button } from '@/components/ui/button';
@@ -95,7 +95,7 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
   const [soundSaid, setSoundSaid] = useState('');
   const listening = sound.on && state !== null && (state.available || state.help.answers || state.help.open > 0);
 
-  const refresh = useCallback(() => getChatState().then(next => setState({ ...next, help: next.help ?? noHelp }), () => undefined), []);
+  const refresh = useCallback(() => getChatState().then(next => setState({ ...next, help: readsChatOnly() ? noHelp : next.help ?? noHelp }), () => undefined), []);
   const reading = place.at === 'group' || place.at === 'request';
   useEffect(() => {
     void refresh();
@@ -135,7 +135,7 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
   const asked = coordinates ? 'De quem você coordena' : 'Dos colaboradores';
   const support = state.operation ? { title: 'Suporte da empresa', subtitle: 'O que ela pediu à SIPAT Online' } : { title: supportKind.title, subtitle: supportKind.subtitle };
   const said: Heading = heading ?? {
-    list: { title: 'Chat', subtitle: state.operation ? 'Você fala como Equipe SIPAT Online' : state.myName },
+    list: { title: 'Chat', subtitle: readsChatOnly() ? 'Só leitura' : state.operation ? 'Você fala como Equipe SIPAT Online' : state.myName },
     group: place.at === 'group' ? { title: place.group.name, subtitle: place.group.id === 'geral' ? 'Toda a empresa' : 'Grupo da unidade' } : null,
     moderation: { title: 'Moderação', subtitle: state.myName },
     ask: { title: asking.title, subtitle: asking.subtitle },
@@ -404,7 +404,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
             <div className="contents" key={item.id}>
               {(!previous || !sameDay(previous.sentAt, item.sentAt)) && <DayMark at={item.sentAt} />}
               <Bubble author={item.author} body={item.body} first={first} mine={item.mine} operation={item.fromOperation} picture={item.picture} removed={item.removed} sentAt={item.sentAt}>
-                {!item.removed && (
+                {!item.removed && !readsChatOnly() && (
                   <button aria-expanded={selected === item.id} aria-label={`Opções da mensagem de ${item.mine ? 'você' : item.author}`}
                     className="grid size-8 shrink-0 cursor-pointer place-items-center self-center rounded-full border-0 bg-transparent p-0 text-[#3d514b] transition-colors hover:bg-white hover:text-[#12241f] focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring"
                     onClick={() => setSelected(selected === item.id ? null : item.id)} type="button">
@@ -437,7 +437,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
           <Button aria-label="Fechar o aviso" onClick={() => setSilenced(null)} size="icon-sm" variant="ghost"><X aria-hidden="true" /></Button>
         </div>
       )}
-      {state.muted
+      {state.muted || readsChatOnly()
         ? <p className="m-0 border-t border-border px-4 py-3.5 text-center text-sm text-muted-foreground">Você pode ler, mas não pode escrever no chat.</p>
         : (
           <Composer id="chat-text" label="Mensagem" maximum={MAXIMUM} onSend={() => void send()} onText={setText} placeholder="Escreva uma mensagem" sending={sending} text={text} />

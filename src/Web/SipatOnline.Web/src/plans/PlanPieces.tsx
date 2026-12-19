@@ -4,6 +4,7 @@ import type { CompanyPlan } from '@/api';
 import { planInfo } from '@/companies/PlanSelect';
 import { cn } from '@/lib/utils';
 import { metal, metalButton } from './metal';
+import { onUpgrade } from './buyPlan';
 import { availableIn, upgradeLink } from './offers';
 import { usePlan } from './PlanContext';
 
@@ -44,8 +45,8 @@ export function PlanMedallion({ plan, className }: { plan: CompanyPlan; classNam
 }
 
 /**
- * The way to buy it: the sales conversation, in another tab. The button is made of the plan's metal. Who does not choose
- * the plan (a coordinator) reads who does.
+ * The way to buy it: the sales conversation, in another tab; a partner's manager goes to the site's checkout instead. The
+ * button is made of the plan's metal. Who does not choose the plan (a coordinator) reads who does.
  */
 export function UpgradeButton({ plan, companyName, children, className }: { plan: CompanyPlan; companyName?: string; children?: ReactNode; className?: string }) {
   const { buys } = usePlan();
@@ -53,7 +54,7 @@ export function UpgradeButton({ plan, companyName, children, className }: { plan
   return <a className={cn(
     'group/upgrade relative inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden rounded-xl px-5 text-[0.9375rem] leading-tight font-bold no-underline',
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal', metalButton[plan], className)}
-    data-autofocus href={upgradeLink(plan, companyName)} rel="noreferrer" target="_blank">
+    data-autofocus href={upgradeLink(plan, companyName)} onClick={onUpgrade(plan)} rel="noreferrer" target="_blank">
     <span className="relative z-10">{children ?? `Quero o plano ${plan}`}</span>
     <ArrowUpRight aria-hidden="true" className="relative z-10 size-4 shrink-0 transition-transform duration-200 group-hover/upgrade:translate-x-0.5 group-hover/upgrade:-translate-y-0.5" strokeWidth={2.4} />
     <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/4 bg-linear-to-r from-transparent via-white/55 to-transparent motion-safe:block motion-safe:animate-shine" />

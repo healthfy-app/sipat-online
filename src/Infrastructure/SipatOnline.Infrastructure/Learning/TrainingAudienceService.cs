@@ -52,7 +52,8 @@ public sealed class TrainingAudienceService(
     {
         var tenant = Tenant();
         if (!tenant.IsSuccess) return Result<AudienceSaved>.Failure(tenant.Error);
-        var found = await trainings.FindAsync(tenant.Value, sipatId, changes: true, token);
+        // theirs, and not ended: one that ended is for whom it was
+        var found = await trainings.FindToChangeAsync(tenant.Value, sipatId, token);
         if (!found.IsSuccess) return Result<AudienceSaved>.Failure(found.Error);
 
         var wanted = Tidy(targets);

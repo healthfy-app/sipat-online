@@ -14,6 +14,18 @@ export interface NewOrder {
   name: string;
   email: string;
   phone: string;
+  /** Another SIPAT of a company that exists: the ticket the company's panel gave. The server then takes the name and the address from the company. */
+  renewalTicket?: string;
+}
+
+/** What the checkout of a renewal starts from: the company and its address, which stay as they are, and who may be buying. */
+export interface Renewal {
+  company: string;
+  key: string;
+  /** Who bought last, or the administrator who asked for the link, when the company never bought on the site. */
+  cnpj: string | null;
+  name: string | null;
+  email: string | null;
 }
 
 /** The boleto of an order, as the bank registered it. Its days are written aaaa-mm-dd. */
@@ -58,6 +70,10 @@ export interface Order {
   entry: 'None' | 'Waiting' | 'Allowed' | 'Blocked';
   /** The buyer created the password: the company exists, whether its portal is open or not. */
   opened: boolean;
+  /** Another SIPAT of a company that already had its portal: there is no password to create. */
+  renewal: boolean;
+  /** The last open day a renewal gave the company, aaaa-mm-dd; null for any other order, or while the server has not given one. */
+  renewedUntil: string | null;
 }
 
 /** Whether the platform can charge, and by what. "test" is the gateway's test environment, where no money moves. */
@@ -110,3 +126,8 @@ export const chargeBy = (ticket: string, method: Way) => send<Order>('/orders/me
 /** The boleto's PDF. */
 export const boletoFile = async (ticket: string) => (await ask('/orders/boleto', { ticket })).blob();
 export const activateOrder = (ticket: string, password: string, key?: string) => send<Order>('/orders/activate', { ticket, password, key });
+
+/** The company and the buyer a renewal link points to; a link that has ended is refused with its own words. */
+export const readRenewal = (ticket: string) => send<Renewal>('/orders/renewal', { ticket });
+/** Whether a company with this CNPJ already exists. Only a notice depends on it, so a failure is the same as not knowing. */
+export const isKnownCompany = (cnpj: string) => send<{ known: boolean }>('/orders/known-company', { cnpj }).then(answer => answer.known, () => false);

@@ -1,5 +1,5 @@
 import { saveFile } from '@/lib/saveFile';
-import { ArrowLeft, Ban, Clock, Copy, Eye, FileDown, Film, Gamepad2, MoreHorizontal, ImagePlus, Link2, Pencil, Rocket, Save, Undo2, X } from 'lucide-react';
+import { ArrowLeft, Ban, Clock, Copy, Eye, FileDown, Film, Gamepad2, Lock, MoreHorizontal, ImagePlus, Link2, Pencil, Rocket, Save, Undo2, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -97,7 +97,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   const params = useParams();
   const [search, setSearch] = useSearchParams();
   const unitScope = useUnitScope();
-  const { ask, capabilities: portalCapabilities } = usePlan();
+  const { ask, capabilities: portalCapabilities, readOnly, explain } = usePlan();
   // who a new training is for, asked in its first step and saved with it; null until it is said. A unit chosen at the top
   // comes marked; with the whole company there, nothing does, and it has to be chosen
   const [audience, setAudience] = useState<AudienceTarget[] | null>(null);
@@ -805,8 +805,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
             ? <>
               <Button className={cn(phoneAction, heroTonal, iconAction, !fixed && 'max-[760px]:col-span-full')} disabled={days.length === 0} onClick={() => setPreviewing(true)} title="Visão do participante" variant="outline"><Eye /> <span className={iconName}>Visão do participante</span></Button>
               {fixed
-                ? <Button className={cn('ops-primary', phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} onClick={() => setUsing(true)}><Rocket /> Usar este treinamento</Button>
-                : <Button className={cn('ops-primary', phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} disabled={busy || days.length === 0} onClick={() => { if (tasting) ask('grid'); else if (checkIssues()) setConfirmingLaunch(true); }}><Rocket /> Publicar {tasting && <PlanTag compact plan="Prata" />}</Button>}
+                ? <Button className={cn('ops-primary', phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} onClick={() => (readOnly ? explain('closed') : setUsing(true))}>{readOnly ? <Lock /> : <Rocket />} Usar este treinamento</Button>
+                : <Button className={cn('ops-primary', phoneAction, 'max-[760px]:col-span-full max-[760px]:min-h-12 max-[760px]:text-base')} disabled={busy || days.length === 0} onClick={() => { if (readOnly) explain('closed'); else if (tasting) ask('grid'); else if (checkIssues()) setConfirmingLaunch(true); }}>{readOnly ? <Lock /> : <Rocket />} Publicar {tasting && <PlanTag compact plan="Prata" />}</Button>}
             </>
             : <Button className={cn(phoneAction, heroTonal, iconAction, 'min-[761px]:order-first max-[760px]:col-span-full')} disabled={days.length === 0 || emptyDraft} onClick={() => setPreviewing(true)} title="Visão do participante" variant="outline"><Eye /> <span className={iconName}>Visão do participante</span></Button>}
         </div>}
@@ -885,7 +885,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
         arriving={arriving} onSendToDay={capabilities?.internalVideos && !watched ? (dayKey, files) => void sendToDay(dayKey, files) : undefined}
         // a game edited or duplicated from the board: its name and texts come again with the catalog
         onGamesChanged={async message => { applyContent(await fetchContent()); setNotice(message); }}
-        template={template} />}
+        template={template} drawsOf={template || watched ? undefined : sipat?.id} />}
 
     {copying && <Dialog description="Escolha o treinamento de onde vêm os assuntos. Os dias são copiados para este rascunho e as datas ficam em aberto." onClose={() => setCopying(false)} title="Duplicar de outro treinamento">
       <div className="grid max-h-[60vh] gap-4 overflow-auto">

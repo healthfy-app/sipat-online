@@ -6,6 +6,7 @@ using SipatOnline.Tenancy.Endpoints.Finance;
 using SipatOnline.Tenancy.Endpoints.Letters;
 using SipatOnline.Tenancy.Endpoints.Market;
 using SipatOnline.Tenancy.Endpoints.Orders;
+using SipatOnline.Tenancy.Endpoints.Partners;
 using SipatOnline.Tenancy.Endpoints.Payments;
 using SipatOnline.Tenancy.Endpoints.Platform;
 using SipatOnline.Tenancy.Endpoints.Quotes;
@@ -25,5 +26,7 @@ public static class TenancyEndpoints
         .MapSiteOrderEndpoints()
         .MapFinanceEndpoints()
         .MapPaymentAccountEndpoints()
-        .MapEntryEndpoints();
+        .MapEntryEndpoints()
+        .MapPartnerPanelEndpoints()
+        .MapPartnerOperationEndpoints();
 }

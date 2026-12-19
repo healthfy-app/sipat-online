@@ -22,6 +22,11 @@ public sealed class AssignTrack(LearningActor actor, ILearningStore learningStor
             return Result<LearningAssignment>.Failure(LearningErrors.TrackNotPublished);
         }
 
+        if (await changes.RefuseAsync(track.SipatEventId, cancellationToken) is { } refused)
+        {
+            return Result<LearningAssignment>.Failure(refused);
+        }
+
         if (!await learningStore.IsActiveParticipantAsync(tenant.Value, command.ParticipantId, cancellationToken))
         {
             return Result<LearningAssignment>.Failure(LearningErrors.ParticipantNotFound);

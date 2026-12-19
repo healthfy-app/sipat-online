@@ -3,6 +3,7 @@ using SipatOnline.Engagement.Application.Help;
 using SipatOnline.Engagement.Domain.Help;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Help;
+using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Help;
 
@@ -25,7 +26,7 @@ public sealed class EfHelpQueries(PlatformDbContext db, HelpReach reach, HelpRea
             .Select(group => new HelpTally(group.Key.ToOperation, group.Key.Status, group.Count())).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<HelpCompany>> CompaniesAsync(CancellationToken cancellationToken) =>
-        await db.Tenants.AsNoTracking().Where(company => db.HelpRequests.Any(item => item.TenantId == company.Id))
+        await db.Tenants.Companies().AsNoTracking().Where(company => db.HelpRequests.Any(item => item.TenantId == company.Id))
             .OrderBy(company => company.Name).Select(company => new HelpCompany(company.Id, company.Name)).ToListAsync(cancellationToken);
 
     public Task<int> WaitingAtOperationAsync(CancellationToken cancellationToken) =>

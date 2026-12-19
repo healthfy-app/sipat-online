@@ -1,4 +1,4 @@
-import { adminCompany, chatCompanyId, json, request, requestJson } from './http';
+import { adminCompany, chatCompanyId, json, manyCompanies, request, requestJson } from './http';
 
 // ---------- Chat da empresa ----------
 
@@ -59,7 +59,7 @@ export const setChatMuted = (userId: string, muted: boolean, reason?: string): P
   request(`${chatBase()}/muted/${userId}`, json('PUT', { muted, reason }));
 export const listChatAudit = (): Promise<ChatAuditLine[]> => requestJson<ChatAuditLine[]>(`${chatBase()}/audit`);
 
-export const listChatCompanies = (): Promise<ChatCompanySwitch[]> => requestJson<ChatCompanySwitch[]>('/api/platform/chat/companies');
+export const listChatCompanies = (): Promise<ChatCompanySwitch[]> => requestJson<ChatCompanySwitch[]>(manyCompanies('/chat/companies'));
 export const setChatCompany = (companyId: string, enabled: boolean): Promise<unknown> =>
   request(`/api/platform/chat/companies/${companyId}`, json('PUT', { enabled }));
 export const setChatHelp = (companyId: string, enabled: boolean): Promise<unknown> =>

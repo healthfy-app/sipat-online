@@ -16,6 +16,62 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.63.0', date: '18/12/2026', title: 'Parceiros: revendedores com painel próprio',
+    changes: [
+      { kind: 'novo', text: 'Parceiros (revendedores) da SIPAT Online: cada parceiro tem endereço e marca próprios e um painel com as empresas que cuida, uma por linha, com a logo, o plano, quantas pessoas de quantas, o treinamento e em que pé ele está.' },
+      { kind: 'novo', text: 'O gestor do parceiro entra em cada empresa dele para montar os treinamentos, cuidar das pessoas e da marca. Comentários, curtidas e chat ficam só para leitura, e o Ajuda e suporte e o Monitor de Desempenho não aparecem para ele. As empresas continuam como são, com a marca e o login delas.' },
+      { kind: 'novo', text: 'Na SIPAT Online, o menu Parceiros cria parceiros, adiciona gestores, liga e desliga empresas e mostra o painel de cada parceiro como os gestores dele veem. A lista de empresas mostra de qual parceiro cada uma é.' },
+      { kind: 'novo', text: 'O portal do parceiro tem barra lateral: Empresas, Conteúdos, Colaboradores, Curtidas e comentários, Chat e Identidade visual. Cada tela junta todas as empresas dele, com filtro por empresa, e é a mesma tela que a SIPAT Online usa. Numa empresa com o prazo de uso vencido, o gestor só lê, como o administrador.' },
+      { kind: 'novo', text: 'O parceiro sobe as empresas dele para o Diamante: cada empresa fora do Diamante tem o botão Diamante no painel, e dentro dela o "Quero o Diamante" abre o pagamento do site para essa empresa, com o plano já escolhido. Pago, a empresa vira Diamante e a venda aparece em Pendentes, como toda venda do site.' },
+    ],
+  },
+  {
+    version: '1.62.1', date: '18/12/2026', title: 'Tela de Sorteios mais clara',
+    changes: [
+      { kind: 'melhoria', text: 'Em Sorteios, cada sorteio tem a sua linha, com os seus botões: Ver ganhadores, Telão ou Continuar. Com vários sorteios no mesmo treinamento, fica claro qual é qual.' },
+      { kind: 'melhoria', text: '"Programar sorteio" fica sempre à mão em cada treinamento, e o sorteio programado mostra quanto falta ("em 6 min"). Quando chega a hora, a lista se atualiza sozinha.' },
+      { kind: 'correcao', text: 'O dia e a hora dos sorteios aparecem sempre no horário de Brasília, também para o participante, e o período do treinamento é o mesmo de Conteúdos.' },
+    ],
+  },
+  {
+    version: '1.62.0', date: '18/12/2026', title: 'Prazo de uso da empresa e "Fazer outra SIPAT"',
+    changes: [
+      { kind: 'novo', text: 'A empresa pode ter um prazo de uso, a data "Aberta até". Até esse dia, tudo funciona como sempre. Quando a empresa tem prazo de uso, o administrador vê um aviso com a data nos últimos 7 dias. Empresa sem prazo de uso continua como sempre.' },
+      { kind: 'novo', text: 'Quando a empresa tem prazo de uso, depois dele só os administradores entram, e só para ler e baixar: relatórios, números e certificados continuam guardados na plataforma. Os colaboradores e coordenadores não entram mais.' },
+      { kind: 'novo', text: 'Quando a empresa tem prazo de uso, o treinamento fica congelado à meia-noite depois do último dia: ninguém da empresa muda nome, datas, dias ou vídeos, e o participante não assiste mais nem soma progresso. Assim, o resultado de uma SIPAT antiga não muda. Para usar de novo, é só duplicar.' },
+      { kind: 'novo', text: 'Quando a empresa tem prazo de uso, "Fazer outra SIPAT" leva o administrador à compra de mais uma SIPAT para a mesma empresa. Com o pagamento confirmado, a empresa abre de novo, com as mesmas pessoas, o mesmo endereço e todo o histórico.' },
+      { kind: 'novo', text: 'Na SIPAT Online, cada empresa ganhou a tela Ciclo de vida, que mostra em que ponto ela está, e a lista de empresas ganhou a coluna "Aberta até". O botão "Prazo de uso" muda a data, e "Juntar à empresa" leva um pedido do site para uma empresa que já existe.' },
+    ],
+  },
+  {
+    version: '1.61.0', date: '18/12/2026', title: 'Sorteios programados nos dias e sorteio no telão',
+    changes: [
+      { kind: 'novo', text: 'Os sorteios agora são programados nos dias do treinamento, em Conteúdos: cada dia tem "+ Sorteio", com nome, dia, hora, quem participa, chances, unidades e prêmios com foto. Um treinamento pode ter vários sorteios.' },
+      { kind: 'novo', text: 'Na hora marcada, a plataforma sorteia sozinha e publica os ganhadores para todos. "Quem concluiu" conta os dias até o dia do sorteio.' },
+      { kind: 'novo', text: 'Sorteio no telão: contagem regressiva até a hora, e depois as fotos das pessoas da urna passam até parar em quem ganhou, com a foto, o nome, a unidade, o prêmio e confete. Aberto antes da hora, ele roda sozinho, prêmio por prêmio.' },
+      { kind: 'melhoria', text: 'O participante vê o nome, o dia e a hora de cada sorteio, e a foto de quem ganhou no resultado.' },
+    ],
+  },
+  {
+    version: '1.60.1', date: '18/12/2026', title: 'Ranking visto pela SIPAT Online e escolhas do sorteio mais claras',
+    changes: [
+      { kind: 'melhoria', text: 'A SIPAT Online, ao entrar como administrador de uma empresa, vê o Ranking dos jogos como as pessoas da empresa veem: pódio, lista, setores e unidades. Os números de cada jogo continuam a um clique, na página da empresa.' },
+      { kind: 'melhoria', text: 'Ao preparar o sorteio, as escolhas de como separar, quem participa e as chances ganharam ícones, um marcador de escolha e a cor da empresa na opção marcada.' },
+    ],
+  },
+  {
+    version: '1.60.0', date: '18/12/2026', title: 'Sorteio de encerramento, Funcionalidades por empresa e Libras mais rápida',
+    changes: [
+      { kind: 'novo', text: 'Sorteio de encerramento: no fim de cada treinamento, o administrador (ou o coordenador, nas suas unidades) sorteia prêmios entre quem participou, na empresa inteira ou separado por unidade. Ele escolhe quem entra (quem concluiu, quem fez metade ou todos), se cada dia concluído vale uma chance a mais e quais são os prêmios, cada um com nome e foto. Quem ganha não concorre de novo, e quem não está presente dá a vez a outro sorteado.' },
+      { kind: 'novo', text: 'O participante vê o sorteio ao lado do ranking, com as suas chances, e a etiqueta "Vale sorteio" no treinamento. Quando o resultado é publicado, ele abre sozinho uma vez: quem ganhou vê o prêmio, e todos veem os ganhadores da sua urna. Antes do sorteio, ele já vê os prêmios com as fotos.' },
+      { kind: 'novo', text: 'Cada sorteio tem a sua ata, para imprimir ou salvar em PDF: quem começou e quando, a urna inteira como ficou guardada, cada rodada na ordem (com o bilhete sorteado e quem apertou o botão) e o código da urna, que muda se alguém for posto ou tirado depois do começo. O participante vê o mesmo código no resultado.' },
+      { kind: 'novo', text: 'Na SIPAT Online, cada empresa ganhou a tela Funcionalidades: plano, limite de pessoas e tudo o que se liga ou desliga (sorteio, ranking, comentários, chat, pedidos de ajuda, personagem 3D, cadastro na tela de login e demonstração), num lugar só. O sorteio começa desligado e é ligado ali.' },
+      { kind: 'correcao', text: 'Os sinais de Libras ficam guardados no navegador depois da primeira vez. Antes, o boneco pedia cada sinal de novo ao governo, mais de um segundo por sinal, e ficava para trás do vídeo.' },
+      { kind: 'melhoria', text: 'O boneco sinaliza cada frase na velocidade que cabe no tempo dela, aprende o ritmo do próprio aparelho e acompanha a velocidade do vídeo. Ele não corta mais frases nem fica muito atrás da fala.' },
+      { kind: 'melhoria', text: 'O boneco de Libras aparece sem o quadro branco, direto sobre o vídeo, embaixo e à direita. A legenda abre espaço para ele, e o botão do quadro leva o boneco para a esquerda.' },
+    ],
+  },
+  {
     version: '1.59.6', date: '18/12/2026', title: 'Nova tabela de preços no site',
     changes: [
       { kind: 'melhoria', text: 'O site passa a mostrar e cobrar a nova tabela de preços para o cliente final, em todos os planos e faixas de pessoas, de 50 a 2.000. Pedidos, orçamentos em PDF e o Gestor financeiro usam os mesmos valores.' },

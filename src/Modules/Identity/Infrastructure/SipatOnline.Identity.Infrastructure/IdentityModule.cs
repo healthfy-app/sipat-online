@@ -45,6 +45,7 @@ public static class IdentityModule
         services.AddScoped<IParticipantArrival, LearningParticipantArrival>();
         services.AddScoped<ISessionQueries, EfSessionQueries>();
         services.AddScoped<ILoginThrottle, LoginAttemptLimiter>();
+        services.AddScoped<ClosedCompanyLogin>();
         services.AddOptions<LoginRateLimitOptions>().BindConfiguration(LoginRateLimitOptions.SectionName);
         services.AddScoped<ILoginAttemptCounter, EfLoginAttemptCounter>();
         services.AddScoped<IPendingSignups, PendingSignups>();
@@ -71,7 +72,11 @@ public static class IdentityModule
         services.AddScoped<IPlatformEmployeeStatusStore, EfPlatformEmployeeStatusStore>();
         services.AddScoped<EmployeeLessonProgress>();
         services.AddScoped<IPlatformUserManagementStore, EfPlatformUserManagementStore>();
-        services.AddScoped<SipatOnline.Tenancy.Application.Provisioning.IInitialClientAdminProvisioner, EfInitialClientAdminProvisioner>();
+        services.AddScoped<EfInitialClientAdminProvisioner>();
+        services.AddScoped<SipatOnline.Tenancy.Application.Provisioning.IInitialClientAdminProvisioner>(provider =>
+            provider.GetRequiredService<EfInitialClientAdminProvisioner>());
+        services.AddScoped<SipatOnline.Tenancy.Application.Partners.IPartnerManagerProvisioner>(provider =>
+            provider.GetRequiredService<EfInitialClientAdminProvisioner>());
         services.AddScoped<SipatOnline.Tenancy.Application.Payments.IOperatorPassword, IdentityOperatorPassword>();
         services.AddScoped<UnitCoordination>();
         services.AddScoped<ISignupDirectory, EfSignupDirectory>();

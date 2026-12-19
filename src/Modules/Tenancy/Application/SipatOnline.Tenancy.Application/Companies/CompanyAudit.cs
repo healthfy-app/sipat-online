@@ -11,4 +11,10 @@ internal static class CompanyAudit
         CancellationToken cancellationToken) =>
         audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", new TenantId(companyId), action, "tenant", companyId.ToString("D"),
             clock.GetUtcNow()), cancellationToken);
+
+    /// <summary>The same record, with what changed.</summary>
+    public static Task WriteCompanyChangeAsync(this IAuditTrail audit, ICurrentActor actor, Guid companyId, string action, TimeProvider clock,
+        string? detail, CancellationToken cancellationToken) =>
+        audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", new TenantId(companyId), action, "tenant", companyId.ToString("D"),
+            clock.GetUtcNow(), detail), cancellationToken);
 }

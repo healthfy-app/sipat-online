@@ -13,7 +13,7 @@ namespace SipatOnline.IntegrationTests;
 /// </summary>
 public sealed class CoordinatorDoorsTests
 {
-    private const string Platform = "ManagePlatform", Company = "ManageCompany", Units = "ManageUnits";
+    private const string Platform = "ManagePlatform", Company = "ManageCompany", Units = "ManageUnits", Chat = "ReadCompanyChat";
 
     /// <summary>What a coordinator reads. A new address for them is a decision.</summary>
     private static readonly string[] Reads =
@@ -23,6 +23,13 @@ public sealed class CoordinatorDoorsTests
         "GET /api/admin/comments/attention",
         "GET /api/admin/comments/muted",
         "GET /api/admin/company-videos",
+        "GET /api/admin/draws",
+        "GET /api/admin/draws/preview",
+        "GET /api/admin/draws/schedule",
+        "GET /api/admin/draws/{drawId:guid}",
+        "GET /api/admin/draws/{drawId:guid}/faces",
+        "GET /api/admin/draws/{drawId:guid}/prizes/{prize:int}/photo",
+        "GET /api/admin/draws/{drawId:guid}/record",
         "GET /api/admin/help/requests",
         "GET /api/admin/help/requests/{id:long}",
         "GET /api/admin/learning/certificates",
@@ -54,9 +61,11 @@ public sealed class CoordinatorDoorsTests
         "GET /api/admin/users/participants/profiles",
     ];
 
-    /// <summary>What they make or send, which is of nobody else and reaches nobody else's.</summary>
+    /// <summary>What they make or send, which is of nobody else and reaches nobody else's. A draw is of the units they
+    /// reach: one of another unit is not found.</summary>
     private static readonly string[] Makes =
     [
+        "DELETE /api/admin/draws/schedule/{drawId:guid}",
         "POST /api/admin/company-videos",
         "POST /api/admin/company-videos/external",
         "POST /api/admin/company-videos/uploads",
@@ -66,6 +75,12 @@ public sealed class CoordinatorDoorsTests
         "POST /api/admin/company-videos/uploads/{videoId:guid}/finish",
         "POST /api/admin/company-videos/uploads/{videoId:guid}/parts",
         "POST /api/admin/company-videos/uploads/{videoId:guid}/parts/list",
+        "POST /api/admin/draws",
+        "POST /api/admin/draws/schedule",
+        "POST /api/admin/draws/{drawId:guid}/cancel",
+        "POST /api/admin/draws/{drawId:guid}/publish",
+        "POST /api/admin/draws/{drawId:guid}/rounds/{round:int}/pick",
+        "POST /api/admin/draws/{drawId:guid}/rounds/{round:int}/skip",
         "POST /api/admin/training-editor/game-images",
         "POST /api/admin/training-editor/modules",
         "POST /api/admin/training-editor/modules/{moduleId:guid}/duplicate",
@@ -126,7 +141,7 @@ public sealed class CoordinatorDoorsTests
                         Assert.False(body.Contains(id, StringComparison.OrdinalIgnoreCase), $"{path}{query} brought {id}: {Around(body, id)}");
                     // what was asked for by its own address, and is of another unit, does not exist
                     if (path != pattern && !Harmless(pattern)) Assert.True(answer.StatusCode == HttpStatusCode.NotFound, $"{path} answered {answer.StatusCode}");
-                    else Assert.NotEqual(HttpStatusCode.InternalServerError, answer.StatusCode);
+                    else Assert.True(answer.StatusCode != HttpStatusCode.InternalServerError, $"{path}{query} answered {answer.StatusCode}");
                     asked++;
                 }
         }
@@ -342,7 +357,9 @@ public sealed class CoordinatorDoorsTests
             if (!pattern.StartsWith("/api/admin", StringComparison.Ordinal) && !pattern.StartsWith("/api/tenant/", StringComparison.Ordinal)) continue;
             if (endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null) continue;
             var policies = endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Select(data => data.Policy).ToArray();
-            var policy = new[] { Platform, Company, Units }.FirstOrDefault(policies.Contains);
+            // a company's chat from outside it is the operation's door too: the partner's manager reads it, a coordinator never
+            var narrowest = new[] { Platform, Company, Units, Chat }.FirstOrDefault(policies.Contains);
+            var policy = narrowest == Chat ? Platform : narrowest;
             foreach (var method in endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? ["ANY"])
                 yield return new Door(method, pattern, policy);
         }

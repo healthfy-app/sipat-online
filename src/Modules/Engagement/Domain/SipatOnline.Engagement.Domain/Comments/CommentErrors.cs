@@ -23,6 +23,7 @@ public static class CommentErrors
 
     public static DomainError NoVideo { get; } = NotFound("O vídeo não foi encontrado ou não está disponível para você.");
     public static DomainError NoComment { get; } = NotFound("O comentário não foi encontrado.");
+    public static DomainError NoCompanies { get; } = NotFound("Página não encontrada.");
     public static DomainError NoParent { get; } = NotFound("O comentário que você respondeu não está mais aqui.");
     public static DomainError NoPerson { get; } = NotFound("A pessoa não foi encontrada nesta empresa.");
     public static DomainError LikeFirst { get; } = NotFound("Curta o vídeo antes de comentar a curtida.");

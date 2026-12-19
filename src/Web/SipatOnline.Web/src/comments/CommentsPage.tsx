@@ -1,7 +1,7 @@
 import { Archive, Check, EyeOff, Flag, ImageOff, MoreHorizontal, Reply, Search, ShieldCheck, Trash2, Volume2, VolumeX } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
-  keepComment, listCommentMuted, listComments, releaseComment, removeComment, removePictureOf, replyToComment, saveCommentSettings, setCommentMuted,
+  keepComment, listCommentMuted, listComments, partnerActing, releaseComment, removeComment, removePictureOf, replyToComment, saveCommentSettings, setCommentMuted,
   type CommentDesk, type CommentMuted, type CommentView, type ModeratedComment,
 } from '@/api';
 import { Avatar } from '@/profile/Avatar';
@@ -136,7 +136,7 @@ export default function CommentsPage() {
 
       {desk?.inPlan === false && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">O plano desta empresa não tem comentários: os participantes não veem nem escrevem. O que já foi escrito continua aqui e volta se ela for para o Diamante.</p>}
       {desk && desk.inPlan !== false && mine && !desk.enabled && <p className="m-0 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning" role="status">Os comentários estão desligados na sua empresa: ninguém lê nem escreve. Quem liga é o administrador.</p>}
-      {desk && desk.inPlan !== false && !mine && <Enabled enabled={desk.enabled} onTry={tasting ? () => askUpgrade('comments') : undefined} onChanged={enabled => { setDesk({ ...desk, enabled }); window.dispatchEvent(new Event(commentsChanged)); }} />}
+      {desk && desk.inPlan !== false && !mine && !partnerActing() && <Enabled enabled={desk.enabled} onTry={tasting ? () => askUpgrade('comments') : undefined} onChanged={enabled => { setDesk({ ...desk, enabled }); window.dispatchEvent(new Event(commentsChanged)); }} />}
 
       {desk && <div className="flex flex-wrap items-end gap-3">
         {desk.trainings.length > 1 && <Field className="min-w-48 flex-1 sm:max-w-xs" htmlFor="comments-training" label="Treinamento">
@@ -164,7 +164,7 @@ export default function CommentsPage() {
           {views.map(item => <TabsTrigger key={item.id} value={item.id}>
             {item.label} <TabCount className={cn(desk.counts[item.id] > 0 && (item.id === 'questions' || item.id === 'reported') && 'bg-signal! font-bold text-[#3d2c00]!')}>{desk.counts[item.id].toLocaleString('pt-BR')}</TabCount>
           </TabsTrigger>)}
-          <TabsTrigger value="muted">Silenciados</TabsTrigger>
+          {!partnerActing() && <TabsTrigger value="muted">Silenciados</TabsTrigger>}
         </TabsList>
         {views.map(item => <TabsContent className="data-[state=inactive]:hidden" key={item.id} value={item.id}>
           {view === item.id && <>
@@ -242,7 +242,7 @@ function Row({ item, view, operation, onReply, ...actions }: RowActions & {
   return (
     <li className="grid gap-3 rounded-lg bg-card p-4 shadow-card">
       <Entry item={item} operation={operation} place view={view} {...actions}>
-        {conversation && <Button aria-expanded={answering} onClick={() => setAnswering(value => !value)} size="sm" variant="outline"><Reply aria-hidden="true" />Responder</Button>}
+        {conversation && !partnerActing() && <Button aria-expanded={answering} onClick={() => setAnswering(value => !value)} size="sm" variant="outline"><Reply aria-hidden="true" />Responder</Button>}
       </Entry>
       {conversation && (item.replies.length > 0 || answering) && (
         <div className="ml-12 grid gap-3 border-l-2 border-border pl-4 max-sm:ml-3">
@@ -281,7 +281,7 @@ function Entry({ item, view, operation, place = false, children, tasting = false
     if (reported || tasting || window.confirm(item.mine ? 'Apagar este comentário?' : `Remover o comentário de ${item.author}?${item.replies.length > 0 ? ' As respostas somem junto.' : ''}`)) void run(onRemove(item));
   };
   const release = operation && item.removed && item.preserved;
-  const menu = decides && (person || removable || release);
+  const menu = !partnerActing() && decides && (person || removable || release);
   return (
     <article className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
       <Avatar className={place ? undefined : 'size-7 text-[0.625rem]'} name={item.author} operation={item.fromOperation} picture={item.picture} />
@@ -324,7 +324,7 @@ function Entry({ item, view, operation, place = false, children, tasting = false
           {item.preserved && item.removed && <Badge variant="outline"><Archive aria-hidden="true" />Guardado como prova</Badge>}
         </p>}
         {!decides && <p className="m-0 text-[0.8125rem] text-muted-foreground">O comentário é seu: outra pessoa da administração ou a operação decide.</p>}
-        {decides && (reported || children) && <div className="flex flex-wrap gap-1.5">
+        {decides && !partnerActing() && (reported || children) && <div className="flex flex-wrap gap-1.5">
           {children}
           {reported && <Button disabled={busy} onClick={() => void run(onKeep(item))} size="sm" variant="outline"><Check aria-hidden="true" />{item.removed ? 'Encerrar denúncia' : 'Manter'}</Button>}
           {reported && !item.removed && <Button disabled={busy} onClick={remove} size="sm" variant="destructive"><Trash2 aria-hidden="true" />Remover</Button>}

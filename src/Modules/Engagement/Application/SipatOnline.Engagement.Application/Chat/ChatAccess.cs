@@ -11,12 +11,14 @@ public sealed class ChatAccess(ITenantContext tenantContext, ICurrentActor actor
     {
         if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant || !Guid.TryParse(actor.UserId, out var user))
             return Result<ChatViewer>.Failure(ChatErrors.Unavailable);
-        var operation = actor.IsInRole(PlatformRoles.PlatformOperator);
+        // the partner's manager reads the company's groups as the operation does (writing is closed to them), without its help
+        var partner = actor.IsInRole(PlatformRoles.ActingPartner);
+        var operation = actor.IsInRole(PlatformRoles.PlatformOperator) || partner;
         var member = await directory.MemberAsync(user, cancellationToken);
         if (member is null || !member.IsActive || (!operation && member.TenantId != tenant.Value)) return Result<ChatViewer>.Failure(ChatErrors.NotMember);
         var company = await directory.CompanyAsync(tenant.Value, cancellationToken);
         return Result<ChatViewer>.Success(new ChatViewer(tenant.Value, user, member.Name, operation ? null : member.UnitId, operation,
-            await companyReach.CurrentAsync(cancellationToken), company is { HasChat: true }, company is { HasHelp: true }));
+            await companyReach.CurrentAsync(cancellationToken), company is { HasChat: true }, company is { HasHelp: true } && !partner));
     }
 
     /// <summary>Someone in a company whose chat is on.</summary>

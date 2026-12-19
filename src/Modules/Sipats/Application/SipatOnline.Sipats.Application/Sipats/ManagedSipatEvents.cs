@@ -1,3 +1,4 @@
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Sipats.Domain.Sipats;
 
@@ -7,7 +8,7 @@ namespace SipatOnline.Sipats.Application.Sipats;
 /// The trainings whoever asks manages: finding one they see, and changing one that is theirs to change, saved with its
 /// record in the audit. Every use case that opens or changes a single training goes through here.
 /// </summary>
-public sealed class ManagedSipatEvents(SipatEventAccess access, ISipatEventStore store, SipatEventJournal journal)
+public sealed class ManagedSipatEvents(SipatEventAccess access, ISipatEventStore store, SipatEventJournal journal, TrainingWindow window)
 {
     /// <summary>The training, when whoever asks manages trainings and sees it.</summary>
     public async Task<Result<SipatEvent>> FindAsync(Guid id, CancellationToken cancellationToken)
@@ -39,8 +40,17 @@ public sealed class ManagedSipatEvents(SipatEventAccess access, ISipatEventStore
         var owned = await store.CheckOwnedAsync(access.Company().Value, id, cancellationToken);
         if (!owned.IsSuccess) return Result<SipatEvent>.Failure(owned.Error);
 
+        // one that ended stays as it was
+        if (await window.RefuseChangeAsync(found.Value.EndsAt, cancellationToken) is { } ended) return Result<SipatEvent>.Failure(ended);
+
+        var (endsBefore, liveBefore) = (found.Value.EndsAt, found.Value.Status == SipatEventStatus.Published);
         var changed = change(found.Value);
         if (!changed.IsSuccess) return changed;
+
+        // a new end, or going out, ends by the company's last day; cancelling or bringing back one still running does not ask
+        var goesLive = !liveBefore && changed.Value.Status == SipatEventStatus.Published;
+        if ((changed.Value.EndsAt != endsBefore || goesLive) && await window.RefuseEndAsync(changed.Value.EndsAt, cancellationToken) is { } late)
+            return Result<SipatEvent>.Failure(late);
 
         return await journal.SaveAsync(changed.Value, actor.Value, action, async token =>
         {

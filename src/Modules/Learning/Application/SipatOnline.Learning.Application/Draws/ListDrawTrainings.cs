@@ -1,0 +1,43 @@
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
+
+namespace SipatOnline.Learning.Application.Draws;
+
+/// <summary>
+/// The trainings whoever manages sees, ending soonest first, each with the draws of theirs: the ones set ahead in its days
+/// (in the order they happen, with the moment of each) and the ones made by hand.
+/// </summary>
+public sealed class ListDrawTrainings(DrawAccess access, ILearningStore learningStore, IDrawDirectory directory, IDrawStore store, DrawReading reading,
+    DrawSchedule schedule)
+    : IUseCase<DrawTrainingsQuery, IReadOnlyList<DrawTrainingRow>>
+{
+    public async Task<Result<IReadOnlyList<DrawTrainingRow>>> HandleAsync(DrawTrainingsQuery query, CancellationToken cancellationToken)
+    {
+        var manager = await access.ManagerAsync(cancellationToken);
+        if (!manager.IsSuccess) return Result<IReadOnlyList<DrawTrainingRow>>.Failure(manager.Error);
+        var tenantId = manager.Value.Company.Value;
+        var visible = await learningStore.VisibleTrainingsAsync(manager.Value.Company, cancellationToken);
+        var units = await reading.UnitNamesAsync(tenantId, cancellationToken);
+        var draws = (await store.ListAsync(tenantId, null, cancellationToken)).Where(draw => manager.Value.Owns(draw.UnitIds)).ToLookup(draw => draw.SipatEventId);
+        var trainings = (await directory.TrainingsAsync(tenantId, cancellationToken))
+            .Where(training => visible is null || visible.Contains(training.Id))
+            .OrderByDescending(training => training.EndsAt)
+            .ToArray();
+        var rows = new List<DrawTrainingRow>(trainings.Length);
+        foreach (var training in trainings)
+        {
+            // the days are read only for a training with draws set ahead
+            var days = draws[training.Id].Any(draw => draw.IsScheduled) ? await schedule.DaysAsync(training.Id, cancellationToken) : null;
+            var summaries = draws[training.Id].Select(draw => new DrawSummary(draw.Id, draw.Status, draw.Mode,
+                    draw.UnitIds.Select(unit => units.TryGetValue(unit, out var name) ? name : string.Empty).ToArray(),
+                    draw.Entries.Count, draw.CreatedAt, draw.PublishedAt, draw.Name,
+                    days is not null && draw.DayId is { } day && days.TryGetValue(day, out var found) ? found.Number : null,
+                    days is null ? null : DrawSchedule.At(draw, days), draw.Prizes))
+                .OrderBy(summary => summary.ScheduledAt ?? summary.CreatedAt)
+                .ToArray();
+            rows.Add(new DrawTrainingRow(training.Id, training.Title, training.StartsAt, training.EndsAt, summaries));
+        }
+
+        return Result<IReadOnlyList<DrawTrainingRow>>.Success(rows);
+    }
+}

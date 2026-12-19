@@ -187,6 +187,10 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<string>("Detail")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -458,6 +462,171 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.HasIndex("TenantId", "UnitId");
 
                     b.ToTable("Users", "identity");
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.Draws.PrizeDrawEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Chances")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("DayId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Mode")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<int>("Prizes")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PrizeNames")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Rule")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SipatEventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<TimeOnly?>("Time")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("UnitIds")
+                        .IsRequired()
+                        .HasMaxLength(3700)
+                        .HasColumnType("character varying(3700)");
+
+                    b.Property<string>("UrnCode")
+                        .IsRequired()
+                        .HasMaxLength(19)
+                        .HasColumnType("character varying(19)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("TenantId", "SipatEventId");
+
+                    b.ToTable("PrizeDraws", "learning");
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.Draws.PrizeDrawEntryEntity", b =>
+                {
+                    b.Property<Guid>("DrawId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ParticipantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Chances")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DaysDone")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("UnitId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("DrawId", "ParticipantId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("PrizeDrawEntries", "learning");
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.Draws.PrizeDrawPhotoEntity", b =>
+                {
+                    b.Property<Guid>("DrawId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Prize")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("DrawId", "Prize");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("PrizeDrawPhotos", "learning");
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Learning.Draws.PrizeDrawPickEntity", b =>
+                {
+                    b.Property<Guid>("DrawId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("By")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("ParticipantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Round")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Ticket")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Tickets")
+                        .HasColumnType("integer");
+
+                    b.HasKey("DrawId", "Order");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("PrizeDrawPicks", "learning");
                 });
 
             modelBuilder.Entity("SipatOnline.Infrastructure.Learning.CertificateTemplateEntity", b =>
@@ -2145,6 +2314,21 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<int>("Plan")
                         .HasColumnType("integer");
 
+                    b.Property<DateOnly?>("PreviousAccessUntil")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("PreviousPeople")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PreviousPlan")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("RenewedAccessUntil")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("RenewsCompanyId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -3039,6 +3223,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("AccessUntil")
+                        .HasColumnType("date");
+
                     b.Property<string>("Address")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
@@ -3071,12 +3258,25 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.Property<bool>("CommentsDisabled")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("DrawEnabled")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("CustomDomain")
                         .HasMaxLength(253)
                         .HasColumnType("character varying(253)");
 
                     b.Property<bool>("HelpDisabled")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Cnpj")
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("PartnerId")
+                        .HasColumnType("uuid");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
@@ -3148,6 +3348,8 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.HasIndex("CustomDomain")
                         .IsUnique()
                         .HasFilter("\"CustomDomain\" IS NOT NULL");
+
+                    b.HasIndex("PartnerId");
 
                     b.HasIndex("Key")
                         .IsUnique();
@@ -3261,6 +3463,14 @@ namespace SipatOnline.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("OriginId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.TenantEntity", b =>
+                {
+                    b.HasOne("SipatOnline.Infrastructure.Tenancy.TenantEntity", null)
+                        .WithMany()
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SipatOnline.Infrastructure.Identity.CompanyProfileRulesEntity", b =>

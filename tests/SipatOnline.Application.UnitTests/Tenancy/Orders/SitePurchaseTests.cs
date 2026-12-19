@@ -237,7 +237,7 @@ public sealed class SitePurchaseTests
         Assert.Equal((tenant.Id, "ana@boasafra.com.br", "Ana Lima", "senha-da-ana"), Assert.Single(administrators.Calls));
         Assert.Equal((CompanyPlan.Ouro, (int?)150), (companies.Saved!.Plan, companies.Saved.MaxPeople));
         // the welcome is asked inside the transaction that opens the company, to leave after the wait for its certificate
-        Assert.Equal(new[] { "begin", "add", "admin", "audit:tenant.bought", "settings", "mail:PortalOpened", "commit" }, journal);
+        Assert.Equal(new[] { "begin", "add", "admin", "audit:tenant.bought", "audit:tenant.access_until", "settings", "mail:PortalOpened", "commit" }, journal);
         Assert.Equal(clock.GetUtcNow() + TimeSpan.FromMinutes(12), mails.Rows.Single(row => row.Kind == SiteMailKind.PortalOpened).DueAt);
 
         Refused.With(await Activate(ticket), "order.already_used", ErrorKind.Conflict);
@@ -335,17 +335,19 @@ public sealed class SitePurchaseTests
         Assert.Equal(SiteOrderStatus.Paid, (await Find(ticket, check: true)).Value.Order.Status);
     }
 
-    private SettlePayment Settler => new(orders, gateway, new PaidOrder(Door, mails), new FakeUnitOfWork(journal),
+    private SettlePayment Settler => new(orders, gateway, new PaidOrder(Door, orders, Renewals, mails), new FakeUnitOfWork(journal),
         new LeftCharges(new FakeLooseCharges(gateway), new FakePaidTwiceAlarm()), clock);
 
-    private EntryDoor Door => new(new FakeSiteEntryStore(orders), companies, audit, mails, new FakeMailDesk(), clock);
+    private EntryDoor Door => new(new FakeSiteEntryStore(orders), new CompanySwitch(companies, audit, clock), mails, new FakeMailDesk(), Renewals, clock);
+
+    private RenewalAccess Renewals => new(orders, orders, companies, audit, clock);
 
     private LastCharge Last => new(orders, gateway, new FakeLooseCharges(gateway), Settler, clock);
 
     private NextCharge Next => new(gateway, Last, new FakeBoletoCeiling(), mails);
 
     private Task<Result<SiteOrderView>> Place(PlaceSiteOrderCommand command) =>
-        new PlaceSiteOrder(orders, tickets, gateway, new SiteKeys(tenants, addresses), Next, clock).HandleAsync(command, CancellationToken.None);
+        new PlaceSiteOrder(orders, tickets, gateway, new SiteKeys(tenants, addresses, new FakeRenewalTickets()), Next, clock).HandleAsync(command, CancellationToken.None);
 
     private Task<Result<bool>> Settle(string chargeId) => Settler.HandleAsync(new SettlePaymentCommand(chargeId), CancellationToken.None);
 

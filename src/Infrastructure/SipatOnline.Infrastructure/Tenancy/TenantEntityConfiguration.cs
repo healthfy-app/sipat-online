@@ -22,8 +22,12 @@ public sealed class TenantEntityConfiguration : IEntityTypeConfiguration<TenantE
         builder.Property(tenant => tenant.RankingPrize).HasMaxLength(200);
         builder.Property(tenant => tenant.Contact).HasMaxLength(PlaceText.ContactLength);
         builder.Property(tenant => tenant.Address).HasMaxLength(PlaceText.AddressLength);
+        builder.Property(tenant => tenant.AccessUntil).HasColumnType("date");
         builder.Property(tenant => tenant.CreatedAt).IsRequired();
         builder.Property(tenant => tenant.IsActive).IsRequired();
+        builder.Property(tenant => tenant.Cnpj).HasMaxLength(Cnpj.Length);
+        builder.HasIndex(tenant => tenant.PartnerId);
+        builder.HasOne<TenantEntity>().WithMany().HasForeignKey(tenant => tenant.PartnerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(tenant => tenant.Key).IsUnique();
         builder.HasIndex(tenant => tenant.CustomDomain)
             .IsUnique()

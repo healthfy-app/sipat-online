@@ -13,6 +13,6 @@ public sealed class GetCompanyVideoLikeReport(CommentAccess access, IVideoLikeRe
         if (!found.IsSuccess) return Result<VideoLikeReport>.Failure(found.Error);
         // the numbers are of the whole company: a coordinator, who reaches only their units, does not read them
         if (!found.Value.Reach.WholeCompany) return Result<VideoLikeReport>.Failure(CommentErrors.AdministratorReadsLikes);
-        return Result<VideoLikeReport>.Success(CompanyVideoLikes.Of(await report.ReportAsync(found.Value.Tenant, query.Days, cancellationToken)));
+        return Result<VideoLikeReport>.Success(CompanyVideoLikes.Of(await report.ReportAsync(CompanyScope.Of(found.Value.Tenant), query.Days, cancellationToken)));
     }
 }

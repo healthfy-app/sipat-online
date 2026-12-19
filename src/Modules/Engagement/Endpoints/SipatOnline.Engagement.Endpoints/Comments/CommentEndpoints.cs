@@ -55,22 +55,24 @@ public static class CommentEndpoints
         participant.MapGet("/video-reactions", async (HttpContext context, IUseCase<MyReactionsQuery, IReadOnlyList<MyVideoReaction>> mine, CancellationToken token) =>
             EngagementHttp.Fresh(context, await mine.HandleAsync(new MyReactionsQuery(), token)));
 
-        // the operation sees the likes of every company: which videos are liked, how much, where, and what was said
-        // (what does not read as a company or a number of days is no filter at all, never an error)
-        endpoints.MapGet("/api/platform/video-likes", async (string? companyId, string? days, HttpContext context,
-            IUseCase<VideoLikeReportQuery, VideoLikeReport> report, CancellationToken token) =>
-            EngagementHttp.Fresh(context, await report.HandleAsync(new VideoLikeReportQuery(CompanyOf(companyId), int.TryParse(days, out var length) ? length : null), token)))
-            .RequireAuthorization("ManagePlatform").WithTags("Video likes");
+        // the likes and comments of many companies: every company for the operation, at its address; a partner's companies for
+        // its managers (and the operation seeing as it), at the partner's. The same pages, and who asks decides the companies
+        // (ICompanyAudience). What does not read as a company or a number of days is no filter at all, never an error.
+        Delegate likes = async (string? companyId, string? days, HttpContext context, IUseCase<VideoLikeReportQuery, VideoLikeReport> report, CancellationToken token) =>
+            EngagementHttp.Fresh(context, await report.HandleAsync(new VideoLikeReportQuery(CompanyOf(companyId), int.TryParse(days, out var length) ? length : null), token));
         // everything said about one video: every feedback of its likes and every comment under it, with the answers
-        endpoints.MapGet("/api/platform/video-likes/conversation", async (string? reference, string? companyId, HttpContext context,
-            IUseCase<VideoLikeConversationQuery, VideoLikeConversation> conversation, CancellationToken token) =>
-            EngagementHttp.Fresh(context, await conversation.HandleAsync(new VideoLikeConversationQuery(reference ?? string.Empty, CompanyOf(companyId)), token)))
-            .RequireAuthorization("ManagePlatform").WithTags("Video likes");
-
-        // the comments of every company in numbers: which one has a question or a report waiting
-        endpoints.MapGet("/api/platform/comments", async (HttpContext context, IUseCase<CompanyCommentsQuery, IReadOnlyList<CompanyComments>> list,
-            CancellationToken token) => EngagementHttp.Fresh(context, await list.HandleAsync(new CompanyCommentsQuery(), token)))
-            .RequireAuthorization("ManagePlatform").WithTags("Comments");
+        Delegate conversation = async (string? reference, string? companyId, HttpContext context,
+            IUseCase<VideoLikeConversationQuery, VideoLikeConversation> said, CancellationToken token) =>
+            EngagementHttp.Fresh(context, await said.HandleAsync(new VideoLikeConversationQuery(reference ?? string.Empty, CompanyOf(companyId)), token));
+        // the comments of each company in numbers: which one has a question or a report waiting
+        Delegate comments = async (HttpContext context, IUseCase<CompanyCommentsQuery, IReadOnlyList<CompanyComments>> list, CancellationToken token) =>
+            EngagementHttp.Fresh(context, await list.HandleAsync(new CompanyCommentsQuery(), token));
+        foreach (var (root, policy) in new[] { ("/api/platform", "ManagePlatform"), ("/api/partner", "SeePartner") })
+        {
+            endpoints.MapGet(root + "/video-likes", likes).RequireAuthorization(policy).WithTags("Video likes");
+            endpoints.MapGet(root + "/video-likes/conversation", conversation).RequireAuthorization(policy).WithTags("Video likes");
+            endpoints.MapGet(root + "/comments", comments).RequireAuthorization(policy).WithTags("Comments");
+        }
 
         // the company's administrator reads the likes of their own company: no company is asked for, it is the session's
         var companyLikes = endpoints.MapGroup("/api/admin/video-likes").RequireAuthorization("ManageCompany").WithTags("Video likes");

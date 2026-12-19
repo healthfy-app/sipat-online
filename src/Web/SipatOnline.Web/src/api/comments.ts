@@ -1,4 +1,4 @@
-import { json, request, requestJson } from './http';
+import { json, manyCompanies, request, requestJson } from './http';
 import { type Place, placeParams } from './people';
 import { rankingQuery } from './ranking';
 
@@ -54,7 +54,7 @@ export interface VideoLikeThread { author: string; company: string; body: string
 export interface VideoLikeConversation { feedback: VideoLikeWords[]; comments: VideoLikeThread[] }
 /** Whose likes: a company's, named by the operation; every company's, for the operation; or (null) those of the company of who is signed in. */
 export type LikesScope = string | 'all' | null;
-const likesOf = (scope: LikesScope): string => (scope ? '/api/platform/video-likes' : '/api/admin/video-likes');
+const likesOf = (scope: LikesScope): string => (scope ? manyCompanies('/video-likes') : '/api/admin/video-likes');
 export const getVideoLikeConversation = (reference: string, companyId: LikesScope): Promise<VideoLikeConversation> => {
   const query = new URLSearchParams({ reference });
   if (companyId && companyId !== 'all') query.set('companyId', companyId);
@@ -81,7 +81,7 @@ export const getVideoLikeReport = (companyId: LikesScope, days?: number): Promis
 /** The comments of one company in numbers; `enabled` false: its plan has none, or they are turned off. */
 export interface CompanyComments { id: string; name: string; isActive: boolean; enabled: boolean; comments: number; questions: number; reported: number; lastAt: string | null }
 /** Every company, the ones with nothing written too, for the operation. */
-export const listCompanyComments = (): Promise<CompanyComments[]> => requestJson<CompanyComments[]>('/api/platform/comments');
+export const listCompanyComments = (): Promise<CompanyComments[]> => requestJson<CompanyComments[]>(manyCompanies('/comments'));
 
 export type CommentView = 'all' | 'questions' | 'reported' | 'removed';
 /** A comment as the company's moderation sees it; `reports`: what the open reports are about, never who reported; `removedBy`: null when the author took it back. */

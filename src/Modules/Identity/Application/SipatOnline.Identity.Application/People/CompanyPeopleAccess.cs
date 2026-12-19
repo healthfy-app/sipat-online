@@ -31,10 +31,11 @@ public sealed class CompanyPeopleAccess(UserAccess access, ICompanyPeopleStore s
     }
 
     /// <summary>Who chooses the administrators of a company: the operation.</summary>
-    public async Task<Result<CompanyManager>> AppointerAsync(CancellationToken cancellationToken)
+    public async Task<Result<CompanyManager>> AppointerAsync(CancellationToken cancellationToken, bool adds = false)
     {
         var manager = await ManagerAsync(cancellationToken);
-        return !manager.IsSuccess || manager.Value.Reach.Level == CompanyLevel.Operation
+        // the partner's manager adds administrators to its companies, and takes none away
+        return !manager.IsSuccess || manager.Value.Reach.Level == CompanyLevel.Operation || (adds && manager.Value.Reach.ForPartner)
             ? manager
             : Result<CompanyManager>.Failure(IdentityErrors.OnlyOperationAppoints);
     }

@@ -13,7 +13,7 @@ public sealed class EfFinanceQueries(PlatformDbContext db) : IFinanceQueries
         new FinanceCompany(item.Id, item.Name, (CompanyPlan)item.Plan, item.IsActive, item.IsDemo);
 
     public async Task<IReadOnlyList<FinanceCompany>> CompaniesAsync(CancellationToken cancellationToken) =>
-        await db.Tenants.AsNoTracking().OrderBy(item => item.Name).Select(ToCompany).ToListAsync(cancellationToken);
+        await db.Tenants.Companies().AsNoTracking().OrderBy(item => item.Name).Select(ToCompany).ToListAsync(cancellationToken);
 
     public Task<FinanceCompany?> CompanyAsync(Guid id, CancellationToken cancellationToken) =>
         db.Tenants.AsNoTracking().Where(item => item.Id == id).Select(ToCompany).SingleOrDefaultAsync(cancellationToken);

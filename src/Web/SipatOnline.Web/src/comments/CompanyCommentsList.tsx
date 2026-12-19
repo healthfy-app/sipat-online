@@ -1,8 +1,7 @@
-import { Link } from 'react-router-dom';
 import type { CompanyComments } from '@/api';
 import CompanyAvatar from '@/companies/CompanyAvatar';
+import OpenCompany from '@/companies/OpenCompany';
 import { Badge } from '@/components/ui/badge';
-import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/page';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { commentTime } from './commentText';
@@ -39,7 +38,7 @@ export function CompanyCommentsList({ companies }: { companies: CompanyComments[
       <TableCell className="text-right tabular-nums"><Waiting count={company.reported} /></TableCell>
       <TableCell className="text-right tabular-nums max-md:hidden">{company.comments.toLocaleString('pt-BR')}</TableCell>
       <TableCell className="whitespace-nowrap text-muted-foreground max-lg:hidden">{company.lastAt ? commentTime(company.lastAt) : '—'}</TableCell>
-      <TableCell className="text-right">{company.isActive && <Link aria-label={`Abrir os comentários da ${company.name}`} className={buttonVariants({ size: 'sm', variant: 'outline' })} to={`/platform/companies/${company.id}/comentarios`}>Abrir</Link>}</TableCell>
+      <TableCell className="text-right">{company.isActive && <OpenCompany companyId={company.id} label={`Abrir os comentários da ${company.name}`} page="comentarios" />}</TableCell>
     </TableRow>)}</TableBody>
   </Table></div>;
 }

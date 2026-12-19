@@ -46,14 +46,14 @@ const groupEntry = (group: RankingGroup): Entry => ({
 /** A ranking that comes from nowhere: the one shown to a company whose plan has none. */
 export type SampleRanking = (by: RankingBy, scope: RankingScope, period: RankingPeriod) => ParticipantRanking;
 
-function useRanking(by: RankingBy, scope: RankingScope, period: RankingPeriod, top: number, sample?: SampleRanking) {
+function useRanking(by: RankingBy, scope: RankingScope, period: RankingPeriod, top: number, sample?: SampleRanking, asOperation = false) {
   const [state, setState] = useState<{ data: ParticipantRanking | null; error: string; loading: boolean }>({ data: null, error: '', loading: true });
   const asked = useRef(0);
   const load = useCallback((quiet = false) => {
     if (sample) { setState({ data: sample(by, scope, period), error: '', loading: false }); return; }
     const turn = ++asked.current;
     if (!quiet) setState(current => ({ ...current, error: '', loading: true }));
-    getRanking(by, scope, period, top).then(
+    getRanking(by, scope, period, top, asOperation).then(
       data => { if (turn === asked.current) setState({ data, error: '', loading: false }); },
       (failure: unknown) => {
         if (turn !== asked.current) return;
@@ -61,7 +61,7 @@ function useRanking(by: RankingBy, scope: RankingScope, period: RankingPeriod, t
         setState(current => quiet && current.data ? { ...current, loading: false }
           : { data: null, error: failure instanceof Error ? failure.message : 'Não foi possível carregar o ranking.', loading: false });
       });
-  }, [by, scope, period, top, sample]);
+  }, [by, scope, period, top, sample, asOperation]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     const refresh = () => { if (document.visibilityState === 'visible') load(true); };
@@ -82,14 +82,14 @@ export const rise: Variants = {
  * company's colour. It opens on the whole company; the participant can look at their unit or sector, at today only, and
  * at how the sectors and the units are doing against each other. Each person stands there as the character they chose.
  */
-export default function RankingPage({ tenantName, tenantLogo, brandColor, back = { to: '/learning', label: 'Meus treinamentos' }, sample, embedded = false }: {
+export default function RankingPage({ tenantName, tenantLogo, brandColor, back = { to: '/learning', label: 'Meus treinamentos' }, sample, embedded = false, asOperation = false }: {
   tenantName: string; tenantLogo?: string | null;
   /** The company's colour, which the whole page is made from. */
   brandColor?: string | null;
   /** A made-up ranking instead of the company's. */
   sample?: SampleRanking;
-  /** Inside another page, which has the way back and the main landmark. */
-  embedded?: boolean;
+  /** Inside another page, which has the way back and the main landmark; `asOperation`: seen by the operation, with no card of its own. */
+  embedded?: boolean; asOperation?: boolean;
   /** Where the page came from: the trainings for a participant, the company's overview for who only manages it. */
   back?: { to: string; label: string };
 }) {
@@ -99,7 +99,7 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
   // how many of the first ones the list shows: the dots open twenty more each time, and a new view starts again
   const [top, setTop] = useState(10);
   useEffect(() => { setTop(10); }, [by, scope, period]);
-  const { data, error, loading, reload } = useRanking(by, scope, period, top, sample);
+  const { data, error, loading, reload } = useRanking(by, scope, period, top, sample, asOperation);
   const reduced = prefersReducedMotion();
   const shown = data && data.visible !== false ? data : null;
   const head = shown?.head ?? null;
@@ -134,7 +134,7 @@ export default function RankingPage({ tenantName, tenantLogo, brandColor, back =
           </motion.div>
 
           {/* a made-up ranking has nobody's own place */}
-          {shown && !sample && <motion.div className="max-lg:order-2" variants={rise}><Standing ranking={shown} /></motion.div>}
+          {shown && !sample && !asOperation && <motion.div className="max-lg:order-2" variants={rise}><Standing ranking={shown} /></motion.div>}
 
           {shown && <motion.div className="grid justify-items-start gap-2 max-lg:order-4" variants={rise}>
             {byOptions.length > 1 && <Segmented label="O que comparar" onChange={chooseBy} options={byOptions} value={by} />}

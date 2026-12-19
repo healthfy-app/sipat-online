@@ -1,6 +1,7 @@
 ANY /health | auth=open | rate=- | csrf=- | limits=- | meta=- | in=?
 DELETE /api/admin/company-videos/{videoId:guid} | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid
 DELETE /api/admin/company-videos/{videoId:guid}/thumbnail | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid
+DELETE /api/admin/draws/schedule/{drawId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
 DELETE /api/admin/profile/pictures/{userId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=userId:Path:Guid
 DELETE /api/admin/registry/sectors/{id:guid} | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid
 DELETE /api/admin/registry/units/{id:guid} | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid
@@ -21,20 +22,28 @@ DELETE /api/platform/catalog/subjects/{subjectId:guid} | auth=policy:ManagePlatf
 DELETE /api/platform/catalog/videos/{videoId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid
 DELETE /api/platform/catalog/videos/{videoId:guid}/thumbnail | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid
 DELETE /api/platform/chat/words/{wordId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=wordId:Path:Guid
+DELETE /api/platform/companies/{companyId:guid}/partner | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid
 DELETE /api/platform/finance/sales/{id:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid
 DELETE /api/platform/help/faq/{id:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Guid
 DELETE /api/platform/market-companies/{id:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid
 DELETE /api/profile/picture | auth=user | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/admin/capabilities | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
-GET /api/admin/chat/audit | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
-GET /api/admin/chat/messages | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=group:Query:String,after:Query:Int64?,before:Query:Int64?
-GET /api/admin/chat/muted | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
-GET /api/admin/chat/reports | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
-GET /api/admin/chat/state | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/admin/chat/audit | auth=policy:ReadCompanyChat | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/admin/chat/messages | auth=policy:ReadCompanyChat | rate=- | csrf=- | limits=- | meta=- | in=group:Query:String,after:Query:Int64?,before:Query:Int64?
+GET /api/admin/chat/muted | auth=policy:ReadCompanyChat | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/admin/chat/reports | auth=policy:ReadCompanyChat | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/admin/chat/state | auth=policy:ReadCompanyChat | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/admin/comments/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=view:Query:String,trainingId:Query:Guid?,unitId:Query:Guid?,unplaced:Query:Boolean?,q:Query:String,before:Query:Int64?
 GET /api/admin/comments/attention | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=-
 GET /api/admin/comments/muted | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=-
 GET /api/admin/company-videos/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/admin/draws/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/admin/draws/preview | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=sipatEventId:Query:Guid?,rule:Query:DrawRule?,chances:Query:DrawChances?,dayId:Query:Guid?
+GET /api/admin/draws/schedule | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=sipatEventId:Query:Guid?
+GET /api/admin/draws/{drawId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
+GET /api/admin/draws/{drawId:guid}/faces | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
+GET /api/admin/draws/{drawId:guid}/prizes/{prize:int}/photo | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid,prize:Path:Int32
+GET /api/admin/draws/{drawId:guid}/record | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
 GET /api/admin/help/requests | auth=policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=- | in=view:Query:String,subject:Query:String,q:Query:String,offset:Query:Int32?
 GET /api/admin/help/requests/{id:long} | auth=policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64
 GET /api/admin/help/support/ | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=- | in=view:Query:String,offset:Query:Int32?
@@ -47,6 +56,7 @@ GET /api/admin/learning/participants/{participantId:guid}/outcomes | auth=policy
 GET /api/admin/learning/participants/{participantId:guid}/report | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=participantId:Path:Guid
 GET /api/admin/learning/participation | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=unitId:Query:Guid?,unplaced:Query:Boolean?
 GET /api/admin/learning/ranking/ | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Games } | in=unitId:Query:Guid?,unplaced:Query:Boolean?,sectorId:Query:Guid?,period:Query:String,q:Query:String,skip:Query:Int32?,take:Query:Int32?
+GET /api/admin/learning/ranking/as-participant | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Games } | in=by:Query:String,scope:Query:String,period:Query:String,top:Query:Int32?
 GET /api/admin/learning/ranking/games | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Games } | in=unitId:Query:Guid?,unplaced:Query:Boolean?,sectorId:Query:Guid?
 GET /api/admin/learning/ranking/settings | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Games } | in=-
 GET /api/admin/learning/tracks | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=-
@@ -90,6 +100,8 @@ GET /api/identity/session | auth=user | rate=- | csrf=- | limits=- | meta=- | in
 GET /api/learning/certificates | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/learning/certificates/{certificateId:guid}/pdf | auth=user | rate=- | csrf=- | limits=- | meta=- | in=certificateId:Path:Guid,inline:Query:Boolean?
 GET /api/learning/comments/{commentId:long}/replies | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=commentId:Path:Int64,after:Query:Int64?
+GET /api/learning/draws | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/learning/draws/{drawId:guid}/prizes/{prize:int}/photo | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid,prize:Path:Int32
 GET /api/learning/home | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/learning/lessons/{lessonId:guid}/audio/{language} | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=lessonId:Path:Guid,language:Path:String
 GET /api/learning/lessons/{lessonId:guid}/captions/{language} | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=lessonId:Path:Guid,language:Path:String
@@ -104,6 +116,13 @@ GET /api/learning/tracks/{trackId:guid}/lessons/{lessonId:guid}/comments | auth=
 GET /api/learning/tracks/{trackId:guid}/lessons/{lessonId:guid}/like | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=trackId:Path:Guid,lessonId:Path:Guid
 GET /api/learning/tracks/{trackId:guid}/training-cover | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=trackId:Path:Guid,v:Query:String
 GET /api/learning/video-reactions | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/partner/chat/companies | auth=policy:SeePartner | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/partner/comments | auth=policy:SeePartner | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/partner/panel | auth=policy:SeePartner | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/partner/people | auth=policy:SeePartner | rate=- | csrf=- | limits=- | meta=- | in=companyId:Query:Guid?,q:Query:String,page:Query:Int32?,size:Query:Int32?
+GET /api/partner/trainings | auth=policy:SeePartner | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/partner/video-likes | auth=policy:SeePartner | rate=- | csrf=- | limits=- | meta=- | in=companyId:Query:String,days:Query:String
+GET /api/partner/video-likes/conversation | auth=policy:SeePartner | rate=- | csrf=- | limits=- | meta=- | in=reference:Query:String,companyId:Query:String
 GET /api/platform/catalog/captions/progress | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/catalog/captions/videos | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/catalog/categories | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
@@ -139,6 +158,8 @@ GET /api/platform/companies/{companyId:guid}/learning/participants/{participantI
 GET /api/platform/companies/{companyId:guid}/playback-quality | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,sipatId:Query:Guid?,day:Query:Int32?
 GET /api/platform/companies/{companyId:guid}/playback-quality/summary.pdf | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,sipatId:Query:Guid?,day:Query:Int32?
 GET /api/platform/companies/{tenantId:guid}/employees | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,unitId:Query:Guid?,unplaced:Query:Boolean?,search:Query:String,includeInactive:Query:Boolean?,offset:Query:Int32?,limit:Query:Int32?
+GET /api/platform/companies/{tenantId:guid}/features | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid
+GET /api/platform/companies/{tenantId:guid}/renewals | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid
 GET /api/platform/company-letters | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/dashboard | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/entries/ | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
@@ -152,6 +173,7 @@ GET /api/platform/identity/session | auth=policy:ManagePlatform | rate=- | csrf=
 GET /api/platform/market-companies | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=state:Query:Int32?,city:Query:Int32?,search:Query:String,skip:Query:Int32?,order:Query:String,sector:Query:String,peopleFrom:Query:Int32?,peopleTo:Query:Int32?,peopleUnknown:Query:Boolean?,capitalFrom:Query:Int64?,capitalTo:Query:Int64?,openedUntil:Query:Int32?,channel:Query:String,letters:Query:String
 GET /api/platform/market-companies/cities | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=sector:Query:String,peopleFrom:Query:Int32?,peopleTo:Query:Int32?,peopleUnknown:Query:Boolean?,capitalFrom:Query:Int64?,capitalTo:Query:Int64?,openedUntil:Query:Int32?,channel:Query:String,letters:Query:String
 GET /api/platform/operators/ | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
+GET /api/platform/partners | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/payment-account | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/platform/playback-quality | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=from:Query:DateOnly?,to:Query:DateOnly?
 GET /api/platform/quote-requests | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
@@ -177,12 +199,12 @@ GET /api/tenant/logo/{key} | auth=anonymous | rate=- | csrf=- | limits=- | meta=
 GET /api/training-links/{sipatId:guid} | auth=anonymous | rate=client-errors | csrf=- | limits=- | meta=- | in=sipatId:Path:Guid
 GET /health/conversion | auth=open | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /openapi/{documentName}.json | auth=open | rate=- | csrf=- | limits=- | meta=- | in=?
-POST /api/admin/chat/accept | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
-POST /api/admin/chat/messages | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{group:String,text:String}
-POST /api/admin/chat/messages/{messageId:long}/remove | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=messageId:Path:Int64,request:Body:{category:String,reason:String}
-POST /api/admin/chat/messages/{messageId:long}/report | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=messageId:Path:Int64,request:Body:{category:String,reason:String}
-POST /api/admin/chat/read | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{group:String,lastId:Int64}
-POST /api/admin/chat/reports/{reportId:guid}/dismiss | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=reportId:Path:Guid
+POST /api/admin/chat/accept | auth=policy:ReadCompanyChat | rate=- | csrf=- | limits=- | meta=- | in=-
+POST /api/admin/chat/messages | auth=policy:ReadCompanyChat | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{group:String,text:String}
+POST /api/admin/chat/messages/{messageId:long}/remove | auth=policy:ReadCompanyChat | rate=- | csrf=- | limits=- | meta=- | in=messageId:Path:Int64,request:Body:{category:String,reason:String}
+POST /api/admin/chat/messages/{messageId:long}/report | auth=policy:ReadCompanyChat | rate=- | csrf=- | limits=- | meta=- | in=messageId:Path:Int64,request:Body:{category:String,reason:String}
+POST /api/admin/chat/read | auth=policy:ReadCompanyChat | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{group:String,lastId:Int64}
+POST /api/admin/chat/reports/{reportId:guid}/dismiss | auth=policy:ReadCompanyChat | rate=- | csrf=- | limits=- | meta=- | in=reportId:Path:Guid
 POST /api/admin/comments/{commentId:long}/keep | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=commentId:Path:Int64
 POST /api/admin/comments/{commentId:long}/release | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=commentId:Path:Int64
 POST /api/admin/comments/{commentId:long}/remove | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=commentId:Path:Int64
@@ -197,6 +219,12 @@ POST /api/admin/company-videos/uploads/{videoId:guid}/complete | auth=policy:Man
 POST /api/admin/company-videos/uploads/{videoId:guid}/finish | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,request:Body:{uploadId:String}
 POST /api/admin/company-videos/uploads/{videoId:guid}/parts | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,request:Body:{partNumbers:IReadOnlyList<Int32>,uploadId:String}
 POST /api/admin/company-videos/uploads/{videoId:guid}/parts/list | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,request:Body:{uploadId:String}
+POST /api/admin/draws/ | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=command:Body:{chances:DrawChances,mode:DrawMode,prizeNames:IReadOnlyList<String>,prizePhotos:IReadOnlyList<String>,prizes:Int32,rule:DrawRule,sipatEventId:Guid,unitIds:IReadOnlyList<Guid>}
+POST /api/admin/draws/schedule | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=command:Body:{chances:DrawChances,dayId:Guid,id:Guid?,mode:DrawMode,name:String,prizeNames:IReadOnlyList<String>,prizePhotos:IReadOnlyList<String>,rule:DrawRule,sipatEventId:Guid,time:String,unitIds:IReadOnlyList<Guid>}
+POST /api/admin/draws/{drawId:guid}/cancel | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
+POST /api/admin/draws/{drawId:guid}/publish | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid
+POST /api/admin/draws/{drawId:guid}/rounds/{round:int}/pick | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid,round:Path:Int32,absent:Query:Boolean?
+POST /api/admin/draws/{drawId:guid}/rounds/{round:int}/skip | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid,round:Path:Int32
 POST /api/admin/help/requests/{id:long}/close | auth=policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64
 POST /api/admin/help/requests/{id:long}/messages | auth=policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64,message:Body:{text:String}
 POST /api/admin/help/support/ | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=body:65536 | meta=- | in=ask:Body:{device:String,originId:Int64?,page:String,subject:String,text:String}
@@ -211,6 +239,7 @@ POST /api/admin/registry/audience-count | auth=policy:ManageUnits | rate=- | csr
 POST /api/admin/registry/sectors | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{names:String[]}
 POST /api/admin/registry/units | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{names:String[]}
 POST /api/admin/registry/units/{id:guid}/sectors | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid,request:Body:{names:String[]}
+POST /api/admin/renewals | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=-
 POST /api/admin/signup/links | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=change:Body:{direct:Boolean,email:String,expiresAt:DateTimeOffset,instant:Boolean,isOpen:Boolean,maxPeople:Int32,name:String,phone:String,picture:String,registration:String,rosterOnly:Boolean,sectorId:Guid?,unitId:Guid?}
 POST /api/admin/signup/links/{id:guid}/key | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid,change:Body:{key:String}
 POST /api/admin/signup/links/{id:guid}/trust | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid
@@ -280,11 +309,12 @@ POST /api/platform/catalog/videos/{videoId:guid}/queue/front | auth=policy:Manag
 POST /api/platform/chat/companies/{companyId:guid}/exports | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,request:Body:{from:DateOnly,group:String,preserve:Boolean,reason:String,requestedBy:String,to:DateOnly}
 POST /api/platform/chat/companies/{companyId:guid}/release | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,request:Body:{from:DateOnly,to:DateOnly}
 POST /api/platform/chat/words | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{words:IReadOnlyList<String>}
-POST /api/platform/companies/ | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{adminDisplayName:String,adminLoginIdentifier:String,adminPassword:String,key:String,maxPeople:Int32?,name:String,plan:String}
+POST /api/platform/companies/ | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{accessUntil:DateOnly?,adminDisplayName:String,adminLoginIdentifier:String,adminPassword:String,key:String,maxPeople:Int32?,name:String,plan:String}
 POST /api/platform/companies/{companyId:guid}/learning/sipats/{sipatId:guid}/courses/{courseId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,sipatId:Path:Guid,courseId:Path:Guid
 POST /api/platform/companies/{companyId:guid}/learning/sipats/{sipatId:guid}/programs/{programId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,sipatId:Path:Guid,programId:Path:Guid
 POST /api/platform/company-letters | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{channel:String,companyId:Guid,companyName:String,isClient:Boolean,look:String,subject:String,text:String,to:String}
 POST /api/platform/company-letters/preview | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{channel:String,companyId:Guid,companyName:String,isClient:Boolean,look:String,subject:String,text:String,to:String}
+POST /api/platform/entries/{orderId:guid}/join/{companyId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=orderId:Path:Guid,companyId:Path:Guid
 POST /api/platform/finance/sales | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{companyId:Guid,day:DateOnly,note:String,people:Int32,received:Boolean,value:Decimal}
 POST /api/platform/help/faq | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:65536 | meta=- | in=draft:Body:{answer:String,audience:String,published:Boolean,question:String,sourceRequestId:Int64?,subject:String}
 POST /api/platform/help/requests/{id:long}/close | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:65536 | meta=- | in=id:Path:Int64
@@ -294,20 +324,24 @@ POST /api/platform/identity/logout | auth=policy:ManagePlatform | rate=- | csrf=
 POST /api/platform/market-companies | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{activity:Int32?,address:String,capital:Int64?,cityCode:Int32,contact:String,employees:Int32?,name:String,note:String,openedIn:Int32?,size:String,source:String,sourceUrl:String}
 POST /api/platform/market-companies/batch | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{companies:IReadOnlyList<MarketCompanyRequest>}
 POST /api/platform/operators/ | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{displayName:String,initialPassword:String,loginIdentifier:String}
+POST /api/platform/partners | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{cnpj:String,key:String,manager:PartnerManagerRequest,name:String}
+POST /api/platform/partners/{partnerId:guid}/managers | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=partnerId:Path:Guid,request:Body:{login:String,name:String,password:String}
 POST /api/platform/payment-account/check | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=-
 POST /api/platform/payment-account/disconnect | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:4096 | meta=- | in=command:Body:{password:String}
 POST /api/platform/users | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{displayName:String,initialPassword:String,loginIdentifier:String,role:String,tenantId:Guid}
 POST /api/signup/open | auth=anonymous | rate=signup-open | csrf=- | limits=body:4096 | meta=- | in=request:Body:{door:Boolean,key:String}
 POST /api/signup/register | auth=anonymous | rate=signup-register | csrf=- | limits=body:700000 | meta=- | in=form:Body:{door:Boolean,email:String,key:String,name:String,password:String,phone:String,pictureBase64:String,receipt:String,registration:String,sectorId:Guid?,unitId:Guid?}
 POST /api/signup/status | auth=anonymous | rate=signup-status | csrf=- | limits=body:4096 | meta=- | in=request:Body:{receipt:String}
-POST /api/site/orders | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=command:Body:{cnpj:String,company:String,email:String,key:String,method:String,name:String,people:Int32,phone:String,plan:String,request:Guid?,value:Decimal}
+POST /api/site/orders | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=command:Body:{cnpj:String,company:String,email:String,key:String,method:String,name:String,people:Int32,phone:String,plan:String,renewalTicket:String,request:Guid?,value:Decimal}
 POST /api/site/orders/activate | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=command:Body:{key:String,password:String,ticket:String}
 POST /api/site/orders/boleto | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=query:Body:{ticket:String}
+POST /api/site/orders/known-company | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=query:Body:{cnpj:String}
 POST /api/site/orders/method | auth=anonymous | rate=site-orders | csrf=- | limits=body:4096 | meta=- | in=command:Body:{method:String,ticket:String}
+POST /api/site/orders/renewal | auth=anonymous | rate=site-order-status | csrf=- | limits=body:4096 | meta=- | in=query:Body:{ticket:String}
 POST /api/site/orders/status | auth=anonymous | rate=site-order-status | csrf=- | limits=body:4096 | meta=- | in=query:Body:{check:Boolean,ticket:String}
 POST /api/site/payments/asaas | auth=anonymous | rate=site-payment-notices | csrf=- | limits=body:65536 | meta=- | in=notice:Body:{payment:AsaasNoticePayment}
 POST /api/site/quote-requests | auth=anonymous | rate=site-quotes | csrf=- | limits=body:4096 | meta=- | in=command:Body:{cnpj:String,company:String,delivery:String,email:String,name:String,number:String,origin:String,people:Int32,plan:String,value:Decimal}
-PUT /api/admin/chat/muted/{userId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=userId:Path:Guid,request:Body:{muted:Boolean,reason:String}
+PUT /api/admin/chat/muted/{userId:guid} | auth=policy:ReadCompanyChat | rate=- | csrf=- | limits=- | meta=- | in=userId:Path:Guid,request:Body:{muted:Boolean,reason:String}
 PUT /api/admin/comments/muted/{userId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=userId:Path:Guid,request:Body:{muted:Boolean}
 PUT /api/admin/comments/settings | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Comments } | in=request:Body:{enabled:Boolean}
 PUT /api/admin/company-videos/{videoId:guid} | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,request:Body:{title:String}
@@ -343,6 +377,7 @@ PUT /api/learning/tracks/{trackId:guid}/activities/{activityId}/reaction | auth=
 PUT /api/learning/tracks/{trackId:guid}/lessons/{lessonId:guid}/like | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=trackId:Path:Guid,lessonId:Path:Guid,request:Body:{liked:Boolean}
 PUT /api/learning/tracks/{trackId:guid}/lessons/{lessonId:guid}/like/comment | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=body:32768 | meta=- | in=trackId:Path:Guid,lessonId:Path:Guid,request:Body:{parentId:Int64?,text:String}
 PUT /api/learning/tracks/{trackId:guid}/lessons/{lessonId:guid}/position | auth=policy:ParticipateInLearning | rate=- | csrf=- | limits=- | meta=- | in=trackId:Path:Guid,lessonId:Path:Guid,request:Body:{positionMilliseconds:Int64}
+PUT /api/partner/identity | auth=policy:ManagePartner | rate=- | csrf=- | limits=body:2400000 | meta=- | in=request:Body:{bannerBase64:String,logoBase64:String,primaryColor:String,removeBanner:Boolean,removeLogo:Boolean,secondaryColor:String}
 PUT /api/platform/catalog/captions/paused | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{paused:Boolean}
 PUT /api/platform/catalog/categories/{id:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid,request:Body:{name:String}
 PUT /api/platform/catalog/courses/{courseId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=courseId:Path:Guid,request:Body:{description:String,gameType:String,gamificationEnabled:Boolean,status:String,title:String}
@@ -372,10 +407,13 @@ PUT /api/platform/chat/companies/{companyId:guid} | auth=policy:ManagePlatform |
 PUT /api/platform/chat/companies/{companyId:guid}/help | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,request:Body:{enabled:Boolean}
 PUT /api/platform/chat/companies/{companyId:guid}/units/{unitId:guid} | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,unitId:Path:Guid,request:Body:{enabled:Boolean}
 PUT /api/platform/companies/{companyId:guid}/learning/certificate-logo | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid
+PUT /api/platform/companies/{companyId:guid}/partner | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,request:Body:{partnerId:Guid}
 PUT /api/platform/companies/{companyId:guid}/video-quota | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=companyId:Path:Guid,request:Body:{gigabytes:Int32?}
+PUT /api/platform/companies/{tenantId:guid}/access | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{accessUntil:DateOnly?,reason:String}
 PUT /api/platform/companies/{tenantId:guid}/avatar-3d | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{enabled:Boolean}
 PUT /api/platform/companies/{tenantId:guid}/city | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{address:String,cityCode:Int32?,contact:String}
 PUT /api/platform/companies/{tenantId:guid}/demo | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{isDemo:Boolean}
+PUT /api/platform/companies/{tenantId:guid}/draw | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{enabled:Boolean}
 PUT /api/platform/companies/{tenantId:guid}/employees/status | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{isActive:Boolean,userIds:IReadOnlyList<Guid>}
 PUT /api/platform/companies/{tenantId:guid}/login-signup | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{enabled:Boolean}
 PUT /api/platform/companies/{tenantId:guid}/people-limit | auth=policy:ManagePlatform | rate=- | csrf=- | limits=- | meta=- | in=tenantId:Path:Guid,request:Body:{maxPeople:Int32?}

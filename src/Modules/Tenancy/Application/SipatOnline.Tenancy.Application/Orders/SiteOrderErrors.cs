@@ -38,4 +38,11 @@ public static class SiteOrderErrors
 
     public static DomainError ListForbidden { get; } =
         new("order.list.forbidden", "Somente a operação pode ver as vendas do site.", ErrorKind.Forbidden);
+
+    /// <summary>The renewal ticket is not one, its time is over, or its company is not there.</summary>
+    public static DomainError RenewalInvalid { get; } = new("order.renewal.invalid", "Este link de renovação venceu. Peça outro no painel da empresa.");
+
+    /// <summary>A renewal is asked for from inside a company, never from the operation's own address.</summary>
+    public static DomainError RenewalNoCompany { get; } =
+        new("order.renewal.no_company", "Peça outra SIPAT pelo painel da empresa.", ErrorKind.Forbidden);
 }

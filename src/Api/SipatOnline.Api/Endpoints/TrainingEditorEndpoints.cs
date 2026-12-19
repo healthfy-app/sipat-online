@@ -260,8 +260,8 @@ public static partial class PlatformCourseCatalogEndpoints
     }
 
     /// <summary>
-    /// The training has to be one whoever asks sees (and, to change it, theirs) and the plan has to allow what is asked (an
-    /// ended one can be edited too). On success the request is granted the catalog services; otherwise the answer says why.
+    /// The training has to be one whoever asks sees (and, to change it, theirs and not ended: <see cref="TrainingWindow"/>) and
+    /// the plan has to allow what is asked. On success the request is granted the catalog services; otherwise the answer says why.
     /// </summary>
     private static async Task<(TrainingAccess? Access, SipatOnline.Infrastructure.Sipats.SipatEventEntity? Sipat, IResult? Denied)> AuthorizeAsync(
         HttpContext context, Guid courseId, TrainingNeed need, CancellationToken token)
@@ -293,6 +293,7 @@ public static partial class PlatformCourseCatalogEndpoints
             _ => (true, PlanFeature.Grid),
         };
         if (!allowed) return (access, sipat, PlanGate.Refused(feature));
+        if (await RefuseEndedAsync(context, need, sipat.EndsAt, token) is { } ended) return (access, sipat, ended);
 
         services.GetRequiredService<CatalogAccessGrant>().Grant();
         return (access, sipat, null);
@@ -354,9 +355,6 @@ public static partial class PlatformCourseCatalogEndpoints
         return !await context.RequestServices.GetRequiredService<PlatformDbContext>().GameModules.AsNoTracking().AcrossCompanies()
             .AnyAsync(module => ids.Contains(module.Id) && module.TenantId != null && module.TenantId != tenant, token);
     }
-
-    private static IResult Denied(int status, string code, string message) =>
-        Results.Problem(statusCode: status, title: code, detail: message, extensions: new Dictionary<string, object?> { ["code"] = code });
 }
 
 /// <param name="UnavailableVideoIds">Videos of the training the company can no longer use (made private to another company, or out of its plan): the editor says so.</param>

@@ -2,7 +2,7 @@ import { MoreHorizontal, Pencil, Plus, ShieldCheck, ShieldOff, Trash2, TriangleA
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  changeUserStatus, getCompanyRegistry, getCompanyTeam, listParticipantProfiles,
+  changeUserStatus, getCompanyRegistry, getCompanyTeam, listParticipantProfiles, partnerActing,
   type CompanyRegistry, type CompanyTeam, type ParticipantProfile, type TeamEvent, type TeamMember, type TeamUnit,
 } from '@/api';
 import { DeleteAccountsDialog, DemoteDialog, PromoteDialog, type AccountTarget } from '@/collaborators/AccountDialogs';
@@ -110,7 +110,8 @@ export default function AdministrationPanel({ company, unitsHref, onChanged }: {
     <DropdownMenuTrigger asChild><Button variant="outline"><UserPlus /> Adicionar administrador</Button></DropdownMenuTrigger>
     <DropdownMenuContent>
       <DropdownMenuItem onSelect={() => setAction({ kind: 'choose' })}><ShieldCheck /> Escolher um colaborador</DropdownMenuItem>
-      <DropdownMenuItem onSelect={() => setAction({ kind: 'create' })}><UserPlus /> Criar uma conta nova</DropdownMenuItem>
+      {/* a new account is made by the operation's own route; the partner's manager chooses among the company's people */}
+      {!partnerActing() && <DropdownMenuItem onSelect={() => setAction({ kind: 'create' })}><UserPlus /> Criar uma conta nova</DropdownMenuItem>}
     </DropdownMenuContent>
   </DropdownMenu>;
   const delegate = <Button onClick={() => setAction({ kind: 'delegate' })}><Plus /> Delegar coordenação</Button>;
@@ -141,7 +142,7 @@ export default function AdministrationPanel({ company, unitsHref, onChanged }: {
                 <span className="flex flex-wrap items-center gap-2"><strong className="truncate text-sm">{member.name}</strong>{!member.isActive && <Badge variant="warning">Inativo</Badge>}</span>
                 <span className="truncate text-xs text-muted-foreground">{member.login}{member.unitName ? ` · ${member.unitName}` : ''}</span>
               </div>
-              {appoints
+              {appoints && !partnerActing()
                 ? <div className="flex flex-wrap gap-1.5">
                   <Button aria-label={`Editar ${member.name}`} onClick={() => void edit(member)} size="sm" variant="outline"><Pencil /> Login e senha</Button>
                   {member.isActive

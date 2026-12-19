@@ -5,6 +5,8 @@ import { getAssignedLearningTrack, type LearningExperience, type LearningTrackCa
 import { getCourseCover } from '@/courseCover';
 import { cn } from '@/lib/utils';
 import RankingBadge, { useRankingStanding } from '@/ranking/RankingBadge';
+import MyDrawBadge from '@/draws/MyDrawBadge';
+import { useMyDraws } from '@/draws/useMyDraws';
 import { coverOf, useCoverArrival, useCoverTravel } from './coverTravel';
 import {
   formatDuration,
@@ -154,6 +156,7 @@ function Hero({ training, allTracks, experiences, standing, back }: {
   const subject = nextTrack ? getTrackDisplayTitle(nextTrack.title) : '';
   const place = standing?.position;
   const podium = place === 1 || place === 2 || place === 3 ? place : null;
+  const draws = useMyDraws();
 
   return <section aria-labelledby="training-title" className={cn(stage,
     'mb-7 grid gap-x-8 gap-y-6 rounded-[1.75rem] p-7 max-[800px]:rounded-[1.5rem] max-[800px]:p-5',
@@ -177,6 +180,8 @@ function Hero({ training, allTracks, experiences, standing, back }: {
 
       {/* the place in the games ranking, on a narrow screen: under the name (a wide one has it on the right, see below) */}
       <RankingBadge className="min-[801px]:hidden" gold={isComplete} standing={standing} />
+      {/* the prize draw at the end of this training, where the company has one: what the days lead to */}
+      <MyDrawBadge draws={draws} sipatEventId={training.id} />
 
       {isComplete && <div className="grid gap-1">
         <p className="m-0 text-[1.25rem] leading-tight font-extrabold tracking-[-0.015em] text-mint">Treinamento concluído. Parabéns!</p>

@@ -101,7 +101,7 @@ describe('tenant portal', () => {
       const menu = screen.getByRole('complementary', { name: 'Navegação principal' });
       expect(within(menu).getByText('GESTÃO DA UNIDADE')).toBeVisible();
       const links = within(menu).getAllByRole('link').filter(link => link.classList.contains('sidebar-link')).map(link => link.textContent);
-      expect(links).toEqual(['Meus treinamentos', 'Visão geral', 'Conteúdos', 'Colaboradores', 'Certificados', 'Autocadastro', 'Comentários', 'Ranking dos jogos']);
+      expect(links).toEqual(['Visão geral', 'Conteúdos', 'Colaboradores', 'Certificados', 'Autocadastro', 'Comentários', 'Ranking dos jogos', 'Meus treinamentos']);
       expect(await within(menu).findByRole('group', { name: 'Sua unidade: Vila Velha' })).toBeVisible();
       expect(within(menu).queryByRole('button', { name: /Vendo|Suas unidades/ })).not.toBeInTheDocument();
     });
@@ -285,8 +285,9 @@ describe('tenant portal', () => {
     vi.stubGlobal('fetch', fetch);
     render(<App />);
     expect(await screen.findByRole('heading', { name: closed(level) })).toBeVisible();
-    // whoever administrates also asks for the company's capabilities, which may land just after the heading
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(level === 'Collaborator' ? 2 : 3));
+    // whoever administrates also asks for the company's capabilities and its prize draws (the menu shows the draw only
+    // where it is on), which may land just after the heading
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(level === 'Collaborator' ? 2 : 4));
     expect(screen.queryByRole('navigation', { name: 'Etapas do assunto' })).not.toBeInTheDocument();
   });
 
@@ -435,8 +436,9 @@ describe('tenant portal', () => {
     expect(screen.queryByRole('link', { name: 'Trilhas e vídeos' })).not.toBeInTheDocument();
     // the page's own calls, plus the units for the switch at the top, where each person is and the lists of the company
     // (the overview by unit), who each training is for, and the company's certificates (the Certificado column of the table)
+    // and its prize draws (the menu and the top of the overview)
     await waitFor(() => expect(fetchMock.mock.calls.slice(5).map(([url]) => url).sort()).toEqual([
-      '/api/admin/capabilities', '/api/admin/learning/certificates', '/api/admin/learning/participation', '/api/admin/registry', '/api/admin/registry', '/api/admin/sipat-plans',
+      '/api/admin/capabilities', '/api/admin/draws', '/api/admin/draws', '/api/admin/learning/certificates', '/api/admin/learning/participation', '/api/admin/registry', '/api/admin/registry', '/api/admin/sipat-plans',
       '/api/admin/users/participants/profiles', '/api/admin/users/participants?offset=0&limit=1000',
     ]));
   });
@@ -605,5 +607,42 @@ describe('tenant portal', () => {
         expect.objectContaining({ credentials: 'include' }),
       );
     });
+  });
+});
+
+describe('portal of a company whose SIPAT is over', () => {
+  const branding = { tenantKey: 'aurora', tenantName: 'Aurora', primaryColor: '#123456', secondaryColor: '#FFFFFF', logoReference: null, customDomain: null };
+  const refused = () => new Response(JSON.stringify({ code: 'sipat.company_closed', accessUntil: '2027-01-15', company: 'Aurora' }), { status: 403, headers: { 'Content-Type': 'application/problem+json' } });
+
+  it('an old session at the start shows the closed screen, and Sair ends it', async () => {
+    window.history.pushState({}, '', '/learning');
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? 'GET'} ${url}`);
+      if (url === '/api/tenant/branding') return Response.json(branding);
+      if (url === '/api/identity/session') return refused();
+      if (url === '/api/identity/antiforgery') return Response.json({ requestToken: 't' });
+      if (url === '/api/identity/logout') return new Response(null, { status: 204 });
+      throw new Error(`Unexpected request: ${url}`);
+    }));
+    render(<App />);
+    expect(await screen.findByText('A SIPAT da Aurora terminou em 15/01/2027.')).toBeVisible();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Sair' }));
+    await waitFor(() => expect(calls).toContain('POST /api/identity/logout'));
+  });
+
+  it('a refused plan read is not read again by its own refusal', async () => {
+    window.history.pushState({}, '', '/admin/dashboard');
+    let reads = 0;
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/tenant/branding') return Response.json(branding);
+      if (url === '/api/identity/session') return Response.json(sessionOf('Administrator'));
+      if (url === '/api/admin/capabilities') { reads += 1; return refused(); }
+      return Response.json([]);
+    }));
+    render(<App />);
+    await waitFor(() => expect(reads).toBeGreaterThan(0));
+    await new Promise(done => setTimeout(done, 300));
+    expect(reads).toBeLessThanOrEqual(1);
   });
 });

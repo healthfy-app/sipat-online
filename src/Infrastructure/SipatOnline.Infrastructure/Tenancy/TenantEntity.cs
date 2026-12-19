@@ -73,6 +73,9 @@ public sealed class TenantEntity
     /// </summary>
     public bool Avatar3dDisabled { get; set; }
 
+    /// <summary>The operation turned on, for this company, the prize draw at the end of each training. Starts off.</summary>
+    public bool DrawEnabled { get; set; }
+
     /// <summary>A company of the operation's own, to show or test the platform: it is not a client, so the operation's numbers leave it out.</summary>
     public bool IsDemo { get; set; }
 
@@ -83,4 +86,16 @@ public sealed class TenantEntity
     public string? Contact { get; set; }
 
     public string? Address { get; set; }
+
+    /// <summary>A company (0) or a partner that takes care of companies (1); see TenantKind.</summary>
+    public int Kind { get; set; }
+
+    /// <summary>The partner that takes care of this company; null for a direct sale, and always for a partner.</summary>
+    public Guid? PartnerId { get; set; }
+
+    /// <summary>The registration of the company or the partner: 14 characters, no punctuation.</summary>
+    public string? Cnpj { get; set; }
+
+    /// <summary>The last day the company is open, inclusive, in Brasília; null is no term (see CompanyAccess).</summary>
+    public DateOnly? AccessUntil { get; set; }
 }

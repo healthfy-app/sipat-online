@@ -31,8 +31,9 @@ public sealed class TenantAuthorizationMiddleware(RequestDelegate next)
                 return;
             }
 
+            // at a partner's address the session is the partner's, also while its manager works inside one of its companies
             if (!Guid.TryParse(tenantClaim, out var authenticatedTenantId) ||
-                tenantContext.CurrentTenantId is not { IsEmpty: false } currentTenantId ||
+                (tenantContext.PartnerPortalId ?? tenantContext.CurrentTenantId) is not { IsEmpty: false } currentTenantId ||
                 currentTenantId.Value != authenticatedTenantId)
             {
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;

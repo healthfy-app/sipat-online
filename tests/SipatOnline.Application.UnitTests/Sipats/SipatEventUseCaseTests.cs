@@ -1,5 +1,6 @@
 using SipatOnline.Application.UnitTests.Users;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Sipats.Application.Sipats;
 using SipatOnline.Sipats.Domain.Sipats;
@@ -184,6 +185,67 @@ public sealed class SipatEventUseCaseTests
         Assert.Empty(world.Audit.Records);
     }
 
+    [Fact]
+    public async Task An_ended_training_of_a_company_with_a_term_stays_as_it_was()
+    {
+        var tenantId = new TenantId(Guid.NewGuid());
+        var world = new World(tenantId, PlatformRoles.ClientAdmin) { Term = new CompanyAccess(DateOnly.FromDateTime(CurrentTime.AddDays(10).Date)) };
+        // its last day was yesterday: the panel saves the UTC midnight that began today
+        var ended = SipatEvent.Reconstitute(Guid.NewGuid(), tenantId, "SIPAT", null, CurrentTime.AddDays(-3), new DateTimeOffset(CurrentTime.Date, TimeSpan.Zero),
+            CurrentTime.AddDays(-5), SipatEventStatus.Cancelled).Value;
+        world.Store.Events.Add(ended);
+
+        var renamed = await world.Update().HandleAsync(
+            new UpdateSipatEventCommand(ended.Id, CreateRequest() with { Title = "Outro nome" }), CancellationToken.None);
+        var back = await world.Reactivate().HandleAsync(new ReactivateSipatEventCommand(ended.Id), CancellationToken.None);
+
+        Assert.Equal("sipat.training_ended", renamed.Error.Code);
+        Assert.Equal("sipat.training_ended", back.Error.Code);
+        Assert.Equal(SipatEventStatus.Cancelled, ended.Status);
+        Assert.Empty(world.Store.Saved);
+        Assert.Empty(world.Audit.Records);
+    }
+
+    [Fact]
+    public async Task No_training_ends_after_the_company_s_last_day()
+    {
+        var tenantId = new TenantId(Guid.NewGuid());
+        // open through tomorrow: a training may end at the midnight after it, and not a day later
+        var world = new World(tenantId, PlatformRoles.ClientAdmin) { Term = new CompanyAccess(DateOnly.FromDateTime(CurrentTime.AddDays(1).Date)) };
+        var training = CreateEvent(tenantId);
+        world.Store.Events.Add(training);
+
+        var created = await world.Create().HandleAsync(CreateRequest() with { EndsAt = CurrentTime.AddDays(3) }, CancellationToken.None);
+        var moved = await world.Update().HandleAsync(
+            new UpdateSipatEventCommand(training.Id, CreateRequest() with { EndsAt = CurrentTime.AddDays(3) }), CancellationToken.None);
+
+        Assert.Equal("sipat.training_after_access", created.Error.Code);
+        Assert.Equal(ErrorKind.Conflict, moved.Error.Kind);
+        Assert.Single(world.Store.Events);
+        Assert.Empty(world.Store.Saved);
+        Assert.Empty(world.Audit.Records);
+    }
+
+    [Fact]
+    public async Task One_still_running_past_a_shortened_term_is_cancelled_and_brought_back_but_not_published()
+    {
+        var tenantId = new TenantId(Guid.NewGuid());
+        // open through today; the training runs until after tomorrow
+        var world = new World(tenantId, PlatformRoles.ClientAdmin) { Term = new CompanyAccess(DateOnly.FromDateTime(CurrentTime.Date)) };
+        var training = CreateEvent(tenantId);
+        world.Store.Events.Add(training);
+
+        var cancelled = await world.Cancel().HandleAsync(new CancelSipatEventCommand(training.Id), CancellationToken.None);
+        var back = await world.Reactivate().HandleAsync(new ReactivateSipatEventCommand(training.Id), CancellationToken.None);
+        var published = await world.Publish().HandleAsync(new PublishSipatEventCommand(training.Id), CancellationToken.None);
+
+        Assert.True(cancelled.IsSuccess);
+        Assert.True(back.IsSuccess);
+        Assert.Equal("sipat.training_after_access", published.Error.Code);
+        Assert.Equal(ErrorKind.Conflict, published.Error.Kind);
+        Assert.Equal(new[] { "sipat.cancelled", "sipat.reactivated" }, world.Audit.Records.Select(record => record.Action));
+    }
+
     private static SipatEvent CreateEvent(TenantId tenantId)
     {
         var result = SipatEvent.Create(tenantId, "SIPAT", null, CurrentTime.AddDays(1), CurrentTime.AddDays(2), CurrentTime);
@@ -203,8 +265,11 @@ public sealed class SipatEventUseCaseTests
 
         public FakeUnitOfWork UnitOfWork { get; } = new();
 
+        /// <summary>The company's time of use; with no date, nothing ends or freezes.</summary>
+        public CompanyAccess Term { get; set; } = CompanyAccess.Open;
+
         public CreateSipatEvent Create() =>
-            new(Access(), new SipatEventDataRequestValidator(), Store, Journal(), new FakeTimeProvider(CurrentTime));
+            new(Access(), new SipatEventDataRequestValidator(), Store, Journal(), Window(), new FakeTimeProvider(CurrentTime));
 
         public ListSipatEvents List() => new(Access(), new ListSipatEventsRequestValidator(), Store);
 
@@ -225,7 +290,18 @@ public sealed class SipatEventUseCaseTests
 
         private SipatEventJournal Journal() => new(UnitOfWork, Audit, new FakeTimeProvider(CurrentTime));
 
-        private ManagedSipatEvents Trainings() => new(Access(), Store, Journal());
+        private ManagedSipatEvents Trainings() => new(Access(), Store, Journal(), Window());
+
+        private TrainingWindow Window() => new(new FixedAccess(Term), new FakeCurrentActor(), new FakeTimeProvider(CurrentTime));
+    }
+
+    private sealed class FixedAccess(CompanyAccess access) : ICompanyAccessReader
+    {
+        public Task<CompanyAccess> GetAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(access);
+
+        public Task<CompanyAccess> CurrentAsync(CancellationToken cancellationToken) => Task.FromResult(access);
+
+        public Task<string> NameAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult("Empresa Boreal");
     }
 
     private sealed class FakeTenantContext(TenantId? tenantId) : ITenantContext

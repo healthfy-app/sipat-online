@@ -10,7 +10,7 @@ using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
-public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache hostCache) : ITenantStore
+public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache hostCache, CompanyAccessCache accessCache) : ITenantStore
 {
     public async Task<Tenant?> FindAsync(TenantId tenantId, CancellationToken cancellationToken)
     {
@@ -32,7 +32,7 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
 
     public async Task<IReadOnlyList<Tenant>> ListAsync(CancellationToken cancellationToken)
     {
-        var tenants = await WithoutImages(dbContext.Tenants)
+        var tenants = await WithoutImages(dbContext.Tenants.Companies())
             .OrderBy(tenant => tenant.Name)
             .ThenBy(tenant => tenant.Id)
             .ToListAsync(cancellationToken);
@@ -78,7 +78,10 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
             CustomDomain = tenant.CustomDomain,
             CreatedAt = tenant.CreatedAt,
             IsActive = tenant.IsActive,
-            Plan = tenant.Plan
+            Plan = tenant.Plan,
+            Kind = tenant.Kind,
+            PartnerId = tenant.PartnerId,
+            Cnpj = tenant.Cnpj
         });
 
     private static Tenant Reconstitute(TenantEntity entity)
@@ -100,7 +103,10 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
             entity.Name,
             branding.Value,
             entity.CreatedAt,
-            entity.IsActive);
+            entity.IsActive,
+            (TenantKind)entity.Kind,
+            entity.PartnerId is { } partner ? new TenantId(partner) : null,
+            entity.Cnpj);
         if (!tenant.IsSuccess)
         {
             throw new InvalidOperationException(
@@ -121,7 +127,10 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
             SecondaryColor = tenant.Branding.SecondaryColor.Value,
             CustomDomain = tenant.Branding.CustomDomain,
             CreatedAt = tenant.CreatedAt,
-            IsActive = tenant.IsActive
+            IsActive = tenant.IsActive,
+            Kind = (int)tenant.Kind,
+            PartnerId = tenant.PartnerId?.Value,
+            Cnpj = tenant.Cnpj?.Value
         };
 
     public async Task SaveAsync(Tenant tenant, CancellationToken cancellationToken)
@@ -139,7 +148,10 @@ public sealed class EfTenantStore(PlatformDbContext dbContext, TenantHostCache h
         entity.SecondaryColor = tenant.Branding.SecondaryColor.Value;
         entity.CustomDomain = tenant.Branding.CustomDomain;
         entity.IsActive = tenant.IsActive;
+        entity.PartnerId = tenant.PartnerId?.Value;
         await dbContext.SaveChangesAsync(cancellationToken);
         hostCache.Forget(entity.Key);
+        // the name a closed company's refusal says is the new one from the next request
+        accessCache.Forget(entity.Id);
     }
 }

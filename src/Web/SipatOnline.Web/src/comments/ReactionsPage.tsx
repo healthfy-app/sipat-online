@@ -15,7 +15,11 @@ import { LikesBoard, LikesPeriod } from './LikesBoard';
  * What the participants think, in every company, for the operation: the likes of the videos together or of one company, and
  * the comments company by company, the ones with something waiting first. The tab and the company are in the address.
  */
-export default function ReactionsPage() {
+export default function ReactionsPage({ eyebrow = 'OPERAÇÃO', description = 'O que os participantes curtem e escrevem nos vídeos, em todas as empresas.' }: {
+  /** Whose page this is: the operation's, or a partner's (the same page, with its companies). */
+  eyebrow?: string;
+  description?: string;
+} = {}) {
   const [params, setParams] = useSearchParams();
   const tab = params.get('aba') === 'comentarios' ? 'comentarios' : 'curtidas';
   const asked = params.get('empresa') ?? '';
@@ -43,11 +47,7 @@ export default function ReactionsPage() {
 
   return (
     <Page>
-      <PageHeader
-        description="O que os participantes curtem e escrevem nos vídeos, em todas as empresas."
-        eyebrow="OPERAÇÃO"
-        title="Curtidas e comentários"
-      />
+      <PageHeader description={description} eyebrow={eyebrow} title="Curtidas e comentários" />
       <Tabs onValueChange={value => set('aba', value === 'comentarios' ? value : '')} value={tab}>
         <TabsList aria-label="Curtidas e comentários">
           <TabsTrigger value="curtidas">Curtidas</TabsTrigger>

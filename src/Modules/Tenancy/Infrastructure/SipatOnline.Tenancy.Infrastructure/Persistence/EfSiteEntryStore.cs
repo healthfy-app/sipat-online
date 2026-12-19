@@ -25,7 +25,7 @@ public sealed class EfSiteEntryStore(PlatformDbContext db) : ISiteEntryStore
                 (item.Entry == (int)EntryStatus.Blocked && item.PaidAt > item.EntryAt)), cancellationToken);
 
     public Task<SiteOrder?> OfCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
-        db.SiteOrders.AsNoTracking().Where(item => item.OpenedCompanyId == companyId && item.Entry != (int)EntryStatus.None)
+        db.SiteOrders.AsNoTracking().Where(item => item.OpenedCompanyId == companyId && item.RenewsCompanyId == null && item.Entry != (int)EntryStatus.None)
             .OrderBy(item => item.CreatedAt).Select(EfSiteOrderStore.ToOrder).FirstOrDefaultAsync(cancellationToken);
 
     public async Task<SiteOrder?> MoveAsync(Guid id, EntryStatus from, EntryStatus to, DateTimeOffset at, CancellationToken cancellationToken)

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Learning.Application;
@@ -213,8 +214,9 @@ public sealed class EfLearningStore(
     public async Task<IReadOnlyList<LearningTrackCard>> ListAssignedTracksAsync(
         TenantId tenantId,
         Guid participantId,
+        TrainingFreeze freeze,
         CancellationToken cancellationToken) =>
-        (await LoadAssignedExperiencesAsync(tenantId, participantId, null, cancellationToken))
+        (await LoadAssignedExperiencesAsync(tenantId, participantId, null, freeze, cancellationToken))
             .Select(experience => experience.Track)
             .ToArray();
 
@@ -222,7 +224,7 @@ public sealed class EfLearningStore(
         TenantId tenantId,
         Guid participantId,
         CancellationToken cancellationToken) =>
-        LoadAssignedExperiencesAsync(tenantId, participantId, null, cancellationToken);
+        LoadAssignedExperiencesAsync(tenantId, participantId, null, TrainingFreeze.None, cancellationToken);
 
     public Task<IReadOnlyList<LearningParticipantProgress>> ListParticipantProgressAsync(
         TenantId tenantId,
@@ -387,7 +389,7 @@ public sealed class EfLearningStore(
         Guid participantId,
         Guid trackId,
         CancellationToken cancellationToken) =>
-        (await LoadAssignedExperiencesAsync(tenantId, participantId, trackId, cancellationToken))
+        (await LoadAssignedExperiencesAsync(tenantId, participantId, trackId, TrainingFreeze.None, cancellationToken))
             .FirstOrDefault();
 
     /// <summary>
@@ -398,10 +400,11 @@ public sealed class EfLearningStore(
         TenantId tenantId,
         Guid participantId,
         Guid? onlyTrackId,
+        TrainingFreeze freeze,
         CancellationToken cancellationToken)
     {
         var tenant = tenantId.Value;
-        var assignments = dbContext.LearningAssignments.AsNoTracking()
+        var assignments = dbContext.LearningAssignments.AsNoTracking().StillRunning(dbContext, freeze)
             .Where(assignment =>
                 assignment.TenantId == tenant &&
                 assignment.ParticipantId == participantId &&
@@ -578,7 +581,7 @@ public sealed class EfLearningStore(
     {
         // assignment, Day and lesson in one query: this runs on every save while a video plays
         var tenant = tenantId.Value;
-        var lesson = await (
+        return await (
                 from assignment in dbContext.LearningAssignments.AsNoTracking()
                 join track in dbContext.LearningTracks.AsNoTracking() on assignment.TrackId equals track.Id
                 join item in dbContext.LearningLessons.AsNoTracking() on track.CurrentRevisionId equals (Guid?)item.RevisionId
@@ -590,18 +593,11 @@ public sealed class EfLearningStore(
                       item.TenantId == tenant &&
                       item.TrackId == trackId &&
                       item.Id == lessonId
-                select new { item.RevisionId, item.Id, item.ProviderAssetReference, item.DurationMilliseconds, item.IsBonus, track.OpensOn })
+                // and when its training ends, for the participant's side to leave out one that ended
+                select new LearningLessonContext(trackId, item.RevisionId, item.Id, item.ProviderAssetReference, item.DurationMilliseconds,
+                    item.IsBonus, track.OpensOn, dbContext.SipatEvents.Where(training => training.Id == track.SipatEventId)
+                        .Select(training => (DateTimeOffset?)training.EndsAt).FirstOrDefault()))
             .FirstOrDefaultAsync(cancellationToken);
-        return lesson is null
-            ? null
-            : new LearningLessonContext(
-                trackId,
-                lesson.RevisionId,
-                lesson.Id,
-                lesson.ProviderAssetReference,
-                lesson.DurationMilliseconds,
-                lesson.IsBonus,
-                lesson.OpensOn);
     }
 
     public async Task<LearningProgress?> FindProgressAsync(

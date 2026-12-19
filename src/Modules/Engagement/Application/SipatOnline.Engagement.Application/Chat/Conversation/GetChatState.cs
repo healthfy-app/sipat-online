@@ -6,7 +6,8 @@ using SipatOnline.Engagement.Application.Help;
 namespace SipatOnline.Engagement.Application.Chat.Conversation;
 
 /// <summary>Where the person is in the chat: whether it is on, the groups with what is new, the reports and the help.</summary>
-public sealed class GetChatState(ChatAccess access, IChatDirectory directory, IChatPresence presence, IChatQueries queries, IHelpQueries help)
+public sealed class GetChatState(ChatAccess access, IChatDirectory directory, IChatPresence presence, IChatQueries queries, IHelpQueries help,
+    ICurrentActor actor)
     : IUseCase<ChatStateQuery, ChatState>
 {
     public async Task<Result<ChatState>> HandleAsync(ChatStateQuery query, CancellationToken cancellationToken)
@@ -15,7 +16,9 @@ public sealed class GetChatState(ChatAccess access, IChatDirectory directory, IC
         if (!found.IsSuccess) return Result<ChatState>.Failure(found.Error);
         var viewer = found.Value;
         var picture = await directory.PictureAsync(viewer.User, cancellationToken);
-        var channel = await help.ChannelAsync(new HelpViewer(viewer.Tenant, viewer.User, viewer.Operation, viewer.Reach, viewer.HelpEnabled), cancellationToken);
+        // the help of the company is between it and SIPAT Online: the manager of its partner sees none of it
+        var channel = actor.IsInRole(PlatformRoles.ActingPartner) ? new ChatHelp(false, false, 0, 0, 0)
+            : await help.ChannelAsync(new HelpViewer(viewer.Tenant, viewer.User, viewer.Operation, viewer.Reach, viewer.HelpEnabled), cancellationToken);
         if (!viewer.Available)
             return Result<ChatState>.Success(new ChatState(false, false, false, viewer.Moderates, viewer.Operation, viewer.User, viewer.Name,
                 picture, ChatLimits.NoticeVersion, 0, [], channel, viewer.Reach.WholeCompany));

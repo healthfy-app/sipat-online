@@ -17,7 +17,7 @@ public sealed class PromoteToAdministrator(
 {
     public async Task<Result<bool>> HandleAsync(PromoteToAdministratorCommand command, CancellationToken cancellationToken)
     {
-        var appointer = await people.AppointerAsync(cancellationToken);
+        var appointer = await people.AppointerAsync(cancellationToken, adds: true);
         if (!appointer.IsSuccess) return Result<bool>.Failure(appointer.Error);
         var tenant = appointer.Value.Tenant;
 

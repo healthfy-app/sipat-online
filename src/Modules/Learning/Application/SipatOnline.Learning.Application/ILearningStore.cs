@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Domain.Assignments;
 using SipatOnline.Learning.Domain.Progress;
@@ -64,9 +65,11 @@ public interface ILearningStore
         LearningAssignment assignment,
         CancellationToken cancellationToken);
 
+    /// <summary>The days the participant reaches: without the ones of a training the freeze leaves out.</summary>
     Task<IReadOnlyList<LearningTrackCard>> ListAssignedTracksAsync(
         TenantId tenantId,
         Guid participantId,
+        TrainingFreeze freeze,
         CancellationToken cancellationToken);
 
     Task<IReadOnlyList<LearningParticipantProgress>> ListParticipantProgressAsync(
