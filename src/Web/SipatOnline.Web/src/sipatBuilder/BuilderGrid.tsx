@@ -204,7 +204,7 @@ export default function BuilderGrid({ days, catalog, onChange, onRemoveDay, issu
   };
 
   return <DndContext accessibility={{ announcements, screenReaderInstructions }} onDragCancel={() => setCarried(null)} onDragEnd={onDragEnd} onDragStart={onDragStart} sensors={sensors}>
-    <DragOverlay modifiers={[followPointer]} dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' }}>{carried && (carried.draw ? draws.preview(carried.draw) : <DragPreview data={carried} />)}</DragOverlay>
+    <DragOverlay modifiers={[followPointer]} dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' }}>{carried && (carried.draw ? draws.preview(carried.draw) : <DragPreview data={carried} />)}</DragOverlay>{draws.editor}
     {/* on the computer the screen is as tall as the window, and the videos of the days take all that is left of it */}
     <div className="grid gap-4 short:gap-2.5 min-[761px]:flex min-[761px]:grow min-[761px]:flex-col">
       {held && onBuild && <LockedTray onBuild={onBuild} />}
