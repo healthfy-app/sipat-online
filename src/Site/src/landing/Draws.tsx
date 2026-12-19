@@ -25,7 +25,7 @@ const stages = ['Contagem', 'Sorteando', 'Ganhou'] as const;
  */
 export function Draws() {
   return (
-    <section id="sorteios" className="overflow-hidden bg-surface py-16 lg:py-20">
+    <section id="sorteios" className="overflow-clip bg-surface py-16 lg:py-20">
       <div className={cn(container, 'grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16')}>
         <Reveal><Screen /></Reveal>
         <div className="flex flex-col gap-8 max-lg:order-first">
@@ -50,7 +50,7 @@ function Screen() {
   const face = useCycle(urn.length, 420, onScreen && stage === 1);
   const shown = stage === 2 ? winner : stage === 1 ? urn[face] : null;
   return (
-    <div ref={ref} aria-hidden="true" className="relative isolate overflow-hidden rounded-[32px] bg-forest-950 p-6 text-white shadow-[0_40px_90px_-40px_rgba(7,26,22,0.7)] sm:p-8">
+    <div ref={ref} aria-hidden="true" className="relative isolate overflow-clip rounded-[32px] bg-forest-950 p-6 text-white shadow-[0_40px_90px_-40px_rgba(7,26,22,0.7)] sm:p-8">
       <div className="pointer-events-none absolute -top-32 left-1/2 -z-10 size-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(255,209,102,0.2),transparent)]" />
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">

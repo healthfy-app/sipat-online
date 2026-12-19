@@ -94,7 +94,7 @@ function PlanCard({ plan, people, highlight, onQuote }: { plan: Plan; people: nu
   return (
     <div className="relative h-full">
       <span className="absolute -top-3.5 right-5 z-10 rounded-full bg-signal px-3 py-1.5 text-xs font-extrabold text-forest-900 shadow-[0_8px_20px_-8px_rgba(224,161,0,0.8)] motion-safe:animate-pop">{highlight}</span>
-      <div className="relative isolate h-full overflow-hidden rounded-[28px] p-[2px]">
+      <div className="relative isolate h-full overflow-clip rounded-[28px] p-[2px]">
         <span aria-hidden="true" className="absolute top-1/2 left-1/2 -z-10 aspect-square w-[320%] -translate-x-1/2 -translate-y-1/2 bg-[conic-gradient(from_0deg,#ffd166,#e0a100_18%,#fff5d9_34%,#ffd166_50%,#e0a100_68%,#fff5d9_84%,#ffd166)] motion-safe:animate-turn" />
         {card}
       </div>

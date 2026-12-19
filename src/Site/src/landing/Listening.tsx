@@ -20,7 +20,7 @@ const loved = [
  */
 export function Listening() {
   return (
-    <section className="overflow-hidden bg-canvas py-16 lg:py-20">
+    <section className="overflow-clip bg-canvas py-16 lg:py-20">
       {/* one column that never grows past the screen: the lines the panel cuts with "…" would otherwise set its width */}
       <div className={cn(container, 'grid grid-cols-[minmax(0,1fr)] items-center gap-14 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16')}>
         <div className="flex flex-col gap-8">

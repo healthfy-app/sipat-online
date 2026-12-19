@@ -23,7 +23,7 @@ export function Partners({ people, onApply }: { people: string; onApply: () => v
   const margin = marginOf(plan, count);
   const sells = priceOf(plan, count, 'cliente');
   return (
-    <section id="parceiros" className="relative isolate overflow-hidden bg-forest-950 py-16 text-white lg:py-20">
+    <section id="parceiros" className="relative isolate overflow-clip bg-forest-950 py-16 text-white lg:py-20">
       <div aria-hidden="true" className="pointer-events-none absolute -top-48 -left-40 -z-10 size-[760px] rounded-full bg-[radial-gradient(closest-side,rgba(31,140,96,0.26),transparent)] motion-safe:animate-drift" />
       <div aria-hidden="true" className="pointer-events-none absolute -right-48 -bottom-56 -z-10 size-[680px] rounded-full bg-[radial-gradient(closest-side,rgba(255,209,102,0.12),transparent)] motion-safe:animate-drift-late" />
       <div className={container}>
@@ -37,7 +37,7 @@ export function Partners({ people, onApply }: { people: string; onApply: () => v
             <Point light icon={Presentation} title="Empresa de demonstração">Uma empresa sua, sem custo, no plano mais completo, para mostrar a plataforma antes de vender.</Point>
           </Reveal>
 
-          <Reveal delay={120} className="relative isolate overflow-hidden rounded-[32px] bg-forest-900 p-6 ring-1 ring-white/10 sm:p-8">
+          <Reveal delay={120} className="relative isolate overflow-clip rounded-[32px] bg-forest-900 p-6 ring-1 ring-white/10 sm:p-8">
             <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-1/3 -z-10 w-1/3 bg-linear-to-r from-transparent via-white/[0.06] to-transparent motion-safe:animate-gleam" />
             <p className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-mint-300">Tabela de revenda</p>
             <p className="mt-2 font-display text-[28px] font-extrabold leading-tight tracking-[-0.02em]">
