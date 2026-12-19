@@ -13,7 +13,7 @@ import DrawRecordView from './DrawRecordView';
 import DrawRow from './DrawRow';
 import DrawRun from './DrawRun';
 import DrawSetup from './DrawSetup';
-import DrawShow from './DrawShow';
+import DrawTelao from './DrawTelao';
 import { failureText } from './drawWords';
 
 type View = { kind: 'list' } | { kind: 'setup'; training: DrawTraining } | { kind: 'draw'; id: string } | { kind: 'record'; id: string };
@@ -63,7 +63,7 @@ export default function DrawPage() {
   if (view.kind === 'record') return <DrawRecordView id={view.id} onBack={() => setView({ kind: 'draw', id: view.id })} />;
 
   return <Page>
-    {show && <DrawShow id={show} onClose={() => { setShow(null); load(); }} />}
+    {show && <DrawTelao id={show} onClose={() => { setShow(null); load(); }} />}
     <PageHeader description="Programe os sorteios nos dias do treinamento, em Conteúdos: na hora marcada (horário de Brasília), a plataforma sorteia sozinha e publica. Abra no telão para mostrar." title="Sorteios" />
     {trainings.length === 0
       ? <EmptyState description="Quando houver um treinamento publicado, o sorteio dele aparece aqui." title="Nenhum treinamento para sortear" />
