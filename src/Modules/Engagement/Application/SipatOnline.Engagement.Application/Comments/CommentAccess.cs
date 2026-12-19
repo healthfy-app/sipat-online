@@ -13,8 +13,10 @@ public sealed class CommentAccess(ITenantContext tenantContext, ICurrentActor ac
         if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant || !Guid.TryParse(actor.UserId, out var user))
             return Result<CommentViewer>.Failure(CommentErrors.SignInAgain);
         var operation = actor.IsInRole(PlatformRoles.PlatformOperator);
+        // the partner's manager reads the company's comments from outside it, as the operation does (answering is closed to them)
+        var outside = operation || actor.IsInRole(PlatformRoles.ActingPartner);
         var member = await directory.MemberAsync(user, tenant.Value, cancellationToken);
-        if (member is null || !member.IsActive || (!operation && member.TenantId != tenant.Value)) return Result<CommentViewer>.Failure(CommentErrors.NotMember);
+        if (member is null || !member.IsActive || (!outside && member.TenantId != tenant.Value)) return Result<CommentViewer>.Failure(CommentErrors.NotMember);
         var reach = await companyReach.CurrentAsync(cancellationToken);
         return Result<CommentViewer>.Success(new CommentViewer(tenant.Value, user, operation ? SpeakerNames.Operation : member.Name,
             operation ? null : member.Picture, operation, reach.WholeCompany, !operation && member.Muted, member.Enabled, reach));
