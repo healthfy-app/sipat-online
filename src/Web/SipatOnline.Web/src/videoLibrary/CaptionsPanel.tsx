@@ -46,6 +46,8 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
 
   // Spanish first: the one language the library is translated to for now
   const spanish = progress.translations.find(item => item.language === 'es');
+  // Libras is made by itself for every captioned video: only its count is shown
+  const libras = progress.translations.find(item => item.language === 'libras');
   const toTranslate = Math.max(0, progress.captioned - (spanish ? spanish.ready + spanish.queued : 0));
   async function translate() {
     setBusy(true);
@@ -83,6 +85,7 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
           {progress.withoutSpeech > 0 && <span title="Vídeos só com música: não há fala para legendar"> · {progress.withoutSpeech} sem fala</span>}
           {progress.failed > 0 && <span className="text-destructive"> · {progress.failed} com erro</span>}
           {spanish && (spanish.ready > 0 || spanish.queued > 0) && <span> · {spanish.ready} em espanhol{spanish.queued > 0 && ` (${spanish.queued} na fila)`}</span>}
+          {libras && (libras.ready > 0 || libras.queued > 0) && <span> · {libras.ready} em Libras{libras.queued > 0 && ` (${libras.queued} na fila)`}</span>}
           {spanish && spanish.failed > 0 && <span className="text-destructive"> · {spanish.failed} traduções com erro</span>}
         </span>
         <span className="ml-auto text-sm font-semibold tabular-nums text-[#12332c]">{percent}%</span>
