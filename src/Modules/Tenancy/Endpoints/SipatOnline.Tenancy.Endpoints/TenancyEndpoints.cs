@@ -28,5 +28,6 @@ public static class TenancyEndpoints
         .MapPaymentAccountEndpoints()
         .MapEntryEndpoints()
         .MapPartnerPanelEndpoints()
-        .MapPartnerOperationEndpoints();
+        .MapPartnerOperationEndpoints()
+        .MapPartnerApplicationEndpoints();
 }

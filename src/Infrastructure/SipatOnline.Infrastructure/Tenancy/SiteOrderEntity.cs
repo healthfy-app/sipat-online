@@ -69,6 +69,9 @@ public sealed class SiteOrderEntity
     /// <summary>The company that bought another SIPAT from its panel; null for a purchase that opens a new one.</summary>
     public Guid? RenewsCompanyId { get; set; }
 
+    /// <summary>The partner whose manager bought it from the partner's panel: the company it opens is that partner's. No foreign key.</summary>
+    public Guid? PartnerId { get; set; }
+
     /// <summary>What the renewed company had before the renewal reopened it, to give back; all null until it did.</summary>
     public DateOnly? PreviousAccessUntil { get; set; }
 

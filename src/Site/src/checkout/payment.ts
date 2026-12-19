@@ -16,6 +16,8 @@ export interface NewOrder {
   phone: string;
   /** Another SIPAT of a company that exists: the ticket the company's panel gave. The server then takes the name and the address from the company. */
   renewalTicket?: string;
+  /** A new company of a partner: the ticket the partner's panel gave. The server then charges the partner's table and makes the company the partner's. */
+  partnerTicket?: string;
 }
 
 /** What the checkout of a renewal starts from: the company and its address, which stay as they are, and who may be buying. */
@@ -26,6 +28,8 @@ export interface Renewal {
   cnpj: string | null;
   name: string | null;
   email: string | null;
+  /** The company is of a partner: it is charged at the partner's table (resale.ts). */
+  resale?: boolean;
 }
 
 /** The boleto of an order, as the bank registered it. Its days are written aaaa-mm-dd. */
@@ -129,5 +133,7 @@ export const activateOrder = (ticket: string, password: string, key?: string) =>
 
 /** The company and the buyer a renewal link points to; a link that has ended is refused with its own words. */
 export const readRenewal = (ticket: string) => send<Renewal>('/orders/renewal', { ticket });
+/** The partner a purchase link of a partner's panel is of; a link that has ended is refused. */
+export const readPartnerPurchase = (ticket: string) => send<{ partner: string }>('/orders/partner', { ticket }).then(answer => answer.partner);
 /** Whether a company with this CNPJ already exists. Only a notice depends on it, so a failure is the same as not knowing. */
 export const isKnownCompany = (cnpj: string) => send<{ known: boolean }>('/orders/known-company', { cnpj }).then(answer => answer.known, () => false);

@@ -13,6 +13,7 @@ import { Field } from './Field';
 import { OrderSummary } from './OrderSummary';
 import { PaymentChoice } from './PaymentChoice';
 import { OrderError, isKnownCompany, paymentsState, newRequest, placeOrder, type NewOrder, type PaymentsState } from './payment';
+import { usePartnerPurchase } from './PartnerPurchase';
 import { RenewalCompany, useRenewal } from './RenewalCheckout';
 import { keepTicket, orderPage } from './ticket';
 import { waysOf, type Way } from './ways';
@@ -52,6 +53,8 @@ export default function CheckoutPage() {
 
   // another SIPAT of a company that exists: the link of the company's panel carries a ticket, and the server tells what it points to
   const renewalTicket = params.get('renovar');
+  // a new company of a partner: the link of the partner's panel carries a ticket, and the prices are the partner's
+  const seller = usePartnerPurchase(renewalTicket ? null : params.get('parceiro'));
   const { renewal, fixed, retry } = useRenewal(renewalTicket, data => {
     // the name and the address are the company's; the buyer's own data start from who bought last, and may be changed
     companyTyped.current = true;
@@ -137,7 +140,7 @@ export default function CheckoutPage() {
     setPlacing(true);
     setRefusal(null);
     try {
-      const purchase: Omit<NewOrder, 'request'> = { plan, people: count, value: price.value, cnpj: cnpjKey(cnpj), company: company.trim(), key: address, name: name.trim(), email: email.trim(), phone, ...(fixed && renewalTicket ? { renewalTicket } : {}) };
+      const purchase: Omit<NewOrder, 'request'> = { plan, people: count, value: price.value, cnpj: cnpjKey(cnpj), company: company.trim(), key: address, name: name.trim(), email: email.trim(), phone, ...(fixed && renewalTicket ? { renewalTicket } : {}), ...(seller.ticket ? { partnerTicket: seller.ticket } : {}) };
       const content = JSON.stringify(purchase);
       if (sent.current.content !== content) sent.current = { content, request: newRequest() };
       const order = await placeOrder({ ...purchase, request: sent.current.request }, way);
@@ -183,6 +186,7 @@ export default function CheckoutPage() {
             </div>
           )}
 
+          {seller.notice}
           {open && <ol aria-label="Etapas da compra" className="flex flex-wrap gap-2 sm:gap-2.5">
             {stepNames.map((label, index) => {
               const number = index + 1;

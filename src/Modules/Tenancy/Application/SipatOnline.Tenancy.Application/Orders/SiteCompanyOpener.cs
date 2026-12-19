@@ -25,6 +25,10 @@ public sealed class SiteCompanyOpener(ITenantStore tenants, IInitialClientAdminP
         // the address chosen with the password is as free as the one chosen with the order: never the operation's
         if (addresses.IsOperation(tenant.Key.Value)) return Result<Tenant>.Failure(SiteOrderErrors.KeyTaken);
 
+        // bought from a partner's panel: the company is born the partner's, while the partner is still there
+        if (order.PartnerId is { } partnerId && await tenants.FindAsync(new TenantId(partnerId), cancellationToken) is { Kind: TenantKind.Partner } partner)
+            tenant.LinkToPartner(partner);
+
         var added = await tenants.AddAsync(tenant, cancellationToken);
         if (!added.IsSuccess) return Result<Tenant>.Failure(SiteOrderErrors.KeyTaken);
 
