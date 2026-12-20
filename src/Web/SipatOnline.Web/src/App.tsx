@@ -1,6 +1,6 @@
 import { Menu } from 'lucide-react';
 import LanguageSwitch from './i18n/LanguageSwitch';
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   BrowserRouter,
   Link,
@@ -42,15 +42,13 @@ import { linkedTraining } from './trainings/trainingLink';
 
 import { OperationNav } from './OperationNav';
 import { ReactionTabs } from './comments/ReactionTabs';
-import { SignupWay } from './signup/SignupWay';
-import { LoginHelp } from './passwords/LoginHelp';
+import LoginPage from './login/LoginPage';
 import CompanyNav from './companies/CompanyNav';
 import PlanMedal from './companies/PlanMedal';
 import { BrandThemeContext, BuddyBrandContext, buddyBrand, tenantTheme } from './branding';
-import { imageEdgeColor } from './imageEdgeColor';
 import { reloadForNewVersion } from './lib/newVersion';
 import { operationPages } from './operationPages';
-import { afterSignIn, signInReason, stagePages } from './stagePages';
+import { afterSignIn, stagePages } from './stagePages';
 import { CompanyAdminNav } from './shell/CompanyAdminNav';
 import { SidebarAccount } from './shell/SidebarAccount';
 import ScrollToTopOnNavigate from './shell/ScrollToTopOnNavigate';
@@ -291,7 +289,7 @@ export default function App() {
               state.session ? (
                 <Navigate to={afterSignIn(getLandingPage(state.session))} replace />
               ) : (
-                <LoginPage tenant={state.tenant} onSignIn={handleSignIn} />
+                <LoginPage landing={getLandingPage} onSignIn={handleSignIn} tenant={state.tenant} version={appVersion} />
               )
             }
           />
@@ -382,7 +380,7 @@ export default function App() {
             />
             <Route
               path="/admin/ranking"
-              element={managed(<PlanDoor lock="ranking" taste={<RankingTaste />}>{session?.can.operate ? <OperationRanking tenant={tenant} /> : <Navigate replace to="/learning/ranking" />}</PlanDoor>)}
+              element={managed(<PlanDoor lock="ranking" taste={<RankingTaste />}>{session?.can.operate || partnerActing() ? <OperationRanking tenant={tenant} /> : <Navigate replace to="/learning/ranking" />}</PlanDoor>)}
             />
             <Route
               path="/platform/companies/:companyId/ranking"
@@ -486,168 +484,6 @@ const sessionAge = 5 * 60 * 1000;
 
 // the version of this deploy, set by the pipeline when the page is built (deploy/scripts/deploy-vm.sh); empty when run locally
 const appVersion = ((import.meta.env.VITE_APP_VERSION as string | undefined) ?? '').trim();
-
-function LoginPage({
-  tenant,
-  onSignIn,
-}: {
-  tenant: TenantBranding;
-  onSignIn: (loginIdentifier: string, password: string) => Promise<IdentitySession>;
-}) {
-  const navigate = useNavigate();
-  // who comes from the signup page arrives with the login already written
-  const arrived = useLocation().state as { login?: string } | null;
-  const [loginIdentifier, setLoginIdentifier] = useState(arrived?.login ?? '');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError('');
-    setIsSubmitting(true);
-
-    try {
-      const session = await onSignIn(loginIdentifier.trim(), password);
-      navigate(getLandingPage(session), { replace: true });
-    } catch (submitError) {
-      setError(getErrorMessage(submitError));
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
-  // the company's cover is a finished 1:1 piece: it shows whole, with nothing over it, and the identity moves to the form
-  const art = tenant.tenantKey === 'platform' ? null : tenant.bannerReference || null;
-  // a piece that is not square leaves room around it: that room takes the colour of the piece's own edge
-  const [artEdge, setArtEdge] = useState<string | null>(null);
-
-  return (
-    <section
-      aria-label={tenant.tenantKey === 'platform' ? 'Acesso à plataforma' : 'Acesso ao portal da empresa'}
-      className={`login-layout${art ? ' has-art' : ''}`}
-    >
-      {art ? (
-        <div className="login-brand-panel login-art-panel" style={artEdge ? { background: artEdge } : undefined}>
-          <img
-            alt={`Capa de ${tenant.tenantName}`}
-            className="login-art"
-            onLoad={(event) => setArtEdge(imageEdgeColor(event.currentTarget))}
-            src={art}
-          />
-        </div>
-      ) : (
-      <div
-        className={`login-brand-panel${tenant.tenantKey === 'platform' ? ' has-banner' : ''}`}
-        style={
-          tenant.tenantKey === 'platform'
-            ? ({ '--login-banner': 'url("/platform-login-banner.jpg")' } as React.CSSProperties)
-            : undefined
-        }
-      >
-        <TenantIdentity tenant={tenant} compact={false} logoAlone />
-        <div className="login-intro">
-          {tenant.tenantKey === 'platform' ? (
-            <>
-              <p className="eyebrow">OPERAÇÃO DA PLATAFORMA</p>
-              <h1>Gestão segura dos clientes.</h1>
-              <p>Acesse a área de operação do SIPAT Online.</p>
-            </>
-          ) : (
-            <>
-              <p className="eyebrow">CONTEÚDOS DO SEU TREINAMENTO</p>
-              <h1>Aprender também faz parte de cuidar.</h1>
-              <p>
-                Acesse os vídeos e demais conteúdos que sua empresa preparou para
-                o treinamento.
-              </p>
-            </>
-          )}
-        </div>
-        <span className="login-caption">
-          {tenant.tenantKey === 'platform' ? 'Acesso exclusivo para operadores' : 'Ambiente de aprendizagem da empresa'}
-        </span>
-      </div>
-      )}
-      <div className="login-form-panel" id="app-content" tabIndex={-1}>
-        {art && (
-          <h1 className="login-form-brand">
-            <TenantIdentity tenant={tenant} compact={false} logoAlone />
-          </h1>
-        )}
-        <form aria-labelledby="login-form-title" className="login-card" onSubmit={handleSubmit}>
-          <div className="login-form-heading">
-            <span aria-hidden="true" className="login-form-symbol">
-              <svg viewBox="0 0 24 24">
-                <rect height="10" rx="2" width="14" x="5" y="11" />
-                <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-                <path d="M12 15v2" />
-              </svg>
-            </span>
-            <div>
-              <p className="eyebrow">ACESSO SEGURO</p>
-              <h2 id="login-form-title">
-                {tenant.tenantKey === 'platform' ? 'Acesse a plataforma' : 'Entre na sua área de aprendizagem'}
-              </h2>
-            </div>
-          </div>
-          <p className="muted-copy">
-            {tenant.tenantKey === 'platform'
-              ? 'Entre com suas credenciais de operação.'
-              : 'Use o login e a senha fornecidos pela sua empresa.'}
-          </p>
-          <label htmlFor="login-identifier">Login</label>
-          <input
-            autoComplete="username"
-            id="login-identifier"
-            name="loginIdentifier"
-            onChange={(event) => setLoginIdentifier(event.target.value)}
-            placeholder="Digite seu login"
-            required
-            value={loginIdentifier}
-          />
-          <label htmlFor="login-password">Senha</label>
-          <div className="login-password-field">
-            <input
-              autoComplete="current-password"
-              id="login-password"
-              name="password"
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Digite sua senha"
-              required
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-            />
-            <button
-              aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-              aria-pressed={showPassword}
-              className="password-toggle"
-              onClick={() => setShowPassword((visible) => !visible)}
-              type="button"
-            >
-              {showPassword ? 'Ocultar' : 'Mostrar'}
-            </button>
-          </div>
-          {error && <p className="form-error" role="alert">{error}</p>}
-          <button className="button button-primary button-wide" aria-busy={isSubmitting} disabled={isSubmitting}>
-            {isSubmitting ? 'Entrando...' : <>Entrar no portal <span aria-hidden="true">→</span></>}
-          </button>
-          {tenant.tenantKey !== 'platform' && <SignupWay />}
-          <LoginHelp login={loginIdentifier} platform={tenant.tenantKey === 'platform'} />
-          <LanguageSwitch className="mx-auto" />
-          <p className="m-0 text-center text-[0.6875rem] text-muted-foreground/70">
-            <Link className="rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" to="/privacidade">Aviso legal e privacidade (LGPD)</Link>
-          </p>
-          {appVersion && <p className="m-0 text-center text-[0.6875rem] text-muted-foreground/70">
-            <Link className="rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" title="Ver o que mudou em cada versão" to="/novidades">Versão {appVersion} · o que mudou</Link>
-          </p>}
-          {signInReason() && <p className="m-0 text-center text-xs text-muted-foreground motion-safe:animate-arrive" role="status">{signInReason()}</p>}
-        </form>
-      </div>
-    </section>
-  );
-}
 
 function ProtectedPortal({
   tenant,
@@ -767,7 +603,7 @@ function ProtectedPortal({
       reaches={mine ? session.coordinates.map(unit => unit.id).join() : undefined} scopeKey={unitScopeCompany ? `company:${unitScopeCompany}` : tenant.tenantKey}>
     {/* the chat: for the people of a company, and for the operation while it is inside one */}
     {(!isPlatformOperator || isInsideCompany()) && <Suspense fallback={null}><ChatWidget aboveBottomBar={isLearnerOnly} key={isPlatformOperator ? location.pathname.split('/').slice(0, 4).join('/') : 'company'} /></Suspense>}
-    <div className={`portal-layout${isLearnerOnly ? ' portal-layout-learner' : ''}${isPlatformOperator ? ' portal-layout-platform' : ''}${isPlatformCompanyContext ? ' portal-layout-company-context' : ''}${/^\/platform\/courses\/[^/]+\/edit$/.test(location.pathname) ? ' portal-layout-course-editor' : ''}`}>
+    <div className={`portal-layout${isLearnerOnly ? ' portal-layout-learner' : ''}${isPlatformOperator ? ' portal-layout-platform' : ''}${isPlatformCompanyContext || partnerActing() ? ' portal-layout-company-context' : ''}${/^\/platform\/courses\/[^/]+\/edit$/.test(location.pathname) ? ' portal-layout-course-editor' : ''}`}>
       {!isLearnerOnly && isPlatformCompanyContext && (
         <aside aria-label="Modo de administração da empresa" className="company-context-banner" role="status">
           <span>

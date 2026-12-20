@@ -1,15 +1,10 @@
 import { Link } from 'react-router-dom';
 
 /**
- * Under the login form: the way back in for who forgot the password (a company's people only; the operation has none
- * here) and who to turn to. The login already typed goes along, so it is not typed twice.
+ * Beside the password field of a company's login: the way back in for who forgot the password. The login already
+ * typed goes along, so it is not typed twice. The operation has none here.
  */
-export function LoginHelp({ platform, login }: { platform: boolean; login: string }) {
-  if (platform) return <p className="login-help">Acesso exclusivo para a equipe de operação.</p>;
-  return <>
-    <p className="m-0 mt-1 text-center text-sm">
-      <Link className="rounded-sm font-bold text-(--green) underline-offset-4 hover:underline" state={{ login: login.trim() }} to="/esqueci-senha">Esqueci minha senha</Link>
-    </p>
-    <p className="login-help">Precisa de ajuda? Fale com o administrador da sua empresa.</p>
-  </>;
+export function LoginHelp({ login }: { login: string }) {
+  return <Link className="rounded-sm text-sm font-bold text-(--green) underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--green)"
+    state={{ login: login.trim() }} to="/esqueci-senha">Esqueci minha senha</Link>;
 }

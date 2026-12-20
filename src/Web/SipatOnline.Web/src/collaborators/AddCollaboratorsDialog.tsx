@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
+import { askCompanyAddress } from '@/companies/insideCompanyAddress';
 import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { serializeCredentialCsv } from '@/participantCsv';
@@ -187,12 +188,12 @@ export default function AddCollaboratorsDialog({ onClose, onCreated, companyId, 
     } finally { setBusy(false); setSaving(null); }
   }
 
-  function downloadCredentials() {
+  async function downloadCredentials() {
     if (!result) return;
     const entries = result.credentials.map(credential => ({
       displayName: credential.name, loginIdentifier: credential.login, initialPassword: passwords.get(credential.row) ?? '',
     }));
-    downloadCsv(`acessos-colaboradores-${new Date().toISOString().slice(0, 10)}.csv`, serializeCredentialCsv(entries, `${window.location.origin}/login`));
+    downloadCsv(`acessos-colaboradores-${new Date().toISOString().slice(0, 10)}.csv`, serializeCredentialCsv(entries, `${await askCompanyAddress()}/login`));
     setDownloaded(true); setError(stoppedAt === null ? '' : stopMessage(stoppedAt));
   }
 
@@ -335,7 +336,7 @@ export default function AddCollaboratorsDialog({ onClose, onCreated, companyId, 
             </p>
             {result.credentials.length > 0 && <div className="grid gap-2 rounded-lg bg-warning-soft p-3 text-sm">
               <p className="m-0">Se quiser, baixe a lista de acessos (nome, login, senha e endereço) para entregar aos colaboradores.</p>
-              <Button className="justify-self-start" disabled={busy} onClick={downloadCredentials}>{downloaded ? 'Baixar o arquivo de acessos novamente' : 'Baixar o arquivo de acessos'}</Button>
+              <Button className="justify-self-start" disabled={busy} onClick={() => void downloadCredentials().catch(failure => setError(getErrorMessage(failure)))}>{downloaded ? 'Baixar o arquivo de acessos novamente' : 'Baixar o arquivo de acessos'}</Button>
             </div>}
           </div>}
           <DialogActions>

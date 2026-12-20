@@ -1,5 +1,6 @@
-import { getCompanyAdministrationId, getPlatformDashboard } from '@/api';
+import { getCompanyAdministrationId, getPlatformDashboard, partnerActing } from '@/api';
 import { companyAddress } from '@/companies/CompanyAddress';
+import { askCompanyAddress } from '@/companies/insideCompanyAddress';
 
 /**
  * The link of a training, to hand to the people who will take it: the company's own address, straight on that
@@ -51,6 +52,9 @@ export async function trainingLink(sipatId: string, basePath: string, operator: 
     const company = (await getPlatformDashboard()).find(item => item.id === companyId);
     if (!company) throw new Error('Não encontrei o endereço desta empresa.');
     origin = companyAddress(company.key);
+  } else if (partnerActing()) {
+    // the partner's manager, inside the company, is on the partner's address
+    origin = await askCompanyAddress();
   }
   return `${origin}/learning?treinamento=${sipatId}`;
 }

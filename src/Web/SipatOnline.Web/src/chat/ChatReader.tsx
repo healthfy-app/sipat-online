@@ -41,18 +41,18 @@ export default function ChatReader({ companies, readOnly = false }: { companies:
   const picked = 'bg-accent font-semibold text-accent-foreground';
   return (
     <section aria-label="Conversas das empresas" className="grid h-[calc(100dvh-15rem)] min-h-112 grid-cols-[14rem_14rem_minmax(0,1fr)] overflow-hidden rounded-xl bg-card shadow-card max-[980px]:h-auto max-[980px]:grid-cols-1">
-      <nav aria-label="Empresas com o chat ligado" className="grid content-start gap-0.5 overflow-y-auto border-r border-border p-2 max-[980px]:max-h-44 max-[980px]:border-r-0 max-[980px]:border-b">
-        <p className="m-0 px-3 py-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-muted-foreground">Empresas</p>
+      <nav aria-label="Empresas com o chat ligado" className="grid grid-cols-[minmax(0,1fr)] content-start gap-0.5 overflow-y-auto border-r border-border p-2 max-[980px]:max-h-44 max-[980px]:border-r-0 max-[980px]:border-b">
+        <p className="m-0 flex min-h-8 items-center px-3 text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-muted-foreground">Empresas</p>
         {on.map(company => (
           <button aria-current={company.id === companyId} className={cn(item, company.id === companyId && picked)} key={company.id} onClick={() => setCompanyId(company.id)} type="button">
-            <span className="truncate">{company.name}</span>
+            <span className="truncate" title={company.name}>{company.name}</span>
           </button>
         ))}
       </nav>
-      <nav aria-label="Grupos da empresa" className="grid content-start gap-0.5 overflow-y-auto border-r border-border p-2 max-[980px]:max-h-44 max-[980px]:border-r-0 max-[980px]:border-b">
+      <nav aria-label="Grupos da empresa" className="grid grid-cols-[minmax(0,1fr)] content-start gap-0.5 overflow-y-auto border-r border-border p-2 max-[980px]:max-h-44 max-[980px]:border-r-0 max-[980px]:border-b">
         <div className="flex items-center justify-between">
           <p className="m-0 px-3 py-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-muted-foreground">Grupos</p>
-          <button aria-label={sound.on ? 'Desligar o som do chat' : 'Ligar o som do chat'} className="grid size-8 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          <button aria-label={sound.on ? 'Desligar o som do chat' : 'Ligar o som do chat'} className="grid size-8 min-h-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
             onClick={() => { sound.toggle(); }} title={sound.on ? 'Som ligado' : 'Som desligado'} type="button">
             {sound.on ? <Bell aria-hidden="true" className="size-4" /> : <BellOff aria-hidden="true" className="size-4" />}
           </button>

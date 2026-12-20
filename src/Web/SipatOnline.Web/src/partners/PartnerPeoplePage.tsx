@@ -31,14 +31,14 @@ export default function PartnerPeoplePage() {
         ? <CompanyPeople company={company} onBack={() => setCompany(null)} />
         : panel.value.cards.length === 0
           ? <EmptyState description="Quando você tiver empresas, as pessoas delas aparecem aqui, empresa por empresa." title="Nenhuma empresa ainda" />
-          : <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-3 p-0">
+          : <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))] gap-3 p-0">
             {panel.value.cards.map(card => (
               <li key={card.id}>
                 <button className="group flex w-full cursor-pointer items-center gap-4 rounded-2xl border-0 bg-card p-4 text-left shadow-card transition-[box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:shadow-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0"
                   onClick={() => setCompany(card)} type="button">
                   <CompanyAvatar className="size-12 rounded-xl p-1 text-base" logo={card.logoReference} name={card.name} />
                   <span className="grid min-w-0 flex-1 gap-0.5">
-                    <strong className="truncate text-base font-semibold tracking-tight">{card.name}</strong>
+                    <strong className="truncate text-base font-semibold tracking-tight" title={card.name}>{card.name}</strong>
                     <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><Users aria-hidden="true" className="size-4" />{peopleText(card)}</span>
                   </span>
                   <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5" />

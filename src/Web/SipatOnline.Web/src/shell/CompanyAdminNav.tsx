@@ -3,9 +3,9 @@ import {
   ShieldCheck, Trophy, UserPlus, Users,
 } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
-import type { CompanyCapabilities, TenantBranding } from '@/api';
+import { partnerActing, type CompanyCapabilities, type TenantBranding } from '@/api';
 import { CommentsBadge } from '@/comments/CommentsBadge';
-import { companyAddress } from '@/companies/CompanyAddress';
+import { insideCompanyAddress } from '@/companies/insideCompanyAddress';
 import { planOptions, planRank } from '@/companies/PlanSelect';
 import { DrawLink } from '@/operationPages';
 import { metalButton } from '@/plans/metal';
@@ -57,7 +57,7 @@ export function CompanyAdminNav({ administers, capabilities, learns, operation, 
     {/* who has the chat has its button over every page; who does not sees here what it is */}
     {administers && isLocked(capabilities, 'chat') && <SideLink icon={MessagesSquare} to="/admin/chat" trail={planTag('chat')}>Chat</SideLink>}
     {/* the operation and a company without the games see the panel's page; the company's people, the participants' */}
-    <SideLink icon={Trophy} to={operation || isLocked(capabilities, 'ranking') ? '/admin/ranking' : '/learning/ranking'} trail={planTag('ranking')}>Ranking dos jogos</SideLink>
+    <SideLink icon={Trophy} to={operation || partnerActing() || isLocked(capabilities, 'ranking') ? '/admin/ranking' : '/learning/ranking'} trail={planTag('ranking')}>Ranking dos jogos</SideLink>
     <DrawLink />
 
     {administers && <>
@@ -74,8 +74,7 @@ export function CompanyAdminNav({ administers, capabilities, learns, operation, 
     {/* the company's address on its poster, for whoever runs the company or a unit of it (and the operation inside it) */}
     <PromoteButton load={() => Promise.resolve({
       name: tenant.tenantName, logo: tenant.logoReference, color: tenant.primaryColor,
-      // the operation inside a company is on its own address: the company's is made from the company's key
-      address: tenant.platformPortal ? companyAddress(tenant.tenantKey) : window.location.origin,
+      address: insideCompanyAddress(tenant.tenantKey),
     })} />
     {/* the partner's manager buys it too, at the site's checkout: the way up is everyone's who administers */}
     {administers && capabilities?.plan && capabilities.plan !== 'Diamante' && <NavLink
