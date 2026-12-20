@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.67.0', date: '20/12/2026', title: 'Tela de entrada integrada à capa da empresa',
+    changes: [
+      { kind: 'melhoria', text: 'A tela de entrada ficou mais simples: a logo, "Entre no seu treinamento", login, senha e o botão Entrar. "Esqueci minha senha" fica ao lado do campo da senha, e tudo cabe na tela sem rolar, também em notebook.' },
+      { kind: 'melhoria', text: 'A capa da empresa agora faz parte da tela inteira: o fundo assume a cor da própria capa e o formulário fica numa folha branca sobre ela. No celular a capa ocupa a largura toda, sem perder texto nem desenho.' },
+      { kind: 'correcao', text: 'A faixa de outra cor que aparecia em volta da capa na tela de entrada não aparece mais.' },
+    ],
+  },
+  {
     version: '1.66.1', date: '20/12/2026', title: 'Portal do parceiro: endereço da empresa, ranking e telas',
     changes: [
       { kind: 'correcao', text: 'Quando o gestor do parceiro está dentro de uma empresa, o QR Code, o cartaz, os links de cadastro e de treinamento e o arquivo de acessos levam ao endereço da empresa, e não ao do parceiro. Quem baixou ou imprimiu antes precisa gerar de novo.' },

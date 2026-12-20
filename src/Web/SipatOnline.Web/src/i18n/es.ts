@@ -1130,7 +1130,7 @@ const es: Dictionary = {
   "Entrar no portal": "Entrar al portal",
   "Entrar quando liberar": "Entrar cuando lo liberen",
   "Entre com suas credenciais de operação.": "Entra con tus credenciales de operación.",
-  "Entre na sua área de aprendizagem": "Entra en tu área de aprendizaje",
+  "Entre no seu treinamento": "Entra en tu capacitación",
   "Entre para ver o histórico das versões.": "Entra para ver el historial de versiones.",
   "Entre, veja a grade de cada dia e use na sua empresa.": "Entra, mira la grilla de cada día y úsala en tu empresa.",
   "Entregar os treinamentos de segurança do trabalho e comprovar a sua participação.": "Entregar las capacitaciones de seguridad en el trabajo y comprobar tu participación.",

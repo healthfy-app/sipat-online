@@ -1,15 +1,5 @@
-.login-layout {
-  --login-forest: #0b241f;
-  display: grid;
-  min-height: 100vh;
-  min-height: 100svh;
-  grid-template-columns: minmax(0, 1.04fr) minmax(25rem, 0.96fr);
-  overflow: hidden;
-  background: var(--surface-soft);
-  font-family: "Plus Jakarta Sans", Inter, Arial, sans-serif;
-}
-
 .login-brand-panel {
+  --login-forest: #0b241f;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -130,190 +120,7 @@
   font-size: 0.78rem;
 }
 
-.login-form-panel {
-  display: grid;
-  min-width: 0;
-  place-items: center;
-  padding: clamp(1.5rem, 5vw, 4.5rem);
-  background:
-    radial-gradient(ellipse at 90% 8%, rgb(20 105 75 / 8%), transparent 34%),
-    var(--surface-soft);
-}
-
-.login-card {
-  position: relative;
-  display: grid;
-  width: min(100%, 28rem);
-  gap: 0.7rem;
-  padding: clamp(2rem, 4vw, 3rem);
-  border: 1px solid rgb(255 255 255 / 90%);
-  border-top: 4px solid var(--green);
-  border-radius: 1.5rem;
-  background: #fff;
-  box-shadow: 0 2rem 5rem rgb(11 36 31 / 12%), 0 0.2rem 0.8rem rgb(11 36 31 / 4%);
-}
-
-.login-form-heading {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.9rem;
-  margin-bottom: 0.2rem;
-}
-
-.login-form-symbol {
-  display: grid;
-  flex: 0 0 3rem;
-  width: 3rem;
-  height: 3rem;
-  place-items: center;
-  border: 1px solid var(--green-line, #cdd7d3);
-  border-radius: 1rem;
-  color: var(--green);
-  background: var(--green-soft, #e7f3ec);
-}
-
-.login-form-symbol svg {
-  width: 1.5rem;
-  height: 1.5rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.8;
-}
-
-.login-form-heading .eyebrow {
-  margin: 0 0 0.4rem;
-  color: var(--green);
-}
-
-.login-card h2 {
-  margin: 0;
-  color: var(--ink);
-  font-size: clamp(1.55rem, 2.4vw, 1.9rem);
-  font-weight: 700;
-  letter-spacing: -0.045em;
-  line-height: 1.2;
-  text-wrap: balance;
-}
-
-.login-card .muted-copy {
-  margin: 0 0 0.25rem;
-  color: #4a5d56;
-  font-size: 0.9rem;
-  line-height: 1.6;
-}
-
-.login-card label {
-  margin-top: 0.55rem;
-  color: #30453d;
-  font-size: 0.82rem;
-  font-weight: 700;
-}
-
-.login-card input {
-  min-height: 3.35rem;
-  padding: 0 0.95rem;
-  border: 1px solid #7d8d85;
-  border-radius: 0.75rem;
-  color: var(--ink);
-  background: #fff;
-  font: inherit;
-  font-size: 0.95rem;
-  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
-}
-
-.login-card input:hover {
-  border-color: #667a70;
-}
-
-.login-card input:focus {
-  border-color: var(--green);
-  background: #fcfefd;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 13%, transparent);
-  outline: none;
-}
-
-.login-password-field {
-  position: relative;
-}
-
-.login-password-field input {
-  padding-right: 5.5rem;
-}
-
-.password-toggle {
-  position: absolute;
-  top: 50%;
-  right: 0.45rem;
-  min-width: 4.5rem;
-  min-height: 2.65rem;
-  padding: 0 0.55rem;
-  border: 0;
-  border-radius: 0.625rem;
-  color: var(--green);
-  background: transparent;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.76rem;
-  font-weight: 700;
-  transform: translateY(-50%);
-}
-
-.password-toggle:hover {
-  background: var(--green-soft);
-}
-
-.login-card .button-wide {
-  display: flex;
-  min-height: 3.4rem;
-  justify-content: space-between;
-  margin-top: 0.7rem;
-  padding-inline: 1.1rem;
-  border: 0;
-  border-radius: 0.75rem;
-  color: #fff;
-  background: var(--green);
-  font: inherit;
-  font-size: 0.92rem;
-  font-weight: 700;
-  box-shadow: 0 0.6rem 1.25rem color-mix(in srgb, var(--green) 22%, transparent);
-  transition: background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
-}
-
-.login-card .button-wide:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--green) 88%, #0b241f);
-  box-shadow: 0 0.8rem 1.5rem color-mix(in srgb, var(--green) 28%, transparent);
-  transform: translateY(-1px);
-  filter: none;
-}
-
-.login-card .button-wide > span {
-  font-size: 1.25rem;
-  line-height: 1;
-}
-
-.login-help {
-  margin: 0.5rem 0 0;
-  color: #4a5d56;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  text-align: center;
-}
-
-.login-layout :is(a, button, input):focus-visible {
-  outline: 3px solid var(--green);
-  outline-offset: 3px;
-}
-
-.login-card .form-error {
-  font-size: 0.82rem;
-}
-
 @media (max-width: 900px) and (min-width: 761px) {
-  .login-layout {
-    grid-template-columns: minmax(0, 0.95fr) minmax(22rem, 1.05fr);
-  }
 
   .login-brand-panel {
     padding: 2rem;
@@ -322,17 +129,9 @@
   .login-intro h1 {
     font-size: clamp(2.5rem, 5.5vw, 3.75rem);
   }
-
-  .login-form-panel {
-    padding: 2rem;
-  }
 }
 
 @media (max-width: 760px) {
-  .login-layout {
-    grid-template-columns: minmax(0, 1fr);
-    overflow: visible;
-  }
 
   .login-brand-panel {
     min-height: 0;
@@ -358,16 +157,6 @@
   .login-caption {
     display: none;
   }
-
-  .login-form-panel {
-    padding: 1.25rem clamp(1rem, 5vw, 2rem) 2.25rem;
-  }
-
-  .login-card {
-    width: min(100%, 34rem);
-    padding: clamp(1.5rem, 6vw, 2.25rem);
-    border-radius: 1.25rem;
-  }
 }
 
 @media (max-width: 420px) {
@@ -381,106 +170,6 @@
 
   .login-intro h1 {
     font-size: clamp(2rem, 9.5vw, 2.6rem);
-  }
-
-  .login-form-panel {
-    padding-inline: 0.8rem;
-  }
-
-  .login-card {
-    padding: 1.5rem 1.2rem;
-    border-radius: 1.1rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .login-card input,
-  .login-card .button-wide {
-    transition: none;
-  }
-
-  .login-card .button-wide:hover:not(:disabled) {
-    transform: none;
-  }
-}
-
-/* Banner da empresa: peça pronta 1:1. O painel é um quadrado da altura da tela e mostra a peça inteira,
-   sem desfoque, sem véu e sem texto por cima; o que sobrar ao redor fica na cor do painel. */
-.login-layout.has-art {
-  grid-template-columns: min(100vh, 58vw) minmax(0, 1fr);
-  grid-template-columns: min(100svh, 58vw) minmax(0, 1fr);
-}
-
-.login-art-panel {
-  display: grid;
-  padding: 0;
-  place-items: center;
-  background: var(--login-forest);
-}
-
-.login-art-panel::before,
-.login-art-panel::after {
-  display: none;
-}
-
-/* presa ao painel, não ao tamanho natural do arquivo: assim cabe inteira em qualquer tela */
-.login-art {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.login-layout.has-art .login-form-panel {
-  align-content: center;
-  gap: 1.5rem;
-}
-
-.login-form-brand {
-  width: min(100%, 28rem);
-  margin: 0;
-  font: inherit;
-}
-
-.login-form-brand .tenant-identity {
-  gap: 0.75rem;
-}
-
-.login-form-brand .tenant-name {
-  color: var(--ink);
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.login-form-brand .sipat-default-logo,
-.login-form-brand .tenant-logo {
-  width: auto;
-  max-width: 9rem;
-  height: 2.5rem;
-  object-fit: contain;
-}
-
-@media (max-width: 760px) {
-  .login-layout.has-art {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* no celular a peça fica no topo, inteira, e nunca passa de 40% da tela: o formulário aparece sem rolar muito */
-  .login-art-panel {
-    min-height: 0;
-    padding: 0;
-  }
-
-  .login-art-panel {
-    height: min(100vw, 40vh);
-    height: min(100vw, 40svh);
-  }
-
-  .login-form-brand {
-    width: min(100%, 34rem);
   }
 }
 
