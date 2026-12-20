@@ -1,8 +1,8 @@
 import { Link2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { getPlatformDashboard, getSignupDesk, type SignupDesk } from '@/api';
-import { companyAddress } from '@/companies/CompanyAddress';
+import { getCompanyAdministrationId, getPlatformDashboard, getSignupDesk, type SignupDesk } from '@/api';
+import { addressBeside } from '@/companies/insideCompanyAddress';
 import { Button } from '@/components/ui/button';
 import { Page, PageHeader, Stat } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
@@ -60,7 +60,7 @@ export default function SignupDeskPage({ company, logo, companyId, changesDoor =
   const ready = desk !== null;
   useEffect(() => { if (ready) (asked === 'links' ? links : asked === 'lista' ? list : null)?.current?.scrollIntoView?.({ block: 'nearest' }); }, [asked, ready]);
   const showLinks = () => links.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-  const origin = /^ops\./.test(window.location.hostname) && desk ? companyAddress(desk.companyKey) : window.location.origin;
+  const origin = desk && (companyId || getCompanyAdministrationId()) ? addressBeside(desk.companyKey) : window.location.origin;
   const changed = async () => { await load(); window.dispatchEvent(new Event(signupChanged)); };
   const guarded = desk?.links.filter(link => link.guarded && link.state === 'open') ?? [];
   const full = desk?.maxPeople !== null && desk !== null && desk.people >= (desk.maxPeople ?? Infinity);

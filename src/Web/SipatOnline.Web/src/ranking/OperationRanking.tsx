@@ -1,9 +1,9 @@
 import { ArrowUpRight, Eye } from 'lucide-react';
-import { getCompanyAdministrationId, type TenantBranding } from '@/api';
+import { getCompanyAdministrationId, partnerActing, type TenantBranding } from '@/api';
 import RankingPage from './RankingPage';
 
 /**
- * The games ranking for the operation entered in a company as its administrator (/admin/ranking): the page the
+ * The games ranking for the operation, or the partner's manager, inside a company (/admin/ranking): the page the
  * company's people see, as they see it, inside the panel; the company's own administrators go to that page itself
  * (/learning/ranking). The numbers of every game and question stay in the operation's own page of the company, one
  * click away.
@@ -16,7 +16,7 @@ export default function OperationRanking({ tenant }: { tenant: TenantBranding })
         <Eye aria-hidden="true" className="size-4 shrink-0" />Como as pessoas da empresa veem o ranking.
       </p>
       {/* a page of the operation's address: it is opened anew, out of the company's administration */}
-      {companyId && <a className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary no-underline hover:underline"
+      {companyId && !partnerActing() && <a className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary no-underline hover:underline"
         href={`/platform/companies/${encodeURIComponent(companyId)}/ranking`}>
         Ver os números de cada jogo<ArrowUpRight aria-hidden="true" className="size-4" />
       </a>}
