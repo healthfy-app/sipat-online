@@ -12,6 +12,7 @@ export function bounceNativeSeek(rules: PlayerRules, currentS: number, furthestS
   return rules.watchInOrder && currentS > furthestS + 1 ? furthestS : null;
 }
 
+/** The speed the rules leave the video at. A fixed speed still lets it stand still (0): the Libras avatar stops it to finish a sentence. */
 export function enforcedRate(rules: PlayerRules, rate: number): number {
-  return rules.fixedSpeed ? 1 : rate;
+  return rules.fixedSpeed && rate !== 0 ? 1 : rate;
 }

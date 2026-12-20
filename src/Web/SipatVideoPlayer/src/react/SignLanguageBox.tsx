@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { ArrowLeftRight, X } from 'lucide-react';
+import { ArrowLeftRight, Hourglass, X } from 'lucide-react';
 import { parseSignCues, withoutFullStop, type SignCue } from '../core/signs';
 import { refineGloss } from '../core/gloss';
 import { findAvatar, findSigns, signNames, type AvatarHome } from './avatarHome';
 import { texts } from './texts';
 import { useSigning } from './useSigning';
 
-/** How long the avatar may take to come up before the box offers to try again (ms). */
+/** How long the avatar may go without coming any closer before the box offers to try again (ms). */
 const patienceMs = 25_000;
+/** Where the choice of the video waiting for the avatar is kept: it waits, unless the participant said not to. */
+const waitKey = 'sipat-player-libras-wait';
+/** How many times, in a video, the box says why the video stopped: after that the participant knows. */
+const waitNotes = 3;
+/** A stop this long was long enough for its note to be read (ms): shorter ones do not count as said. */
+const notedAfterMs = 1500;
 /** How long after the avatar says it is up its picture is taken as drawn, when it cannot say so itself (ms). */
 const drawnAnywayMs = 1500;
 /** The same for our own avatar, which says when it drew: only so that a browser where it never says does not hide it. */
@@ -102,6 +108,15 @@ export default function SignLanguageBox({ videoRef, src, onClose }: {
   const up = useRef(false);
   const [attempt, setAttempt] = useState(0);
   const [left, setLeft] = useState(false);
+  const [waits, setWaits] = useState(() => {
+    try { return window.localStorage.getItem(waitKey) !== 'off'; } catch { return true; }
+  });
+  const chooseWaits = (on: boolean) => {
+    setWaits(on);
+    try { window.localStorage.setItem(waitKey, on ? 'on' : 'off'); } catch { /* private mode */ }
+  };
+  const [noted, setNoted] = useState(0);
+  const waitingSince = useRef(0);
   const [avatar, setAvatar] = useState<AvatarHome | null>(null);
   const [signsAt, setSignsAt] = useState<string | null>(null);
 
@@ -142,16 +157,26 @@ export default function SignLanguageBox({ videoRef, src, onClose }: {
     setDrawn(false);
     heard.current = false;
     up.current = false;
+    // a slow download is not a failed one: the patience starts again each time the avatar comes closer
+    let timer = 0;
+    let far = 0;
+    const patience = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setState(current => current === 'loading' ? 'failed' : current), patienceMs);
+    };
     const onMessage = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || event.data?.type !== 'unity_event') return;
-      if (event.data.event === 'update_progress') setProgress(Number(event.data.data) || 0);
-      else {
+      if (event.data.event === 'update_progress') {
+        const now = Number(event.data.data) || 0;
+        setProgress(now);
+        if (now > far) { far = now; patience(); }
+      } else {
         up.current = event.data.event !== 'on_error';
         setState(up.current ? 'ready' : 'failed');
       }
     };
     window.addEventListener('message', onMessage);
-    const timer = window.setTimeout(() => setState(current => current === 'loading' ? 'failed' : current), patienceMs);
+    patience();
     return () => { window.removeEventListener('message', onMessage); window.clearTimeout(timer); };
   }, [attempt, avatar]);
 
@@ -162,7 +187,14 @@ export default function SignLanguageBox({ videoRef, src, onClose }: {
     return () => window.clearTimeout(timer);
   }, [state, drawn]);
 
-  useSigning(frame, videoRef, { avatar, signsAt, cues, known, ready: state === 'ready' });
+  const { waiting, canWait } = useSigning(frame, videoRef, { avatar, signsAt, cues, known, ready: state === 'ready', coming: able && state === 'loading', waits });
+  // the box says why the video stopped only the first times: each stop long enough to read the note counts, as it
+  // ends (not the wait for an avatar still coming, which has its own note)
+  useEffect(() => {
+    if (waiting) { waitingSince.current = drawn ? Date.now() : 0; return; }
+    if (waitingSince.current && Date.now() - waitingSince.current >= notedAfterMs) setNoted(count => count + 1);
+    waitingSince.current = 0;
+  }, [waiting]);
 
   const percent = Math.round(progress * 100);
   if (!able) return <div className={`sipat-player-libras${left ? ' is-left' : ''}`} role="region" aria-label={texts.signLanguageBox}>
@@ -178,12 +210,18 @@ export default function SignLanguageBox({ videoRef, src, onClose }: {
       ref={frame} src={avatar.page} tabIndex={-1} title={texts.signLanguageBox} />}
     {state !== 'failed' && !drawn && <span className="sipat-player-libras-status" role="status">
       {texts.signLanguageLoading}{state === 'loading' && percent > 0 && percent < 100 ? ` ${percent}%` : ''}
+      {waiting && <button onClick={() => chooseWaits(false)} type="button">{texts.signLanguageNoWait}</button>}
+    </span>}
+    {state === 'ready' && drawn && waiting && noted < waitNotes && <span className="sipat-player-libras-status is-waiting" role="status">
+      {texts.signLanguageWaiting}
+      <button onClick={() => chooseWaits(false)} type="button">{texts.signLanguageNoWait}</button>
     </span>}
     {state === 'failed' && <span className="sipat-player-libras-status" role="alert">
       {texts.signLanguageFailed}
       <button onClick={() => setAttempt(value => value + 1)} type="button">{texts.retry}</button>
     </span>}
     <span className="sipat-player-libras-tools">
+      {canWait && <button aria-label={texts.signLanguageWait} aria-pressed={waits} className={waits ? 'is-on' : undefined} onClick={() => chooseWaits(!waits)} title={texts.signLanguageWait} type="button"><Hourglass aria-hidden="true" /></button>}
       <button aria-label={texts.signLanguageSide} onClick={() => setLeft(value => !value)} title={texts.signLanguageSide} type="button"><ArrowLeftRight aria-hidden="true" /></button>
       <button aria-label={texts.signLanguageClose} onClick={onClose} title={texts.signLanguageClose} type="button"><X aria-hidden="true" /></button>
     </span>

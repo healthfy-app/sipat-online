@@ -40,6 +40,83 @@ export function nextSentence(cues: SignCue[], last: number, time: number, lead: 
   return onTime < cues.length ? { index: onTime, handAt } : null;
 }
 
+/**
+ * How long before the end of a sentence the video stops for the avatar (s): inside the sentence still, so its
+ * subtitle stays on the screen while the avatar finishes it.
+ */
+export const waitBeforeEnd = 0.1;
+
+/**
+ * The sentence the avatar signs next when the video waits for it: every sentence, in order. Only what the video has
+ * already gone through is left out (after a jump, or a page that was out of view): a sentence being spoken whose
+ * signs could no longer begin before its speech ends.
+ */
+export function sentenceInOrder(cues: SignCue[], last: number, time: number, lead: number): { index: number; handAt: number } | null {
+  let index = last + 1;
+  while (index < cues.length && time > cues[index].start && cues[index].end < time + lead) index++;
+  return index < cues.length ? { index, handAt: cues[index].start - lead } : null;
+}
+
+/**
+ * The moment of the video to stop at until the avatar can take sentence `index`. As late as it can be: what the
+ * avatar takes to begin (`lead`) before the sentence. But never in the middle of the words of the sentence before
+ * it: when the two are closer than that, the video stops as that one ends, the way a speaker stops for an interpreter.
+ */
+export function waitPoint(cues: SignCue[], index: number, lead: number): number {
+  const before = index > 0 ? Math.min(cues[index - 1].end, cues[index].start) - waitBeforeEnd : 0;
+  return Math.max(0, cues[index].start - lead, before);
+}
+
+/**
+ * How long before its end the video stops for the avatar to finish the last sentence (s). What comes after a video
+ * (a countdown over it, the next video) would cut the avatar in the middle of it.
+ */
+export const waitBeforeVideoEnd = 0.4;
+
+/** A first sign that comes this much before its word is still with it (s): a video that goes is not stopped for less. */
+export const earlyStart = 0.15;
+
+/**
+ * The moment of the video to stop at while the avatar is still signing sentence `index`: as its words end, the way a
+ * speaker stops for an interpreter, with its subtitle still on the screen. Never after the next sentence began, nor
+ * at the very end of the video (`duration`).
+ */
+export function finishPoint(cues: SignCue[], index: number, duration: number): number {
+  const next = index + 1 < cues.length ? cues[index + 1].start : Infinity;
+  const videoEnd = Number.isFinite(duration) ? duration - waitBeforeVideoEnd : Infinity;
+  return Math.max(0, Math.min(Math.min(cues[index].end, next) - waitBeforeEnd, videoEnd));
+}
+
+/** What the signing is at, at a moment of the video. */
+export interface SigningMoment {
+  /** The moment of the video and the video's length (s). */
+  time: number;
+  duration: number;
+  /** What the avatar takes to begin a sentence (s of the video). */
+  lead: number;
+  /** The next sentence, when the avatar could not be handed it yet. */
+  pending: number | null;
+  /** The last sentence handed (-1: none), whether the avatar is still signing it, and how long it still takes to begin it (s). */
+  handed: number;
+  busy: boolean;
+  beginsIn: number;
+  /** The video is already stopped for the avatar. */
+  held: boolean;
+}
+
+/**
+ * Whether the video stops for the avatar at this moment. It stops as the words of a sentence end, until the avatar
+ * has finished signing it; before a sentence the avatar could not be handed yet (it is not up); and before the one
+ * it has just been handed, for as long as the avatar still takes to begin it: the first sign comes with the first
+ * word. A video already stopped goes on exactly then; one that goes is not stopped for a trifle. A sentence already
+ * being spoken is not waited for: its words are out.
+ */
+export function videoWaits(cues: SignCue[], { time, duration, lead, pending, handed, busy, beginsIn, held }: SigningMoment): boolean {
+  if (busy && handed >= 0 && time >= finishPoint(cues, handed, duration)) return true;
+  if (pending !== null && time >= waitPoint(cues, pending, lead)) return true;
+  return handed >= 0 && time < cues[handed].start && cues[handed].start - time < beginsIn - (held ? 0 : earlyStart);
+}
+
 const fullStop = '[PONTO]';
 
 /**

@@ -410,7 +410,7 @@
 .sipat-player-libras-avatar {
   display: block; width: 100%; height: 100%; border: 0; background: transparent; color-scheme: light; pointer-events: none;
   filter: drop-shadow(0 0 1px var(--sipat-player-caption-edge)) drop-shadow(0 2px 8px var(--sipat-player-shadow));
-  -webkit-mask-image: linear-gradient(to bottom, #000 92%, transparent); mask-image: linear-gradient(to bottom, #000 92%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, black 92%, transparent); mask-image: linear-gradient(to bottom, black 92%, transparent);
   opacity: 0; transition: opacity 220ms ease-out;
 }
 .sipat-player-libras.is-drawn .sipat-player-libras-avatar { opacity: 1; }
@@ -429,7 +429,18 @@
   cursor: pointer; pointer-events: auto;
 }
 .sipat-player-libras-status button:focus-visible { outline: 2px solid var(--sipat-player-text); outline-offset: 2px; }
-/* its two buttons (the other side, close) come and go with the controls of the video. One above the other, at the
+/* why the video stopped (it waits for the avatar to finish the sentence): said the first times, and only when the
+   stop lasts, so that a short one does not blink a note over the picture */
+.sipat-player-libras-status.is-waiting { animation: sipat-player-libras-note 200ms ease-out 600ms both; }
+@keyframes sipat-player-libras-note { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sipat-player-libras-status.is-waiting { animation-duration: 1ms; } }
+/* on a phone the avatar is little over a hundred pixels wide: the note is two short lines at its feet, and the way
+   out is the hourglass among its buttons */
+@media (max-width: 640px) {
+  .sipat-player-libras-status.is-waiting { padding: 4px 8px; border-radius: 10px; font-size: 11px; line-height: 1.2; }
+  .sipat-player-libras-status.is-waiting button { display: none; }
+}
+/* its buttons (the video waits for it or not, the other side, close) come and go with the controls of the video. One above the other, at the
    edge of the picture the avatar stands by: side by side they covered its face on a phone, where its square is
    little over a hundred pixels */
 .sipat-player-libras-tools { position: absolute; top: 4px; right: -8px; display: flex; flex-direction: column; gap: 4px; opacity: 0; pointer-events: none; transition: opacity .15s; }
@@ -441,6 +452,7 @@
   display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%;
   color: var(--sipat-player-text); background: var(--sipat-player-scrim); cursor: pointer;
 }
+.sipat-player-libras-tools button.is-on { color: var(--sipat-player-accent-ink); background: var(--sipat-player-accent); }
 .sipat-player-libras-tools button:focus-visible { outline: 2px solid var(--sipat-player-signal); outline-offset: 1px; }
 .sipat-player-libras-tools svg { width: 15px; height: 15px; }
 @media (pointer: coarse) {
