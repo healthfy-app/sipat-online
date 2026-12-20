@@ -13,7 +13,7 @@ const whole = (value: number) => value.toLocaleString('pt-BR');
 /** How far the people went: who finished of who received it, in a bar. */
 function Progress({ line }: { line: PartnerTrainingLine }) {
   const share = line.received === 0 ? 0 : Math.round(line.finished * 100 / line.received);
-  return <span className="grid min-w-36 gap-1.5">
+  return <span className="grid min-w-36 gap-1.5 max-md:min-w-20">
     <span className="flex items-baseline justify-between gap-2 text-sm tabular-nums">
       <span><strong className="font-semibold">{whole(line.finished)}</strong> <span className="text-muted-foreground">de {whole(line.received)}</span></span>
       <span className="text-xs text-muted-foreground">{share}%</span>

@@ -395,7 +395,7 @@ export function Conversation({ group, state }: { group: ChatGroup; state: ChatSt
       <div aria-live="polite" className={ground}
         onScroll={event => { const box = event.currentTarget; stick.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80; }} ref={list}>
         {messages === null && !error && <p className="m-auto text-sm text-muted-foreground">Carregando as mensagens…</p>}
-        {messages?.length === 0 && <p className="m-auto max-w-56 text-center text-sm text-muted-foreground">Ninguém escreveu aqui ainda. Comece a conversa.</p>}
+        {messages?.length === 0 && <p className="m-auto max-w-56 text-center text-sm text-muted-foreground">{readsChatOnly() ? 'Ninguém escreveu aqui ainda.' : 'Ninguém escreveu aqui ainda. Comece a conversa.'}</p>}
         {more && <Button className="mx-auto mb-2" onClick={() => void older()} size="sm" variant="outline">Ver mensagens anteriores</Button>}
         {messages?.map((item, index) => {
           const previous = messages[index - 1];
