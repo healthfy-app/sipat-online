@@ -39,12 +39,22 @@ export default function CaptionLine({ videoRef, language }: { videoRef: RefObjec
   }, [videoRef, language]);
 
   useEffect(() => {
-    const player = box.current?.parentElement;
-    if (!player || typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(() => setSize(captionSize(player.clientWidth)));
+    const line = box.current;
+    const player = line?.parentElement;
+    if (!line || !player || typeof ResizeObserver === 'undefined') return;
+    const controller = player.closest('media-controller');
+    // A short frame (a phone, a long sentence) has no room for the sentence and the big play button above the
+    // controls. The frame is told, and the button gives way: stopped on a sentence, the sentence is what is read.
+    const fit = () => {
+      setSize(captionSize(player.clientWidth));
+      const room = Number.parseFloat(getComputedStyle(player).getPropertyValue('--sipat-player-room')) || 0;
+      controller?.toggleAttribute('data-caption-tall', line.offsetHeight > 0 && line.offsetHeight > player.clientHeight / 2 - room - 16);
+    };
+    const watch = new ResizeObserver(fit);
     watch.observe(player);
-    setSize(captionSize(player.clientWidth));
-    return () => watch.disconnect();
+    watch.observe(line);
+    fit();
+    return () => { watch.disconnect(); controller?.removeAttribute('data-caption-tall'); };
   }, []);
 
   return <div className="sipat-player-captions" ref={box} style={size ? { fontSize: `${size}px` } : undefined}>
