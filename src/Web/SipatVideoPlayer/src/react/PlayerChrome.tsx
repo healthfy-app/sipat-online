@@ -17,7 +17,7 @@ const noticeMs = 3600;
  * fullscreen that keeps them. Over the video it also says when a jump ahead was refused and when a double tap went
  * back ten seconds. Used by `SipatVideoPlayer`.
  */
-export default function PlayerChrome({ videoRef, title, locked, unlocked, markers, onSeek, blocked = 0, overlay, controls, volume, children }: {
+export default function PlayerChrome({ videoRef, title, locked, unlocked, markers, onSeek, blocked = 0, overlay, stage, controls, volume, children }: {
   /** Our own mute and volume, in place of Media Chrome's: used when the sound may be a dubbed track. */
   volume?: ReactNode;
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -31,12 +31,19 @@ export default function PlayerChrome({ videoRef, title, locked, unlocked, marker
   blocked?: number;
   /** Drawn over the video, inside the frame (error panel, activity). */
   overlay?: ReactNode;
+  /**
+   * What stands over the picture without being a control (the subtitles, the Libras avatar). It lives inside the frame
+   * of the controls, so the mouse over it is still the mouse over the video, and it is kept above the bar while the
+   * bar shows.
+   */
+  stage?: ReactNode;
   /** Extra buttons of the control bar, before the fullscreen one (the quality menu). */
   controls?: ReactNode;
   /** The `<video slot="media">`. */
   children: ReactNode;
 }) {
   const frame = useRef<HTMLDivElement>(null);
+  const dock = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [filling, setFilling] = useState(false);
   const [noticed, setNoticed] = useState(0);
@@ -45,6 +52,22 @@ export default function PlayerChrome({ videoRef, title, locked, unlocked, marker
 
   useEffect(() => { loadMediaChrome(); }, []);
   useScreenAwake(videoRef);
+  // How much of the picture the controls take from its bottom edge, measured: the subtitles and the avatar stand above
+  // that line. The bar is taller under a finger and shorter on a phone, and a guess of its height put them on the bar.
+  useEffect(() => {
+    const bar = dock.current;
+    const root = frame.current;
+    if (!bar || !root || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const room = bar.offsetHeight + (Number.parseFloat(getComputedStyle(bar).marginBottom) || 0);
+      if (room > 0) root.style.setProperty('--sipat-player-room', `${Math.ceil(room)}px`);
+    };
+    const watch = new ResizeObserver(measure);
+    watch.observe(bar);
+    watch.observe(root);
+    measure();
+    return () => watch.disconnect();
+  }, []);
   useEffect(() => {
     const onChange = () => setFullscreen(document.fullscreenElement === frame.current);
     document.addEventListener('fullscreenchange', onChange);
@@ -111,7 +134,8 @@ export default function PlayerChrome({ videoRef, title, locked, unlocked, marker
       {title && <div className="sipat-player-top" slot="top-chrome">{title}</div>}
       <media-loading-indicator noautohide slot="centered-chrome" />
       <media-play-button class="sipat-player-bigplay" slot="centered-chrome" />
-      <div className="sipat-player-dock">
+      <div className="sipat-player-stage">{stage}</div>
+      <div className="sipat-player-dock" ref={dock}>
         <Scrubber blocked={noticed > 0} locked={locked} markers={markers} onSeek={onSeek} unlocked={unlocked} videoRef={videoRef} />
         <media-control-bar class="sipat-player-bar">
           <media-play-button />

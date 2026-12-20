@@ -210,9 +210,11 @@ export default function SipatVideoPlayer({
       <p>{texts.loadFailed}</p>
       <button className="sipat-player-retry" onClick={retry} type="button">{texts.retry}</button>
     </div>}
+    {activity ? <div className="sipat-player-activity">{activity}</div> : null}
+  </>;
+  const stage = <>
     {captionChoice !== 'off' && captions.length > 0 && <CaptionLine language={captionChoice} videoRef={video} />}
     {signLanguage && signing && <SignLanguageBox onClose={() => chooseSigning(false)} src={signLanguage} videoRef={video} />}
-    {activity ? <div className="sipat-player-activity">{activity}</div> : null}
   </>;
 
   return <PlayerChrome
@@ -229,7 +231,7 @@ export default function SipatVideoPlayer({
         available={sources.length > 1 ? availableQualities(sources) : []} current={current.quality} onChoose={chooseQuality} preference={preference} />}
     </>}
     volume={audioTracks.length > 0 ? <VolumeControl muted={sound.muted} onMuted={sound.setMuted} onVolume={sound.setVolume} volume={sound.volume} /> : undefined}
-    overlay={overlay} unlocked={() => attached.current?.unlocked() ?? 0} videoRef={video}>
+    overlay={overlay} stage={stage} unlocked={() => attached.current?.unlocked() ?? 0} videoRef={video}>
     <video
       aria-label={title} className="sipat-player-video" disablePictureInPicture playsInline preload={preload} slot="media"
       ref={setVideo} src={initialAddress} /* fixed: attachPlayer swaps the file; a re-render with a new src would load it twice */>

@@ -33,8 +33,9 @@
   --sipat-player-caption-edge: rgb(0 0 0 / 85%);
   --sipat-player-caption-shadow: rgb(0 0 0 / 60%);
   --sipat-player-caption-shade: rgb(0 0 0 / 30%);
-  --sipat-player-libras-paper: #f4f7f6;
-  --sipat-player-libras-ink: #1d2b27;
+  /* how much of the picture the controls take from its bottom edge: the frame measures it (PlayerChrome); this is the
+     bar of a wide screen with a mouse, for the moment before the measure */
+  --sipat-player-room: 88px;
   --sipat-player-caption-font: 'Helvetica Neue', Helvetica, Arial, 'Segoe UI', system-ui, sans-serif;
   --sipat-player-font: 'Nunito Sans', 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --sipat-player-display: 'Outfit', 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -84,16 +85,21 @@
 .sipat-player .learning-video, .sipat-player .sipat-player-video {
   width: 100%; height: 100%; max-height: none; object-fit: contain; background: var(--sipat-player-surface);
 }
+/* What stands over the picture without being a control: the subtitles and the Libras avatar, in one layer inside the
+   frame of the controls. Nothing here takes the mouse or a finger: over them it is still the video that is touched,
+   so the controls come and go as anywhere else on the picture. It is drawn under the bar and its menus. */
+.sipat-player-stage { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 1; opacity: 1; pointer-events: none; }
 /* Subtitles in the streaming style, drawn by the player (CaptionLine): white letters, a soft dark edge all around
-   and a little shadow below, over a faint shade (as YouTube has it, far lighter than a black box). They sit low in the picture and step up while the controls show. */
+   and a little shadow below, over a faint shade (as YouTube has it, far lighter than a black box). They stand just
+   above the controls while those show and go down to the foot of the picture when they leave. The controls leave
+   only while the video plays (a paused video keeps them), and they take a second to fade: the way down waits for it. */
 .sipat-player-captions {
-  position: absolute; right: 7%; bottom: 76px; left: 7%; z-index: 1; display: flex; justify-content: center;
-  font-size: 18px; pointer-events: none; transition: bottom 180ms ease-out;
+  position: absolute; right: 7%; bottom: calc(var(--sipat-player-room) + 8px); left: 7%; display: flex; justify-content: center;
+  font-size: 18px; pointer-events: none; transition: bottom 140ms ease-out, opacity 120ms ease-out;
 }
-.sipat-player:has(.sipat-player-controller[userinactive]) .sipat-player-captions { bottom: 6%; }
+.sipat-player-controller[userinactive]:not([mediapaused]) .sipat-player-captions { bottom: 6%; transition: bottom 220ms ease-out 760ms, opacity 120ms ease-out; }
 /* a menu of the controls (gear, subtitles) is read over the picture: the subtitle steps aside while one is open,
    or its letters would cover the menu's lines */
-.sipat-player-captions { transition: bottom 180ms ease-out, opacity 120ms ease-out; }
 .sipat-player:has(.sipat-player-menu) .sipat-player-captions { opacity: 0; }
 .sipat-player-captions p {
   margin: 0; max-width: 100%; padding: .14em .5em .18em; border-radius: .28em;
@@ -105,7 +111,11 @@
     0 0 .3em var(--sipat-player-caption-edge), 0 .07em .2em var(--sipat-player-caption-shadow);
   -webkit-font-smoothing: antialiased;
 }
-@media (prefers-reduced-motion: reduce) { .sipat-player-captions { transition: none; } }
+/* without movement they still wait for the controls to fade, and then change place at once */
+@media (prefers-reduced-motion: reduce) {
+  .sipat-player-captions { transition: none; }
+  .sipat-player-controller[userinactive]:not([mediapaused]) .sipat-player-captions { transition: bottom 0s linear 900ms; }
+}
 /* a browser that draws a cue itself (none should, the track is hidden) keeps the same letters */
 .sipat-player-video::cue { color: var(--sipat-player-text); background: var(--sipat-player-fade-none); font-family: var(--sipat-player-caption-font); }
 .sipat-player-button.is-on { color: var(--sipat-player-accent); }
@@ -121,7 +131,9 @@
 .sipat-player:-webkit-full-screen .sipat-player-top { display: block; }
 
 /* ---------- a doca de vidro escuro: linha do tempo em cima, botões embaixo ---------- */
+/* above the subtitles and the avatar: a menu that opens from the bar is read over them, never under */
 .sipat-player-dock {
+  position: relative; z-index: 2;
   display: block; align-self: stretch; box-sizing: border-box; margin: 0 10px 10px; padding: 4px 6px;
   border: 1px solid var(--sipat-player-glass-line); border-radius: 16px; background: var(--sipat-player-glass);
   box-shadow: 0 16px 36px var(--sipat-player-shadow);
@@ -180,6 +192,9 @@
 }
 .sipat-player-bigplay:hover { transform: scale(1.06); background: var(--sipat-player-accent); }
 .sipat-player-bigplay:not([mediapaused]) { opacity: 0; transform: scale(1.35); pointer-events: none; }
+/* a short frame (a phone, a long sentence) has no room for the subtitle and this button above the bar: stopped on a
+   sentence, the sentence stays to be read and the button gives way; the bar has its own (CaptionLine says when) */
+.sipat-player-controller[data-caption-tall] .sipat-player-bigplay { opacity: 0; pointer-events: none; }
 /* a small star beside it, as on the ranking */
 .sipat-player-bigplay::after {
   content: ''; position: absolute; top: -6px; right: -12px; width: 16px; height: 16px; pointer-events: none;
@@ -367,34 +382,80 @@
 .sipat-player-volume { width: 72px; height: 4px; accent-color: var(--sipat-player-accent); cursor: pointer; }
 @media (max-width: 640px) { .sipat-player-volume { display: none; } }
 
-/* Libras: the avatar at the bottom of the picture, on the right (or the left), over the controls while they show and
-   down in the corner when they hide, as the subtitles do; the subtitles move aside from its side. No box of its own: the
-   avatar is drawn on a clear background, and a soft shadow around its outline keeps it apart from a light picture */
+/* Libras: the avatar at the bottom of the picture, on the right (or the left), half the picture's height and over a
+   quarter of its width (what the Brazilian norm for the Libras window asks, NBR 15290). It stands just above the
+   controls while they show and goes down to the corner when they leave, with the subtitles and in their time; the
+   subtitles move aside from its side. No box of its own: the avatar is drawn on a clear background, and a soft shadow
+   around its outline keeps it apart from a light picture */
 .sipat-player-libras {
-  position: absolute; right: 12px; bottom: 96px; z-index: 3; width: max(112px, 28.125%); max-height: calc(100% - 108px); aspect-ratio: 1;
-  overflow: hidden; border-radius: 12px; background: transparent; transition: bottom 180ms ease-out;
+  position: absolute; right: 12px; bottom: calc(var(--sipat-player-room) + 8px); width: max(112px, 28.125%);
+  max-height: calc(100% - var(--sipat-player-room) - 20px); aspect-ratio: 1;
+  background: transparent; pointer-events: none;
+  transition: bottom 140ms ease-out, max-height 140ms ease-out;
 }
 .sipat-player-libras.is-left { right: auto; left: 12px; }
-.sipat-player:has(.sipat-player-controller[userinactive]) .sipat-player-libras { bottom: 12px; max-height: calc(100% - 24px); }
+.sipat-player-controller[userinactive]:not([mediapaused]) .sipat-player-libras {
+  bottom: 12px; max-height: calc(100% - 24px); transition: bottom 220ms ease-out 760ms, max-height 220ms ease-out 760ms;
+}
 .sipat-player:has(.sipat-player-libras:not(.is-left)) .sipat-player-captions { right: calc(max(112px, 28.125%) + 24px); }
 .sipat-player:has(.sipat-player-libras.is-left) .sipat-player-captions { left: calc(max(112px, 28.125%) + 24px); }
-@media (prefers-reduced-motion: reduce) { .sipat-player-libras { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .sipat-player-libras { transition: none; }
+  .sipat-player-controller[userinactive]:not([mediapaused]) .sipat-player-libras { transition: bottom 0s linear 900ms, max-height 0s linear 900ms; }
+}
+/* the avatar's engine paints its first moments in solid white: the frame stays unseen until the avatar itself is drawn.
+   Its picture ends at the knees: the end is faded, so it does not look cut with scissors over the video. The dark line
+   around its outline is what keeps the hands and the face readable on a light picture (the norm asks for a clear
+   contrast between the interpreter and what is behind) */
 .sipat-player-libras-avatar {
   display: block; width: 100%; height: 100%; border: 0; background: transparent; color-scheme: light; pointer-events: none;
-  filter: drop-shadow(0 2px 6px var(--sipat-player-shadow));
+  filter: drop-shadow(0 0 1px var(--sipat-player-caption-edge)) drop-shadow(0 2px 8px var(--sipat-player-shadow));
+  -webkit-mask-image: linear-gradient(to bottom, black 92%, transparent); mask-image: linear-gradient(to bottom, black 92%, transparent);
+  opacity: 0; transition: opacity 220ms ease-out;
 }
+.sipat-player-libras.is-drawn .sipat-player-libras-avatar { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .sipat-player-libras-avatar { transition: none; } }
+/* while the avatar comes: a small note where its feet will be, in the glass of the controls, and the picture stays
+   in view (a box the size of the avatar hid a quarter of the video for the seconds it took) */
 .sipat-player-libras-status {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-  padding: 8px; border-radius: 12px; font-size: 12px; font-weight: 600; line-height: 1.3; text-align: center; color: var(--sipat-player-libras-ink); background: var(--sipat-player-libras-paper);
+  position: absolute; bottom: 8px; left: 50%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px;
+  box-sizing: border-box; width: max-content; max-width: calc(100% - 8px); padding: 7px 12px;
+  border: 1px solid var(--sipat-player-glass-line); border-radius: 14px; color: var(--sipat-player-text); background: var(--sipat-player-glass-strong);
+  box-shadow: 0 10px 24px var(--sipat-player-shadow); transform: translateX(-50%);
+  font: 700 12px/1.3 var(--sipat-player-font); font-variant-numeric: tabular-nums; text-align: center;
 }
 .sipat-player-libras-status button {
-  padding: 4px 10px; border: 0; border-radius: 999px; font: inherit; color: var(--sipat-player-text); background: var(--sipat-player-libras-ink); cursor: pointer;
+  min-height: 28px; padding: 4px 12px; border: 0; border-radius: 999px; font: inherit; color: var(--sipat-player-accent-ink); background: var(--sipat-player-accent);
+  cursor: pointer; pointer-events: auto;
 }
-.sipat-player-libras-tools { position: absolute; top: 4px; right: 4px; display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
-.sipat-player-libras:hover .sipat-player-libras-tools, .sipat-player-libras-tools:focus-within { opacity: 1; }
-@media (hover: none) { .sipat-player-libras-tools { opacity: 1; } }
+.sipat-player-libras-status button:focus-visible { outline: 2px solid var(--sipat-player-text); outline-offset: 2px; }
+/* why the video stopped (it waits for the avatar to finish the sentence): said the first times, and only when the
+   stop lasts, so that a short one does not blink a note over the picture */
+.sipat-player-libras-status.is-waiting { animation: sipat-player-libras-note 200ms ease-out 600ms both; }
+@keyframes sipat-player-libras-note { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sipat-player-libras-status.is-waiting { animation-duration: 1ms; } }
+/* on a phone the avatar is little over a hundred pixels wide: the note is two short lines at its feet, and the way
+   out is the hourglass among its buttons */
+@media (max-width: 640px) {
+  .sipat-player-libras-status.is-waiting { padding: 4px 8px; border-radius: 10px; font-size: 11px; line-height: 1.2; }
+  .sipat-player-libras-status.is-waiting button { display: none; }
+}
+/* its buttons (the video waits for it or not, the other side, close) come and go with the controls of the video. One above the other, at the
+   edge of the picture the avatar stands by: side by side they covered its face on a phone, where its square is
+   little over a hundred pixels */
+.sipat-player-libras-tools { position: absolute; top: 4px; right: -8px; display: flex; flex-direction: column; gap: 4px; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.sipat-player-libras.is-left .sipat-player-libras-tools { right: auto; left: -8px; }
+.sipat-player-controller:not([userinactive]) .sipat-player-libras-tools,
+.sipat-player-controller[mediapaused] .sipat-player-libras-tools,
+.sipat-player-libras-tools:focus-within { opacity: 1; pointer-events: auto; }
 .sipat-player-libras-tools button {
-  display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%;
   color: var(--sipat-player-text); background: var(--sipat-player-scrim); cursor: pointer;
 }
-.sipat-player-libras-tools svg { width: 14px; height: 14px; }
+.sipat-player-libras-tools button.is-on { color: var(--sipat-player-accent-ink); background: var(--sipat-player-accent); }
+.sipat-player-libras-tools button:focus-visible { outline: 2px solid var(--sipat-player-signal); outline-offset: 1px; }
+.sipat-player-libras-tools svg { width: 15px; height: 15px; }
+@media (pointer: coarse) {
+  .sipat-player-libras-tools button { width: 36px; height: 36px; }
+  .sipat-player-libras-tools svg { width: 18px; height: 18px; }
+}

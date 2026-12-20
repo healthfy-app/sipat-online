@@ -1,103 +1,94 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { ArrowLeftRight, X } from 'lucide-react';
-import {
-  firstSecondsPerSign, fitSignSpeed, learnSecondsPerSign, parseSignCues, signCueAt, signsAhead, signSpeed, signWindow, signWork,
-  type SignCue,
-} from '../core/signs';
+import { ArrowLeftRight, Hourglass, X } from 'lucide-react';
+import { parseSignCues, withoutFullStop, type SignCue } from '../core/signs';
 import { refineGloss } from '../core/gloss';
+import { findAvatar, findSigns, signNames, type AvatarHome } from './avatarHome';
 import { texts } from './texts';
+import { useSigning } from './useSigning';
 
-/** Where an avatar is: its page (it runs in a frame and takes the signs to make as messages) and the signs it asks for. */
-interface AvatarHome { origin: string; page: string; signs: string; own: boolean; keepsSigns: boolean }
-
-/**
- * The government's own (VLibras): used while the site has no avatar of its own to serve. Its signs are asked at the
- * address where the files are: the one the dictionary names only redirects there, one trip more for every sign.
- */
-const government: AvatarHome = {
-  origin: 'https://vlibras.gov.br', page: 'https://vlibras.gov.br/app/unity/index.html',
-  signs: 'https://dicionario2.vlibras.gov.br/static/BUNDLES/2018.3.1/WEBGL/BR/', own: false, keepsSigns: false,
-};
-
-/** Where the browser keeps the signs (Cache API); the avatar's service worker (SipatLibras/sinais-sw.js) reads it. */
-const signShelf = 'libras-sinais-v1';
-
-/**
- * The service worker that hands the avatar each sign from the browser. The dictionary sends its signs with nothing
- * that lets the browser keep them, so without it every sign is asked again (over a second each), even one fetched
- * ahead. It answers for the avatar's page only, and is waited for a moment so the avatar comes up already in its hands.
- */
-async function keepSignsInBrowser(): Promise<void> {
-  if (!('serviceWorker' in navigator)) return;
-  const registration = await navigator.serviceWorker.register('/libras/avatar/sinais-sw.js', { scope: '/libras/avatar/' });
-  const worker = registration.installing ?? registration.waiting;
-  if (!worker || registration.active) return;
-  await new Promise<void>(resolve => {
-    worker.addEventListener('statechange', () => { if (worker.state === 'activated' || worker.state === 'redundant') resolve(); });
-    window.setTimeout(resolve, 3000);
-  });
-}
-
-/**
- * The same avatar served by the site itself (the Libras service, at /libras/): its files stay in the browser and each
- * sign comes from our server instead of the government's dictionary. The service says which avatar it has; a site
- * without it (a developer's machine, the service stopped) answers something else, and the government's is used.
- */
-let home: Promise<AvatarHome> | null = null;
-function findAvatar(): Promise<AvatarHome> {
-  home ??= (async () => {
-    const answer = await fetch('/libras/avatar/revision.txt', { credentials: 'omit' });
-    if (!answer.ok || !/^[0-9a-f]{40}$/.test((await answer.text()).trim())) return government;
-    await keepSignsInBrowser().catch(() => undefined);
-    // The signs are another matter: the dictionary may refuse our server (it does, from some networks). One common
-    // sign is asked for, never from an old answer; if it does not come, the avatar is still ours and it asks the
-    // dictionary itself, as before.
-    const ownSigns = `${window.location.origin}/libras/sinais/2018.3.1/WEBGL/`;
-    const keepsSigns = await fetch(`${ownSigns}CASA`, { credentials: 'omit', cache: 'no-store' }).then(sign => sign.ok).catch(() => false);
-    return { origin: window.location.origin, page: '/libras/avatar/index.html', signs: keepsSigns ? ownSigns : government.signs, own: true, keepsSigns };
-  })().catch(() => government);
-  return home;
-}
-/**
- * The names of every sign the dictionary has (it publishes the list: about 24 thousand names, asked once a visit).
- * With it, a word that has no sign gives way to the form that has one; without it, the sentences go as they came.
- */
-let names: Promise<Set<string> | null> | null = null;
-function signNames(): Promise<Set<string> | null> {
-  names ??= fetch('https://dicionario2.vlibras.gov.br/bundles', { credentials: 'omit' })
-    .then(response => response.ok ? response.json() : null)
-    .then(list => Array.isArray(list) && list.length > 1000 ? new Set<string>(list) : null)
-    .catch(() => null);
-  return names;
-}
-/** How many signs are fetched at a time, ahead of the video. */
-const fetchesAtOnce = 4;
-/** How long the avatar may take to come up before the box offers to try again (ms). */
+/** How long the avatar may go without coming any closer before the box offers to try again (ms). */
 const patienceMs = 25_000;
-/** How long one turn of the avatar may last before the next sentence goes anyway (ms). */
-const stuckMs = 20_000;
-/** How many sentences may wait for the avatar: the older ones give way, so it never falls far behind the video. */
-const sentencesWaiting = 2;
-/** How early a sentence is handed to the avatar (s): its first sign takes a moment to start. */
-const leadSeconds = 0.25;
-/** How often the video's time is looked at (ms): the video's own event comes only about four times a second. */
-const tickMs = 100;
+/** Where the choice of the video waiting for the avatar is kept: it waits, unless the participant said not to. */
+const waitKey = 'sipat-player-libras-wait';
+/** How many times, in a video, the box says why the video stopped: after that the participant knows. */
+const waitNotes = 3;
+/** A stop this long was long enough for its note to be read (ms): shorter ones do not count as said. */
+const notedAfterMs = 1500;
+/** How long after the avatar says it is up its picture is taken as drawn, when it cannot say so itself (ms). */
+const drawnAnywayMs = 1500;
+/** The same for our own avatar, which says when it drew: only so that a browser where it never says does not hide it. */
+const drawnLateMs = 5000;
 
-/** One sign into the browser: onto the shelf the avatar's worker reads when there is one, else the browser's cache. */
-async function fetchSign(url: string, shelf: boolean): Promise<void> {
-  if (!shelf || typeof caches === 'undefined') {
-    await fetch(url, { credentials: 'omit' }).then(response => response.arrayBuffer());
-    return;
+type Drawing = Pick<WebGLRenderingContext, 'clearColor'>;
+/** How faint the engine's white sheet must be, in a corner of the avatar's picture, for the picture to count as clear (0-255). */
+const clearBelow = 16;
+
+/**
+ * Whether this browser can draw the avatar at all (WebGL). It is asked before the avatar's page is loaded: that page,
+ * finding none, says so in a dialog of the browser over the whole site, and then shows an empty square.
+ */
+function canDraw(): boolean {
+  try {
+    const canvas = document.createElement('canvas');
+    const drawing = (canvas.getContext('webgl') ?? canvas.getContext('experimental-webgl')) as WebGLRenderingContext | null;
+    drawing?.getExtension('WEBGL_lose_context')?.loseContext();
+    return Boolean(drawing);
+  } catch {
+    return false;
   }
-  const kept = await caches.open(signShelf);
-  if (await kept.match(url)) return;
-  const response = await fetch(url, { credentials: 'omit' });
-  if (response.ok) await kept.put(url, response);
+}
+
+/** Whether the picture the engine has just finished is clear in a corner, where the avatar never is. */
+function cornerIsClear(drawing: WebGLRenderingContext, pixel: Uint8Array): boolean {
+  if (drawing.getParameter(drawing.FRAMEBUFFER_BINDING) !== null) return false;
+  pixel[3] = 255;
+  drawing.readPixels(1, drawing.drawingBufferHeight - 2, 1, 1, drawing.RGBA, drawing.UNSIGNED_BYTE, pixel);
+  return pixel[3] < clearBelow;
+}
+
+/**
+ * Calls `done` when our own avatar can be seen. Its engine comes up with a white sheet over its whole frame and keeps
+ * it for about a second over the first pictures of the avatar, fading it at the end: shown before that, the square
+ * flashes white over the video. So each picture is looked at as the engine finishes it, and the avatar is taken as
+ * drawn once it has said it is up (`up`) and a corner of its picture is clear. The avatar's page is ours (same address
+ * as the site), so its drawing can be heard from here; the government's page cannot, and `false` is returned.
+ */
+function whenDrawn(frame: HTMLIFrameElement, up: () => boolean, done: () => void): boolean {
+  try {
+    const page = frame.contentWindow as (Window & { WebGLRenderingContext?: { prototype: Drawing }; WebGL2RenderingContext?: { prototype: Drawing } }) | null;
+    const kinds = [page?.WebGLRenderingContext, page?.WebGL2RenderingContext].filter(kind => kind !== undefined);
+    if (kinds.length === 0) return false;
+    const pixel = new Uint8Array(4);
+    const undo: Array<() => void> = [];
+    let looking = false;
+    let told = false;
+    for (const kind of kinds) {
+      const clearColor = kind.prototype.clearColor;
+      undo.push(() => { kind.prototype.clearColor = clearColor; });
+      // the engine sets the ground's colour at the start of every picture: the look is left for when it has finished
+      // this one, and before the browser takes it to the screen
+      kind.prototype.clearColor = function (this: WebGLRenderingContext, red: number, green: number, blue: number, alpha: number) {
+        clearColor.call(this, red, green, blue, alpha);
+        if (told || looking || !up()) return;
+        looking = true;
+        queueMicrotask(() => {
+          looking = false;
+          if (told || !cornerIsClear(this, pixel)) return;
+          told = true;
+          undo.forEach(back => back());
+          done();
+        });
+      };
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
  * The small square over the video where the avatar signs what is said. The signs of each sentence come ready from
- * our server; this only hands each one to the avatar at its time, and stops and goes with the video.
+ * our server; this brings the avatar up and shows it, and useSigning hands it each sentence at its time.
  */
 export default function SignLanguageBox({ videoRef, src, onClose }: {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -106,176 +97,131 @@ export default function SignLanguageBox({ videoRef, src, onClose }: {
   onClose: () => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const [able] = useState(canDraw);
   const [cues, setCues] = useState<SignCue[] | null>(null);
+  const [known, setKnown] = useState<ReadonlySet<string> | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [progress, setProgress] = useState(0);
+  // the avatar is up some moments before its picture is: the frame is shown only once the avatar is in it
+  const [drawn, setDrawn] = useState(false);
+  const heard = useRef(false);
+  const up = useRef(false);
   const [attempt, setAttempt] = useState(0);
   const [left, setLeft] = useState(false);
+  const [waits, setWaits] = useState(() => {
+    try { return window.localStorage.getItem(waitKey) !== 'off'; } catch { return true; }
+  });
+  const chooseWaits = (on: boolean) => {
+    setWaits(on);
+    try { window.localStorage.setItem(waitKey, on ? 'on' : 'off'); } catch { /* private mode */ }
+  };
+  const [noted, setNoted] = useState(0);
+  const waitingSince = useRef(0);
   const [avatar, setAvatar] = useState<AvatarHome | null>(null);
+  const [signsAt, setSignsAt] = useState<string | null>(null);
 
+  // the avatar starts to load as soon as it is known where it is; where its signs are is asked meanwhile
   useEffect(() => {
+    if (!able) return;
     let live = true;
-    void findAvatar().then(found => { if (live) setAvatar(found); });
+    void findAvatar().then(found => {
+      if (!live) return;
+      setAvatar(found);
+      void findSigns(found).then(address => { if (live) setSignsAt(address); });
+    });
     return () => { live = false; };
-  }, []);
+  }, [able]);
 
   useEffect(() => {
+    if (!able) return;
     let live = true;
     fetch(src, { credentials: 'same-origin' })
       .then(response => response.ok ? response.text() : Promise.reject(new Error(String(response.status))))
       .then(async text => {
-        const known = await signNames();
+        const names = await signNames();
         if (!live) return;
-        const has = known ? (name: string) => known.has(name) : undefined;
-        setCues(parseSignCues(text).map(cue => {
-          const signs = has ? refineGloss(cue.text, has) : cue.text;
-          return { ...cue, text: signs, work: signWork(signs, has) };
-        }));
+        const sentences = parseSignCues(text)
+          .map(cue => ({ ...cue, text: withoutFullStop(names ? refineGloss(cue.text, name => names.has(name)) : cue.text) }))
+          .filter(cue => cue.text !== '');
+        setKnown(names);
+        setCues(sentences);
       })
       .catch(() => { if (live) setState('failed'); });
     return () => { live = false; };
-  }, [src, attempt]);
+  }, [able, src, attempt]);
 
   // the avatar says it is up; until then the box shows how far the download is
   useEffect(() => {
     setState('loading');
     setProgress(0);
+    setDrawn(false);
+    heard.current = false;
+    up.current = false;
+    // a slow download is not a failed one: the patience starts again each time the avatar comes closer
+    let timer = 0;
+    let far = 0;
+    const patience = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setState(current => current === 'loading' ? 'failed' : current), patienceMs);
+    };
     const onMessage = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || event.data?.type !== 'unity_event') return;
-      if (event.data.event === 'update_progress') setProgress(Number(event.data.data) || 0);
-      else setState('ready');
+      if (event.data.event === 'update_progress') {
+        const now = Number(event.data.data) || 0;
+        setProgress(now);
+        if (now > far) { far = now; patience(); }
+      } else {
+        up.current = event.data.event !== 'on_error';
+        setState(up.current ? 'ready' : 'failed');
+      }
     };
     window.addEventListener('message', onMessage);
-    const timer = window.setTimeout(() => setState(current => current === 'loading' ? 'failed' : current), patienceMs);
+    patience();
     return () => { window.removeEventListener('message', onMessage); window.clearTimeout(timer); };
   }, [attempt, avatar]);
 
-  // The signs of the next seconds are fetched before the avatar needs them, a few at a time, so it never waits for one
-  // in the middle of a sentence. With our own avatar they go onto the shelf its worker hands them from, wherever they
-  // come from: our server, or the government's when the dictionary refuses our server (as it does in production).
+  // our own avatar is watched until its picture is clear (whenDrawn); another one is given a moment after it came up
   useEffect(() => {
-    const video = videoRef.current;
-    if (!avatar || !cues || !video) return;
-    const asked = new Set<string>();
-    const queue: string[] = [];
-    let flying = 0;
-    let live = true;
-    const next = () => {
-      while (live && flying < fetchesAtOnce && queue.length > 0) {
-        flying++;
-        void fetchSign(avatar.signs + encodeURIComponent(queue.shift()!), avatar.own).catch(() => undefined)
-          .finally(() => { flying--; next(); });
-      }
-    };
-    const ahead = () => {
-      for (const name of signsAhead(cues, video.currentTime, asked)) { asked.add(name); queue.push(name); }
-      next();
-    };
-    video.addEventListener('timeupdate', ahead);
-    video.addEventListener('seeked', ahead);
-    ahead();
-    return () => { live = false; video.removeEventListener('timeupdate', ahead); video.removeEventListener('seeked', ahead); };
-  }, [avatar, cues, videoRef]);
+    if (state !== 'ready' || drawn) return;
+    const timer = window.setTimeout(() => setDrawn(true), heard.current ? drawnLateMs : drawnAnywayMs);
+    return () => window.clearTimeout(timer);
+  }, [state, drawn]);
 
+  const { waiting, canWait } = useSigning(frame, videoRef, { avatar, signsAt, cues, known, ready: state === 'ready', coming: able && state === 'loading', waits });
+  // the box says why the video stopped only the first times: each stop long enough to read the note counts, as it
+  // ends (not the wait for an avatar still coming, which has its own note)
   useEffect(() => {
-    const video = videoRef.current;
-    if (state !== 'ready' || !cues || !video || !avatar) return;
-    const send = (method: string, params?: unknown) =>
-      frame.current?.contentWindow?.postMessage({ type: 'unity', object: 'PlayerManager', method, params }, avatar.origin);
-    let last = -1;
-    let busy = false;
-    // the sentences being signed, since when, and how long the video stood still meanwhile (the avatar waits with it)
-    let playing: number[] = [];
-    let since = 0;
-    let stoodFor = 0;
-    let stoodSince = 0;
-    let speed: number = signSpeed.first;
-    // how long a sign takes the avatar at speed 1: guessed at first, then learned from each sentence it finishes
-    let pace = firstSecondsPerSign;
-    // the sentences that came while the avatar was still signing: they wait for it, never cut it
-    let waiting: number[] = [];
-    send('setBaseUrl', avatar.signs);
-    send('setSubtitlesState', 0);
-    send('setSlider', speed);
+    if (waiting) { waitingSince.current = drawn ? Date.now() : 0; return; }
+    if (waitingSince.current && Date.now() - waitingSince.current >= notedAfterMs) setNoted(count => count + 1);
+    waitingSince.current = 0;
+  }, [waiting]);
 
-    const work = (indexes: number[]) => indexes.reduce((sum, index) => sum + (cues[index].work ?? signWork(cues[index].text)), 0);
-    const signingFor = () => {
-      const now = Date.now();
-      return (now - since - stoodFor - (stoodSince ? now - stoodSince : 0)) / 1000;
-    };
-    // Each turn at the speed that fits it in the time the video gives it (until the next sentence starts, at the
-    // video's own speed), from what the avatar has shown of its pace: never cut, and never far behind the speech.
-    const play = (indexes: number[]) => {
-      const seconds = signWindow(cues, indexes[indexes.length - 1], video.currentTime) / (video.playbackRate || 1);
-      const fitted = fitSignSpeed(work(indexes), seconds, pace);
-      if (fitted !== speed) { speed = fitted; send('setSlider', speed); }
-      busy = true;
-      playing = indexes;
-      since = Date.now();
-      stoodFor = 0;
-      stoodSince = video.paused ? since : 0;
-      send('playNow', indexes.map(index => cues[index].text).join(' '));
-    };
-    const free = (finished: boolean) => {
-      if (finished && playing.length > 0) pace = learnSecondsPerSign(pace, work(playing), signingFor(), speed);
-      busy = false;
-      playing = [];
-      if (waiting.length === 0) return;
-      const next = waiting;
-      waiting = [];
-      play(next);
-    };
-    const onMessage = (event: MessageEvent) => {
-      if (event.source !== frame.current?.contentWindow || event.data?.type !== 'unity_event') return;
-      const data = event.data.data;
-      if (event.data.event === 'on_playing_state_change' && Array.isArray(data)) {
-        // a new sentence starts with the avatar saying it stopped the old one: that is not the end of the new one
-        if (data[0] === 'True') busy = true;
-        else if (busy && Date.now() - since > 500) free(true);
-      }
-      if (event.data.event === 'counter_gloss' && Array.isArray(data) && data[1] > 0 && data[0] >= data[1] && busy) free(true);
-    };
-    const tick = () => {
-      if (video.paused) return;
-      // an avatar that never said it finished (a sign that did not come) does not hold the next sentences forever
-      if (busy && signingFor() * 1000 > stuckMs) free(false);
-      const index = signCueAt(cues, video.currentTime + leadSeconds);
-      if (index === -1 || index === last) return;
-      last = index;
-      if (busy) { waiting = [...waiting, index].slice(-sentencesWaiting); return; }
-      play([index]);
-    };
-    const onPause = () => { send('setPauseState', 1); if (busy && !stoodSince) stoodSince = Date.now(); };
-    const onPlay = () => {
-      send('setPauseState', 0);
-      if (stoodSince) { stoodFor += Date.now() - stoodSince; stoodSince = 0; }
-      tick();
-    };
-    const onSeeking = () => { send('stopAll'); last = -1; busy = false; playing = []; waiting = []; };
-    window.addEventListener('message', onMessage);
-    const ticking = window.setInterval(tick, tickMs);
-    video.addEventListener('pause', onPause);
-    video.addEventListener('play', onPlay);
-    video.addEventListener('seeking', onSeeking);
-    tick();
-    return () => {
-      window.removeEventListener('message', onMessage);
-      window.clearInterval(ticking);
-      video.removeEventListener('pause', onPause);
-      video.removeEventListener('play', onPlay);
-      video.removeEventListener('seeking', onSeeking);
-      send('stopAll');
-    };
-  }, [state, cues, videoRef, avatar]);
-
-  return <div className={`sipat-player-libras${left ? ' is-left' : ''}`} role="region" aria-label={texts.signLanguageBox}>
-    {state !== 'failed' && avatar && <iframe allow="autoplay" className="sipat-player-libras-avatar" key={attempt} ref={frame} src={avatar.page} tabIndex={-1} title={texts.signLanguageBox} />}
-    {state === 'loading' && <span className="sipat-player-libras-status" role="status">{texts.signLanguageLoading} {Math.round(progress * 100)}%</span>}
+  const percent = Math.round(progress * 100);
+  if (!able) return <div className={`sipat-player-libras${left ? ' is-left' : ''}`} role="region" aria-label={texts.signLanguageBox}>
+    <span className="sipat-player-libras-status" role="alert">{texts.signLanguageUnsupported}</span>
+    <span className="sipat-player-libras-tools">
+      <button aria-label={texts.signLanguageClose} onClick={onClose} title={texts.signLanguageClose} type="button"><X aria-hidden="true" /></button>
+    </span>
+  </div>;
+  return <div className={`sipat-player-libras${left ? ' is-left' : ''}${drawn ? ' is-drawn' : ''}`} role="region" aria-label={texts.signLanguageBox}>
+    {state !== 'failed' && avatar && <iframe
+      allow="autoplay" className="sipat-player-libras-avatar" key={attempt}
+      onLoad={event => { heard.current = whenDrawn(event.currentTarget, () => up.current, () => setDrawn(true)); }}
+      ref={frame} src={avatar.page} tabIndex={-1} title={texts.signLanguageBox} />}
+    {state !== 'failed' && !drawn && <span className="sipat-player-libras-status" role="status">
+      {texts.signLanguageLoading}{state === 'loading' && percent > 0 && percent < 100 ? ` ${percent}%` : ''}
+      {waiting && <button onClick={() => chooseWaits(false)} type="button">{texts.signLanguageNoWait}</button>}
+    </span>}
+    {state === 'ready' && drawn && waiting && noted < waitNotes && <span className="sipat-player-libras-status is-waiting" role="status">
+      {texts.signLanguageWaiting}
+      <button onClick={() => chooseWaits(false)} type="button">{texts.signLanguageNoWait}</button>
+    </span>}
     {state === 'failed' && <span className="sipat-player-libras-status" role="alert">
       {texts.signLanguageFailed}
       <button onClick={() => setAttempt(value => value + 1)} type="button">{texts.retry}</button>
     </span>}
     <span className="sipat-player-libras-tools">
+      {canWait && <button aria-label={texts.signLanguageWait} aria-pressed={waits} className={waits ? 'is-on' : undefined} onClick={() => chooseWaits(!waits)} title={texts.signLanguageWait} type="button"><Hourglass aria-hidden="true" /></button>}
       <button aria-label={texts.signLanguageSide} onClick={() => setLeft(value => !value)} title={texts.signLanguageSide} type="button"><ArrowLeftRight aria-hidden="true" /></button>
       <button aria-label={texts.signLanguageClose} onClick={onClose} title={texts.signLanguageClose} type="button"><X aria-hidden="true" /></button>
     </span>

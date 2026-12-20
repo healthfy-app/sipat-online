@@ -16,6 +16,16 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.66.0', date: '20/12/2026', title: 'Libras: boneco no ritmo, todas as frases sinalizadas',
+    changes: [
+      { kind: 'novo', text: 'Com a Libras ligada, o vídeo espera o boneco terminar cada frase: todas as frases são sinalizadas, e o primeiro sinal de cada uma sai junto com a primeira palavra. O vídeo demora mais para terminar; quem preferir o vídeo sem paradas desliga a espera no botão da ampulheta, na caixa do boneco.' },
+      { kind: 'melhoria', text: 'O boneco da Libras sinaliza em uma velocidade só, do começo ao fim do vídeo. Antes ele acelerava no meio da fala para alcançar o áudio e juntava várias frases de uma vez.' },
+      { kind: 'correcao', text: 'No vídeo, a legenda, o boneco da Libras e os botões do player não ficam mais um por cima do outro, no computador e no celular.' },
+      { kind: 'correcao', text: 'O quadrado branco que piscava sobre o vídeo quando o boneco da Libras entrava não aparece mais.' },
+      { kind: 'correcao', text: 'Em aparelho que não consegue desenhar o boneco, a caixa da Libras avisa isso no lugar do alerta do navegador sobre a tela inteira.' },
+    ],
+  },
+  {
     version: '1.65.1', date: '19/12/2026', title: 'Pedido de senha chega ao gestor do parceiro',
     changes: [
       { kind: 'correcao', text: 'Quem esquece a senha e não tem e-mail pede ajuda pela tela de login. Nas empresas de um parceiro, o gestor agora vê esses pedidos no chat da empresa, em "Pedidos de ajuda", dá a senha nova em Colaboradores e encerra o pedido. O suporte da SIPAT Online continua só para o administrador da empresa.' },

@@ -19,5 +19,7 @@ describe('rules', () => {
   it('keeps the speed at 1x when the rule is on', () => {
     expect(enforcedRate({ fixedSpeed: true }, 2)).toBe(1);
     expect(enforcedRate({}, 2)).toBe(2);
+    // standing still is not a change of speed: the Libras avatar stops the video to finish a sentence
+    expect(enforcedRate({ fixedSpeed: true }, 0)).toBe(0);
   });
 });

@@ -6,6 +6,7 @@
   "exports": { ".": "./src/index.ts" },
   "scripts": {
     "playground": "vite --config vite.playground.config.ts",
+    "libras-lab": "vite --config vite.libras-lab.config.ts",
     "lint": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
