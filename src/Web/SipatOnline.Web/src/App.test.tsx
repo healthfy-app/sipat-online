@@ -308,7 +308,7 @@ describe('tenant portal', () => {
     );
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: 'Entre na sua área de aprendizagem' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Entre no seu treinamento' })).toBeVisible();
     expect(window.location.pathname).toBe('/login');
   });
 
@@ -357,7 +357,7 @@ describe('tenant portal', () => {
 
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: 'Entre na sua área de aprendizagem' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Entre no seu treinamento' })).toBeVisible();
     expect(screen.getByRole('region', { name: 'Acesso ao portal da empresa' })).toBeVisible();
     expect(screen.queryByText('Pequenos passos. Rotinas mais seguras.')).not.toBeInTheDocument();
     expect(screen.getByText('Acme Segurança')).toBeVisible();
@@ -427,7 +427,7 @@ describe('tenant portal', () => {
 
     await user.type(await screen.findByLabelText('Login'), 'admin');
     await user.type(screen.getByLabelText('Senha'), 'SenhaForte123');
-    await user.click(screen.getByRole('button', { name: 'Entrar no portal' }));
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeVisible();
     expect(window.location.pathname).toBe('/admin/dashboard');
@@ -474,7 +474,7 @@ describe('tenant portal', () => {
 
     await user.type(await screen.findByLabelText('Login'), 'participant');
     await user.type(screen.getByLabelText('Senha'), 'SenhaForte123');
-    await user.click(screen.getByRole('button', { name: 'Entrar no portal' }));
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByRole('heading', {
       name: 'Você ainda não tem um treinamento disponível',
@@ -545,7 +545,7 @@ describe('tenant portal', () => {
 
     await user.type(await screen.findByLabelText('Login'), 'participant');
     await user.type(screen.getByLabelText('Senha'), 'SenhaForte123');
-    await user.click(screen.getByRole('button', { name: 'Entrar no portal' }));
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByRole('heading', { name: 'Meus treinamentos' })).toBeVisible();
     const sidebar = screen.getByRole('complementary', { name: 'Área do aluno' });
@@ -591,7 +591,7 @@ describe('tenant portal', () => {
     expect(screen.getByText('Acesso exclusivo para a equipe de operação.')).toBeVisible();
     await user.type(screen.getByLabelText('Login'), 'operator');
     await user.type(screen.getByLabelText('Senha'), 'SenhaForte123');
-    await user.click(screen.getByRole('button', { name: 'Entrar no portal' }));
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByRole('heading', { name: 'Empresas' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Nova empresa' })).toBeVisible();

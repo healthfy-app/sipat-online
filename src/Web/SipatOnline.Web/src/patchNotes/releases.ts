@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.67.0', date: '20/12/2026', title: 'Tela de entrada integrada à capa da empresa',
+    changes: [
+      { kind: 'melhoria', text: 'A tela de entrada ficou mais simples: a logo, "Entre no seu treinamento", login, senha e o botão Entrar. "Esqueci minha senha" fica ao lado do campo da senha, e tudo cabe na tela sem rolar, também em notebook.' },
+      { kind: 'melhoria', text: 'A capa da empresa agora faz parte da tela inteira: o fundo assume a cor da própria capa e o formulário fica numa folha branca sobre ela. No celular a capa ocupa a largura toda, sem perder texto nem desenho.' },
+      { kind: 'correcao', text: 'A faixa de outra cor que aparecia em volta da capa na tela de entrada não aparece mais.' },
+    ],
+  },
+  {
     version: '1.66.0', date: '20/12/2026', title: 'Libras: boneco no ritmo, todas as frases sinalizadas',
     changes: [
       { kind: 'novo', text: 'Com a Libras ligada, o vídeo espera o boneco terminar cada frase: todas as frases são sinalizadas, e o primeiro sinal de cada uma sai junto com a primeira palavra. O vídeo demora mais para terminar; quem preferir o vídeo sem paradas desliga a espera no botão da ampulheta, na caixa do boneco.' },
