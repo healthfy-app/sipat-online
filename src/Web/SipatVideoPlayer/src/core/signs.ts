@@ -1,57 +1,56 @@
-/**
- * One sentence of the video as the signs of Libras (the gloss the avatar plays), with the time it is spoken at and,
- * once the dictionary is known, how much signing it is (see signWork).
- */
-export interface SignCue { start: number; end: number; text: string; work?: number }
-
-/** The slowest and the fastest the avatar signs, and the step the speed moves by. */
-export const signSpeed = { slowest: 1, fastest: 2.5, step: 0.25, first: 1.5 } as const;
-
-/** How long one sign takes the avatar at speed 1 before its own pace has been measured (s). */
-export const firstSecondsPerSign = 0.9;
+/** One sentence of the video as the signs of Libras (the gloss the avatar plays), with the time it is spoken at. */
+export interface SignCue { start: number; end: number; text: string }
 
 /**
- * How much signing a sentence is: one for each sign, and more for a word with no sign, which the avatar spells
- * letter by letter (about three letters take as long as one sign). Without the dictionary every word counts one.
+ * The speed the avatar signs at, the whole video through. Its own speed 1 is slow (a sign every two seconds), and it
+ * used to be hurried to 2.5 in the middle of a sentence to catch up with the speech: hard to read, and still late.
+ * One calm speed, never changed, is what a person reading signs can follow.
  */
-export function signWork(text: string, has?: (name: string) => boolean): number {
-  let work = 0;
-  for (const name of text.split(' ')) {
-    if (!name) continue;
-    work += has && !has(name) ? Math.max(1, name.length / 3) : 1;
-  }
-  return work;
+export const signPace = 1.5;
+
+/**
+ * How long the avatar takes from being handed a sentence to its first movement (s), at a speed. Measured on the
+ * avatar itself: about a second of its own, whatever the sentence, and the first move, which the speed shortens.
+ * A sentence is handed this much before it is spoken, so its first sign comes with its first word.
+ */
+export function signStartDelay(pace: number = signPace): number {
+  return 0.95 + 0.42 / pace;
 }
 
-/**
- * The speed that makes `work` fit in the `seconds` the video gives it: the slowest when there is time to spare, the
- * fastest when there is not, and in between in steps.
- */
-export function fitSignSpeed(work: number, seconds: number, secondsPerSign: number): number {
-  if (seconds <= 0) return signSpeed.fastest;
-  const needed = Math.ceil(work * secondsPerSign / seconds / signSpeed.step) * signSpeed.step;
-  return Math.min(signSpeed.fastest, Math.max(signSpeed.slowest, needed));
-}
+/** How long after a sentence starts to be spoken its signs may begin and still be taken as beginning with it (s). */
+export const latestStart = 1.5;
+
+/** How long the avatar stands still for a sentence about to be spoken, while another one is being spoken (s). */
+export const longestWait = 1.5;
 
 /**
- * What one sentence the avatar finished says of its pace: how long a sign took it at speed 1. Blended into what was
- * known, so one odd sentence (a sign that came late) does not swing it; a short or impossible one teaches nothing.
+ * The sentence the avatar signs next, once it is free, and the moment of the video to hand it at; `last` is the last
+ * one handed and `lead` what the avatar takes to begin (s of the video). The avatar signs slower than people speak,
+ * so it cannot sign every sentence of a talk: the ones it has no time for are left out whole, and a sentence it began
+ * is never cut. It takes the next sentence whose signs can begin with its speech, and waits for it if it is about to
+ * be spoken. If that one is still far, it does not stand still while somebody speaks: it takes the sentence being
+ * spoken, as an interpreter would, as long as its signs begin before the speech of it ends.
  */
-export function learnSecondsPerSign(current: number, work: number, seconds: number, speed: number): number {
-  if (work < 2 || seconds <= 0) return current;
-  const measured = seconds * speed / work;
-  if (measured < 0.2 || measured > 3) return current;
-  return current * 0.7 + measured * 0.3;
+export function nextSentence(cues: SignCue[], last: number, time: number, lead: number): { index: number; handAt: number } | null {
+  let onTime = last + 1;
+  while (onTime < cues.length && cues[onTime].start + latestStart < time + lead) onTime++;
+  const handAt = onTime < cues.length ? cues[onTime].start - lead : Infinity;
+  const spoken = onTime - 1;
+  if (spoken > last && handAt - time > longestWait && cues[spoken].end >= time + lead) return { index: spoken, handAt: time };
+  return onTime < cues.length ? { index: onTime, handAt } : null;
 }
 
+const fullStop = '[PONTO]';
+
 /**
- * The time the video gives the sentences from `first` to `last` from `time` on (s of the video): until the next one
- * starts, but no more than
- * a second past the end of `last`, so a long silence does not make the avatar drag.
+ * A sentence as it is handed to the avatar: without the full stop at its end. The avatar plays a full stop as more
+ * than a second of standing still, and it already stands still between two sentences; a question mark is a sign, and
+ * stays.
  */
-export function signWindow(cues: SignCue[], last: number, time: number): number {
-  const next = cues[last + 1]?.start ?? Number.POSITIVE_INFINITY;
-  return Math.min(next, cues[last].end + 1) - time;
+export function withoutFullStop(signs: string): string {
+  const names = signs.split(' ').filter(Boolean);
+  while (names[names.length - 1] === fullStop) names.pop();
+  return names.join(' ');
 }
 
 function seconds(time: string): number {
@@ -74,19 +73,6 @@ export function parseSignCues(vtt: string): SignCue[] {
     if (words && end > start) cues.push({ start, end, text: words });
   }
   return cues;
-}
-
-/** The sentence being spoken at `time`, or -1 between sentences. */
-export function signCueAt(cues: SignCue[], time: number): number {
-  let low = 0;
-  let high = cues.length - 1;
-  while (low <= high) {
-    const middle = (low + high) >> 1;
-    if (time < cues[middle].start) high = middle - 1;
-    else if (time >= cues[middle].end) low = middle + 1;
-    else return middle;
-  }
-  return -1;
 }
 
 /** How far ahead of the video the signs are fetched (s): the avatar then finds each one already in the browser. */

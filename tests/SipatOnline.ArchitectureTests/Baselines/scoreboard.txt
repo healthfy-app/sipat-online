@@ -183,7 +183,7 @@ urls	src/Web/SipatVideoPlayer/playground/PlaygroundApp.tsx	2
 urls	src/Web/SipatVideoPlayer/playground/samples.ts	2
 urls	src/Web/SipatVideoPlayer/src/core/external.ts	5
 urls	src/Web/SipatVideoPlayer/src/core/externalApi.ts	2
-urls	src/Web/SipatVideoPlayer/src/react/SignLanguageBox.tsx	4
+urls	src/Web/SipatVideoPlayer/src/react/avatarHome.ts	4
 tenant-filters	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	1
 tenant-filters	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	4
 tenant-filters	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	4

@@ -26,6 +26,7 @@ export const texts = {
   signLanguageBox: 'Libras automática (VLibras)',
   signLanguageLoading: 'Carregando Libras',
   signLanguageFailed: 'Libras não carregou.',
+  signLanguageUnsupported: 'A Libras não funciona neste aparelho.',
   signLanguageSide: 'Trocar a Libras de lado',
   signLanguageClose: 'Fechar a Libras',
   captions: 'Legendas',
