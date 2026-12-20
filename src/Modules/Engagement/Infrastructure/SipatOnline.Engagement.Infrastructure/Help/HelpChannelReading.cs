@@ -20,6 +20,9 @@ public sealed class HelpChannelReading(PlatformDbContext db, HelpReach reach)
             return new ChatHelp(true, viewer.Reach.Manages, waiting, mine.Count(item => item.Unread), mine.Count(item => item.Open));
         }
 
+        if (viewer.Partner)
+            return new ChatHelp(false, true, await all.CountAsync(item => !item.ToOperation && item.Status == HelpStatus.Waiting, cancellationToken), 0, 0, Support: false);
+
         var found = await all.Where(item => item.ToOperation ? item.Status != HelpStatus.Closed || item.LastAnswerId > item.RequesterReadId : item.Status == HelpStatus.Waiting)
             .GroupBy(item => new { item.ToOperation, Open = item.Status != HelpStatus.Closed, Unread = item.LastAnswerId > item.RequesterReadId })
             .Select(group => new { group.Key.ToOperation, group.Key.Open, group.Key.Unread, Count = group.Count() }).ToListAsync(cancellationToken);

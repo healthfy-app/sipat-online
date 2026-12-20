@@ -25,5 +25,5 @@ public sealed class DeskCounter(HelpAccess access) : IHelpCounter
     public bool MarksRead(HelpViewer viewer) => false;
 
     public HelpReader ReaderFor(HelpViewer viewer, HelpRequest request) =>
-        new(viewer.User, Asking: false, CanAnswer: true, viewer.Operation, SeesTies: viewer.Administers);
+        new(viewer.User, Asking: false, CanAnswer: !viewer.Partner, viewer.Operation, SeesTies: viewer.Administers && !viewer.Partner);
 }

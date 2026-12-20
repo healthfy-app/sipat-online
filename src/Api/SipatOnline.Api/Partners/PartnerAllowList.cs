@@ -4,7 +4,8 @@ namespace SipatOnline.Api;
 /// What the manager of a partner does inside one of its companies, address by address. Nothing that is not written here
 /// opens for them: a new address of the administration is closed to partners until someone decides and writes it down.
 /// They build the trainings, take care of people, units and the company's look; they read reports, comments, likes and the
-/// company's chat. They never answer or moderate comments, never write in the chat, never see "Ajuda e suporte", never
+/// company's chat, and what its people asked for help (a forgotten password is asked there), which they close but do not
+/// answer. They never answer or moderate comments, never write in the chat, never see the support of SIPAT Online, never
 /// demote or remove an administrator, and never touch plan, limit or deadline by hand, nor the operation's screens: a
 /// bigger plan they buy, paid at the site's checkout of the company, like its administrator.
 /// </summary>
@@ -19,6 +20,10 @@ public static class PartnerAllowList
         "GET /api/admin/team",
         "GET /api/admin/chat/messages",
         "GET /api/admin/chat/state",
+        // what the people asked the administration: read and closed, never answered; the support of SIPAT Online stays out
+        "GET /api/admin/help/requests",
+        "GET /api/admin/help/requests/{id:long}",
+        "POST /api/admin/help/requests/{id:long}/close",
         "GET /api/admin/comments",
         "GET /api/admin/comments/attention",
         "GET /api/admin/video-likes",
