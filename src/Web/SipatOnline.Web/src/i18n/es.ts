@@ -1912,6 +1912,7 @@ const es: Dictionary = {
   "Ninguém entra direto por este link agora.": "Nadie entra directo por este enlace ahora.",
   "Ninguém entra sem uma pessoa da empresa olhar. É o mais seguro.": "Nadie entra sin que una persona de la empresa lo revise. Es lo más seguro.",
   "Ninguém entra, assiste ou emite certificado enquanto ela estiver inativa.": "Nadie entra, ve videos ni emite certificados mientras esté inactiva.",
+  "Ninguém escreveu aqui ainda.": "Nadie escribió aquí todavía.",
   "Ninguém escreveu aqui ainda. Comece a conversa.": "Nadie escribió aquí todavía. Empieza la conversación.",
   "Ninguém esperando": "Nadie esperando",
   "Ninguém esperando. Quando um colaborador pedir ajuda, aparece aqui.": "Nadie esperando. Cuando un colaborador pida ayuda, aparece aquí.",

@@ -53,7 +53,7 @@ export default function PartnerPortal({ tenant, session, onSignOut, children }: 
               <Menu aria-hidden="true" className="size-[1.375rem]" />
             </button>
             <div className="sidebar-account max-[861px]:hidden!">
-              <SidebarAccount name={session.displayName} onSignOut={signOut} profile={false} role="Gestor · com SIPAT Online" signingOut={leaving} />
+              <SidebarAccount name={session.displayName} onSignOut={signOut} profile={false} role="Gestor · SIPAT Online" signingOut={leaving} />
             </div>
             <div className="sidebar-footer flex-wrap gap-y-2 [&>*]:whitespace-nowrap">
               <LanguageSwitch className="basis-full" />

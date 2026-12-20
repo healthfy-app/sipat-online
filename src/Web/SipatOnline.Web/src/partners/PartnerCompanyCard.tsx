@@ -1,14 +1,11 @@
 import { ArrowRight, ArrowUpCircle, CalendarDays, Users } from 'lucide-react';
 import CompanyAvatar from '@/companies/CompanyAvatar';
-import { companyAddress } from '@/companies/CompanyAddress';
+import { addressBeside } from '@/companies/insideCompanyAddress';
 import PlanMedal from '@/companies/PlanMedal';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { metalButton } from '@/plans/metal';
 import type { PartnerCompanyCard as Card } from './api';
-
-/** The company's address beside the one on screen (the partner's, or the operation's): only the first name changes. */
-const besideOps = () => window.location.host.replace(/^[^.]+\./, 'ops.');
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
@@ -55,7 +52,7 @@ export default function PartnerCompanyCard({ card, seeing, onEnter, onUpgrade }:
           {card.isDemo && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">Demonstração</span>}
           {!card.isActive && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">Inativa</span>}
         </div>
-        <p className="m-0 truncate text-sm text-muted-foreground">{companyAddress(card.key, besideOps()).replace(/^https?:\/\//, '')}</p>
+        <p className="m-0 truncate text-sm text-muted-foreground">{addressBeside(card.key).replace(/^https?:\/\//, '')}</p>
       </div>
       <div className="grid gap-1.5 max-[1100px]:col-span-3 max-[1100px]:col-start-1 max-[640px]:col-span-2">
         <p className="m-0 flex items-center gap-1.5 text-sm">
@@ -73,7 +70,7 @@ export default function PartnerCompanyCard({ card, seeing, onEnter, onUpgrade }:
           <CalendarDays aria-hidden="true" className="size-3.5" />{moment.label}
         </span>
       </div>
-      {!seeing && <div className="grid gap-2 max-[1100px]:row-start-1 max-[1100px]:col-start-3 max-[640px]:col-span-2 max-[640px]:col-start-1 max-[640px]:row-start-auto">
+      {!seeing && <div className="grid min-w-28 gap-2 max-[1100px]:row-start-1 max-[1100px]:col-start-3 max-[640px]:col-span-2 max-[640px]:col-start-1 max-[640px]:row-start-auto">
         <Button aria-label={`Entrar na ${card.name}`} className="max-[640px]:w-full" disabled={!card.isActive} onClick={() => onEnter(card)}>
           Entrar<ArrowRight aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-0.5" />
         </Button>

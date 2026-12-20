@@ -210,7 +210,7 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
         <Search aria-hidden="true" className="pointer-events-none absolute left-3 size-4" />
         <Input aria-label="Buscar treinamento" className="pl-9" onChange={event => setQuery(event.target.value)} placeholder="Buscar por nome" type="search" value={query} />
       </label>
-      <NativeSelect aria-label="Fase" className="w-auto max-sm:flex-1" onChange={event => setPhase(event.target.value as PhaseGroup | 'all')} value={phase}>
+      <NativeSelect aria-label="Fase" className="w-auto max-sm:w-full" onChange={event => setPhase(event.target.value as PhaseGroup | 'all')} value={phase}>
         <option value="all">Todas as fases</option>
         {phaseGroups.map(item => <option key={item.value} value={item.value}>{held && item.value === 'draft' ? preparing.text : item.text}</option>)}
       </NativeSelect>
