@@ -36,3 +36,15 @@ docker run --rm --network libras -p 8089:8080 $(docker build -q src/Web/SipatLib
 curl -I http://localhost:8089/libras/avatar/index.html
 curl -I http://localhost:8089/libras/sinais/2018.3.1/WEBGL/CASA   # X-Libras-Cache: MISS, depois HIT
 ```
+
+## Bancada
+
+Para ver e medir o boneco no player, sem subir o site: com este serviço rodando sozinho (acima), no pacote do player
+(`src/Web/SipatVideoPlayer`):
+
+```sh
+LIBRAS_LAB_MEDIA=/pasta/com/os/arquivos npm run libras-lab   # http://127.0.0.1:5197/libras-lab.html?w=1100
+```
+
+A pasta tem `teste.mp4`, `legendas.pt-BR.vtt` e `libras.vtt` (os sinais de cada frase, como o servidor os guarda). A
+página guarda em `window.__lab.log` tudo o que o player e o boneco dizem um ao outro, com o relógio e o tempo do vídeo.
