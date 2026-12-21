@@ -195,13 +195,13 @@ public static partial class PlatformCourseCatalogEndpoints
         // many videos at once: the checked assuntos are added, the unchecked ones removed, the rest stays as it was
         catalog.MapPut("/videos/subjects", async (BulkVideoChangeRequest request, SipatOnline.Infrastructure.PlatformDbContext db, CancellationToken cancellationToken) =>
         {
-            var videoIds = request.VideoIds.Distinct().ToArray();
-            var add = request.Add.Distinct().ToArray();
+            var videoIds = (request.VideoIds ?? []).Distinct().ToArray();
+            var add = (request.Add ?? []).Distinct().ToArray();
             if (await db.VideoSubjects.CountAsync(item => add.Contains(item.Id), cancellationToken) != add.Length)
                 return Results.Problem(statusCode: 400, title: "catalog.subject_not_found", detail: "Um dos assuntos não foi encontrado.");
             var existing = await db.PlatformCourseVideos.Where(video => videoIds.Contains(video.Id)).Select(video => video.Id).ToListAsync(cancellationToken);
             var links = await db.VideoSubjectLinks.Where(link => existing.Contains(link.VideoId)).ToListAsync(cancellationToken);
-            db.VideoSubjectLinks.RemoveRange(links.Where(link => request.Remove.Contains(link.SubjectId)));
+            db.VideoSubjectLinks.RemoveRange(links.Where(link => (request.Remove ?? []).Contains(link.SubjectId)));
             foreach (var subjectId in add)
                 foreach (var videoId in existing.Where(id => !links.Any(link => link.VideoId == id && link.SubjectId == subjectId)))
                     db.VideoSubjectLinks.Add(new VideoSubjectLinkEntity { SubjectId = subjectId, VideoId = videoId });
@@ -221,13 +221,13 @@ public static partial class PlatformCourseCatalogEndpoints
 
         catalog.MapPut("/videos/companies", async (BulkVideoChangeRequest request, SipatOnline.Infrastructure.PlatformDbContext db, CancellationToken cancellationToken) =>
         {
-            var videoIds = request.VideoIds.Distinct().ToArray();
-            var add = request.Add.Distinct().ToArray();
+            var videoIds = (request.VideoIds ?? []).Distinct().ToArray();
+            var add = (request.Add ?? []).Distinct().ToArray();
             if (await SipatOnline.Infrastructure.Tenancy.TenantKinds.Companies(db.Tenants).CountAsync(tenant => add.Contains(tenant.Id), cancellationToken) != add.Length)
                 return Results.Problem(statusCode: 400, title: "catalog.company_not_found", detail: "Uma das empresas não foi encontrada.");
             var existing = await db.PlatformCourseVideos.Where(video => videoIds.Contains(video.Id)).Select(video => video.Id).ToListAsync(cancellationToken);
             var rows = await db.CompanyVideos.Where(row => existing.Contains(row.VideoId)).ToListAsync(cancellationToken);
-            db.CompanyVideos.RemoveRange(rows.Where(row => request.Remove.Contains(row.TenantId)));
+            db.CompanyVideos.RemoveRange(rows.Where(row => (request.Remove ?? []).Contains(row.TenantId)));
             foreach (var videoId in existing)
                 foreach (var tenantId in add.Where(id => !rows.Any(row => row.VideoId == videoId && row.TenantId == id)))
                     db.CompanyVideos.Add(new SipatOnline.Infrastructure.Tenancy.CompanyVideoEntity { VideoId = videoId, TenantId = tenantId });
@@ -1097,7 +1097,7 @@ public sealed record CreateSubjectRequest(string? Name);
 
 public sealed record VideoCompaniesResponse(Guid VideoId, Guid[] CompanyIds);
 
-public sealed record BulkVideoChangeRequest(Guid[] VideoIds, Guid[] Add, Guid[] Remove);
+public sealed record BulkVideoChangeRequest(Guid[]? VideoIds, Guid[]? Add, Guid[]? Remove);
 
 public sealed record PlanSubjectsResponse(IReadOnlyList<PlanSubjectCourse> Courses, IReadOnlyDictionary<string, IReadOnlyList<Guid>> Excluded);
 

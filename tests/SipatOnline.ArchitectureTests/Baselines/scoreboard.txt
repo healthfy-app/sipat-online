@@ -186,7 +186,7 @@ urls	src/Web/SipatVideoPlayer/src/core/externalApi.ts	2
 urls	src/Web/SipatVideoPlayer/src/react/avatarHome.ts	4
 urls	src/Web/SipatVideoPlayer/vite.libras-lab.config.ts	1
 tenant-filters	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	1
-tenant-filters	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	4
+tenant-filters	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	3
 tenant-filters	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	4
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Identity/CompanyLevels.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentEngagementInitializer.cs	1
