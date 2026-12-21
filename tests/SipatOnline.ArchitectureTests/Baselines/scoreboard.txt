@@ -26,7 +26,7 @@ file-lines	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	361
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/DatabaseInitializer.cs	316
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentDemoPresentationInitializer.cs	586
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentLearningSampleInitializer.cs	395
-file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	827
+file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	836
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlatformCourseCatalogStore.cs	715
 file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalogService.cs	1211
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VideoCaptionProcessor.cs	586
@@ -135,7 +135,7 @@ file-types	src/Modules/Learning/Domain/SipatOnline.Learning.Domain/Tracks/Learni
 interface-methods	SipatOnline.Learning.Application.Catalog.IDirectVideoUploadStore	9
 interface-methods	SipatOnline.Learning.Application.Catalog.IGameModuleStore	9
 interface-methods	SipatOnline.Learning.Application.Catalog.IPlatformCourseCatalogStore	21
-interface-methods	SipatOnline.Learning.Application.ILearningStore	22
+interface-methods	SipatOnline.Learning.Application.ILearningStore	23
 timespans	src/Api/SipatOnline.Api/Endpoints/LessonMediaEndpoints.cs	2
 timespans	src/Api/SipatOnline.Api/Endpoints/LightPicture.cs	3
 timespans	src/Api/SipatOnline.Api/Endpoints/SignupEndpoints.cs	1

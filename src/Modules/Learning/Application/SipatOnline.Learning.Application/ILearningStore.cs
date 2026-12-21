@@ -77,6 +77,13 @@ public interface ILearningStore
         PeopleScope scope,
         CancellationToken cancellationToken);
 
+    /// <summary>The same rows, of one training only: the others are left in the database.</summary>
+    Task<IReadOnlyList<LearningParticipantProgress>> ListTrainingProgressAsync(
+        TenantId tenantId,
+        Guid sipatEventId,
+        PeopleScope scope,
+        CancellationToken cancellationToken);
+
     /// <summary>The trainings of the company whoever asks sees; null is every one of them.</summary>
     Task<IReadOnlySet<Guid>?> VisibleTrainingsAsync(TenantId tenantId, CancellationToken cancellationToken);
 
