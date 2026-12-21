@@ -100,9 +100,9 @@ public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDr
             await db.SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (exception.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
         {
-            // the place in the order was taken at the same moment: the first one stands
+            // the place in the order was taken at the same moment: the first one stands (any other failure goes up to the log)
             db.Entry(row).State = EntityState.Detached;
             return false;
         }

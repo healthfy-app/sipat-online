@@ -1,4 +1,5 @@
 ANY /health | auth=open | rate=- | csrf=- | limits=- | meta=- | in=?
+ANY /health/ready | auth=open | rate=- | csrf=- | limits=- | meta=- | in=?
 DELETE /api/admin/company-videos/{videoId:guid} | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid
 DELETE /api/admin/company-videos/{videoId:guid}/thumbnail | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid
 DELETE /api/admin/draws/schedule/{drawId:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=drawId:Path:Guid

@@ -19,6 +19,7 @@ public interface IPlatformCourseCatalogStore
         string title,
         long durationMilliseconds,
         DateTimeOffset createdAt,
+        Guid? ownerTenantId,
         CancellationToken cancellationToken);
 
     Task<PlatformCourseVideo?> FindExternalVideoAsync(

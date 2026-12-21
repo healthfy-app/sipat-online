@@ -39,5 +39,6 @@ public sealed class DrawAccess(ICompanyReach companyReach, LearningActor actor, 
 
     /// <summary>What was done to a draw goes in the platform's audit trail too: learning.draw.started, .published, .cancelled.</summary>
     public Task AuditAsync(DrawManager manager, Guid drawId, string action, CancellationToken cancellationToken) =>
-        audit.WriteAsync(new AuditRecord(Who, manager.Company, $"learning.draw.{action}", "prize_draw", drawId.ToString("D"), clock.GetUtcNow()), cancellationToken);
+        // the draw's stores save on their own before this: the line is kept now, or it would be left with nothing to save it
+        audit.WriteNowAsync(new AuditRecord(Who, manager.Company, $"learning.draw.{action}", "prize_draw", drawId.ToString("D"), clock.GetUtcNow()), cancellationToken);
 }

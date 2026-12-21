@@ -65,7 +65,9 @@ public sealed record PlatformCourseVideo(
     string? ExternalId = null,
     bool HasFhd1080 = false,
     // when a picture was chosen for the video; null shows a frame of the video itself
-    DateTimeOffset? ThumbnailUpdatedAt = null);
+    DateTimeOffset? ThumbnailUpdatedAt = null,
+    // the company a video sent by a company belongs to, saved with the video itself so it is never public in between
+    Guid? OwnerTenantId = null);
 
 /// <summary>
 /// A video is "Uploading" while the browser still sends it, "Processing" while it is converted; only "Ready" videos can
