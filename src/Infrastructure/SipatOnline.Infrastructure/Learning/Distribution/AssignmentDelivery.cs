@@ -11,7 +11,7 @@ using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Infrastructure.Learning;
 
-public sealed class AssignmentDelivery(PlatformDbContext db, ILearningStore learning, DistributionPeople placed, TimeProvider clock)
+public sealed class AssignmentDelivery(PlatformDbContext db, DistributionPeople placed, MissingDays missing)
 {
     /// <summary>
     /// Gives the active participants of a company (or one of them) the days of the trainings that are live and are for
@@ -75,38 +75,8 @@ public sealed class AssignmentDelivery(PlatformDbContext db, ILearningStore lear
     }
 
     /// <summary>Adds, for the people given (or everyone), each live day that is for them and that they do not have.</summary>
-    private async Task<List<LiveTrack>> DeliverAsync(Guid tenantId, IReadOnlyCollection<Guid>? participantIds, Guid? onlySipatId, CancellationToken token)
-    {
-        var added = new List<LiveTrack>();
-        var tracks = await placed.LiveTracksAsync(tenantId, onlySipatId, token);
-        if (tracks.Count == 0) return added;
-        var people = await placed.ActiveAsync(tenantId, participantIds, token);
-        if (people.Count == 0) return added;
-
-        var trackIds = tracks.Select(track => track.TrackId).ToArray();
-        var personIds = people.Select(person => person.Id).ToArray();
-        var audiences = await TrainingAudienceService.OfAsync(db, tenantId, tracks.Select(track => track.SipatId).Distinct().ToArray(), token);
-        // a revoked day counts as known: it was taken away on purpose
-        var known = (await db.LearningAssignments.AsNoTracking()
-            .OfCompany(tenantId).Where(item => trackIds.Contains(item.TrackId) && personIds.Contains(item.ParticipantId))
-            .Select(item => new { item.TrackId, item.ParticipantId }).ToArrayAsync(token))
-            .Select(item => (item.TrackId, item.ParticipantId)).ToHashSet();
-
-        var tenant = new TenantId(tenantId);
-        var now = clock.GetUtcNow();
-        foreach (var person in people)
-        {
-            foreach (var track in tracks)
-            {
-                if (known.Contains((track.TrackId, person.Id)) || !audiences[track.SipatId].Includes(person.UnitId, person.SectorId)) continue;
-                await learning.AddAssignmentAsync(LearningAssignment.Create(tenant, track.TrackId, person.Id, now).Value, token);
-                added.Add(track);
-            }
-        }
-
-        if (added.Count > 0) await db.SaveChangesAsync(token);
-        return added;
-    }
+    private Task<IReadOnlyList<LiveTrack>> DeliverAsync(Guid tenantId, IReadOnlyCollection<Guid>? participantIds, Guid? onlySipatId, CancellationToken token) =>
+        missing.GiveAsync(tenantId, participantIds, onlySipatId, token);
 
     /// <summary>
     /// Takes a training away from the people who left its audience and never opened it. With progress on any of its days,

@@ -16,6 +16,8 @@ public static class DistributionServiceCollectionExtensions
         services.AddScoped<ProgramApplying>();
         services.AddScoped<DayPreparation>();
         services.AddScoped<DayDelivery>();
+        services.AddScoped<MissingDays>();
+        services.AddScoped<SipatOnline.Learning.Application.Participation.ILateDays>(provider => provider.GetRequiredService<MissingDays>());
         services.AddScoped<AssignmentDelivery>();
         services.AddScoped<DayTrackRefresh>();
         services.AddScoped<BonusLessonMerge>();

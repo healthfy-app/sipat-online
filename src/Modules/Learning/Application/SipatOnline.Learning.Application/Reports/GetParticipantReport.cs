@@ -31,7 +31,7 @@ public sealed class GetParticipantReport(ICompanyReach companyReach, LearningAct
         // only this participant's rows and tracks, in a fixed number of queries
         var visible = await learningStore.VisibleTrainingsAsync(tenantId, cancellationToken);
         var rows = await learningStore.ListParticipantProgressAsync(tenantId, participantId, cancellationToken);
-        var experiences = await learningStore.ListAssignedExperiencesAsync(tenantId, participantId, cancellationToken);
+        var experiences = await learningStore.ListAssignedExperiencesAsync(tenantId, participantId, BuildingBlocks.Application.Plans.TrainingFreeze.None, cancellationToken);
         var tracks = new List<LearningExperience>();
         foreach (var row in rows.Where(row => visible is null || (row.SipatEventId is { } training && visible.Contains(training))))
         {
