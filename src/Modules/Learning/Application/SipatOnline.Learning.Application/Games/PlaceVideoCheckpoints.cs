@@ -10,7 +10,7 @@ public sealed class PlaceVideoCheckpoints(GameLibraryAccess access, IGameModuleS
 {
     public async Task<Result<PlatformCourseVideo>> HandleAsync(PlaceVideoCheckpointsCommand command, CancellationToken cancellationToken)
     {
-        var allowed = access.Allowed();
+        var allowed = access.Allowed(CatalogPermission.TrainingActivities, command.CourseId);
         if (!allowed.IsSuccess) return Result<PlatformCourseVideo>.Failure(allowed.Error);
         var course = await catalog.FindCourseAsync(command.CourseId, cancellationToken);
         var video = course?.Videos.FirstOrDefault(item => item.Id == command.VideoId);

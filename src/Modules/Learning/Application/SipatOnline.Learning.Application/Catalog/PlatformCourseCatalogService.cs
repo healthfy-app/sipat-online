@@ -112,7 +112,7 @@ public sealed class PlatformCourseCatalogService(
         GamificationGameType? gameType,
         CancellationToken cancellationToken)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = EnsureAllowed(CatalogPermission.TrainingDetails, courseId);
         if (!permission.IsSuccess)
         {
             return Result<PlatformCourse>.Failure(permission.Error);
@@ -236,7 +236,7 @@ public sealed class PlatformCourseCatalogService(
     /// <summary>Deletes a video only when no theme, no saved SIPAT and no delivered lesson uses it.</summary>
     public async Task<Result<bool>> DeleteVideoAsync(Guid videoId, CancellationToken cancellationToken)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = EnsureAllowed(CatalogPermission.DeleteVideo, videoId);
         if (!permission.IsSuccess)
         {
             return permission;
@@ -348,7 +348,7 @@ public sealed class PlatformCourseCatalogService(
         IReadOnlyList<CourseLessonDraft>? lessons,
         CancellationToken cancellationToken)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = EnsureAllowed(CatalogPermission.TrainingGrid, courseId);
         if (!permission.IsSuccess)
         {
             return Result<PlatformCourse>.Failure(permission.Error);
@@ -459,7 +459,7 @@ public sealed class PlatformCourseCatalogService(
         long declaredSize,
         CancellationToken cancellationToken, Guid? ownerTenantId = null)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = courseId is null ? EnsureAllowed(CatalogPermission.SendVideos, ownerTenantId) : EnsurePlatformOperator();
         if (!permission.IsSuccess)
         {
             return Result<PlatformCourseVideo>.Failure(permission.Error);
@@ -542,7 +542,7 @@ public sealed class PlatformCourseCatalogService(
         long sizeBytes,
         CancellationToken cancellationToken)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = EnsureAllowed(CatalogPermission.SendVideos, tenantContext.CurrentTenantId?.Value);
         if (!permission.IsSuccess)
         {
             return Result<DirectUploadStart>.Failure(permission.Error);
@@ -582,7 +582,7 @@ public sealed class PlatformCourseCatalogService(
         string? title = null,
         long? durationMilliseconds = null)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = EnsureAllowed(CatalogPermission.SendVideos, tenantContext.CurrentTenantId?.Value);
         if (!permission.IsSuccess)
         {
             return Result<ChunkedUploadOpening>.Failure(permission.Error);
@@ -713,7 +713,7 @@ public sealed class PlatformCourseCatalogService(
 
     private Result<bool> CheckChunkedUpload(Guid videoId, string? uploadId)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = EnsureAllowed(CatalogPermission.SendVideos, tenantContext.CurrentTenantId?.Value);
         if (!permission.IsSuccess)
         {
             return Result<bool>.Failure(permission.Error);
@@ -739,7 +739,7 @@ public sealed class PlatformCourseCatalogService(
         long durationMilliseconds,
         CancellationToken cancellationToken, Guid? ownerTenantId = null)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = courseId is null ? EnsureAllowed(CatalogPermission.SendVideos, ownerTenantId) : EnsurePlatformOperator();
         if (!permission.IsSuccess)
         {
             return Result<PlatformCourseVideo>.Failure(permission.Error);
@@ -923,7 +923,7 @@ public sealed class PlatformCourseCatalogService(
         long? durationMilliseconds,
         CancellationToken cancellationToken, Guid? ownerTenantId = null)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = EnsureAllowed(CatalogPermission.SendVideos, ownerTenantId);
         if (!permission.IsSuccess)
         {
             return Result<PlatformCourseVideo>.Failure(permission.Error);
@@ -1003,7 +1003,7 @@ public sealed class PlatformCourseCatalogService(
         VideoRendition rendition = VideoRendition.Hd720,
         bool throughServer = false)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = EnsureAllowed(CatalogPermission.WatchVideo, videoId);
         if (!permission.IsSuccess)
         {
             return Result<PlatformVideoFile>.Failure(permission.Error);
@@ -1094,7 +1094,7 @@ public sealed class PlatformCourseCatalogService(
         long declaredSize,
         CancellationToken cancellationToken)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = EnsureAllowed(CatalogPermission.TrainingDetails, courseId);
         if (!permission.IsSuccess)
         {
             return Result<PlatformCourse>.Failure(permission.Error);
@@ -1147,7 +1147,7 @@ public sealed class PlatformCourseCatalogService(
         Guid courseId,
         CancellationToken cancellationToken)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = EnsureAllowed(CatalogPermission.TrainingDetails, courseId);
         if (!permission.IsSuccess)
         {
             return Result<PlatformCourse>.Failure(permission.Error);
@@ -1197,13 +1197,13 @@ public sealed class PlatformCourseCatalogService(
         where T : notnull =>
         Failure<T>("learning.platform_course.not_found", "O curso não foi encontrado.");
 
+    private Result<bool> EnsureAllowed(CatalogPermission what, Guid? on) =>
+        accessGrant.Covers(what, on) ? Result<bool>.Success(true) : EnsurePlatformOperator();
+
     private Result<bool> EnsurePlatformOperator() =>
-        accessGrant.Granted || (currentActor.IsInRole(PlatformRoles.PlatformOperator) &&
-        tenantContext.CurrentTenantId is null)
+        currentActor.IsInRole(PlatformRoles.PlatformOperator) && tenantContext.CurrentTenantId is null
             ? Result<bool>.Success(true)
-            : Result<bool>.Failure(new DomainError(
-                "learning.platform_course.forbidden",
-                "Somente a operação global pode gerenciar o catálogo de cursos."));
+            : Result<bool>.Failure(new DomainError("learning.platform_course.forbidden", "Somente a operação global pode gerenciar o catálogo de cursos."));
 
     private static Result<T> Failure<T>(string code, string message)
         where T : notnull =>

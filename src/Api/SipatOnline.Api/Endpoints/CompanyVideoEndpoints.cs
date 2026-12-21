@@ -87,7 +87,7 @@ public static partial class PlatformCourseCatalogEndpoints
             PlatformCourseCatalogService catalogService, CancellationToken token) =>
         {
             if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return NoCompany();
-            grant.Grant();
+            grant.Grant(CatalogPermission.SendVideos, tenant.Value);
             var result = await catalogService.CreateExternalVideoAsync(request.Provider, request.Url, request.Title, request.DurationMilliseconds, token, tenant.Value);
             return Owned(result, tenant, context);
         })
@@ -201,7 +201,7 @@ public static partial class PlatformCourseCatalogEndpoints
         {
             if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return NoCompany();
             if (!await db.PlatformCourseVideos.AnyAsync(item => item.Id == videoId && item.OwnerTenantId == tenant.Value, token)) return Results.NotFound();
-            grant.Grant();
+            grant.Grant(CatalogPermission.DeleteVideo, videoId);
             // a video still in a training, or already delivered to participants, stays: the service says where it is
             var result = await catalogService.DeleteVideoAsync(videoId, token);
             return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
@@ -229,7 +229,7 @@ public static partial class PlatformCourseCatalogEndpoints
 
     /// <summary>
     /// Who may send: a company on the plan with internal videos, that accepted the terms, with room for what it is
-    /// sending (<paramref name="sizeBytes"/>, when the request says it). On success the request is granted the catalog services.
+    /// sending (<paramref name="sizeBytes"/>, when the request says it). On success the request may send videos as its company, and nothing else.
     /// </summary>
     private static async Task<(TenantId Tenant, IResult? Denied)> RequireSenderAsync(HttpContext context, long? sizeBytes, CancellationToken token)
     {
@@ -251,7 +251,7 @@ public static partial class PlatformCourseCatalogEndpoints
             if (!CompanyVideoQuota.Fits(used, size, quota))
                 return (tenant, Denied(StatusCodes.Status409Conflict, CompanyVideoUploads.QuotaExceededCode, CompanyVideoQuota.Exceeded(used, quota)));
         }
-        services.GetRequiredService<CatalogAccessGrant>().Grant();
+        services.GetRequiredService<CatalogAccessGrant>().Grant(CatalogPermission.SendVideos, tenant.Value);
         return (tenant, null);
     }
 

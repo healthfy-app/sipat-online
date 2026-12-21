@@ -10,7 +10,7 @@ public sealed class PlaceCourseGames(GameLibraryAccess access, IGameModuleStore 
 {
     public async Task<Result<PlatformCourse>> HandleAsync(PlaceCourseGamesCommand command, CancellationToken cancellationToken)
     {
-        var allowed = access.Allowed();
+        var allowed = access.Allowed(CatalogPermission.TrainingActivities, command.CourseId);
         if (!allowed.IsSuccess) return Result<PlatformCourse>.Failure(allowed.Error);
         var course = await catalog.FindCourseAsync(command.CourseId, cancellationToken);
         if (course is null) return Result<PlatformCourse>.Failure(GameErrors.CourseNotFound);
