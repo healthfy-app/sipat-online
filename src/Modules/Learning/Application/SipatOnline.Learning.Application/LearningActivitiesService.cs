@@ -53,11 +53,13 @@ public sealed class LearningActivitiesService(
         if (activity is null || (lessonId is Guid shown && activity.LessonId is Guid actual && shown != actual))
             return Failure<bool>("learning.activity.stale", "A lista de atividades mudou. Atualize a página.");
         TryIdentity(out var tenantId, out var participantId);
-        // the page sends the points; a skipped game has none, and no game gives more than the limit
+        // the page sends the points; a skipped game has none, a game of questions no more than its right answers allow,
+        // and no game more than the limit
         var completed = outcome == "completed";
+        var kept = completed ? Answers(activity.Module, answers) : [];
+        var ceiling = Math.Min(MaximumScore, GameScoreCeiling.Of(activity.Module, kept) ?? MaximumScore);
         await store.SaveOutcomeAsync(tenantId, participantId, activities.Value.RevisionId, activity.Id, outcome,
-            activity.Module.Id, completed ? Math.Clamp(score, 0, MaximumScore) : 0, completed ? Math.Clamp(stars, 0, 3) : 0,
-            completed ? Answers(activity.Module, answers) : [], token);
+            activity.Module.Id, completed ? Math.Clamp(score, 0, ceiling) : 0, completed ? Math.Clamp(stars, 0, 3) : 0, kept, token);
         return Result<bool>.Success(true);
     }
 

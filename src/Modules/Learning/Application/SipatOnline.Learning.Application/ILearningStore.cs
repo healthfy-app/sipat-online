@@ -109,11 +109,14 @@ public interface ILearningStore
         Guid lessonId,
         CancellationToken cancellationToken);
 
+    /// <summary>The participant's progress in the lesson. With <paramref name="holdRow"/>, inside a transaction, the row stays
+    /// locked until the commit (SELECT ... FOR UPDATE), so a save that reads it next waits for this one.</summary>
     Task<LearningProgress?> FindProgressAsync(
         TenantId tenantId,
         Guid participantId,
         Guid lessonId,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        bool holdRow = false);
 
     /// <summary>
     /// Creates the progress row right away. False when the participant's progress for this lesson

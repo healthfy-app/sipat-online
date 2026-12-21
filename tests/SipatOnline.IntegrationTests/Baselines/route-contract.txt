@@ -439,6 +439,5 @@ PUT /api/platform/payment-account | auth=policy:ManagePlatform | rate=- | csrf=-
 PUT /api/platform/payment-account/ways | auth=policy:ManagePlatform | rate=- | csrf=- | limits=body:4096 | meta=- | in=command:Body:{boleto:Boolean,card:Boolean,dueInDays:Int32,password:String,pix:Boolean}
 PUT /api/profile/avatar | auth=user | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{look:String}
 PUT /api/profile/picture | auth=user | rate=- | csrf=- | limits=body:700000 | meta=- | in=request:Body:{pictureBase64:String}
-PUT /api/tenant/branding | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=request:Body:{customDomain:String,logoReference:String,primaryColor:String,secondaryColor:String}
 PUT /api/tenant/branding/appearance | auth=policy:ManageCompany | rate=- | csrf=- | limits=body:2400000 | meta=- | in=request:Body:{bannerBase64:String,logoBase64:String,primaryColor:String,removeBanner:Boolean,removeLogo:Boolean,secondaryColor:String}
 PUT /api/tenant/certificate-template/ | auth=policy:ManageCompany | rate=- | csrf=- | limits=body:2400000 | meta=- | in=request:Body:{coverBase64:String,emblemBase64:String,footerBase64:String,removeCover:Boolean,removeEmblem:Boolean,removeFooter:Boolean}

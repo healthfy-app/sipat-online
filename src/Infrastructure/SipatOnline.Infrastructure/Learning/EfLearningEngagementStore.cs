@@ -285,7 +285,9 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
         return certificate with { Template = template, PicturesCompleted = template != issued };
     }
 
-    private static ParticipationCertificate Deserialize(ParticipationCertificateEntity entity) =>
-        JsonSerializer.Deserialize<ParticipationCertificate>(entity.SnapshotJson, JsonOptions)
+    private static ParticipationCertificate Deserialize(ParticipationCertificateEntity entity) => Deserialize(entity.SnapshotJson);
+
+    internal static ParticipationCertificate Deserialize(string snapshotJson) =>
+        JsonSerializer.Deserialize<ParticipationCertificate>(snapshotJson, JsonOptions)
             ?? throw new InvalidOperationException("The stored certificate snapshot is invalid.");
 }
