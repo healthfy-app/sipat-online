@@ -457,7 +457,7 @@ public sealed class PlatformCourseCatalogService(
         Stream content,
         string contentType,
         long declaredSize,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, Guid? ownerTenantId = null)
     {
         var permission = EnsurePlatformOperator();
         if (!permission.IsSuccess)
@@ -491,7 +491,7 @@ public sealed class PlatformCourseCatalogService(
             durationMilliseconds,
             timeProvider.GetUtcNow(),
             [],
-            Status: converts ? PlatformVideoStatus.Processing : PlatformVideoStatus.Ready);
+            Status: converts ? PlatformVideoStatus.Processing : PlatformVideoStatus.Ready, OwnerTenantId: ownerTenantId);
 
         var metadataPersisted = false;
         try
@@ -737,7 +737,7 @@ public sealed class PlatformCourseCatalogService(
         Guid? courseId,
         string? title,
         long durationMilliseconds,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, Guid? ownerTenantId = null)
     {
         var permission = EnsurePlatformOperator();
         if (!permission.IsSuccess)
@@ -797,7 +797,7 @@ public sealed class PlatformCourseCatalogService(
             durationMilliseconds,
             timeProvider.GetUtcNow(),
             [],
-            Status: converts ? PlatformVideoStatus.Processing : PlatformVideoStatus.Ready);
+            Status: converts ? PlatformVideoStatus.Processing : PlatformVideoStatus.Ready, OwnerTenantId: ownerTenantId);
 
         var metadataPersisted = false;
         try
@@ -921,7 +921,7 @@ public sealed class PlatformCourseCatalogService(
         string? url,
         string? title,
         long? durationMilliseconds,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, Guid? ownerTenantId = null)
     {
         var permission = EnsurePlatformOperator();
         if (!permission.IsSuccess)
@@ -972,7 +972,7 @@ public sealed class PlatformCourseCatalogService(
             externalId,
             normalizedTitle,
             durationMilliseconds is > 0 ? durationMilliseconds.Value : 0,
-            now,
+            now, ownerTenantId,
             cancellationToken);
 
         // A concurrent request may have registered the same link first; only the creator audits it.
