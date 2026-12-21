@@ -20,7 +20,7 @@ endpoint-database	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoin
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	7
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/VideoDetailsEndpoints.cs	12
 file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEndpoints.cs	441
-file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	474
+file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	450
 file-lines	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	1226
 file-lines	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	361
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/DatabaseInitializer.cs	316

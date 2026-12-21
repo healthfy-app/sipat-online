@@ -100,11 +100,64 @@ public sealed class CertificateArchiver(
     /// <summary>The PDF of a certificate: the one saved in the archive, or drawn now when it is not saved yet.</summary>
     public async Task<Stream> OpenAsync(ParticipationCertificate certificate, CancellationToken token)
     {
+        var key = archive.IsAvailable && !certificate.PicturesCompleted
+            ? await db.ParticipationCertificates.AsNoTracking().Where(row => row.Id == certificate.Id).Select(row => row.ArchiveKey).SingleOrDefaultAsync(token)
+            : null;
+        return await OpenAsync(certificate, key, token);
+    }
+
+    /// <summary>
+    /// "Baixar todos": the PDFs of <paramref name="entries"/> in a .zip written to <paramref name="target"/>, one folder per
+    /// unit. The certificates are read a batch at a time (one query per batch, not one per certificate) and the pictures
+    /// of each template once.
+    /// </summary>
+    public async Task WriteZipAsync(Stream target, Guid tenantId, IReadOnlyList<CertificateZipEntry> entries, CancellationToken token)
+    {
+        using var zip = new System.IO.Compression.ZipArchive(target, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true);
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var templates = new Dictionary<Guid, (CertificateTemplate? Issued, CertificateTemplate? Completed)>();
+        foreach (var batch in entries.Chunk(ZipBatch))
+        {
+            var ids = batch.Select(entry => entry.Id).ToArray();
+            var snapshots = await db.ParticipationCertificates.AsNoTracking().OfCompany(tenantId).Where(row => ids.Contains(row.Id))
+                .Select(row => new { row.Id, row.SnapshotJson }).ToDictionaryAsync(row => row.Id, row => row.SnapshotJson, token);
+            foreach (var entry in batch)
+            {
+                if (!snapshots.TryGetValue(entry.Id, out var json)) continue;
+                var certificate = EfLearningEngagementStore.Deserialize(json);
+                var templateKey = certificate.TemplateId ?? Guid.Empty;
+                if (!templates.TryGetValue(templateKey, out var template))
+                {
+                    var issued = await CertificateTemplates.FindAsync(db, tenantId, certificate.TemplateId, token);
+                    templates[templateKey] = template = (issued, await CertificateTemplates.CompleteAsync(db, tenantId, issued, token));
+                }
+
+                certificate = certificate with { Template = template.Completed, PicturesCompleted = template.Completed != template.Issued };
+                var name = $"{ZipName(entry.Unit ?? "Sem unidade")}/{ZipName($"{entry.DisplayName} - {entry.EventTitle}")}";
+                var entryName = used.Add(name) ? $"{name}.pdf" : $"{name} - {entry.Id.ToString("N")[..8]}.pdf";
+                await using var document = await OpenAsync(certificate, entry.ArchiveKey, token);
+                await using var output = zip.CreateEntry(entryName, System.IO.Compression.CompressionLevel.Fastest).Open();
+                await document.CopyToAsync(output, token);
+            }
+        }
+    }
+
+    /// <summary>How many certificates of the .zip are read from the database at a time.</summary>
+    private const int ZipBatch = 100;
+
+    private static string ZipName(string text)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var clean = new string(text.Select(character => invalid.Contains(character) || character is '/' or '\\' or ':' ? '-' : character).ToArray()).Trim();
+        return clean.Length > 120 ? clean[..120].Trim() : clean;
+    }
+
+    /// <summary>The PDF of a certificate whose place in the archive (<paramref name="key"/>) was already read.</summary>
+    private async Task<Stream> OpenAsync(ParticipationCertificate certificate, string? key, CancellationToken token)
+    {
         // one that got pictures after it was issued is drawn with them; the PDF kept in the archive stays as it was issued
         if (archive.IsAvailable && !certificate.PicturesCompleted)
         {
-            var key = await db.ParticipationCertificates.AsNoTracking().Where(row => row.Id == certificate.Id)
-                .Select(row => row.ArchiveKey).SingleOrDefaultAsync(token);
             try
             {
                 if (key is not null && await archive.OpenReadAsync(key, token) is { } saved) return saved;
