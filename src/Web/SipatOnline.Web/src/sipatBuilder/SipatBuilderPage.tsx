@@ -296,7 +296,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   useEffect(() => onVideoUploaded(item => {
     const video = item.video;
     if (video && item.tag?.startsWith(dayTag)) setPreparing(current => [...current, { videoId: video.id, dayKey: item.tag!.slice(dayTag.length), title: item.title }]);
-    void refreshContent();
+    void refreshContent().catch(() => undefined);
   }), [refreshContent]);
   // ready: it goes onto the day it was sent from
   useEffect(() => {

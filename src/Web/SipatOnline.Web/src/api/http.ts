@@ -129,9 +129,13 @@ export interface PlanRefusal { plan: CompanyPlan; feature?: string }
 export const companyClosed = 'sipat:company-closed';
 export interface ClosedRefusal { accessUntil?: string; company?: string }
 
+/** A token asked on a stuck mobile network gives up, so the writes waiting for it fail and retry instead of hanging. */
+const ANTIFORGERY_TIMEOUT_MS = 15_000;
+
 async function getAntiforgeryToken(): Promise<string> {
   const response = await fetch('/api/identity/antiforgery', {
     credentials: 'include',
+    signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(ANTIFORGERY_TIMEOUT_MS) : undefined,
     headers: { Accept: 'application/json' },
   });
 
