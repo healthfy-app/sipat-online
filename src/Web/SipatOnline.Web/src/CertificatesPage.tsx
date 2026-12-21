@@ -13,16 +13,30 @@ function period(item: CertificateEligibility): string | null {
   return start === end ? start : `${start} a ${end}`;
 }
 
+/** The certificates this device already showed: one that is not among them is new, and arrives with the mark of the brand. */
+const seenKey = 'sipat:certificates-seen';
+function unseen(ids: string[]): string[] {
+  try {
+    const seen = JSON.parse(localStorage.getItem(seenKey) ?? '[]') as string[];
+    localStorage.setItem(seenKey, JSON.stringify([...new Set([...seen, ...ids])]));
+    return ids.filter(id => !seen.includes(id));
+  } catch { return []; }
+}
+
 export default function CertificatesPage() {
   const [items, setItems] = useState<CertificateEligibility[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [retry, setRetry] = useState(0);
-  const [issuedCertificateId, setIssuedCertificateId] = useState('');
+  const [fresh, setFresh] = useState<string[]>([]);
   useEffect(() => {
     let current = true; setLoading(true); setError('');
-    listCertificates().then(result => { if (current) setItems(result); })
+    listCertificates().then(result => {
+      if (!current) return;
+      setItems(result);
+      setFresh(unseen(result.flatMap(item => item.certificate ? [item.certificate.id] : [])));
+    })
       .catch((failure: unknown) => { if (current) setError(failure instanceof Error ? failure.message : 'Não foi possível carregar os certificados.'); })
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
@@ -32,7 +46,7 @@ export default function CertificatesPage() {
     try {
       const certificate = await issueCertificate(item.sipatEventId);
       setItems(current => current.map(value => value.sipatEventId === item.sipatEventId ? { ...value, certificate } : value));
-      setIssuedCertificateId(certificate.id);
+      setFresh(unseen([certificate.id]));
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Não foi possível emitir o certificado.');
     } finally { setBusy(''); }
@@ -49,8 +63,8 @@ export default function CertificatesPage() {
       {period(item) && <p className="eyebrow">{period(item)}</p>}
       <h2>{item.eventTitle}</h2>
       {item.totalCourses > 0 && <p>{item.completedCourses} de {item.totalCourses} {item.totalCourses === 1 ? 'dia concluído' : 'dias concluídos'}</p>}
-      {item.certificate ? <div className="certificate-availability">
-        <AchievementMark animate={issuedCertificateId === item.certificate.id} />
+      {item.certificate ? <div className={`certificate-availability${fresh.includes(item.certificate.id) ? ' is-new' : ''}`}>
+        <AchievementMark animate={fresh.includes(item.certificate.id)} />
         <p role="status">Certificado disponível</p>
         <p>{item.certificate.participantName} · {item.certificate.companyName}</p>
         <p>Emitido em {brasiliaDay(item.certificate.issuedAt)}</p>

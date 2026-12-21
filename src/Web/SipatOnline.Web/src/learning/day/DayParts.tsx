@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { formatDuration } from '../learningHelpers';
 import { extraLabel, type DayStanding } from './dayLessons';
 import '../DayPage.css';
+import { useJustDone } from './useJustDone';
 
 /*
  * The pieces of the day the participant watches, as they look on the screen. They only show what they are given:
@@ -121,6 +122,8 @@ export function DayControls({ lesson, canGoBack, canGoForward, closed = null, bu
   onBack: () => void;
   onForward: () => void;
 }) {
+  // finished now, in this visit: the yellow line of the brand draws itself under the word
+  const live = useJustDone(lesson.id, lesson.isCompleted);
   return <div className="day-controls">
     <button className="day-control" disabled={!canGoBack || busy} onClick={onBack} type="button">
       <ArrowLeft aria-hidden="true" /> <span>Vídeo anterior</span>
@@ -128,7 +131,7 @@ export function DayControls({ lesson, canGoBack, canGoForward, closed = null, bu
     {lesson.isBonus
       ? <span className="day-status">{extraLabel(lesson)}</span>
       // a quiet line: done, or how much was watched; nothing before the video starts
-      : <span className={cn('day-status empty:invisible', lesson.isCompleted && 'is-complete')}>
+      : <span className={cn('day-status empty:invisible', lesson.isCompleted && 'is-complete', live && 'is-live')}>
         {lesson.isCompleted
           ? <><Check aria-hidden="true" />Concluído</>
           : lesson.watchedPercentage > 0 ? `${lesson.watchedPercentage}% assistido` : null}

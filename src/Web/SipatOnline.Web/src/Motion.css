@@ -75,6 +75,16 @@
 }
 @keyframes loading-pulse { to { opacity: 0.45; } }
 
+.certificate-availability.is-new { padding: 1.1rem 1.25rem 1.25rem; border-radius: 16px; color: #fff; background: linear-gradient(120deg, var(--learner-forest, #12332c), var(--learner-deep, #0b241f)); }
+.certificate-availability.is-new > .achievement-mark { margin-block: 0 0.25rem; color: var(--learner-highlight, #7fe0a6); }
+.certificate-availability.is-new > [role="status"] { position: relative; justify-self: start; padding-bottom: 0.4rem; color: #fff; font-size: 1.0625rem; }
+.certificate-availability.is-new > [role="status"]::after { content: ""; position: absolute; right: 0; bottom: 0; left: 0; height: 2px; border-radius: 99px; background: var(--learner-progress-accent, #ffd166); transform-origin: 0 50%; }
+.certificate-availability.is-new > p, .certificate-availability.is-new > small { color: rgb(255 255 255 / 82%); }
+.certificate-availability.is-new > .button-primary { border-color: transparent; color: var(--learner-deep, #0b241f); background: var(--learner-progress-accent, #ffd166); }
+@media (prefers-reduced-motion: no-preference) {
+  .certificate-availability.is-new > [role="status"]::after { animation: brand-line 800ms cubic-bezier(.45, 0, .15, 1) 500ms both; }
+}
+
 /*
  * The mark of the brand in a moment that counts (a day finished, a certificate issued): the gear opens with half a turn,
  * which leaves its cross upright, and the yellow line draws itself from the left. Who uses them sets the time and puts
