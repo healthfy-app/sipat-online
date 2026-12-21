@@ -36,8 +36,12 @@ public sealed class CatalogAccess(
     public Task WriteAsync(string action, string entityType, Guid entityId, CancellationToken cancellationToken) =>
         WriteAsync(currentActor.UserId!, action, entityType, entityId, timeProvider.GetUtcNow(), cancellationToken);
 
-    /// <summary>The audit line of a change by <paramref name="actorId"/> at <paramref name="at"/>.</summary>
+    /// <summary>
+    /// The audit line of a change by <paramref name="actorId"/> at <paramref name="at"/>, under the company the request runs in
+    /// (none for the operation outside any company), so a company's own changes show in its audit.
+    /// </summary>
     public Task WriteAsync(
         string actorId, string action, string entityType, Guid entityId, DateTimeOffset at, CancellationToken cancellationToken) =>
-        auditTrail.WriteAsync(new AuditRecord(actorId, null, action, entityType, entityId.ToString("D"), at), cancellationToken);
+        auditTrail.WriteAsync(
+            new AuditRecord(actorId, tenantContext.CurrentTenantId, action, entityType, entityId.ToString("D"), at), cancellationToken);
 }

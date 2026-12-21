@@ -27,6 +27,8 @@ public sealed class GameLibraryAccess(ITenantContext tenantContext, ICurrentActo
     public Task WriteAsync(string action, string subjectType, Guid subjectId, CancellationToken cancellationToken) =>
         WriteAsync(action, subjectType, subjectId.ToString("D"), cancellationToken);
 
+    /// <summary>The audit line under the company the request runs in (none for the operation outside any company).</summary>
     public Task WriteAsync(string action, string subjectType, string subjectId, CancellationToken cancellationToken) =>
-        audit.WriteAsync(new AuditRecord(actor.UserId!, null, action, subjectType, subjectId, clock.GetUtcNow()), cancellationToken);
+        audit.WriteAsync(
+            new AuditRecord(actor.UserId!, tenantContext.CurrentTenantId, action, subjectType, subjectId, clock.GetUtcNow()), cancellationToken);
 }
