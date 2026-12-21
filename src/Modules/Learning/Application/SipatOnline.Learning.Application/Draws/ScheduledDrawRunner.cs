@@ -20,6 +20,7 @@ public sealed class ScheduledDrawRunner(IDrawStore store, IScheduledDrawStore sc
     {
         var now = clock.GetUtcNow();
         var drawn = 0;
+        List<Exception> failed = [];
         DateTimeOffset? next = null;
         foreach (var training in (await scheduled.ScheduledAsync(cancellationToken)).GroupBy(draw => (draw.TenantId, draw.SipatEventId)))
         {
@@ -34,10 +35,14 @@ public sealed class ScheduledDrawRunner(IDrawStore store, IScheduledDrawStore sc
                     continue;
                 }
 
-                if (await RunAsync(draw, days[draw.DayId!.Value].Number, cancellationToken)) drawn++;
+                // one draw that fails (a company with bad data, a lost connection) does not keep the others of the turn from their hour
+                try { if (await RunAsync(draw, days[draw.DayId!.Value].Number, cancellationToken)) drawn++; }
+                catch (Exception exception) when (exception is not OperationCanceledException) { failed.Add(new InvalidOperationException($"Scheduled draw {draw.Id:D} failed.", exception)); }
             }
         }
 
+        // the worker logs them, each with its draw
+        if (failed.Count > 0) throw new AggregateException(failed);
         return (drawn, next);
     }
 
