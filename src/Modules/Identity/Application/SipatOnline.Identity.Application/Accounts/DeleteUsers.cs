@@ -13,7 +13,7 @@ namespace SipatOnline.Identity.Application.Accounts;
 public sealed class DeleteUsers(
     CompanyPeopleAccess people,
     ICompanyPeopleStore peopleStore,
-    ICompanyAccountStore accounts,
+    AccountAccess access,
     UserJournal journal) : IUseCase<DeleteUsersCommand, DeletedAccounts>
 {
     public const int MaximumDeletion = 5_000;
@@ -29,22 +29,20 @@ public sealed class DeleteUsers(
         await using var transaction = await journal.BeginAsync(cancellationToken);
         await peopleStore.LockCompanyAsync(tenant, cancellationToken);
         var kept = new List<KeptAccount>();
-        var going = new List<PersonStanding>();
+        var going = new List<Guid>();
         foreach (var person in await peopleStore.FindManyAsync(tenant, asked, cancellationToken))
         {
             var power = reach.Over(person.Level, person.UnitId, person.Id == me);
-            if (power == AccountPower.Account) going.Add(person);
+            if (power == AccountPower.Account) going.Add(person.Id);
             else if (power != AccountPower.None) kept.Add(new KeptAccount(person.Id, person.Name, Reason(person, me)));
         }
         if (going.Count == 0) return Result<DeletedAccounts>.Success(new DeletedAccounts(0, kept));
 
-        var administrators = going.Where(person => person.Level == CompanyLevel.Administrator).Select(person => person.Id).ToArray();
-        if (administrators.Length > 0 && !await peopleStore.OthersAdministerAsync(tenant, administrators, cancellationToken))
-            return Result<DeletedAccounts>.Failure(IdentityErrors.LastAdministrator);
-        var deactivated = await accounts.DeactivateAsync(tenant, going.Select(person => person.Id).ToArray(), cancellationToken);
-        foreach (var userId in deactivated) await journal.WriteAsync(UserAuditActions.Deleted, userId, cancellationToken);
+        var deactivated = await access.DeactivateAsync(tenant, going, cancellationToken);
+        if (!deactivated.IsSuccess) return Result<DeletedAccounts>.Failure(deactivated.Error);
+        foreach (var userId in deactivated.Value) await journal.WriteAsync(UserAuditActions.Deleted, userId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return Result<DeletedAccounts>.Success(new DeletedAccounts(deactivated.Count, kept));
+        return Result<DeletedAccounts>.Success(new DeletedAccounts(deactivated.Value.Count, kept));
     }
 
     private static string Reason(PersonStanding person, Guid? me) =>

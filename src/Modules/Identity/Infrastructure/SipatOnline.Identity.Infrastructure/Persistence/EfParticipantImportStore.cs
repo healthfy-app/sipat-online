@@ -199,33 +199,16 @@ public sealed class EfParticipantImportStore(
         user.AccessFailedCount = 0;
     }
 
-    /// <summary>What <c>UserManager.CreateAsync</c> would fill in: stamps, normalized names and the lockout of new accounts.</summary>
+    /// <summary>The new account, with what <c>UserManager.CreateAsync</c> would fill in, and its profile.</summary>
     private void Add(TenantId tenant, NewAccount account)
     {
         var person = account.Person;
-        var userName = $"account-{person.Id:N}";
-        db.Users.Add(new PlatformIdentityUser
-        {
-            Id = person.Id,
-            UserName = userName,
-            NormalizedUserName = users.NormalizeName(userName),
-            TenantId = tenant.Value,
-            EmployeeIdentifier = person.Login,
-            NormalizedEmployeeIdentifier = person.NormalizedLogin,
-            DisplayName = person.Name,
-            CreatedAt = person.CreatedAt,
-            IsActive = true,
-            RegistrationNumber = person.RegistrationNumber,
-            Email = person.Email,
-            NormalizedEmail = users.NormalizeEmail(person.Email),
-            Phone = person.Phone,
-            UnitId = person.UnitId,
-            SectorId = person.SectorId,
-            PasswordHash = account.PasswordHash,
-            SecurityStamp = CompanyLevels.NewStamp(),
-            ConcurrencyStamp = Guid.NewGuid().ToString(),
-            LockoutEnabled = users.SupportsUserLockout && users.Options.Lockout.AllowedForNewUsers,
-        });
-        db.UserRoles.Add(new IdentityUserRole<Guid> { UserId = person.Id, RoleId = account.RoleId });
+        var user = NewAccountRow.Of(person.Id, tenant.Value, person.Login, person.NormalizedLogin, person.Name, person.CreatedAt);
+        user.RegistrationNumber = person.RegistrationNumber;
+        user.Email = person.Email;
+        user.Phone = person.Phone;
+        user.UnitId = person.UnitId;
+        user.SectorId = person.SectorId;
+        NewAccountRow.Add(db, NewAccountRow.Complete(user, users, account.PasswordHash), account.RoleId);
     }
 }

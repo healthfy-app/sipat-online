@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.Platform;
 using SipatOnline.Identity.Application.Users;
 
@@ -7,7 +8,7 @@ namespace SipatOnline.Application.UnitTests.Platform;
 
 /// <summary>The operation's lists, seen by someone with the roles and the company given.</summary>
 internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IPlatformCompanyQueries, IPlatformUserQueries, IPlatformEmployeeQueries,
-    IPlatformEmployeeStatusStore, IApplicationUnitOfWork, IAuditTrail
+    IAccountAccessStore, IApplicationUnitOfWork, IAuditTrail
 {
     private readonly HashSet<string> roles;
 
@@ -20,7 +21,7 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
         Companies = new ListPlatformCompanies(operation, this);
         Users = new ListPlatformUsers(operation, this);
         Employees = new ListPlatformEmployees(operation, this);
-        Change = new ChangePlatformEmployees(operation, this, this, this, new SipatOnline.Application.UnitTests.Tenancy.Fakes.FixedClock(DateTimeOffset.UnixEpoch));
+        Change = new ChangePlatformEmployees(operation, this, new AccountAccess(this), this, this, new SipatOnline.Application.UnitTests.Tenancy.Fakes.FixedClock(DateTimeOffset.UnixEpoch));
     }
 
     public string? UserId { get; }
@@ -32,7 +33,8 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
 
     public PlatformUserSearch? AskedUsers { get; private set; }
     public bool CompanyExists { get; set; } = true;
-    public Result<IReadOnlyList<Guid>>? Outcome { get; set; }
+    /// <summary>The ones leaving administer the company, and nobody else does.</summary>
+    public bool LeavesNoAdministrator { get; set; }
     public (Guid Tenant, Guid[] Ids, bool Active)? AskedStatus { get; private set; }
     public List<AuditRecord> Audit { get; } = [];
     public bool Committed { get; private set; }
@@ -53,11 +55,22 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
     public Task<PlatformCompanyEmployeePage?> PageAsync(PlatformEmployeeSearch search, CancellationToken cancellationToken) =>
         Task.FromResult(CompanyExists ? new PlatformCompanyEmployeePage(search.TenantId, "acme", "Acme", [], search.Offset, search.Limit, 0) : null);
 
-    public Task<Result<IReadOnlyList<Guid>>?> SetActiveAsync(Guid tenantId, IReadOnlyCollection<Guid> userIds, bool isActive, CancellationToken cancellationToken)
+    public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task<IReadOnlyList<AccessHolder>> ChangingAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, bool isActive, CancellationToken cancellationToken)
     {
-        AskedStatus = (tenantId, [.. userIds], isActive);
-        return Task.FromResult(CompanyExists ? Outcome ?? Result<IReadOnlyList<Guid>>.Success([.. userIds]) : null);
+        AskedStatus = (tenantId.Value, [.. userIds], isActive);
+        return Task.FromResult<IReadOnlyList<AccessHolder>>(userIds.Select(id => new AccessHolder(id, LeavesNoAdministrator)).ToArray());
     }
+
+    public Task<bool> OthersAdministerAsync(TenantId tenantId, IReadOnlyCollection<Guid> leaving, CancellationToken cancellationToken) =>
+        Task.FromResult(!LeavesNoAdministrator);
+
+    public Task<DomainError?> NoRoomAsync(TenantId tenantId, int adding, bool told, CancellationToken cancellationToken) => Task.FromResult<DomainError?>(null);
+
+    public Task SetActiveAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, bool isActive, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task RevokeCoordinationAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) => Task.FromResult<IApplicationTransaction>(new Transaction(this));
 
