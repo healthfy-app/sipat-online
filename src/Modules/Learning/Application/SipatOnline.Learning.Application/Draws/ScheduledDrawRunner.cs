@@ -16,7 +16,7 @@ public sealed class ScheduledDrawRunner(IDrawStore store, IScheduledDrawStore sc
     /// Draws every draw set ahead whose hour came; answers how many were drawn and the moment of the next one that waits
     /// (null: none), for whoever calls to come back right at it. A draw on no day yet has no moment, and waits.
     /// </summary>
-    public async Task<(int Drawn, DateTimeOffset? Next)> RunDueAsync(CancellationToken cancellationToken)
+    public async Task<(int Drawn, DateTimeOffset? Next, IReadOnlyList<Exception> Failed)> RunDueAsync(CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var drawn = 0;
@@ -41,9 +41,8 @@ public sealed class ScheduledDrawRunner(IDrawStore store, IScheduledDrawStore sc
             }
         }
 
-        // the worker logs them, each with its draw
-        if (failed.Count > 0) throw new AggregateException(failed);
-        return (drawn, next);
+        // the failures go back with the hour of the next one: a draw a few seconds away is not held back by another that failed
+        return (drawn, next, failed);
     }
 
     private async Task<bool> RunAsync(PrizeDraw draw, int dayNumber, CancellationToken cancellationToken)
