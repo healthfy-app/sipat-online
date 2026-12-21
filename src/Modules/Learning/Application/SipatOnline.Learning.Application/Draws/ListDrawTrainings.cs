@@ -18,7 +18,10 @@ public sealed class ListDrawTrainings(DrawAccess access, ILearningStore learning
         var tenantId = manager.Value.Company.Value;
         var visible = await learningStore.VisibleTrainingsAsync(manager.Value.Company, cancellationToken);
         var units = await reading.UnitNamesAsync(tenantId, cancellationToken);
-        var draws = (await store.ListAsync(tenantId, null, cancellationToken)).Where(draw => manager.Value.Owns(draw.UnitIds)).ToLookup(draw => draw.SipatEventId);
+        // the urns are counted, not read: the list shows only how many are in each
+        var outlines = (await store.OutlinesAsync(tenantId, cancellationToken)).Where(item => manager.Value.Owns(item.Draw.UnitIds)).ToArray();
+        var urnPeople = outlines.ToDictionary(item => item.Draw.Id, item => item.UrnPeople);
+        var draws = outlines.Select(item => item.Draw).ToLookup(draw => draw.SipatEventId);
         var trainings = (await directory.TrainingsAsync(tenantId, cancellationToken))
             .Where(training => visible is null || visible.Contains(training.Id))
             .OrderByDescending(training => training.EndsAt)
@@ -30,7 +33,7 @@ public sealed class ListDrawTrainings(DrawAccess access, ILearningStore learning
             var days = draws[training.Id].Any(draw => draw.IsScheduled) ? await schedule.DaysAsync(training.Id, cancellationToken) : null;
             var summaries = draws[training.Id].Select(draw => new DrawSummary(draw.Id, draw.Status, draw.Mode,
                     draw.UnitIds.Select(unit => units.TryGetValue(unit, out var name) ? name : string.Empty).ToArray(),
-                    draw.Entries.Count, draw.CreatedAt, draw.PublishedAt, draw.Name,
+                    urnPeople[draw.Id], draw.CreatedAt, draw.PublishedAt, draw.Name,
                     days is not null && draw.DayId is { } day && days.TryGetValue(day, out var found) ? found.Number : null,
                     days is null ? null : DrawSchedule.At(draw, days), draw.Prizes))
                 .OrderBy(summary => summary.ScheduledAt ?? summary.CreatedAt)

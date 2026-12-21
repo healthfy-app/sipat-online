@@ -26,7 +26,8 @@ public sealed class DrawUrn(ILearningStore learningStore, IDrawDirectory directo
     /// <summary>The candidates of a published training of the company, for the platform drawing a draw set ahead (no one asking).</summary>
     public async Task<IReadOnlyList<DrawCandidate>> OfAsync(TenantId company, Guid sipatEventId, PeopleScope scope, int? upToDay, CancellationToken cancellationToken)
     {
-        var rows = await learningStore.ListParticipantProgressAsync(company, scope, cancellationToken);
+        // only the rows of this training leave the database, not the whole company's
+        var rows = await learningStore.ListTrainingProgressAsync(company, sipatEventId, scope, cancellationToken);
         var days = rows.Where(row => row.SipatEventId == sipatEventId && (upToDay is null || row.DayPosition is null || row.DayPosition <= upToDay))
             .GroupBy(row => row.ParticipantId)
             .ToDictionary(group => group.Key, group => (Done: group.Count(row => row.IsCompleted), Total: group.Count()));

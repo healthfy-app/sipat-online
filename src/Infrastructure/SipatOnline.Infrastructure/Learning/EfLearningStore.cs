@@ -230,6 +230,9 @@ public sealed class EfLearningStore(
         CancellationToken cancellationToken) =>
         ListParticipantProgressAsync(tenantId, null, scope, cancellationToken);
 
+    public Task<IReadOnlyList<LearningParticipantProgress>> ListTrainingProgressAsync(TenantId tenantId, Guid sipatEventId, PeopleScope scope, CancellationToken cancellationToken) =>
+        ListParticipantProgressAsync(tenantId, null, scope, cancellationToken, sipatEventId);
+
     public Task<IReadOnlySet<Guid>?> VisibleTrainingsAsync(TenantId tenantId, CancellationToken cancellationToken) =>
         trainings.VisibleIdsAsync(tenantId.Value, cancellationToken);
 
@@ -247,7 +250,8 @@ public sealed class EfLearningStore(
         TenantId tenantId,
         Guid? onlyParticipantId,
         PeopleScope scope,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? onlySipatEventId = null)
     {
         var assignmentQuery = dbContext.LearningAssignments.AsNoTracking()
             .Where(assignment =>
@@ -256,6 +260,11 @@ public sealed class EfLearningStore(
         if (onlyParticipantId is Guid only)
         {
             assignmentQuery = assignmentQuery.Where(assignment => assignment.ParticipantId == only);
+        }
+
+        if (onlySipatEventId is Guid training)
+        {
+            assignmentQuery = assignmentQuery.Where(assignment => dbContext.LearningTracks.Any(track => track.Id == assignment.TrackId && track.SipatEventId == training));
         }
 
         if (!scope.IsEveryone)

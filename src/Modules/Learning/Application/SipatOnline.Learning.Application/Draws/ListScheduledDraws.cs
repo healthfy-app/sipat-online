@@ -16,9 +16,9 @@ public sealed class ListScheduledDraws(DrawAccess access, ProgramAccess programs
         if (!training.IsSuccess) return Result<IReadOnlyList<DrawView>>.Failure(training.Error);
         var tenantId = manager.Value.Company.Value;
         var draws = (await store.ListAsync(tenantId, query.SipatEventId, cancellationToken))
-            .Where(draw => draw.IsScheduled && draw.Status != DrawStatus.Cancelled && manager.Value.Owns(draw.UnitIds));
-        var views = new List<DrawView>();
-        foreach (var draw in draws) views.Add(await reading.ViewAsync(tenantId, draw, cancellationToken));
+            .Where(draw => draw.IsScheduled && draw.Status != DrawStatus.Cancelled && manager.Value.Owns(draw.UnitIds)).ToArray();
+        // units, trainings, people and days read once for every draw, not once for each
+        var views = await reading.ViewsAsync(tenantId, draws, cancellationToken);
         return Result<IReadOnlyList<DrawView>>.Success(views.OrderBy(view => view.ScheduledAt ?? DateTimeOffset.MaxValue).ThenBy(view => view.Name).ToArray());
     }
 }

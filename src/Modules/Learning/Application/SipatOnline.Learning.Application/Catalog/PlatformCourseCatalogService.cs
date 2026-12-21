@@ -329,10 +329,10 @@ public sealed class PlatformCourseCatalogService(
         CancellationToken cancellationToken)
     {
         var linked = course.Videos.Select(video => video.Id).ToHashSet();
+        var found = (await catalogStore.FindVideosAsync(requestedIds.Where(id => !linked.Contains(id)).ToHashSet(), cancellationToken)).ToDictionary(video => video.Id);
         foreach (var videoId in requestedIds.Where(id => !linked.Contains(id)))
         {
-            var video = await catalogStore.FindVideoAsync(videoId, cancellationToken);
-            if (video is not null && video.Status != PlatformVideoStatus.Ready)
+            if (found.GetValueOrDefault(videoId) is { } video && video.Status != PlatformVideoStatus.Ready)
             {
                 return Failure<PlatformCourse>(
                     "learning.platform_course.video_not_ready",
