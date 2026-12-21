@@ -219,13 +219,13 @@ public sealed class EfPlatformCourseCatalogStore(PlatformDbContext dbContext) :
             // Another request registered the same link first: hand back that one.
             dbContext.Entry(entity).State = EntityState.Detached;
             if (privacy is not null) dbContext.Entry(privacy).State = EntityState.Detached;
-            var existing = await FindExternalVideoAsync(provider, externalId, cancellationToken);
-            if (existing is null)
-            {
-                throw;
-            }
-
-            return existing;
+            // the link is unique on the whole platform: one another company has comes back with its owner, and the company
+            // route refuses it (409) without showing anything of it
+            var name = provider.ToString();
+            var existing = await dbContext.PlatformCourseVideos.AsNoTracking().AcrossCompanies().Include(item => item.Checkpoints)
+                .SingleOrDefaultAsync(item => item.Provider == name && item.ExternalId == externalId, cancellationToken);
+            if (existing is null) throw;
+            return ToDomain(existing);
         }
     }
 
