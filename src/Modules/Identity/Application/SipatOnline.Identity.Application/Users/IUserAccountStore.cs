@@ -34,11 +34,4 @@ public interface IUserAccountStore
 
     /// <summary>What the account is in the company; null when it is not of it.</summary>
     Task<AccountStanding?> StandingAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Whether someone active still administrates the company without <paramref name="leaving"/>. It runs inside the
-    /// transaction that takes the person out and holds the company's row until it ends: two administrators leaving at
-    /// the same time cannot both see each other staying.
-    /// </summary>
-    Task<bool> OthersAdministerAsync(TenantId tenantId, UserId leaving, CancellationToken cancellationToken);
 }

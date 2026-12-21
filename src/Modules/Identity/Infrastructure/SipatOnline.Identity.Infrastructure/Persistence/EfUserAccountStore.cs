@@ -14,9 +14,7 @@ namespace SipatOnline.Identity.Infrastructure.Persistence;
 
 public sealed class EfUserAccountStore(
     PlatformDbContext dbContext,
-    UserManager<PlatformIdentityUser> userManager,
-    UnitCoordination coordination,
-    ICompanyReach companyReach) : IUserAccountStore
+    UserManager<PlatformIdentityUser> userManager) : IUserAccountStore
 {
     public async Task<Result<User>> CreateAsync(
         User user,
@@ -158,26 +156,8 @@ public sealed class EfUserAccountStore(
             identityUser.DisplayNameLocked = true;
         }
 
-        // coming back takes a place again
-        if (!identityUser.IsActive && user.IsActive &&
-            await PeopleLimit.CheckAsync(dbContext, user.TenantId.Value, 1, cancellationToken,
-                (await companyReach.CurrentAsync(cancellationToken)).WholeCompany) is { } full)
-        {
-            return Result<User>.Failure(full);
-        }
-
-        var deactivated = identityUser.IsActive && !user.IsActive;
-        identityUser.IsActive = user.IsActive;
-        // who loses the access stops coordinating; coming back, they come back as a collaborator
-        if (deactivated)
-        {
-            await coordination.RevokeAsync(user.TenantId.Value, [identityUser.Id], cancellationToken);
-        }
-
-        // a deactivated account's open sessions end with it: the new stamp makes their cookies stop being accepted
-        var updateResult = deactivated
-            ? await userManager.UpdateSecurityStampAsync(identityUser)
-            : await userManager.UpdateAsync(identityUser);
+        // the access is AccountAccess's: it is not changed here
+        var updateResult = await userManager.UpdateAsync(identityUser);
         return updateResult.Succeeded
             ? Result<User>.Success(user)
             : Result<User>.Failure(
@@ -190,12 +170,6 @@ public sealed class EfUserAccountStore(
             .Select(user => new { user.UnitId }).SingleOrDefaultAsync(cancellationToken);
         return account is null ? null : new AccountStanding(
             (await CompanyLevels.OfAsync(dbContext, tenantId.Value, [userId.Value], cancellationToken)).GetValueOrDefault(userId.Value), account.UnitId);
-    }
-
-    public async Task<bool> OthersAdministerAsync(TenantId tenantId, UserId leaving, CancellationToken cancellationToken)
-    {
-        await CompanyLevels.LockCompanyAsync(dbContext, tenantId.Value, cancellationToken);
-        return await CompanyLevels.OthersAdministerAsync(dbContext, tenantId.Value, [leaving.Value], cancellationToken);
     }
 
     private static DomainError MapIdentityErrors(IdentityResult result)

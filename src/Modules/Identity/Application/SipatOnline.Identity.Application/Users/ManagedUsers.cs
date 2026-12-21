@@ -41,9 +41,20 @@ public sealed class ManagedUsers(UserAccess access, IUserAccountStore store, Use
         var actor = access.Actor();
         if (!actor.IsSuccess) return Result<User>.Failure(actor.Error);
         var updated = await store.UpdateAsync(managed.User, cancellationToken);
-        if (!updated.IsSuccess) return updated;
+        return updated.IsSuccess ? await RecordAsync(managed, action, transaction, cancellationToken) : updated;
+    }
+
+    /// <summary>Writes the line in the history of a change already made in the transaction the caller opened, and commits it.</summary>
+    public async Task<Result<User>> RecordAsync(
+        ManagedUser managed,
+        string action,
+        IApplicationTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        var actor = access.Actor();
+        if (!actor.IsSuccess) return Result<User>.Failure(actor.Error);
         await journal.WriteAsync(actor.Value, managed.TenantId, action, managed.User.Id.Value, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return updated;
+        return Result<User>.Success(managed.User);
     }
 }
