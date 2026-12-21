@@ -39,7 +39,7 @@ export default function LearningPage({
   useEffect(() => whenIdle(() => { void loadTrainingPage().then(loadTrackPage).catch(() => undefined); }), []);
   if (trackId) {
     return <Suspense fallback={<LoadingState className="learning-state">Carregando o dia...</LoadingState>}>
-      <LearningTrackPage resumeLessonId={searchParams.get('lesson')} setSummary={setSummary} trackId={trackId} />
+      <LearningTrackPage participantId={participantId} resumeLessonId={searchParams.get('lesson')} setSummary={setSummary} trackId={trackId} />
     </Suspense>;
   }
   return <Suspense fallback={<LoadingState>Carregando...</LoadingState>}>

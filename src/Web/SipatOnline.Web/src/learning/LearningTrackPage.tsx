@@ -3,9 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import LearningActivitiesPanel from '@/LearningActivitiesPanel';
 import {
-  getAssignedLearningTrack,
   listAssignedLearningTracks,
-  primeAntiforgeryToken,
   recordLearningPlaybackRange,
   sendPlaybackQuality,
   saveLearningPosition,
@@ -24,7 +22,6 @@ import {
   houseLessons,
   isClosed,
   opensLine,
-  resolveAssignedTrackId,
   getLearningErrorMessage,
   type LearningSummary,
 } from './learningHelpers';
@@ -50,15 +47,19 @@ import { formatDayDate } from './WeekVideos';
 import UpNextCard from './UpNextCard';
 import { useDayOpening } from './useDayOpening';
 import { forgetLearningHome } from './useLearningHome';
+import { loadDay } from './day/loadDay';
 import { DayAbout, DayClosed, DayControls, DayDone, DayPlaylist, DayStageHead, DayTop } from './day/DayParts';
 import { dayPlace, dayStanding, daySteps, isExternalLesson } from './day/dayLessons';
 import './LearningMotion.css';
 
 export default function LearningTrackPage({
+  participantId,
   resumeLessonId,
   setSummary,
   trackId,
 }: {
+  /** Who is signed in: the list of days the trainings' pages read a moment ago is theirs. */
+  participantId?: string;
   resumeLessonId: string | null;
   setSummary?: (summary: LearningSummary | null) => void;
   trackId: string;
@@ -136,18 +137,10 @@ export default function LearningTrackPage({
     setActivities([]);
     setSelectedLessonId(null);
 
-    listAssignedLearningTracks()
-      .then(async (tracks) => {
+    loadDay(trackId, participantId)
+      .then(({ tracks, trackId: resolvedTrackId, day: data }) => {
         if (active) {
           setAssignedTracks(tracks);
-        }
-
-        const resolvedTrackId = resolveAssignedTrackId(trackId, tracks);
-        const data = await getAssignedLearningTrack(resolvedTrackId);
-        return { resolvedTrackId, data };
-      })
-      .then(({ resolvedTrackId, data }) => {
-        if (active) {
           setApiTrackId(resolvedTrackId);
           setExperience(data);
           setSelectedLessonId((current) =>
@@ -174,7 +167,7 @@ export default function LearningTrackPage({
     return () => {
       active = false;
     };
-  }, [trackId, retry, resumeLessonId]);
+  }, [trackId, participantId, retry, resumeLessonId]);
 
   // a day that opens while the page is there: the one on it comes with its videos, and the next one can be gone to
   useDayOpening(assignedTracks, () => {
@@ -380,10 +373,6 @@ export default function LearningTrackPage({
   }, [activeSession, apiTrackId, applyProgress, experience, selectedLesson]);
 
   const activeSessionId = activeSession?.sessionId;
-  useEffect(() => {
-    if (activeSessionId) void primeAntiforgeryToken();
-  }, [activeSessionId]);
-
   useEffect(() => {
     const video = videoRef.current;
     if (!activeSessionId || !video || !playAsked.current) return;
