@@ -4,8 +4,8 @@ namespace SipatOnline.Engagement.Infrastructure.Chat;
 
 public sealed class EfChatQueries(ChatPageReading page, ChatModerationReading moderation) : IChatQueries
 {
-    public Task<IReadOnlyList<ChatGroup>> GroupsAsync(ChatViewer viewer, IReadOnlyList<(Guid? Unit, string Name)> groups, CancellationToken cancellationToken) =>
-        page.GroupsAsync(viewer, groups, cancellationToken);
+    public Task<IReadOnlyList<ChatGroup>> GroupsAsync(ChatViewer viewer, CancellationToken cancellationToken) =>
+        page.GroupsAsync(viewer, cancellationToken);
 
     public Task<int> WaitingReportsAsync(ChatViewer viewer, CancellationToken cancellationToken) => moderation.WaitingReportsAsync(viewer, cancellationToken);
 
