@@ -110,11 +110,11 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
     return () => { stop(); window.clearTimeout(timer); };
   }, [loadVideos]);
 
-  // while a video is being prepared, look again quietly until it is ready (or failed)
+  // while a video is being prepared, look again quietly until it is ready (or failed); a hidden tab waits to be seen
   const preparing = items?.some(item => item.video.status === 'Processing' || item.video.status === 'Uploading') ?? false;
   useEffect(() => {
     if (!preparing) return;
-    const timer = window.setInterval(() => { loadVideos().then(setItems, () => undefined); }, 15_000);
+    const timer = window.setInterval(() => { if (!document.hidden) loadVideos().then(setItems, () => undefined); }, 15_000);
     return () => window.clearInterval(timer);
   }, [preparing, loadVideos]);
 
