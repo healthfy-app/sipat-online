@@ -1,4 +1,4 @@
-import { json, manyCompanies, request, requestJson } from './http';
+import { json, manyCompanies, operationCatalogLinks, request, requestJson } from './http';
 import { type Place, placeParams } from './people';
 import { rankingQuery } from './ranking';
 
@@ -75,7 +75,9 @@ export const getVideoLikeReport = (companyId: LikesScope, days?: number): Promis
   if (companyId && companyId !== 'all') query.set('companyId', companyId);
   if (days) query.set('days', String(days));
   const text = query.toString();
-  return requestJson<VideoLikeReport>(`${likesOf(companyId)}${text ? `?${text}` : ''}`);
+  const report = requestJson<VideoLikeReport>(`${likesOf(companyId)}${text ? `?${text}` : ''}`);
+  // the company's report gives the company's own picture routes; the operation inside it reads them by the catalog's
+  return companyId ? report : report.then(operationCatalogLinks);
 };
 
 /** The comments of one company in numbers; `enabled` false: its plan has none, or they are turned off. */
