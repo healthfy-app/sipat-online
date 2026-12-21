@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.67.1', date: '21/12/2026', title: 'Capas dos vídeos nas curtidas',
+    changes: [
+      { kind: 'correcao', text: 'Quando a equipe da SIPAT Online abre a tela de curtidas dentro de uma empresa, as capas dos vídeos voltaram a aparecer.' },
+    ],
+  },
+  {
     version: '1.67.0', date: '20/12/2026', title: 'Tela de entrada integrada à capa da empresa',
     changes: [
       { kind: 'melhoria', text: 'A tela de entrada ficou mais simples: a logo, "Entre no seu treinamento", login, senha e o botão Entrar. "Esqueci minha senha" fica ao lado do campo da senha, e tudo cabe na tela sem rolar, também em notebook.' },
