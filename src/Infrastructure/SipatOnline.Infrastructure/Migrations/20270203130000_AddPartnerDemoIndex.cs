@@ -10,7 +10,7 @@ namespace SipatOnline.Infrastructure.Migrations
     /// opened two; this index makes the database refuse the second, and the use case answers that the demonstration exists.
     /// </summary>
     [DbContext(typeof(PlatformDbContext))]
-    [Migration("20270203120000_AddPartnerDemoIndex")]
+    [Migration("20270203130000_AddPartnerDemoIndex")]
     public partial class AddPartnerDemoIndex : Migration
     {
         /// <inheritdoc />
