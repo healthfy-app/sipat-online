@@ -64,11 +64,15 @@ public sealed class ChatPageReading(PlatformDbContext db, ChatModeration moderat
             rows = rows.Take(ChatLimits.PageSize).Reverse().ToList();
         }
 
+        // the names and pictures in one reading, and none at all when nothing came (what an open chat asks every few seconds)
         var authors = rows.Where(item => !item.FromOperation).Select(item => item.AuthorId).Distinct().ToArray();
-        var names = await db.Users.AsNoTracking().Where(user => authors.Contains(user.Id))
-            .ToDictionaryAsync(user => user.Id, user => user.DisplayName, cancellationToken);
-        var pictures = await db.UserPictures.AsNoTracking().Where(picture => authors.Contains(picture.UserId))
-            .ToDictionaryAsync(picture => picture.UserId, picture => picture.Version, cancellationToken);
+        var people = authors.Length == 0 ? []
+            : await db.Users.AsNoTracking().Where(user => authors.Contains(user.Id))
+                .Select(user => new { user.Id, user.DisplayName, Picture = db.UserPictures.Where(picture => picture.UserId == user.Id).Select(picture => picture.Version).FirstOrDefault() })
+                .ToListAsync(cancellationToken);
+        var names = people.ToDictionary(user => user.Id, user => user.DisplayName);
+        var pictures = people.Where(user => user.Picture is not null).ToDictionary(user => user.Id, user => user.Picture!);
+        // only the messages removed lately are read, by the partial index of the removed ones (IX_Messages_Removed)
         var removedSince = clock.GetUtcNow() - options.RemovedShownFor;
         var removed = after is null ? []
             : await all.Where(item => item.RemovedAt > removedSince || item.HiddenAt > removedSince).Select(item => item.Id).ToListAsync(cancellationToken);
@@ -77,7 +81,8 @@ public sealed class ChatPageReading(PlatformDbContext db, ChatModeration moderat
         var rowIds = rows.Select(item => item.Id).ToArray();
         var moderated = !viewer.Moderates || rowIds.Length == 0 ? []
             : (await moderation.Of(viewer, db.ChatMessages.AsNoTracking()).Where(item => rowIds.Contains(item.Id)).Select(item => item.Id).ToListAsync(cancellationToken)).ToHashSet();
-        var muteable = await CompanyLevels.ModeratedAsync(db, viewer.Tenant, viewer.Reach, viewer.Moderates ? authors : [], cancellationToken);
+        var muteable = !viewer.Moderates || authors.Length == 0 ? new HashSet<Guid>()
+            : await CompanyLevels.ModeratedAsync(db, viewer.Tenant, viewer.Reach, authors, cancellationToken);
         var messages = rows.Select(item => new ChatMessage(item.Id, item.AuthorId,
             item.FromOperation ? SpeakerNames.Operation : names.GetValueOrDefault(item.AuthorId, SpeakerNames.Unknown),
             item.FromOperation || !pictures.TryGetValue(item.AuthorId, out var version) ? null : UserPictureEntity.Link(item.AuthorId, version),
