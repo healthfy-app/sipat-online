@@ -159,8 +159,11 @@ public sealed class EfPlatformCourseCatalogStore(PlatformDbContext dbContext) :
             ProcessingError = video.ProcessingError,
             HasSd480 = video.HasSd480,
             Provider = video.Provider.ToString(),
-            ExternalId = video.ExternalId
+            ExternalId = video.ExternalId,
+            OwnerTenantId = video.OwnerTenantId
         });
+        // a company's video is private to it from the same save that creates it
+        if (video.OwnerTenantId is { } owner) dbContext.CompanyVideos.Add(new Tenancy.CompanyVideoEntity { VideoId = video.Id, TenantId = owner });
 
         if (courseId is { } linkedCourseId)
         {
@@ -186,6 +189,7 @@ public sealed class EfPlatformCourseCatalogStore(PlatformDbContext dbContext) :
         string title,
         long durationMilliseconds,
         DateTimeOffset createdAt,
+        Guid? ownerTenantId,
         CancellationToken cancellationToken)
     {
         var entity = new PlatformCourseVideoEntity
@@ -199,9 +203,12 @@ public sealed class EfPlatformCourseCatalogStore(PlatformDbContext dbContext) :
             Status = nameof(PlatformVideoStatus.Ready),
             HasSd480 = false,
             Provider = provider.ToString(),
-            ExternalId = externalId
+            ExternalId = externalId,
+            OwnerTenantId = ownerTenantId
         };
         dbContext.PlatformCourseVideos.Add(entity);
+        var privacy = ownerTenantId is { } owner ? new Tenancy.CompanyVideoEntity { VideoId = entity.Id, TenantId = owner } : null;
+        if (privacy is not null) dbContext.CompanyVideos.Add(privacy);
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -211,6 +218,7 @@ public sealed class EfPlatformCourseCatalogStore(PlatformDbContext dbContext) :
         {
             // Another request registered the same link first: hand back that one.
             dbContext.Entry(entity).State = EntityState.Detached;
+            if (privacy is not null) dbContext.Entry(privacy).State = EntityState.Detached;
             var existing = await FindExternalVideoAsync(provider, externalId, cancellationToken);
             if (existing is null)
             {
@@ -707,5 +715,6 @@ public sealed class EfPlatformCourseCatalogStore(PlatformDbContext dbContext) :
             Provider: Enum.TryParse<VideoProvider>(entity.Provider, out var provider) ? provider : VideoProvider.Sipat,
             ExternalId: entity.ExternalId,
             HasFhd1080: entity.HasFhd1080,
-            ThumbnailUpdatedAt: entity.ThumbnailContentType is null ? null : entity.ThumbnailUpdatedAt);
+            ThumbnailUpdatedAt: entity.ThumbnailContentType is null ? null : entity.ThumbnailUpdatedAt,
+            OwnerTenantId: entity.OwnerTenantId);
 }
