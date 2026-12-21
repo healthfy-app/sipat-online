@@ -9,4 +9,7 @@ public interface IPartnerApplicationCeiling
 {
     /// <summary>Takes one out of the stretch; false when the site has none left.</summary>
     bool TryTake();
+
+    /// <summary>Gives back the one taken for an application that was refused (key in use, login taken): only those kept count.</summary>
+    void GiveBack();
 }

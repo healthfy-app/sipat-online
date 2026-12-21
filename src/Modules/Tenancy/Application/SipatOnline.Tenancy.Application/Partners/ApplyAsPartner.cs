@@ -36,20 +36,30 @@ public sealed class ApplyAsPartner(
         var created = Tenant.CreatePartner(command.Key, command.Name, command.Cnpj, clock.GetUtcNow());
         if (!created.IsSuccess) return Result<Guid>.Failure(created.Error);
         var partner = created.Value;
-        // a ceiling for the whole site, beyond the route's per-address limit; a mistake in the form does not count
+        // a ceiling for the whole site, beyond the route's per-address limit; only an application kept counts, so a mistake in
+        // the form, a key in use or a login taken gives its place back
         if (!ceiling.TryTake()) return Result<Guid>.Failure(PartnerErrors.ApplicationsCrowded);
 
-        return await audited.RunAsync(
-            async token =>
-            {
-                var opened = await address.OpenAsync(partner, born => born with { IsActive = false, AwaitingApproval = true, Contact = phone }, token);
-                if (!opened.IsSuccess) return Result<Guid>.Failure(opened.Error);
-                var account = await managers.ProvisionAsync(partner.Id, email, manager, command.Password, token);
-                if (!account.IsSuccess) return Result<Guid>.Failure(account.Error);
-                await mails.AddAsync(SiteMailKind.PartnerApplied, partner.Id.Value, TimeSpan.Zero, token);
-                return Result<Guid>.Success(partner.Id.Value);
-            },
-            _ => new AuditRecord(Actor, partner.Id, "partner.applied", "tenant", partner.Id.Value.ToString("D"), clock.GetUtcNow()),
-            cancellationToken);
+        Result<Guid>? applied = null;
+        try
+        {
+            applied = await audited.RunAsync(
+                async token =>
+                {
+                    var opened = await address.OpenAsync(partner, born => born with { IsActive = false, AwaitingApproval = true, Contact = phone }, token);
+                    if (!opened.IsSuccess) return Result<Guid>.Failure(opened.Error);
+                    var account = await managers.ProvisionAsync(partner.Id, email, manager, command.Password, token);
+                    if (!account.IsSuccess) return Result<Guid>.Failure(account.Error);
+                    await mails.AddAsync(SiteMailKind.PartnerApplied, partner.Id.Value, TimeSpan.Zero, token);
+                    return Result<Guid>.Success(partner.Id.Value);
+                },
+                _ => new AuditRecord(Actor, partner.Id, "partner.applied", "tenant", partner.Id.Value.ToString("D"), clock.GetUtcNow()),
+                cancellationToken);
+            return applied;
+        }
+        finally
+        {
+            if (applied is not { IsSuccess: true }) ceiling.GiveBack();
+        }
     }
 }

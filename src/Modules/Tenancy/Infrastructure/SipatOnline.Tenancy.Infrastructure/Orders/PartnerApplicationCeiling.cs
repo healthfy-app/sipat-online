@@ -21,6 +21,8 @@ public sealed partial class PartnerApplicationCeiling(
         return true;
     }
 
+    public void GiveBack() => ceiling.GiveBack(null);
+
     [LoggerMessage(Level = LogLevel.Warning, Message = "O site chegou ao teto de {Most} pedidos de parceria neste período: até ele acabar, nenhum outro entra.")]
     private static partial void LogReached(ILogger logger, int most);
 }
