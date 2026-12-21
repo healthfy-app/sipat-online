@@ -158,17 +158,8 @@ public static class LearningEndpoints
 
         participant.MapGet("/tracks", async (
             IUseCase<AssignedTracksQuery, IReadOnlyList<LearningTrackCard>> listTracks,
-            SipatOnline.Infrastructure.Learning.AssignmentDelivery distribution,
-            ITenantContext tenantContext,
-            ICurrentActor actor,
             CancellationToken cancellationToken) =>
         {
-            // someone who became a participant after a SIPAT went live (an admin, say) gets its days on the first visit
-            if (tenantContext.CurrentTenantId is { IsEmpty: false } tenant && Guid.TryParse(actor.UserId, out var participantId))
-            {
-                await distribution.EnsureAssignmentsAsync(tenant.Value, [participantId], cancellationToken);
-            }
-
             var result = await listTracks.HandleAsync(new AssignedTracksQuery(), cancellationToken);
             return result.IsSuccess ? Results.Ok(result.Value) : ErrorResults.Problem(result.Error);
         })
@@ -176,29 +167,12 @@ public static class LearningEndpoints
 
         // the participant's home in one answer: the days of every training and the videos of each, so the page asks once
         // instead of once for the list and once more for every day
-        participant.MapGet("/home", async (
-            IUseCase<AssignedTracksQuery, IReadOnlyList<LearningTrackCard>> listTracks,
-            IUseCase<AssignedTrackQuery, LearningExperience> getTrack,
-            SipatOnline.Infrastructure.Learning.AssignmentDelivery distribution,
-            ITenantContext tenantContext,
-            ICurrentActor actor,
-            CancellationToken cancellationToken) =>
+        participant.MapGet("/home", async (IUseCase<LearningHomeQuery, LearningHome> getHome, CancellationToken cancellationToken) =>
         {
-            if (tenantContext.CurrentTenantId is { IsEmpty: false } tenant && Guid.TryParse(actor.UserId, out var participantId))
-            {
-                await distribution.EnsureAssignmentsAsync(tenant.Value, [participantId], cancellationToken);
-            }
-
-            var tracks = await listTracks.HandleAsync(new AssignedTracksQuery(), cancellationToken);
-            if (!tracks.IsSuccess) return ErrorResults.Problem(tracks.Error);
-            var experiences = new List<LearningExperience>(tracks.Value.Count);
-            foreach (var track in tracks.Value.Take(100))
-            {
-                var experience = await getTrack.HandleAsync(new AssignedTrackQuery(track.Id), cancellationToken);
-                if (experience.IsSuccess) experiences.Add(experience.Value);
-            }
-
-            return Results.Ok(new LearningHomeResponse(tracks.Value, experiences));
+            var home = await getHome.HandleAsync(new LearningHomeQuery(), cancellationToken);
+            return home.IsSuccess
+                ? Results.Ok(new LearningHomeResponse(home.Value.Tracks, home.Value.Experiences))
+                : ErrorResults.Problem(home.Error);
         })
         .WithName("GetLearningHome");
 
