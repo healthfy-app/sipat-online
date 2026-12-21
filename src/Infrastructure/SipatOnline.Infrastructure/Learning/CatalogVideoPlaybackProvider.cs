@@ -182,8 +182,14 @@ public sealed class CatalogVideoPlaybackProvider(
         }
 
         grant.WatchedRangesJson = JsonSerializer.Serialize(merged);
-        await db.SaveChangesAsync(cancellationToken);
-        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+        // inside the progress save's transaction the grant stays tracked and goes with the progress in that commit's
+        // single batch; on its own it is saved and committed here
+        if (transaction is not null)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return Result<bool>.Success(true);
     }
 
