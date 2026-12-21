@@ -15,87 +15,6 @@ export function getTrackDisplayTitle(title: string): string {
   return match ? match[1].trim() : title;
 }
 
-export function getTrackArtwork(title: string) {
-  const normalizedTitle = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  if (/ergonomia|atividade fisica/.test(normalizedTitle)) return 'ergonomics';
-  if (/alimentacao|nutricao/.test(normalizedTitle)) return 'nutrition';
-  if (/seguranca|comportamento seguro|prevencao/.test(normalizedTitle)) return 'safety';
-  if (/higiene mental|saude mental|qualidade do sono/.test(normalizedTitle)) return 'wellbeing';
-  if (/habitos de vida|qualidade de vida/.test(normalizedTitle)) return 'habits';
-  if (/primeiros socorros|saude/.test(normalizedTitle)) return 'first-aid';
-  if (/lideranca/.test(normalizedTitle)) return 'leadership';
-  if (/demonstracao|pratica|tecnica/.test(normalizedTitle)) return 'practice';
-  return 'course';
-}
-
-export const courseCategories = [
-  'Saúde física',
-  'Alimentação',
-  'Segurança',
-  'Bem-estar mental',
-] as const;
-
-export type CourseCategory = 'all' | typeof courseCategories[number];
-export type CourseSort = 'recommended' | 'newest' | 'shortest';
-export type TrackWithOptionalCatalogMetadata = LearningTrackCard & {
-  assignedAt?: string | null;
-  category?: string | null;
-  durationMilliseconds?: number | null;
-  level?: string | null;
-  totalDurationMilliseconds?: number | null;
-};
-
-export function getCourseCategory(track: TrackWithOptionalCatalogMetadata): CourseCategory | null {
-  const explicitCategory = track.category?.trim().toLocaleLowerCase('pt-BR');
-  const explicitMatch = courseCategories.find(
-    value => value.toLocaleLowerCase('pt-BR') === explicitCategory,
-  );
-  if (explicitMatch) {
-    return explicitMatch;
-  }
-
-  const title = track.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
-  if (/alimentacao|nutricao/.test(title)) return 'Alimentação';
-  if (/seguranca|prevencao|primeiros socorros/.test(title)) return 'Segurança';
-  if (/bem-estar|saude mental|ansiedade|estresse|emocional/.test(title)) return 'Bem-estar mental';
-  if (/saude|ergonomia|atividade fisica|postura/.test(title)) return 'Saúde física';
-  return null;
-}
-
-export function getTrackDuration(track: TrackWithOptionalCatalogMetadata): number | null {
-  const duration = track.totalDurationMilliseconds ?? track.durationMilliseconds;
-  return typeof duration === 'number' && Number.isFinite(duration) && duration > 0
-    ? duration
-    : null;
-}
-
-export function getTrackDate(track: TrackWithOptionalCatalogMetadata): number | null {
-  if (!track.assignedAt) {
-    return null;
-  }
-  const date = Date.parse(track.assignedAt);
-  return Number.isFinite(date) ? date : null;
-}
-
-export function getTrackMetadata(track: TrackWithOptionalCatalogMetadata): string {
-  const videoLabel = `${track.lessonCount} ${track.lessonCount === 1 ? 'vídeo' : 'vídeos'}`;
-  const duration = getTrackDuration(track);
-  const level = track.level?.trim();
-  return [videoLabel, duration ? formatCourseDuration(duration) : null, level || null]
-    .filter(Boolean)
-    .join(' · ');
-}
-
-export function formatCourseDuration(milliseconds: number): string {
-  const minutes = Math.ceil(milliseconds / 60_000);
-  if (minutes >= 60) {
-    const hours = Math.floor(minutes / 60);
-    const remainingMinutes = minutes % 60;
-    return remainingMinutes > 0 ? `${hours} h ${remainingMinutes} min` : `${hours} h`;
-  }
-  return `${minutes} min`;
-}
-
 /** The videos that count for progress: an extra (YouTube or Vimeo) is never one of them. */
 export function houseLessons(lessons: LearningLessonProgress[]): LearningLessonProgress[] {
   return lessons.filter(lesson => !lesson.isBonus);
@@ -153,19 +72,6 @@ export function getTrackProgress(track: LearningTrackCard): number {
   return track.completedLessonCount === track.lessonCount
     ? 100
     : Math.min(99, Math.max(0, track.progressPercentage));
-}
-
-/**
- * The number shown as the progress of a day: the videos finished out of its videos, the same count the company's
- * reports use. (How far into a video the person is shows on the video itself.)
- */
-export function getTrackShare(track: LearningTrackCard): number {
-  if (track.lessonCount <= 0) {
-    return 0;
-  }
-  return track.completedLessonCount >= track.lessonCount
-    ? 100
-    : Math.min(99, Math.max(0, Math.round(track.completedLessonCount * 100 / track.lessonCount)));
 }
 
 /** Where to start: never an extra on its own, unless the day has nothing else. */
