@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Domain.Assignments;
 using SipatOnline.Learning.Domain.Tracks;

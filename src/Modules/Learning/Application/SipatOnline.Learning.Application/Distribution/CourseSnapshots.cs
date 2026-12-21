@@ -1,15 +1,7 @@
-using System.Globalization;
-using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Domain.Assignments;
-using SipatOnline.Learning.Domain.Tracks;
-using SipatOnline.Sipats.Domain.Sipats;
 
-namespace SipatOnline.Infrastructure.Learning;
+namespace SipatOnline.Learning.Application.Distribution;
 
 /// <summary>What a course delivers to a day: its games checked and frozen, and which of its videos count.</summary>
 public sealed class CourseSnapshots(IGameModuleStore modules)

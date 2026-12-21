@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Distribution;
 
 namespace SipatOnline.Infrastructure.Learning;
 

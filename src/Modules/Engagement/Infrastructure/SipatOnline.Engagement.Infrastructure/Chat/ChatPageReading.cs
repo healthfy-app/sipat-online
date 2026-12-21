@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Application.Chat;
 using SipatOnline.Engagement.Domain.Chat;
-using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Identity;
@@ -83,12 +82,11 @@ public sealed class ChatPageReading(PlatformDbContext db, ChatModeration moderat
             : (await moderation.Of(viewer, db.ChatMessages.AsNoTracking()).Where(item => rowIds.Contains(item.Id)).Select(item => item.Id).ToListAsync(cancellationToken)).ToHashSet();
         var muteable = !viewer.Moderates || authors.Length == 0 ? new HashSet<Guid>()
             : await CompanyLevels.ModeratedAsync(db, viewer.Tenant, viewer.Reach, authors, cancellationToken);
-        var messages = rows.Select(item => new ChatMessage(item.Id, item.AuthorId,
-            item.FromOperation ? SpeakerNames.Operation : names.GetValueOrDefault(item.AuthorId, SpeakerNames.Unknown),
-            item.FromOperation || !pictures.TryGetValue(item.AuthorId, out var version) ? null : UserPictureEntity.Link(item.AuthorId, version),
-            item.AuthorId == viewer.User, item.FromOperation,
-            (item.RemovedAt is null && item.HiddenAt is null) || moderated.Contains(item.Id) ? item.Body : null, item.SentAt, item.RemovedAt is not null || item.HiddenAt is not null,
-            moderated.Contains(item.Id), item.AuthorId != viewer.User && !item.FromOperation && muteable.Contains(item.AuthorId))).ToArray();
+        var messages = rows.Select(item => ChatMessageView.Of(viewer,
+            new ChatLine(item.Id, item.AuthorId, item.FromOperation, item.Body, item.SentAt, item.RemovedAt is not null || item.HiddenAt is not null),
+            names.GetValueOrDefault(item.AuthorId),
+            pictures.TryGetValue(item.AuthorId, out var version) ? UserPictureEntity.Link(item.AuthorId, version) : null,
+            moderated.Contains(item.Id), muteable.Contains(item.AuthorId))).ToArray();
         return new ChatPage(messages, removed, more);
     }
 }

@@ -20,7 +20,7 @@ endpoint-database	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoin
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	5
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/VideoDetailsEndpoints.cs	12
 file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEndpoints.cs	394
-file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	445
+file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	446
 file-lines	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	1162
 file-lines	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	347
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/DatabaseInitializer.cs	316
@@ -88,7 +88,7 @@ file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/CertificateArc
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/CertificateFontResolver.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/CourseCategoryEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/GameRanking.cs	10
-file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningEngagementEntities.cs	12
+file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningEngagementEntities.cs	10
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningEntities.cs	5
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningEntityConfigurations.cs	5
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/PlatformCourseEntity.cs	9
@@ -164,8 +164,8 @@ timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructur
 timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/LearningVideoModule.cs	4
 urls	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentSampleVideoProvider.cs	4
 urls	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	1
+urls	src/Modules/Engagement/Application/SipatOnline.Engagement.Application/Comments/Likes/VideoPictures.cs	1
 urls	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Chat/ChatWorkbook.cs	3
-urls	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/VideoLikeReportService.cs	1
 urls	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/WorkersAiSpeechClient.cs	1
 urls	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/WorkersAiSpeechSynthesizer.cs	1
 urls	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/WorkersAiTextTranslator.cs	1

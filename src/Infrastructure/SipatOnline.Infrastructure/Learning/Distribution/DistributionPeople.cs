@@ -1,18 +1,13 @@
-using System.Globalization;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
-using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Domain.Assignments;
-using SipatOnline.Learning.Domain.Tracks;
+using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Infrastructure.Learning;
 
 /// <summary>Who takes a company's trainings, and which of its days are live.</summary>
-public sealed class DistributionPeople(PlatformDbContext db, TimeProvider clock)
+public sealed class DistributionPeople(PlatformDbContext db, TimeProvider clock) : IDistributionPeople
 {
     /// <summary>The active people of the company who take trainings (all of them, or the ones given), with where each one is.</summary>
     public async Task<List<PlacedParticipant>> ActiveAsync(Guid tenantId, IReadOnlyCollection<Guid>? participantIds, CancellationToken token)
@@ -41,4 +36,7 @@ public sealed class DistributionPeople(PlatformDbContext db, TimeProvider clock)
                 && (onlySipatId == null || sipat.Id == onlySipatId)
             select new LiveTrack(track.Id, sipat.Id, sipat.Title)).ToListAsync(token);
     }
+
+    public Task<IReadOnlyDictionary<Guid, TrainingAudience>> AudiencesAsync(Guid tenantId, IReadOnlyCollection<Guid> sipatIds, CancellationToken token) =>
+        TrainingAudienceService.OfAsync(db, tenantId, sipatIds, token);
 }

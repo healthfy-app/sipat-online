@@ -1,18 +1,9 @@
 using System.Globalization;
-using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application;
-using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Domain.Assignments;
-using SipatOnline.Learning.Domain.Tracks;
-using SipatOnline.Sipats.Domain.Sipats;
 
-namespace SipatOnline.Infrastructure.Learning;
+namespace SipatOnline.Learning.Application.Distribution;
 
 /// <summary>The ids of the games of a day (between the videos, in the middle of one, kept aside), and where answers go when they change.</summary>
-internal static class ActivityIds
+public static class ActivityIds
 {
     /// <summary>
     /// Where the answers given so far go when a day's games change: each follows its game (in the same spot first, then
