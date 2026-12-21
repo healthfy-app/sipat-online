@@ -25,7 +25,7 @@ public sealed class NewAddress(ITenantStore tenants, ICompanySettingsStore compa
         if (!added.IsSuccess) return added;
         var settings = await companies.FindAsync(tenant.Id.Value, cancellationToken)
             ?? throw new InvalidOperationException($"The address {tenant.Id.Value:D} was just created and is not there.");
-        await companies.SaveAsync(born(settings), cancellationToken);
-        return added;
+        var saved = await companies.TrySaveAsync(born(settings), cancellationToken);
+        return saved.IsSuccess ? added : Result<Tenant>.Failure(saved.Error);
     }
 }

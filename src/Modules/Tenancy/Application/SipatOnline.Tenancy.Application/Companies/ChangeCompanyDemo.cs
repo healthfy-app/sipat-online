@@ -19,7 +19,9 @@ public sealed class ChangeCompanyDemo(ICurrentActor actor, ITenantContext tenant
         if (company.IsDemo != command.IsDemo)
         {
             await audit.WriteCompanyChangeAsync(actor, company.Id, command.IsDemo ? "tenant.demo.marked" : "tenant.demo.unmarked", clock, cancellationToken);
-            await companies.SaveAsync(company with { IsDemo = command.IsDemo }, cancellationToken);
+            // a second demonstration of the same partner: refused by the database, answered as a conflict
+            var saved = await companies.TrySaveAsync(company with { IsDemo = command.IsDemo }, cancellationToken);
+            if (!saved.IsSuccess) return saved;
         }
 
         return Result<bool>.Success(command.IsDemo);

@@ -27,6 +27,10 @@ public sealed class TenantEntityConfiguration : IEntityTypeConfiguration<TenantE
         builder.Property(tenant => tenant.IsActive).IsRequired();
         builder.Property(tenant => tenant.Cnpj).HasMaxLength(Cnpj.Length);
         builder.HasIndex(tenant => tenant.PartnerId);
+        // one demonstration per partner, kept by the database: two clicks at once cannot open two
+        builder.HasIndex(tenant => tenant.PartnerId, "IX_Tenants_PartnerDemo")
+            .IsUnique()
+            .HasFilter("\"IsDemo\" AND \"PartnerId\" IS NOT NULL");
         builder.HasOne<TenantEntity>().WithMany().HasForeignKey(tenant => tenant.PartnerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(tenant => tenant.Key).IsUnique();
         builder.HasIndex(tenant => tenant.CustomDomain)

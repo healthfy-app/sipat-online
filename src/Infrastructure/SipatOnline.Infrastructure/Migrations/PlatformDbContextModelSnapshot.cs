@@ -3393,6 +3393,10 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.HasIndex("Key")
                         .IsUnique();
 
+                    b.HasIndex(new[] { "PartnerId" }, "IX_Tenants_PartnerDemo")
+                        .IsUnique()
+                        .HasFilter("\"IsDemo\" AND \"PartnerId\" IS NOT NULL");
+
                     b.ToTable("Tenants", "tenancy");
                 });
 

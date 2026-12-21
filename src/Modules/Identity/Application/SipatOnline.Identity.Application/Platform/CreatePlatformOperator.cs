@@ -9,14 +9,14 @@ namespace SipatOnline.Identity.Application.Platform;
 public sealed class CreatePlatformOperator(
     PlatformOperatorCheck operation,
     IPlatformOperatorStore operators,
-    IApplicationUnitOfWork unitOfWork,
-    IAuditTrail audit,
+    AuditedChange audited,
     TimeProvider clock) : IUseCase<CreatePlatformOperatorCommand, PlatformOperator>
 {
     public async Task<Result<PlatformOperator>> HandleAsync(CreatePlatformOperatorCommand command, CancellationToken cancellationToken)
     {
         if (!operation.Allowed) return Result<PlatformOperator>.Failure(PlatformOperatorErrors.Forbidden);
-        if (string.IsNullOrWhiteSpace(operation.ActorId)) return Result<PlatformOperator>.Failure(PlatformDirectoryErrors.ActorRequired);
+        var actorId = operation.ActorId;
+        if (string.IsNullOrWhiteSpace(actorId)) return Result<PlatformOperator>.Failure(PlatformDirectoryErrors.ActorRequired);
 
         var login = LoginIdentifier.Create(command.LoginIdentifier);
         if (!login.IsSuccess) return Result<PlatformOperator>.Failure(login.Error);
@@ -24,15 +24,11 @@ public sealed class CreatePlatformOperator(
         if (!name.IsSuccess) return Result<PlatformOperator>.Failure(name.Error);
         if (string.IsNullOrEmpty(command.InitialPassword)) return Result<PlatformOperator>.Failure(PlatformOperatorErrors.PasswordRequired);
 
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var created = await operators.AddAsync(
-            new PlatformOperator(Guid.NewGuid(), login.Value.Value, name.Value.Value, IsActive: true, clock.GetUtcNow()),
-            command.InitialPassword, cancellationToken);
-        if (!created.IsSuccess) return created;
-
-        await audit.WriteAsync(new AuditRecord(operation.ActorId, null, UserAuditActions.OperatorCreated, "user",
-            created.Value.Id.ToString("D"), clock.GetUtcNow()), cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return created;
+        return await audited.RunAsync(
+            token => operators.AddAsync(
+                new PlatformOperator(Guid.NewGuid(), login.Value.Value, name.Value.Value, IsActive: true, clock.GetUtcNow()),
+                command.InitialPassword, token),
+            created => new AuditRecord(actorId, null, UserAuditActions.OperatorCreated, "user", created.Id.ToString("D"), clock.GetUtcNow()),
+            cancellationToken);
     }
 }

@@ -15,8 +15,7 @@ public sealed class ProvisionCompany(
     ICurrentActor actor,
     NewAddress addresses,
     IInitialClientAdminProvisioner administrators,
-    IApplicationUnitOfWork unitOfWork,
-    IAuditTrail audit,
+    AuditedChange audited,
     TimeProvider clock) : IUseCase<ProvisionCompanyCommand, TenantSummary>
 {
     public async Task<Result<TenantSummary>> HandleAsync(ProvisionCompanyCommand command, CancellationToken cancellationToken)
@@ -29,17 +28,18 @@ public sealed class ProvisionCompany(
         if (!created.IsSuccess) return Result<TenantSummary>.Failure(created.Error);
         var tenant = created.Value;
 
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var added = await addresses.OpenAsync(tenant, cancellationToken);
-        if (!added.IsSuccess) return Result<TenantSummary>.Failure(added.Error);
-
-        var administrator = await administrators.ProvisionAsync(tenant.Id, command.AdminLoginIdentifier, command.AdminDisplayName, command.AdminPassword,
+        return await audited.RunAsync(
+            async token =>
+            {
+                var added = await addresses.OpenAsync(tenant, token);
+                if (!added.IsSuccess) return Result<TenantSummary>.Failure(added.Error);
+                var administrator = await administrators.ProvisionAsync(tenant.Id, command.AdminLoginIdentifier, command.AdminDisplayName,
+                    command.AdminPassword, token);
+                return administrator.IsSuccess
+                    ? Result<TenantSummary>.Success(TenantSummary.Of(tenant))
+                    : Result<TenantSummary>.Failure(administrator.Error);
+            },
+            _ => new AuditRecord(actorId, tenant.Id, "tenant.provisioned", "tenant", tenant.Id.Value.ToString("D"), clock.GetUtcNow()),
             cancellationToken);
-        if (!administrator.IsSuccess) return Result<TenantSummary>.Failure(administrator.Error);
-
-        await audit.WriteAsync(new AuditRecord(actorId, tenant.Id, "tenant.provisioned", "tenant", tenant.Id.Value.ToString("D"), clock.GetUtcNow()),
-            cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return Result<TenantSummary>.Success(TenantSummary.Of(tenant));
     }
 }

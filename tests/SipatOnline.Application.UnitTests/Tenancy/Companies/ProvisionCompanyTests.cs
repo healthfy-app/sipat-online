@@ -1,4 +1,5 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Companies;
@@ -78,7 +79,7 @@ public sealed class ProvisionCompanyTests
         new ProvisionCompany(actor,
                 new SipatOnline.Tenancy.Application.Partners.NewAddress(new FakeTenantStore(journal) { Refusal = keyRefusal }, new FakeCompanySettingsStore(journal, []),
                     new FakePortalAddresses()),
-                administrators ?? new FakeAdministrators(journal) { Refusal = administratorRefusal }, new FakeUnitOfWork(journal), audit,
+                administrators ?? new FakeAdministrators(journal) { Refusal = administratorRefusal }, new AuditedChange(new FakeUnitOfWork(journal), audit),
                 new FixedClock(CompanyScene.Now))
             .HandleAsync(command, CancellationToken.None);
 

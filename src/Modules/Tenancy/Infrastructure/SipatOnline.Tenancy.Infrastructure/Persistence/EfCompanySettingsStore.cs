@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure;
 using SipatOnline.Tenancy.Application.Companies;
 
@@ -22,6 +23,9 @@ public sealed class EfCompanySettingsStore(PlatformDbContext db, TenantHostCache
         if (found is not null) given[found.Id] = found;
         return found;
     }
+
+    public Task<Result<bool>> TrySaveAsync(CompanySettings settings, CancellationToken cancellationToken) =>
+        PartnerDemoIndex.SaveAsync(() => SaveAsync(settings, cancellationToken));
 
     public async Task SaveAsync(CompanySettings settings, CancellationToken cancellationToken)
     {

@@ -155,7 +155,6 @@ public static class InfrastructureServiceCollectionExtensions
         });
 
         services.AddAuthorization(AccessPolicies.Add);
-
         services.AddHttpContextAccessor();
         services.AddSingleton<TimeProvider>(TimeProvider.System);
         services.AddScoped<RequestTenantContext>();
@@ -214,6 +213,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<PlatformUserManagementService>();
         services.AddScoped<IApplicationUnitOfWork, EfApplicationUnitOfWork>();
         services.AddScoped<IAuditTrail, EfAuditTrail>();
+        services.AddScoped<AuditedChange>();
         services.AddScoped<DatabaseInitializer>();
 
         return services;
