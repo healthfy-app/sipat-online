@@ -48,6 +48,7 @@ public static class LearningModule
         services.AddScoped<DrawAccess>();
         services.AddScoped<DrawUrn>();
         services.AddScoped<DrawReading>();
+        services.AddScoped<CompanyDrawsReading>();
         services.AddScoped<DrawSchedule>();
         services.AddSingleton<IDrawMemory, DrawMemory>();
         services.AddScoped<DrawLiveReading>();
