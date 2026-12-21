@@ -102,7 +102,9 @@ public sealed class EfParticipantImportStore(
             await db.SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (DbUpdateException)
+        // someone else saved the same people or logins at the same time; any other failure is a fault and goes up to the log
+        catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException
+            || exception.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
         {
             db.ChangeTracker.Clear();
             return false;

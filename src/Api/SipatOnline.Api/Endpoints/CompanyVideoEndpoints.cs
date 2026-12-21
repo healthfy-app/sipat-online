@@ -65,7 +65,7 @@ public static partial class PlatformCourseCatalogEndpoints
         .RequireAuthorization("ManageCompany")
         .WithName("AcceptCompanyVideoTerms");
 
-        videos.MapPost("/", async (HttpContext context, PlatformCourseCatalogService catalogService, PlatformDbContext db, CancellationToken token) =>
+        videos.MapPost("/", async (HttpContext context, PlatformCourseCatalogService catalogService, CancellationToken token) =>
         {
             var form = await context.Request.ReadFormAsync(token);
             var file = form.Files.GetFile("video");
@@ -75,8 +75,8 @@ public static partial class PlatformCourseCatalogEndpoints
             if (!long.TryParse(form["durationMilliseconds"], NumberStyles.None, CultureInfo.InvariantCulture, out var duration))
                 return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Informe a duração do vídeo em milissegundos.");
             await using var stream = file.OpenReadStream();
-            var result = await catalogService.AddVideoAsync(null, form["title"], duration, stream, file.ContentType, file.Length, token);
-            return await OwnedAsync(result, tenant, context, db, token);
+            var result = await catalogService.AddVideoAsync(null, form["title"], duration, stream, file.ContentType, file.Length, token, tenant.Value);
+            return Owned(result, tenant, context);
         })
         .WithMetadata(new RequestSizeLimitAttribute(PlatformCourseCatalogService.MaximumVideoSizeBytes + 1_048_576))
         .WithMetadata(new RequestFormLimitsAttribute { MultipartBodyLengthLimit = PlatformCourseCatalogService.MaximumVideoSizeBytes + 1_048_576 })
@@ -84,12 +84,12 @@ public static partial class PlatformCourseCatalogEndpoints
 
         // a YouTube or Vimeo video by its link: no file and no room taken, so no plan or terms to ask; it is the company's own, like what it sends
         videos.MapPost("/external", async (CreateExternalVideoRequest request, HttpContext context, ITenantContext tenantContext, CatalogAccessGrant grant,
-            PlatformCourseCatalogService catalogService, PlatformDbContext db, CancellationToken token) =>
+            PlatformCourseCatalogService catalogService, CancellationToken token) =>
         {
             if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return NoCompany();
             grant.Grant();
-            var result = await catalogService.CreateExternalVideoAsync(request.Provider, request.Url, request.Title, request.DurationMilliseconds, token);
-            return await OwnedAsync(result, tenant, context, db, token);
+            var result = await catalogService.CreateExternalVideoAsync(request.Provider, request.Url, request.Title, request.DurationMilliseconds, token, tenant.Value);
+            return Owned(result, tenant, context);
         })
         .WithName("CreateCompanyExternalVideo");
 
@@ -111,7 +111,7 @@ public static partial class PlatformCourseCatalogEndpoints
 
         videos.MapPost("/uploads/{videoId:guid}/complete", async (
             Guid videoId, CompletePlatformVideoUploadRequest request, HttpContext context, PlatformCourseCatalogService catalogService,
-            CompanyVideoUploads uploads, PlatformDbContext db, CancellationToken token) =>
+            CompanyVideoUploads uploads, CancellationToken token) =>
         {
             var (tenant, denied) = await RequireSenderAsync(context, null, token);
             if (denied is not null) return denied;
@@ -120,8 +120,8 @@ public static partial class PlatformCourseCatalogEndpoints
             if (!allowed.IsSuccess) return ErrorResults.Problem(allowed.Error);
             // a company's video joins its own list; it enters a training from the days or the editor
             // the record of the upload stays: asked again after a lost answer, it is "already concluded", not "not found"
-            var result = await catalogService.CompleteDirectUploadAsync(videoId, null, request.Title, request.DurationMilliseconds, token);
-            return await OwnedAsync(result, tenant, context, db, token);
+            var result = await catalogService.CompleteDirectUploadAsync(videoId, null, request.Title, request.DurationMilliseconds, token, tenant.Value);
+            return Owned(result, tenant, context);
         })
         .WithName("CompleteCompanyVideoUpload");
 
@@ -267,15 +267,15 @@ public static partial class PlatformCourseCatalogEndpoints
         return own.IsSuccess ? null : ErrorResults.Problem(own.Error);
     }
 
-    /// <summary>The video that just arrived is the company's: its owner, and private to it.</summary>
-    private static async Task<IResult> OwnedAsync(Result<PlatformCourseVideo> result, TenantId tenant, HttpContext context, PlatformDbContext db, CancellationToken token)
+    /// <summary>
+    /// The video was saved already the company's and private to it. A YouTube or Vimeo link someone else had registered
+    /// comes back as theirs: it stays theirs, never taken over.
+    /// </summary>
+    private static IResult Owned(Result<PlatformCourseVideo> result, TenantId tenant, HttpContext context)
     {
         if (!result.IsSuccess) return ToProblem(result.Error);
-        var video = await db.PlatformCourseVideos.SingleAsync(item => item.Id == result.Value.Id, token);
-        video.OwnerTenantId = tenant.Value;
-        if (!await db.CompanyVideos.AnyAsync(item => item.VideoId == video.Id && item.TenantId == tenant.Value, token))
-            db.CompanyVideos.Add(new CompanyVideoEntity { VideoId = video.Id, TenantId = tenant.Value });
-        await db.SaveChangesAsync(token);
+        if (result.Value.OwnerTenantId != tenant.Value)
+            return Denied(StatusCodes.Status409Conflict, "company_videos.link_taken", "Este vídeo já está cadastrado na plataforma e não pode ser adicionado de novo.");
         return CreatedVideo(result, context);
     }
 

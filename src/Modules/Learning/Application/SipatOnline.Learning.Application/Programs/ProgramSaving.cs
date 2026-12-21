@@ -61,8 +61,8 @@ public sealed class ProgramSaving(
 
         if (period is { } dated) trainings.SetPeriod(sipat.Id, dated.StartsAt, dated.EndsAt);
 
-        await programDays.SaveAsync(cancellationToken);
         await audit.WriteAsync(new TenantId(sipat.TenantId), "sipat.plan.saved", "sipat_event", sipatId, cancellationToken);
+        await programDays.SaveAsync(cancellationToken);
         return Result<IReadOnlyList<ProgramDay>>.Success(await rules.InPlanAsync(await programDays.ReadAsync(sipat.CourseId, cancellationToken), cancellationToken));
     }
 }

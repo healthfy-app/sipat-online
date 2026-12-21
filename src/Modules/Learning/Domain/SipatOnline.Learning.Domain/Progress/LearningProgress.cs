@@ -228,7 +228,8 @@ public sealed class LearningProgress
             return Failure("learning.progress.range_invalid", "O intervalo reproduzido está fora do vídeo.");
         }
 
-        if (verifiedAt < LastAccessedAt || verifiedAt == default)
+        // a range that arrives after a newer save (requests racing) still counts: what was watched does not depend on order
+        if (verifiedAt == default)
         {
             return Failure("learning.progress.access_date_invalid", "A data de verificação é inválida.");
         }
@@ -268,7 +269,7 @@ public sealed class LearningProgress
 
         watchedRanges.Clear();
         watchedRanges.AddRange(merged);
-        LastAccessedAt = verifiedAt.ToUniversalTime();
+        if (verifiedAt > LastAccessedAt) LastAccessedAt = verifiedAt.ToUniversalTime();
 
         if (CompletedAt is null &&
             (decimal)WatchedMilliseconds * 100 >= (decimal)DurationMilliseconds * CompletionThresholdPercent)

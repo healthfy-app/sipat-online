@@ -59,5 +59,6 @@ public sealed class IdentityPasswordRules(UserManager<PlatformIdentityUser> user
         finally { Hashing.Release(); }
     }
 
-    private static ParallelOptions Parallelism() => new() { MaxDegreeOfParallelism = Environment.ProcessorCount };
+    // a sheet hashed at once keeps one processor free too, like the hashing one by one above
+    private static ParallelOptions Parallelism() => new() { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) };
 }

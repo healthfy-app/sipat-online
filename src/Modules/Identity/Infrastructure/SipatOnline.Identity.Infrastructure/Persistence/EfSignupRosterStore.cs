@@ -90,9 +90,10 @@ public sealed class EfSignupRosterStore(PlatformDbContext db) : ISignupRosterSto
             await db.SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException
+            || exception.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
         {
-            // someone else was saving the list: nothing of this one stays
+            // someone else was saving the list: nothing of this one stays (any other failure goes up to the log)
             db.ChangeTracker.Clear();
             return false;
         }

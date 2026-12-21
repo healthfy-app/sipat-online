@@ -12,7 +12,7 @@ constructor-dependencies	SipatOnline.Learning.Infrastructure.Captions.VideoCapti
 constructor-dependencies	SipatOnline.Learning.Infrastructure.Captions.VideoDubProcessor	9
 constructor-dependencies	SipatOnline.Learning.Infrastructure.Conversion.VideoConversionProcessor	10
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/ClientErrorEndpoints.cs	1
-endpoint-database	src/Api/SipatOnline.Api/Endpoints/CompanyVideoEndpoints.cs	10
+endpoint-database	src/Api/SipatOnline.Api/Endpoints/CompanyVideoEndpoints.cs	6
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/CourseCategoryEndpoints.cs	6
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/GameExtrasEndpoints.cs	5
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	16
@@ -27,7 +27,7 @@ file-lines	src/Infrastructure/SipatOnline.Infrastructure/DatabaseInitializer.cs	
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentDemoPresentationInitializer.cs	586
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentLearningSampleInitializer.cs	395
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	827
-file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlatformCourseCatalogStore.cs	711
+file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlatformCourseCatalogStore.cs	720
 file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalogService.cs	1211
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VideoCaptionProcessor.cs	586
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Conversion/VideoConversionProcessor.cs	481
@@ -186,7 +186,7 @@ urls	src/Web/SipatVideoPlayer/src/core/externalApi.ts	2
 urls	src/Web/SipatVideoPlayer/src/react/avatarHome.ts	4
 urls	src/Web/SipatVideoPlayer/vite.libras-lab.config.ts	1
 tenant-filters	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	1
-tenant-filters	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	4
+tenant-filters	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	3
 tenant-filters	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	4
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Identity/CompanyLevels.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentEngagementInitializer.cs	1

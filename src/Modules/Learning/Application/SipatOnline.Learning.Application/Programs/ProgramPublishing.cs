@@ -9,7 +9,8 @@ public sealed class ProgramPublishing(IProgramTrainings trainings, IProgramDays 
     {
         if (training.Published) return;
         trainings.Publish(training.Id);
-        await programDays.SaveAsync(cancellationToken);
+        // the audit line first, so the one save keeps the change and its line together
         await audit.WriteAsync(new TenantId(training.TenantId), "sipat.published", "sipat_event", training.Id, cancellationToken);
+        await programDays.SaveAsync(cancellationToken);
     }
 }
