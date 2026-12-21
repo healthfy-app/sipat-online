@@ -27,8 +27,9 @@ public sealed class ScheduledDrawWorker(IServiceScopeFactory scopes, TimeProvide
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
-                var (drawn, next) = await scope.ServiceProvider.GetRequiredService<ScheduledDrawRunner>().RunDueAsync(stoppingToken);
+                var (drawn, next, failed) = await scope.ServiceProvider.GetRequiredService<ScheduledDrawRunner>().RunDueAsync(stoppingToken);
                 if (drawn > 0) logger.LogInformation("{Count} scheduled prize draws were drawn at their hour", drawn);
+                foreach (var failure in failed) logger.LogWarning(failure, "A scheduled prize draw could not run");
                 if (next is { } at) pause = Math.Clamp((at - clock.GetUtcNow()).TotalMilliseconds, ShortestPauseMilliseconds, PauseMilliseconds);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

@@ -52,7 +52,6 @@ public static class TenancyModule
         services.AddScoped<ICompanyAppearanceStore, EfCompanyAppearanceStore>();
         services.AddScoped<ICompanyImages, EfCompanyImages>();
         services.AddScoped<ILogoValidator, PngLogo>();
-        services.AddScoped<IValidator<UpdateTenantBrandingRequest>, UpdateTenantBrandingRequestValidator>();
         // the quotes of the site: kept by the request, with the e-mail to SIPAT Online asked in the same transaction
         services.AddScoped<IQuoteRequestStore, EfQuoteRequestStore>();
         services.AddScoped<IMarketCompanyStore, EfMarketCompanyStore>();

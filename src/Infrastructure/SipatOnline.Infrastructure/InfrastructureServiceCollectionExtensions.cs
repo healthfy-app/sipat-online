@@ -95,27 +95,12 @@ public static class InfrastructureServiceCollectionExtensions
                 "Learning completion threshold must be between 1 and 100.")
             .ValidateOnStart();
 
+        // the connection string is the same for the whole life of the process: built once, not on every request's scope
+        string? prepared = null;
         services.AddDbContext<PlatformDbContext>((serviceProvider, options) =>
         {
-            var connectionString = serviceProvider
-                .GetRequiredService<IConfiguration>()
-                .GetConnectionString("SipatOnline");
-            if (string.IsNullOrWhiteSpace(connectionString))
-            {
-                throw new InvalidOperationException(
-                    "ConnectionStrings:SipatOnline must be configured with User Secrets or an environment variable.");
-            }
-
-            // PostgreSQL JIT adds ~250 ms to small catalog queries with join plans.
-            var builder = new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
-            if (string.IsNullOrWhiteSpace(builder.Options))
-            {
-                builder.Options = "-c jit=off";
-            }
-
-            options.UseNpgsql(
-                builder.ConnectionString,
-                npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName));
+            prepared ??= Prepare(serviceProvider.GetRequiredService<IConfiguration>().GetConnectionString("SipatOnline"));
+            options.UseNpgsql(prepared, npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName));
         });
 
         // Keys live in the database so every instance (and every restart) reads the same ring.
@@ -264,6 +249,20 @@ public static class InfrastructureServiceCollectionExtensions
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    private static string Prepare(string? connectionString)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "ConnectionStrings:SipatOnline must be configured with User Secrets or an environment variable.");
+        }
+
+        // PostgreSQL JIT adds ~250 ms to small catalog queries with join plans.
+        var builder = new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
+        if (string.IsNullOrWhiteSpace(builder.Options)) builder.Options = "-c jit=off";
+        return builder.ConnectionString;
     }
 
     private static bool UseDevelopmentPlayback(IServiceProvider provider, IConfiguration configuration)
