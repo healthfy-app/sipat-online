@@ -14,7 +14,7 @@ public sealed class ListCleanSignups(CompanyPeopleAccess people, ISignupQueueQue
         var (tenantId, reach, _) = manager.Value;
         var tenant = tenantId.Value;
         if (!await queue.HasRosterAsync(tenant, cancellationToken)) return Result<IReadOnlyList<Guid>>.Success([]);
-        var all = (await queue.PendingAsync(tenant, reach.Narrow(query.Scope), query.LinkId, null, cancellationToken)).Select(SignupAsking.Of).ToArray();
+        var all = (await queue.PendingAsync(tenant, reach.Narrow(query.Scope), query.LinkId, null, 0, null, cancellationToken)).Rows.Select(SignupAsking.Of).ToArray();
         var found = await alerts.ReadAsync(tenant, reach, true, all, cancellationToken);
         return Result<IReadOnlyList<Guid>>.Success(all.Where(item => found[item.Id].Alerts.Count == 0).Select(item => item.Id).ToArray());
     }
