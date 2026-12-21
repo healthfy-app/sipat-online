@@ -332,17 +332,17 @@ public sealed class SipatEventUseCaseTests
 
         public int Reads { get; private set; }
 
-        public Task<Result<bool>> CheckOwnedAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken) =>
+        public Task<Result<Done>> CheckOwnedAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken) =>
             Task.FromResult(Owned
-                ? Result<bool>.Success(true)
-                : Result<bool>.Failure(new DomainError("sipat.forbidden", "De outras unidades.", ErrorKind.Forbidden)));
+                ? Done.Success
+                : Result<Done>.Failure(new DomainError("sipat.forbidden", "De outras unidades.", ErrorKind.Forbidden)));
 
-        public Task<Result<bool>> AddAsync(SipatEvent sipatEvent, SipatEventAudience audience, CancellationToken cancellationToken)
+        public Task<Result<Done>> AddAsync(SipatEvent sipatEvent, SipatEventAudience audience, CancellationToken cancellationToken)
         {
-            if (Refusal is not null) return Task.FromResult(Result<bool>.Failure(Refusal));
+            if (Refusal is not null) return Task.FromResult(Result<Done>.Failure(Refusal));
             LastAudience = audience;
             Events.Add(sipatEvent);
-            return Task.FromResult(Result<bool>.Success(true));
+            return Task.FromResult(Done.Success);
         }
 
         public Task<SipatEvent?> FindAsync(Guid id, CancellationToken cancellationToken)

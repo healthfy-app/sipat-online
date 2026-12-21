@@ -25,14 +25,14 @@ public sealed class EfSipatEventStore(PlatformDbContext dbContext, TrainingReach
         public static Fields Of(SipatEvent item) => new(item.Title.Value, item.Description, item.StartsAt, item.EndsAt, item.Status);
     }
 
-    public async Task<Result<bool>> AddAsync(SipatEvent sipatEvent, SipatEventAudience audience, CancellationToken cancellationToken)
+    public async Task<Result<Done>> AddAsync(SipatEvent sipatEvent, SipatEventAudience audience, CancellationToken cancellationToken)
     {
         // who it is for goes in the same save as the training: there is no moment when it is everyone's
         var targets = await TargetsAsync(sipatEvent.TenantId.Value, audience, cancellationToken);
-        if (!targets.IsSuccess) return Result<bool>.Failure(targets.Error);
+        if (!targets.IsSuccess) return targets.Error;
         // a coordinator makes it for their own units: the whole company (no group at all) is not theirs to choose
         if (!(await companyReach.CurrentAsync(cancellationToken)).Owns(new TrainingAudience(targets.Value)))
-            return Result<bool>.Failure(SipatsErrors.AudienceOutOfReach);
+            return SipatsErrors.AudienceOutOfReach;
 
         // a training is born with its content: a training of its own, the company's, where its days (Títulos), videos and cover live
         var course = new PlatformCourseEntity
@@ -47,7 +47,7 @@ public sealed class EfSipatEventStore(PlatformDbContext dbContext, TrainingReach
         entity.CourseId = course.Id;
         dbContext.SipatEvents.Add(entity);
         dbContext.SipatEventTargets.AddRange(TrainingAudienceService.Rows(entity.TenantId, entity.Id, targets.Value));
-        return Result<bool>.Success(true);
+        return Done.Success;
     }
 
     private async Task<Result<IReadOnlyList<AudienceTarget>>> TargetsAsync(Guid tenant, SipatEventAudience audience, CancellationToken cancellationToken)
@@ -89,8 +89,8 @@ public sealed class EfSipatEventStore(PlatformDbContext dbContext, TrainingReach
         return found;
     }
 
-    public async Task<Result<bool>> CheckOwnedAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken) =>
-        await trainings.OwnsAsync(tenantId.Value, id, cancellationToken) ? Result<bool>.Success(true) : Result<bool>.Failure(TrainingReach.NotTheirs);
+    public async Task<Result<Done>> CheckOwnedAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken) =>
+        await trainings.OwnsAsync(tenantId.Value, id, cancellationToken) ? Done.Success : TrainingReach.NotTheirs;
 
     public async Task<SipatEventPage> ListAsync(int offset, int limit, CancellationToken cancellationToken)
     {
