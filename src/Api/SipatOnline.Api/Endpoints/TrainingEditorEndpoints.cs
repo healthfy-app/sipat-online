@@ -62,29 +62,23 @@ public static partial class PlatformCourseCatalogEndpoints
         .WithName("GetTrainingEditorBySipat");
 
         editor.MapPut("/courses/{courseId:guid}", async (
-            Guid courseId, UpdatePlatformCourseRequest request, HttpContext context, PlatformCourseCatalogService catalogService,
-            IPlatformCourseCatalogStore courses, PlatformDbContext db, CancellationToken token) =>
+            Guid courseId, UpdatePlatformCourseRequest request, HttpContext context, IUseCase<UpdateCourseDetailsCommand, PlatformCourse> update,
+            IPlatformCourseCatalogStore courses, CancellationToken token) =>
         {
-            var (_, sipat, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditDetails, token);
+            var (_, _, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditDetails, token);
             if (denied is not null) return denied;
             var current = await courses.FindCourseAsync(courseId, token);
             if (current is null) return Results.NotFound();
-            // its status and its game setting are the operation's
-            var result = await catalogService.UpdateAsync(courseId, request.Title, request.Description, current.Status, current.GamificationEnabled, current.GameType, token);
-            if (!result.IsSuccess) return ToProblem(result.Error);
-            // one name: the training carries it too
-            if (sipat!.Title != result.Value.Title)
-            {
-                sipat.Title = result.Value.Title;
-                await db.SaveChangesAsync(token);
-            }
-            return Results.Ok(ToResponse(result.Value));
+            // its status and its game setting are the operation's; one name: the training carries it too, in the same transaction
+            var result = await update.HandleAsync(
+                new UpdateCourseDetailsCommand(courseId, request.Title, request.Description, current.Status, current.GamificationEnabled, current.GameType), token);
+            return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
         .WithName("UpdateTrainingEditorCourse");
 
         editor.MapPut("/courses/{courseId:guid}/structure", async (
-            Guid courseId, SetPlatformCourseStructureRequest request, HttpContext context, PlatformCourseCatalogService catalogService,
-            SipatOnline.BuildingBlocks.Application.IUseCase<SipatOnline.Learning.Application.Programs.BlockedVideosQuery, IReadOnlySet<Guid>> plan, PlatformDbContext db, CancellationToken token) =>
+            Guid courseId, SetPlatformCourseStructureRequest request, HttpContext context, IUseCase<SetTrainingStructureCommand, PlatformCourse> setStructure,
+            IUseCase<SipatOnline.Learning.Application.Programs.BlockedVideosQuery, IReadOnlySet<Guid>> plan, CancellationToken token) =>
         {
             var (_, _, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditGrid, token);
             if (denied is not null) return denied;
@@ -96,17 +90,9 @@ public static partial class PlatformCourseCatalogEndpoints
             var blocked = (await plan.HandleAsync(new SipatOnline.Learning.Application.Programs.BlockedVideosQuery(), token)).Value;
             if (lessons is not null && lessons.SelectMany(lesson => lesson.Videos).Any(video => blocked.Contains(video.VideoId)))
                 return Denied(StatusCodes.Status400BadRequest, "sipat.subject_not_allowed", "Um dos vídeos não está disponível para a sua empresa.");
-            var before = await db.PlatformCourseVideoLinks.AsNoTracking().Where(link => link.CourseId == courseId).Select(link => link.VideoId).ToListAsync(token);
-            var result = await catalogService.SetStructureAsync(courseId, lessons, token);
-            if (!result.IsSuccess) return ToProblem(result.Error);
-            // a video new in the training brings the games in the middle it has in the models
-            var added = result.Value.Videos.Select(video => video.Id).Except(before).ToArray();
-            if (added.Length > 0)
-            {
-                await TrainingCheckpoints.BringFromModelsAsync(db, courseId, added, token);
-                await db.SaveChangesAsync(token);
-            }
-            return Results.Ok(ToResponse(result.Value));
+            // a video new in the training brings the games in the middle it has in the models, in the same transaction
+            var result = await setStructure.HandleAsync(new SetTrainingStructureCommand(courseId, lessons), token);
+            return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
         .WithName("SetTrainingEditorStructure");
 

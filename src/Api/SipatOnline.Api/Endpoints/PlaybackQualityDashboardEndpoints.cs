@@ -52,19 +52,5 @@ public static class PlaybackQualityDashboardEndpoints
         return endpoints;
     }
 
-    private static IResult ToProblem(DomainError error)
-    {
-        var statusCode = error.Code switch
-        {
-            var code when code.EndsWith(".forbidden", StringComparison.Ordinal) => StatusCodes.Status403Forbidden,
-            var code when code.EndsWith("_not_found", StringComparison.Ordinal) => StatusCodes.Status404NotFound,
-            _ => StatusCodes.Status400BadRequest
-        };
-
-        return Results.Problem(
-            statusCode: statusCode,
-            title: error.Code,
-            detail: error.Message,
-            extensions: new Dictionary<string, object?> { ["code"] = error.Code });
-    }
+    private static IResult ToProblem(DomainError error) => RouteErrorStatuses.PlaybackQuality.Problem(error);
 }
