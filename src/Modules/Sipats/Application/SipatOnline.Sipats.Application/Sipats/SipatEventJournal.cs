@@ -12,12 +12,12 @@ public sealed class SipatEventJournal(IApplicationUnitOfWork unitOfWork, IAuditT
         SipatEvent training,
         string actorId,
         string action,
-        Func<CancellationToken, Task<Result<bool>>> persist,
+        Func<CancellationToken, Task<Result<Done>>> persist,
         CancellationToken cancellationToken)
     {
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         var persisted = await persist(cancellationToken);
-        if (!persisted.IsSuccess) return Result<SipatEvent>.Failure(persisted.Error);
+        if (!persisted.IsSuccess) return persisted.Error;
 
         await audit.WriteAsync(
             new AuditRecord(actorId, training.TenantId, action, "sipat", training.Id.ToString("D"), clock.GetUtcNow()),

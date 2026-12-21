@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
 
@@ -377,7 +378,7 @@ public sealed class UserUseCaseTests
             new ListParticipants(access, new ListParticipantsRequestValidator(), store),
             new ProvisionUser(access, new ProvisionUserRequestValidator(), store, journal, arrival ?? new FakeArrival(), clock),
             new RenameUser(users, journal),
-            new ChangeUserStatus(users, store, journal));
+            new ChangeUserStatus(users, access, new AccountAccess(store), journal));
     }
 
     private static UserUseCases CreateCoordinated(TenantId tenantId, FakeUserAccountStore store, Guid unit) =>
@@ -473,7 +474,7 @@ public sealed class UserUseCaseTests
         public override DateTimeOffset GetUtcNow() => currentTime;
     }
 
-    private sealed class FakeUserAccountStore : IUserAccountStore
+    private sealed class FakeUserAccountStore : IUserAccountStore, IAccountAccessStore
     {
         private readonly List<User> users = [];
         private readonly Dictionary<UserId, AccountStanding> standings = [];
@@ -546,9 +547,32 @@ public sealed class UserUseCaseTests
         public Task<AccountStanding?> StandingAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken) =>
             Task.FromResult(users.Any(user => user.Id == userId && user.TenantId == tenantId) ? standings.GetValueOrDefault(userId) : null);
 
-        public Task<bool> OthersAdministerAsync(TenantId tenantId, UserId leaving, CancellationToken cancellationToken) =>
-            Task.FromResult(users.Any(user => user.TenantId == tenantId && user.IsActive && user.Id != leaving &&
-                standings.GetValueOrDefault(user.Id)?.Level == CompanyLevel.Administrator));
+        public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<IReadOnlyList<AccessHolder>> ChangingAsync(
+            TenantId tenantId,
+            IReadOnlyCollection<Guid> userIds,
+            bool isActive,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<AccessHolder>>(users
+                .Where(user => user.TenantId == tenantId && userIds.Contains(user.Id.Value) && user.IsActive != isActive)
+                .Select(user => new AccessHolder(user.Id.Value, Administers(user)))
+                .ToArray());
+
+        public Task<bool> OthersAdministerAsync(TenantId tenantId, IReadOnlyCollection<Guid> leaving, CancellationToken cancellationToken) =>
+            Task.FromResult(users.Any(user => user.TenantId == tenantId && user.IsActive && !leaving.Contains(user.Id.Value) && Administers(user)));
+
+        public Task<DomainError?> NoRoomAsync(TenantId tenantId, int adding, bool told, CancellationToken cancellationToken) =>
+            Task.FromResult<DomainError?>(null);
+
+        // the use case changes the account it returns; the store only writes it
+        public Task SetActiveAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, bool isActive, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task RevokeCoordinationAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        private bool Administers(User user) => standings.GetValueOrDefault(user.Id)?.Level == CompanyLevel.Administrator;
 
         private void Add(User user, CompanyLevel level, Guid? unit)
         {

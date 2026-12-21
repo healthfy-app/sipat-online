@@ -35,25 +35,7 @@ public static class PlatformEndpoints
         return endpoints;
     }
 
-    private static IResult ToProblem(DomainError error)
-    {
-        var statusCode = error.Code switch
-        {
-            "identity.platform_user.forbidden" => StatusCodes.Status403Forbidden,
-            "platform.user.tenant_not_found" => StatusCodes.Status404NotFound,
-            "identity.platform_user.actor_required" => StatusCodes.Status400BadRequest,
-            "platform.user.tenant_inactive" => StatusCodes.Status409Conflict,
-            "identity.login_identifier.duplicate" or "identity.admin.last" or
-                SipatOnline.Infrastructure.Tenancy.PeopleLimit.ErrorCode => StatusCodes.Status409Conflict,
-            _ => StatusCodes.Status400BadRequest
-        };
-
-        return Results.Problem(
-            statusCode: statusCode,
-            title: error.Code,
-            detail: error.Message,
-            extensions: new Dictionary<string, object?> { ["code"] = error.Code });
-    }
+    private static IResult ToProblem(DomainError error) => RouteErrorStatuses.Platform.Problem(error);
 
 }
 

@@ -14,10 +14,10 @@ public sealed class ManagedSipatEvents(SipatEventAccess access, ISipatEventStore
     public async Task<Result<SipatEvent>> FindAsync(Guid id, CancellationToken cancellationToken)
     {
         var manages = await access.ManagesAsync(cancellationToken);
-        if (!manages.IsSuccess) return Result<SipatEvent>.Failure(manages.Error);
+        if (!manages.IsSuccess) return manages.Error;
 
         var company = access.Company();
-        if (!company.IsSuccess) return Result<SipatEvent>.Failure(company.Error);
+        if (!company.IsSuccess) return company.Error;
 
         return await store.FindAsync(id, cancellationToken) is { } training
             ? Result<SipatEvent>.Success(training)
@@ -35,13 +35,13 @@ public sealed class ManagedSipatEvents(SipatEventAccess access, ISipatEventStore
         if (!found.IsSuccess) return found;
 
         var actor = access.Actor();
-        if (!actor.IsSuccess) return Result<SipatEvent>.Failure(actor.Error);
+        if (!actor.IsSuccess) return actor.Error;
 
         var owned = await store.CheckOwnedAsync(access.Company().Value, id, cancellationToken);
-        if (!owned.IsSuccess) return Result<SipatEvent>.Failure(owned.Error);
+        if (!owned.IsSuccess) return owned.Error;
 
         // one that ended stays as it was
-        if (await window.RefuseChangeAsync(found.Value.EndsAt, cancellationToken) is { } ended) return Result<SipatEvent>.Failure(ended);
+        if (await window.RefuseChangeAsync(found.Value.EndsAt, cancellationToken) is { } ended) return ended;
 
         var (endsBefore, liveBefore) = (found.Value.EndsAt, found.Value.Status == SipatEventStatus.Published);
         var changed = change(found.Value);
@@ -50,12 +50,12 @@ public sealed class ManagedSipatEvents(SipatEventAccess access, ISipatEventStore
         // a new end, or going out, ends by the company's last day; cancelling or bringing back one still running does not ask
         var goesLive = !liveBefore && changed.Value.Status == SipatEventStatus.Published;
         if ((changed.Value.EndsAt != endsBefore || goesLive) && await window.RefuseEndAsync(changed.Value.EndsAt, cancellationToken) is { } late)
-            return Result<SipatEvent>.Failure(late);
+            return late;
 
         return await journal.SaveAsync(changed.Value, actor.Value, action, async token =>
         {
             await store.SaveAsync(changed.Value, token);
-            return Result<bool>.Success(true);
+            return Done.Success;
         }, cancellationToken);
     }
 }

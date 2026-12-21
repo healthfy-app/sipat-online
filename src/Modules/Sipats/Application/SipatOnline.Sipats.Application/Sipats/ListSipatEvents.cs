@@ -11,13 +11,13 @@ public sealed class ListSipatEvents(SipatEventAccess access, IValidator<ListSipa
     public async Task<Result<SipatEventPage>> HandleAsync(ListSipatEventsRequest request, CancellationToken cancellationToken)
     {
         var manages = await access.ManagesAsync(cancellationToken);
-        if (!manages.IsSuccess) return Result<SipatEventPage>.Failure(manages.Error);
+        if (!manages.IsSuccess) return manages.Error;
 
         var validation = await validator.ValidateAsync(request, cancellationToken);
-        if (!validation.IsValid) return Result<SipatEventPage>.Failure(SipatsErrors.Invalid(validation));
+        if (!validation.IsValid) return SipatsErrors.Invalid(validation);
 
         var company = access.Company();
-        if (!company.IsSuccess) return Result<SipatEventPage>.Failure(company.Error);
+        if (!company.IsSuccess) return company.Error;
 
         return Result<SipatEventPage>.Success(await store.ListAsync(request.Offset, request.Limit, cancellationToken));
     }

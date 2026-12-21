@@ -7,10 +7,10 @@ namespace SipatOnline.Sipats.Application.Sipats;
 public sealed class SipatEventAccess(ICompanyReach companyReach, ITenantContext tenantContext, ICurrentActor actor)
 {
     /// <summary>An administrator manages every training of the company; a coordinator, the ones of their units.</summary>
-    public async Task<Result<bool>> ManagesAsync(CancellationToken cancellationToken) =>
+    public async Task<Result<Done>> ManagesAsync(CancellationToken cancellationToken) =>
         (await companyReach.CurrentAsync(cancellationToken)).Manages
-            ? Result<bool>.Success(true)
-            : Result<bool>.Failure(SipatsErrors.Forbidden);
+            ? Done.Success
+            : SipatsErrors.Forbidden;
 
     /// <summary>
     /// The company of the request. Without one the company filter is off and the store would read every company's trainings,

@@ -13,7 +13,7 @@ namespace SipatOnline.Sipats.Application.Sipats;
 public sealed class CreateSipatEvent(
     SipatEventAccess access,
     IValidator<SipatEventDataRequest> validator,
-    ISipatEventStore store,
+    SipatEventCreation creation,
     SipatEventJournal journal,
     TrainingWindow window,
     TimeProvider clock) : IUseCase<SipatEventDataRequest, SipatEvent>
@@ -21,25 +21,25 @@ public sealed class CreateSipatEvent(
     public async Task<Result<SipatEvent>> HandleAsync(SipatEventDataRequest request, CancellationToken cancellationToken)
     {
         var manages = await access.ManagesAsync(cancellationToken);
-        if (!manages.IsSuccess) return Result<SipatEvent>.Failure(manages.Error);
+        if (!manages.IsSuccess) return manages.Error;
 
         var validation = await validator.ValidateAsync(request, cancellationToken);
-        if (!validation.IsValid) return Result<SipatEvent>.Failure(SipatsErrors.Invalid(validation));
+        if (!validation.IsValid) return SipatsErrors.Invalid(validation);
 
         var company = access.Company();
-        if (!company.IsSuccess) return Result<SipatEvent>.Failure(company.Error);
+        if (!company.IsSuccess) return company.Error;
 
         var actor = access.Actor();
-        if (!actor.IsSuccess) return Result<SipatEvent>.Failure(actor.Error);
+        if (!actor.IsSuccess) return actor.Error;
 
         // none ends after the company's last day
-        if (await window.RefuseEndAsync(request.EndsAt, cancellationToken) is { } late) return Result<SipatEvent>.Failure(late);
+        if (await window.RefuseEndAsync(request.EndsAt, cancellationToken) is { } late) return late;
 
         var created = SipatEvent.Create(company.Value, request.Title, request.Description, request.StartsAt, request.EndsAt, clock.GetUtcNow());
         if (!created.IsSuccess) return created;
 
         var audience = new SipatEventAudience(request.Targets, request.AudienceFrom);
         return await journal.SaveAsync(created.Value, actor.Value, "sipat.created",
-            token => store.AddAsync(created.Value, audience, token), cancellationToken);
+            token => creation.AddAsync(created.Value, audience, token), cancellationToken);
     }
 }
