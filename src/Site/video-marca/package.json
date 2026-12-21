@@ -1,0 +1,17 @@
+{
+  "name": "sipat-online-video-marca",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "O filme da marca SIPAT Online, feito em código e renderizado em MP4.",
+  "scripts": {
+    "quadros": "node render.mjs --quadros",
+    "filme": "node render.mjs"
+  },
+  "dependencies": {
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/schibsted-grotesk": "^5.3.1",
+    "gsap": "^3.13.0",
+    "puppeteer-core": "^24.0.0"
+  }
+}
