@@ -11,8 +11,14 @@ using SipatOnline.Sipats.Domain.Sipats;
 
 namespace SipatOnline.Sipats.Infrastructure.Persistence;
 
+/// <summary>
+/// The trainings of the company. A save writes only what the request changed from the training it was given: an editor
+/// changing the title and another publishing, at the same moment, each keep their change.
+/// </summary>
 public sealed class EfSipatEventStore(PlatformDbContext dbContext, TrainingReach trainings, ICompanyReach companyReach) : ISipatEventStore
 {
+    private readonly Dictionary<Guid, SipatEvent> given = [];
+
     public async Task<Result<bool>> AddAsync(SipatEvent sipatEvent, SipatEventAudience audience, CancellationToken cancellationToken)
     {
         // who it is for goes in the same save as the training: there is no moment when it is everyone's
@@ -71,7 +77,10 @@ public sealed class EfSipatEventStore(PlatformDbContext dbContext, TrainingReach
         // the company filter keeps it to the company of the request
         var visible = await trainings.VisibleAsync(dbContext.SipatEvents.AsNoTracking(), cancellationToken);
         var entity = await visible.SingleOrDefaultAsync(sipatEvent => sipatEvent.Id == id, cancellationToken);
-        return entity is null ? null : ToDomain(entity);
+        if (entity is null) return null;
+        var found = ToDomain(entity);
+        given[found.Id] = found;
+        return found;
     }
 
     public async Task<Result<bool>> CheckOwnedAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken) =>
@@ -104,11 +113,16 @@ public sealed class EfSipatEventStore(PlatformDbContext dbContext, TrainingReach
                 $"SIPAT event {sipatEvent.Id:D} was not found in tenant {sipatEvent.TenantId.Value:D}.");
         }
 
+        var before = given.GetValueOrDefault(sipatEvent.Id);
+        bool Changed<T>(Func<SipatEvent, T> field) => before is null || !EqualityComparer<T>.Default.Equals(field(before), field(sipatEvent));
+        if (Changed(item => item.Description)) entity.Description = sipatEvent.Description;
+        if (Changed(item => item.StartsAt)) entity.StartsAt = sipatEvent.StartsAt;
+        if (Changed(item => item.EndsAt)) entity.EndsAt = sipatEvent.EndsAt;
+        if (Changed(item => item.Status)) entity.Status = sipatEvent.Status;
+        given[sipatEvent.Id] = sipatEvent;
+        if (!Changed(item => item.Title.Value)) return;
+
         entity.Title = sipatEvent.Title.Value;
-        entity.Description = sipatEvent.Description;
-        entity.StartsAt = sipatEvent.StartsAt;
-        entity.EndsAt = sipatEvent.EndsAt;
-        entity.Status = sipatEvent.Status;
         // one name: the training's content carries it too
         var course = await dbContext.PlatformCourses.SingleOrDefaultAsync(item => item.Id == entity.CourseId, cancellationToken);
         if (course is not null) course.Title = entity.Title;
