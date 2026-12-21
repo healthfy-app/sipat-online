@@ -12,8 +12,13 @@ public sealed class VideoDubPipeline(
     VideoConversionOptions conversion,
     VideoCaptionActivity activity,
     TimeProvider clock,
-    ILogger<VideoDubPipeline> logger)
+    ILoggerFactory loggers)
 {
+    /// <summary>The category the dub logs had before the pipeline left the processor, so the Aspire filters keep finding them.</summary>
+    private const string LogCategory = "SipatOnline.Learning.Infrastructure.Captions.VideoDubProcessor";
+
+    private readonly ILogger logger = loggers.CreateLogger(LogCategory);
+
     /// <summary>What the queue's activity says while a dub is made, so the panel can tell it from a translation.</summary>
     public static string ActivityOf(string language) => $"dub:{language}";
 
