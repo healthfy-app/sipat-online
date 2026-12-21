@@ -71,8 +71,10 @@ export function DayClosed({ back, word, position, date, title, opens, action }: 
 }
 
 /** Every video of the day watched: the trophy, and where to go next. */
-export function DayDone({ word, position, action, closeKey, note }: {
+export function DayDone({ word, position, action, closeKey, note, live }: {
   word: string; position: number | null; action: ReactNode;
+  /** The day was finished now, in this visit: the card comes dark, with the mark of the brand (the gear and the line). */
+  live?: boolean;
   /** What comes next when it cannot be gone to yet: "Dia 4 abre amanhã". */
   note?: string | null;
   /** When given, the card has an X, and once closed it stays closed for this key (the day) in this browser. */
@@ -84,13 +86,13 @@ export function DayDone({ word, position, action, closeKey, note }: {
     try { return localStorage.getItem(stored) === '1'; } catch { return false; }
   });
   if (closed) return null;
-  return <section aria-label={position !== null ? `${word} concluído` : 'Tudo assistido'} className={cn('day-done relative', stored && 'pr-12!')} role="status">
+  return <section aria-label={position !== null ? `${word} concluído` : 'Tudo assistido'} className={cn('day-done relative', live && 'is-live', stored && 'pr-12!')} role="status">
     {stored && <button aria-label="Fechar o aviso" className="absolute top-2 right-2 grid size-9 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-current opacity-70 transition hover:bg-black/5 hover:opacity-100 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--learner-progress-accent)]"
       onClick={() => {
         setClosed(true);
         try { localStorage.setItem(stored, '1'); } catch { /* closed for now only */ }
       }} title="Fechar" type="button"><X aria-hidden="true" className="size-5" /></button>}
-    <span aria-hidden="true" className="day-done-icon"><Trophy /></span>
+    <span aria-hidden="true" className="day-done-icon">{live ? <img alt="" src="/favicon.svg" /> : <Trophy />}</span>
     <div>
       <strong>{position !== null ? `${word} ${position} concluído!` : 'Tudo assistido!'}</strong>
       <p>Você assistiu a todos os vídeos. {note ? `O ${note}.` : 'Pode rever qualquer um quando quiser.'}</p>

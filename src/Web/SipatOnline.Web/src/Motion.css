@@ -74,3 +74,11 @@
   .loading-brand-gear { animation: loading-pulse 1600ms ease-in-out infinite alternate !important; }
 }
 @keyframes loading-pulse { to { opacity: 0.45; } }
+
+/*
+ * The mark of the brand in a moment that counts (a day finished, a certificate issued): the gear opens with half a turn,
+ * which leaves its cross upright, and the yellow line draws itself from the left. Who uses them sets the time and puts
+ * them inside "prefers-reduced-motion: no-preference"; without motion the gear and the line are simply there.
+ */
+@keyframes brand-turn { from { opacity: 0; transform: scale(0.3) rotate(-180deg); } }
+@keyframes brand-line { from { transform: scaleX(0); } }

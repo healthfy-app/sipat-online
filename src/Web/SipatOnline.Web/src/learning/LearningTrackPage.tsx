@@ -48,7 +48,8 @@ import UpNextCard from './UpNextCard';
 import { useDayOpening } from './useDayOpening';
 import { forgetLearningHome } from './useLearningHome';
 import { askedLesson, loadDay } from './day/loadDay';
-import { DayAbout, DayClosed, DayControls, DayDone, DayPlaylist, DayStageHead, DayTop } from './day/DayParts';
+import { DayFinish } from './day/DayFinish';
+import { DayAbout, DayClosed, DayControls, DayPlaylist, DayStageHead, DayTop } from './day/DayParts';
 import { dayPlace, dayStanding, daySteps, isExternalLesson } from './day/dayLessons';
 import './LearningMotion.css';
 
@@ -622,18 +623,17 @@ export default function LearningTrackPage({
         word={word}
       />
 
-      {standing.isComplete && (
-        <DayDone
+      <DayFinish
           action={nextDay
             ? <Link className="day-done-action" to={getTrackPath(nextDay, assignedTracks)}>Ir para o {word} {nextDay.dayPosition} <ArrowRight aria-hidden="true" /></Link>
             : <Link className="day-done-action" to={trainingPath}>Voltar ao seu treinamento <ArrowRight aria-hidden="true" /></Link>}
           closeKey={trackId}
+          complete={standing.isComplete}
           key={trackId}
           note={opening}
           position={dayPosition}
           word={word}
-        />
-      )}
+      />
 
       <div className="day-layout min-[1101px]:grid-rows-[auto_1fr]">
         <section aria-label="Vídeo" className="day-stage">
