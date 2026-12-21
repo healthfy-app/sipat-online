@@ -85,12 +85,12 @@ export default function PlatformCoursesPage() {
     return () => { stop(); window.clearTimeout(timer); };
   }, []);
 
-  // While a video is being converted, reload the library quietly until it is ready (or failed).
+  // While a video is being converted, reload the library quietly until it is ready (or failed); a hidden tab waits.
   const hasProcessing = library.some((item) => item.video.status === 'Processing');
   useEffect(() => {
     if (!hasProcessing) return;
     const timer = window.setInterval(() => {
-      listPlatformLibraryVideos().then(setLibrary, () => undefined);
+      if (!document.hidden) listPlatformLibraryVideos().then(setLibrary, () => undefined);
     }, 15_000);
     return () => window.clearInterval(timer);
   }, [hasProcessing]);

@@ -4,8 +4,9 @@ import { configureCompanyAdministration, getCompanyAdministrationId, getTenantBr
 import LoadingState from '@/LoadingState';
 import { reloadForNewVersion } from '@/lib/newVersion';
 import { leavePartnerCompany, resells } from './partnerMode';
-import PartnerPortal from './PartnerPortal';
 
+// the partner's frame (its side menu) too: nobody else downloads it
+const PartnerPortal = lazy(() => import('./PartnerPortal').catch(reloadForNewVersion));
 const PartnerHomePage = lazy(() => import('./PartnerHomePage').catch(reloadForNewVersion));
 const PartnerIdentityPage = lazy(() => import('./PartnerIdentityPage').catch(reloadForNewVersion));
 const PartnerTrainingsPage = lazy(() => import('./PartnerTrainingsPage').catch(reloadForNewVersion));
@@ -47,9 +48,9 @@ export function partnerPages({ tenant, session, onSignOut, onSaved }: {
   onSaved: (tenant: TenantBranding) => void;
 }) {
   const page = (content: ReactElement) => (session && resells(session) && tenant.partnerPortal
-    ? <OutOfCompany><PartnerPortal onSignOut={onSignOut} session={session} tenant={tenant}>
+    ? <OutOfCompany><Suspense fallback={<LoadingState>Carregando...</LoadingState>}><PartnerPortal onSignOut={onSignOut} session={session} tenant={tenant}>
       <Suspense fallback={<LoadingState>Carregando...</LoadingState>}>{content}</Suspense>
-    </PartnerPortal></OutOfCompany>
+    </PartnerPortal></Suspense></OutOfCompany>
     : <Navigate replace to="/" />);
   return <>
     <Route element={page(<PartnerHomePage logo={tenant.logoReference} manager={session?.displayName} />)} path="/parceiro" />

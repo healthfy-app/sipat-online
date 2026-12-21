@@ -26,7 +26,7 @@ file-lines	src/Web/SipatOnline.Web/src/App.tsx	831
 file-lines	src/Web/SipatOnline.Web/src/CertificateTemplatePage.tsx	333
 file-lines	src/Web/SipatOnline.Web/src/TenantAppearancePage.tsx	408
 file-lines	src/Web/SipatOnline.Web/src/TenantLearningDashboardPage.tsx	601
-file-lines	src/Web/SipatOnline.Web/src/chat/ChatWidget.tsx	523
+file-lines	src/Web/SipatOnline.Web/src/chat/ChatWidget.tsx	520
 file-lines	src/Web/SipatOnline.Web/src/collaborators/AddCollaboratorsDialog.tsx	352
 file-lines	src/Web/SipatOnline.Web/src/collaborators/CollaboratorsPage.tsx	370
 file-lines	src/Web/SipatOnline.Web/src/collaborators/importSheet.ts	335
@@ -37,7 +37,7 @@ file-lines	src/Web/SipatOnline.Web/src/courseCatalog/CourseCatalog.tsx	452
 file-lines	src/Web/SipatOnline.Web/src/courseEditor/CourseEditor.tsx	472
 file-lines	src/Web/SipatOnline.Web/src/courseEditor/CourseOutlinePanel.tsx	361
 file-lines	src/Web/SipatOnline.Web/src/dashboard/companyExcelReport.ts	616
-file-lines	src/Web/SipatOnline.Web/src/learning/LearningTrackPage.tsx	837
+file-lines	src/Web/SipatOnline.Web/src/learning/LearningTrackPage.tsx	819
 file-lines	src/Web/SipatOnline.Web/src/learning/buddy/buddyScene.ts	390
 file-lines	src/Web/SipatOnline.Web/src/learning/buddy/studio.ts	480
 file-lines	src/Web/SipatOnline.Web/src/promote/promoteCard.ts	405
@@ -46,7 +46,7 @@ file-lines	src/Web/SipatOnline.Web/src/ranking/RankingPage.tsx	442
 file-lines	src/Web/SipatOnline.Web/src/signup/SignupLinksPanel.tsx	346
 file-lines	src/Web/SipatOnline.Web/src/signup/SignupPage.tsx	595
 file-lines	src/Web/SipatOnline.Web/src/signup/SignupQueuePanel.tsx	323
-file-lines	src/Web/SipatOnline.Web/src/sipatBuilder/SipatBuilderPage.tsx	963
+file-lines	src/Web/SipatOnline.Web/src/sipatBuilder/SipatBuilderPage.tsx	954
 file-lines	src/Web/SipatOnline.Web/src/sipatBuilder/ThemeCards.tsx	424
 file-lines	src/Web/SipatOnline.Web/src/videoLibrary/VideoLibraryPage.tsx	627
 file-lines	src/Web/SipatOnline.Web/src/videoUploads/uploadQueue.ts	762

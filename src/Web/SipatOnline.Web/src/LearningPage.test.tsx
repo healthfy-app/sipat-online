@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import LearningPage, { type LearningSummary } from './LearningPage';
 import { todayInBrasilia } from './trainings/dayOpening';
+import { forgetLearningHome } from './learning/useLearningHome';
 
 const { getAssignedTrack, listAssignedTracks, startPlayback, savePosition, recordRange, sendQuality, primeToken, listComments, sendComment } = vi.hoisted(() => ({
   getAssignedTrack: vi.fn(),
@@ -46,6 +47,10 @@ vi.mock('./api', () => ({
   listMyDraws: () => Promise.resolve([]),
 }));
 
+// the page of a training and the one of a day load on demand: they are fetched once before the tests, as the phone
+// fetches them ahead (see LearningPage), so no test waits for them to be built
+beforeAll(async () => { await Promise.all([import('./learning/TrainingPage'), import('./learning/LearningTrackPage')]); });
+
 afterEach(() => {
   cleanup();
   sessionStorage.clear();
@@ -54,6 +59,8 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  // each test has its own home: the one the last test read is not kept for the next
+  forgetLearningHome();
   sendQuality.mockResolvedValue(undefined);
   primeToken.mockResolvedValue(undefined);
   // the company has its comments off, so nothing of them shows under the video, except where a test turns them on

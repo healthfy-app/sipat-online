@@ -92,5 +92,8 @@ export function useChatSound(state: ChatState | null, viewing: string | null) {
     return next;
   }, [on]);
 
-  return { on, toggle };
+  // whether this tab is the one that sounds: the chat of the others, hidden, does not need to ask the server
+  const leads = useCallback(() => leader.current, []);
+
+  return { on, toggle, leads };
 }

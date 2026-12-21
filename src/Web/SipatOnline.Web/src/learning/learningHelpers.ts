@@ -197,10 +197,10 @@ export function getOverallProgress(tracks: LearningTrackCard[]): number {
     : Math.min(99, Math.round(completedLessons * 100 / totalLessons));
 }
 
+/** An address that names a day by its id (two days with the same name, an old link), not by its name. */
+export const isTrackId = (routeValue: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(routeValue);
 export function resolveAssignedTrackId(routeValue: string, tracks: LearningTrackCard[]): string {
-  const isGuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-    .test(routeValue);
-  if (isGuid) {
+  if (isTrackId(routeValue)) {
     return routeValue;
   }
 

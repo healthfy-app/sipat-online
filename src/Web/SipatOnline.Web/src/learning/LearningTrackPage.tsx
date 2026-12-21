@@ -3,9 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import LearningActivitiesPanel from '@/LearningActivitiesPanel';
 import {
-  getAssignedLearningTrack,
   listAssignedLearningTracks,
-  primeAntiforgeryToken,
   recordLearningPlaybackRange,
   sendPlaybackQuality,
   saveLearningPosition,
@@ -24,7 +22,6 @@ import {
   houseLessons,
   isClosed,
   opensLine,
-  resolveAssignedTrackId,
   getLearningErrorMessage,
   type LearningSummary,
 } from './learningHelpers';
@@ -49,15 +46,20 @@ import { partWord } from '@/trainings/partWord';
 import { formatDayDate } from './WeekVideos';
 import UpNextCard from './UpNextCard';
 import { useDayOpening } from './useDayOpening';
+import { forgetLearningHome } from './useLearningHome';
+import { askedLesson, loadDay } from './day/loadDay';
 import { DayAbout, DayClosed, DayControls, DayDone, DayPlaylist, DayStageHead, DayTop } from './day/DayParts';
 import { dayPlace, dayStanding, daySteps, isExternalLesson } from './day/dayLessons';
 import './LearningMotion.css';
 
 export default function LearningTrackPage({
+  participantId,
   resumeLessonId,
   setSummary,
   trackId,
 }: {
+  /** Who is signed in: the list of days the trainings' pages read a moment ago is theirs. */
+  participantId?: string;
   resumeLessonId: string | null;
   setSummary?: (summary: LearningSummary | null) => void;
   trackId: string;
@@ -69,6 +71,9 @@ export default function LearningTrackPage({
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
   const [query] = useSearchParams();
   const askedVideoId = query.get('video');
+  // what the address asks for (?video=, or ?lesson= to resume): read when the day arrives, and followed while on it
+  const asked = useRef({ video: askedVideoId, lesson: resumeLessonId });
+  asked.current = { video: askedVideoId, lesson: resumeLessonId };
   // arrived by a button that plays, or the day went on by itself: the video that comes to the stage starts, once
   const { state: arrival } = useLocation();
   const playAsked = useRef(!!(arrival as { play?: boolean } | null)?.play);
@@ -108,7 +113,7 @@ export default function LearningTrackPage({
   const [switchingLesson, setSwitchingLesson] = useState(false);
   /** The video on stage ended: what comes next in the list of the day, a video or a game, starts by itself after a countdown. */
   const [goingOn, setGoingOn] = useState(false);
-  useEffect(() => { setGoingOn(false); setOpenedGames([]); }, [selectedLessonId]);
+  useEffect(() => { setGoingOn(false); setOpenedGames([]); setIsPlaying(false); }, [selectedLessonId]);
   // who is writing a comment is not taken to the next video: the countdown stops, and does not start
   const commentDrafts = useRef(new Map<string, string>());
   const writingComment = useRef(false);
@@ -126,10 +131,6 @@ export default function LearningTrackPage({
   const [unsavedExit, setUnsavedExit] = useState<(() => void) | null>(null);
 
   useEffect(() => {
-    setIsPlaying(false);
-  }, [selectedLessonId]);
-
-  useEffect(() => {
     let active = true;
     setIsLoading(true);
     setError('');
@@ -139,51 +140,35 @@ export default function LearningTrackPage({
     setActivities([]);
     setSelectedLessonId(null);
 
-    listAssignedLearningTracks()
-      .then(async (tracks) => {
+    loadDay(trackId, participantId)
+      .then(({ tracks, trackId: resolvedTrackId, day: data }) => {
         if (active) {
           setAssignedTracks(tracks);
-        }
-
-        const resolvedTrackId = resolveAssignedTrackId(trackId, tracks);
-        const data = await getAssignedLearningTrack(resolvedTrackId);
-        return { resolvedTrackId, data };
-      })
-      .then(({ resolvedTrackId, data }) => {
-        if (active) {
           setApiTrackId(resolvedTrackId);
           setExperience(data);
-          setSelectedLessonId((current) =>
-            data.lessons.some((lesson) => lesson.id === current)
-              ? current
-              : data.lessons.find((lesson) => lesson.id === askedVideoId)?.id
-                ?? data.lessons.find((lesson) => lesson.id === resumeLessonId)?.id
-                ?? getNextLesson(data.lessons)?.id
-                ?? null,
-          );
+          setSelectedLessonId(askedLesson(data.lessons, asked.current)?.id ?? getNextLesson(data.lessons)?.id ?? null);
         }
       })
-      .catch((loadError: unknown) => {
-        if (active) {
-          setError(getLearningErrorMessage(loadError));
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setIsLoading(false);
-        }
-      });
+      .catch((loadError: unknown) => { if (active) setError(getLearningErrorMessage(loadError)); })
+      .finally(() => { if (active) setIsLoading(false); });
 
     return () => {
       active = false;
     };
-  }, [trackId, retry, resumeLessonId]);
+  }, [trackId, participantId, retry]);
 
   // a day that opens while the page is there: the one on it comes with its videos, and the next one can be gone to
   useDayOpening(assignedTracks, () => {
     if (experience && isClosed(experience.track)) setRetry(value => value + 1);
     else listAssignedLearningTracks().then(setAssignedTracks, () => undefined);
   });
+
+  // another video of the same day asked by the address: it comes to the stage as a tap on the list brings it (what was
+  // watched is saved first), and the day is not loaded again
+  useEffect(() => {
+    const lesson = experienceRef.current && askedLesson(experienceRef.current.lessons, asked.current);
+    if (lesson) void selectLesson(lesson);
+  }, [askedVideoId, resumeLessonId]);
 
   const selectedLesson = useMemo(
     () => experience?.lessons.find((lesson) => lesson.id === selectedLessonId) ?? null,
@@ -224,7 +209,8 @@ export default function LearningTrackPage({
       : null);
   }, [setSummary, training]);
 
-  useEffect(() => () => setSummary?.(null), [setSummary]);
+  // leaving the day: the progress moved here, so the pages of the trainings ask for the home again
+  useEffect(() => () => { setSummary?.(null); forgetLearningHome(); }, [setSummary]);
 
   useEffect(() => {
     // an extra plays in the provider's player: no session, no resume, nothing to save
@@ -379,13 +365,9 @@ export default function LearningTrackPage({
       saveInFlightRef.current = false;
       setIsSaving(false);
     }
-  }, [activeSession, apiTrackId, applyProgress, experience, selectedLesson]);
+  }, [activeSession, apiTrackId, applyProgress, selectedLesson]);
 
   const activeSessionId = activeSession?.sessionId;
-  useEffect(() => {
-    if (activeSessionId) void primeAntiforgeryToken();
-  }, [activeSessionId]);
-
   useEffect(() => {
     const video = videoRef.current;
     if (!activeSessionId || !video || !playAsked.current) return;

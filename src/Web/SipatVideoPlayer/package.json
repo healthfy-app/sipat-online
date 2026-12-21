@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": { ".": "./src/index.ts", "./style.css": "./src/react/SipatVideoPlayer.css" },
   "scripts": {
     "playground": "vite --config vite.playground.config.ts",
     "libras-lab": "vite --config vite.libras-lab.config.ts",
