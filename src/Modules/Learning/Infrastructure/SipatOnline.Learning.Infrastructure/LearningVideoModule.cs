@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Dubs;
 
 namespace SipatOnline.Learning.Infrastructure;
 
@@ -113,7 +114,13 @@ public static class LearningVideoModule
         });
         // the dub: a voice on the same Workers AI account, one sentence per request
         services.AddHttpClient<ISpeechSynthesizer, WorkersAiSpeechSynthesizer>(client => client.Timeout = TimeSpan.FromMinutes(2));
-        services.AddScoped<VideoDubProcessor>();
+        services.AddScoped<IDubJobs, EfDubJobs>();
+        services.AddScoped<IDubQueueStore, EfDubQueueStore>();
+        services.AddScoped<DubQueue>();
+        services.AddScoped<DubCommands>();
+        services.AddScoped<DubResults>();
+        services.AddScoped<DubSoundtrack>();
+        services.AddScoped<VideoDubPipeline>();
         services.AddSingleton<VideoCaptionActivity>();
         services.AddSingleton(new CaptionQueueSettings(options.RetryAfter, options.MaximumAttempts, options.AutoCaption, options.Languages));
         services.AddScoped<ICaptionJobs, EfCaptionJobs>();
@@ -163,6 +170,15 @@ public static class LearningVideoModule
         }
 
         services.AddScoped<IVideoConversionQueue, EfVideoConversionQueue>();
+        services.AddSingleton<IConversionLog, ConversionLog>();
+        services.AddSingleton<ConversionLeases>();
+        services.AddScoped<IConversionJobs, EfConversionJobs>();
+        services.AddScoped<IConvertedVideos, EfConvertedVideos>();
+        services.AddScoped<ConversionSources>();
+        services.AddScoped<ConversionFailure>();
+        services.AddScoped<ConversionResults>();
+        services.AddScoped<ConversionQueue>();
+        services.AddScoped<VideoConversionRun>();
         services.AddScoped<VideoConversionProcessor>();
         if (options.Enabled && options.RunInBackground)
         {
