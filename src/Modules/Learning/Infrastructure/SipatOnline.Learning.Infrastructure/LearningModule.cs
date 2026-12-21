@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.Draws;
 using SipatOnline.Learning.Application.Games;
@@ -47,6 +48,17 @@ public static class LearningModule
         services.AddScoped<ProgramDeleting>();
         services.AddScoped<ReadyCatalog>();
         services.AddScoped<GameLibraryAccess>();
+        services.AddScoped<CatalogAccess>();
+        services.AddScoped<PlatformCourses>();
+        services.AddScoped<CourseStructure>();
+        services.AddScoped<CourseCovers>();
+        services.AddScoped<VideoLibrary>();
+        services.AddScoped<VideoPreview>();
+        services.AddScoped<NewVideos>();
+        services.AddScoped<VideoUpload>();
+        services.AddScoped<DirectVideoUpload>();
+        services.AddScoped<ChunkedVideoUpload>();
+        services.AddScoped<ExternalVideoRegistration>();
         services.AddScoped<EfDrawStore>();
         services.AddScoped<IDrawStore>(provider => provider.GetRequiredService<EfDrawStore>());
         services.AddScoped<IScheduledDrawStore>(provider => provider.GetRequiredService<EfDrawStore>());

@@ -5,15 +5,15 @@ namespace SipatOnline.Learning.Application.Catalog;
 
 /// <summary>
 /// Changes the details of a training's content and, in the same transaction, the name of the company's training that
-/// carries it: one name, never one in each place. Whoever may change it is the catalog service's to say.
+/// carries it: one name, never one in each place. Whoever may change it is <see cref="PlatformCourses"/>'s to say.
 /// </summary>
-public sealed class UpdateCourseDetails(PlatformCourseCatalogService catalog, ICourseTrainingTitles titles, IApplicationUnitOfWork unitOfWork)
+public sealed class UpdateCourseDetails(PlatformCourses courses, ICourseTrainingTitles titles, IApplicationUnitOfWork unitOfWork)
     : IUseCase<UpdateCourseDetailsCommand, PlatformCourse>
 {
     public async Task<Result<PlatformCourse>> HandleAsync(UpdateCourseDetailsCommand command, CancellationToken cancellationToken)
     {
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var updated = await catalog.UpdateAsync(command.CourseId, command.Title, command.Description, command.Status,
+        var updated = await courses.UpdateAsync(command.CourseId, command.Title, command.Description, command.Status,
             command.GamificationEnabled, command.GameType, cancellationToken);
         if (!updated.IsSuccess) return updated;
 

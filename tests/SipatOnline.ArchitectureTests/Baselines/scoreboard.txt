@@ -6,9 +6,6 @@ constructor-dependencies	SipatOnline.Infrastructure.Learning.DevelopmentDemoPres
 constructor-dependencies	SipatOnline.Infrastructure.Learning.DevelopmentEngagementInitializer	8
 constructor-dependencies	SipatOnline.Infrastructure.Learning.DevelopmentLearningSampleInitializer	8
 constructor-dependencies	SipatOnline.Infrastructure.Learning.TrainingAudienceService	7
-constructor-dependencies	SipatOnline.Learning.Application.Catalog.PlatformCourseCatalogService	10
-constructor-dependencies	SipatOnline.Learning.Application.Catalog.SipatProgramService	8
-constructor-dependencies	SipatOnline.Learning.Infrastructure.Captions.VideoCaptionProcessor	11
 constructor-dependencies	SipatOnline.Learning.Infrastructure.Captions.VideoDubProcessor	9
 constructor-dependencies	SipatOnline.Learning.Infrastructure.Conversion.VideoConversionProcessor	10
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/ClientErrorEndpoints.cs	1
@@ -28,8 +25,6 @@ file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentDem
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentLearningSampleInitializer.cs	395
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	701
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlatformCourseCatalogStore.cs	724
-file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalogService.cs	1211
-file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VideoCaptionProcessor.cs	586
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Conversion/VideoConversionProcessor.cs	481
 file-lines	src/Web/SipatOnline.Web/src/App.tsx	831
 file-lines	src/Web/SipatOnline.Web/src/CertificateTemplatePage.tsx	333
@@ -153,9 +148,9 @@ timespans	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastru
 timespans	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Comments/VideoLikeReportService.cs	1
 timespans	src/Modules/Engagement/Infrastructure/SipatOnline.Engagement.Infrastructure/Help/HelpRetention.cs	2
 timespans	src/Modules/Identity/Application/SipatOnline.Identity.Application/Signup/Links/SignupLinkLimits.cs	1
-timespans	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalogService.cs	4
+timespans	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/CatalogLinkLifetimes.cs	4
 timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VLibrasGlossTranslator.cs	1
-timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VideoCaptionProcessor.cs	1
+timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/SpeechTranscription.cs	1
 timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VideoCaptionWorker.cs	3
 timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VideoDubProcessor.cs	1
 timespans	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/WorkersAiError.cs	1

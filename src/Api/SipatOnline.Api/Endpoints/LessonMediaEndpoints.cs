@@ -40,7 +40,7 @@ public static class LessonMediaEndpoints
                 Guid lessonId,
                 string language,
                 LessonMediaAccessService access,
-                SipatOnline.Learning.Infrastructure.Captions.VideoCaptionProcessor captions,
+                SipatOnline.Learning.Infrastructure.Captions.VideoCaptionReads captions,
                 HttpContext context,
                 CancellationToken cancellationToken) =>
             {

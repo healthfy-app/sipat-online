@@ -14,7 +14,7 @@ namespace SipatOnline.Api.Endpoints;
 /// </summary>
 public static partial class PlatformCourseCatalogEndpoints
 {
-    private const long MaximumThumbnailBytes = PlatformCourseCatalogService.MaximumCoverSizeBytes;
+    private const long MaximumThumbnailBytes = CoverImageRules.MaximumSizeBytes;
     private const long MaximumCaptionBytes = 1_048_576;
 
     public static IEndpointRouteBuilder MapVideoDetailsEndpoints(this IEndpointRouteBuilder endpoints)
@@ -33,54 +33,54 @@ public static partial class PlatformCourseCatalogEndpoints
             RemoveThumbnailAsync(db, videoId, null, token)).WithName("RemovePlatformVideoThumbnail");
         platform.MapGet("/thumbnail", (Guid videoId, PlatformDbContext db, HttpContext context, CancellationToken token) =>
             ThumbnailFileAsync(db, context, videoId, token)).WithName("GetPlatformVideoThumbnail");
-        platform.MapGet("/captions", (Guid videoId, VideoCaptionProcessor captions, CancellationToken token) =>
+        platform.MapGet("/captions", (Guid videoId, VideoCaptionReads captions, CancellationToken token) =>
             captions.StateAsync(videoId, token)).WithName("GetPlatformVideoCaptionState");
         // "Legendar este vídeo": to the front of the queue (again, when it already has subtitles)
-        platform.MapPost("/captions", async (Guid videoId, VideoCaptionProcessor captions, CancellationToken token) =>
-                await captions.RequestAsync(videoId, token) ? Results.Ok(await captions.StateAsync(videoId, token)) : Results.NotFound())
+        platform.MapPost("/captions", async (Guid videoId, CaptionCommands commands, VideoCaptionReads captions, CancellationToken token) =>
+                await commands.RequestAsync(videoId, token) ? Results.Ok(await captions.StateAsync(videoId, token)) : Results.NotFound())
             .WithName("RequestPlatformVideoCaptions");
-        platform.MapGet("/captions/{language}", (Guid videoId, string language, VideoCaptionProcessor captions, HttpContext context, CancellationToken token) =>
+        platform.MapGet("/captions/{language}", (Guid videoId, string language, VideoCaptionReads captions, HttpContext context, CancellationToken token) =>
             CaptionFileAsync(captions, context, videoId, language, token, includeDisabled: true)).WithName("GetPlatformVideoCaptions");
         // turns the subtitles of the video off in the player (the file stays, and can be turned back on)
-        platform.MapPut("/captions/disabled", async (Guid videoId, DisableCaptionsRequest request, VideoCaptionProcessor captions, CancellationToken token) =>
-                await captions.SetDisabledAsync(videoId, request.Disabled, token) ? Results.Ok(await captions.StateAsync(videoId, token)) : Results.NotFound())
+        platform.MapPut("/captions/disabled", async (Guid videoId, DisableCaptionsRequest request, CaptionCommands commands, VideoCaptionReads captions, CancellationToken token) =>
+                await commands.SetDisabledAsync(videoId, request.Disabled, token) ? Results.Ok(await captions.StateAsync(videoId, token)) : Results.NotFound())
             .WithName("DisablePlatformVideoCaptions");
 
         // "Traduzir para espanhol": the translation of this video to the queue (again, when it has one)
-        platform.MapPost("/captions/{language}/translate", async (Guid videoId, string language, VideoCaptionProcessor captions, CancellationToken token) =>
-                await captions.RequestTranslationAsync(videoId, language, token)
+        platform.MapPost("/captions/{language}/translate", async (Guid videoId, string language, CaptionCommands commands, VideoCaptionReads captions, CancellationToken token) =>
+                await commands.RequestTranslationAsync(videoId, language, token)
                     ? Results.Ok(await captions.StateAsync(videoId, token))
                     : Denied(StatusCodes.Status400BadRequest, "captions.nothing_to_translate", "Este vídeo ainda não tem legenda em português para traduzir."))
             .WithName("TranslatePlatformVideoCaptions");
         // a corrected .vtt sent by the operation, in any language: shown as it is, and kept by the automatic translation
-        platform.MapPut("/captions/{language}", async (Guid videoId, string language, HttpContext context, VideoCaptionProcessor captions, CancellationToken token) =>
+        platform.MapPut("/captions/{language}", async (Guid videoId, string language, HttpContext context, CaptionCommands commands, VideoCaptionReads captions, CancellationToken token) =>
             {
                 if (language != PlatformVideoCaptionEntity.Portuguese && !PlatformVideoCaptionEntity.IsTranslation(language)) return Results.NotFound();
                 using var reader = new StreamReader(context.Request.Body);
                 var vtt = await reader.ReadToEndAsync(token);
-                return await captions.UploadAsync(videoId, language, vtt, token)
+                return await commands.UploadAsync(videoId, language, vtt, token)
                     ? Results.Ok(await captions.StateAsync(videoId, token))
                     : Denied(StatusCodes.Status400BadRequest, "captions.file_invalid", "Envie um arquivo de legenda .vtt com pelo menos uma fala.");
             })
             .WithMetadata(new RequestSizeLimitAttribute(MaximumCaptionBytes))
             .WithName("UploadPlatformVideoCaptions");
-        platform.MapPut("/captions/{language}/disabled", async (Guid videoId, string language, DisableCaptionsRequest request, VideoCaptionProcessor captions, CancellationToken token) =>
-                await captions.SetDisabledAsync(videoId, request.Disabled, token, language) ? Results.Ok(await captions.StateAsync(videoId, token)) : Results.NotFound())
+        platform.MapPut("/captions/{language}/disabled", async (Guid videoId, string language, DisableCaptionsRequest request, CaptionCommands commands, VideoCaptionReads captions, CancellationToken token) =>
+                await commands.SetDisabledAsync(videoId, request.Disabled, token, language) ? Results.Ok(await captions.StateAsync(videoId, token)) : Results.NotFound())
             .WithName("DisablePlatformVideoCaptionsIn");
 
         // "Dublar em espanhol": the dub of this video to the queue (again, when it has one); spoken from its subtitles in that language
-        platform.MapPost("/dubs/{language}", async (Guid videoId, string language, DubRequest? request, VideoDubProcessor dubs, VideoCaptionProcessor captions, CancellationToken token) =>
+        platform.MapPost("/dubs/{language}", async (Guid videoId, string language, DubRequest? request, VideoDubProcessor dubs, VideoCaptionReads captions, CancellationToken token) =>
                 await dubs.RequestAsync(videoId, language, request?.Voice, token)
                     ? Results.Ok(await captions.StateAsync(videoId, token))
                     : Denied(StatusCodes.Status400BadRequest, "dubs.nothing_to_speak", "Este vídeo ainda não tem legenda neste idioma para dublar. Traduza a legenda primeiro."))
             .WithName("RequestPlatformVideoDub");
         // "Passar na frente": what this video waits for in the queue (its subtitles, a translation or its dub) goes before everything else
-        platform.MapPost("/queue/front", async (Guid videoId, QueueFrontRequest request, VideoCaptionProcessor captions, VideoDubProcessor dubs, CancellationToken token) =>
+        platform.MapPost("/queue/front", async (Guid videoId, QueueFrontRequest request, CaptionQueue queue, VideoCaptionReads captions, VideoDubProcessor dubs, CancellationToken token) =>
             {
                 var language = string.IsNullOrWhiteSpace(request.Language) ? PlatformVideoCaptionEntity.Portuguese : request.Language.Trim();
                 var moved = request.Dub
                     ? await dubs.PutInFrontAsync(videoId, language, token)
-                    : await captions.PutInFrontAsync(videoId, language, token);
+                    : await queue.PutInFrontAsync(videoId, language, token);
                 return moved
                     ? Results.Ok(await captions.StateAsync(videoId, token))
                     : Denied(StatusCodes.Status400BadRequest, "queue.not_waiting", "Este item não está esperando na fila.");
@@ -96,9 +96,9 @@ public static partial class PlatformCourseCatalogEndpoints
             .WithName("GetPlatformVideoDub");
 
         // "Traduzir legendas": every video with Portuguese subtitles and no translation yet goes to the queue
-        endpoints.MapPost("/api/platform/catalog/captions/translate", async (TranslateCaptionsRequest request, VideoCaptionProcessor captions, CancellationToken token) =>
+        endpoints.MapPost("/api/platform/catalog/captions/translate", async (TranslateCaptionsRequest request, CaptionCommands commands, VideoCaptionReads captions, CancellationToken token) =>
             {
-                var asked = await captions.RequestMissingTranslationsAsync(request.Language, token);
+                var asked = await commands.RequestMissingTranslationsAsync(request.Language, token);
                 return Results.Ok(new { asked, progress = await captions.ProgressAsync(token) });
             })
             .WithTags("Video details")
@@ -106,21 +106,21 @@ public static partial class PlatformCourseCatalogEndpoints
             .WithName("TranslatePlatformCaptions");
 
         // every video of the queue with its state and error, for the breakdown of the subtitles panel
-        endpoints.MapGet("/api/platform/catalog/captions/videos", (VideoCaptionProcessor captions, CancellationToken token) =>
+        endpoints.MapGet("/api/platform/catalog/captions/videos", (VideoCaptionReads captions, CancellationToken token) =>
                 captions.ListAsync(token))
             .WithTags("Video details")
             .RequireAuthorization("ManagePlatform")
             .WithName("ListPlatformVideoCaptions");
 
         // how far the subtitles of the library are, for the panel of the video library
-        endpoints.MapGet("/api/platform/catalog/captions/progress", (VideoCaptionProcessor captions, CancellationToken token) =>
+        endpoints.MapGet("/api/platform/catalog/captions/progress", (VideoCaptionReads captions, CancellationToken token) =>
                 captions.ProgressAsync(token))
             .WithTags("Video details")
             .RequireAuthorization("ManagePlatform")
             .WithName("GetPlatformCaptionProgress");
-        endpoints.MapPut("/api/platform/catalog/captions/paused", async (PauseCaptionsRequest request, VideoCaptionProcessor captions, CancellationToken token) =>
+        endpoints.MapPut("/api/platform/catalog/captions/paused", async (PauseCaptionsRequest request, CaptionQueue queue, VideoCaptionReads captions, CancellationToken token) =>
             {
-                await captions.SetPausedAsync(request.Paused, token);
+                await queue.SetPausedAsync(request.Paused, token);
                 return Results.Ok(await captions.ProgressAsync(token));
             })
             .WithTags("Video details")
@@ -178,7 +178,7 @@ public static partial class PlatformCourseCatalogEndpoints
         await file.CopyToAsync(buffer, token);
         var data = buffer.ToArray();
         // the type is read from the image itself, not from what the sender says it is
-        var contentType = new[] { "image/png", "image/jpeg", "image/webp" }.FirstOrDefault(type => PlatformCourseCatalogService.HasCoverSignature(data, type));
+        var contentType = new[] { "image/png", "image/jpeg", "image/webp" }.FirstOrDefault(type => CoverImageRules.HasSignature(data, type));
         if (contentType is null)
             return Denied(StatusCodes.Status400BadRequest, "video.thumbnail_content_invalid", "Envie uma imagem PNG, JPEG ou WebP.");
         var stored = await db.PlatformVideoThumbnails.SingleOrDefaultAsync(item => item.VideoId == videoId, token);
@@ -203,7 +203,7 @@ public static partial class PlatformCourseCatalogEndpoints
 
     /// <summary>The WebVTT of a video in one language; 404 while it has none (not made yet, or nobody speaks in it).</summary>
     internal static async Task<IResult> CaptionFileAsync(
-        VideoCaptionProcessor captions, HttpContext context, Guid videoId, string language, CancellationToken token, bool includeDisabled = false)
+        VideoCaptionReads captions, HttpContext context, Guid videoId, string language, CancellationToken token, bool includeDisabled = false)
     {
         var vtt = await captions.VttAsync(videoId, language, token, includeDisabled);
         if (string.IsNullOrEmpty(vtt)) return Results.NotFound();
