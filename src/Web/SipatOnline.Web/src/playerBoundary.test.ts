@@ -50,9 +50,12 @@ describe('player package boundary', () => {
     }
   });
 
-  it('uses the player only through its package entry', () => {
+  it('uses the player only through the entries its package declares', () => {
+    const manifest = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8')) as { exports: Record<string, string> };
+    const declared = Object.keys(manifest.exports).filter((entry) => entry !== '.').map((entry) => `@sipat/video-player/${entry.slice(2)}`);
     for (const file of sourceFiles(join(appRoot, 'src'))) {
       for (const specifier of importsOf(file)) {
+        if (declared.includes(specifier)) continue;
         expect(specifier.startsWith('@sipat/video-player/'), `${file} imports ${specifier}`).toBe(false);
         expect(specifier.includes('SipatVideoPlayer'), `${file} imports ${specifier}`).toBe(false);
       }
