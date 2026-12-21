@@ -28,8 +28,8 @@ public sealed class SaveTemplateDays(
         if (!limit.IsSuccess) return Result<IReadOnlyList<ProgramDay>>.Failure(limit.Error);
         await programDays.WriteAsync(command.CourseId, cleaned.Value, cancellationToken);
         contents.SetSchedule(command.CourseId, command.EndsOn, command.OpensByDay ?? template.OpensByDay);
-        await programDays.SaveAsync(cancellationToken);
         await audit.WriteAsync(access.AuditTenant, "learning.template.days_saved", "platform_course", command.CourseId, cancellationToken);
+        await programDays.SaveAsync(cancellationToken);
         return Result<IReadOnlyList<ProgramDay>>.Success(await programDays.ReadAsync(command.CourseId, cancellationToken));
     }
 }

@@ -119,7 +119,7 @@ public sealed class LearningEngagementService(
             return Failure<ParticipationCertificate>("learning.certificate_pending", "Conclua todos os cursos atribuídos a este treinamento para emitir o certificado.");
         var issued = await store.IssueAsync(candidate.Snapshot with { Id = Guid.NewGuid(), IssuedAt = timeProvider.GetUtcNow() }, token);
         if (!issued.IsSuccess) return issued;
-        await audit.WriteAsync(new AuditRecord(actor.UserId!, new TenantId(tenantId),
+        await audit.WriteNowAsync(new AuditRecord(actor.UserId!, new TenantId(tenantId),
             "learning.certificate.requested", "participation_certificate", issued.Value.Id.ToString("D"), timeProvider.GetUtcNow()), token);
         return issued;
     }
