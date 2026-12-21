@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
@@ -45,6 +45,10 @@ vi.mock('./api', () => ({
   // and for the prize draw of its trainings: the company has none
   listMyDraws: () => Promise.resolve([]),
 }));
+
+// the page of a training and the one of a day load on demand: they are fetched once before the tests, as the phone
+// fetches them ahead (see LearningPage), so no test waits for them to be built
+beforeAll(async () => { await Promise.all([import('./learning/TrainingPage'), import('./learning/LearningTrackPage')]); });
 
 afterEach(() => {
   cleanup();

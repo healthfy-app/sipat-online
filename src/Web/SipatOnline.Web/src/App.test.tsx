@@ -41,8 +41,9 @@ describe('tenant portal', () => {
     }));
     render(<App />);
     if (level === 'Administrator') {
-      expect(await screen.findByRole('heading', { name: 'Identidade visual' })).toBeVisible();
-      expect(screen.getByRole('link', { name: 'Identidade visual' })).toBeVisible();
+      // the page and the menu both load on demand: the first test of the file waits for them to be built
+      expect(await screen.findByRole('heading', { name: 'Identidade visual' }, { timeout: 5000 })).toBeVisible();
+      expect(await screen.findByRole('link', { name: 'Identidade visual' })).toBeVisible();
     } else {
       // a coordinator is told whose page it is, and both have the way back
       expect(await screen.findByRole('heading', { name: level === 'Coordinator' ? 'Esta página é do administrador da empresa' : 'Acesso não autorizado' })).toBeVisible();
