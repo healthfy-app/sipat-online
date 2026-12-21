@@ -25,17 +25,9 @@ public sealed class EfPlatformOperatorStore(PlatformDbContext dbContext, UserMan
     public async Task<Result<PlatformOperator>> AddAsync(PlatformOperator account, string initialPassword, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var user = new PlatformIdentityUser
-        {
-            Id = account.Id,
-            UserName = $"account-{account.Id:N}",
-            TenantId = null,
-            EmployeeIdentifier = account.LoginIdentifier,
-            NormalizedEmployeeIdentifier = LoginIdentifier.Create(account.LoginIdentifier).Value.NormalizedValue,
-            DisplayName = account.DisplayName,
-            CreatedAt = account.CreatedAt,
-            IsActive = account.IsActive
-        };
+        // an operator is of no company
+        var user = NewAccountRow.Of(account.Id, tenantId: null, account.LoginIdentifier,
+            LoginIdentifier.Create(account.LoginIdentifier).Value.NormalizedValue, account.DisplayName, account.CreatedAt, account.IsActive);
 
         try
         {

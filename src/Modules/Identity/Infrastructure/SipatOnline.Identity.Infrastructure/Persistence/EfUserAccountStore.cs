@@ -31,17 +31,8 @@ public sealed class EfUserAccountStore(
             return Result<User>.Failure(full);
         }
 
-        var identityUser = new PlatformIdentityUser
-        {
-            Id = user.Id.Value,
-            UserName = $"account-{user.Id.Value:N}",
-            TenantId = user.TenantId.Value,
-            EmployeeIdentifier = user.LoginIdentifier.Value,
-            NormalizedEmployeeIdentifier = user.LoginIdentifier.NormalizedValue,
-            DisplayName = user.DisplayName.Value,
-            CreatedAt = user.CreatedAt,
-            IsActive = user.IsActive
-        };
+        var identityUser = NewAccountRow.Of(user.Id.Value, user.TenantId.Value, user.LoginIdentifier.Value,
+            user.LoginIdentifier.NormalizedValue, user.DisplayName.Value, user.CreatedAt, user.IsActive);
 
         try
         {
@@ -52,9 +43,7 @@ public sealed class EfUserAccountStore(
             }
 
             // a company admin also takes the trainings, so it gets the Participant role too
-            var roleResult = role is PlatformRoles.ClientAdmin
-                ? await userManager.AddToRolesAsync(identityUser, [role, PlatformRoles.Participant])
-                : await userManager.AddToRoleAsync(identityUser, role);
+            var roleResult = await userManager.AddToRolesAsync(identityUser, NewAccountRow.RolesFor(role));
             if (!roleResult.Succeeded)
             {
                 return Result<User>.Failure(
