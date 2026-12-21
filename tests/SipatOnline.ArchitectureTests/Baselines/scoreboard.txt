@@ -206,4 +206,4 @@ tenant-filters	src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastr
 tenant-filters	src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Queries/EfPersonalDataQueries.cs	1
 tenant-filters	src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Queries/EfProfileQueries.cs	2
 tenant-filters	src/Modules/Learning/Application/SipatOnline.Learning.Application/Programs/ReadyCatalog.cs	1
-tenant-filters	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Programs/EfProgramQueries.cs	1
+tenant-filters	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Programs/EfProgramQueries.cs	2
