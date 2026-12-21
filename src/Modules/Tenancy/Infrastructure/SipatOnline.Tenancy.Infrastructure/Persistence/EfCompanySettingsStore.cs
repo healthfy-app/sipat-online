@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure;
 using SipatOnline.Tenancy.Application.Companies;
+using SipatOnline.Tenancy.Application.Partners;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;
 
@@ -21,6 +24,25 @@ public sealed class EfCompanySettingsStore(PlatformDbContext db, TenantHostCache
             .SingleOrDefaultAsync(cancellationToken);
         if (found is not null) given[found.Id] = found;
         return found;
+    }
+
+    public async Task<Result<bool>> SaveBornAsync(CompanySettings settings, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SaveAsync(settings, cancellationToken);
+            return Result<bool>.Success(true);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "IX_Tenants_PartnerDemo"
+        })
+        {
+            // the partner already has its demonstration: the caller's transaction is undone, nothing of this one is kept
+            foreach (var entry in exception.Entries) entry.State = EntityState.Detached;
+            return Result<bool>.Failure(PartnerErrors.DemoExists);
+        }
     }
 
     public async Task SaveAsync(CompanySettings settings, CancellationToken cancellationToken)
