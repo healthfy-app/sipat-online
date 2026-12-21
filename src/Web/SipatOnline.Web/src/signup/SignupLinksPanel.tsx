@@ -18,7 +18,7 @@ import { cascade } from '@/ui/motion';
 import { AskedFieldset, Choice, floor } from './formPieces';
 import { posterPage, printPage, qrSvg, saveQrPicture } from './poster';
 import { isWholeKey, KEY_MAX, KEY_MIN, signupAddress, writtenKey } from './signupKey';
-import { dayOf, endOfDay, say, stateText, whole } from './signupText';
+import { dayOf, endOfDay, lastDayText, say, stateText, whole } from './signupText';
 
 const changeOf = (link: SignupLink): SignupLinkChange => ({
   name: link.name, unitId: link.unitId, sectorId: link.sectorId, rosterOnly: link.rosterOnly, instant: link.instant, direct: link.direct, maxPeople: link.maxPeople, expiresAt: link.expiresAt, isOpen: link.isOpen,
@@ -143,7 +143,7 @@ export function SignupLinksPanel({ desk, origin, company, logo, color, creating,
             <div className="grid gap-1.5">
               <div className="flex items-baseline justify-between gap-3 text-sm">
                 <span><strong className="tabular-nums">{whole(link.usedCount)}</strong> de {whole(link.maxPeople)} vagas</span>
-                <span className="text-muted-foreground">até {new Date(link.expiresAt).toLocaleDateString('pt-BR')}</span>
+                <span className="text-muted-foreground">até {lastDayText(link.expiresAt)}</span>
               </div>
               <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${share}%` }} /></span>
             </div>

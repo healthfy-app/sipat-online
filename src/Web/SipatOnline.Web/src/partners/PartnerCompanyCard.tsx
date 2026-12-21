@@ -3,20 +3,19 @@ import CompanyAvatar from '@/companies/CompanyAvatar';
 import { addressBeside } from '@/companies/insideCompanyAddress';
 import PlanMedal from '@/companies/PlanMedal';
 import { Button } from '@/components/ui/button';
+import { calendarDay, lastCalendarDay } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { metalButton } from '@/plans/metal';
 import type { PartnerCompanyCard as Card } from './api';
-
-const day = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
 /** Where the company's training stands today: running, coming, over, or none yet. */
 export function trainingMoment(card: Card, now = new Date()): { label: string; tone: 'live' | 'soon' | 'past' | 'none' } {
   const starts = card.currentTrainingStartsAt ? new Date(card.currentTrainingStartsAt) : null;
   const ends = card.currentTrainingEndsAt ? new Date(card.currentTrainingEndsAt) : null;
   if (!card.currentTraining) return { label: 'Nenhum treinamento ainda', tone: 'none' };
-  if (starts && starts > now) return { label: `Começa em ${day(starts.toISOString())}`, tone: 'soon' };
-  if (ends && ends < now) return { label: `Terminou em ${day(ends.toISOString())}`, tone: 'past' };
-  return { label: ends ? `Em andamento até ${day(ends.toISOString())}` : 'Em andamento', tone: 'live' };
+  if (starts && starts > now) return { label: `Começa em ${calendarDay(starts, true)}`, tone: 'soon' };
+  if (ends && ends < now) return { label: `Terminou em ${lastCalendarDay(ends, true)}`, tone: 'past' };
+  return { label: ends ? `Em andamento até ${lastCalendarDay(ends, true)}` : 'Em andamento', tone: 'live' };
 }
 
 const tones = {

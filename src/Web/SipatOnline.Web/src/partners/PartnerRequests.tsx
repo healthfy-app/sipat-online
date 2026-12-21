@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { companyAddress } from '@/companies/CompanyAddress';
 import { Button } from '@/components/ui/button';
 import { cnpjText } from '@/finance/format';
+import { brasiliaDay as day } from '@/lib/format';
 import type { PartnerOverview } from './api';
 
-const day = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 /**
  * Who asked on the site to be a partner and waits for the operation's answer: one card each, with who asked and how to
