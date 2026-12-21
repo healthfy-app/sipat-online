@@ -213,6 +213,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<PlatformUserManagementService>();
         services.AddScoped<IApplicationUnitOfWork, EfApplicationUnitOfWork>();
         services.AddScoped<IAuditTrail, EfAuditTrail>();
+        services.AddScoped<AuditedChange>();
         services.AddScoped<DatabaseInitializer>();
 
         return services;
