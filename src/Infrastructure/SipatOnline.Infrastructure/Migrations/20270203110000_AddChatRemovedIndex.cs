@@ -10,7 +10,7 @@ namespace SipatOnline.Infrastructure.Migrations
     /// are in this index, so that question stops reading every message of the group.
     /// </summary>
     [DbContext(typeof(PlatformDbContext))]
-    [Migration("20270203100000_AddChatRemovedIndex")]
+    [Migration("20270203110000_AddChatRemovedIndex")]
     public partial class AddChatRemovedIndex : Migration
     {
         /// <inheritdoc />
