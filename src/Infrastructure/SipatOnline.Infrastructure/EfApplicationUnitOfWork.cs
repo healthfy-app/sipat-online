@@ -34,6 +34,8 @@ public sealed class EfApplicationUnitOfWork(PlatformDbContext dbContext) : IAppl
             if (!isCommitted)
             {
                 await transaction.RollbackAsync(CancellationToken.None);
+                // what was taken back is gone: nothing tracked may claim it was saved
+                dbContext.ChangeTracker.Clear();
             }
 
             await transaction.DisposeAsync();
