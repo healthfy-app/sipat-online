@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
@@ -46,31 +45,13 @@ public sealed class SignupAccounts(PlatformDbContext db, UserManager<PlatformIde
     public PlatformIdentityUser Add(Guid tenant, Guid participantRole, LoginIdentifier login, string name, string passwordHash, DateTimeOffset now,
         string? registration, string? email, string? phone, Guid? unitId, Guid? sectorId)
     {
-        var id = Guid.NewGuid();
-        var account = new PlatformIdentityUser
-        {
-            Id = id,
-            UserName = $"account-{id:N}",
-            TenantId = tenant,
-            EmployeeIdentifier = login.Value,
-            NormalizedEmployeeIdentifier = login.NormalizedValue,
-            DisplayName = name,
-            CreatedAt = now,
-            IsActive = true,
-            RegistrationNumber = registration,
-            Email = email,
-            Phone = phone,
-            UnitId = unitId,
-            SectorId = sectorId,
-            PasswordHash = passwordHash,
-            SecurityStamp = Convert.ToHexString(RandomNumberGenerator.GetBytes(20)),
-            ConcurrencyStamp = Guid.NewGuid().ToString(),
-            LockoutEnabled = users.SupportsUserLockout && users.Options.Lockout.AllowedForNewUsers
-        };
-        account.NormalizedUserName = users.NormalizeName(account.UserName);
-        account.NormalizedEmail = users.NormalizeEmail(email);
-        db.Users.Add(account);
-        db.UserRoles.Add(new IdentityUserRole<Guid> { UserId = id, RoleId = participantRole });
+        var account = NewAccountRow.Of(Guid.NewGuid(), tenant, login.Value, login.NormalizedValue, name, now);
+        account.RegistrationNumber = registration;
+        account.Email = email;
+        account.Phone = phone;
+        account.UnitId = unitId;
+        account.SectorId = sectorId;
+        NewAccountRow.Add(db, NewAccountRow.Complete(account, users, passwordHash), participantRole);
         return account;
     }
 

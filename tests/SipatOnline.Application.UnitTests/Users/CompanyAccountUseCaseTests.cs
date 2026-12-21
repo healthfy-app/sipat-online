@@ -173,7 +173,7 @@ public sealed class CompanyAccountUseCaseTests
     }
 
     /// <summary>One company, whoever asks with the reach given, and the stores the use cases write to.</summary>
-    private sealed class World : ICompanyPeopleStore, IApplicationUnitOfWork, IApplicationTransaction, ITenantContext, ICurrentActor, IAuditTrail
+    private sealed class World : ICompanyPeopleStore, IAccountAccessStore, IApplicationUnitOfWork, IApplicationTransaction, ITenantContext, ICurrentActor, IAuditTrail
     {
         private readonly TenantId tenant = TenantId.New();
         private readonly List<PersonStanding> people = [];
@@ -185,7 +185,7 @@ public sealed class CompanyAccountUseCaseTests
             var journal = new UserJournal(this, this, this, this, TimeProvider.System);
             Promote = new PromoteToAdministrator(access, this, Accounts, journal);
             Remove = new RemoveAdministrator(access, this, Accounts, journal);
-            Delete = new DeleteUsers(access, this, Accounts, journal);
+            Delete = new DeleteUsers(access, this, new AccountAccess(this), journal);
             ChangeLogin = new ChangeEmployeeLogin(access, Credentials, journal);
             ResetPassword = new ResetEmployeePassword(access, Credentials, journal);
         }
@@ -230,6 +230,28 @@ public sealed class CompanyAccountUseCaseTests
 
         public Task<bool> OthersAdministerAsync(TenantId tenantId, IReadOnlyCollection<Guid> leaving, CancellationToken cancellationToken) =>
             Task.FromResult(OthersAdminister);
+
+        public Task<IReadOnlyList<AccessHolder>> ChangingAsync(
+            TenantId tenantId,
+            IReadOnlyCollection<Guid> userIds,
+            bool isActive,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<AccessHolder>>(people
+                .Where(person => userIds.Contains(person.Id) && person.IsActive != isActive)
+                .Select(person => new AccessHolder(person.Id, person.Level == CompanyLevel.Administrator))
+                .ToArray());
+
+        public Task<DomainError?> NoRoomAsync(TenantId tenantId, int adding, bool told, CancellationToken cancellationToken) =>
+            Task.FromResult<DomainError?>(null);
+
+        public Task SetActiveAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, bool isActive, CancellationToken cancellationToken)
+        {
+            if (!isActive) Accounts.Deactivated.AddRange(userIds);
+            return Task.CompletedTask;
+        }
+
+        public Task RevokeCoordinationAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
 
         public Task<IApplicationTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
             Task.FromResult<IApplicationTransaction>(this);
@@ -276,12 +298,6 @@ public sealed class CompanyAccountUseCaseTests
         {
             Taken.Add(userId);
             return Task.FromResult(Result<bool>.Success(true));
-        }
-
-        public Task<IReadOnlyList<Guid>> DeactivateAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
-        {
-            Deactivated.AddRange(userIds);
-            return Task.FromResult<IReadOnlyList<Guid>>(userIds.ToArray());
         }
     }
 

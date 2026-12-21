@@ -50,8 +50,7 @@ public static partial class PlatformCourseCatalogEndpoints
             Guid courseId,
             UpdatePlatformCourseRequest request,
             HttpContext context,
-            PlatformCourses courses,
-            SipatOnline.Infrastructure.PlatformDbContext db,
+            SipatOnline.BuildingBlocks.Application.IUseCase<UpdateCourseDetailsCommand, PlatformCourse> update,
             CancellationToken cancellationToken) =>
         {
             if (!Enum.TryParse<PlatformCourseStatus>(request.Status, true, out var status) ||
@@ -76,19 +75,11 @@ public static partial class PlatformCourseCatalogEndpoints
                 gameType = parsedType;
             }
 
-            var result = await courses.UpdateAsync(
-                courseId,
-                request.Title,
-                request.Description,
-                status,
-                request.GamificationEnabled,
-                gameType,
+            // the training of a company carries the same name, changed in the same transaction
+            var result = await update.HandleAsync(
+                new UpdateCourseDetailsCommand(courseId, request.Title, request.Description, status, request.GamificationEnabled, gameType),
                 cancellationToken);
-            if (!result.IsSuccess) return ToProblem(result.Error);
-            // one name: a company's training carries its content's
-            await db.SipatEvents.Where(sipat => sipat.CourseId == courseId && sipat.Title != result.Value.Title)
-                .ExecuteUpdateAsync(set => set.SetProperty(sipat => sipat.Title, result.Value.Title), cancellationToken);
-            return Results.Ok(ToResponse(result.Value));
+            return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
         .WithName("UpdatePlatformCourse");
 
@@ -101,9 +92,7 @@ public static partial class PlatformCourseCatalogEndpoints
         {
             // a company's training is its content: it leaves only with the training, from the company's own list
             if (await db.PlatformCourses.AnyAsync(course => course.Id == courseId && course.TenantId != null, cancellationToken))
-                return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "learning.platform_course.company_training",
-                    detail: "Este treinamento é de uma empresa. Cancele-o na tela de treinamentos da empresa.",
-                    extensions: new Dictionary<string, object?> { ["code"] = "learning.platform_course.company_training" });
+                return Denied(StatusCodes.Status409Conflict, "learning.platform_course.company_training", "Este treinamento é de uma empresa. Cancele-o na tela de treinamentos da empresa.");
             var result = await courses.DeleteAsync(courseId, cancellationToken);
             return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
         })
@@ -121,9 +110,7 @@ public static partial class PlatformCourseCatalogEndpoints
             var course = await db.PlatformCourses.SingleOrDefaultAsync(item => item.Id == courseId, cancellationToken);
             if (course is null) return Results.NotFound();
             if (course.TenantId is not null)
-                return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "learning.platform_course.company_training",
-                    detail: "Só um modelo do Conteúdo pode ser oferecido como SIPAT pronta.",
-                    extensions: new Dictionary<string, object?> { ["code"] = "learning.platform_course.company_training" });
+                return Denied(StatusCodes.Status409Conflict, "learning.platform_course.company_training", "Só um modelo do Conteúdo pode ser oferecido como SIPAT pronta.");
             course.IsReadySipat = request.Ready;
             await db.SaveChangesAsync(cancellationToken);
             return Results.NoContent();
@@ -973,36 +960,7 @@ public static partial class PlatformCourseCatalogEndpoints
             .Select(group => new VideoSubjectsResponse(group.Key, group.Select(link => link.SubjectId).ToArray())).ToArray();
     }
 
-    private static IResult ToProblem(DomainError error)
-    {
-        var statusCode = error.Code switch
-        {
-            "learning.platform_course.forbidden" => StatusCodes.Status403Forbidden,
-            "learning.platform_course.not_found" or
-                "learning.game_module.not_found" or
-                "learning.program.not_found" or
-                "learning.program.video_not_found" or
-                "learning.program.game_not_found" or
-                "learning.platform_course.cover_not_found" or
-                "learning.platform_course.video_not_found" or
-                "learning.platform_course.upload_not_found" => StatusCodes.Status404NotFound,
-            "learning.platform_course.storage_unconfigured" or
-                "learning.platform_course.video_file_missing" => StatusCodes.Status503ServiceUnavailable,
-            "learning.platform_course.actor_required" => StatusCodes.Status400BadRequest,
-            "learning.platform_course.video_in_use" or
-                "learning.catalog.external_no_checkpoints" or
-                "learning.platform_course.video_processing" or
-                "learning.platform_course.video_failed" or
-                "learning.platform_course.upload_already_completed" => StatusCodes.Status409Conflict,
-            _ => StatusCodes.Status400BadRequest
-        };
-
-        return Results.Problem(
-            statusCode: statusCode,
-            title: error.Code,
-            detail: error.Message,
-            extensions: new Dictionary<string, object?> { ["code"] = error.Code });
-    }
+    private static IResult ToProblem(DomainError error) => RouteErrorStatuses.Catalog.Problem(error);
 
 }
 

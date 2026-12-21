@@ -14,6 +14,7 @@ public static class SipatsModule
         services.AddScoped<ISipatEventStore, EfSipatEventStore>();
         services.AddScoped<SipatEventAccess>();
         services.AddScoped<SipatEventJournal>();
+        services.AddScoped<SipatEventCreation>();
         services.AddScoped<ManagedSipatEvents>();
         services.AddScoped<IValidator<SipatEventDataRequest>, SipatEventDataRequestValidator>();
         services.AddScoped<IValidator<ListSipatEventsRequest>, ListSipatEventsRequestValidator>();

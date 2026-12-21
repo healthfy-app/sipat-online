@@ -22,13 +22,13 @@ public sealed class EfInitialClientAdminProvisioner(
     // the admin also takes the trainings of its company
     public Task<Result<Guid>> ProvisionAsync(TenantId tenantId, string? loginIdentifier, string? displayName, string? initialPassword,
         CancellationToken cancellationToken) =>
-        AccountAsync(tenantId, loginIdentifier, displayName, initialPassword, [PlatformRoles.ClientAdmin, PlatformRoles.Participant],
+        AccountAsync(tenantId, loginIdentifier, displayName, initialPassword, NewAccountRow.RolesFor(PlatformRoles.ClientAdmin),
             cancellationToken);
 
     // a manager of a partner takes care of its companies and takes no training
     Task<Result<Guid>> IPartnerManagerProvisioner.ProvisionAsync(TenantId partnerId, string? loginIdentifier, string? displayName,
         string? password, CancellationToken cancellationToken) =>
-        AccountAsync(partnerId, loginIdentifier, displayName, password, [PlatformRoles.PartnerManager], cancellationToken);
+        AccountAsync(partnerId, loginIdentifier, displayName, password, NewAccountRow.RolesFor(PlatformRoles.PartnerManager), cancellationToken);
 
     // the login is taken: a conflict with what exists, not a mistake in what was sent
     private async Task<Result<Guid>> AccountAsync(
@@ -67,17 +67,8 @@ public sealed class EfInitialClientAdminProvisioner(
             return Result<Guid>.Failure(InitialAdminErrors.DuplicateLogin);
         }
 
-        var account = new PlatformIdentityUser
-        {
-            Id = Guid.NewGuid(),
-            UserName = $"account-{Guid.NewGuid():N}",
-            TenantId = tenantId.Value,
-            EmployeeIdentifier = identifierResult.Value.Value,
-            NormalizedEmployeeIdentifier = identifierResult.Value.NormalizedValue,
-            DisplayName = nameResult.Value.Value,
-            CreatedAt = timeProvider.GetUtcNow(),
-            IsActive = true
-        };
+        var account = NewAccountRow.Of(Guid.NewGuid(), tenantId.Value, identifierResult.Value.Value, identifierResult.Value.NormalizedValue,
+            nameResult.Value.Value, timeProvider.GetUtcNow());
 
         try
         {

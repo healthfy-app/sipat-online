@@ -248,28 +248,7 @@ public static class LearningEndpoints
         return endpoints;
     }
 
-    private static IResult ToProblem(DomainError error)
-    {
-        var statusCode = error.Code switch
-        {
-            "learning.forbidden" or "learning.actor_required" or SipatOnline.BuildingBlocks.Application.Plans.TrainingWindowErrors.EndedCode => StatusCodes.Status403Forbidden,
-            "learning.track_not_found" or "learning.lesson_not_found" or
-                "learning.sipat_not_found" or "learning.participant_not_found" => StatusCodes.Status404NotFound,
-            "learning.assignment_exists" or "learning.track_not_published" or
-                "learning.draft_not_found" or "learning.published_revision_not_found" or
-                "learning.revision.immutable" or "learning.draft_exists" or
-                BonusLesson.RefusedCode or DayOpening.ClosedCode => StatusCodes.Status409Conflict,
-            "learning.evidence_invalid" => StatusCodes.Status400BadRequest,
-            "learning.video_provider_unavailable" => StatusCodes.Status503ServiceUnavailable,
-            _ => StatusCodes.Status400BadRequest
-        };
-
-        return Results.Problem(
-            statusCode: statusCode,
-            title: error.Code,
-            detail: error.Message,
-            extensions: new Dictionary<string, object?> { ["code"] = error.Code });
-    }
+    private static IResult ToProblem(DomainError error) => RouteErrorStatuses.Learning.Problem(error);
 
 
     private static LearningTrackResponse ToResponse(LearningTrack track) =>

@@ -82,7 +82,7 @@ public sealed class PlatformDirectoryTests
     [Fact]
     public async Task A_refusal_of_the_company_changes_nobody_and_writes_nothing()
     {
-        var world = new PlatformDirectoryWorld { Outcome = Result<IReadOnlyList<Guid>>.Failure(new DomainError("identity.admin.last", "x", ErrorKind.Conflict)) };
+        var world = new PlatformDirectoryWorld { LeavesNoAdministrator = true };
         var result = await world.Change.HandleAsync(new ChangePlatformEmployeesCommand(Guid.NewGuid(), [Guid.NewGuid()], false), None);
         Assert.Equal("identity.admin.last", result.Error.Code);
         Assert.Empty(world.Audit);

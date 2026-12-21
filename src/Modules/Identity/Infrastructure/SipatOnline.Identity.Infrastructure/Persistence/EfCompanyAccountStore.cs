@@ -9,7 +9,7 @@ using SipatOnline.Infrastructure.Identity;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
-/// <summary>The administrator's profile and the access of the accounts, through ASP.NET Identity, which saves the same context.</summary>
+/// <summary>The administrator's profile of the accounts, through ASP.NET Identity, which saves the same context.</summary>
 public sealed class EfCompanyAccountStore(
     PlatformDbContext db,
     UserManager<PlatformIdentityUser> users,
@@ -40,24 +40,6 @@ public sealed class EfCompanyAccountStore(
         // the sessions that still carry the administrator's profile end
         if (result.Succeeded) result = await users.UpdateSecurityStampAsync(administrator);
         return result.Succeeded ? Result<bool>.Success(true) : Result<bool>.Failure(IdentityErrors.RoleNotChanged);
-    }
-
-    public async Task<IReadOnlyList<Guid>> DeactivateAsync(
-        TenantId tenantId,
-        IReadOnlyCollection<Guid> userIds,
-        CancellationToken cancellationToken)
-    {
-        var accounts = await db.Users
-            .OfCompany(tenantId.Value).Where(user => user.IsActive && userIds.Contains(user.Id))
-            .ToListAsync(cancellationToken);
-        foreach (var account in accounts)
-        {
-            account.IsActive = false;
-            // their open sessions end with the access
-            account.SecurityStamp = CompanyLevels.NewStamp();
-        }
-        await coordination.RevokeAsync(tenantId.Value, userIds, cancellationToken);
-        return accounts.Select(account => account.Id).ToArray();
     }
 
     /// <summary>The administrators of the company, with or without the participant profile (one from before the rule may lack it).</summary>
