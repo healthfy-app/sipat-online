@@ -75,7 +75,9 @@ public sealed class ProvisionCompanyTests
 
     private Task<Result<TenantSummary>> Handle(FakeCurrentActor actor, ProvisionCompanyCommand command, DomainError? keyRefusal = null,
         DomainError? administratorRefusal = null, FakeAdministrators? administrators = null) =>
-        new ProvisionCompany(actor, new FakeTenantStore(journal) { Refusal = keyRefusal },
+        new ProvisionCompany(actor,
+                new SipatOnline.Tenancy.Application.Partners.NewAddress(new FakeTenantStore(journal) { Refusal = keyRefusal }, new FakeCompanySettingsStore(journal, []),
+                    new FakePortalAddresses()),
                 administrators ?? new FakeAdministrators(journal) { Refusal = administratorRefusal }, new FakeUnitOfWork(journal), audit,
                 new FixedClock(CompanyScene.Now))
             .HandleAsync(command, CancellationToken.None);
