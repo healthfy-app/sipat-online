@@ -44,12 +44,18 @@ public sealed class ChangeParticipantProfile(
         var before = new PlacementMove(record.Id, record.UnitId, record.SectorId);
         var changed = new ParticipantProfile(
             record.Id, registration.Value.Value, email.Value.Value, phone.Value.Value, command.UnitId, command.SectorId);
-        store.Change(changed);
-        await journal.WriteAsync(UserAuditActions.ProfileChanged, record.Id, cancellationToken);
-        await store.SaveAsync(tenant, cancellationToken);
-        // a new unit or sector brings the trainings that are for it, and takes back the untouched ones that are not
-        if (before.UnitId != changed.UnitId || before.SectorId != changed.SectorId)
-            await placement.ChangedAsync(tenant, [before], cancellationToken);
+        // the record and its trainings in one transaction: a delivery that fails leaves the person where they were
+        await using (var transaction = await journal.BeginAsync(cancellationToken))
+        {
+            store.Change(changed);
+            await journal.WriteAsync(UserAuditActions.ProfileChanged, record.Id, cancellationToken);
+            await store.SaveAsync(tenant, cancellationToken);
+            // a new unit or sector brings the trainings that are for it, and takes back the untouched ones that are not
+            if (before.UnitId != changed.UnitId || before.SectorId != changed.SectorId)
+                await placement.ChangedAsync(tenant, [before], cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return Result<ParticipantProfile>.Success(before.UnitId == changed.UnitId ? changed : changed with
         {
             Moved = (await queries.MovedCoordinatorsAsync(tenant, [record.Id], cancellationToken)).FirstOrDefault()

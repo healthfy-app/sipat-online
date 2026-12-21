@@ -9,7 +9,7 @@ public sealed class UpdateGameModule(GameLibraryAccess access, IGameModuleStore 
 {
     public async Task<Result<GameModule>> HandleAsync(UpdateGameModuleCommand command, CancellationToken cancellationToken)
     {
-        var allowed = access.Allowed();
+        var allowed = access.Allowed(CatalogPermission.ChangeGame, command.ModuleId);
         if (!allowed.IsSuccess) return Result<GameModule>.Failure(allowed.Error);
         var clean = GameRules.Clean(command.Game);
         if (!clean.IsSuccess) return Result<GameModule>.Failure(clean.Error);

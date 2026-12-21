@@ -245,7 +245,7 @@ public static partial class PlatformCourseCatalogEndpoints
         {
             if (VideoRenditions.FromQuality(quality) is not { } rendition) return Results.NotFound();
             if ((await plan.HandleAsync(new SipatOnline.Learning.Application.Programs.BlockedVideosQuery(), token)).Value.Contains(videoId)) return Results.NotFound();
-            grant.Grant();
+            grant.Grant(CatalogPermission.WatchVideo, videoId);
             // ?via=server: the player did not reach the storage, so the file comes through the API (see VideoRelay)
             var throughServer = VideoRelay.Asked(via);
             var result = await catalogService.GetVideoFileAsync(videoId, token, rendition, throughServer);
@@ -261,7 +261,7 @@ public static partial class PlatformCourseCatalogEndpoints
 
     /// <summary>
     /// The training has to be one whoever asks sees (and, to change it, theirs and not ended: <see cref="TrainingWindow"/>) and
-    /// the plan has to allow what is asked. On success the request is granted the catalog services; otherwise the answer says why.
+    /// the plan has to allow what is asked. On success the request may do that (viewing, nothing), on this training alone; otherwise the answer says why.
     /// </summary>
     private static async Task<(TrainingAccess? Access, SipatOnline.Infrastructure.Sipats.SipatEventEntity? Sipat, IResult? Denied)> AuthorizeAsync(
         HttpContext context, Guid courseId, TrainingNeed need, CancellationToken token)
@@ -285,17 +285,17 @@ public static partial class PlatformCourseCatalogEndpoints
         var access = new TrainingAccess(theirs && builds, theirs && builds, theirs && capabilities.Quizzes, theirs && capabilities.InternalVideos, plan.ToString(), theirs);
         if (!theirs && need != TrainingNeed.View) return (access, sipat, Denied(StatusCodes.Status403Forbidden, TrainingReach.NotTheirs.Code, TrainingReach.NotTheirs.Message));
 
-        var (allowed, feature) = need switch
+        var (allowed, feature, permission) = need switch
         {
-            TrainingNeed.EditDetails => (access.EditDetails, PlanFeature.Grid),
-            TrainingNeed.EditGrid => (access.EditGrid, PlanFeature.Grid),
-            TrainingNeed.EditActivities => (access.EditActivities, PlanFeature.Games),
-            _ => (true, PlanFeature.Grid),
+            TrainingNeed.EditDetails => (access.EditDetails, PlanFeature.Grid, (CatalogPermission?)CatalogPermission.TrainingDetails),
+            TrainingNeed.EditGrid => (access.EditGrid, PlanFeature.Grid, CatalogPermission.TrainingGrid),
+            TrainingNeed.EditActivities => (access.EditActivities, PlanFeature.Games, CatalogPermission.TrainingActivities),
+            _ => (true, PlanFeature.Grid, null),
         };
         if (!allowed) return (access, sipat, PlanGate.Refused(feature));
         if (await RefuseEndedAsync(context, need, sipat.EndsAt, token) is { } ended) return (access, sipat, ended);
 
-        services.GetRequiredService<CatalogAccessGrant>().Grant();
+        if (permission is { } granted) services.GetRequiredService<CatalogAccessGrant>().Grant(granted, courseId);
         return (access, sipat, null);
     }
 
@@ -309,7 +309,7 @@ public static partial class PlatformCourseCatalogEndpoints
     /// <summary>
     /// The company's own games are of the plan that has quizzes. With a game given, it has to be the company's: the
     /// operation's are used as they are (a copy can be changed). A coordinator changes only the ones they made, while those
-    /// are in no training that also reaches others. On success the request is granted the catalog services.
+    /// are in no training that also reaches others. On success the request may make games of its company, or change that one game.
     /// </summary>
     private static async Task<(Guid Tenant, IResult? Denied)> OwnGamesAsync(HttpContext context, Guid? moduleId, CancellationToken token)
     {
@@ -342,7 +342,7 @@ public static partial class PlatformCourseCatalogEndpoints
             }
         }
 
-        services.GetRequiredService<CatalogAccessGrant>().Grant();
+        services.GetRequiredService<CatalogAccessGrant>().Grant(moduleId is null ? CatalogPermission.MakeGames : CatalogPermission.ChangeGame, moduleId ?? tenant.Value);
         return (tenant.Value, null);
     }
 

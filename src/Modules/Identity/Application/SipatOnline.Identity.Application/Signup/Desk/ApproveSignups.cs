@@ -31,11 +31,12 @@ public sealed class ApproveSignups(CompanyPeopleAccess people, IApplicationUnitO
             (entered, left) = await approval.AdmitAsync(tenant, waiting, me, command.WithoutPicture, cancellationToken);
             // someone saved the same login at the same time (the HR sheet): nothing of this stays
             if (!await store.SaveAsync(cancellationToken)) return Result<SignupOutcome>.Failure(SignupDeskErrors.Conflict);
+            // people who arrive while a training is live start with its days already there; in the same transaction, so a
+            // delivery that fails leaves them waiting, to be let in again
+            if (entered.Count > 0) await admissions.AdmittedAsync(tenant, entered, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
 
-        // people who arrive while a training is live start with its days already there
-        if (entered.Count > 0) await admissions.AdmittedAsync(tenant, entered, cancellationToken);
         return Result<SignupOutcome>.Success(new SignupOutcome(entered.Count, left));
     }
 }

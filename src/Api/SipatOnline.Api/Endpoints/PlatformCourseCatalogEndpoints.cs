@@ -778,26 +778,16 @@ public static partial class PlatformCourseCatalogEndpoints
             .RequireAuthorization("ManageUnits");
 
         group.MapGet("/", async (
-            IPlatformCourseCatalogStore courses,
-            IGameModuleStore modules,
-            SipatOnline.Infrastructure.Tenancy.TenantPlanService plans,
+            SipatOnline.BuildingBlocks.Application.IUseCase<CompanyCatalogQuery, CompanyCatalog> companyCatalog,
             SipatOnline.Infrastructure.PlatformDbContext db,
-            SipatOnline.Learning.Application.Programs.IProgramQueries sipatPlans,
-            SipatOnline.BuildingBlocks.Application.ITenantContext tenantContext,
             SipatOnline.BuildingBlocks.Application.ICompanyReach companyReach,
             SipatOnline.BuildingBlocks.Application.ICurrentActor actor,
             CancellationToken cancellationToken) =>
         {
-            var capabilities = await plans.CapabilitiesAsync(cancellationToken);
             var reach = await companyReach.CurrentAsync(cancellationToken);
-            // the assuntos of its plan, without other companies' own ones; its own (internal videos) only on Diamante
-            var excluded = await plans.HiddenSubjectsAsync(cancellationToken);
-            // a SIPAT's week copy is that SIPAT's days, never something to start another from
-            var weeks = await sipatPlans.CompanyCoursesAsync(cancellationToken);
-            var allCourses = await courses.ListAsync(cancellationToken);
-            var themes = allCourses
-                .Where(course => course.Status == PlatformCourseStatus.Published && course.Videos.Count > 0)
-                .Where(course => !excluded.Contains(course.Id) && !weeks.Contains(course.Id))
+            // what the plan allows, read already filtered (GetCompanyCatalog)
+            var catalog = (await companyCatalog.HandleAsync(new CompanyCatalogQuery(), cancellationToken)).Value;
+            var themes = catalog.Themes
                 .Select(course => ToResponse(course) with
                 {
                     CoverUrl = course.CoverContentType is null
@@ -805,21 +795,9 @@ public static partial class PlatformCourseCatalogEndpoints
                         : $"/api/admin/sipat-catalog/courses/{course.Id:D}/cover?v={course.CoverUpdatedAt?.ToUnixTimeMilliseconds()}"
                 })
                 .ToArray();
-            var offered = themes.SelectMany(theme => theme.Videos.Select(video => video.Id)).ToHashSet();
-            // the library's standalone videos are offered too; only those of an assunto the company cannot use stay out
-            var blocked = allCourses.Where(course => excluded.Contains(course.Id))
-                .SelectMany(course => course.Videos.Select(video => video.Id)).ToHashSet();
-            var privateToOthers = await plans.HiddenVideosAsync(cancellationToken);
-            var videos = (await courses.ListVideosAsync(cancellationToken))
-                .Where(item => offered.Contains(item.Video.Id) || !blocked.Contains(item.Video.Id))
-                .Where(item => !privateToOthers.Contains(item.Video.Id))
-                .Select(item => new PlatformLibraryVideoResponse(ToResponse(item.Video), item.CourseCount))
-                .ToArray();
-            var games = capabilities.Quizzes
-                // the operation's games and the company's own, never another company's
-                ? (await modules.ListAsync(cancellationToken)).Where(item => item.Module.TenantId is null || item.Module.TenantId == tenantContext.CurrentTenantId?.Value)
-                    .Select(item => ToResponse(item.Module, item.UsageCount) with { CanChange = MayChange(reach, actor, item.Module) }).ToArray()
-                : [];
+            var videos = catalog.Videos.Select(item => new PlatformLibraryVideoResponse(ToResponse(item.Video), item.CourseCount)).ToArray();
+            var games = catalog.Games
+                .Select(item => ToResponse(item.Module, item.UsageCount) with { CanChange = MayChange(reach, actor, item.Module) }).ToArray();
             var categories = await db.CourseCategories.AsNoTracking().OrderBy(item => item.Position).ThenBy(item => item.Name)
                 .Select(item => new CourseCategoryResponse(item.Id, item.Name, 0)).ToArrayAsync(cancellationToken);
             var subjects = await db.VideoSubjects.AsNoTracking().OrderBy(item => item.Name)

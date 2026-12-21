@@ -10,8 +10,13 @@ namespace SipatOnline.Learning.Application.Games;
 /// </summary>
 public sealed class GameLibraryAccess(ITenantContext tenantContext, ICurrentActor actor, CatalogAccessGrant grant, IAuditTrail audit, TimeProvider clock)
 {
-    public Result<bool> Allowed() =>
-        grant.Granted || (actor.IsInRole(PlatformRoles.PlatformOperator) && tenantContext.CurrentTenantId is null)
+    /// <summary>The operation, or a route that let the company in to <paramref name="what"/> on <paramref name="on"/> alone.</summary>
+    public Result<bool> Allowed(CatalogPermission what, Guid? on) =>
+        grant.Covers(what, on) ? Result<bool>.Success(true) : Operation();
+
+    /// <summary>The operation outside any company: the whole library is its.</summary>
+    public Result<bool> Operation() =>
+        actor.IsInRole(PlatformRoles.PlatformOperator) && tenantContext.CurrentTenantId is null
             ? Result<bool>.Success(true)
             : Result<bool>.Failure(GameErrors.Forbidden);
 

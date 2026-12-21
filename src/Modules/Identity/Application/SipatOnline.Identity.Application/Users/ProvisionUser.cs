@@ -32,13 +32,13 @@ public sealed class ProvisionUser(
         var actor = access.Actor();
         if (!actor.IsSuccess) return Result<User>.Failure(actor.Error);
 
-        var created = await CreateAsync(user.Value, request, actor.Value, cancellationToken);
-        if (!created.IsSuccess) return created;
-        await arrival.ArrivedAsync(company.Value, created.Value.Id, cancellationToken);
-        return created;
+        return await CreateAsync(user.Value, request, actor.Value, cancellationToken);
     }
 
-    /// <summary>The account and its lines in the history, in one transaction: both stay, or neither does.</summary>
+    /// <summary>
+    /// The account, its lines in the history and the days of the trainings already live, in one transaction: all of it
+    /// stays, or none does.
+    /// </summary>
     private async Task<Result<User>> CreateAsync(User user, ProvisionUserRequest request, string actorId, CancellationToken cancellationToken)
     {
         await using var transaction = await journal.BeginAsync(cancellationToken);
@@ -48,6 +48,8 @@ public sealed class ProvisionUser(
         await journal.WriteAsync(actorId, user.TenantId, UserAuditActions.Provisioned, userId, cancellationToken);
         if (request.Role == PlatformRoles.ClientAdmin)
             await journal.WriteAsync(actorId, user.TenantId, UserAuditActions.LevelGiven, userId, cancellationToken);
+        // someone who arrives while a training is live starts with its days already there
+        await arrival.ArrivedAsync(user.TenantId, created.Value.Id, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return created;
     }
