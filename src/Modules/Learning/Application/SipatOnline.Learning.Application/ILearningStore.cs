@@ -96,10 +96,11 @@ public interface ILearningStore
         Guid participantId,
         CancellationToken cancellationToken);
 
-    /// <summary>Every track assigned to the participant, with its lessons and progress, newest assignment first.</summary>
+    /// <summary>Every track assigned to the participant, with its lessons and progress, newest assignment first; without the ones the freeze leaves out.</summary>
     Task<IReadOnlyList<LearningExperience>> ListAssignedExperiencesAsync(
         TenantId tenantId,
         Guid participantId,
+        TrainingFreeze freeze,
         CancellationToken cancellationToken);
 
     Task<LearningExperience?> GetAssignedExperienceAsync(

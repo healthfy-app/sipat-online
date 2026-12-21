@@ -11,31 +11,34 @@ namespace SipatOnline.Engagement.Infrastructure.Chat;
 /// <summary>The accounts, companies and groups as the chat reads them. The units are of the company of the address (the global filter).</summary>
 public sealed class EfChatDirectory(PlatformDbContext db) : IChatDirectory
 {
-    public async Task<ChatMember?> MemberAsync(Guid user, CancellationToken cancellationToken) =>
-        await db.Users.AsNoTracking().Where(item => item.Id == user)
-            .Select(item => new ChatMember(item.TenantId, item.UnitId, item.DisplayName, item.IsActive)).SingleOrDefaultAsync(cancellationToken);
-
-    public async Task<ChatCompany?> CompanyAsync(Guid tenant, CancellationToken cancellationToken)
+    public async Task<ChatMember?> MemberAsync(Guid user, Guid tenant, CancellationToken cancellationToken)
     {
-        var company = await db.Tenants.AsNoTracking().Where(item => item.Id == tenant)
-            .Select(item => new { item.Plan, item.ChatEnabled, item.HelpDisabled, item.IsActive }).SingleOrDefaultAsync(cancellationToken);
-        return company is null ? null : new ChatCompany(company.IsActive, InPlan(company.Plan), company.ChatEnabled, company.HelpDisabled);
+        var found = await (from account in db.Users.AsNoTracking().Where(item => item.Id == user)
+                           from company in db.Tenants.AsNoTracking().Where(item => item.Id == tenant).DefaultIfEmpty()
+                           select new Row(account.TenantId, account.UnitId, account.DisplayName, account.IsActive, company != null,
+                               company == null ? 0 : company.Plan, company != null && company.ChatEnabled, company != null && company.HelpDisabled,
+                               company != null && company.IsActive, null, false, false)).SingleOrDefaultAsync(cancellationToken);
+        return found?.Member();
+    }
+
+    public async Task<(ChatMember Member, ChatStanding Standing)?> SeatAsync(Guid user, Guid tenant, CancellationToken cancellationToken)
+    {
+        // the same reading as MemberAsync, with the picture, the notice and the silence: the chat's state asks for them all every minute
+        var found = await (from account in db.Users.AsNoTracking().Where(item => item.Id == user)
+                           from company in db.Tenants.AsNoTracking().Where(item => item.Id == tenant).DefaultIfEmpty()
+                           select new Row(account.TenantId, account.UnitId, account.DisplayName, account.IsActive, company != null,
+                               company == null ? 0 : company.Plan, company != null && company.ChatEnabled, company != null && company.HelpDisabled,
+                               company != null && company.IsActive,
+                               db.UserPictures.Where(picture => picture.UserId == account.Id).Select(picture => picture.Version).FirstOrDefault(),
+                               db.ChatAcceptances.Any(acceptance => acceptance.UserId == account.Id && acceptance.Version >= ChatLimits.NoticeVersion),
+                               db.ChatMutes.Any(mute => mute.UserId == account.Id))).SingleOrDefaultAsync(cancellationToken);
+        if (found is null) return null;
+        return (found.Member(), new ChatStanding(found.Picture is { } version ? UserPictureEntity.Link(user, version) : null, found.Accepted, found.Muted));
     }
 
     public async Task<string?> PictureAsync(Guid user, CancellationToken cancellationToken) =>
         await db.UserPictures.AsNoTracking().Where(item => item.UserId == user).Select(item => item.Version).SingleOrDefaultAsync(cancellationToken) is { } version
             ? UserPictureEntity.Link(user, version) : null;
-
-    public async Task<IReadOnlyList<(Guid? Unit, string Name)>> GroupsAsync(ChatViewer viewer, CancellationToken cancellationToken)
-    {
-        // a participant is in their own unit's; a coordinator also in the ones they coordinate; who administers, in all of them
-        var every = viewer.Reach.WholeCompany;
-        var reached = viewer.Reach.Units?.ToArray() ?? [];
-        var units = await db.CompanyUnits.AsNoTracking()
-            .Where(unit => unit.IsActive && !unit.ChatDisabled && (every || unit.Id == viewer.UnitId || reached.Contains(unit.Id)))
-            .OrderBy(unit => unit.Name).Select(unit => new { unit.Id, unit.Name }).ToListAsync(cancellationToken);
-        return [(null, ChatGroups.GeneralName), .. units.Select(unit => ((Guid?)unit.Id, unit.Name))];
-    }
 
     public Task<bool> OpenUnitAsync(Guid unit, CancellationToken cancellationToken) =>
         db.CompanyUnits.AsNoTracking().AnyAsync(item => item.Id == unit && item.IsActive && !item.ChatDisabled, cancellationToken);
@@ -45,4 +48,11 @@ public sealed class EfChatDirectory(PlatformDbContext db) : IChatDirectory
 
     /// <summary>The plan, as it is kept with the company, has the chat; an unknown plan has nothing.</summary>
     public static bool InPlan(int plan) => Enum.IsDefined(typeof(CompanyPlan), plan) && CompanyCapabilities.For((CompanyPlan)plan).Chat;
+
+    private sealed record Row(Guid? TenantId, Guid? UnitId, string Name, bool IsActive, bool HasCompany, int Plan, bool ChatEnabled,
+        bool HelpDisabled, bool CompanyActive, string? Picture, bool Accepted, bool Muted)
+    {
+        public ChatMember Member() => new(TenantId, UnitId, Name, IsActive,
+            HasCompany ? new ChatCompany(CompanyActive, InPlan(Plan), ChatEnabled, HelpDisabled) : null);
+    }
 }

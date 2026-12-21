@@ -221,10 +221,8 @@ public sealed class EfLearningStore(
             .ToArray();
 
     public Task<IReadOnlyList<LearningExperience>> ListAssignedExperiencesAsync(
-        TenantId tenantId,
-        Guid participantId,
-        CancellationToken cancellationToken) =>
-        LoadAssignedExperiencesAsync(tenantId, participantId, null, TrainingFreeze.None, cancellationToken);
+        TenantId tenantId, Guid participantId, TrainingFreeze freeze, CancellationToken cancellationToken) =>
+        LoadAssignedExperiencesAsync(tenantId, participantId, null, freeze, cancellationToken);
 
     public Task<IReadOnlyList<LearningParticipantProgress>> ListParticipantProgressAsync(
         TenantId tenantId,

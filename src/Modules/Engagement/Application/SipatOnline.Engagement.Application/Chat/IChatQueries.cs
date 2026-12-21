@@ -3,8 +3,8 @@ namespace SipatOnline.Engagement.Application.Chat;
 /// <summary>What the chat reads as it is shown.</summary>
 public interface IChatQueries
 {
-    /// <summary>The groups with what is new in each for the viewer.</summary>
-    Task<IReadOnlyList<ChatGroup>> GroupsAsync(ChatViewer viewer, IReadOnlyList<(Guid? Unit, string Name)> groups, CancellationToken cancellationToken);
+    /// <summary>The groups the viewer is in (the general one first, then the units by name), with what is new in each.</summary>
+    Task<IReadOnlyList<ChatGroup>> GroupsAsync(ChatViewer viewer, CancellationToken cancellationToken);
 
     /// <summary>How many reports wait for the viewer's moderation.</summary>
     Task<int> WaitingReportsAsync(ChatViewer viewer, CancellationToken cancellationToken);

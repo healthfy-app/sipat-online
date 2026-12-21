@@ -132,7 +132,7 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
                 ? new CertificateLogo(tenant.CertificateLogoData, tenant.CertificateLogoContentType)
                 : null;
         // everything the loop needs, loaded once instead of once per Day
-        var experiences = (await learning.ListAssignedExperiencesAsync(new TenantId(tenantId), participantId, token))
+        var experiences = (await learning.ListAssignedExperiencesAsync(new TenantId(tenantId), participantId, BuildingBlocks.Application.Plans.TrainingFreeze.None, token))
             .GroupBy(item => item.Track.Id)
             .ToDictionary(group => group.Key, group => group.First());
         var revisionIds = tracks.Where(item => item.CurrentRevisionId is not null)
