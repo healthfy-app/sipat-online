@@ -17,6 +17,9 @@ public static class PartnerErrors
     public static DomainError ApplicationInvalid { get; } =
         new("partner.application.invalid", "Confira o nome, o e-mail, o celular e a senha de pelo menos 8 caracteres.");
 
+    public static DomainError ApplicationsCrowded { get; } =
+        new("partner.application.crowded", "Recebemos muitos pedidos de parceria agora. Tente de novo daqui a pouco.", ErrorKind.TooManyRequests);
+
     public static DomainError NotWaiting { get; } =
         new("partner.application.not_waiting", "Este parceiro não está esperando aprovação.", ErrorKind.Conflict);
 

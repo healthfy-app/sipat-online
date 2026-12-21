@@ -17,6 +17,7 @@ public sealed class ApplyAsPartner(
     IPartnerManagerProvisioner managers,
     ISiteMailOutbox mails,
     AuditedChange audited,
+    IPartnerApplicationCeiling ceiling,
     TimeProvider clock) : IUseCase<ApplyAsPartnerCommand, Guid>
 {
     /// <summary>Who the partner's history says asked: nobody of the operation did.</summary>
@@ -35,6 +36,8 @@ public sealed class ApplyAsPartner(
         var created = Tenant.CreatePartner(command.Key, command.Name, command.Cnpj, clock.GetUtcNow());
         if (!created.IsSuccess) return Result<Guid>.Failure(created.Error);
         var partner = created.Value;
+        // a ceiling for the whole site, beyond the route's per-address limit; a mistake in the form does not count
+        if (!ceiling.TryTake()) return Result<Guid>.Failure(PartnerErrors.ApplicationsCrowded);
 
         return await audited.RunAsync(
             async token =>
