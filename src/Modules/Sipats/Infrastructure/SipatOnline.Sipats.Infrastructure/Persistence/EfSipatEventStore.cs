@@ -17,7 +17,13 @@ namespace SipatOnline.Sipats.Infrastructure.Persistence;
 /// </summary>
 public sealed class EfSipatEventStore(PlatformDbContext dbContext, TrainingReach trainings, ICompanyReach companyReach) : ISipatEventStore
 {
-    private readonly Dictionary<Guid, SipatEvent> given = [];
+    // what was handed out, as it was: the training itself is changed in place by the use case before it comes back
+    private readonly Dictionary<Guid, Fields> given = [];
+
+    private sealed record Fields(string Title, string? Description, DateTimeOffset StartsAt, DateTimeOffset EndsAt, SipatEventStatus Status)
+    {
+        public static Fields Of(SipatEvent item) => new(item.Title.Value, item.Description, item.StartsAt, item.EndsAt, item.Status);
+    }
 
     public async Task<Result<bool>> AddAsync(SipatEvent sipatEvent, SipatEventAudience audience, CancellationToken cancellationToken)
     {
@@ -79,7 +85,7 @@ public sealed class EfSipatEventStore(PlatformDbContext dbContext, TrainingReach
         var entity = await visible.SingleOrDefaultAsync(sipatEvent => sipatEvent.Id == id, cancellationToken);
         if (entity is null) return null;
         var found = ToDomain(entity);
-        given[found.Id] = found;
+        given[found.Id] = Fields.Of(found);
         return found;
     }
 
@@ -114,13 +120,14 @@ public sealed class EfSipatEventStore(PlatformDbContext dbContext, TrainingReach
         }
 
         var before = given.GetValueOrDefault(sipatEvent.Id);
-        bool Changed<T>(Func<SipatEvent, T> field) => before is null || !EqualityComparer<T>.Default.Equals(field(before), field(sipatEvent));
+        var after = Fields.Of(sipatEvent);
+        bool Changed<T>(Func<Fields, T> field) => before is null || !EqualityComparer<T>.Default.Equals(field(before), field(after));
         if (Changed(item => item.Description)) entity.Description = sipatEvent.Description;
         if (Changed(item => item.StartsAt)) entity.StartsAt = sipatEvent.StartsAt;
         if (Changed(item => item.EndsAt)) entity.EndsAt = sipatEvent.EndsAt;
         if (Changed(item => item.Status)) entity.Status = sipatEvent.Status;
-        given[sipatEvent.Id] = sipatEvent;
-        if (!Changed(item => item.Title.Value)) return;
+        given[sipatEvent.Id] = after;
+        if (!Changed(item => item.Title)) return;
 
         entity.Title = sipatEvent.Title.Value;
         // one name: the training's content carries it too
