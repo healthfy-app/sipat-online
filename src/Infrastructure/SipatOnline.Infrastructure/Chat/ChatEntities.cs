@@ -127,6 +127,9 @@ public sealed class ChatMessageEntityConfiguration : IEntityTypeConfiguration<Ch
         builder.Property(message => message.RemovalReason).HasMaxLength(200);
         builder.Property(message => message.PreservedReason).HasMaxLength(200);
         builder.HasIndex(message => new { message.TenantId, message.UnitId, message.Id });
+        // an open chat asks every few seconds what was removed lately: only the few removed or hidden messages are indexed
+        builder.HasIndex(message => new { message.TenantId, message.UnitId }, "IX_Messages_Removed")
+            .HasFilter("\"RemovedAt\" IS NOT NULL OR \"HiddenAt\" IS NOT NULL");
         builder.HasIndex(message => message.SentAt);
         builder.HasIndex(message => message.AuthorId);
     }

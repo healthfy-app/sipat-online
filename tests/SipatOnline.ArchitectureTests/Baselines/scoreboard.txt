@@ -141,7 +141,7 @@ timespans	src/Api/SipatOnline.Api/Endpoints/LightPicture.cs	3
 timespans	src/Api/SipatOnline.Api/Endpoints/SignupEndpoints.cs	1
 timespans	src/Api/SipatOnline.Api/Endpoints/VideoDetailsEndpoints.cs	1
 timespans	src/Api/SipatOnline.Api/Program.cs	3
-timespans	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatPulse.cs	3
+timespans	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatPulse.cs	2
 timespans	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatStorage.cs	1
 timespans	src/Infrastructure/SipatOnline.Infrastructure/DataProtectionSetup.cs	1
 timespans	src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs	3

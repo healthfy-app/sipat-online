@@ -2471,6 +2471,9 @@ namespace SipatOnline.Infrastructure.Migrations
 
                     b.HasIndex("TenantId", "UnitId", "Id");
 
+                    b.HasIndex(new[] { "TenantId", "UnitId" }, "IX_Messages_Removed")
+                        .HasFilter("\"RemovedAt\" IS NOT NULL OR \"HiddenAt\" IS NOT NULL");
+
                     b.ToTable("Messages", "chat");
                 });
 

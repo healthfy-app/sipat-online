@@ -10,23 +10,41 @@ using SipatOnline.Infrastructure.Profile;
 namespace SipatOnline.Engagement.Infrastructure.Chat;
 
 /// <summary>The groups and the messages as the people read them. Of the company of the address only (the global filter).</summary>
-public sealed class ChatPageReading(PlatformDbContext db, ChatModeration moderation, ChatPulse pulse, ChatOptions options, TimeProvider clock)
+public sealed class ChatPageReading(PlatformDbContext db, ChatModeration moderation, ChatOptions options, TimeProvider clock)
 {
-    public async Task<IReadOnlyList<ChatGroup>> GroupsAsync(ChatViewer viewer, IReadOnlyList<(Guid? Unit, string Name)> groups, CancellationToken cancellationToken)
+    /// <summary>
+    /// The groups the viewer is in, with their newest message and how many the viewer did not read yet, all in one reading:
+    /// the state is asked every minute by every page open. A participant is in their own unit's group; a coordinator also in
+    /// the ones they coordinate; who administers, in all of them.
+    /// </summary>
+    public async Task<IReadOnlyList<ChatGroup>> GroupsAsync(ChatViewer viewer, CancellationToken cancellationToken)
     {
-        var reads = await db.ChatReads.AsNoTracking().Where(item => item.UserId == viewer.User)
-            .ToDictionaryAsync(item => item.GroupId, item => item.LastReadId, cancellationToken);
-        var shown = new List<ChatGroup>();
-        foreach (var (unit, name) in groups)
+        var me = viewer.User;
+        var own = viewer.UnitId;
+        var every = viewer.Reach.WholeCompany;
+        var reached = viewer.Reach.Units?.ToArray() ?? [];
+        var messages = db.ChatMessages.AsNoTracking();
+        var shown = messages.Where(item => item.RemovedAt == null && item.HiddenAt == null && item.AuthorId != me);
+        var reads = db.ChatReads.AsNoTracking().Where(item => item.UserId == me);
+        var found = await db.Tenants.AsNoTracking().Where(company => company.Id == viewer.Tenant).Select(company => new
         {
-            var last = await LastAsync(viewer.Tenant, unit, cancellationToken);
-            var read = reads.GetValueOrDefault(unit ?? Guid.Empty);
-            var unread = last <= read ? 0 : await db.ChatMessages.AsNoTracking().CountAsync(item =>
-                item.UnitId == unit && item.Id > read && item.RemovedAt == null && item.HiddenAt == null && item.AuthorId != viewer.User, cancellationToken);
-            shown.Add(new ChatGroup(ChatGroups.Key(unit), name, unread, last));
-        }
-
-        return shown;
+            Last = messages.Where(item => item.UnitId == null).Max(item => (long?)item.Id) ?? 0,
+            Unread = shown.Count(item => item.UnitId == null &&
+                item.Id > (reads.Where(read => read.GroupId == Guid.Empty).Select(read => (long?)read.LastReadId).FirstOrDefault() ?? 0)),
+            Units = db.CompanyUnits.AsNoTracking()
+                .Where(unit => unit.IsActive && !unit.ChatDisabled && (every || unit.Id == own || reached.Contains(unit.Id)))
+                .OrderBy(unit => unit.Name).Select(unit => new
+                {
+                    unit.Id,
+                    unit.Name,
+                    Last = messages.Where(item => item.UnitId == unit.Id).Max(item => (long?)item.Id) ?? 0,
+                    Unread = shown.Count(item => item.UnitId == unit.Id &&
+                        item.Id > (reads.Where(read => read.GroupId == unit.Id).Select(read => (long?)read.LastReadId).FirstOrDefault() ?? 0))
+                }).ToList()
+        }).SingleOrDefaultAsync(cancellationToken);
+        if (found is null) return [new ChatGroup(ChatGroups.Key(null), ChatGroups.GeneralName, 0, 0)];
+        return [new ChatGroup(ChatGroups.Key(null), ChatGroups.GeneralName, found.Unread, found.Last),
+            .. found.Units.Select(unit => new ChatGroup(ChatGroups.Key(unit.Id), unit.Name, unit.Unread, unit.Last))];
     }
 
     public async Task<ChatPage> PageAsync(ChatViewer viewer, ChatPlace place, long? after, long? before, CancellationToken cancellationToken)
@@ -46,11 +64,15 @@ public sealed class ChatPageReading(PlatformDbContext db, ChatModeration moderat
             rows = rows.Take(ChatLimits.PageSize).Reverse().ToList();
         }
 
+        // the names and pictures in one reading, and none at all when nothing came (what an open chat asks every few seconds)
         var authors = rows.Where(item => !item.FromOperation).Select(item => item.AuthorId).Distinct().ToArray();
-        var names = await db.Users.AsNoTracking().Where(user => authors.Contains(user.Id))
-            .ToDictionaryAsync(user => user.Id, user => user.DisplayName, cancellationToken);
-        var pictures = await db.UserPictures.AsNoTracking().Where(picture => authors.Contains(picture.UserId))
-            .ToDictionaryAsync(picture => picture.UserId, picture => picture.Version, cancellationToken);
+        var people = authors.Length == 0 ? []
+            : await db.Users.AsNoTracking().Where(user => authors.Contains(user.Id))
+                .Select(user => new { user.Id, user.DisplayName, Picture = db.UserPictures.Where(picture => picture.UserId == user.Id).Select(picture => picture.Version).FirstOrDefault() })
+                .ToListAsync(cancellationToken);
+        var names = people.ToDictionary(user => user.Id, user => user.DisplayName);
+        var pictures = people.Where(user => user.Picture is not null).ToDictionary(user => user.Id, user => user.Picture!);
+        // only the messages removed lately are read, by the partial index of the removed ones (IX_Messages_Removed)
         var removedSince = clock.GetUtcNow() - options.RemovedShownFor;
         var removed = after is null ? []
             : await all.Where(item => item.RemovedAt > removedSince || item.HiddenAt > removedSince).Select(item => item.Id).ToListAsync(cancellationToken);
@@ -59,7 +81,8 @@ public sealed class ChatPageReading(PlatformDbContext db, ChatModeration moderat
         var rowIds = rows.Select(item => item.Id).ToArray();
         var moderated = !viewer.Moderates || rowIds.Length == 0 ? []
             : (await moderation.Of(viewer, db.ChatMessages.AsNoTracking()).Where(item => rowIds.Contains(item.Id)).Select(item => item.Id).ToListAsync(cancellationToken)).ToHashSet();
-        var muteable = await CompanyLevels.ModeratedAsync(db, viewer.Tenant, viewer.Reach, viewer.Moderates ? authors : [], cancellationToken);
+        var muteable = !viewer.Moderates || authors.Length == 0 ? new HashSet<Guid>()
+            : await CompanyLevels.ModeratedAsync(db, viewer.Tenant, viewer.Reach, authors, cancellationToken);
         var messages = rows.Select(item => new ChatMessage(item.Id, item.AuthorId,
             item.FromOperation ? SpeakerNames.Operation : names.GetValueOrDefault(item.AuthorId, SpeakerNames.Unknown),
             item.FromOperation || !pictures.TryGetValue(item.AuthorId, out var version) ? null : UserPictureEntity.Link(item.AuthorId, version),
@@ -67,15 +90,5 @@ public sealed class ChatPageReading(PlatformDbContext db, ChatModeration moderat
             (item.RemovedAt is null && item.HiddenAt is null) || moderated.Contains(item.Id) ? item.Body : null, item.SentAt, item.RemovedAt is not null || item.HiddenAt is not null,
             moderated.Contains(item.Id), item.AuthorId != viewer.User && !item.FromOperation && muteable.Contains(item.AuthorId))).ToArray();
         return new ChatPage(messages, removed, more);
-    }
-
-    /// <summary>The newest message of a group, as the chat keeps it in memory.</summary>
-    private async Task<long> LastAsync(Guid tenant, Guid? unit, CancellationToken cancellationToken)
-    {
-        var key = unit ?? Guid.Empty;
-        if (pulse.Last(tenant, key) is { } kept) return kept;
-        var last = await db.ChatMessages.AsNoTracking().Where(item => item.UnitId == unit).MaxAsync(item => (long?)item.Id, cancellationToken) ?? 0;
-        pulse.Keep(tenant, key, last);
-        return last;
     }
 }

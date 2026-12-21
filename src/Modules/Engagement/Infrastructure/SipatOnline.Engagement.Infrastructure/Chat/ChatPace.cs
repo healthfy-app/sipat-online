@@ -8,8 +8,6 @@ public sealed class ChatPace(ChatPulse pulse, IMemoryCache cache, ChatOptions op
 {
     public bool MayWrite(Guid user) => pulse.MayWrite(user);
 
-    public void Wrote(Guid tenant, ChatPlace place, long id) => pulse.Wrote(tenant, place.Key, id);
-
     public bool FirstVisit(ChatViewer viewer, ChatPlace place)
     {
         var key = $"chat-visit:{viewer.User:N}:{viewer.Tenant:N}:{place.Unit:N}";
