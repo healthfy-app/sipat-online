@@ -49,6 +49,7 @@ import { partWord } from '@/trainings/partWord';
 import { formatDayDate } from './WeekVideos';
 import UpNextCard from './UpNextCard';
 import { useDayOpening } from './useDayOpening';
+import { forgetLearningHome } from './useLearningHome';
 import { DayAbout, DayClosed, DayControls, DayDone, DayPlaylist, DayStageHead, DayTop } from './day/DayParts';
 import { dayPlace, dayStanding, daySteps, isExternalLesson } from './day/dayLessons';
 import './LearningMotion.css';
@@ -108,7 +109,7 @@ export default function LearningTrackPage({
   const [switchingLesson, setSwitchingLesson] = useState(false);
   /** The video on stage ended: what comes next in the list of the day, a video or a game, starts by itself after a countdown. */
   const [goingOn, setGoingOn] = useState(false);
-  useEffect(() => { setGoingOn(false); setOpenedGames([]); }, [selectedLessonId]);
+  useEffect(() => { setGoingOn(false); setOpenedGames([]); setIsPlaying(false); }, [selectedLessonId]);
   // who is writing a comment is not taken to the next video: the countdown stops, and does not start
   const commentDrafts = useRef(new Map<string, string>());
   const writingComment = useRef(false);
@@ -124,10 +125,6 @@ export default function LearningTrackPage({
   const [saveFailed, setSaveFailed] = useState(false);
   // a way out (a link, another video) whose save failed: the person is told the part not saved will not count, and decides
   const [unsavedExit, setUnsavedExit] = useState<(() => void) | null>(null);
-
-  useEffect(() => {
-    setIsPlaying(false);
-  }, [selectedLessonId]);
 
   useEffect(() => {
     let active = true;
@@ -224,7 +221,8 @@ export default function LearningTrackPage({
       : null);
   }, [setSummary, training]);
 
-  useEffect(() => () => setSummary?.(null), [setSummary]);
+  // leaving the day: the progress moved here, so the pages of the trainings ask for the home again
+  useEffect(() => () => { setSummary?.(null); forgetLearningHome(); }, [setSummary]);
 
   useEffect(() => {
     // an extra plays in the provider's player: no session, no resume, nothing to save

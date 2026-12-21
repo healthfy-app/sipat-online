@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import LearningPage, { type LearningSummary } from './LearningPage';
 import { todayInBrasilia } from './trainings/dayOpening';
+import { forgetLearningHome } from './learning/useLearningHome';
 
 const { getAssignedTrack, listAssignedTracks, startPlayback, savePosition, recordRange, sendQuality, primeToken, listComments, sendComment } = vi.hoisted(() => ({
   getAssignedTrack: vi.fn(),
@@ -58,6 +59,8 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  // each test has its own home: the one the last test read is not kept for the next
+  forgetLearningHome();
   sendQuality.mockResolvedValue(undefined);
   primeToken.mockResolvedValue(undefined);
   // the company has its comments off, so nothing of them shows under the video, except where a test turns them on
