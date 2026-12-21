@@ -5,6 +5,7 @@ import { planOptions } from '@/companies/PlanSelect';
 import { Input } from '@/components/ui/input';
 import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import { useCourseCategories } from './useCourseCategories';
+import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
 
 /** Plan columns on a wide screen: the treinamento takes what is left, and the whole grid stays narrow enough to read across. */
@@ -36,8 +37,8 @@ export default function PlanSubjectsPanel() {
 
   /** The treinamentos that match the search, grouped by category (the ones without a category last). */
   const groups = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase('pt-BR');
-    const courses = (data?.courses ?? []).filter(course => !term || course.title.toLocaleLowerCase('pt-BR').includes(term));
+    const term = plain(query.trim());
+    const courses = (data?.courses ?? []).filter(course => !term || plain(course.title).includes(term));
     const byName = new Map<string, Course[]>();
     for (const course of courses) {
       const name = (course.categoryId && categories.find(item => item.id === course.categoryId)?.name) || '';

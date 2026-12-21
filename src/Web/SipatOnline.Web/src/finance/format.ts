@@ -1,6 +1,6 @@
 import type { CompanyPlan, PriceBracket } from '@/api';
 
-export const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+export { money, roundMoney } from '@/lib/format';
 
 /** The day and the hour in Brasília, as the operation reads them. */
 export const when = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
@@ -18,9 +18,6 @@ export const dayOf = (moment: string) => brasiliaDay.format(new Date(moment));
 
 /** Which guess of a renewal the screen shows: the value paid last time, or the site's table. */
 export type Scenario = 'sameValue' | 'sitePrice';
-
-/** Reais without the cents, for the axes and the small places. */
-export const roundMoney = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 
 /** A count of cents as money: the numbers that run up count in cents, so none is lost on the way. */
 export const centsAsMoney = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });

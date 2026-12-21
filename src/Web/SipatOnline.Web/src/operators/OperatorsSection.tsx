@@ -3,6 +3,7 @@ import { listPlatformOperators, type PlatformOperator } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
+import { brasiliaDay } from '@/lib/format';
 import AddOperatorDialog from './AddOperatorDialog';
 
 /** Who has the whole platform, and giving it to someone else. */
@@ -54,7 +55,7 @@ export default function OperatorsSection({ ownLogin }: { ownLogin: string }) {
                   {!operator.isActive && <span className="font-normal text-muted-foreground"> (sem acesso)</span>}
                 </TableCell>
                 <TableCell>{operator.loginIdentifier}</TableCell>
-                <TableCell>{new Date(operator.createdAt).toLocaleDateString('pt-BR')}</TableCell>
+                <TableCell>{brasiliaDay(operator.createdAt)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

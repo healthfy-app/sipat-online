@@ -1,11 +1,12 @@
 import { X } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   addChatWords, listChatCompanies, listChatWords, removeChatWord, setChatCompany, setChatHelp, setChatUnit,
   type ChatBlockedWord, type ChatCompanySwitch,
 } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Page, PageHeader } from '@/components/ui/page';
+import { finder } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import { ChatExports, ChatLaw } from './ChatLawPage';
 import ChatReader from './ChatReader';
@@ -40,24 +41,36 @@ export default function ChatOperationPage() {
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState<'support' | 'faq' | 'read' | 'switches' | 'words' | 'export' | 'law'>('support');
 
+  // two clicks in a row ask twice: only the answers of the last reading reach the screen
+  const lastLoad = useRef(0);
   const load = useCallback(() => {
-    listChatCompanies().then(setCompanies, failure => setError(message(failure)));
-    listChatWords().then(setWords, failure => setError(message(failure)));
+    const asked = ++lastLoad.current;
+    const latest = <T,>(show: (value: T) => void) => (value: T) => { if (asked === lastLoad.current) show(value); };
+    const failed = latest((failure: unknown) => setError(message(failure)));
+    listChatCompanies().then(latest(setCompanies), failed);
+    listChatWords().then(latest(setWords), failed);
   }, []);
   useEffect(load, [load]);
 
-  const act = async (action: () => Promise<unknown>) => {
+  // what is being sent, by the switch or button that sent it: a second click on it waits for the first to finish
+  const [sending, setSending] = useState<ReadonlySet<string>>(new Set());
+  const inFlight = useRef(new Set<string>());
+  const act = async (key: string, action: () => Promise<unknown>) => {
+    if (inFlight.current.has(key)) return;
+    inFlight.current.add(key); setSending(new Set(inFlight.current));
     setError('');
-    try { await action(); } catch (failure) { setError(message(failure)); }
+    try { await action(); } catch (failure) { setError(message(failure)); } finally { inFlight.current.delete(key); setSending(new Set(inFlight.current)); }
     load();
   };
   const add = (event: FormEvent) => {
     event.preventDefault();
     const list = text.split(/[\n,;]+/).map(word => word.trim()).filter(Boolean);
     if (list.length === 0) return;
-    void act(async () => { await addChatWords(list); setText(''); });
+    void act('words', async () => { await addChatWords(list); setText(''); });
   };
-  const shown = (companies ?? []).filter(company => company.name.toLocaleLowerCase('pt-BR').includes(search.trim().toLocaleLowerCase('pt-BR')));
+  // "donima" finds Dônima: the search ignores accents and capitals
+  const found = finder(search);
+  const shown = (companies ?? []).filter(company => found([company.name]));
 
   return (
     <Page>
@@ -98,11 +111,11 @@ export default function ChatOperationPage() {
                     <span className="text-xs text-muted-foreground">Plano {company.plan}{company.inPlan ? '' : ' · os grupos do chat não fazem parte deste plano'}</span>
                   </span>
                   <span className="flex items-center gap-1 text-[0.8125rem] font-medium text-muted-foreground">Pedidos de ajuda
-                    <Switch checked={company.help} label={`Pedidos de ajuda da empresa ${company.name}`} onChange={next => void act(() => setChatHelp(company.id, next))} />
+                    <Switch checked={company.help} disabled={sending.has(`help:${company.id}`)} label={`Pedidos de ajuda da empresa ${company.name}`} onChange={next => void act(`help:${company.id}`, () => setChatHelp(company.id, next))} />
                   </span>
                   <span className="flex items-center gap-1 text-[0.8125rem] font-medium text-muted-foreground">Grupos do chat
-                    <Switch checked={company.enabled} disabled={!company.inPlan && !company.enabled} label={`Grupos do chat da empresa ${company.name}`}
-                      onChange={next => void act(() => setChatCompany(company.id, next))} />
+                    <Switch checked={company.enabled} disabled={(!company.inPlan && !company.enabled) || sending.has(`company:${company.id}`)} label={`Grupos do chat da empresa ${company.name}`}
+                      onChange={next => void act(`company:${company.id}`, () => setChatCompany(company.id, next))} />
                   </span>
                 </div>
                 {company.enabled && company.units.length > 0 && (
@@ -110,7 +123,7 @@ export default function ChatOperationPage() {
                     {company.units.map(unit => (
                       <li className="flex items-center gap-3 rounded-md bg-secondary px-3 py-2" key={unit.id}>
                         <span className="min-w-0 flex-1 truncate text-sm">{unit.name}</span>
-                        <Switch checked={unit.enabled} label={`Grupo da unidade ${unit.name}`} onChange={next => void act(() => setChatUnit(company.id, unit.id, next))} />
+                        <Switch checked={unit.enabled} disabled={sending.has(`unit:${unit.id}`)} label={`Grupo da unidade ${unit.name}`} onChange={next => void act(`unit:${unit.id}`, () => setChatUnit(company.id, unit.id, next))} />
                       </li>
                     ))}
                   </ul>
@@ -132,7 +145,7 @@ export default function ChatOperationPage() {
         <form className="flex items-start gap-2 max-sm:flex-col" onSubmit={add}>
           <textarea aria-label="Palavras para bloquear" className="min-h-18 flex-1 rounded-lg border border-border bg-card px-3 py-2 font-sans text-sm outline-none focus:border-primary max-sm:w-full"
             onChange={event => setText(event.target.value)} placeholder="Uma palavra por linha, ou separadas por vírgula" value={text} />
-          <Button disabled={text.trim().length === 0} type="submit">Bloquear</Button>
+          <Button disabled={text.trim().length === 0 || sending.has('words')} type="submit">{sending.has('words') ? 'Bloqueando…' : 'Bloquear'}</Button>
         </form>
         {words === null ? <p className="m-0 text-sm text-muted-foreground">Carregando…</p> : words.length === 0
           ? <p className="m-0 text-sm text-muted-foreground">Nenhuma palavra bloqueada ainda.</p>
@@ -142,7 +155,7 @@ export default function ChatOperationPage() {
                 <li className="flex items-center gap-1 rounded-full bg-secondary py-1 pr-1 pl-3 text-sm" key={word.id}>
                   {word.word}
                   <button aria-label={`Liberar a palavra ${word.word}`} className="grid size-6 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-muted-foreground hover:bg-border hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                    onClick={() => void act(() => removeChatWord(word.id))} type="button"><X aria-hidden="true" className="size-3.5" /></button>
+                    disabled={sending.has(`word:${word.id}`)} onClick={() => void act(`word:${word.id}`, () => removeChatWord(word.id))} type="button"><X aria-hidden="true" className="size-3.5" /></button>
                 </li>
               ))}
             </ul>

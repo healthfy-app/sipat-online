@@ -15,8 +15,8 @@ const certificate: api.ParticipationCertificate = { id: 'cert', participantName:
 describe('certificates', () => {
   it('keeps each SIPAT in its own card, with its period', async () => {
     vi.mocked(api.listCertificates).mockResolvedValue([
-      { ...pending, sipatEventId: 'new', eventTitle: 'SIPAT 2026', startsAt: '2026-11-09T00:00:00Z', endsAt: '2026-11-13T00:00:00Z' },
-      { ...pending, sipatEventId: 'old', eventTitle: 'SIPAT 2025', startsAt: '2025-11-10T00:00:00Z', endsAt: '2025-11-14T00:00:00Z', certificate },
+      { ...pending, sipatEventId: 'new', eventTitle: 'SIPAT 2026', startsAt: '2026-11-09T00:00:00Z', endsAt: '2026-11-14T00:00:00Z' },
+      { ...pending, sipatEventId: 'old', eventTitle: 'SIPAT 2025', startsAt: '2025-11-10T00:00:00Z', endsAt: '2025-11-15T00:00:00Z', certificate },
     ]);
     render(<CertificatesPage />);
     expect(await screen.findByRole('heading', { name: 'SIPAT 2026' })).toBeVisible();

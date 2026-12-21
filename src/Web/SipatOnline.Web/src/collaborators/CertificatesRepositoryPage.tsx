@@ -10,13 +10,14 @@ import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
+import { brasiliaDay } from '@/lib/format';
 import { saveFile } from '@/lib/saveFile';
 import { cn } from '@/lib/utils';
 import { TrainingSelect } from '@/trainings/TrainingSelect';
 import { useUnitScope } from '@/trainings/unitScope';
 
-// the date printed on the certificate
-const issuedOn = (value: string) => new Date(value).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+// the date printed on the certificate: the day in Brasília
+const issuedOn = brasiliaDay;
 const small = cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'no-underline');
 
 /** The search is sent once the typing stops. */

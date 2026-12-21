@@ -11,6 +11,7 @@ import { useSort } from '@/components/ui/sort';
 import '@/OpsIdentity.css';
 import { pluralize } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
+import { finder } from '@/lib/search';
 import { CountUp } from '@/components/ui/count-up';
 import AddAdministratorDialog from './AddAdministratorDialog';
 import CompanyAccessDialog from './CompanyAccessDialog';
@@ -89,10 +90,10 @@ export default function CompaniesPage() {
     });
   }
 
-  const term = search.trim().toLocaleLowerCase('pt-BR');
+  const found = useMemo(() => finder(search), [search]);
   const visible = useMemo(() => companies.filter((company) =>
-    `${company.name} ${company.key}`.toLocaleLowerCase('pt-BR').includes(term)
-    && matchesStatus(company, statusFilter)), [companies, statusFilter, term]);
+    found([company.name, company.key])
+    && matchesStatus(company, statusFilter)), [companies, statusFilter, found]);
 
   // the numbers of the top speak of what is running: an inactive company and its people are out of them
   // a demonstration is no client: it has a count of its own
@@ -114,7 +115,7 @@ export default function CompaniesPage() {
   const demoList = sorted.filter((company) => company.isDemo);
   const pageItems = clients.slice(page * size, (page + 1) * size);
   // the list opens on the companies that are running; the inactive ones are one choice away
-  const hasFilters = Boolean(term) || statusFilter !== 'active';
+  const hasFilters = search.trim() !== '' || statusFilter !== 'active';
 
   const rowActions: CompanyRowActions = {
     open: (company) => navigate(`/platform/companies/${company.id}`),

@@ -1,6 +1,7 @@
-import { ChartNoAxesColumn, KeyRound, Lock, MapPinned, MoreHorizontal, Pencil, Search, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
+import { KeyRound, Lock, Search, Trash2, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useDebounced } from '@/lib/useDebounced';
 import { cn } from '@/lib/utils';
 import { TrainingSelect } from '@/trainings/TrainingSelect';
 import { unplacedName, useUnitScope } from '@/trainings/unitScope';
@@ -10,31 +11,29 @@ import {
   changeUserStatus, getCompanyRegistry, listAllParticipants, listLearningParticipation, listParticipantProfiles, NO_UNIT, partnerActing,
   type CompanyLevel, type CompanyRegistry, type LearningParticipantProgress, type MovedCoordinator, type ParticipantAccount, type ParticipantProfile,
 } from '@/api';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader, Stat } from '@/components/ui/page';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
 import DelegateDialog from '@/coordination/DelegateDialog';
 import MovedCoordinatorsDialog from '@/coordination/MovedCoordinatorsDialog';
 import LoadingState from '@/LoadingState';
 import { usePlan } from '@/plans/PlanContext';
-import {
-  filterParticipantProgress, receiving, summarizeParticipants, type ParticipantProgressSummary,
-} from '@/participantProgress';
+import { filterParticipantProgress, receiving, summarizeParticipants } from '@/participantProgress';
 import { companyReportCsv, reportFileName } from '@/participantReports';
 import { DeleteAccountsDialog, PromoteDialog, ResetPasswordsDialog } from './AccountDialogs';
 import AddCollaboratorsDialog from './AddCollaboratorsDialog';
+import CollaboratorsTable from './CollaboratorsTable';
 import { downloadCsv } from './csvFile';
 import EditCollaboratorDialog from './EditCollaboratorDialog';
-import { LevelBadge, may } from './levels';
+import { may } from './levels';
 import PlacementDialog from './PlacementDialog';
 import { filterByPlacement, type PlacementFilter } from './profileFilter';
 import ProgressDialog from './ProgressDialog';
 import UnplacedNotice from './UnplacedNotice';
-import { filters, initials, levelFilters, missingFields, statusText, type ListFilter } from './collaboratorsLists';
+import { filters, levelFilters, missingFields, type ListFilter } from './collaboratorsLists';
+
+const byName = new Intl.Collator('pt-BR');
 
 /**
  * The collaborators of the company (a coordinator's: of their units) in one list: who they are, how far each one got in
@@ -132,12 +131,15 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
     return inScope.filter(person => !outside.has(person.id));
   }, [inScope, within, training.selectedId, showOutside, filter]);
   const summaries = useMemo(() => summarizeParticipants(listed, trainingRows), [listed, trainingRows]);
+  // the list follows the search once the typing pauses, not at every key
+  const typed = useDebounced(search);
   const visible = useMemo(
-    () => filterParticipantProgress(summaries, search, filter === 'active' ? 'all' : filter)
+    () => filterParticipantProgress(summaries, typed, filter === 'active' ? 'all' : filter)
       .filter(item => filter !== 'active' || item.participant.isActive)
-      .sort((a, b) => a.participant.displayName.localeCompare(b.participant.displayName, 'pt-BR')),
-    [summaries, search, filter],
+      .sort((a, b) => byName.compare(a.participant.displayName, b.participant.displayName)),
+    [summaries, typed, filter],
   );
+  const listKey = JSON.stringify([typed, filter, unitFilter, sectorFilter, levelFilter, training.selectedId, showOutside]);
   const groups = training.current ? audiences.get(training.current.id) : undefined;
   const audience = groups && registry && unitScope.units.length > 0 ? forWhom(groups, registry) : null;
   // only active people count: someone who can no longer enter does not need their registration completed
@@ -149,7 +151,6 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
       .map(item => ({ ...item, count: active.filter(person => item.missing(profiles.get(person.id))).length }))
       .filter(item => item.count > 0);
   }, [people, profiles, registry]);
-  const nameOf = (items: { id: string; name: string }[] | undefined, id: string | null | undefined) => items?.find(item => item.id === id)?.name ?? '—';
   // the numbers on top follow the unit and the sector picked, so a unit or a sector is read at a glance; with a training
   // chosen they are only of who receives it
   const counts = useMemo(() => {
@@ -294,67 +295,9 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
     {!people && <LoadingState>Carregando os colaboradores...</LoadingState>}
     {people && people.length === 0 && !error && <EmptyState action={<Button onClick={add} variant={readOnly ? 'outline' : 'default'}>{readOnly && <Lock />} Adicionar colaboradores</Button>} description="Adicione um a um ou importe uma planilha." title="Nenhum colaborador ainda." />}
     {people && people.length > 0 && visible.length === 0 && <EmptyState description="Tente outro nome ou login, ou mude o filtro." title="Nenhum colaborador encontrado." />}
-    {visible.length > 0 && <>
-      <Table aria-label="Colaboradores da empresa">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-10" scope="col">
-              <input aria-label="Selecionar todos os listados" checked={allSelected} className="size-4 accent-[var(--brand-primary)]" onChange={() => setSelected(allSelected ? new Set() : new Set(ids))} type="checkbox" />
-            </TableHead>
-            <TableHead scope="col">Colaborador</TableHead>
-            {showPlacement && <TableHead className="max-md:hidden" scope="col">Unidade</TableHead>}
-            {showPlacement && <TableHead className="max-md:hidden" scope="col">Setor</TableHead>}
-            <TableHead className="max-sm:hidden" scope="col">Situação</TableHead>
-            <TableHead scope="col">Andamento</TableHead>
-            <TableHead className="text-right" scope="col"><span className="sr-only">Ações</span></TableHead>
-            <TableHead className="sticky right-0 bg-card" scope="col"><span className="sr-only">Excluir</span></TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {visible.map((summary: ParticipantProgressSummary) => {
-            const person = summary.participant;
-            return <TableRow data-state={selected.has(person.id) ? 'selected' : undefined} key={person.id}>
-              <TableCell>
-                <input aria-label={`Selecionar ${person.displayName}`} checked={selected.has(person.id)} className="size-4 accent-[var(--brand-primary)]" onChange={() => toggle(person.id)} type="checkbox" />
-              </TableCell>
-              {/* the name is what the row is found by: it keeps its room, and the table scrolls before it is cut */}
-              <TableCell className="min-w-52">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-accent-foreground">{initials(person.displayName)}</span>
-                  <div className="grid min-w-0"><span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5"><strong className="truncate text-sm">{person.displayName}</strong><LevelBadge level={person.level} /></span><span className="truncate text-xs text-muted-foreground">{person.loginIdentifier}</span></div>
-                </div>
-              </TableCell>
-              {showPlacement && <TableCell className="max-md:hidden text-sm">
-                {unitScope.units.length > 0 && person.isActive && !profiles.get(person.id)?.unitId ? <Badge variant="warning">{unplacedName}</Badge> : nameOf(registry.units, profiles.get(person.id)?.unitId)}
-              </TableCell>}
-              {showPlacement && <TableCell className="max-md:hidden text-sm">{nameOf(registry.sectors, profiles.get(person.id)?.sectorId)}</TableCell>}
-              <TableCell className="max-sm:hidden"><Badge variant={person.isActive ? (summary.status === 'completed' ? 'success' : 'default') : 'neutral'}>{statusText[summary.status]}</Badge></TableCell>
-              <TableCell>
-                <div aria-label={`${summary.overallProgressPercentage}% concluído`} aria-valuemax={100} aria-valuemin={0} aria-valuenow={summary.overallProgressPercentage} className="flex min-w-28 items-center gap-2" role="progressbar">
-                  <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${summary.overallProgressPercentage}%` }} /></span>
-                  <strong className="w-10 text-right text-xs tabular-nums">{summary.overallProgressPercentage}%</strong>
-                </div>
-              </TableCell>
-              <TableCell className="text-right">
-                <div className="inline-flex gap-1.5">
-                  <Button aria-label={`Ver andamento de ${person.displayName}`} onClick={() => setViewing(person)} size="sm" title="Ver andamento" variant="ghost"><ChartNoAxesColumn className="min-[1600px]:hidden" /><span className="max-[1599px]:sr-only">Ver andamento</span></Button>
-                  {may(person, 'Record') && <Button aria-label={`Editar ${person.displayName}`} onClick={() => (readOnly ? explain('closed') : setEditing(person))} size="sm" variant="outline">{readOnly ? <Lock /> : <Pencil />} Editar</Button>}
-                  {(delegable(person) || (canAppoint && person.isActive && person.level !== 'Administrator')) && <DropdownMenu modal={false}>
-                    <DropdownMenuTrigger asChild><Button aria-label={`Ações de ${person.displayName}`} size="icon-sm" variant="ghost"><MoreHorizontal /></Button></DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                      {delegable(person) && <DropdownMenuItem onSelect={() => rowAccountAction(person, 'delegate')}><MapPinned /> {person.level === 'Coordinator' ? 'Mudar coordenação' : 'Delegar coordenação'}</DropdownMenuItem>}
-                      {canAppoint && <DropdownMenuItem onSelect={() => rowAccountAction(person, 'promote')}>{readOnly ? <Lock /> : <ShieldCheck />} Tornar administrador</DropdownMenuItem>}
-                    </DropdownMenuContent>
-                  </DropdownMenu>}
-                </div>
-              </TableCell>
-              {/* held at the right edge: never hidden by the table scroll */}
-              <TableCell className="sticky right-0 bg-card">{person.isActive && may(person, 'Account') && !partnerActing() && <Button aria-label={`Excluir ${person.displayName}`} onClick={() => rowAccountAction(person, 'delete')} size="sm" variant="danger">{readOnly ? <Lock /> : <Trash2 />} <span className="max-sm:sr-only">Excluir</span></Button>}</TableCell>
-            </TableRow>;
-          })}
-        </TableBody>
-      </Table>
-    </>}
+    {visible.length > 0 && <CollaboratorsTable canAppoint={canAppoint} delegable={delegable} onEdit={person => (readOnly ? explain('closed') : setEditing(person))}
+      onRowAction={rowAccountAction} onToggle={toggle} onToggleAll={() => setSelected(allSelected ? new Set() : new Set(ids))} onView={setViewing}
+      placement={showPlacement ? { profiles, registry, flagUnplaced: unitScope.units.length > 0 } : null} readOnly={readOnly} resetKey={listKey} rows={visible} selected={selected} />}
 
     {editing && <EditCollaboratorDialog onClose={() => setEditing(null)} onSaved={edited} person={editing} profiles={profiles ? [...profiles.values()] : []} profile={profiles ? (profiles.get(editing.id) ?? { id: editing.id, registrationNumber: null, email: null, phone: null, unitId: null, sectorId: null }) : undefined} registry={registry} />}
     {placing && registry && profiles && <PlacementDialog onClose={() => setPlacing(false)} onRegistryChanged={setRegistry} people={placeable.map(person => person.id)} profiles={profiles} registry={registry}
