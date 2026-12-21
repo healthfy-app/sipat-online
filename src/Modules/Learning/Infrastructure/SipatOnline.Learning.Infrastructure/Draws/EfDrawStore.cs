@@ -19,6 +19,22 @@ public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDr
         return LoadAsync(draws, tenantId, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<DrawOutline>> OutlinesAsync(Guid tenantId, CancellationToken cancellationToken)
+    {
+        var draws = await LoadAsync(db.PrizeDraws.AsNoTracking().OfCompany(tenantId), tenantId, cancellationToken, onlyDrawn: true);
+        if (draws.Count == 0) return [];
+        var ids = draws.Select(draw => draw.Id).ToArray();
+        // how many are in each urn, counted in the database: the urns themselves stay there
+        var people = await db.PrizeDrawEntries.AsNoTracking().OfCompany(tenantId).Where(entry => ids.Contains(entry.DrawId))
+            .GroupBy(entry => entry.DrawId).Select(group => new { group.Key, Count = group.Count() })
+            .ToDictionaryAsync(item => item.Key, item => item.Count, cancellationToken);
+        return draws.Select(draw => new DrawOutline(draw, people.GetValueOrDefault(draw.Id))).ToArray();
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, DrawEntry>> EntriesOfAsync(Guid tenantId, Guid personId, CancellationToken cancellationToken) =>
+        await db.PrizeDrawEntries.AsNoTracking().OfCompany(tenantId).Where(entry => entry.ParticipantId == personId)
+            .ToDictionaryAsync(entry => entry.DrawId, entry => new DrawEntry(entry.ParticipantId, entry.UnitId, entry.DaysDone, entry.Chances), cancellationToken);
+
     public async Task AddAsync(PrizeDraw draw, IReadOnlyList<DrawPhoto> photos, CancellationToken cancellationToken)
     {
         db.PrizeDraws.Add(new PrizeDrawEntity
@@ -84,11 +100,16 @@ public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDr
             await db.SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (exception.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
         {
-            // the place in the order was taken at the same moment: the first one stands
+            // the place in the order was taken at the same moment: the first one stands (any other failure goes up to the log)
             db.Entry(row).State = EntityState.Detached;
             return false;
+        }
+        catch
+        {
+            db.Entry(row).State = EntityState.Detached;
+            throw;
         }
     }
 
@@ -163,18 +184,22 @@ public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDr
             DaysDone = entry.DaysDone,
             Chances = entry.Chances,
         }));
-        await db.SaveChangesAsync(cancellationToken);
+        // a failed urn leaves nothing behind for the next draw of the turn to send again
+        try { await db.SaveChangesAsync(cancellationToken); }
+        catch { db.ChangeTracker.Clear(); throw; }
         await db.PrizeDraws.OfCompany(tenantId).Where(draw => draw.Id == drawId)
             .ExecuteUpdateAsync(set => set.SetProperty(draw => draw.UrnCode, urnCode), cancellationToken);
     }
 
-    private async Task<IReadOnlyList<PrizeDraw>> LoadAsync(IQueryable<PrizeDrawEntity> query, Guid? tenantId, CancellationToken cancellationToken)
+    /// <param name="onlyDrawn">Reads, of each urn, only the entries of the people drawn (see <see cref="DrawOutline"/>).</param>
+    private async Task<IReadOnlyList<PrizeDraw>> LoadAsync(IQueryable<PrizeDrawEntity> query, Guid? tenantId, CancellationToken cancellationToken, bool onlyDrawn = false)
     {
         var draws = await query.OrderByDescending(draw => draw.CreatedAt).ToListAsync(cancellationToken);
         if (draws.Count == 0) return [];
         var ids = draws.Select(draw => draw.Id).ToArray();
-        var entries = (await Of(db.PrizeDrawEntries.AsNoTracking(), tenantId).Where(entry => ids.Contains(entry.DrawId)).ToListAsync(cancellationToken))
-            .ToLookup(entry => entry.DrawId);
+        var entryRows = Of(db.PrizeDrawEntries.AsNoTracking(), tenantId).Where(entry => ids.Contains(entry.DrawId));
+        if (onlyDrawn) entryRows = entryRows.Where(entry => db.PrizeDrawPicks.Any(pick => pick.DrawId == entry.DrawId && pick.ParticipantId == entry.ParticipantId));
+        var entries = (await entryRows.ToListAsync(cancellationToken)).ToLookup(entry => entry.DrawId);
         var picks = (await Of(db.PrizeDrawPicks.AsNoTracking(), tenantId).Where(pick => ids.Contains(pick.DrawId)).ToListAsync(cancellationToken))
             .ToLookup(pick => pick.DrawId);
         var photos = (await Of(db.PrizeDrawPhotos.AsNoTracking(), tenantId).Where(photo => ids.Contains(photo.DrawId))

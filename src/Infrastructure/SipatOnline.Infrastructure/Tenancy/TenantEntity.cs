@@ -40,7 +40,7 @@ public sealed class TenantEntity
     /// <summary>How many active participants the company may have, as it was sold (see <see cref="PeopleLimit"/>); null is no limit. The operation changes it.</summary>
     public int? MaxPeople { get; set; }
 
-    /// <summary>How much room the company has for the videos it sends, in bytes; null is the standard (see <see cref="CompanyVideoQuota"/>). The operation changes it.</summary>
+    /// <summary>How much room the company has for the videos it sends, in bytes; null is the standard (see <see cref="SipatOnline.Learning.Application.Catalog.CompanyVideoQuota"/>). The operation changes it.</summary>
     public long? VideoQuotaBytes { get; set; }
 
     /// <summary>When the company accepted the terms for sending its own videos; null until its first one.</summary>

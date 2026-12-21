@@ -13,14 +13,19 @@ namespace SipatOnline.Tenancy.Application.Partners;
 /// </summary>
 public sealed class NewAddress(ITenantStore tenants, ICompanySettingsStore companies, IPortalAddresses addresses)
 {
+    /// <summary>The address alone, born as the platform makes every company: refused when it is the operation's or already in use.</summary>
+    public Task<Result<Tenant>> OpenAsync(Tenant tenant, CancellationToken cancellationToken) =>
+        addresses.IsOperation(tenant.Key.Value)
+            ? Task.FromResult(Result<Tenant>.Failure(TenancyErrors.KeyDuplicate))
+            : tenants.AddAsync(tenant, cancellationToken);
+
     public async Task<Result<Tenant>> OpenAsync(Tenant tenant, Func<CompanySettings, CompanySettings> born, CancellationToken cancellationToken)
     {
-        if (addresses.IsOperation(tenant.Key.Value)) return Result<Tenant>.Failure(TenancyErrors.KeyDuplicate);
-        var added = await tenants.AddAsync(tenant, cancellationToken);
+        var added = await OpenAsync(tenant, cancellationToken);
         if (!added.IsSuccess) return added;
         var settings = await companies.FindAsync(tenant.Id.Value, cancellationToken)
             ?? throw new InvalidOperationException($"The address {tenant.Id.Value:D} was just created and is not there.");
-        await companies.SaveAsync(born(settings), cancellationToken);
-        return added;
+        var saved = await companies.TrySaveAsync(born(settings), cancellationToken);
+        return saved.IsSuccess ? added : Result<Tenant>.Failure(saved.Error);
     }
 }

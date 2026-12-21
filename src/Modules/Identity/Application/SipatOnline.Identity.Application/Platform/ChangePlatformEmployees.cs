@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Identity.Application.Accounts;
 using SipatOnline.Identity.Application.Users;
 
 namespace SipatOnline.Identity.Application.Platform;
@@ -7,7 +8,8 @@ namespace SipatOnline.Identity.Application.Platform;
 /// <summary>The operator activates or deactivates several participants of a company at once, with one history entry each.</summary>
 public sealed class ChangePlatformEmployees(
     PlatformOperatorCheck operation,
-    IPlatformEmployeeStatusStore status,
+    IPlatformCompanyQueries companies,
+    AccountAccess access,
     IApplicationUnitOfWork unitOfWork,
     IAuditTrail audit,
     TimeProvider clock) : IUseCase<ChangePlatformEmployeesCommand, PlatformEmployeeStatusChange>
@@ -21,13 +23,17 @@ public sealed class ChangePlatformEmployees(
         if (string.IsNullOrWhiteSpace(operation.ActorId)) return Result<PlatformEmployeeStatusChange>.Failure(PlatformDirectoryErrors.ActorRequired);
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var outcome = await status.SetActiveAsync(command.TenantId, ids, command.IsActive, cancellationToken);
-        if (outcome is null) return Result<PlatformEmployeeStatusChange>.Failure(PlatformDirectoryErrors.CompanyNotFound);
+        if (!await companies.ExistsAsync(command.TenantId, cancellationToken))
+            return Result<PlatformEmployeeStatusChange>.Failure(PlatformDirectoryErrors.CompanyNotFound);
+        var tenant = new TenantId(command.TenantId);
+        var outcome = command.IsActive
+            ? await access.ReactivateAsync(tenant, ids, told: true, cancellationToken)
+            : await access.DeactivateAsync(tenant, ids, cancellationToken);
         if (!outcome.IsSuccess) return Result<PlatformEmployeeStatusChange>.Failure(outcome.Error);
 
         foreach (var userId in outcome.Value)
         {
-            await audit.WriteAsync(new AuditRecord(operation.ActorId, new TenantId(command.TenantId),
+            await audit.WriteAsync(new AuditRecord(operation.ActorId, tenant,
                 command.IsActive ? "identity.user.activated" : "identity.user.deactivated", "user", userId.ToString("D"), clock.GetUtcNow()), cancellationToken);
         }
 

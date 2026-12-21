@@ -252,6 +252,15 @@ export function companyEditorLinks<T>(value: T): T {
   return JSON.parse(JSON.stringify(value).replaceAll(`${platformCatalog}/`, `${trainingEditor}/`)) as T;
 }
 
+/**
+ * The other way round: links the server already gave as the company's own routes (cover, video file), back to the
+ * catalog's for the operation inside a company, whose <img> and <video> cannot send the company header.
+ */
+export function operationCatalogLinks<T>(value: T): T {
+  if (!adminCompany() || partnerActing()) return value;
+  return JSON.parse(JSON.stringify(value).replaceAll(`${trainingEditor}/videos/`, `${platformCatalog}/videos/`)) as T;
+}
+
 export async function primeAntiforgeryToken(): Promise<void> {
   try {
     await currentAntiforgeryToken();

@@ -3,14 +3,13 @@ namespace SipatOnline.Engagement.Application.Chat;
 /// <summary>The accounts, companies and groups, as the chat reads them.</summary>
 public interface IChatDirectory
 {
-    Task<ChatMember?> MemberAsync(Guid user, CancellationToken cancellationToken);
+    /// <summary>The account and the company of the address, in one reading.</summary>
+    Task<ChatMember?> MemberAsync(Guid user, Guid tenant, CancellationToken cancellationToken);
 
-    Task<ChatCompany?> CompanyAsync(Guid tenant, CancellationToken cancellationToken);
+    /// <summary>The account, the company of the address and how the person stands in the chat, in one reading.</summary>
+    Task<(ChatMember Member, ChatStanding Standing)?> SeatAsync(Guid user, Guid tenant, CancellationToken cancellationToken);
 
     Task<string?> PictureAsync(Guid user, CancellationToken cancellationToken);
-
-    /// <summary>The groups the viewer is in: the general one first, then the units by name.</summary>
-    Task<IReadOnlyList<(Guid? Unit, string Name)>> GroupsAsync(ChatViewer viewer, CancellationToken cancellationToken);
 
     /// <summary>The unit is of the company of the address, active, and its chat is on.</summary>
     Task<bool> OpenUnitAsync(Guid unit, CancellationToken cancellationToken);

@@ -9,7 +9,7 @@ namespace SipatOnline.Learning.Infrastructure.Captions;
 /// the other languages are billed by Workers AI and are still asked for in the library.
 /// </summary>
 public sealed class SignLanguageCatchUp(
-    PlatformDbContext db, VideoCaptionProcessor processor, VideoCaptionOptions options, TimeProvider clock)
+    PlatformDbContext db, CaptionCommands commands, VideoCaptionOptions options, TimeProvider clock)
 {
     /// <summary>How many videos went to the queue. What the operation turned off, or sent by hand, is left alone.</summary>
     public async Task<int> QueueAsync(CancellationToken cancellationToken)
@@ -34,6 +34,6 @@ public sealed class SignLanguageCatchUp(
                     .SetProperty(caption => caption.Attempts, 0)
                     .SetProperty(caption => caption.UpdatedAt, now),
                 cancellationToken);
-        return again + await processor.RequestMissingTranslationsAsync(signs, cancellationToken);
+        return again + await commands.RequestMissingTranslationsAsync(signs, cancellationToken);
     }
 }

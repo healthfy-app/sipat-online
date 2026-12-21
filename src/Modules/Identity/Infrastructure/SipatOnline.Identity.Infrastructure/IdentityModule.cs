@@ -70,7 +70,7 @@ public static class IdentityModule
         services.AddScoped<IPlatformUserQueries, EfPlatformUserQueries>();
         services.AddScoped<IPlatformOperatorStore, EfPlatformOperatorStore>();
         services.AddScoped<IPlatformEmployeeQueries, EfPlatformEmployeeQueries>();
-        services.AddScoped<IPlatformEmployeeStatusStore, EfPlatformEmployeeStatusStore>();
+        services.AddScoped<IAccountAccessStore, EfAccountAccessStore>();
         services.AddScoped<EmployeeLessonProgress>();
         services.AddScoped<IPlatformUserManagementStore, EfPlatformUserManagementStore>();
         services.AddScoped<EfInitialClientAdminProvisioner>();
@@ -102,6 +102,7 @@ public static class IdentityModule
         services.AddScoped<UserAccess>();
         services.AddScoped<UserJournal>();
         services.AddScoped<ManagedUsers>();
+        services.AddScoped<AccountAccess>();
         services.AddScoped<CompanyPeopleAccess>();
         services.AddScoped<PersonalDataExport>();
         services.AddScoped<ImportLineUpdate>();

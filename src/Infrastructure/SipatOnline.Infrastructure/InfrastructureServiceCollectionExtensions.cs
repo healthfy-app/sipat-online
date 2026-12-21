@@ -95,27 +95,12 @@ public static class InfrastructureServiceCollectionExtensions
                 "Learning completion threshold must be between 1 and 100.")
             .ValidateOnStart();
 
+        // the connection string is the same for the whole life of the process: built once, not on every request's scope
+        string? prepared = null;
         services.AddDbContext<PlatformDbContext>((serviceProvider, options) =>
         {
-            var connectionString = serviceProvider
-                .GetRequiredService<IConfiguration>()
-                .GetConnectionString("SipatOnline");
-            if (string.IsNullOrWhiteSpace(connectionString))
-            {
-                throw new InvalidOperationException(
-                    "ConnectionStrings:SipatOnline must be configured with User Secrets or an environment variable.");
-            }
-
-            // PostgreSQL JIT adds ~250 ms to small catalog queries with join plans.
-            var builder = new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
-            if (string.IsNullOrWhiteSpace(builder.Options))
-            {
-                builder.Options = "-c jit=off";
-            }
-
-            options.UseNpgsql(
-                builder.ConnectionString,
-                npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName));
+            prepared ??= Prepare(serviceProvider.GetRequiredService<IConfiguration>().GetConnectionString("SipatOnline"));
+            options.UseNpgsql(prepared, npgsql => npgsql.MigrationsAssembly(typeof(PlatformDbContext).Assembly.FullName));
         });
 
         // Keys live in the database so every instance (and every restart) reads the same ring.
@@ -170,7 +155,6 @@ public static class InfrastructureServiceCollectionExtensions
         });
 
         services.AddAuthorization(AccessPolicies.Add);
-
         services.AddHttpContextAccessor();
         services.AddSingleton<TimeProvider>(TimeProvider.System);
         services.AddScoped<RequestTenantContext>();
@@ -196,8 +180,9 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<SipatOnline.Infrastructure.Signup.SignupAccounts>();
         // the company's chat: what it keeps in memory is one for the whole API
         services.AddSingleton<SipatOnline.Infrastructure.Chat.ChatPulse>();
-        // the comments under the videos
-        // the help: people ask their administration, the administration asks the operation, and the frequent questions
+        // the uploads a company sends straight to the bucket: whose each one is, and its room checked at the end
+        services.AddScoped<ICompanyVideoUploadStore, SipatOnline.Infrastructure.Tenancy.EfCompanyVideoUploadStore>();
+        services.AddScoped<CompanyVideoUploads>();
         services.AddSingleton<ICertificatePdfRenderer, CertificatePdfRenderer>();
         // the PDFs of the certificates in R2 (or the local folder), in the tree company / unit / sector / person / date
         services.AddSingleton<CertificateArchiveSignal>();
@@ -206,8 +191,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddHostedService<CertificateArchiveWorker>();
         services.AddSingleton<SipatOnline.Learning.Application.Quality.IPlaybackQualityPdfRenderer, PlaybackQualityPdfRenderer>();
         services.AddScoped<IPlatformCourseCatalogStore, EfPlatformCourseCatalogStore>();
+        services.AddScoped<ICompanyCatalogReads, EfCompanyCatalogReads>();
         services.AddScoped<CatalogAccessGrant>();
-        services.AddScoped<PlatformCourseCatalogService>();
         ValidatePlaybackProviderSetting(configuration);
         services.AddSingleton<IHostedService>(provider =>
             new PlaybackProviderStartupCheck(provider.GetRequiredService<IHostEnvironment>(), configuration));
@@ -227,6 +212,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<PlatformUserManagementService>();
         services.AddScoped<IApplicationUnitOfWork, EfApplicationUnitOfWork>();
         services.AddScoped<IAuditTrail, EfAuditTrail>();
+        services.AddScoped<AuditedChange>();
         services.AddScoped<DatabaseInitializer>();
 
         return services;
@@ -264,6 +250,20 @@ public static class InfrastructureServiceCollectionExtensions
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    private static string Prepare(string? connectionString)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "ConnectionStrings:SipatOnline must be configured with User Secrets or an environment variable.");
+        }
+
+        // PostgreSQL JIT adds ~250 ms to small catalog queries with join plans.
+        var builder = new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
+        if (string.IsNullOrWhiteSpace(builder.Options)) builder.Options = "-c jit=off";
+        return builder.ConnectionString;
     }
 
     private static bool UseDevelopmentPlayback(IServiceProvider provider, IConfiguration configuration)

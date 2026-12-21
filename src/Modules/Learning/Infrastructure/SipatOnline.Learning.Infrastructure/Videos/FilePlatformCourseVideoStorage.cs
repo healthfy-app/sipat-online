@@ -44,7 +44,7 @@ public sealed class FilePlatformCourseVideoStorage(
         }
 
         if (videoId == Guid.Empty ||
-            declaredSize is < 1 or > PlatformCourseCatalogService.MaximumVideoSizeBytes)
+            declaredSize is < 1 or > VideoUploadRules.MaximumSizeBytes)
         {
             return Failure(
                 "learning.platform_course.video_size_invalid",
@@ -76,7 +76,7 @@ public sealed class FilePlatformCourseVideoStorage(
                 }
 
                 totalBytes += bytesRead;
-                if (totalBytes > PlatformCourseCatalogService.MaximumVideoSizeBytes)
+                if (totalBytes > VideoUploadRules.MaximumSizeBytes)
                 {
                     return Failure(
                         "learning.platform_course.video_size_invalid",

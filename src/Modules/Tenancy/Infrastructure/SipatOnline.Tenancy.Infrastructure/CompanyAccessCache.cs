@@ -24,11 +24,23 @@ public sealed class CompanyAccessCache(TimeProvider clock, IOptions<TenancyOptio
         }
 
         var company = await load(cancellationToken);
+        if (entries.Count >= MaximumEntries) DropExpired(now);
         entries[tenantId] = new Entry(company, now.Add(options.Value.HostCacheLifetime));
         return company;
     }
 
     public void Forget(Guid tenantId) => entries.TryRemove(tenantId, out _);
+
+    // an address made up by whoever scans the subdomains is kept too (as "none"): past this many, the ones out of date go
+    private const int MaximumEntries = 10_000;
+
+    private void DropExpired(DateTimeOffset now)
+    {
+        foreach (var (key, entry) in entries)
+        {
+            if (entry.ExpiresAt <= now) entries.TryRemove(key, out _);
+        }
+    }
 
     private sealed record Entry(CachedCompanyAccess Company, DateTimeOffset ExpiresAt);
 }

@@ -26,6 +26,7 @@
     <ProjectReference Include="..\..\src\Modules\Tenancy\Infrastructure\SipatOnline.Tenancy.Infrastructure\SipatOnline.Tenancy.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sipats\Application\SipatOnline.Sipats.Application\SipatOnline.Sipats.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\Learning\Application\SipatOnline.Learning.Application\SipatOnline.Learning.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Engagement\Application\SipatOnline.Engagement.Application\SipatOnline.Engagement.Application.csproj" />
   </ItemGroup>
 
 </Project>

@@ -36,6 +36,20 @@ internal sealed class SiteCeiling(TimeProvider clock)
         }
     }
 
+    /// <summary>
+    /// Gives back one taken for the address, when what it was taken for was refused. Taken in a stretch that has ended, it
+    /// frees one of the new stretch instead: one more try, never one less.
+    /// </summary>
+    public void GiveBack(string? address)
+    {
+        var who = Who(address);
+        lock (door)
+        {
+            if (all > 0) all--;
+            if (taken.GetValueOrDefault(who) is > 0 and var mine) taken[who] = mine - 1;
+        }
+    }
+
     /// <summary>Whoever has an IPv6 address has the 2^64 of its network: they count as one.</summary>
     private static string Who(string? address) =>
         IPAddress.TryParse(address, out var ip) && ip is { AddressFamily: AddressFamily.InterNetworkV6, IsIPv4MappedToIPv6: false }

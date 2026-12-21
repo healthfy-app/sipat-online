@@ -2,7 +2,7 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Identity.Application.Accounts;
 
-/// <summary>What changes the account itself: the administrator's profile, and whether it still has the access.</summary>
+/// <summary>What changes the account itself: the administrator's profile. Its access is <see cref="IAccountAccessStore"/>'s.</summary>
 public interface ICompanyAccountStore
 {
     /// <summary>Whether this person administrates the company.</summary>
@@ -19,10 +19,4 @@ public interface ICompanyAccountStore
     /// carry the old profile end. Saves what was written meanwhile.
     /// </summary>
     Task<Result<bool>> TakeAdministrationAsync(TenantId tenantId, Guid userId, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Takes the access of these people's active accounts, ending their sessions, and the units they coordinate. It is
-    /// saved with the transaction. Gives back whose access was taken.
-    /// </summary>
-    Task<IReadOnlyList<Guid>> DeactivateAsync(TenantId tenantId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken);
 }

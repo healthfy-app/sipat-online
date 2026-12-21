@@ -28,6 +28,8 @@ public sealed class CompanyFilterExceptionsTests
         ["src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/Persistence/EfSignupLinkStore.cs"] = 1,
         // a quality report sent with another company's session id is refused, not taken as a new session
         [Infrastructure + "Learning/EfPlaybackQualityStore.cs"] = 1,
+        // a YouTube or Vimeo link is unique on the whole platform: one another company registered is found to be refused (409)
+        [Infrastructure + "Learning/EfPlatformCourseCatalogStore.cs"] = 1,
         // the operation's game library counts every company, in one cache entry
         [Infrastructure + "Learning/GameRanking.cs"] = 1,
         // the panel of a partner reads the trainings of the companies linked to it, from the partner's address

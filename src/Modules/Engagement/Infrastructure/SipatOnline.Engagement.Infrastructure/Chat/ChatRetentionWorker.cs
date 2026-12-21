@@ -35,6 +35,8 @@ public sealed class ChatRetentionWorker(IServiceScopeFactory scopes, TimeProvide
                 if (comments > 0) logger.LogInformation("{Count} video comments past their time were deleted", comments);
                 var help = await HelpRetention.PurgeAsync(db, clock.GetUtcNow(), stoppingToken);
                 if (help > 0) logger.LogInformation("{Count} help requests past their time were deleted", help);
+                var playback = await SipatOnline.Infrastructure.Learning.PlaybackRetention.PurgeAsync(db, clock.GetUtcNow(), stoppingToken);
+                if (playback > 0) logger.LogInformation("{Count} playback sessions past their time were deleted", playback);
                 await Task.Delay(TimeSpan.FromHours(24), stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

@@ -17,6 +17,8 @@ public sealed class OpenDoorsTests
         // the machine's own pulse, and the description of the API, which only a development machine has
         "ANY /health",
         "GET /health/conversion",
+        // the same pulse with the database checked: healthy or not, nothing about the data comes out
+        "ANY /health/ready",
         "GET /openapi/{documentName}.json",
         // an error of the page goes in, nothing comes out; a link to a training answers only the name in the company's address
         "POST /api/client-errors",

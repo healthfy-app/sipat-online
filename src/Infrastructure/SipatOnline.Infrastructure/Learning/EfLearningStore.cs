@@ -221,16 +221,17 @@ public sealed class EfLearningStore(
             .ToArray();
 
     public Task<IReadOnlyList<LearningExperience>> ListAssignedExperiencesAsync(
-        TenantId tenantId,
-        Guid participantId,
-        CancellationToken cancellationToken) =>
-        LoadAssignedExperiencesAsync(tenantId, participantId, null, TrainingFreeze.None, cancellationToken);
+        TenantId tenantId, Guid participantId, TrainingFreeze freeze, CancellationToken cancellationToken) =>
+        LoadAssignedExperiencesAsync(tenantId, participantId, null, freeze, cancellationToken);
 
     public Task<IReadOnlyList<LearningParticipantProgress>> ListParticipantProgressAsync(
         TenantId tenantId,
         PeopleScope scope,
         CancellationToken cancellationToken) =>
         ListParticipantProgressAsync(tenantId, null, scope, cancellationToken);
+
+    public Task<IReadOnlyList<LearningParticipantProgress>> ListTrainingProgressAsync(TenantId tenantId, Guid sipatEventId, PeopleScope scope, CancellationToken cancellationToken) =>
+        ListParticipantProgressAsync(tenantId, null, scope, cancellationToken, sipatEventId);
 
     public Task<IReadOnlySet<Guid>?> VisibleTrainingsAsync(TenantId tenantId, CancellationToken cancellationToken) =>
         trainings.VisibleIdsAsync(tenantId.Value, cancellationToken);
@@ -245,144 +246,13 @@ public sealed class EfLearningStore(
         CancellationToken cancellationToken) =>
         ListParticipantProgressAsync(tenantId, participantId, PeopleScope.Everyone, cancellationToken);
 
-    private async Task<IReadOnlyList<LearningParticipantProgress>> ListParticipantProgressAsync(
+    private Task<IReadOnlyList<LearningParticipantProgress>> ListParticipantProgressAsync(
         TenantId tenantId,
         Guid? onlyParticipantId,
         PeopleScope scope,
-        CancellationToken cancellationToken)
-    {
-        var assignmentQuery = dbContext.LearningAssignments.AsNoTracking()
-            .Where(assignment =>
-                assignment.TenantId == tenantId.Value &&
-                assignment.RevokedAt == null);
-        if (onlyParticipantId is Guid only)
-        {
-            assignmentQuery = assignmentQuery.Where(assignment => assignment.ParticipantId == only);
-        }
-
-        if (!scope.IsEveryone)
-        {
-            // the filter runs in the database, so the others never leave it
-            var within = dbContext.Users.OfCompany(tenantId.Value).Within(scope).Select(user => user.Id);
-            assignmentQuery = assignmentQuery.Where(assignment => within.Contains(assignment.ParticipantId));
-        }
-
-        var assignments = await assignmentQuery.ToListAsync(cancellationToken);
-        if (assignments.Count == 0)
-        {
-            return [];
-        }
-
-        var participantIds = assignments.Select(assignment => assignment.ParticipantId).Distinct().ToArray();
-        var trackIds = assignments.Select(assignment => assignment.TrackId).Distinct().ToArray();
-        // only the two columns the rows show, not the whole account (hash, stamps)
-        var users = await dbContext.Users.AsNoTracking()
-            .OfCompany(tenantId.Value).Where(user => participantIds.Contains(user.Id))
-            .Select(user => new { user.Id, user.EmployeeIdentifier, user.DisplayName })
-            .ToDictionaryAsync(user => user.Id, cancellationToken);
-        var tracks = await dbContext.LearningTracks.AsNoTracking()
-            .OfCompany(tenantId.Value).Where(track => trackIds.Contains(track.Id))
-            .ToDictionaryAsync(track => track.Id, cancellationToken);
-        // the training of each row, for the pages that pick one among what people actually have
-        var rowSipatIds = tracks.Values.Select(track => track.SipatEventId).Distinct().ToArray();
-        var rowSipats = await dbContext.SipatEvents.AsNoTracking()
-            .OfCompany(tenantId.Value).Where(item => rowSipatIds.Contains(item.Id))
-            .Select(item => new { item.Id, item.Title, item.StartsAt, item.EndsAt, item.Status })
-            .ToDictionaryAsync(item => item.Id, cancellationToken);
-        var revisionIds = tracks.Values
-            .Where(track => track.CurrentRevisionId is not null)
-            .Select(track => track.CurrentRevisionId!.Value)
-            .Distinct()
-            .ToArray();
-        if (revisionIds.Length == 0)
-        {
-            return [];
-        }
-
-        var publishedRevisionIds = await dbContext.LearningTrackRevisions.AsNoTracking()
-            .Where(revision =>
-                revision.TenantId == tenantId.Value &&
-                revisionIds.Contains(revision.Id) &&
-                revision.Status == nameof(LearningTrackRevisionStatus.Published))
-            .Select(revision => revision.Id)
-            .ToArrayAsync(cancellationToken);
-        // extras are left out of every number: only house lessons and their progress count
-        var lessons = await dbContext.LearningLessons.AsNoTracking()
-            .OfCompany(tenantId.Value).Where(lesson => publishedRevisionIds.Contains(lesson.RevisionId) && !lesson.IsBonus)
-            .ToListAsync(cancellationToken);
-        var countedLessonIds = lessons.Select(lesson => lesson.Id).ToHashSet();
-        var progress = (await dbContext.LearningProgress.AsNoTracking()
-            .Where(item =>
-                item.TenantId == tenantId.Value &&
-                participantIds.Contains(item.ParticipantId) &&
-                publishedRevisionIds.Contains(item.RevisionId))
-            .ToListAsync(cancellationToken))
-            .Where(item => countedLessonIds.Contains(item.LessonId))
-            .ToList();
-
-        var lessonsByRevision = lessons.GroupBy(lesson => lesson.RevisionId)
-            .ToDictionary(group => group.Key, group => group.ToArray());
-        var progressGroups = progress
-            .GroupBy(item => (item.ParticipantId, item.RevisionId))
-            .ToArray();
-        var progressByParticipantAndRevision = progressGroups
-            .ToDictionary(group => group.Key, group => group.Select(ToDomain).ToArray());
-        // once per participant and revision, instead of scanning every progress row for each assignment
-        var lastAccessByParticipantAndRevision = progressGroups
-            .ToDictionary(group => group.Key, group => group.Max(item => item.LastAccessedAt));
-        var rows = new List<LearningParticipantProgress>(assignments.Count);
-
-        foreach (var assignment in assignments)
-        {
-            if (!users.TryGetValue(assignment.ParticipantId, out var user) ||
-                !tracks.TryGetValue(assignment.TrackId, out var track) ||
-                track.CurrentRevisionId is not Guid revisionId ||
-                !publishedRevisionIds.Contains(revisionId) ||
-                !lessonsByRevision.TryGetValue(revisionId, out var revisionLessons) ||
-                revisionLessons.Length == 0)
-            {
-                continue;
-            }
-
-            progressByParticipantAndRevision.TryGetValue(
-                (assignment.ParticipantId, revisionId),
-                out var participantProgress);
-            participantProgress ??= [];
-            var completedLessonCount = participantProgress.Count(item => item.IsCompleted);
-            var totalDuration = revisionLessons.Sum(lesson => lesson.DurationMilliseconds);
-            var watchedDuration = participantProgress.Sum(item => item.WatchedMilliseconds);
-            rows.Add(new LearningParticipantProgress(
-                assignment.ParticipantId,
-                user.EmployeeIdentifier,
-                user.DisplayName,
-                assignment.TrackId,
-                track.Title,
-                assignment.AssignedAt,
-                revisionLessons.Length,
-                completedLessonCount,
-                completedLessonCount == revisionLessons.Length
-                    ? 100
-                    : totalDuration == 0 ? 0 : Math.Min(99, (int)(watchedDuration * 100m / totalDuration)),
-                completedLessonCount == revisionLessons.Length,
-                watchedDuration,
-                completedLessonCount == revisionLessons.Length ? participantProgress.Max(item => item.CompletedAt) : null,
-                participantProgress.Length == 0
-                    ? null
-                    : lastAccessByParticipantAndRevision[(assignment.ParticipantId, revisionId)],
-                track.SipatEventId,
-                rowSipats.TryGetValue(track.SipatEventId, out var rowSipat) ? rowSipat.Title : null,
-                rowSipat?.StartsAt,
-                rowSipat?.EndsAt,
-                rowSipat?.Status.ToString(),
-                track.DayPosition,
-                track.OpensOn));
-        }
-
-        return rows
-            .OrderBy(item => item.DisplayName)
-            .ThenBy(item => item.TrackTitle)
-            .ToArray();
-    }
+        CancellationToken cancellationToken,
+        Guid? onlySipatEventId = null) =>
+        new ParticipantProgressReport(dbContext).ListAsync(tenantId, onlyParticipantId, scope, onlySipatEventId, cancellationToken);
 
     public async Task<LearningExperience?> GetAssignedExperienceAsync(
         TenantId tenantId,
@@ -604,9 +474,13 @@ public sealed class EfLearningStore(
         TenantId tenantId,
         Guid participantId,
         Guid lessonId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool holdRow = false)
     {
-        var entity = await dbContext.LearningProgress.AsNoTracking().SingleOrDefaultAsync(
+        var rows = holdRow ? dbContext.LearningProgress.FromSqlInterpolated(
+            $"""SELECT * FROM learning."LearningProgress" WHERE "TenantId" = {tenantId.Value} AND "ParticipantId" = {participantId} AND "LessonId" = {lessonId} FOR UPDATE""")
+            : dbContext.LearningProgress;
+        var entity = await rows.AsNoTracking().SingleOrDefaultAsync(
             progress =>
                 progress.TenantId == tenantId.Value &&
                 progress.ParticipantId == participantId &&

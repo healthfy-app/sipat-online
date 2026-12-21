@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Domain;
+
 namespace SipatOnline.Api.Endpoints;
 
 /// <summary>How the video editor and the company's videos say no.</summary>
@@ -15,5 +17,5 @@ public static partial class PlatformCourseCatalogEndpoints
     }
 
     private static IResult Denied(int status, string code, string message) =>
-        Results.Problem(statusCode: status, title: code, detail: message, extensions: new Dictionary<string, object?> { ["code"] = code });
+        ErrorResults.Problem(new DomainError(code, message), status);
 }

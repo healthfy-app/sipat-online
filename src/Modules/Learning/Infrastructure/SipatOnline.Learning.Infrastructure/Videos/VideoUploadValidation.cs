@@ -29,7 +29,7 @@ internal static class VideoUploadValidation
         }
 
         if (videoId == Guid.Empty ||
-            declaredSize is < 1 or > PlatformCourseCatalogService.MaximumVideoSizeBytes)
+            declaredSize is < 1 or > VideoUploadRules.MaximumSizeBytes)
         {
             return Failure("learning.platform_course.video_size_invalid", "O vídeo deve ter entre 1 byte e 2 GB.");
         }
@@ -55,7 +55,7 @@ internal static class VideoUploadValidation
                     }
 
                     totalBytes += bytesRead;
-                    if (totalBytes > PlatformCourseCatalogService.MaximumVideoSizeBytes)
+                    if (totalBytes > VideoUploadRules.MaximumSizeBytes)
                     {
                         return Failure("learning.platform_course.video_size_invalid", "O vídeo excede o limite de 2 GB.");
                     }
@@ -72,7 +72,7 @@ internal static class VideoUploadValidation
             }
 
             if (totalBytes != declaredSize ||
-                !PlatformCourseCatalogService.HasVideoSignature(header.AsSpan(0, headerLength), contentType))
+                !VideoUploadRules.HasSignature(header.AsSpan(0, headerLength), contentType))
             {
                 return Failure(
                     "learning.platform_course.video_content_invalid",

@@ -33,7 +33,7 @@ public sealed class AspNetUserSignInService(
             account => account.TenantId == tenantId.Value &&
                        account.NormalizedEmployeeIdentifier == identifierResult.Value.NormalizedValue,
             cancellationToken);
-        return user is { IsActive: true } && await PasswordOpensAsync(user, password);
+        return user is { IsActive: true } ? await PasswordOpensAsync(user, password) : Refused(password);
     }
 
     public async Task<bool> SignInOperatorAsync(string loginIdentifier, string password, CancellationToken cancellationToken)
@@ -50,10 +50,24 @@ public sealed class AspNetUserSignInService(
             account => account.TenantId == null &&
                        account.NormalizedEmployeeIdentifier == identifierResult.Value.NormalizedValue,
             cancellationToken);
-        return user is { IsActive: true } &&
-            await userManager.IsInRoleAsync(user, PlatformRoles.PlatformOperator) &&
-            await PasswordOpensAsync(user, password);
+        return user is { IsActive: true } && await userManager.IsInRoleAsync(user, PlatformRoles.PlatformOperator)
+            ? await PasswordOpensAsync(user, password)
+            : Refused(password);
     }
+
+    /// <summary>
+    /// A login that is not there, or is turned off, takes as long to refuse as a wrong password: the password is checked
+    /// against a hash of nothing. Answered at once, the time alone would tell which logins of a company exist.
+    /// </summary>
+    private bool Refused(string password)
+    {
+        var hasher = userManager.PasswordHasher;
+        hasher.VerifyHashedPassword(Nobody, Decoy ??= hasher.HashPassword(Nobody, Guid.NewGuid().ToString("N")), password);
+        return false;
+    }
+
+    private static readonly PlatformIdentityUser Nobody = new();
+    private static string? Decoy;
 
     public async Task RefreshAsync(CancellationToken cancellationToken)
     {

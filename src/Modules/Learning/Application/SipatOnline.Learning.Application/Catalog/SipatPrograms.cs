@@ -39,14 +39,11 @@ public interface ISipatProgramStore
 }
 
 public sealed class SipatProgramService(
-    ITenantContext tenantContext,
-    ICurrentActor currentActor,
+    CatalogAccess access,
     ISipatProgramStore programStore,
     IPlatformCourseCatalogStore catalogStore,
     IGameModuleStore gameStore,
-    IApplicationUnitOfWork unitOfWork,
-    IAuditTrail auditTrail,
-    TimeProvider timeProvider)
+    IApplicationUnitOfWork unitOfWork)
 {
     public const int MaximumTitleLength = 200;
     public const int MaximumDayTitleLength = 160;
@@ -57,7 +54,7 @@ public sealed class SipatProgramService(
 
     public async Task<Result<IReadOnlyList<SipatProgram>>> ListAsync(CancellationToken cancellationToken)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = access.Operation();
         return permission.IsSuccess
             ? Result<IReadOnlyList<SipatProgram>>.Success(await programStore.ListAsync(cancellationToken))
             : Result<IReadOnlyList<SipatProgram>>.Failure(permission.Error);
@@ -69,7 +66,7 @@ public sealed class SipatProgramService(
         var validated = await ValidateAsync(title, days, cancellationToken);
         if (!validated.IsSuccess) return Result<SipatProgram>.Failure(validated.Error);
 
-        var program = new SipatProgram(Guid.NewGuid(), validated.Value.Title, validated.Value.Days, timeProvider.GetUtcNow());
+        var program = new SipatProgram(Guid.NewGuid(), validated.Value.Title, validated.Value.Days, access.Now);
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         await programStore.AddAsync(program, cancellationToken);
         await WriteAuditAsync("learning.program.created", program.Id, cancellationToken);
@@ -96,7 +93,7 @@ public sealed class SipatProgramService(
 
     public async Task<Result<bool>> DeleteAsync(Guid programId, CancellationToken cancellationToken)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = access.Operation();
         if (!permission.IsSuccess) return permission;
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
@@ -109,7 +106,7 @@ public sealed class SipatProgramService(
     private async Task<Result<(string Title, IReadOnlyList<ProgramDay> Days)>> ValidateAsync(
         string? title, IReadOnlyList<ProgramDay>? days, CancellationToken cancellationToken)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = access.Operation();
         if (!permission.IsSuccess) return Result<(string, IReadOnlyList<ProgramDay>)>.Failure(permission.Error);
 
         var normalizedTitle = title?.Trim();
@@ -123,16 +120,7 @@ public sealed class SipatProgramService(
     }
 
     private Task WriteAuditAsync(string action, Guid programId, CancellationToken cancellationToken) =>
-        auditTrail.WriteAsync(
-            new AuditRecord(currentActor.UserId!, null, action, "sipat_program", programId.ToString("D"), timeProvider.GetUtcNow()),
-            cancellationToken);
-
-    private Result<bool> EnsurePlatformOperator() =>
-        currentActor.IsInRole(PlatformRoles.PlatformOperator) && tenantContext.CurrentTenantId is null
-            ? Result<bool>.Success(true)
-            : Result<bool>.Failure(new DomainError(
-                "learning.platform_course.forbidden",
-                "Somente a operação global pode gerenciar o catálogo de cursos."));
+        access.WriteAsync(action, "sipat_program", programId, cancellationToken);
 
     private static Result<(string, IReadOnlyList<ProgramDay>)> Failure(string code, string message) =>
         Result<(string, IReadOnlyList<ProgramDay>)>.Failure(new DomainError(code, message));
@@ -150,6 +138,12 @@ public static class ProgramDayRules
     {
         if (days is null || days.Count is 0 or > SipatProgramService.MaximumDays)
             return Fail("learning.program.days_invalid", $"O treinamento precisa ter de 1 a {SipatProgramService.MaximumDays} dias.");
+
+        // the videos and games of every day are read at once; a day that has too many is refused below before they are needed
+        var videosOf = (await catalogStore.FindVideosAsync(days.Select(day => day.VideoIds ?? [])
+            .Where(ids => ids.Count <= SipatProgramService.MaximumVideosPerDay).SelectMany(ids => ids).ToHashSet(), cancellationToken)).ToDictionary(video => video.Id);
+        var allGames = days.Select(day => day.GameIds ?? []).Where(ids => ids.Count <= SipatProgramService.MaximumGamesPerDay).SelectMany(ids => ids).ToHashSet();
+        var gamesExist = await gameStore.AllExistAsync(allGames, cancellationToken);
 
         var cleaned = new List<ProgramDay>(days.Count);
         foreach (var day in days)
@@ -170,8 +164,7 @@ public static class ProgramDayRules
                 return Fail("learning.program.video_repeated", $"O dia \"{dayTitle}\" tem um vídeo repetido.");
             foreach (var videoId in videoIds)
             {
-                var video = await catalogStore.FindVideoAsync(videoId, cancellationToken);
-                if (video is null)
+                if (videosOf.GetValueOrDefault(videoId) is not { } video)
                     return Fail("learning.program.video_not_found", $"Um dos vídeos do dia \"{dayTitle}\" não existe mais.");
                 if (video.Status != PlatformVideoStatus.Ready)
                     return Fail("learning.program.video_processing", $"O vídeo \"{video.Title}\" ainda está sendo preparado e não pode entrar num Dia.");
@@ -180,7 +173,8 @@ public static class ProgramDayRules
             var gameIds = day.GameIds ?? [];
             if (gameIds.Count > SipatProgramService.MaximumGamesPerDay || gameIds.Distinct().Count() != gameIds.Count)
                 return Fail("learning.program.day_games_invalid", $"O dia \"{dayTitle}\" pode ter até {SipatProgramService.MaximumGamesPerDay} jogos, sem repetir.");
-            if (!await gameStore.AllExistAsync(gameIds.ToArray(), cancellationToken))
+            // all of them read at once; only when one is missing is each day asked again, to say which day it is
+            if (!gamesExist && !await gameStore.AllExistAsync(gameIds.ToArray(), cancellationToken))
                 return Fail("learning.program.game_not_found", $"Um dos jogos do dia \"{dayTitle}\" não existe mais.");
 
             // a day keeps its id across edits; a new day gets one here. The board's places go along, for its games only

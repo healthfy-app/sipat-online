@@ -1,12 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Infrastructure.Learning;
-
-public sealed record LearningContentSnapshot(bool GamificationEnabled, IReadOnlyList<GameModule> Modules,
-    IReadOnlyList<CourseModulePlacement> Placements, IReadOnlyList<SnapshotVideo> Videos);
-public sealed record SnapshotVideo(Guid Id, IReadOnlyList<VideoCheckpoint> Checkpoints);
 
 public sealed class LearningContentSnapshotEntity
 {
@@ -137,6 +132,9 @@ public sealed class ParticipationCertificateConfiguration : IEntityTypeConfigura
         builder.ToTable("ParticipationCertificates", "learning");
         builder.HasKey(item => item.Id);
         builder.HasIndex(item => new { item.TenantId, item.ParticipantId, item.SipatEventId }).IsUnique();
+        // the certificates of a training, and the ones the archive has not saved yet (INF-10)
+        builder.HasIndex(item => item.SipatEventId);
+        builder.HasIndex(item => item.Id, "IX_ParticipationCertificates_Unarchived").HasFilter("\"ArchiveKey\" IS NULL");
         builder.Property(item => item.SnapshotJson).IsRequired();
         builder.Property(item => item.EventTitle).HasMaxLength(200).IsRequired();
         builder.Property(item => item.ArchiveKey).HasMaxLength(1024);

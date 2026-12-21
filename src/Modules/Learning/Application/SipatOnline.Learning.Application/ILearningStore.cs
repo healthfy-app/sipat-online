@@ -77,6 +77,13 @@ public interface ILearningStore
         PeopleScope scope,
         CancellationToken cancellationToken);
 
+    /// <summary>The same rows, of one training only: the others are left in the database.</summary>
+    Task<IReadOnlyList<LearningParticipantProgress>> ListTrainingProgressAsync(
+        TenantId tenantId,
+        Guid sipatEventId,
+        PeopleScope scope,
+        CancellationToken cancellationToken);
+
     /// <summary>The trainings of the company whoever asks sees; null is every one of them.</summary>
     Task<IReadOnlySet<Guid>?> VisibleTrainingsAsync(TenantId tenantId, CancellationToken cancellationToken);
 
@@ -89,10 +96,11 @@ public interface ILearningStore
         Guid participantId,
         CancellationToken cancellationToken);
 
-    /// <summary>Every track assigned to the participant, with its lessons and progress, newest assignment first.</summary>
+    /// <summary>Every track assigned to the participant, with its lessons and progress, newest assignment first; without the ones the freeze leaves out.</summary>
     Task<IReadOnlyList<LearningExperience>> ListAssignedExperiencesAsync(
         TenantId tenantId,
         Guid participantId,
+        TrainingFreeze freeze,
         CancellationToken cancellationToken);
 
     Task<LearningExperience?> GetAssignedExperienceAsync(
@@ -108,11 +116,14 @@ public interface ILearningStore
         Guid lessonId,
         CancellationToken cancellationToken);
 
+    /// <summary>The participant's progress in the lesson. With <paramref name="holdRow"/>, inside a transaction, the row stays
+    /// locked until the commit (SELECT ... FOR UPDATE), so a save that reads it next waits for this one.</summary>
     Task<LearningProgress?> FindProgressAsync(
         TenantId tenantId,
         Guid participantId,
         Guid lessonId,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        bool holdRow = false);
 
     /// <summary>
     /// Creates the progress row right away. False when the participant's progress for this lesson

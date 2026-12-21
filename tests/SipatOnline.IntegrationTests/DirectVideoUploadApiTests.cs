@@ -9,6 +9,7 @@ using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Domain.Catalog;
 using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
@@ -17,7 +18,7 @@ namespace SipatOnline.IntegrationTests;
 public sealed class DirectVideoUploadApiTests : IDisposable
 {
     private const string Host = "ops.localhost";
-    private const long MaxSize = PlatformCourseCatalogService.MaximumVideoSizeBytes;
+    private const long MaxSize = VideoUploadRules.MaximumSizeBytes;
 
     private static readonly byte[] Mp4 = [0, 0, 0, 24, 102, 116, 121, 112, 105, 115, 111, 109, 0, 0, 0, 0, 9, 9, 9, 9];
 
@@ -236,7 +237,7 @@ public sealed class DirectVideoUploadApiTests : IDisposable
         await using var minio = await MinioFixture.StartAsync();
         await using var factory = await StartFactory(postgres.GetConnectionString(), minio, directUpload: true, converts: true);
         using var client = await OperatorClient(factory);
-        var partSize = (int)PlatformCourseCatalogService.ChunkedUploadPartSizeBytes;
+        var partSize = (int)ChunkedVideoUpload.PartSizeBytes;
         var original = new byte[partSize + 1000];
         Mp4.CopyTo(original, 0);
         new Random(7).NextBytes(original.AsSpan(Mp4.Length));

@@ -43,10 +43,17 @@ public sealed class ChangeParticipantsPlacement(
         if (moved.Length == 0) return Result<PlacementResult>.Success(new PlacementResult(0, 0, 0, []));
 
         var movedIds = moved.Select(move => move.ParticipantId).ToArray();
-        store.Place(movedIds, isUnit ? PlacementField.Unit : PlacementField.Sector, command.ValueId);
-        await journal.WriteAsync(UserAuditActions.PlacementChanged, $"{(isUnit ? UnitField : SectorField)}:{moved.Length}", cancellationToken);
-        await store.SaveAsync(tenant, cancellationToken);
-        var trainings = await placement.ChangedAsync(tenant, moved, cancellationToken);
+        PlacementTrainings trainings;
+        // the places and the trainings in one transaction: a delivery that fails leaves everyone where they were
+        await using (var transaction = await journal.BeginAsync(cancellationToken))
+        {
+            store.Place(movedIds, isUnit ? PlacementField.Unit : PlacementField.Sector, command.ValueId);
+            await journal.WriteAsync(UserAuditActions.PlacementChanged, $"{(isUnit ? UnitField : SectorField)}:{moved.Length}", cancellationToken);
+            await store.SaveAsync(tenant, cancellationToken);
+            trainings = await placement.ChangedAsync(tenant, moved, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return Result<PlacementResult>.Success(new PlacementResult(
             moved.Length,
             trainings.Added,

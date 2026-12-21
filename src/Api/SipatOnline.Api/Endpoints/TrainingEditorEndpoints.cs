@@ -62,29 +62,23 @@ public static partial class PlatformCourseCatalogEndpoints
         .WithName("GetTrainingEditorBySipat");
 
         editor.MapPut("/courses/{courseId:guid}", async (
-            Guid courseId, UpdatePlatformCourseRequest request, HttpContext context, PlatformCourseCatalogService catalogService,
-            IPlatformCourseCatalogStore courses, PlatformDbContext db, CancellationToken token) =>
+            Guid courseId, UpdatePlatformCourseRequest request, HttpContext context, IUseCase<UpdateCourseDetailsCommand, PlatformCourse> update,
+            IPlatformCourseCatalogStore courses, CancellationToken token) =>
         {
-            var (_, sipat, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditDetails, token);
+            var (_, _, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditDetails, token);
             if (denied is not null) return denied;
             var current = await courses.FindCourseAsync(courseId, token);
             if (current is null) return Results.NotFound();
-            // its status and its game setting are the operation's
-            var result = await catalogService.UpdateAsync(courseId, request.Title, request.Description, current.Status, current.GamificationEnabled, current.GameType, token);
-            if (!result.IsSuccess) return ToProblem(result.Error);
-            // one name: the training carries it too
-            if (sipat!.Title != result.Value.Title)
-            {
-                sipat.Title = result.Value.Title;
-                await db.SaveChangesAsync(token);
-            }
-            return Results.Ok(ToResponse(result.Value));
+            // its status and its game setting are the operation's; one name: the training carries it too, in the same transaction
+            var result = await update.HandleAsync(
+                new UpdateCourseDetailsCommand(courseId, request.Title, request.Description, current.Status, current.GamificationEnabled, current.GameType), token);
+            return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
         .WithName("UpdateTrainingEditorCourse");
 
         editor.MapPut("/courses/{courseId:guid}/structure", async (
-            Guid courseId, SetPlatformCourseStructureRequest request, HttpContext context, PlatformCourseCatalogService catalogService,
-            SipatOnline.BuildingBlocks.Application.IUseCase<SipatOnline.Learning.Application.Programs.BlockedVideosQuery, IReadOnlySet<Guid>> plan, PlatformDbContext db, CancellationToken token) =>
+            Guid courseId, SetPlatformCourseStructureRequest request, HttpContext context, IUseCase<SetTrainingStructureCommand, PlatformCourse> setStructure,
+            IUseCase<SipatOnline.Learning.Application.Programs.BlockedVideosQuery, IReadOnlySet<Guid>> plan, CancellationToken token) =>
         {
             var (_, _, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditGrid, token);
             if (denied is not null) return denied;
@@ -96,22 +90,14 @@ public static partial class PlatformCourseCatalogEndpoints
             var blocked = (await plan.HandleAsync(new SipatOnline.Learning.Application.Programs.BlockedVideosQuery(), token)).Value;
             if (lessons is not null && lessons.SelectMany(lesson => lesson.Videos).Any(video => blocked.Contains(video.VideoId)))
                 return Denied(StatusCodes.Status400BadRequest, "sipat.subject_not_allowed", "Um dos vídeos não está disponível para a sua empresa.");
-            var before = await db.PlatformCourseVideoLinks.AsNoTracking().Where(link => link.CourseId == courseId).Select(link => link.VideoId).ToListAsync(token);
-            var result = await catalogService.SetStructureAsync(courseId, lessons, token);
-            if (!result.IsSuccess) return ToProblem(result.Error);
-            // a video new in the training brings the games in the middle it has in the models
-            var added = result.Value.Videos.Select(video => video.Id).Except(before).ToArray();
-            if (added.Length > 0)
-            {
-                await TrainingCheckpoints.BringFromModelsAsync(db, courseId, added, token);
-                await db.SaveChangesAsync(token);
-            }
-            return Results.Ok(ToResponse(result.Value));
+            // a video new in the training brings the games in the middle it has in the models, in the same transaction
+            var result = await setStructure.HandleAsync(new SetTrainingStructureCommand(courseId, lessons), token);
+            return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
         .WithName("SetTrainingEditorStructure");
 
         editor.MapPut("/courses/{courseId:guid}/cover", async (
-            Guid courseId, HttpContext context, PlatformCourseCatalogService catalogService, CancellationToken token) =>
+            Guid courseId, HttpContext context, CourseCovers covers, CancellationToken token) =>
         {
             var (_, _, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditDetails, token);
             if (denied is not null) return denied;
@@ -120,19 +106,19 @@ public static partial class PlatformCourseCatalogEndpoints
             if (file is null)
                 return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Selecione uma foto para o treinamento.");
             await using var stream = file.OpenReadStream();
-            var result = await catalogService.SetCoverAsync(courseId, file.ContentType, stream, file.Length, token);
+            var result = await covers.SetAsync(courseId, file.ContentType, stream, file.Length, token);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
-        .WithMetadata(new RequestSizeLimitAttribute(PlatformCourseCatalogService.MaximumCoverSizeBytes + 1_048_576))
-        .WithMetadata(new RequestFormLimitsAttribute { MultipartBodyLengthLimit = PlatformCourseCatalogService.MaximumCoverSizeBytes + 1_048_576 })
+        .WithMetadata(new RequestSizeLimitAttribute(CoverImageRules.MaximumSizeBytes + 1_048_576))
+        .WithMetadata(new RequestFormLimitsAttribute { MultipartBodyLengthLimit = CoverImageRules.MaximumSizeBytes + 1_048_576 })
         .WithName("SetTrainingEditorCover");
 
         editor.MapDelete("/courses/{courseId:guid}/cover", async (
-            Guid courseId, HttpContext context, PlatformCourseCatalogService catalogService, CancellationToken token) =>
+            Guid courseId, HttpContext context, CourseCovers covers, CancellationToken token) =>
         {
             var (_, _, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditDetails, token);
             if (denied is not null) return denied;
-            var result = await catalogService.RemoveCoverAsync(courseId, token);
+            var result = await covers.RemoveAsync(courseId, token);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
         .WithName("RemoveTrainingEditorCover");
@@ -240,15 +226,15 @@ public static partial class PlatformCourseCatalogEndpoints
 
         // the preview of a video the company can use
         editor.MapGet("/videos/{videoId:guid}/file", async (
-            Guid videoId, string? quality, string? via, SipatOnline.BuildingBlocks.Application.IUseCase<SipatOnline.Learning.Application.Programs.BlockedVideosQuery, IReadOnlySet<Guid>> plan, CatalogAccessGrant grant, PlatformCourseCatalogService catalogService,
+            Guid videoId, string? quality, string? via, SipatOnline.BuildingBlocks.Application.IUseCase<SipatOnline.Learning.Application.Programs.BlockedVideosQuery, IReadOnlySet<Guid>> plan, CatalogAccessGrant grant, VideoPreview preview,
             IPlatformCourseVideoStorage storage, CancellationToken token) =>
         {
             if (VideoRenditions.FromQuality(quality) is not { } rendition) return Results.NotFound();
             if ((await plan.HandleAsync(new SipatOnline.Learning.Application.Programs.BlockedVideosQuery(), token)).Value.Contains(videoId)) return Results.NotFound();
-            grant.Grant();
+            grant.Grant(CatalogPermission.WatchVideo, videoId);
             // ?via=server: the player did not reach the storage, so the file comes through the API (see VideoRelay)
             var throughServer = VideoRelay.Asked(via);
-            var result = await catalogService.GetVideoFileAsync(videoId, token, rendition, throughServer);
+            var result = await preview.GetFileAsync(videoId, token, rendition, throughServer);
             if (!result.IsSuccess) return ToProblem(result.Error);
             return result.Value.RedirectTo is { } link
                 ? Results.Redirect(link.AbsoluteUri)
@@ -261,7 +247,7 @@ public static partial class PlatformCourseCatalogEndpoints
 
     /// <summary>
     /// The training has to be one whoever asks sees (and, to change it, theirs and not ended: <see cref="TrainingWindow"/>) and
-    /// the plan has to allow what is asked. On success the request is granted the catalog services; otherwise the answer says why.
+    /// the plan has to allow what is asked. On success the request may do that (viewing, nothing), on this training alone; otherwise the answer says why.
     /// </summary>
     private static async Task<(TrainingAccess? Access, SipatOnline.Infrastructure.Sipats.SipatEventEntity? Sipat, IResult? Denied)> AuthorizeAsync(
         HttpContext context, Guid courseId, TrainingNeed need, CancellationToken token)
@@ -285,17 +271,17 @@ public static partial class PlatformCourseCatalogEndpoints
         var access = new TrainingAccess(theirs && builds, theirs && builds, theirs && capabilities.Quizzes, theirs && capabilities.InternalVideos, plan.ToString(), theirs);
         if (!theirs && need != TrainingNeed.View) return (access, sipat, Denied(StatusCodes.Status403Forbidden, TrainingReach.NotTheirs.Code, TrainingReach.NotTheirs.Message));
 
-        var (allowed, feature) = need switch
+        var (allowed, feature, permission) = need switch
         {
-            TrainingNeed.EditDetails => (access.EditDetails, PlanFeature.Grid),
-            TrainingNeed.EditGrid => (access.EditGrid, PlanFeature.Grid),
-            TrainingNeed.EditActivities => (access.EditActivities, PlanFeature.Games),
-            _ => (true, PlanFeature.Grid),
+            TrainingNeed.EditDetails => (access.EditDetails, PlanFeature.Grid, (CatalogPermission?)CatalogPermission.TrainingDetails),
+            TrainingNeed.EditGrid => (access.EditGrid, PlanFeature.Grid, CatalogPermission.TrainingGrid),
+            TrainingNeed.EditActivities => (access.EditActivities, PlanFeature.Games, CatalogPermission.TrainingActivities),
+            _ => (true, PlanFeature.Grid, null),
         };
         if (!allowed) return (access, sipat, PlanGate.Refused(feature));
         if (await RefuseEndedAsync(context, need, sipat.EndsAt, token) is { } ended) return (access, sipat, ended);
 
-        services.GetRequiredService<CatalogAccessGrant>().Grant();
+        if (permission is { } granted) services.GetRequiredService<CatalogAccessGrant>().Grant(granted, courseId);
         return (access, sipat, null);
     }
 
@@ -309,7 +295,7 @@ public static partial class PlatformCourseCatalogEndpoints
     /// <summary>
     /// The company's own games are of the plan that has quizzes. With a game given, it has to be the company's: the
     /// operation's are used as they are (a copy can be changed). A coordinator changes only the ones they made, while those
-    /// are in no training that also reaches others. On success the request is granted the catalog services.
+    /// are in no training that also reaches others. On success the request may make games of its company, or change that one game.
     /// </summary>
     private static async Task<(Guid Tenant, IResult? Denied)> OwnGamesAsync(HttpContext context, Guid? moduleId, CancellationToken token)
     {
@@ -342,7 +328,7 @@ public static partial class PlatformCourseCatalogEndpoints
             }
         }
 
-        services.GetRequiredService<CatalogAccessGrant>().Grant();
+        services.GetRequiredService<CatalogAccessGrant>().Grant(moduleId is null ? CatalogPermission.MakeGames : CatalogPermission.ChangeGame, moduleId ?? tenant.Value);
         return (tenant.Value, null);
     }
 

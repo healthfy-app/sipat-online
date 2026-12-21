@@ -44,14 +44,7 @@ public static class TrainingAudienceEndpoints
         return endpoints;
     }
 
-    private static IResult ToProblem(DomainError error) => Results.Problem(
-        statusCode: error.Code switch
-        {
-            "sipat.not_found" => StatusCodes.Status404NotFound,
-            "sipat.forbidden" or "sipat.audience.reach" or TrainingWindowErrors.EndedCode => StatusCodes.Status403Forbidden,
-            _ => StatusCodes.Status400BadRequest
-        },
-        title: error.Code, detail: error.Message, extensions: new Dictionary<string, object?> { ["code"] = error.Code });
+    private static IResult ToProblem(DomainError error) => RouteErrorStatuses.TrainingAudience.Problem(error);
 }
 
 public sealed record TrainingAudienceRequest(IReadOnlyList<SipatOnline.Learning.Application.AudienceTarget>? Targets);

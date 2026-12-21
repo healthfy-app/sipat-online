@@ -157,7 +157,11 @@ public sealed class CatalogVideoPlaybackProvider(
         long endMilliseconds,
         CancellationToken cancellationToken)
     {
-        var grant = await db.PlaybackGrants.SingleOrDefaultAsync(item => item.Id == sessionId, cancellationToken);
+        // the grant is held until the save: two ranges of the same session (the 25% mark and the save on leaving) take turns,
+        // and the second adds to what the first accepted instead of writing over it
+        await using var transaction = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
+        var grant = await db.PlaybackGrants.FromSqlInterpolated($"""SELECT * FROM learning."PlaybackGrants" WHERE "Id" = {sessionId} FOR UPDATE""")
+            .SingleOrDefaultAsync(cancellationToken);
         if (grant is null || grant.ParticipantId != participantId || grant.LessonId != lessonId)
         {
             return Result<bool>.Success(false);
@@ -178,7 +182,14 @@ public sealed class CatalogVideoPlaybackProvider(
         }
 
         grant.WatchedRangesJson = JsonSerializer.Serialize(merged);
-        await db.SaveChangesAsync(cancellationToken);
+        // inside the progress save's transaction the grant stays tracked and goes with the progress in that commit's
+        // single batch; on its own it is saved and committed here
+        if (transaction is not null)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return Result<bool>.Success(true);
     }
 

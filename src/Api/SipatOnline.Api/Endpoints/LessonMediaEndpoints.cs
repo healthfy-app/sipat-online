@@ -40,7 +40,7 @@ public static class LessonMediaEndpoints
                 Guid lessonId,
                 string language,
                 LessonMediaAccessService access,
-                SipatOnline.Learning.Infrastructure.Captions.VideoCaptionProcessor captions,
+                SipatOnline.Learning.Infrastructure.Captions.VideoCaptionReads captions,
                 HttpContext context,
                 CancellationToken cancellationToken) =>
             {
@@ -128,15 +128,5 @@ public static class LessonMediaEndpoints
         return endpoints;
     }
 
-    private static IResult ToProblem(DomainError error) =>
-        Results.Problem(
-            statusCode: error.Code switch
-            {
-                "learning.forbidden" => StatusCodes.Status403Forbidden,
-                "learning.lesson_not_found" => StatusCodes.Status404NotFound,
-                _ => StatusCodes.Status400BadRequest
-            },
-            title: error.Code,
-            detail: error.Message,
-            extensions: new Dictionary<string, object?> { ["code"] = error.Code });
+    private static IResult ToProblem(DomainError error) => RouteErrorStatuses.LessonMedia.Problem(error);
 }

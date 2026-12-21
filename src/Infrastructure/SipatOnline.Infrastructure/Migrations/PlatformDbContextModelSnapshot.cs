@@ -880,7 +880,11 @@ namespace SipatOnline.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ProviderAssetReference");
+
                     b.HasIndex("RevisionId");
+
+                    b.HasIndex("TrackId");
 
                     b.HasIndex("TenantId", "RevisionId", "Position")
                         .IsUnique();
@@ -938,6 +942,8 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("LessonId");
+
+                    b.HasIndex("TrackId");
 
                     b.HasIndex("TenantId", "ParticipantId", "LessonId")
                         .IsUnique();
@@ -1081,6 +1087,11 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SipatEventId");
+
+                    b.HasIndex(new[] { "Id" }, "IX_ParticipationCertificates_Unarchived")
+                        .HasFilter("\"ArchiveKey\" IS NULL");
 
                     b.HasIndex("TenantId", "ParticipantId", "SipatEventId")
                         .IsUnique();
@@ -1928,6 +1939,25 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CompanyVideos", "tenancy");
                 });
 
+            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.CompanyVideoUploadEntity", b =>
+                {
+                    b.Property<Guid>("VideoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("VideoId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("CompanyVideoUploads", "tenancy");
+                });
+
             modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.DirectSaleEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2451,6 +2481,9 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.HasIndex("SentAt");
 
                     b.HasIndex("TenantId", "UnitId", "Id");
+
+                    b.HasIndex(new[] { "TenantId", "UnitId" }, "IX_Messages_Removed")
+                        .HasFilter("\"RemovedAt\" IS NOT NULL OR \"HiddenAt\" IS NOT NULL");
 
                     b.ToTable("Messages", "chat");
                 });
@@ -3359,6 +3392,10 @@ namespace SipatOnline.Infrastructure.Migrations
 
                     b.HasIndex("Key")
                         .IsUnique();
+
+                    b.HasIndex(new[] { "PartnerId" }, "IX_Tenants_PartnerDemo")
+                        .IsUnique()
+                        .HasFilter("\"IsDemo\" AND \"PartnerId\" IS NOT NULL");
 
                     b.ToTable("Tenants", "tenancy");
                 });

@@ -25,6 +25,11 @@ public abstract class Result<T>
         return new FailureResult(error);
     }
 
+    /// <summary>
+    /// A refusal is a failed result of any kind: <c>return refused.Error;</c> passes it on without naming the type again.
+    /// </summary>
+    public static implicit operator Result<T>(DomainError error) => Failure(error);
+
     private sealed class SuccessResult(T value) : Result<T>
     {
         public override bool IsSuccess => true;

@@ -4,9 +4,9 @@ using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.BuildingBlocks.Application;
 using Microsoft.EntityFrameworkCore;
-using System.Text.Json;
 using SipatOnline.Infrastructure.Tenancy;
 
 namespace SipatOnline.Api.Endpoints;
@@ -95,9 +95,11 @@ public static class LearningEngagementEndpoints
             // the address carries the version of the day (a new picture comes with a new one): the browser keeps it,
             // so the covers do not travel again on every visit. Without the version it is kept for an hour.
             context.Response.Headers.CacheControl = string.IsNullOrEmpty(v) ? "private, max-age=3600" : "private, max-age=31536000, immutable";
-            var snapshot = await db.LearningContentSnapshots.AsNoTracking().SingleOrDefaultAsync(item =>
+            // only the picture: the day's content kept beside it stays in the database
+            var snapshot = await db.LearningContentSnapshots.AsNoTracking().Where(item =>
                 item.TenantId == tenant.CurrentTenantId!.Value.Value &&
-                db.LearningTracks.Any(track => track.Id == trackId && track.TenantId == item.TenantId && track.CurrentRevisionId == item.RevisionId), token);
+                db.LearningTracks.Any(track => track.Id == trackId && track.TenantId == item.TenantId && track.CurrentRevisionId == item.RevisionId))
+                .Select(item => new { item.CoverData, item.CoverContentType }).SingleOrDefaultAsync(token);
             return snapshot?.CoverData is null || snapshot.CoverContentType is null
                 ? Results.NotFound() : new LightPicture(snapshot.CoverData, snapshot.CoverContentType, LightPicture.CoverWidth);
         });
@@ -219,7 +221,7 @@ public static class LearningEngagementEndpoints
                 : Results.Forbid())
             .RequireAuthorization("ManageUnits");
         // the page "Certificados": one person per line, a page at a time, searched and counted in the database, so a
-        // company of thousands sends 50 lines and not every certificate it ever gave
+        // company of thousands sends 100 lines and not every certificate it ever gave
         endpoints.MapGet("/api/admin/learning/certificates/people", async (
             Guid? unitId, bool? unplaced, Guid? training, string? search, int? skip, ITenantContext tenant, ICompanyReach companyReach,
             PlatformDbContext db, CancellationToken token) =>
@@ -230,9 +232,9 @@ public static class LearningEngagementEndpoints
             .RequireAuthorization("ManageUnits");
         endpoints.MapGet("/api/admin/learning/certificates/zip", async (
             Guid? unitId, bool? unplaced, Guid? training, string? search, ITenantContext tenant, ICompanyReach companyReach, PlatformDbContext db,
-            ILearningEngagementStore store, CertificateArchiver archiver, CancellationToken token) =>
+            CertificateArchiver archiver, CancellationToken token) =>
             tenant.CurrentTenantId is { } tenantId
-                ? await CertificatesZipAsync(tenantId.Value, (await companyReach.CurrentAsync(token)).Narrow(PeopleScope.Asked(unitId, unplaced)), training, search, db, store, archiver, token)
+                ? await CertificatesZipAsync(tenantId.Value, (await companyReach.CurrentAsync(token)).Narrow(PeopleScope.Asked(unitId, unplaced)), training, search, db, archiver, token)
                 : Results.Forbid())
             .RequireAuthorization("ManageUnits");
         // one person's certificates, opened from their line; who is out of reach is as if they did not exist
@@ -254,7 +256,8 @@ public static class LearningEngagementEndpoints
         return endpoints;
     }
 
-    private const int CertificatePeoplePage = 50;
+    /// <summary>The lists' common page: 100 lines.</summary>
+    private const int CertificatePeoplePage = 100;
 
     /// <summary>
     /// A page of the people of the scope who have a certificate (of <paramref name="training"/>, when given), by name, with
@@ -310,19 +313,15 @@ public static class LearningEngagementEndpoints
     /// by the person and the training, in a folder for each unit. Written to a temporary file first, so thousands of PDFs never sit in memory.
     /// </summary>
     private static async Task<IResult> CertificatesZipAsync(Guid tenantId, PeopleScope scope, Guid? training, string? search, PlatformDbContext db,
-        ILearningEngagementStore store, CertificateArchiver archiver, CancellationToken token)
+        CertificateArchiver archiver, CancellationToken token)
     {
         var (certificates, people) = CertificateFilter(tenantId, scope, training, search, db);
+        // the scope is in this query: the archiver only reads, in batches, the certificates it lists
         var rows = await (from certificate in certificates
                           join user in people on certificate.ParticipantId equals user.Id
                           orderby user.DisplayName, certificate.IssuedAt
-                          select new
-                          {
-                              certificate.Id,
-                              user.DisplayName,
-                              certificate.EventTitle,
-                              Unit = db.CompanyUnits.Where(unit => unit.Id == user.UnitId).Select(unit => unit.Name).FirstOrDefault()
-                          })
+                          select new CertificateZipEntry(certificate.Id, user.DisplayName, certificate.EventTitle,
+                              db.CompanyUnits.Where(unit => unit.Id == user.UnitId).Select(unit => unit.Name).FirstOrDefault(), certificate.ArchiveKey))
             .Take(MaximumCertificatesInZip + 1).ToListAsync(token);
         if (rows.Count == 0) return Results.NotFound();
         if (rows.Count > MaximumCertificatesInZip)
@@ -332,22 +331,7 @@ public static class LearningEngagementEndpoints
         var file = new FileStream(Path.GetTempFileName(), FileMode.Create, FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.DeleteOnClose | FileOptions.Asynchronous);
         try
         {
-            using (var zip = new System.IO.Compression.ZipArchive(file, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
-            {
-                var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var row in rows)
-                {
-                    var certificate = await store.FindCertificateAsync(tenantId, Guid.Empty, row.Id, scope, token);
-                    if (certificate is null) continue;
-                    // one folder per unit, as the company is organized
-                    var name = $"{FileName(row.Unit ?? "Sem unidade")}/{FileName($"{row.DisplayName} - {row.EventTitle}")}";
-                    var entryName = used.Add(name) ? $"{name}.pdf" : $"{name} - {row.Id.ToString("N")[..8]}.pdf";
-                    var entry = zip.CreateEntry(entryName, System.IO.Compression.CompressionLevel.Fastest);
-                    await using var document = await archiver.OpenAsync(certificate, token);
-                    await using var target = entry.Open();
-                    await document.CopyToAsync(target, token);
-                }
-            }
+            await archiver.WriteZipAsync(file, tenantId, rows, token);
             file.Position = 0;
             return Results.File(file, "application/zip", "certificados.zip");
         }
@@ -356,13 +340,6 @@ public static class LearningEngagementEndpoints
             await file.DisposeAsync();
             throw;
         }
-    }
-
-    private static string FileName(string text)
-    {
-        var invalid = Path.GetInvalidFileNameChars();
-        var clean = new string(text.Select(character => invalid.Contains(character) || character is '/' or '\\' or ':' ? '-' : character).ToArray()).Trim();
-        return clean.Length > 120 ? clean[..120].Trim() : clean;
     }
 
     private sealed record PersonCertificate(Guid Id, Guid SipatEventId, string EventTitle, DateTimeOffset IssuedAt, bool IsDemonstration);
@@ -424,24 +401,19 @@ public static class LearningEngagementEndpoints
             .OfCompany(tenantId).Where(item => item.ParticipantId == participantId && (seen == null ||
                 db.LearningTrackRevisions.Any(revision => revision.Id == item.RevisionId &&
                     db.LearningTracks.Any(track => track.Id == revision.TrackId && seen.Contains(track.SipatEventId))))).ToArrayAsync(token);
+        // the four columns the panel shows, not the whole certificate read back from its snapshot
         var certificates = await db.ParticipationCertificates.AsNoTracking()
-            .OfCompany(tenantId).Where(item => item.ParticipantId == participantId).ToArrayAsync(token);
+            .OfCompany(tenantId).Where(item => item.ParticipantId == participantId)
+            .Select(item => new { item.Id, item.EventTitle, item.IssuedAt, item.IsDemonstration }).ToArrayAsync(token);
         return Results.Ok(new
         {
             CompletedActivities = outcomes.Count(item => item.Outcome == "completed"),
             SkippedActivities = outcomes.Count(item => item.Outcome == "skipped"),
-            Certificates = certificates.Select(item => JsonSerializer.Deserialize<ParticipationCertificate>(item.SnapshotJson,
-                new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? throw new InvalidOperationException("Invalid certificate snapshot."))
-                .Select(item => new { item.Id, item.EventTitle, item.IssuedAt, item.IsDemonstration })
+            Certificates = certificates
         });
     }
 
-    internal static IResult Problem(DomainError error) => Results.Problem(
-        statusCode: error.Code.EndsWith("_not_found", StringComparison.Ordinal) ? 404 :
-            error.Code.EndsWith("forbidden", StringComparison.Ordinal) || error.Kind == ErrorKind.Forbidden ? 403 :
-            error.Code is "learning.certificate_pending" or "learning.certificate_logo_pending" or "learning.certificate_busy"
-                or "learning.activity.stale" or DayOpening.ClosedCode ? 409 : 400,
-        title: error.Code, detail: error.Message, extensions: new Dictionary<string, object?> { ["code"] = error.Code });
+    internal static IResult Problem(DomainError error) => RouteErrorStatuses.LearningEngagement.Problem(error);
 
 
     private static object CertificateResponse(ParticipationCertificate certificate) => new

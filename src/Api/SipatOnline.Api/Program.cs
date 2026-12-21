@@ -43,7 +43,7 @@ builder.AddSipatObservability();
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
-builder.Services.AddHealthChecks();
+builder.Services.AddSipatHealthChecks();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
@@ -264,7 +264,7 @@ app.UseMiddleware<ObservabilityContextMiddleware>();
 app.UseAuthorization();
 app.UseMiddleware<ApiAntiforgeryMiddleware>();
 
-app.MapHealthChecks("/health");
+app.MapSipatHealthChecks();
 // Anonymous like /health: the Cloudflare Worker keeps the converter awake while this says busy.
 app.MapGet("/health/conversion", (SipatOnline.Learning.Infrastructure.Conversion.VideoConversionActivity activity) =>
     Results.Ok(new { busy = activity.IsBusy }))

@@ -158,17 +158,8 @@ public static class LearningEndpoints
 
         participant.MapGet("/tracks", async (
             IUseCase<AssignedTracksQuery, IReadOnlyList<LearningTrackCard>> listTracks,
-            SipatOnline.Infrastructure.Learning.AssignmentDelivery distribution,
-            ITenantContext tenantContext,
-            ICurrentActor actor,
             CancellationToken cancellationToken) =>
         {
-            // someone who became a participant after a SIPAT went live (an admin, say) gets its days on the first visit
-            if (tenantContext.CurrentTenantId is { IsEmpty: false } tenant && Guid.TryParse(actor.UserId, out var participantId))
-            {
-                await distribution.EnsureAssignmentsAsync(tenant.Value, [participantId], cancellationToken);
-            }
-
             var result = await listTracks.HandleAsync(new AssignedTracksQuery(), cancellationToken);
             return result.IsSuccess ? Results.Ok(result.Value) : ErrorResults.Problem(result.Error);
         })
@@ -176,29 +167,12 @@ public static class LearningEndpoints
 
         // the participant's home in one answer: the days of every training and the videos of each, so the page asks once
         // instead of once for the list and once more for every day
-        participant.MapGet("/home", async (
-            IUseCase<AssignedTracksQuery, IReadOnlyList<LearningTrackCard>> listTracks,
-            IUseCase<AssignedTrackQuery, LearningExperience> getTrack,
-            SipatOnline.Infrastructure.Learning.AssignmentDelivery distribution,
-            ITenantContext tenantContext,
-            ICurrentActor actor,
-            CancellationToken cancellationToken) =>
+        participant.MapGet("/home", async (IUseCase<LearningHomeQuery, LearningHome> getHome, CancellationToken cancellationToken) =>
         {
-            if (tenantContext.CurrentTenantId is { IsEmpty: false } tenant && Guid.TryParse(actor.UserId, out var participantId))
-            {
-                await distribution.EnsureAssignmentsAsync(tenant.Value, [participantId], cancellationToken);
-            }
-
-            var tracks = await listTracks.HandleAsync(new AssignedTracksQuery(), cancellationToken);
-            if (!tracks.IsSuccess) return ErrorResults.Problem(tracks.Error);
-            var experiences = new List<LearningExperience>(tracks.Value.Count);
-            foreach (var track in tracks.Value.Take(100))
-            {
-                var experience = await getTrack.HandleAsync(new AssignedTrackQuery(track.Id), cancellationToken);
-                if (experience.IsSuccess) experiences.Add(experience.Value);
-            }
-
-            return Results.Ok(new LearningHomeResponse(tracks.Value, experiences));
+            var home = await getHome.HandleAsync(new LearningHomeQuery(), cancellationToken);
+            return home.IsSuccess
+                ? Results.Ok(new LearningHomeResponse(home.Value.Tracks, home.Value.Experiences))
+                : ErrorResults.Problem(home.Error);
         })
         .WithName("GetLearningHome");
 
@@ -274,28 +248,7 @@ public static class LearningEndpoints
         return endpoints;
     }
 
-    private static IResult ToProblem(DomainError error)
-    {
-        var statusCode = error.Code switch
-        {
-            "learning.forbidden" or "learning.actor_required" or SipatOnline.BuildingBlocks.Application.Plans.TrainingWindowErrors.EndedCode => StatusCodes.Status403Forbidden,
-            "learning.track_not_found" or "learning.lesson_not_found" or
-                "learning.sipat_not_found" or "learning.participant_not_found" => StatusCodes.Status404NotFound,
-            "learning.assignment_exists" or "learning.track_not_published" or
-                "learning.draft_not_found" or "learning.published_revision_not_found" or
-                "learning.revision.immutable" or "learning.draft_exists" or
-                BonusLesson.RefusedCode or DayOpening.ClosedCode => StatusCodes.Status409Conflict,
-            "learning.evidence_invalid" => StatusCodes.Status400BadRequest,
-            "learning.video_provider_unavailable" => StatusCodes.Status503ServiceUnavailable,
-            _ => StatusCodes.Status400BadRequest
-        };
-
-        return Results.Problem(
-            statusCode: statusCode,
-            title: error.Code,
-            detail: error.Message,
-            extensions: new Dictionary<string, object?> { ["code"] = error.Code });
-    }
+    private static IResult ToProblem(DomainError error) => RouteErrorStatuses.Learning.Problem(error);
 
 
     private static LearningTrackResponse ToResponse(LearningTrack track) =>

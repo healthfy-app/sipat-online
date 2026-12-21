@@ -18,8 +18,7 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next)
         IOptions<TenantRuntimeOptions> tenantOptions,
         IWebHostEnvironment environment)
     {
-        if (context.Request.Path.Equals("/health", StringComparison.OrdinalIgnoreCase) ||
-            context.Request.Path.Equals("/health/conversion", StringComparison.OrdinalIgnoreCase) ||
+        if (context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase) ||
             (environment.IsDevelopment() &&
              context.Request.Path.StartsWithSegments("/openapi", StringComparison.OrdinalIgnoreCase)))
         {

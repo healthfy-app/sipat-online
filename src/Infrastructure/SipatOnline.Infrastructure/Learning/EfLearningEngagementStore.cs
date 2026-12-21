@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Domain.Progress;
 using SipatOnline.Learning.Domain.Tracks;
 using SipatOnline.Sipats.Domain.Sipats;
@@ -132,7 +133,7 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
                 ? new CertificateLogo(tenant.CertificateLogoData, tenant.CertificateLogoContentType)
                 : null;
         // everything the loop needs, loaded once instead of once per Day
-        var experiences = (await learning.ListAssignedExperiencesAsync(new TenantId(tenantId), participantId, token))
+        var experiences = (await learning.ListAssignedExperiencesAsync(new TenantId(tenantId), participantId, BuildingBlocks.Application.Plans.TrainingFreeze.None, token))
             .GroupBy(item => item.Track.Id)
             .ToDictionary(group => group.Key, group => group.First());
         var revisionIds = tracks.Where(item => item.CurrentRevisionId is not null)
@@ -223,53 +224,8 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
             "Outra atualização está em andamento. Aguarde um momento e tente emitir novamente."));
     }
 
-    public async Task<IReadOnlyList<PendingCertificate>> ListPendingCertificatesAsync(int limit, CancellationToken token)
-    {
-        var published = nameof(LearningTrackRevisionStatus.Published);
-        // one row per content a person has, of a published training they have no certificate of; the same rule as
-        // GetCertificateCandidatesAsync: every video of the current version, extras apart, watched to the end
-        var rows = await (
-            from assignment in db.LearningAssignments.AsNoTracking()
-            where assignment.RevokedAt == null
-            join track in db.LearningTracks.AsNoTracking()
-                on new { assignment.TenantId, Id = assignment.TrackId } equals new { track.TenantId, track.Id }
-            join sipat in db.SipatEvents.AsNoTracking()
-                on new { track.TenantId, Id = track.SipatEventId } equals new { sipat.TenantId, sipat.Id }
-            where sipat.Status == SipatEventStatus.Published
-            where db.Users.Any(user => user.TenantId == assignment.TenantId && user.Id == assignment.ParticipantId)
-            where !db.ParticipationCertificates.Any(certificate => certificate.TenantId == assignment.TenantId &&
-                certificate.ParticipantId == assignment.ParticipantId && certificate.SipatEventId == track.SipatEventId)
-            select new
-            {
-                assignment.TenantId,
-                assignment.ParticipantId,
-                track.SipatEventId,
-                RevisionPublished = db.LearningTrackRevisions.Any(revision => revision.Id == track.CurrentRevisionId &&
-                    revision.TrackId == track.Id && revision.Status == published),
-                Total = db.LearningLessons.Count(lesson => lesson.TenantId == track.TenantId &&
-                    lesson.RevisionId == track.CurrentRevisionId && !lesson.IsBonus),
-                Duration = db.LearningLessons.Where(lesson => lesson.TenantId == track.TenantId &&
-                    lesson.RevisionId == track.CurrentRevisionId && !lesson.IsBonus)
-                    .Sum(lesson => (long?)lesson.DurationMilliseconds) ?? 0,
-                Watched = db.LearningProgress.Count(progress => progress.TenantId == track.TenantId &&
-                    progress.ParticipantId == assignment.ParticipantId && progress.RevisionId == track.CurrentRevisionId &&
-                    progress.CompletedAt != null && db.LearningLessons.Any(lesson =>
-                        lesson.Id == progress.LessonId && lesson.RevisionId == progress.RevisionId && !lesson.IsBonus)),
-                LastWatched = db.LearningProgress.Where(progress => progress.TenantId == track.TenantId &&
-                    progress.ParticipantId == assignment.ParticipantId && progress.RevisionId == track.CurrentRevisionId &&
-                    progress.CompletedAt != null).Max(progress => progress.CompletedAt)
-            }).ToListAsync(token);
-
-        return rows
-            .GroupBy(row => (row.TenantId, row.ParticipantId, row.SipatEventId))
-            .Where(group => group.All(row => row.RevisionPublished && row.Total > 0 && row.Watched >= row.Total) &&
-                group.Sum(row => row.Duration) > 0)
-            .Select(group => new PendingCertificate(group.Key.TenantId, group.Key.ParticipantId, group.Key.SipatEventId,
-                group.Max(row => row.LastWatched) ?? clock.GetUtcNow()))
-            .OrderBy(item => item.CompletedAt)
-            .Take(limit)
-            .ToArray();
-    }
+    public Task<IReadOnlyList<PendingCertificate>> ListPendingCertificatesAsync(int limit, CancellationToken token) =>
+        PendingCertificates.ListAsync(db, clock, limit, token);
 
     public async Task<ParticipationCertificate?> FindCertificateAsync(Guid tenantId, Guid participantId, Guid certificateId, PeopleScope? others, CancellationToken token)
     {
@@ -285,7 +241,9 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
         return certificate with { Template = template, PicturesCompleted = template != issued };
     }
 
-    private static ParticipationCertificate Deserialize(ParticipationCertificateEntity entity) =>
-        JsonSerializer.Deserialize<ParticipationCertificate>(entity.SnapshotJson, JsonOptions)
+    private static ParticipationCertificate Deserialize(ParticipationCertificateEntity entity) => Deserialize(entity.SnapshotJson);
+
+    internal static ParticipationCertificate Deserialize(string snapshotJson) =>
+        JsonSerializer.Deserialize<ParticipationCertificate>(snapshotJson, JsonOptions)
             ?? throw new InvalidOperationException("The stored certificate snapshot is invalid.");
 }

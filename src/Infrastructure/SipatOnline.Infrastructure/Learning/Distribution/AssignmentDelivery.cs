@@ -1,17 +1,11 @@
-using System.Globalization;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
-using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Domain.Assignments;
-using SipatOnline.Learning.Domain.Tracks;
-using SipatOnline.Sipats.Domain.Sipats;
+using SipatOnline.Learning.Application.Distribution;
 
 namespace SipatOnline.Infrastructure.Learning;
 
-public sealed class AssignmentDelivery(PlatformDbContext db, ILearningStore learning, DistributionPeople placed, TimeProvider clock)
+public sealed class AssignmentDelivery(PlatformDbContext db, DistributionPeople placed, MissingDays missing) : IDayAssignments
 {
     /// <summary>
     /// Gives the active participants of a company (or one of them) the days of the trainings that are live and are for
@@ -26,6 +20,8 @@ public sealed class AssignmentDelivery(PlatformDbContext db, ILearningStore lear
     public async Task<int> EnsureAssignmentsAsync(Guid tenantId, IReadOnlyCollection<Guid> participantIds, CancellationToken token) =>
         participantIds.Count == 0 ? 0 : (await DeliverAsync(tenantId, participantIds, null, token)).Count;
 
+    public Task<int> CatchUpAsync(Guid tenantId, CancellationToken token) => EnsureAssignmentsAsync(tenantId, onlyParticipantId: null, token);
+
     /// <summary>
     /// People changed unit or sector: they get the live trainings of where they are now, and lose the ones they only had
     /// for being where they were, unless they already started them (then they keep every day). A training handed to
@@ -39,17 +35,12 @@ public sealed class AssignmentDelivery(PlatformDbContext db, ILearningStore lear
 
         var ids = people.Select(person => person.ParticipantId).Distinct().ToArray();
         var added = await DeliverAsync(tenantId, ids, null, token);
-        var audiences = await TrainingAudienceService.OfAsync(db, tenantId, tracks.Select(track => track.SipatId).Distinct().ToArray(), token);
+        var audiences = await placed.AudiencesAsync(tenantId, tracks.Select(track => track.SipatId).Distinct().ToArray(), token);
         var current = await db.Users.AsNoTracking().OfCompany(tenantId).Where(user => ids.Contains(user.Id))
             .Select(user => new PlacedParticipant(user.Id, user.UnitId, user.SectorId))
             .ToDictionaryAsync(user => user.Id, token);
-        var leaving = (
-            from person in people
-            where current.ContainsKey(person.ParticipantId)
-            from audience in audiences
-            where audience.Value.Includes(person.UnitId, person.SectorId) &&
-                !audience.Value.Includes(current[person.ParticipantId].UnitId, current[person.ParticipantId].SectorId)
-            select (person.ParticipantId, audience.Key)).ToArray();
+        var leaving = AudienceLeaving.AfterMoves(
+            people.Select(person => (person.ParticipantId, person.UnitId, person.SectorId)), current, audiences);
         var removed = await RemoveUntouchedAsync(tenantId, leaving, tracks, token);
         return new AssignmentSync(added.Count, removed, added.Select(item => item.SipatTitle).Distinct().ToArray());
     }
@@ -64,49 +55,17 @@ public sealed class AssignmentDelivery(PlatformDbContext db, ILearningStore lear
         if (tracks.Count == 0) return AssignmentSync.Nothing;
 
         var added = await DeliverAsync(tenantId, null, sipatId, token);
-        var audience = (await TrainingAudienceService.OfAsync(db, tenantId, [sipatId], token))[sipatId];
+        var audience = (await placed.AudiencesAsync(tenantId, [sipatId], token))[sipatId];
         var people = await db.Users.AsNoTracking().OfCompany(tenantId)
             .Select(user => new PlacedParticipant(user.Id, user.UnitId, user.SectorId)).ToListAsync(token);
-        var leaving = people
-            .Where(person => before.Includes(person.UnitId, person.SectorId) && !audience.Includes(person.UnitId, person.SectorId))
-            .Select(person => (person.Id, sipatId)).ToArray();
+        var leaving = AudienceLeaving.AfterAudienceChange(people, sipatId, before, audience);
         var removed = await RemoveUntouchedAsync(tenantId, leaving, tracks, token);
         return new AssignmentSync(added.Count, removed, added.Select(item => item.SipatTitle).Distinct().ToArray());
     }
 
     /// <summary>Adds, for the people given (or everyone), each live day that is for them and that they do not have.</summary>
-    private async Task<List<LiveTrack>> DeliverAsync(Guid tenantId, IReadOnlyCollection<Guid>? participantIds, Guid? onlySipatId, CancellationToken token)
-    {
-        var added = new List<LiveTrack>();
-        var tracks = await placed.LiveTracksAsync(tenantId, onlySipatId, token);
-        if (tracks.Count == 0) return added;
-        var people = await placed.ActiveAsync(tenantId, participantIds, token);
-        if (people.Count == 0) return added;
-
-        var trackIds = tracks.Select(track => track.TrackId).ToArray();
-        var personIds = people.Select(person => person.Id).ToArray();
-        var audiences = await TrainingAudienceService.OfAsync(db, tenantId, tracks.Select(track => track.SipatId).Distinct().ToArray(), token);
-        // a revoked day counts as known: it was taken away on purpose
-        var known = (await db.LearningAssignments.AsNoTracking()
-            .OfCompany(tenantId).Where(item => trackIds.Contains(item.TrackId) && personIds.Contains(item.ParticipantId))
-            .Select(item => new { item.TrackId, item.ParticipantId }).ToArrayAsync(token))
-            .Select(item => (item.TrackId, item.ParticipantId)).ToHashSet();
-
-        var tenant = new TenantId(tenantId);
-        var now = clock.GetUtcNow();
-        foreach (var person in people)
-        {
-            foreach (var track in tracks)
-            {
-                if (known.Contains((track.TrackId, person.Id)) || !audiences[track.SipatId].Includes(person.UnitId, person.SectorId)) continue;
-                await learning.AddAssignmentAsync(LearningAssignment.Create(tenant, track.TrackId, person.Id, now).Value, token);
-                added.Add(track);
-            }
-        }
-
-        if (added.Count > 0) await db.SaveChangesAsync(token);
-        return added;
-    }
+    private Task<IReadOnlyList<LiveTrack>> DeliverAsync(Guid tenantId, IReadOnlyCollection<Guid>? participantIds, Guid? onlySipatId, CancellationToken token) =>
+        missing.GiveAsync(tenantId, participantIds, onlySipatId, token);
 
     /// <summary>
     /// Takes a training away from the people who left its audience and never opened it. With progress on any of its days,

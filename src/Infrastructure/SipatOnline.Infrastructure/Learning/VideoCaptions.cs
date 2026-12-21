@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Captions;
 
 namespace SipatOnline.Infrastructure.Learning;
 
@@ -19,15 +19,15 @@ namespace SipatOnline.Infrastructure.Learning;
 /// </summary>
 public sealed class PlatformVideoCaptionEntity
 {
-    public const string Portuguese = "pt-BR";
-    public const string Ready = "Ready";
+    public const string Portuguese = CaptionLanguages.Portuguese;
+    public const string Ready = CaptionStatus.Ready;
     /// <summary>Transcribed, but nobody speaks in the video (music only): nothing to show.</summary>
-    public const string Empty = "Empty";
-    public const string Failed = "Failed";
+    public const string Empty = CaptionStatus.Empty;
+    public const string Failed = CaptionStatus.Failed;
     /// <summary>Asked for by hand from the library: goes ahead of the rest of the queue.</summary>
-    public const string Queued = "Queued";
+    public const string Queued = CaptionStatus.Queued;
     /// <summary>Made, but turned off by the operation: kept (and downloadable), not shown in the player.</summary>
-    public const string Disabled = "Disabled";
+    public const string Disabled = CaptionStatus.Disabled;
 
     public Guid VideoId { get; set; }
 
@@ -55,16 +55,16 @@ public sealed class PlatformVideoCaptionEntity
     /// </summary>
     public DateTimeOffset? PrioritizedAt { get; set; }
 
-    public const string Manual = "manual";
+    public const string Manual = VideoCaption.ManualEngine;
 
     /// <summary>
     /// Libras, kept like one more language of the subtitles: the same sentences in the same times, each written as the
     /// signs the avatar makes (the gloss). The player never shows it as text.
     /// </summary>
-    public const string SignLanguage = "libras";
+    public const string SignLanguage = CaptionLanguages.SignLanguage;
 
     /// <summary>The languages a video can be translated to.</summary>
-    public static bool IsTranslation(string language) => language is "es" or "en" or SignLanguage;
+    public static bool IsTranslation(string language) => CaptionLanguages.IsTranslation(language);
 }
 
 public sealed class PlatformVideoCaptionEntityConfiguration : IEntityTypeConfiguration<PlatformVideoCaptionEntity>

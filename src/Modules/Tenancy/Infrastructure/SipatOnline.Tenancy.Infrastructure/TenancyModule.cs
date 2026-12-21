@@ -52,7 +52,6 @@ public static class TenancyModule
         services.AddScoped<ICompanyAppearanceStore, EfCompanyAppearanceStore>();
         services.AddScoped<ICompanyImages, EfCompanyImages>();
         services.AddScoped<ILogoValidator, PngLogo>();
-        services.AddScoped<IValidator<UpdateTenantBrandingRequest>, UpdateTenantBrandingRequestValidator>();
         // the quotes of the site: kept by the request, with the e-mail to SIPAT Online asked in the same transaction
         services.AddScoped<IQuoteRequestStore, EfQuoteRequestStore>();
         services.AddScoped<IMarketCompanyStore, EfMarketCompanyStore>();
@@ -69,6 +68,13 @@ public static class TenancyModule
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.PartnerReach>();
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.ActingPartner>();
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.NewAddress>();
+        services.AddOptions<PartnerApplicationOptions>()
+            .Bind(configuration.GetSection(PartnerApplicationOptions.SectionName))
+            .Validate(options => options.Ceiling > 0 && options.CeilingEvery.Ticks > 0,
+                $"{PartnerApplicationOptions.SectionName}: {nameof(PartnerApplicationOptions.Ceiling)} and " +
+                $"{nameof(PartnerApplicationOptions.CeilingEvery)} must be greater than zero.")
+            .ValidateOnStart();
+        services.AddSingleton<SipatOnline.Tenancy.Application.Partners.IPartnerApplicationCeiling, PartnerApplicationCeiling>();
         services.AddScoped<SipatOnline.BuildingBlocks.Application.ICompanyAudience, SipatOnline.Tenancy.Application.Companies.CompanyAudience>();
         services.AddScoped<SipatOnline.Tenancy.Application.Partners.IPartnerReports, SipatOnline.Infrastructure.Tenancy.EfPartnerReports>();
         services.AddUseCases(typeof(ListCompanies).Assembly);

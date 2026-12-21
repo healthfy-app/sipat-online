@@ -1,5 +1,6 @@
 using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Engagement.Application.Comments;
+using SipatOnline.Engagement.Application.Comments.Likes;
 using SipatOnline.Engagement.Infrastructure.Help;
 using SipatOnline.Engagement.Infrastructure.Chat;
 using SipatOnline.Infrastructure.Help;
@@ -26,10 +27,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
     /// <summary>A video with more than this many comments or feedbacks shows the newest ones.</summary>
     private const int ConversationLimit = 500;
     private const int LatestFeedbackCount = 8;
-    private const int AttentionCount = 5;
     private const int TopCommentCount = 10;
-    /// <summary>Fewer people than this watching says too little about a video.</summary>
-    private const int AttentionMinimumViewers = 5;
     /// <summary>The chart of "all the time" shows at most this many days.</summary>
     private const int ChartDays = 90;
     private static readonly TimeSpan Kept = TimeSpan.FromSeconds(30);
@@ -88,21 +86,13 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
             .ToDictionaryAsync(item => item.Reference, item => item.People, token);
         var likedEver = await everLiked.GroupBy(item => item.VideoReference).Select(group => new { group.Key, Likes = group.Count() })
             .ToDictionaryAsync(item => item.Key, item => item.Likes, token);
-        int RateOf(string reference)
-        {
-            var liked = likedEver.GetValueOrDefault(reference);
-            var viewers = Math.Max(watched.GetValueOrDefault(reference), liked);
-            return viewers == 0 ? 0 : (int)Math.Round(liked * 100.0 / viewers);
-        }
-        var watchedPeople = watched.Keys.Concat(likedEver.Keys).Distinct().Sum(reference => Math.Max(watched.GetValueOrDefault(reference), likedEver.GetValueOrDefault(reference)));
-        var rate = watchedPeople == 0 ? 0 : (int)Math.Round(likedEver.Values.Sum() * 100.0 / watchedPeople);
+        int RateOf(string reference) => VideoLikeRates.RateOf(reference, watched, likedEver);
+        var rate = VideoLikeRates.Overall(watched, likedEver);
 
         var perVideo = await likes.GroupBy(item => item.VideoReference)
             .Select(group => new { Reference = group.Key, Likes = group.Count(), Feedbacks = group.Count(item => item.Comment != null), Last = group.Max(item => item.LikedAt) })
             .OrderByDescending(item => item.Likes).ThenByDescending(item => item.Last).Take(RowLimit).ToListAsync(token);
-        var attentionReferences = watched.Where(item => item.Value >= AttentionMinimumViewers)
-            .Select(item => (Reference: item.Key, Viewers: item.Value, Rate: RateOf(item.Key)))
-            .OrderBy(item => item.Rate).ThenByDescending(item => item.Viewers).Take(AttentionCount).ToArray();
+        var attentionReferences = VideoLikeRates.Attention(watched, likedEver);
 
         // the comments (and answers) under the videos that got the most likes in the period
         var topLiked = await db.CommentLikes.AsNoTracking()
@@ -127,7 +117,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
             .Select(group => new { group.Key, Title = group.Max(lesson => lesson.Title) }).ToDictionaryAsync(item => item.Key, item => item.Title, token);
         var commentCounts = await comments.Where(item => references.Contains(item.VideoReference)).GroupBy(item => item.VideoReference)
             .Select(group => new { group.Key, Count = group.Count() }).ToDictionaryAsync(item => item.Key, item => item.Count, token);
-        var catalogIds = references.Select(CatalogId).OfType<Guid>().ToArray();
+        var catalogIds = references.Select(VideoPictures.CatalogId).OfType<Guid>().ToArray();
         var library = await db.PlatformCourseVideos.AsNoTracking().Where(video => catalogIds.Contains(video.Id))
             .Select(video => new { video.Id, video.Title, video.Provider, video.ThumbnailUpdatedAt, HasPicture = video.ThumbnailContentType != null })
             .ToDictionaryAsync(item => item.Id, token);
@@ -141,21 +131,18 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
         string Person(Guid id) => authors.GetValueOrDefault(id) ?? "Pessoa removida";
 
         string TitleOf(string reference) =>
-            (CatalogId(reference) is Guid id ? library.GetValueOrDefault(id)?.Title : null) ?? titles.GetValueOrDefault(reference) ?? "Vídeo removido";
+            (VideoPictures.CatalogId(reference) is Guid id ? library.GetValueOrDefault(id)?.Title : null) ?? titles.GetValueOrDefault(reference) ?? "Vídeo removido";
         string? PictureOf(string reference)
         {
             var external = LessonReference.TryParseExternal(reference, out var provider, out var externalId);
-            var video = CatalogId(reference) is Guid id ? library.GetValueOrDefault(id) : null;
-            return external && provider == VideoProvider.YouTube ? $"https://i.ytimg.com/vi/{externalId}/hqdefault.jpg"
-                : video is { HasPicture: true } ? $"/api/platform/catalog/videos/{video.Id:D}/thumbnail?v={video.ThumbnailUpdatedAt?.ToUnixTimeMilliseconds()}"
-                : null;
+            var video = VideoPictures.CatalogId(reference) is Guid id ? library.GetValueOrDefault(id) : null;
+            return VideoPictures.Picture(external && provider == VideoProvider.YouTube ? externalId : null, video?.Id, video?.HasPicture == true, video?.ThumbnailUpdatedAt);
         }
 
         // without a picture, a frame of the video itself: our own file, or the sample of the demonstration
         string? FrameOf(string reference) =>
-            CatalogId(reference) is Guid id && library.GetValueOrDefault(id) is { } video && video.Provider == "Sipat"
-                ? $"/api/platform/catalog/videos/{id:D}/file"
-                : SipatOnline.Infrastructure.Learning.DevelopmentSampleVideoProvider.UrlOf(reference);
+            (VideoPictures.CatalogId(reference) is Guid id && library.GetValueOrDefault(id) is { } video ? VideoPictures.OwnFile(video.Id, video.Provider) : null)
+                ?? SipatOnline.Infrastructure.Learning.DevelopmentSampleVideoProvider.UrlOf(reference);
 
         var rows = perVideo.Select(item =>
         {
@@ -167,7 +154,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
                 FrameOf(item.Reference),
                 provider.ToString(),
                 item.Likes,
-                Math.Max(watched.GetValueOrDefault(item.Reference), likedEver.GetValueOrDefault(item.Reference)),
+                VideoLikeRates.Viewers(item.Reference, watched, likedEver),
                 RateOf(item.Reference),
                 commentCounts.GetValueOrDefault(item.Reference),
                 item.Feedbacks,
@@ -238,7 +225,4 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IMemoryCache ca
         return Enumerable.Range(0, length).Select(offset => first.AddDays(offset))
             .Select(day => new VideoLikeDay(day, counts.GetValueOrDefault(day))).ToArray();
     }
-
-    private static Guid? CatalogId(string reference) =>
-        reference.StartsWith("catalog:", StringComparison.Ordinal) && Guid.TryParse(reference["catalog:".Length..], out var id) ? id : null;
 }

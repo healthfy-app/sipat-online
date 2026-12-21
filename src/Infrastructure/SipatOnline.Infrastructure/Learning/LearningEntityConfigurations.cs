@@ -71,6 +71,9 @@ public sealed class LearningLessonEntityConfiguration : IEntityTypeConfiguration
             .WithMany()
             .HasForeignKey(lesson => lesson.RevisionId)
             .OnDelete(DeleteBehavior.Restrict);
+        // the lessons that play a video of the library, and the ones of a content (INF-10)
+        builder.HasIndex(lesson => lesson.ProviderAssetReference);
+        builder.HasIndex(lesson => lesson.TrackId);
         builder.HasIndex(lesson => new { lesson.TenantId, lesson.RevisionId, lesson.Position })
             .IsUnique();
     }
@@ -130,6 +133,8 @@ public sealed class LearningProgressEntityConfiguration : IEntityTypeConfigurati
             .WithMany()
             .HasForeignKey(progress => progress.LessonId)
             .OnDelete(DeleteBehavior.Restrict);
+        // "has anyone started this content", asked by the operation with no company filter (INF-10)
+        builder.HasIndex(progress => progress.TrackId);
         builder.HasIndex(progress => new { progress.TenantId, progress.ParticipantId, progress.LessonId })
             .IsUnique();
     }

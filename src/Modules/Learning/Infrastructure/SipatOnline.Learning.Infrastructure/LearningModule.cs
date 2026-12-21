@@ -1,12 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.Draws;
 using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Tracks;
+using SipatOnline.Learning.Infrastructure.Audiences;
 using SipatOnline.Learning.Infrastructure.Certificates;
 using SipatOnline.Learning.Infrastructure.Draws;
 using SipatOnline.Learning.Infrastructure.Programs;
@@ -31,6 +33,11 @@ public static class LearningModule
         services.AddScoped<IProgramPlan, ProgramPlanAdapter>();
         services.AddScoped<IProgramDelivery, ProgramDeliveryAdapter>();
         services.AddScoped<ProgramAccess>();
+        services.AddScoped<INewTrainings, NewTrainingsAdapter>();
+        services.AddScoped<SipatOnline.Learning.Application.Catalog.ICourseTrainingTitles, Catalog.EfCourseTrainingTitles>();
+        services.AddScoped<SipatOnline.Learning.Application.Catalog.ITrainingCheckpointModels, Catalog.EfTrainingCheckpointModels>();
+        // who a training being created is for, read for the Sipats module
+        services.AddScoped<SipatOnline.Sipats.Application.Sipats.ISipatEventAudiences, SipatEventAudiences>();
         services.AddScoped<ProgramAudit>();
         services.AddScoped<BlockedVideos>();
         services.AddScoped<ProgramRules>();
@@ -41,6 +48,17 @@ public static class LearningModule
         services.AddScoped<ProgramDeleting>();
         services.AddScoped<ReadyCatalog>();
         services.AddScoped<GameLibraryAccess>();
+        services.AddScoped<CatalogAccess>();
+        services.AddScoped<PlatformCourses>();
+        services.AddScoped<CourseStructure>();
+        services.AddScoped<CourseCovers>();
+        services.AddScoped<VideoLibrary>();
+        services.AddScoped<VideoPreview>();
+        services.AddScoped<NewVideos>();
+        services.AddScoped<VideoUpload>();
+        services.AddScoped<DirectVideoUpload>();
+        services.AddScoped<ChunkedVideoUpload>();
+        services.AddScoped<ExternalVideoRegistration>();
         services.AddScoped<EfDrawStore>();
         services.AddScoped<IDrawStore>(provider => provider.GetRequiredService<EfDrawStore>());
         services.AddScoped<IScheduledDrawStore>(provider => provider.GetRequiredService<EfDrawStore>());
@@ -48,6 +66,7 @@ public static class LearningModule
         services.AddScoped<DrawAccess>();
         services.AddScoped<DrawUrn>();
         services.AddScoped<DrawReading>();
+        services.AddScoped<CompanyDrawsReading>();
         services.AddScoped<DrawSchedule>();
         services.AddSingleton<IDrawMemory, DrawMemory>();
         services.AddScoped<DrawLiveReading>();

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Engagement.Application.Comments;
+using SipatOnline.Engagement.Application.Comments.Moderation;
 using SipatOnline.Engagement.Domain.Comments;
 using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Infrastructure;
@@ -71,19 +72,17 @@ public sealed class CommentDeskReading(PlatformDbContext db, CommentReach reach,
             var parent = conversation ? null : parents.FirstOrDefault(other => other.Id == item.ParentId);
             return new ModeratedComment(item.Id, Veiled(item) ? Guid.Empty : item.AuthorId, author.Name, author.Picture,
                 author.UnitId is { } unit ? units.GetValueOrDefault(unit) : null, item.AuthorId == viewer.User, item.FromOperation, item.FromCompany,
-                muted.Contains(item.AuthorId), item.Body, item.SentAt, item.VideoTitle, titles.GetValueOrDefault(item.SipatEventId, viewer.Reach.WholeCompany ? "Treinamento excluído" : "Outro treinamento"),
-                item.RemovedAt is not null, item.RemovedBy is not { } by || by == item.AuthorId ? null
-                    : viewer.Reach.WholeCompany || by == viewer.User ? removers.GetValueOrDefault(by, "alguém da moderação") : "alguém da moderação",
+                muted.Contains(item.AuthorId), item.Body, item.SentAt, item.VideoTitle, CommentDeskView.Training(viewer, titles, item.SipatEventId),
+                item.RemovedAt is not null, CommentDeskView.RemovedBy(viewer, item.AuthorId, item.RemovedBy, removers),
                 item.HiddenAt is not null, item.PreservedAt is not null, reports[item.Id].ToArray(),
                 parent is null ? null : new CommentContext(AuthorOf(parent).Name, parent.Body),
                 conversation && item.ParentId is null ? replies.Where(reply => reply.ParentId == item.Id).Select(Shown).ToArray() : [],
-                item.AuthorId != viewer.User && !item.FromOperation && muteable.Contains(item.AuthorId),
-                viewer.Reach.WholeCompany || item.AuthorId == viewer.User || (!item.FromOperation && viewer.Reach.Covers(author.UnitId)));
+                CommentDeskView.MayMute(viewer, item.AuthorId, item.FromOperation, muteable.Contains(item.AuthorId)),
+                CommentDeskView.MayModerate(viewer, item.AuthorId, item.FromOperation, author.UnitId));
         }
 
-        // who answered as the company, and is not of the units of who reads, is the company
         bool Veiled(VideoCommentEntity item) =>
-            item.FromCompany && item.AuthorId != viewer.User && !viewer.Reach.Covers(CommentAuthors.Of(item, names).UnitId);
+            CommentDeskView.Veiled(viewer, item.FromCompany, item.AuthorId, CommentAuthors.Of(item, names).UnitId);
 
         CommentAuthor AuthorOf(VideoCommentEntity item) =>
             Veiled(item) ? new CommentAuthor(SpeakerNames.Company, null, null) : CommentAuthors.Of(item, names);
