@@ -43,6 +43,7 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
     public CompanySeats? Seats { get; set; }
     public DomainError? SeatsFull { get; set; }
     public bool SaveFails { get; set; }
+    public bool SyncFails { get; set; }
     public List<string> Steps { get; } = [];
     public ImportChanges? Saved { get; private set; }
     public List<UserId> Arrived { get; } = [];
@@ -174,6 +175,7 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
 
     public Task<PlacementTrainings> ChangedAsync(TenantId tenantId, IReadOnlyCollection<PlacementMove> moved, CancellationToken cancellationToken)
     {
+        if (SyncFails) throw new InvalidOperationException("The trainings could not follow.");
         Synced.AddRange(moved);
         Steps.Add("sync");
         return Task.FromResult(new PlacementTrainings(moved.Count, 0, []));
