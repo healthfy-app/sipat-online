@@ -93,48 +93,57 @@ public static partial class PlatformCourseCatalogEndpoints
         })
         .WithName("CreateCompanyExternalVideo");
 
-        videos.MapPost("/uploads", async (StartPlatformVideoUploadRequest request, HttpContext context, PlatformCourseCatalogService catalogService, CancellationToken token) =>
+        videos.MapPost("/uploads", async (StartPlatformVideoUploadRequest request, HttpContext context, PlatformCourseCatalogService catalogService,
+            CompanyVideoUploads uploads, CancellationToken token) =>
         {
-            var (_, denied) = await RequireSenderAsync(context, request.SizeBytes, token);
+            var (tenant, denied) = await RequireSenderAsync(context, request.SizeBytes, token);
             if (denied is not null) return denied;
             var result = await catalogService.StartDirectUploadAsync(request.ContentType, request.SizeBytes, token);
             if (!result.IsSuccess) return ToProblem(result.Error);
-            return result.Value.Ticket is not { } ticket
-                ? Results.Ok(new MultipartVideoUploadResponse(DirectUploadStart.Multipart, PlatformCourseCatalogService.MaximumVideoSizeBytes))
-                : Results.Ok(new DirectVideoUploadResponse(DirectUploadStart.Direct, ticket.VideoId, ticket.UploadUrl.AbsoluteUri, "PUT",
-                    new Dictionary<string, string> { ["Content-Type"] = ticket.ContentType }, ticket.ExpiresAt, PlatformCourseCatalogService.MaximumVideoSizeBytes));
+            if (result.Value.Ticket is not { } ticket)
+                return Results.Ok(new MultipartVideoUploadResponse(DirectUploadStart.Multipart, PlatformCourseCatalogService.MaximumVideoSizeBytes));
+            // the bucket knows only the id: the upload is kept as this company's, so no other one concludes it
+            await uploads.OpenedAsync(ticket.VideoId, tenant, token);
+            return Results.Ok(new DirectVideoUploadResponse(DirectUploadStart.Direct, ticket.VideoId, ticket.UploadUrl.AbsoluteUri, "PUT",
+                new Dictionary<string, string> { ["Content-Type"] = ticket.ContentType }, ticket.ExpiresAt, PlatformCourseCatalogService.MaximumVideoSizeBytes));
         })
         .WithName("StartCompanyVideoUpload");
 
         videos.MapPost("/uploads/{videoId:guid}/complete", async (
-            Guid videoId, CompletePlatformVideoUploadRequest request, HttpContext context, PlatformCourseCatalogService catalogService, PlatformDbContext db, CancellationToken token) =>
+            Guid videoId, CompletePlatformVideoUploadRequest request, HttpContext context, PlatformCourseCatalogService catalogService,
+            CompanyVideoUploads uploads, PlatformDbContext db, CancellationToken token) =>
         {
             var (tenant, denied) = await RequireSenderAsync(context, null, token);
             if (denied is not null) return denied;
+            // only the company that opened it, and only when what arrived fits in its room
+            var allowed = await uploads.CheckCompletionAsync(videoId, tenant, token);
+            if (!allowed.IsSuccess) return ErrorResults.Problem(allowed.Error);
             // a company's video joins its own list; it enters a training from the days or the editor
+            // the record of the upload stays: asked again after a lost answer, it is "already concluded", not "not found"
             var result = await catalogService.CompleteDirectUploadAsync(videoId, null, request.Title, request.DurationMilliseconds, token);
             return await OwnedAsync(result, tenant, context, db, token);
         })
         .WithName("CompleteCompanyVideoUpload");
 
-        videos.MapPost("/uploads/chunked", async (StartPlatformVideoUploadRequest request, HttpContext context, PlatformCourseCatalogService catalogService, CancellationToken token) =>
+        videos.MapPost("/uploads/chunked", async (StartPlatformVideoUploadRequest request, HttpContext context, PlatformCourseCatalogService catalogService,
+            CompanyVideoUploads uploads, CancellationToken token) =>
         {
-            var (_, denied) = await RequireSenderAsync(context, request.SizeBytes, token);
+            var (tenant, denied) = await RequireSenderAsync(context, request.SizeBytes, token);
             if (denied is not null) return denied;
             var result = await catalogService.StartChunkedUploadAsync(request.ContentType, request.SizeBytes, token);
             if (!result.IsSuccess) return ToProblem(result.Error);
-            return result.Value.Ticket is not { } start
-                ? Results.Ok(new MultipartVideoUploadResponse(DirectUploadStart.Multipart, PlatformCourseCatalogService.MaximumVideoSizeBytes))
-                : Results.Ok(new ChunkedVideoUploadResponse("chunked", start.VideoId, start.UploadId, start.PartSizeBytes, start.PartCount,
-                    PlatformCourseCatalogService.MaximumSignedPartsPerCall, PlatformCourseCatalogService.MaximumVideoSizeBytes));
+            if (result.Value.Ticket is not { } start)
+                return Results.Ok(new MultipartVideoUploadResponse(DirectUploadStart.Multipart, PlatformCourseCatalogService.MaximumVideoSizeBytes));
+            await uploads.OpenedAsync(start.VideoId, tenant, token);
+            return Results.Ok(new ChunkedVideoUploadResponse("chunked", start.VideoId, start.UploadId, start.PartSizeBytes, start.PartCount,
+                PlatformCourseCatalogService.MaximumSignedPartsPerCall, PlatformCourseCatalogService.MaximumVideoSizeBytes));
         })
         .WithName("StartCompanyChunkedVideoUpload");
 
         videos.MapPost("/uploads/{videoId:guid}/parts", async (
             Guid videoId, SignChunkedUploadPartsRequest request, HttpContext context, PlatformCourseCatalogService catalogService, CancellationToken token) =>
         {
-            var (_, denied) = await RequireSenderAsync(context, null, token);
-            if (denied is not null) return denied;
+            if (await RequireUploaderAsync(context, videoId, token) is { } denied) return denied;
             var result = catalogService.SignChunkedUploadParts(videoId, request.UploadId, request.PartNumbers);
             return result.IsSuccess
                 ? Results.Ok(new SignedUploadPartsResponse(result.Value.Select(part => new SignedUploadPartResponse(part.PartNumber, part.UploadUrl.AbsoluteUri)).ToArray()))
@@ -145,8 +154,7 @@ public static partial class PlatformCourseCatalogEndpoints
         videos.MapPost("/uploads/{videoId:guid}/parts/list", async (
             Guid videoId, ChunkedUploadRequest request, HttpContext context, PlatformCourseCatalogService catalogService, CancellationToken token) =>
         {
-            var (_, denied) = await RequireSenderAsync(context, null, token);
-            if (denied is not null) return denied;
+            if (await RequireUploaderAsync(context, videoId, token) is { } denied) return denied;
             var result = await catalogService.ListChunkedUploadPartsAsync(videoId, request.UploadId, token);
             return result.IsSuccess
                 ? Results.Ok(new StoredUploadPartsResponse(result.Value.Select(part => new StoredUploadPartResponse(part.PartNumber, part.SizeBytes)).ToArray()))
@@ -157,19 +165,18 @@ public static partial class PlatformCourseCatalogEndpoints
         videos.MapPost("/uploads/{videoId:guid}/finish", async (
             Guid videoId, ChunkedUploadRequest request, HttpContext context, PlatformCourseCatalogService catalogService, CancellationToken token) =>
         {
-            var (_, denied) = await RequireSenderAsync(context, null, token);
-            if (denied is not null) return denied;
+            if (await RequireUploaderAsync(context, videoId, token) is { } denied) return denied;
             var result = await catalogService.FinishChunkedUploadAsync(videoId, request.UploadId, token);
             return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
         })
         .WithName("FinishCompanyChunkedVideoUpload");
 
         videos.MapPost("/uploads/{videoId:guid}/abort", async (
-            Guid videoId, ChunkedUploadRequest request, HttpContext context, PlatformCourseCatalogService catalogService, CancellationToken token) =>
+            Guid videoId, ChunkedUploadRequest request, HttpContext context, PlatformCourseCatalogService catalogService, CompanyVideoUploads uploads, CancellationToken token) =>
         {
-            var (_, denied) = await RequireSenderAsync(context, null, token);
-            if (denied is not null) return denied;
+            if (await RequireUploaderAsync(context, videoId, token) is { } denied) return denied;
             var result = await catalogService.AbortChunkedUploadAsync(videoId, request.UploadId, token);
+            if (result.IsSuccess) await uploads.ClosedAsync(videoId, token);
             return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
         })
         .WithName("AbortCompanyChunkedVideoUpload");
@@ -241,12 +248,23 @@ public static partial class PlatformCourseCatalogEndpoints
         {
             var used = await db.PlatformCourseVideos.AsNoTracking().Where(video => video.OwnerTenantId == tenant.Value).SumAsync(video => (long?)video.SizeBytes, token) ?? 0;
             var quota = CompanyVideoQuota.For(company.VideoQuotaBytes);
-            if (used + size > quota)
-                return (tenant, Denied(StatusCodes.Status409Conflict, "company_videos.quota_exceeded",
-                    $"Não há espaço para este vídeo: a sua empresa usa {Gigabytes(used)} de {Gigabytes(quota)}. Exclua vídeos que não usa mais ou fale com a operação."));
+            if (!CompanyVideoQuota.Fits(used, size, quota))
+                return (tenant, Denied(StatusCodes.Status409Conflict, CompanyVideoUploads.QuotaExceededCode, CompanyVideoQuota.Exceeded(used, quota)));
         }
         services.GetRequiredService<CatalogAccessGrant>().Grant();
         return (tenant, null);
+    }
+
+    /// <summary>
+    /// A route by video id of an upload in progress: who may send, and only to an upload their own company opened. Any other
+    /// is answered as if it did not exist (404), so an id learned elsewhere says nothing.
+    /// </summary>
+    private static async Task<IResult?> RequireUploaderAsync(HttpContext context, Guid videoId, CancellationToken token)
+    {
+        var (tenant, denied) = await RequireSenderAsync(context, null, token);
+        if (denied is not null) return denied;
+        var own = await context.RequestServices.GetRequiredService<CompanyVideoUploads>().OwnAsync(videoId, tenant, token);
+        return own.IsSuccess ? null : ErrorResults.Problem(own.Error);
     }
 
     /// <summary>The video that just arrived is the company's: its owner, and private to it.</summary>
@@ -262,8 +280,6 @@ public static partial class PlatformCourseCatalogEndpoints
     }
 
     private static IResult NoCompany() => Denied(StatusCodes.Status400BadRequest, "tenant.context.required", "Não foi possível identificar a empresa.");
-
-    private static string Gigabytes(long bytes) => (bytes / (1024d * 1024 * 1024)).ToString("0.#", CultureInfo.GetCultureInfo("pt-BR")) + " GB";
 }
 
 public sealed record CompanyVideoResponse(PlatformCourseVideoResponse Video, IReadOnlyList<string> Trainings);

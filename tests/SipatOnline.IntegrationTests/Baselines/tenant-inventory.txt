@@ -16,6 +16,7 @@ CompanySubjectEntity | TenantId | required
 CompanyUnitEntity | TenantId | required
 CompanyUnitSectorEntity | TenantId | required
 CompanyVideoEntity | TenantId | required
+CompanyVideoUploadEntity | TenantId | required
 CourseCategoryEntity | - | none | via -
 DataProtectionKey | - | none | via -
 DirectSaleEntity | CompanyId | required
