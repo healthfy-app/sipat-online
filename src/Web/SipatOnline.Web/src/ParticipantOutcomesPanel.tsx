@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { getCompanyAdministrationId, getParticipantOutcomes, type ParticipantOutcomes } from './api';
 import CourseDialog from './CourseDialog';
+import { brasiliaDay } from './lib/format';
 
 /** `quiet` draws the trigger as a light link ("Histórico →") for lists where every row has one. */
 export default function ParticipantOutcomesPanel({ participantId, participantName, companyId, quiet = false }: { participantId: string; participantName?: string; companyId?: string; quiet?: boolean }) {
@@ -36,7 +37,7 @@ export default function ParticipantOutcomesPanel({ participantId, participantNam
         {!data.certificates.length && <p>Nenhum certificado emitido. A conclusão dos dias continua no acompanhamento dos colaboradores.</p>}
         {data.certificates.map(certificate => <article className="form-card" key={certificate.id}>
           <strong>{certificate.eventTitle}</strong>
-          <p>Emitido em {new Date(certificate.issuedAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}{certificate.isDemonstration ? ' · Demonstrativo' : ''}</p>
+          <p>Emitido em {brasiliaDay(certificate.issuedAt)}{certificate.isDemonstration ? ' · Demonstrativo' : ''}</p>
           <a className="button button-secondary" href={certificateCompanyId
             ? `/api/platform/companies/${certificateCompanyId}/learning/certificates/${certificate.id}/pdf`
             : `/api/learning/certificates/${certificate.id}/pdf`}>Baixar certificado PDF</a>

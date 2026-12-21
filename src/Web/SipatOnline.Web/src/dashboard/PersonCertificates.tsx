@@ -1,10 +1,11 @@
 import { Award, ChevronDown, ExternalLink } from 'lucide-react';
 import { certificatePdfUrl, type CompanyCertificate } from '@/api';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { brasiliaDay } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-// the date printed on the certificate
-const issuedOn = (value: string) => new Date(value).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+// the date printed on the certificate: the day in Brasília
+const issuedOn = brasiliaDay;
 
 /** The medal of a certificate: a green coin with a ring, so two of them overlap cleanly. */
 function Medal() {
