@@ -633,7 +633,7 @@ public sealed class EfPlatformCourseCatalogStore(PlatformDbContext dbContext) :
             OpensByDay = course.OpensByDay
         };
 
-    private static PlatformCourse ToDomain(PlatformCourseEntity entity)
+    internal static PlatformCourse ToDomain(PlatformCourseEntity entity)
     {
         // aulas na ordem; vínculos antigos sem aula caem numa "Aula 1" implícita (id = id do curso)
         var realLessons = entity.Lessons.OrderBy(lesson => lesson.Position).ToList();
@@ -699,7 +699,7 @@ public sealed class EfPlatformCourseCatalogStore(PlatformDbContext dbContext) :
         };
 
     /// <summary>A video; its games in the middle are the ones it has in the given training (none outside a training).</summary>
-    private static PlatformCourseVideo ToDomain(PlatformCourseVideoEntity entity, Guid? courseId = null) =>
+    internal static PlatformCourseVideo ToDomain(PlatformCourseVideoEntity entity, Guid? courseId = null) =>
         new(
             entity.Id,
             entity.Title,

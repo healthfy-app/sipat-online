@@ -24,21 +24,21 @@ public static partial class PlatformCourseCatalogEndpoints
             .WithTags("Company videos")
             .RequireAuthorization("ManageUnits");
 
-        videos.MapGet("/", async (ITenantContext tenantContext, ICompanyPlans plans, IPlatformCourseCatalogStore catalog, TrainingReach trainings, PlatformDbContext db, CancellationToken token) =>
+        videos.MapGet("/", async (ITenantContext tenantContext, ICompanyPlans plans, ICompanyCatalogReads catalog, TrainingReach trainings, PlatformDbContext db, CancellationToken token) =>
         {
             if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return NoCompany();
             var company = await db.Tenants.AsNoTracking().SingleAsync(item => item.Id == tenant.Value, token);
-            var owned = (await db.PlatformCourseVideos.AsNoTracking().Where(video => video.OwnerTenantId == tenant.Value).Select(video => video.Id).ToListAsync(token)).ToHashSet();
+            // only the company's own videos are read, not the whole library
+            var mine = await catalog.OwnVideosAsync(tenant.Value, token);
+            var owned = mine.Select(video => video.Id).ToHashSet();
             // where each is used: the company's trainings that have it, of the ones whoever asks sees
             var seen = await trainings.VisibleAsync(db.SipatEvents.AsNoTracking().OfCompany(tenant.Value), token);
             var uses = await (from link in db.PlatformCourseVideoLinks.AsNoTracking()
                               join sipat in seen on link.CourseId equals sipat.CourseId
                               where owned.Contains(link.VideoId)
                               select new { link.VideoId, sipat.Title }).ToListAsync(token);
-            var list = (await catalog.ListVideosAsync(token))
-                .Where(item => owned.Contains(item.Video.Id))
-                .OrderByDescending(item => item.Video.CreatedAt)
-                .Select(item => new CompanyVideoResponse(ToResponse(item.Video), uses.Where(use => use.VideoId == item.Video.Id).Select(use => use.Title).Distinct().ToArray()))
+            var list = mine
+                .Select(video => new CompanyVideoResponse(ToResponse(video), uses.Where(use => use.VideoId == video.Id).Select(use => use.Title).Distinct().ToArray()))
                 .ToArray();
             return Results.Ok(new CompanyVideosResponse(
                 list,
