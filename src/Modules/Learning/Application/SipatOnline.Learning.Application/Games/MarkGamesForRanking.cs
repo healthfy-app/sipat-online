@@ -10,7 +10,7 @@ public sealed class MarkGamesForRanking(GameLibraryAccess access, IGameModuleSto
 {
     public async Task<Result<int>> HandleAsync(MarkGamesForRankingCommand command, CancellationToken cancellationToken)
     {
-        var allowed = access.Allowed();
+        var allowed = access.Operation();
         if (!allowed.IsSuccess) return Result<int>.Failure(allowed.Error);
         var ids = (command.ModuleIds ?? []).Distinct().ToArray();
         if (ids.Length is 0 or > GameLimits.MaximumMarked) return Result<int>.Failure(GameErrors.SelectionInvalid);

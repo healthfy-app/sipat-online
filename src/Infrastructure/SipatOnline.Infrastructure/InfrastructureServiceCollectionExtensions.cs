@@ -192,6 +192,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddHostedService<CertificateArchiveWorker>();
         services.AddSingleton<SipatOnline.Learning.Application.Quality.IPlaybackQualityPdfRenderer, PlaybackQualityPdfRenderer>();
         services.AddScoped<IPlatformCourseCatalogStore, EfPlatformCourseCatalogStore>();
+        services.AddScoped<ICompanyCatalogReads, EfCompanyCatalogReads>();
         services.AddScoped<CatalogAccessGrant>();
         services.AddScoped<PlatformCourseCatalogService>();
         ValidatePlaybackProviderSetting(configuration);

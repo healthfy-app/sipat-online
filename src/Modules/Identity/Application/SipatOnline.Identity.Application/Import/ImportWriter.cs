@@ -7,8 +7,8 @@ using SipatOnline.Identity.Domain.Users;
 namespace SipatOnline.Identity.Application.Import;
 
 /// <summary>
-/// Saves what a sheet planned in one transaction, with its line in the company's history, and then what follows: the
-/// sectors of the units people are in, and the trainings of whoever arrived and of whoever moved.
+/// Saves what a sheet planned in one transaction, with its line in the company's history and what follows from it: the
+/// sectors of the units people are in, and the trainings of whoever arrived and of whoever moved. All of it, or nothing.
 /// </summary>
 public sealed class ImportWriter(
     IParticipantImportStore store,
@@ -37,18 +37,17 @@ public sealed class ImportWriter(
         var resetHashes = passwords.Hash(plan.NewPasswords.Select(change => change.Password).ToArray());
         var resets = plan.NewPasswords.Select((change, index) => new PasswordReset(change.Person.Id, resetHashes[index])).ToArray();
 
-        await using (var transaction = await journal.BeginAsync(cancellationToken))
-        {
-            // someone else may have taken the last places since they were counted
-            if (await store.SeatsRefusalAsync(tenant, accounts.Count, company.Reach, cancellationToken) is { } full)
-                return Result<ImportResult>.Failure(full);
+        // the people, the sectors of their units and their trainings in one transaction: a delivery that fails takes the
+        // sheet back too, so sending it again finds the same people still to create and gives them their days
+        await using var transaction = await journal.BeginAsync(cancellationToken);
+        // someone else may have taken the last places since they were counted
+        if (await store.SeatsRefusalAsync(tenant, accounts.Count, company.Reach, cancellationToken) is { } full)
+            return Result<ImportResult>.Failure(full);
 
-            var changes = new ImportChanges(tenant, clock.GetUtcNow(), report.NewUnits, report.NewSectors, plan.Changed, resets, accounts);
-            await journal.WriteAsync(UserAuditActions.Imported, Subject(report.Result), cancellationToken);
-            // not a problem of any line (someone saved the same login at the same time): nothing of the sheet stays
-            if (!await store.SaveAsync(changes, cancellationToken)) return Result<ImportResult>.Failure(ImportErrors.Failed);
-            await transaction.CommitAsync(cancellationToken);
-        }
+        var changes = new ImportChanges(tenant, clock.GetUtcNow(), report.NewUnits, report.NewSectors, plan.Changed, resets, accounts);
+        await journal.WriteAsync(UserAuditActions.Imported, Subject(report.Result), cancellationToken);
+        // not a problem of any line (someone saved the same login at the same time): nothing of the sheet stays
+        if (!await store.SaveAsync(changes, cancellationToken)) return Result<ImportResult>.Failure(ImportErrors.Failed);
 
         var moved = company.Moved();
         // a line with a unit and a sector makes that sector one of that unit
@@ -57,6 +56,7 @@ public sealed class ImportWriter(
         if (accounts.Count > 0)
             await arrival.ArrivedAsync(tenant, accounts.Select(account => new UserId(account.Person.Id)).ToArray(), cancellationToken);
         if (moved.Count > 0) await placement.ChangedAsync(tenant, moved, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return Result<ImportResult>.Success(report.Result);
     }
 

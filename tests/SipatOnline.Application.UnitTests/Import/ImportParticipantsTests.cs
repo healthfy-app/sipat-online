@@ -115,7 +115,7 @@ public sealed class ImportParticipantsTests
     }
 
     [Fact]
-    public async Task The_save_counts_the_places_writes_the_history_saves_and_commits_and_then_follows_the_people()
+    public async Task The_save_counts_the_places_writes_the_history_saves_follows_the_people_and_only_then_commits()
     {
         var world = new ImportWorld(CompanyReach.Administrator);
         world.AddUnit("Obra");
@@ -124,7 +124,20 @@ public sealed class ImportParticipantsTests
         var result = await world.SaveAsync(Row(2, "Ana Souza", password: Password), Row(3, login: "bia", unit: "Obra"));
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(["load:save", "begin", "seats:1", "audit", "save", "commit", "dispose", "link", "arrived", "sync"], world.Steps);
+        Assert.Equal(["load:save", "begin", "seats:1", "audit", "save", "link", "arrived", "sync", "commit", "dispose"], world.Steps);
+    }
+
+    [Fact]
+    public async Task When_the_trainings_cannot_follow_the_sheet_is_not_committed()
+    {
+        var world = new ImportWorld(CompanyReach.Administrator) { SyncFails = true };
+        world.AddUnit("Obra");
+        world.Add(CompanyLevel.Collaborator, "bia", "Bia Souza");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => world.SaveAsync(Row(3, login: "bia", unit: "Obra")));
+
+        Assert.DoesNotContain("commit", world.Steps);
+        Assert.Equal("dispose", world.Steps[^1]);
     }
 
     [Fact]
@@ -233,7 +246,7 @@ public sealed class ImportParticipantsTests
 
         await world.SaveAsync(Row(2, "Beatriz Souza", login: "bia"));
 
-        Assert.Equal(["load:save", "begin", "seats:0", "audit", "save", "commit", "dispose", "link"], world.Steps);
+        Assert.Equal(["load:save", "begin", "seats:0", "audit", "save", "link", "commit", "dispose"], world.Steps);
     }
 
     [Fact]

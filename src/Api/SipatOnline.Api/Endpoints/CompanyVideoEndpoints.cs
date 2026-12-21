@@ -24,21 +24,21 @@ public static partial class PlatformCourseCatalogEndpoints
             .WithTags("Company videos")
             .RequireAuthorization("ManageUnits");
 
-        videos.MapGet("/", async (ITenantContext tenantContext, ICompanyPlans plans, IPlatformCourseCatalogStore catalog, TrainingReach trainings, PlatformDbContext db, CancellationToken token) =>
+        videos.MapGet("/", async (ITenantContext tenantContext, ICompanyPlans plans, ICompanyCatalogReads catalog, TrainingReach trainings, PlatformDbContext db, CancellationToken token) =>
         {
             if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return NoCompany();
             var company = await db.Tenants.AsNoTracking().SingleAsync(item => item.Id == tenant.Value, token);
-            var owned = (await db.PlatformCourseVideos.AsNoTracking().Where(video => video.OwnerTenantId == tenant.Value).Select(video => video.Id).ToListAsync(token)).ToHashSet();
+            // only the company's own videos are read, not the whole library
+            var mine = await catalog.OwnVideosAsync(tenant.Value, token);
+            var owned = mine.Select(video => video.Id).ToHashSet();
             // where each is used: the company's trainings that have it, of the ones whoever asks sees
             var seen = await trainings.VisibleAsync(db.SipatEvents.AsNoTracking().OfCompany(tenant.Value), token);
             var uses = await (from link in db.PlatformCourseVideoLinks.AsNoTracking()
                               join sipat in seen on link.CourseId equals sipat.CourseId
                               where owned.Contains(link.VideoId)
                               select new { link.VideoId, sipat.Title }).ToListAsync(token);
-            var list = (await catalog.ListVideosAsync(token))
-                .Where(item => owned.Contains(item.Video.Id))
-                .OrderByDescending(item => item.Video.CreatedAt)
-                .Select(item => new CompanyVideoResponse(ToResponse(item.Video), uses.Where(use => use.VideoId == item.Video.Id).Select(use => use.Title).Distinct().ToArray()))
+            var list = mine
+                .Select(video => new CompanyVideoResponse(ToResponse(video), uses.Where(use => use.VideoId == video.Id).Select(use => use.Title).Distinct().ToArray()))
                 .ToArray();
             return Results.Ok(new CompanyVideosResponse(
                 list,
@@ -87,7 +87,7 @@ public static partial class PlatformCourseCatalogEndpoints
             PlatformCourseCatalogService catalogService, CancellationToken token) =>
         {
             if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return NoCompany();
-            grant.Grant();
+            grant.Grant(CatalogPermission.SendVideos, tenant.Value);
             var result = await catalogService.CreateExternalVideoAsync(request.Provider, request.Url, request.Title, request.DurationMilliseconds, token, tenant.Value);
             return Owned(result, tenant, context);
         })
@@ -201,7 +201,7 @@ public static partial class PlatformCourseCatalogEndpoints
         {
             if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return NoCompany();
             if (!await db.PlatformCourseVideos.AnyAsync(item => item.Id == videoId && item.OwnerTenantId == tenant.Value, token)) return Results.NotFound();
-            grant.Grant();
+            grant.Grant(CatalogPermission.DeleteVideo, videoId);
             // a video still in a training, or already delivered to participants, stays: the service says where it is
             var result = await catalogService.DeleteVideoAsync(videoId, token);
             return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
@@ -229,7 +229,7 @@ public static partial class PlatformCourseCatalogEndpoints
 
     /// <summary>
     /// Who may send: a company on the plan with internal videos, that accepted the terms, with room for what it is
-    /// sending (<paramref name="sizeBytes"/>, when the request says it). On success the request is granted the catalog services.
+    /// sending (<paramref name="sizeBytes"/>, when the request says it). On success the request may send videos as its company, and nothing else.
     /// </summary>
     private static async Task<(TenantId Tenant, IResult? Denied)> RequireSenderAsync(HttpContext context, long? sizeBytes, CancellationToken token)
     {
@@ -251,7 +251,7 @@ public static partial class PlatformCourseCatalogEndpoints
             if (!CompanyVideoQuota.Fits(used, size, quota))
                 return (tenant, Denied(StatusCodes.Status409Conflict, CompanyVideoUploads.QuotaExceededCode, CompanyVideoQuota.Exceeded(used, quota)));
         }
-        services.GetRequiredService<CatalogAccessGrant>().Grant();
+        services.GetRequiredService<CatalogAccessGrant>().Grant(CatalogPermission.SendVideos, tenant.Value);
         return (tenant, null);
     }
 

@@ -9,7 +9,7 @@ public sealed class ListGameModules(GameLibraryAccess access, IGameModuleStore s
 {
     public async Task<Result<IReadOnlyList<LibraryGameModule>>> HandleAsync(ListGameModulesQuery command, CancellationToken cancellationToken)
     {
-        var allowed = access.Allowed();
+        var allowed = access.Operation();
         return allowed.IsSuccess
             ? Result<IReadOnlyList<LibraryGameModule>>.Success(await store.ListAsync(cancellationToken))
             : Result<IReadOnlyList<LibraryGameModule>>.Failure(allowed.Error);

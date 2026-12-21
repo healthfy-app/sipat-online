@@ -880,7 +880,11 @@ namespace SipatOnline.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ProviderAssetReference");
+
                     b.HasIndex("RevisionId");
+
+                    b.HasIndex("TrackId");
 
                     b.HasIndex("TenantId", "RevisionId", "Position")
                         .IsUnique();
@@ -938,6 +942,8 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("LessonId");
+
+                    b.HasIndex("TrackId");
 
                     b.HasIndex("TenantId", "ParticipantId", "LessonId")
                         .IsUnique();
@@ -1081,6 +1087,11 @@ namespace SipatOnline.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SipatEventId");
+
+                    b.HasIndex(new[] { "Id" }, "IX_ParticipationCertificates_Unarchived")
+                        .HasFilter("\"ArchiveKey\" IS NULL");
 
                     b.HasIndex("TenantId", "ParticipantId", "SipatEventId")
                         .IsUnique();
