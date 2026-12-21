@@ -27,4 +27,10 @@ public interface ICaptionQueueStore
 
     /// <summary>Every video with ready Portuguese subtitles and no translation to <paramref name="language"/> (or a failed one).</summary>
     Task<IReadOnlyList<Guid>> WithoutTranslationAsync(string language, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Every video whose Libras was signed word by word (the government's translator was out), not corrected by a
+    /// person, and with ready Portuguese subtitles to sign again from.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> SignedWordByWordAsync(CancellationToken cancellationToken);
 }

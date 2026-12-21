@@ -26,7 +26,7 @@ public sealed class FileVideoSourceStore(
         var saved = false;
         try
         {
-            var result = await EfVideoConversionQueue.SourceStorage(options, videoId)
+            var result = await ConversionWorkspace.SourceStorage(options, videoId)
                 .SaveAsync(videoId, content, contentType, declaredSize, cancellationToken);
             saved = result.IsSuccess;
             return result;
@@ -35,14 +35,14 @@ public sealed class FileVideoSourceStore(
         {
             if (!saved)
             {
-                EfVideoConversionQueue.DeleteFolder(EfVideoConversionQueue.WorkFolder(options, videoId));
+                ConversionWorkspace.DeleteFolder(ConversionWorkspace.WorkFolder(options, videoId));
             }
         }
     }
 
     public Task<string?> GetLocalCopyAsync(Guid videoId, string jobFolder, CancellationToken cancellationToken)
     {
-        var source = EfVideoConversionQueue.SourcePath(options, videoId);
+        var source = ConversionWorkspace.SourcePath(options, videoId);
         return Task.FromResult(File.Exists(source) ? source : null);
     }
 
@@ -54,9 +54,9 @@ public sealed class FileVideoSourceStore(
             return false;
         }
 
-        Directory.CreateDirectory(EfVideoConversionQueue.WorkFolder(options, videoId));
+        Directory.CreateDirectory(ConversionWorkspace.WorkFolder(options, videoId));
         await using var source = new FileStream(
-            EfVideoConversionQueue.SourcePath(options, videoId),
+            ConversionWorkspace.SourcePath(options, videoId),
             FileMode.Create,
             FileAccess.Write,
             FileShare.None,
@@ -70,7 +70,7 @@ public sealed class FileVideoSourceStore(
     {
         if (!string.IsNullOrWhiteSpace(options.WorkPath))
         {
-            EfVideoConversionQueue.DeleteFolder(EfVideoConversionQueue.WorkFolder(options, videoId));
+            ConversionWorkspace.DeleteFolder(ConversionWorkspace.WorkFolder(options, videoId));
         }
 
         return Task.CompletedTask;

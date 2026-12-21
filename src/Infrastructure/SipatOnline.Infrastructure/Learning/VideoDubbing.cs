@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.Extensions.Logging;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Dubs;
 
 namespace SipatOnline.Infrastructure.Learning;
 
@@ -16,9 +17,9 @@ namespace SipatOnline.Infrastructure.Learning;
 /// </summary>
 public sealed class PlatformVideoDubEntity
 {
-    public const string Ready = "Ready";
-    public const string Failed = "Failed";
-    public const string Queued = "Queued";
+    public const string Ready = DubStatus.Ready;
+    public const string Failed = DubStatus.Failed;
+    public const string Queued = DubStatus.Queued;
 
     public Guid VideoId { get; set; }
 
@@ -36,11 +37,11 @@ public sealed class PlatformVideoDubEntity
     /// <summary>The voice asked for: "female" or "male" (null: the one of every dub so far, a woman's).</summary>
     public string? Voice { get; set; }
 
-    public const string Female = "female";
-    public const string Male = "male";
+    public const string Female = DubVoices.Female;
+    public const string Male = DubVoices.Male;
 
     /// <summary>What was asked, as one of the two voices: anything but "male" is the woman's.</summary>
-    public static string VoiceOf(string? asked) => string.Equals(asked?.Trim(), Male, StringComparison.OrdinalIgnoreCase) ? Male : Female;
+    public static string VoiceOf(string? asked) => DubVoices.VoiceOf(asked);
 
     /// <summary>How many characters were spoken: what the voice is billed by.</summary>
     public int Characters { get; set; }
@@ -51,7 +52,7 @@ public sealed class PlatformVideoDubEntity
     public DateTimeOffset? PrioritizedAt { get; set; }
 
     /// <summary>The stored file of a dub; null for a language with none.</summary>
-    public static VideoRendition? RenditionOf(string language) => language == "es" ? VideoRendition.DubEs : null;
+    public static VideoRendition? RenditionOf(string language) => DubLanguages.RenditionOf(language);
 }
 
 public sealed class PlatformVideoDubEntityConfiguration : IEntityTypeConfiguration<PlatformVideoDubEntity>

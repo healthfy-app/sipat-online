@@ -3,7 +3,7 @@ using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Infrastructure.Persistence;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Learning.Application.Distribution;
 
 namespace SipatOnline.Identity.Infrastructure.Adapters;
 

@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Certificates;
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Domain.Progress;
 using SipatOnline.Learning.Domain.Tracks;
@@ -152,8 +153,8 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
         {
             var sipat = sipats[group.Key];
             var existing = issued.SingleOrDefault(item => item.SipatEventId == sipat.Id);
-            // a draft or cancelled SIPAT has nothing to certify, unless a certificate was already issued for it
-            if (existing is null && sipat.Status != SipatEventStatus.Published) continue;
+            var published = sipat.Status == SipatEventStatus.Published;
+            if (CertificateRules.HasNothingToCertify(existing is not null, published)) continue;
             var basis = new List<string>();
             var completed = 0;
             long duration = 0;
@@ -162,24 +163,19 @@ public sealed class EfLearningEngagementStore(PlatformDbContext db, ILearningSto
             {
                 var experience = experiences.GetValueOrDefault(track.Id);
                 var lessons = track.CurrentRevisionId is Guid revisionId ? lessonsByRevision[revisionId].ToArray() : [];
-                // extras never count: neither their duration nor whether they were watched
-                duration += lessons.Where(item => !item.IsBonus).Sum(item => item.DurationMilliseconds);
-                demonstration |= lessons.Any(item => item.ProviderAssetReference.StartsWith("development:", StringComparison.Ordinal));
-                var counted = experience?.Lessons.Where(item => !item.IsBonus).ToArray() ?? [];
-                if (counted.Length > 0 && counted.All(item => item.IsCompleted)) completed++;
+                duration += CertificateRules.Duration(lessons.Select(item => (item.IsBonus, item.DurationMilliseconds)));
+                demonstration |= CertificateRules.IsDemonstration(lessons.Select(item => item.ProviderAssetReference));
+                if (CertificateRules.IsDone(experience?.Lessons.Select(item => (item.IsBonus, item.IsCompleted)) ?? [])) completed++;
                 basis.Add($"{track.Id:D}:{track.CurrentRevisionId:D}");
             }
             var certificate = existing is null
                 ? new ParticipationCertificate(Guid.Empty, tenantId, participantId, sipat.Id, user.DisplayName,
                     tenant.Name, sipat.Title, sipat.StartsAt, sipat.EndsAt, duration, default, demonstration, string.Join(";", basis.Order()),
                     companyLogo, personalized ? tenant.CertificateTemplateId : null,
-                    // the contents of the training, in the order the participant saw them
-                    Courses: group.OrderBy(item => item.DayPosition ?? int.MaxValue).ThenBy(item => item.DayDate)
-                        .ThenBy(item => item.CoursePosition ?? int.MaxValue).ThenBy(item => item.Title, StringComparer.Ordinal)
-                        .Select(item => item.Title.Trim()).Where(title => title.Length > 0).Distinct().ToArray())
+                    Courses: CertificateRules.Contents(group.Select(item => (item.DayPosition, item.DayDate, item.CoursePosition, item.Title))))
                 : Deserialize(existing);
             result.Add(new CertificateCandidate(certificate, group.Count(), completed,
-                group.Any() && completed == group.Count() && duration > 0 && sipat.Status == SipatEventStatus.Published));
+                CertificateRules.IsEligible(group.Count(), completed, duration, published)));
         }
         foreach (var historical in issued.Where(item => result.All(candidate => candidate.Snapshot.SipatEventId != item.SipatEventId)))
             result.Add(new CertificateCandidate(Deserialize(historical), 0, 0, false));

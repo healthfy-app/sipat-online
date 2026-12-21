@@ -1,10 +1,7 @@
-using System.Net;
-using Amazon.S3;
-using Amazon.S3.Model;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application.Catalog;
 
-namespace SipatOnline.Learning.Infrastructure.Videos;
+namespace SipatOnline.Learning.Application.Conversion;
 
 /// <summary>
 /// Where the uploaded original waits until its conversion ends. The file storage keeps it in the work folder;

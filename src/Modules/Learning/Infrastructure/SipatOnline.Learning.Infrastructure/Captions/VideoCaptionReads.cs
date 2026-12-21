@@ -57,7 +57,7 @@ public sealed class VideoCaptionReads(
         var dubs = spoken
             .Select(item => new VideoDubState(
                 item.Language, CaptionLabels.Of(item.Language),
-                now?.VideoId == videoId && now?.Language == VideoDubProcessor.ActivityOf(item.Language) ? "Running" : item.Status,
+                now?.VideoId == videoId && now?.Language == VideoDubPipeline.ActivityOf(item.Language) ? "Running" : item.Status,
                 item.Speaker != null, item.Error, item.Speaker, PlatformVideoDubEntity.VoiceOf(item.Voice)))
             .ToList();
         return new VideoCaptionState(status, row?.HasVtt ?? false, row?.Error, row?.UpdatedAt, options.Enabled, translations, dubs);

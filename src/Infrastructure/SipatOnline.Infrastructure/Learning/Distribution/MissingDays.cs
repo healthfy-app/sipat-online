@@ -12,7 +12,7 @@ namespace SipatOnline.Infrastructure.Learning;
 /// statement. A day taken away on purpose (revoked) counts as had. Two requests for the same person at once cannot both
 /// write it: the second insert of a day finds the unique index and does nothing.
 /// </summary>
-public sealed class MissingDays(PlatformDbContext db, TimeProvider clock) : ILateDays
+public sealed class MissingDays(PlatformDbContext db, TimeProvider clock) : ILateDays, IMissingDays
 {
     /// <summary>The safety net of the participant's home: what they should have and do not, given now.</summary>
     public async Task GiveAsync(TenantId tenantId, Guid participantId, CancellationToken cancellationToken) =>
