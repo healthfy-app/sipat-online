@@ -20,7 +20,7 @@ endpoint-database	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoin
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	7
 endpoint-database	src/Api/SipatOnline.Api/Endpoints/VideoDetailsEndpoints.cs	12
 file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEndpoints.cs	415
-file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	450
+file-lines	src/Api/SipatOnline.Api/Endpoints/LearningEngagementEndpoints.cs	451
 file-lines	src/Api/SipatOnline.Api/Endpoints/PlatformCourseCatalogEndpoints.cs	1204
 file-lines	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	361
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/DatabaseInitializer.cs	316
@@ -88,7 +88,7 @@ file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/CertificateArc
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/CertificateFontResolver.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/CourseCategoryEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/GameRanking.cs	10
-file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningEngagementEntities.cs	12
+file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningEngagementEntities.cs	10
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningEntities.cs	5
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningEntityConfigurations.cs	5
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/PlatformCourseEntity.cs	9

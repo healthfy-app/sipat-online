@@ -1,17 +1,9 @@
-using System.Globalization;
-using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Domain.Assignments;
-using SipatOnline.Learning.Domain.Tracks;
-using SipatOnline.Sipats.Domain.Sipats;
 
-namespace SipatOnline.Infrastructure.Learning;
+namespace SipatOnline.Learning.Application.Distribution;
 
-public sealed class DayPreparation(PlatformDbContext db, IPlatformCourseCatalogStore catalog, CourseSnapshots snapshots, TimeProvider clock)
+public sealed class DayPreparation(IDayContentReads reads, IPlatformCourseCatalogStore catalog, CourseSnapshots snapshots, TimeProvider clock)
 {
     /// <summary>Builds and checks every day before anything is touched, so a SIPAT is never delivered halfway.</summary>
     public async Task<Result<List<PlatformCourse>>> PrepareAsync(IReadOnlyList<ProgramDay> days, Guid? contentCourseId, CancellationToken token)
@@ -20,16 +12,14 @@ public sealed class DayPreparation(PlatformDbContext db, IPlatformCourseCatalogS
         var now = clock.GetUtcNow();
         // the games in the middle of each video: the training's own, or (a program, with no training) the models'
         var fromModels = contentCourseId is null
-            ? await TrainingCheckpoints.FromModelsAsync(db, days.SelectMany(day => day.VideoIds ?? []).Distinct().ToArray(), token)
+            ? await reads.CheckpointsFromModelsAsync(days.SelectMany(day => day.VideoIds ?? []).Distinct().ToArray(), token)
             : null;
         // where the video editor put each game of the training: after which of its videos (none: before the first one)
         var gamePlaces = new List<(Guid ModuleId, Guid? AfterVideoId)>();
         if (contentCourseId is { } placedIn)
         {
-            var trainingVideos = await db.PlatformCourseVideoLinks.AsNoTracking().Where(link => link.CourseId == placedIn)
-                .OrderBy(link => link.Position).Select(link => link.VideoId).ToListAsync(token);
-            var links = await db.PlatformCourseModuleLinks.AsNoTracking().Where(link => link.CourseId == placedIn)
-                .OrderBy(link => link.AfterVideoCount).ThenBy(link => link.Order).ToListAsync(token);
+            var trainingVideos = await reads.VideosAsync(placedIn, token);
+            var links = await reads.GamesAsync(placedIn, token);
             foreach (var link in links)
                 gamePlaces.Add((link.ModuleId, link.AfterVideoCount >= 1 && link.AfterVideoCount <= trainingVideos.Count
                     ? trainingVideos[link.AfterVideoCount - 1] : null));
@@ -48,7 +38,7 @@ public sealed class DayPreparation(PlatformDbContext db, IPlatformCourseCatalogS
                 if (video is null)
                     return DistributionErrors.Failure<List<PlatformCourse>>("learning.program_video_invalid", $"Um vídeo do dia \"{day.Title}\" não existe mais. Revise o programa.");
                 var checkpoints = contentCourseId is { } courseId
-                    ? await TrainingCheckpoints.InAsync(db, courseId, videoId, token)
+                    ? await reads.CheckpointsInAsync(courseId, videoId, token)
                     : fromModels!.GetValueOrDefault(videoId) ?? [];
                 videos.Add(video with { Checkpoints = checkpoints });
             }

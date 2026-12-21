@@ -4,6 +4,7 @@ using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.BuildingBlocks.Application;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Infrastructure.Tenancy;

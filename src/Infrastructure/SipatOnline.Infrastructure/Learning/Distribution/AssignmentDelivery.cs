@@ -1,17 +1,11 @@
-using System.Globalization;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
-using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Domain.Assignments;
-using SipatOnline.Learning.Domain.Tracks;
-using SipatOnline.Sipats.Domain.Sipats;
+using SipatOnline.Learning.Application.Distribution;
 
 namespace SipatOnline.Infrastructure.Learning;
 
-public sealed class AssignmentDelivery(PlatformDbContext db, DistributionPeople placed, MissingDays missing)
+public sealed class AssignmentDelivery(PlatformDbContext db, DistributionPeople placed, MissingDays missing) : IDayAssignments
 {
     /// <summary>
     /// Gives the active participants of a company (or one of them) the days of the trainings that are live and are for
@@ -26,6 +20,8 @@ public sealed class AssignmentDelivery(PlatformDbContext db, DistributionPeople 
     public async Task<int> EnsureAssignmentsAsync(Guid tenantId, IReadOnlyCollection<Guid> participantIds, CancellationToken token) =>
         participantIds.Count == 0 ? 0 : (await DeliverAsync(tenantId, participantIds, null, token)).Count;
 
+    public Task<int> CatchUpAsync(Guid tenantId, CancellationToken token) => EnsureAssignmentsAsync(tenantId, onlyParticipantId: null, token);
+
     /// <summary>
     /// People changed unit or sector: they get the live trainings of where they are now, and lose the ones they only had
     /// for being where they were, unless they already started them (then they keep every day). A training handed to
@@ -39,17 +35,12 @@ public sealed class AssignmentDelivery(PlatformDbContext db, DistributionPeople 
 
         var ids = people.Select(person => person.ParticipantId).Distinct().ToArray();
         var added = await DeliverAsync(tenantId, ids, null, token);
-        var audiences = await TrainingAudienceService.OfAsync(db, tenantId, tracks.Select(track => track.SipatId).Distinct().ToArray(), token);
+        var audiences = await placed.AudiencesAsync(tenantId, tracks.Select(track => track.SipatId).Distinct().ToArray(), token);
         var current = await db.Users.AsNoTracking().OfCompany(tenantId).Where(user => ids.Contains(user.Id))
             .Select(user => new PlacedParticipant(user.Id, user.UnitId, user.SectorId))
             .ToDictionaryAsync(user => user.Id, token);
-        var leaving = (
-            from person in people
-            where current.ContainsKey(person.ParticipantId)
-            from audience in audiences
-            where audience.Value.Includes(person.UnitId, person.SectorId) &&
-                !audience.Value.Includes(current[person.ParticipantId].UnitId, current[person.ParticipantId].SectorId)
-            select (person.ParticipantId, audience.Key)).ToArray();
+        var leaving = AudienceLeaving.AfterMoves(
+            people.Select(person => (person.ParticipantId, person.UnitId, person.SectorId)), current, audiences);
         var removed = await RemoveUntouchedAsync(tenantId, leaving, tracks, token);
         return new AssignmentSync(added.Count, removed, added.Select(item => item.SipatTitle).Distinct().ToArray());
     }
@@ -64,12 +55,10 @@ public sealed class AssignmentDelivery(PlatformDbContext db, DistributionPeople 
         if (tracks.Count == 0) return AssignmentSync.Nothing;
 
         var added = await DeliverAsync(tenantId, null, sipatId, token);
-        var audience = (await TrainingAudienceService.OfAsync(db, tenantId, [sipatId], token))[sipatId];
+        var audience = (await placed.AudiencesAsync(tenantId, [sipatId], token))[sipatId];
         var people = await db.Users.AsNoTracking().OfCompany(tenantId)
             .Select(user => new PlacedParticipant(user.Id, user.UnitId, user.SectorId)).ToListAsync(token);
-        var leaving = people
-            .Where(person => before.Includes(person.UnitId, person.SectorId) && !audience.Includes(person.UnitId, person.SectorId))
-            .Select(person => (person.Id, sipatId)).ToArray();
+        var leaving = AudienceLeaving.AfterAudienceChange(people, sipatId, before, audience);
         var removed = await RemoveUntouchedAsync(tenantId, leaving, tracks, token);
         return new AssignmentSync(added.Count, removed, added.Select(item => item.SipatTitle).Distinct().ToArray());
     }
