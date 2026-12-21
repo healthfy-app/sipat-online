@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { issueCertificate, listCertificates, type CertificateEligibility } from './api';
 import AchievementMark from './AchievementMark';
+import { brasiliaDay, calendarDay, lastCalendarDay } from './lib/format';
 import LoadingState from './LoadingState';
-
-const dateOnly = (value: string) => new Date(value).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
 
 /** "09/11/2026 a 13/11/2026", or nothing when the SIPAT carries no dates. */
 function period(item: CertificateEligibility): string | null {
   if (!item.startsAt || !item.endsAt || Number.isNaN(new Date(item.startsAt).getTime())) return null;
-  const start = dateOnly(item.startsAt); const end = dateOnly(item.endsAt);
+  // the end is the exclusive midnight after the last day: the certificate shows the last day, as the PDF does
+  const start = calendarDay(item.startsAt);
+  const end = new Date(item.endsAt) > new Date(item.startsAt) ? lastCalendarDay(item.endsAt) : start;
   return start === end ? start : `${start} a ${end}`;
 }
 
@@ -52,7 +53,7 @@ export default function CertificatesPage() {
         <AchievementMark animate={issuedCertificateId === item.certificate.id} />
         <p role="status">Certificado disponível</p>
         <p>{item.certificate.participantName} · {item.certificate.companyName}</p>
-        <p>Emitido em {new Date(item.certificate.issuedAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
+        <p>Emitido em {brasiliaDay(item.certificate.issuedAt)}</p>
         {item.certificate.isDemonstration && <p className="learning-demo-notice">Documento demonstrativo, sem comprovação de participação oficial.</p>}
         <a className="button button-primary" href={`/api/learning/certificates/${item.certificate.id}/pdf`}>Baixar certificado PDF</a>
         <small>Identificador: {item.certificate.id}</small>

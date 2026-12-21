@@ -10,9 +10,7 @@ export const boxHead = 'flex items-baseline justify-between gap-3';
 export const boxTitle = 'm-0 text-[clamp(1.25rem,2vw,1.75rem)] leading-[1.2] font-extrabold tracking-[-0.015em] text-balance max-[640px]:text-lg';
 /** Who wrote it: bigger and heavier than what is said, so a thread is read by its people. */
 export const personName = 'text-lg leading-snug font-extrabold wrap-anywhere';
-export const boxCount = 'text-sm font-bold tabular-nums text-muted-foreground';
-/** A line of it: the name, and what is said under the name. */
-export const itemTitle = 'text-[0.9375rem] leading-[1.3] font-bold wrap-anywhere';
+/** What is said under the name, in a line of it. */
 export const itemMeta = 'text-[0.8125rem] leading-[1.55] font-semibold text-muted-foreground';
 /** What is read in it. */
 export const boxText = 'text-[0.9375rem] leading-normal font-medium';

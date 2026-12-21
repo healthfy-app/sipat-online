@@ -13,6 +13,7 @@ import {
   type PlatformCourseVideo,
 } from '@/api';
 import { getErrorMessage, maxVideoBytes } from '@/courseEditor/courseFormat';
+import { uploadsKey as storageKey } from './uploadsKey';
 
 /**
  * The library's upload queue: a file copy, the way a desktop does it.
@@ -74,7 +75,6 @@ const linkLifetimeMs = 45 * 60 * 1000;
 /** The bucket drops unfinished multipart uploads after a day (lifecycle rule on uploads/). */
 const resumeWindowMs = 20 * 60 * 60 * 1000;
 const backoffMs = [1000, 2000, 5000, 10000, 20000, 30000, 60000];
-const storageKey = 'sipat.videoUploads.v1';
 const acceptedTypes = new Set(['video/mp4', 'video/webm']);
 
 interface SavedUpload {

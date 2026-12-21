@@ -6,29 +6,10 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Profile;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Ranking;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Infrastructure.Learning;
-
-/// <summary>What the company lets its participants see of the games ranking.</summary>
-public sealed record RankingSettings(bool Visible, bool ShowGroups, bool FirstNameOnly, string? Prize);
-
-/// <summary>One participant of the company with what they made in the games that count; <paramref name="Games"/> 0: has not played.</summary>
-public sealed record RankingPlayer(Guid Id, string Name, Guid? UnitId, Guid? SectorId, int Points, int Stars, int Games, DateTimeOffset? Reached);
-
-/// <summary>A person in a ranking, with the place they are in.</summary>
-public sealed record RankedPlayer(int Position, RankingPlayer Player);
-
-/// <summary>
-/// A unit, or a sector of a unit, in a ranking: placed by the points per person, counting everyone in it, played or not.
-/// A sector's name is one for the whole company, so the team that disputes is the sector inside its unit
-/// (<paramref name="Within"/>: that unit's name); in a company with no units it is the sector alone.
-/// </summary>
-public sealed record RankedGroup(int Position, Guid? UnitId, Guid? SectorId, string Name, string? Within, int Members, int Players, int Points, int Average);
-
-/// <summary>Every participant of one company in one period, already in order, with the names of its units and sectors.</summary>
-public sealed record RankingBoard(IReadOnlyList<RankingPlayer> Players, IReadOnlyDictionary<Guid, string> Units,
-    IReadOnlyDictionary<Guid, string> Sectors, IReadOnlyList<RankedPlayer> Ranked);
 
 /// <summary>How one alternative of a question was chosen.</summary>
 public sealed record QuestionOptionMetric(string Text, int Count, bool Correct);
@@ -50,13 +31,10 @@ public sealed record LibraryGameMetric(Guid Id, int Players, double AverageStars
 /// </summary>
 public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache, TimeProvider clock)
 {
-    public const string All = "all", Week = "week", Today = "today";
     private static readonly TimeSpan Kept = TimeSpan.FromSeconds(20);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     // one at a time per company and period: when thousands open the ranking together, one adds it up and the rest wait for it
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Gates = new();
-
-    public static string Period(string? value) => value is Week or Today ? value : All;
 
     public async Task<RankingSettings> SettingsAsync(Guid tenantId, CancellationToken token) => (await StandingAsync(tenantId, token)).Settings;
 
@@ -73,11 +51,10 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
     public async Task<RankingSettings> SaveSettingsAsync(Guid tenantId, RankingSettings settings, CancellationToken token)
     {
         var tenant = await db.Tenants.SingleAsync(item => item.Id == tenantId, token);
-        var prize = settings.Prize?.Trim();
         tenant.RankingHidden = !settings.Visible;
         tenant.RankingGroupsHidden = !settings.ShowGroups;
         tenant.RankingFirstNameOnly = settings.FirstNameOnly;
-        tenant.RankingPrize = string.IsNullOrEmpty(prize) ? null : prize.Length > 200 ? prize[..200] : prize;
+        tenant.RankingPrize = RankingSettings.TidyPrize(settings.Prize);
         await db.SaveChangesAsync(token);
         return await SettingsAsync(tenantId, token);
     }
@@ -143,12 +120,7 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
     private async Task<RankingBoard> LoadAsync(Guid tenantId, string period, CancellationToken token)
     {
         var now = clock.GetUtcNow();
-        DateTimeOffset? since = period switch
-        {
-            Today => new DateTimeOffset(now.ToOffset(Brasilia.Offset).Date, Brasilia.Offset).ToUniversalTime(),
-            Week => now.AddDays(-7),
-            _ => null
-        };
+        var since = RankingPeriod.Since(period, now);
         var participant = PlatformRoles.Participant.ToUpperInvariant();
         var people = await db.Users.AsNoTracking()
             .OfCompany(tenantId).Where(user => user.IsActive && db.UserRoles.Any(link => link.UserId == user.Id &&
@@ -178,41 +150,8 @@ public sealed class GameRankingService(PlatformDbContext db, IMemoryCache cache,
         var players = people.Select(person => made.TryGetValue(person.Id, out var score)
             ? new RankingPlayer(person.Id, person.DisplayName, person.UnitId, person.SectorId, score.Points, score.Stars, score.Games, score.Reached)
             : new RankingPlayer(person.Id, person.DisplayName, person.UnitId, person.SectorId, 0, 0, 0, null)).ToArray();
-        return new RankingBoard(players, units, sectors, Rank(players));
+        return new RankingBoard(players, units, sectors, RankingOrder.Rank(players));
     }
-
-    /// <summary>Who made points, in order: more points, then more stars, then who got there first. Without a point nobody is placed.</summary>
-    public static IReadOnlyList<RankedPlayer> Rank(IEnumerable<RankingPlayer> players) =>
-        players.Where(player => player.Points > 0)
-            .OrderByDescending(player => player.Points).ThenByDescending(player => player.Stars)
-            .ThenBy(player => player.Reached).ThenBy(player => player.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select((player, index) => new RankedPlayer(index + 1, player)).ToArray();
-
-    /// <summary>The units, by points per person; people without one are left out.</summary>
-    public static IReadOnlyList<RankedGroup> RankUnits(IEnumerable<RankingPlayer> players, RankingBoard board) =>
-        Place(players.Where(player => player.UnitId is Guid unit && board.Units.ContainsKey(unit))
-            .GroupBy(player => player.UnitId!.Value)
-            .Select(group => Group(group.Key, null, board.Units[group.Key], null, group)));
-
-    /// <summary>The sectors, each inside its unit, by points per person; people without a sector are left out.</summary>
-    public static IReadOnlyList<RankedGroup> RankSectors(IEnumerable<RankingPlayer> players, RankingBoard board) =>
-        Place(players.Where(player => player.SectorId is Guid sector && board.Sectors.ContainsKey(sector))
-            .GroupBy(player => (Unit: player.UnitId is Guid unit && board.Units.ContainsKey(unit) ? unit : (Guid?)null, Sector: player.SectorId!.Value))
-            .Select(group => Group(group.Key.Unit, group.Key.Sector, board.Sectors[group.Key.Sector],
-                group.Key.Unit is Guid unit ? board.Units[unit] : null, group)));
-
-    private static RankedGroup Group(Guid? unitId, Guid? sectorId, string name, string? within, IEnumerable<RankingPlayer> people)
-    {
-        var members = people.ToArray();
-        var points = members.Sum(player => player.Points);
-        return new RankedGroup(0, unitId, sectorId, name, within, members.Length, members.Count(player => player.Games > 0), points,
-            (int)Math.Round((double)points / members.Length));
-    }
-
-    private static IReadOnlyList<RankedGroup> Place(IEnumerable<RankedGroup> groups) =>
-        groups.OrderByDescending(group => group.Average).ThenByDescending(group => group.Players)
-            .ThenBy(group => group.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(group => group.Within, StringComparer.CurrentCultureIgnoreCase)
-            .Select((group, index) => group with { Position = index + 1 }).ToArray();
 
     private async Task<IReadOnlyList<GameMetric>> LoadGamesAsync(Guid tenantId, PeopleScope scope, Guid? sectorId, CancellationToken token)
     {

@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useChatSound } from './chatSound';
+import { useChatPolling } from './useChatPolling';
 import { AskedConversation, AskHome, NewRequest } from './help/AskChannel';
 import { DeskConversation, DeskHome } from './help/DeskChannel';
 import { plural } from './help/helpText';
@@ -97,11 +98,7 @@ export function ChatWidget({ aboveBottomBar = false }: { aboveBottomBar?: boolea
 
   const refresh = useCallback(() => getChatState().then(next => setState({ ...next, help: readsChatOnly() && !partnerActing() ? noHelp : next.help ?? noHelp }), () => undefined), []);
   const reading = place.at === 'group' || place.at === 'request';
-  useEffect(() => {
-    void refresh();
-    const timer = window.setInterval(() => { if (!document.hidden || listening) void refresh(); }, open && !reading ? 15_000 : CLOSED_EVERY);
-    return () => window.clearInterval(timer);
-  }, [refresh, open, reading, listening]);
+  useChatPolling(refresh, open && !reading ? 15_000 : CLOSED_EVERY, listening, sound.leads);
   // what the bell did takes the place of the subtitle for a moment
   useEffect(() => {
     if (!soundSaid) return undefined;

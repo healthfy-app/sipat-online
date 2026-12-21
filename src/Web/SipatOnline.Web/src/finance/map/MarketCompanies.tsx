@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { getErrorMessage } from '@/courseEditor/courseFormat';
+import { compactMoney } from '@/lib/format';
 import { whole } from '../format';
 import type { City } from './cities';
 import { ContactLines } from './ContactLines';
@@ -14,7 +15,6 @@ import { MarketPeople } from './MarketPeople';
 
 const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
 const typing = 300;
-const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 1 });
 
 /**
  * The companies of the market of the place that is open, one card each: who it is, where, how to reach it, and the
@@ -101,7 +101,7 @@ export function MarketCompanies({ title, state, city, cityOf, letters, filter, v
               <div className="flex min-w-0 items-start gap-2">
                 <span className="grid min-w-0 flex-1 gap-0.5">
                   <strong className="truncate text-sm font-semibold" title={company.name}>{company.name}</strong>
-                  <span className="text-xs text-muted-foreground">{[place && `${place.name}, ${place.uf}`, company.capital && `capital de ${money.format(company.capital)}`].filter(Boolean).join(' · ')}</span>
+                  <span className="text-xs text-muted-foreground">{[place && `${place.name}, ${place.uf}`, company.capital && `capital de ${compactMoney(company.capital)}`].filter(Boolean).join(' · ')}</span>
                   <MarketPeople company={company} onSaved={employees => setPage(now => now && { ...now, items: now.items.map(item => (item.id === company.id ? { ...item, employees, size: employees === null ? 'unknown' : item.size } : item)) })} />
                 </span>
                 <Button aria-label={`Tirar a ${company.name} da lista`} onClick={() => { setError(''); setLeaving(company); }} size="icon-sm" title="Tirar da lista" variant="ghost"><Trash2 aria-hidden="true" /></Button>

@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react';
 import { Award, Download, Eye } from 'lucide-react';
 import { issueCertificate, listCertificates, type CertificateEligibility } from '@/api';
 import { Button } from '@/components/ui/button';
+import { brasiliaDay } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { cascade } from '@/ui/motion';
-
-const day = (moment: string) => new Date(moment).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
 
 /**
  * The certificates of whoever is signed in, as rows to see and download: all that is left to a collaborator once the
@@ -55,7 +54,7 @@ export default function OwnCertificates() {
           <span className="grid min-w-0 flex-[1_1_10rem] gap-0.5">
             <strong className="text-sm leading-snug font-semibold [overflow-wrap:anywhere]">{item.eventTitle}</strong>
             <span className="text-xs text-muted-foreground tabular-nums">
-              {certificate ? `Emitido em ${day(certificate.issuedAt)}` : item.isEligible ? 'Concluído · certificado pronto para emitir' : 'Não concluído · sem certificado'}
+              {certificate ? `Emitido em ${brasiliaDay(certificate.issuedAt)}` : item.isEligible ? 'Concluído · certificado pronto para emitir' : 'Não concluído · sem certificado'}
             </span>
           </span>
           {certificate && <span className="flex gap-2 max-sm:w-full max-sm:[&>*]:flex-1">

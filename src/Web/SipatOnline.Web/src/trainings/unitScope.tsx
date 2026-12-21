@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { getCompanyRegistry, NO_UNIT, type AudienceTarget, type CompanyRegistry, type Place, type RegistryItem } from '@/api';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { useResetOn } from '@/lib/useResetOn';
 import { cn } from '@/lib/utils';
 
 /**
@@ -100,6 +101,14 @@ export function UnitScopeProvider({ scopeKey, companyId, enabled, mine = false, 
 }
 
 export const useUnitScope = () => useContext(Context);
+
+/**
+ * Calls `reset` in the render where the unit at the top (or one of `also`) changes, before the effects: a paged list goes
+ * back to its first page and asks the server once, not with the old page first.
+ */
+export function usePlaceReset(reset: () => void, also: readonly unknown[] = []) {
+  useResetOn([useUnitScope().place, ...also], reset);
+}
 
 /**
  * Whether a training shows in what is chosen at the top: with a unit, the ones for the whole company, for that unit, or

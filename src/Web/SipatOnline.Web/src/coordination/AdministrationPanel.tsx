@@ -14,12 +14,11 @@ import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { EmptyState, PageHeader } from '@/components/ui/page';
 import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { brasiliaMoment } from '@/lib/format';
 import LoadingState from '@/LoadingState';
 import { Avatar } from '@/profile/Avatar';
 import { PeoplePicker, readPickable, type PickablePerson } from './PeoplePicker';
 import DelegateDialog, { type DelegatePerson } from './DelegateDialog';
-
-const when = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 /** One line of what was given and taken, as it is told. */
 export const eventText = ({ what, by, whose, unit }: TeamEvent): string => ({
@@ -193,7 +192,7 @@ export default function AdministrationPanel({ company, unitsHref, onChanged }: {
           ? <p className="m-0 text-sm text-muted-foreground">Nada foi mudado ainda.</p>
           : <ul className={`${list} max-h-80 overflow-y-auto`}>
             {team.history.map((event, index) => <li className="flex flex-wrap gap-x-3 gap-y-0.5 px-4 py-2 text-sm" key={`${event.at}-${index}`}>
-              <time className="shrink-0 tabular-nums text-muted-foreground" dateTime={event.at}>{when.format(new Date(event.at))}</time>
+              <time className="shrink-0 tabular-nums text-muted-foreground" dateTime={event.at}>{brasiliaMoment(event.at)}</time>
               <span className="min-w-0">{eventText(event)}</span>
             </li>)}
           </ul>}

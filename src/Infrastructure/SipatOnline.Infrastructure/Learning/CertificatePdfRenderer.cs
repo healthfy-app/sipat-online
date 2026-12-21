@@ -2,6 +2,7 @@ using System.Globalization;
 using PdfSharp.Drawing;
 using PdfSharp.Fonts;
 using PdfSharp.Pdf;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Infrastructure.Learning;
@@ -206,7 +207,8 @@ public sealed class CertificatePdfRenderer : ICertificatePdfRenderer
         var label = new XFont("SipatCertificate", 8);
         var value = new XFont("SipatCertificate", 12);
         graphics.DrawString("EMITIDO EM", label, muted, new XRect(48, 718, 200, 12), XStringFormats.TopLeft);
-        graphics.DrawString(certificate.IssuedAt.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), value, ink, new XRect(48, 731, 200, 18), XStringFormats.TopLeft);
+        // the day in Brasília: a certificate issued at 22h must not carry the next day
+        graphics.DrawString(Brasilia.DateOf(certificate.IssuedAt).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), value, ink, new XRect(48, 731, 200, 18), XStringFormats.TopLeft);
         graphics.DrawString("IDENTIFICADOR", label, muted, new XRect(297, 718, 250, 12), XStringFormats.TopRight);
         graphics.DrawString(certificate.Id.ToString("D"), small, ink, new XRect(297, 734, 250, 14), XStringFormats.TopRight);
         // under the footer line: the demonstration notice, or the company's picture (its logo when a cover took the logo's place)
@@ -228,7 +230,9 @@ public sealed class CertificatePdfRenderer : ICertificatePdfRenderer
     internal static string Period(DateTimeOffset startsAt, DateTimeOffset endsAt)
     {
         var from = startsAt.UtcDateTime.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-        var to = endsAt.UtcDateTime.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        // the end is kept as the exclusive UTC midnight after the last day: the certificate shows the last day
+        var lastDay = endsAt > startsAt ? endsAt.AddTicks(-1) : startsAt;
+        var to = lastDay.UtcDateTime.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         return from == to ? $"Realizado em {from}" : $"Realizado de {from} a {to}";
     }
 

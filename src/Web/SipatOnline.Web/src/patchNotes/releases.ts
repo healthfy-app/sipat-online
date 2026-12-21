@@ -16,6 +16,26 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.68.0', date: '21/12/2026', title: 'Mais rápido e mais seguro por dentro',
+    changes: [
+      { kind: 'melhoria', text: 'A tela inicial do participante, o chat, os sorteios, o catálogo de vídeos, a importação da planilha e os relatórios de participação abrem mais rápido: o sistema faz bem menos consultas ao banco em cada tela.' },
+      { kind: 'melhoria', text: 'O "Baixar todos" dos certificados prepara o arquivo em partes, sem pesar o sistema em empresas grandes, e a lista de certificados mostra 100 por página.' },
+      { kind: 'correcao', text: 'Quando a mesma pessoa salva o progresso do vídeo em duas abas ao mesmo tempo, nenhum trecho assistido se perde e um vídeo concluído não volta a ficar pendente.' },
+      { kind: 'correcao', text: 'Duas pessoas mudando a configuração da empresa ou o mesmo treinamento ao mesmo tempo não desfazem mais a mudança uma da outra.' },
+      { kind: 'correcao', text: 'Criar uma empresa, usar um treinamento pronto e importar a planilha agora acontecem por inteiro ou não acontecem: uma falha no meio não deixa nada pela metade.' },
+      { kind: 'correcao', text: 'Nos jogos de pergunta, os pontos agora são conferidos com as respostas certas, então o ranking mostra só pontuação de verdade.' },
+      { kind: 'correcao', text: 'O vídeo que a empresa envia fica só com ela, e o envio só pode ser concluído pela empresa que o começou e dentro do espaço do plano.' },
+      { kind: 'correcao', text: 'Um sorteio agendado que dá erro não atrasa nem impede os outros.' },
+      { kind: 'correcao', text: 'Quando a equipe da SIPAT Online abre a tela de curtidas dentro de uma empresa, as capas dos vídeos voltaram a aparecer.' },
+    ],
+  },
+  {
+    version: '1.67.1', date: '21/12/2026', title: 'Capas dos vídeos nas curtidas',
+    changes: [
+      { kind: 'correcao', text: 'Quando a equipe da SIPAT Online abre a tela de curtidas dentro de uma empresa, as capas dos vídeos voltaram a aparecer.' },
+    ],
+  },
+  {
     version: '1.67.0', date: '20/12/2026', title: 'Tela de entrada integrada à capa da empresa',
     changes: [
       { kind: 'melhoria', text: 'A tela de entrada ficou mais simples: a logo, "Entre no seu treinamento", login, senha e o botão Entrar. "Esqueci minha senha" fica ao lado do campo da senha, e tudo cabe na tela sem rolar, também em notebook.' },

@@ -2,6 +2,7 @@ import { CirclePlus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { plain } from '@/lib/search';
 
 export interface Choice { id: string; title: string; hint?: string }
 /** all: every selected thing has it; some: only part of them; none: no one. */
@@ -65,7 +66,7 @@ export function ChoiceList({ choices, marks, onToggle, mode = 'multi', noun, som
   const group = useRef(`choice-${Math.random().toString(36).slice(2)}`).current;
 
   const needle = query.trim().replace(/\s+/g, ' ');
-  const shown = choices.filter(item => item.title.toLocaleLowerCase('pt-BR').includes(needle.toLocaleLowerCase('pt-BR')));
+  const shown = choices.filter(item => plain(item.title).includes(plain(needle)));
   const canCreate = !!onCreate && needle.length > 0 && !choices.some(item => same(item.title, needle));
   const searchLabel = onCreate ? `Buscar ou criar ${noun}` : `Buscar ${noun}`;
   const labelOf = (choice: Choice) => removeLabel?.(choice) ?? `${removeVerb} ${choice.title}`;
