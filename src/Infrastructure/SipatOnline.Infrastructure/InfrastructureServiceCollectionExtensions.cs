@@ -181,8 +181,9 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<SipatOnline.Infrastructure.Signup.SignupAccounts>();
         // the company's chat: what it keeps in memory is one for the whole API
         services.AddSingleton<SipatOnline.Infrastructure.Chat.ChatPulse>();
-        // the comments under the videos
-        // the help: people ask their administration, the administration asks the operation, and the frequent questions
+        // the uploads a company sends straight to the bucket: whose each one is, and its room checked at the end
+        services.AddScoped<ICompanyVideoUploadStore, SipatOnline.Infrastructure.Tenancy.EfCompanyVideoUploadStore>();
+        services.AddScoped<CompanyVideoUploads>();
         services.AddSingleton<ICertificatePdfRenderer, CertificatePdfRenderer>();
         // the PDFs of the certificates in R2 (or the local folder), in the tree company / unit / sector / person / date
         services.AddSingleton<CertificateArchiveSignal>();
