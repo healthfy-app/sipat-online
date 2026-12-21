@@ -15,7 +15,7 @@ import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components
 import { gameTypeOptions } from '@/gamificationGames';
 import LoadingState from '@/LoadingState';
 import { cn } from '@/lib/utils';
-import { useUnitScope } from '@/trainings/unitScope';
+import { usePlaceReset, useUnitScope } from '@/trainings/unitScope';
 
 const whole = (value: number) => value.toLocaleString('pt-BR');
 const plural = (count: number, one: string, many: string) => `${whole(count)} ${count === 1 ? one : many}`;
@@ -62,7 +62,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
     const timer = window.setTimeout(() => { setSearch(query.trim()); setPage(0); }, 300);
     return () => window.clearTimeout(timer);
   }, [query]);
-  useEffect(() => { setPage(0); }, [place, sectorId, period]);
+  usePlaceReset(() => setPage(0), [sectorId, period]);
 
   const asked = useRef(0);
   const load = useCallback(() => {

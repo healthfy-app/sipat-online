@@ -25,7 +25,7 @@ import { LevelBadge } from '@/collaborators/levels';
 import UnplacedNotice from '@/collaborators/UnplacedNotice';
 import AdministrationPanel from '@/coordination/AdministrationPanel';
 import DelegateDialog, { type DelegatePerson } from '@/coordination/DelegateDialog';
-import { unplacedName, useUnitScope } from '@/trainings/unitScope';
+import { unplacedName, usePlaceReset, useUnitScope } from '@/trainings/unitScope';
 import ActiveStatus from './ActiveStatus';
 import AddAdministratorDialog from './AddAdministratorDialog';
 import CompanyAddress from './CompanyAddress';
@@ -90,7 +90,7 @@ export default function CompanyPage() {
   }, [searchInput, search]);
 
   // another unit chosen in the sidebar is another list, from its first page
-  useEffect(() => { setOffset(0); setSelected(new Set()); }, [place]);
+  usePlaceReset(() => { setOffset(0); setSelected(new Set()); });
 
   useEffect(() => {
     let current = true;
