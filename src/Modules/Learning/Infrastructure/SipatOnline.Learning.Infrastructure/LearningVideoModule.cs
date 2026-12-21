@@ -115,7 +115,17 @@ public static class LearningVideoModule
         services.AddHttpClient<ISpeechSynthesizer, WorkersAiSpeechSynthesizer>(client => client.Timeout = TimeSpan.FromMinutes(2));
         services.AddScoped<VideoDubProcessor>();
         services.AddSingleton<VideoCaptionActivity>();
-        services.AddScoped<VideoCaptionProcessor>();
+        services.AddSingleton(new CaptionQueueSettings(options.RetryAfter, options.MaximumAttempts, options.AutoCaption, options.Languages));
+        services.AddScoped<ICaptionJobs, EfCaptionJobs>();
+        services.AddScoped<ICaptionQueueStore, EfCaptionQueueStore>();
+        services.AddSingleton<ICaptionFileFormat, VttCaptionFormat>();
+        services.AddScoped<CaptionQueue>();
+        services.AddScoped<CaptionCommands>();
+        services.AddScoped<CaptionResults>();
+        services.AddScoped<VideoCaptionReads>();
+        services.AddScoped<SpeechTranscription>();
+        services.AddScoped<CaptionTranslators>();
+        services.AddScoped<VideoCaptionPipeline>();
         services.AddScoped<SignLanguageCatchUp>();
         if (options.Enabled)
         {

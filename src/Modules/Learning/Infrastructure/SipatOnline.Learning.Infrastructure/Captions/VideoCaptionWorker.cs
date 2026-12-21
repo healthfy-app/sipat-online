@@ -41,28 +41,29 @@ public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, VideoCaption
                     if (signed > 0) logger.LogInformation("{Count} captioned videos went to the Libras queue", signed);
                 }
 
-                var processor = scope.ServiceProvider.GetRequiredService<VideoCaptionProcessor>();
+                var queue = scope.ServiceProvider.GetRequiredService<CaptionQueue>();
+                var pipeline = scope.ServiceProvider.GetRequiredService<VideoCaptionPipeline>();
                 var dubs = scope.ServiceProvider.GetRequiredService<VideoDubProcessor>();
-                var paused = await processor.IsPausedAsync(stoppingToken);
+                var paused = await queue.IsPausedAsync(stoppingToken);
                 // "Passar na frente": what the operation put at the front goes before the rest, subtitles or dub alike
-                var frontCaption = paused ? null : await processor.FrontAsync(stoppingToken);
+                var frontCaption = paused ? null : await queue.FrontAsync(stoppingToken);
                 var frontDub = paused ? null : await dubs.FrontAsync(stoppingToken);
                 if (frontDub is not null && (frontCaption is null || frontDub.At < frontCaption.At))
                 {
                     await dubs.DubAsync(frontDub.Job.VideoId, frontDub.Job.Language, stoppingToken);
                     wait = BetweenVideos;
                 }
-                else if ((frontCaption?.Job ?? await processor.NextAsync(stoppingToken)) is { } job)
+                else if ((frontCaption?.Job ?? await queue.NextAsync(stoppingToken)) is { } job)
                 {
                     if (job.Language == PlatformVideoCaptionEntity.Portuguese)
                     {
-                        await processor.CaptionAsync(job.VideoId, stoppingToken);
+                        await pipeline.CaptionAsync(job.VideoId, stoppingToken);
                         wait = BetweenVideos;
                     }
                     else
                     {
                         // a translation is one small request: no need to rest between two of them
-                        await processor.TranslateAsync(job.VideoId, job.Language, stoppingToken);
+                        await pipeline.TranslateAsync(job.VideoId, job.Language, stoppingToken);
                         wait = BetweenTranslations;
                     }
                 }
