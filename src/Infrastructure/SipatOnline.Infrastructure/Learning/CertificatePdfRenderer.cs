@@ -230,7 +230,9 @@ public sealed class CertificatePdfRenderer : ICertificatePdfRenderer
     internal static string Period(DateTimeOffset startsAt, DateTimeOffset endsAt)
     {
         var from = startsAt.UtcDateTime.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-        var to = endsAt.UtcDateTime.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        // the end is kept as the exclusive UTC midnight after the last day: the certificate shows the last day
+        var lastDay = endsAt > startsAt ? endsAt.AddTicks(-1) : startsAt;
+        var to = lastDay.UtcDateTime.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         return from == to ? $"Realizado em {from}" : $"Realizado de {from} a {to}";
     }
 

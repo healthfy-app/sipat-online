@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { issueCertificate, listCertificates, type CertificateEligibility } from './api';
 import AchievementMark from './AchievementMark';
-import { brasiliaDay, calendarDay } from './lib/format';
+import { brasiliaDay, calendarDay, lastCalendarDay } from './lib/format';
 import LoadingState from './LoadingState';
 
 /** "09/11/2026 a 13/11/2026", or nothing when the SIPAT carries no dates. */
 function period(item: CertificateEligibility): string | null {
   if (!item.startsAt || !item.endsAt || Number.isNaN(new Date(item.startsAt).getTime())) return null;
-  const start = calendarDay(item.startsAt); const end = calendarDay(item.endsAt);
+  // the end is the exclusive midnight after the last day: the certificate shows the last day, as the PDF does
+  const start = calendarDay(item.startsAt);
+  const end = new Date(item.endsAt) > new Date(item.startsAt) ? lastCalendarDay(item.endsAt) : start;
   return start === end ? start : `${start} a ${end}`;
 }
 
