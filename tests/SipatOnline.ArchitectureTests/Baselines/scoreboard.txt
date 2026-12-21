@@ -26,7 +26,7 @@ file-lines	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	361
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/DatabaseInitializer.cs	316
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentDemoPresentationInitializer.cs	586
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentLearningSampleInitializer.cs	395
-file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	838
+file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	701
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlatformCourseCatalogStore.cs	724
 file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalogService.cs	1211
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VideoCaptionProcessor.cs	586
@@ -146,7 +146,6 @@ timespans	src/Infrastructure/SipatOnline.Infrastructure/Chat/ChatStorage.cs	1
 timespans	src/Infrastructure/SipatOnline.Infrastructure/DataProtectionSetup.cs	1
 timespans	src/Infrastructure/SipatOnline.Infrastructure/InfrastructureServiceCollectionExtensions.cs	3
 timespans	src/Infrastructure/SipatOnline.Infrastructure/Learning/CatalogVideoPlaybackProvider.cs	2
-timespans	src/Infrastructure/SipatOnline.Infrastructure/Learning/CertificateArchiver.cs	1
 timespans	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentSampleVideoProvider.cs	1
 timespans	src/Infrastructure/SipatOnline.Infrastructure/Learning/GameRanking.cs	1
 timespans	src/Infrastructure/SipatOnline.Infrastructure/Signup/SignupRetention.cs	2
@@ -191,7 +190,7 @@ tenant-filters	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	4
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Identity/CompanyLevels.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfCompanyCatalogReads.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentEngagementInitializer.cs	1
-tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningEngagementStore.cs	2
+tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/PendingCertificates.cs	2
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlaybackQualityDashboardStore.cs	1
 tenant-filters	src/Infrastructure/SipatOnline.Infrastructure/Tenancy/EfPartnerQueries.cs	2

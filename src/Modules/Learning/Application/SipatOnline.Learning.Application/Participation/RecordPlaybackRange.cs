@@ -17,21 +17,23 @@ public sealed class RecordPlaybackRange(
             return Result<LearningProgress>.Failure(found.Error);
         }
 
-        var evidenceResult = await playbackEvidenceVerifier.VerifyRangeAsync(
-            command.SessionId,
-            found.Value.Participant.Id,
-            command.LessonId,
-            command.StartMilliseconds,
-            command.EndMilliseconds,
-            cancellationToken);
-        if (!evidenceResult.IsSuccess)
+        // the evidence is checked inside the save's transaction: the stretch it accepts and the progress are written with
+        // one commit, and a save that fails afterwards does not leave the stretch counted in the session alone
+        async Task<DomainError?> VerifyEvidenceAsync(CancellationToken token)
         {
-            return Result<LearningProgress>.Failure(evidenceResult.Error);
-        }
+            var evidenceResult = await playbackEvidenceVerifier.VerifyRangeAsync(
+                command.SessionId,
+                found.Value.Participant.Id,
+                command.LessonId,
+                command.StartMilliseconds,
+                command.EndMilliseconds,
+                token);
+            if (!evidenceResult.IsSuccess)
+            {
+                return evidenceResult.Error;
+            }
 
-        if (!evidenceResult.Value)
-        {
-            return Result<LearningProgress>.Failure(LearningErrors.EvidenceInvalid);
+            return evidenceResult.Value ? null : LearningErrors.EvidenceInvalid;
         }
 
         return await saving.ApplyAsync(
@@ -48,6 +50,7 @@ public sealed class RecordPlaybackRange(
                 var positionResult = progress.SavePlaybackPosition(command.PositionMilliseconds, at);
                 return positionResult.IsSuccess ? rangeResult : positionResult;
             },
-            cancellationToken);
+            cancellationToken,
+            VerifyEvidenceAsync);
     }
 }

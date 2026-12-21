@@ -33,8 +33,8 @@ public sealed class EfPartnerReports(PlatformDbContext db) : IPartnerReports
             .Where(item => trainingIds.Contains(item.SipatEventId)).Distinct()
             .GroupBy(item => item.SipatEventId).Select(group => new { group.Key, Count = group.Count() })
             .ToDictionaryAsync(item => item.Key, item => item.Count, cancellationToken);
-        // who finished it: the certificate is issued when the last video is watched
-        var finished = await db.ParticipationCertificates.AsNoTracking()
+        // who finished it: the certificate is issued when the last video is watched; the scope is a second wall between companies
+        var finished = await db.ParticipationCertificates.AsNoTracking().InScope(scope)
             .Where(certificate => trainingIds.Contains(certificate.SipatEventId) && !certificate.IsDemonstration)
             .Select(certificate => new { certificate.SipatEventId, certificate.ParticipantId }).Distinct()
             .GroupBy(item => item.SipatEventId).Select(group => new { group.Key, Count = group.Count() })
