@@ -38,5 +38,5 @@ public sealed class DistributionPeople(PlatformDbContext db, TimeProvider clock)
     }
 
     public Task<IReadOnlyDictionary<Guid, TrainingAudience>> AudiencesAsync(Guid tenantId, IReadOnlyCollection<Guid> sipatIds, CancellationToken token) =>
-        TrainingAudienceService.OfAsync(db, tenantId, sipatIds, token);
+        EfTrainingAudiences.OfAsync(db, tenantId, sipatIds, token);
 }

@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Learning.Application.Ranking;
 
 namespace SipatOnline.Api.Endpoints;
 
@@ -42,11 +43,11 @@ public static class GameRankingEndpoints
             GameRankingService ranking, CancellationToken token) =>
         {
             if (tenant.CurrentTenantId is not { } tenantId) return Results.Forbid();
-            var board = await ranking.BoardAsync(tenantId.Value, GameRankingService.Period(period), token);
+            var board = await ranking.BoardAsync(tenantId.Value, RankingPeriod.Of(period), token);
             var scope = PeopleScope.Asked(unitId, unplaced);
             var within = board.Players.Where(player => scope.Includes(player.UnitId) &&
                 (sectorId == null || player.SectorId == sectorId)).ToArray();
-            var ranked = scope.IsEveryone && sectorId == null ? board.Ranked : GameRankingService.Rank(within);
+            var ranked = scope.IsEveryone && sectorId == null ? board.Ranked : RankingOrder.Rank(within);
             var search = q?.Trim();
             var found = string.IsNullOrEmpty(search) ? ranked
                 : ranked.Where(item => item.Player.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)).ToArray();
@@ -82,8 +83,8 @@ public static class GameRankingEndpoints
                     item.Player.Points
                 }),
                 // the sectors of the chosen unit (or every sector, each inside its unit); a unit's place is among all of them
-                sectors = Groups(GameRankingService.RankSectors(board.Players.Where(player => scope.Includes(player.UnitId)), board)),
-                units = Groups(GameRankingService.RankUnits(board.Players, board))
+                sectors = Groups(RankingOrder.RankSectors(board.Players.Where(player => scope.Includes(player.UnitId)), board)),
+                units = Groups(RankingOrder.RankUnits(board.Players, board))
             });
         }).RequireAuthorization("ManageCompany");
 
@@ -116,7 +117,7 @@ public static class GameRankingEndpoints
         if (!inPlan) return Results.Ok(new { visible = false });
         // who administrates the whole company sees the ranking even while it is closed to the participants
         if (!settings.Visible && !await manages()) return Results.Ok(new { visible = false });
-        var chosen = GameRankingService.Period(period);
+        var chosen = RankingPeriod.Of(period);
         var board = await ranking.BoardAsync(tenantId, chosen, token);
         var me = board.Players.FirstOrDefault(player => player.Id == userId);
         by = settings.ShowGroups && by is "sector" or "unit" ? by : "people";
@@ -150,7 +151,7 @@ public static class GameRankingEndpoints
 
         if (by != "people")
         {
-            var groups = by == "unit" ? GameRankingService.RankUnits(board.Players, board) : GameRankingService.RankSectors(within, board);
+            var groups = by == "unit" ? RankingOrder.RankUnits(board.Players, board) : RankingOrder.RankSectors(within, board);
             bool Mine(RankedGroup group) => me is not null && (by == "unit" ? group.UnitId == me.UnitId
                 : group.SectorId == me.SectorId && group.UnitId == (me.UnitId is Guid unit && board.Units.ContainsKey(unit) ? unit : (Guid?)null));
             var mine = groups.FirstOrDefault(Mine);
@@ -175,7 +176,7 @@ public static class GameRankingEndpoints
         }
 
         // the whole company is already in order; a part of it is put in order here
-        var ranked = scope == "all" ? board.Ranked : GameRankingService.Rank(within);
+        var ranked = scope == "all" ? board.Ranked : RankingOrder.Rank(within);
         var place = ranked.FirstOrDefault(item => item.Player.Id == userId);
         var ahead = place is { Position: > 1 } ? ranked[place.Position - 2] : null;
         var shown = Around(ranked, place?.Position, first).ToArray();

@@ -1,11 +1,10 @@
-using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Learning.Application;
-using SipatOnline.Learning.Application.Distribution;
+namespace SipatOnline.Learning.Application.Distribution;
 
-namespace SipatOnline.Infrastructure.Learning;
-
-public sealed class AssignmentDelivery(PlatformDbContext db, DistributionPeople placed, MissingDays missing) : IDayAssignments
+/// <summary>
+/// Who holds the days of a company's live trainings: people who arrive later are caught up, and people who leave the
+/// audience of a training lose it unless they already started it.
+/// </summary>
+public sealed class AssignmentDelivery(IDistributionPeople placed, IMissingDays missing, IAssignedDays days) : IDayAssignments
 {
     /// <summary>
     /// Gives the active participants of a company (or one of them) the days of the trainings that are live and are for
@@ -14,11 +13,11 @@ public sealed class AssignmentDelivery(PlatformDbContext db, DistributionPeople 
     /// given back.
     /// </summary>
     public async Task<int> EnsureAssignmentsAsync(Guid tenantId, Guid? onlyParticipantId, CancellationToken token) =>
-        (await DeliverAsync(tenantId, onlyParticipantId is Guid one ? [one] : null, null, token)).Count;
+        (await missing.GiveAsync(tenantId, onlyParticipantId is Guid one ? [one] : null, null, token)).Count;
 
     /// <summary>The same, for the people just created (an import): only they are looked at.</summary>
     public async Task<int> EnsureAssignmentsAsync(Guid tenantId, IReadOnlyCollection<Guid> participantIds, CancellationToken token) =>
-        participantIds.Count == 0 ? 0 : (await DeliverAsync(tenantId, participantIds, null, token)).Count;
+        participantIds.Count == 0 ? 0 : (await missing.GiveAsync(tenantId, participantIds, null, token)).Count;
 
     public Task<int> CatchUpAsync(Guid tenantId, CancellationToken token) => EnsureAssignmentsAsync(tenantId, onlyParticipantId: null, token);
 
@@ -34,11 +33,9 @@ public sealed class AssignmentDelivery(PlatformDbContext db, DistributionPeople 
         if (tracks.Count == 0) return AssignmentSync.Nothing;
 
         var ids = people.Select(person => person.ParticipantId).Distinct().ToArray();
-        var added = await DeliverAsync(tenantId, ids, null, token);
+        var added = await missing.GiveAsync(tenantId, ids, null, token);
         var audiences = await placed.AudiencesAsync(tenantId, tracks.Select(track => track.SipatId).Distinct().ToArray(), token);
-        var current = await db.Users.AsNoTracking().OfCompany(tenantId).Where(user => ids.Contains(user.Id))
-            .Select(user => new PlacedParticipant(user.Id, user.UnitId, user.SectorId))
-            .ToDictionaryAsync(user => user.Id, token);
+        var current = (await days.PlacesAsync(tenantId, ids, token)).ToDictionary(person => person.Id);
         var leaving = AudienceLeaving.AfterMoves(
             people.Select(person => (person.ParticipantId, person.UnitId, person.SectorId)), current, audiences);
         var removed = await RemoveUntouchedAsync(tenantId, leaving, tracks, token);
@@ -54,22 +51,17 @@ public sealed class AssignmentDelivery(PlatformDbContext db, DistributionPeople 
         var tracks = await placed.LiveTracksAsync(tenantId, sipatId, token);
         if (tracks.Count == 0) return AssignmentSync.Nothing;
 
-        var added = await DeliverAsync(tenantId, null, sipatId, token);
+        var added = await missing.GiveAsync(tenantId, null, sipatId, token);
         var audience = (await placed.AudiencesAsync(tenantId, [sipatId], token))[sipatId];
-        var people = await db.Users.AsNoTracking().OfCompany(tenantId)
-            .Select(user => new PlacedParticipant(user.Id, user.UnitId, user.SectorId)).ToListAsync(token);
+        var people = await days.PlacesAsync(tenantId, null, token);
         var leaving = AudienceLeaving.AfterAudienceChange(people, sipatId, before, audience);
         var removed = await RemoveUntouchedAsync(tenantId, leaving, tracks, token);
         return new AssignmentSync(added.Count, removed, added.Select(item => item.SipatTitle).Distinct().ToArray());
     }
 
-    /// <summary>Adds, for the people given (or everyone), each live day that is for them and that they do not have.</summary>
-    private Task<IReadOnlyList<LiveTrack>> DeliverAsync(Guid tenantId, IReadOnlyCollection<Guid>? participantIds, Guid? onlySipatId, CancellationToken token) =>
-        missing.GiveAsync(tenantId, participantIds, onlySipatId, token);
-
     /// <summary>
     /// Takes a training away from the people who left its audience and never opened it. With progress on any of its days,
-    /// the person keeps all of them. The days are deleted, not revoked, so someone who comes back gets them again.
+    /// the person keeps all of them.
     /// </summary>
     private async Task<int> RemoveUntouchedAsync(Guid tenantId, IReadOnlyCollection<(Guid ParticipantId, Guid SipatId)> leaving,
         IReadOnlyList<LiveTrack> tracks, CancellationToken token)
@@ -80,14 +72,10 @@ public sealed class AssignmentDelivery(PlatformDbContext db, DistributionPeople 
             var trackIds = tracks.Where(track => track.SipatId == group.Key).Select(track => track.TrackId).ToArray();
             if (trackIds.Length == 0) continue;
             var personIds = group.Select(item => item.ParticipantId).Distinct().ToArray();
-            var started = await db.LearningProgress.AsNoTracking()
-                .OfCompany(tenantId).Where(item => trackIds.Contains(item.TrackId) && personIds.Contains(item.ParticipantId))
-                .Select(item => item.ParticipantId).Distinct().ToListAsync(token);
+            var started = await days.StartedAsync(tenantId, trackIds, personIds, token);
             var untouched = personIds.Except(started).ToArray();
             if (untouched.Length == 0) continue;
-            removed += await db.LearningAssignments
-                .OfCompany(tenantId).Where(item => trackIds.Contains(item.TrackId) && untouched.Contains(item.ParticipantId) && item.RevokedAt == null)
-                .ExecuteDeleteAsync(token);
+            removed += await days.RemoveAsync(tenantId, trackIds, untouched, token);
         }
 
         return removed;

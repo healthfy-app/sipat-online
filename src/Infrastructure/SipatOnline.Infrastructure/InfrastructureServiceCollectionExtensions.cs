@@ -173,8 +173,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddMemoryCache();
         services.AddScoped<GameRankingService>();
         services.AddLearningDistribution();
-        services.AddScoped<TrainingReach>();
-        services.AddScoped<TrainingAudienceService>();
+        services.AddTrainingAudiences();
         services.AddScoped<SipatOnline.Infrastructure.Tenancy.TenantPlanService>();
         // the signup by a company's link: the public page, the links, who is waiting and the HR list
         services.AddScoped<SipatOnline.Infrastructure.Signup.SignupAccounts>();
