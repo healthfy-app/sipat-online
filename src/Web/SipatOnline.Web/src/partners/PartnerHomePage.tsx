@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { EmptyState, Page } from '@/components/ui/page';
 import { Pagination, usePageSize } from '@/components/ui/pagination';
+import { plain } from '@/lib/search';
 import LoadingState from '@/LoadingState';
 import { getPartnerPanel, type PartnerCompanyCard as Card, type PartnerPanel } from './api';
 import PartnerCompanyCard, { trainingMoment } from './PartnerCompanyCard';
@@ -39,8 +40,8 @@ export default function PartnerHomePage({ seeAs, logo, manager }: { seeAs?: stri
   }, [seeAs, opened]);
 
   const shown = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase('pt-BR');
-    return panelOrder(panel?.cards ?? []).filter(card => !term || card.name.toLocaleLowerCase('pt-BR').includes(term));
+    const term = plain(search.trim());
+    return panelOrder(panel?.cards ?? []).filter(card => !term || plain(card.name).includes(term));
   }, [panel, search]);
 
   if (error) return <Page><p className="form-error" role="alert">{error}</p></Page>;

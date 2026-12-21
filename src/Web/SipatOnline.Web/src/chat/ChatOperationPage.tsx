@@ -6,6 +6,7 @@ import {
 } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Page, PageHeader } from '@/components/ui/page';
+import { finder } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import { ChatExports, ChatLaw } from './ChatLawPage';
 import ChatReader from './ChatReader';
@@ -57,7 +58,9 @@ export default function ChatOperationPage() {
     if (list.length === 0) return;
     void act(async () => { await addChatWords(list); setText(''); });
   };
-  const shown = (companies ?? []).filter(company => company.name.toLocaleLowerCase('pt-BR').includes(search.trim().toLocaleLowerCase('pt-BR')));
+  // "donima" finds Dônima: the search ignores accents and capitals
+  const found = finder(search);
+  const shown = (companies ?? []).filter(company => found([company.name]));
 
   return (
     <Page>

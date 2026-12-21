@@ -4,6 +4,7 @@ import { listVideoCaptions, requestVideoCaptions, type VideoCaptionItem } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatDuration, getErrorMessage } from '@/courseEditor/courseFormat';
+import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
 
 type Filter = 'all' | 'Failed' | 'Ready' | 'Empty' | 'waiting' | 'Disabled';
@@ -70,8 +71,8 @@ export default function CaptionsBreakdown({ refresh, onAsked }: { refresh: numbe
   const counts = useMemo(() => new Map(filters.map(item => [item.key, items?.filter(item.matches).length ?? 0])), [items]);
   const shown = useMemo(() => {
     const matches = filters.find(item => item.key === filter)!.matches;
-    const term = search.trim().toLocaleLowerCase('pt-BR');
-    return (items ?? []).filter(item => matches(item) && (!term || item.title.toLocaleLowerCase('pt-BR').includes(term)));
+    const term = plain(search.trim());
+    return (items ?? []).filter(item => matches(item) && (!term || plain(item.title).includes(term)));
   }, [items, filter, search]);
   const failed = useMemo(() => (items ?? []).filter(item => item.status === 'Failed'), [items]);
 

@@ -1,4 +1,5 @@
 import type { CourseCategory, GameModule, PlatformCourse, PlatformLibraryVideo } from '@/api';
+import { plain } from '@/lib/search';
 import { phaseGroup, sipatPhase, type PhaseGroup, type SipatPhase } from '@/sipatBuilder/sipatPhase';
 
 /** 'active' (what the list opens on: everything but the ended and the finished), 'all', or one group of phases. */
@@ -21,7 +22,8 @@ export interface CourseOwner {
   sipatEventId: string; startsAt?: string; endsAt?: string; days?: number;
 }
 
-const fold = (text: string) => text.toLocaleLowerCase('pt-BR');
+// the search ignores accents and capitals, as every list does
+const fold = plain;
 
 /** Where a training stands. A company's follows its dates; a template (no company) is only a draft or published. */
 export function coursePhase(course: Pick<PlatformCourse, 'status'>, owner?: CourseOwner, now: Date = new Date()): SipatPhase {

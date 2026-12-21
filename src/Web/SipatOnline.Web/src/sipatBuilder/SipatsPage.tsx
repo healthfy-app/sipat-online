@@ -10,6 +10,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { plain } from '@/lib/search';
 import LoadingState from '@/LoadingState';
 import { talkLink } from '@/plans/offers';
 import { usePlan } from '@/plans/PlanContext';
@@ -97,10 +98,10 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
     [events, plans, unitScope.place],
   );
   const shown = useMemo(() => {
-    const text = query.trim().toLocaleLowerCase('pt-BR');
+    const text = plain(query.trim());
     return inScope.filter(event => (phase === 'all' || phaseGroup(phaseOf(event)) === phase)
       && inChoice(plans.find(item => item.sipatEventId === event.id)?.targets ?? [], audience)
-      && (!text || event.title.toLocaleLowerCase('pt-BR').includes(text)));
+      && (!text || plain(event.title).includes(text)));
     // phaseOf reads the summaries
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inScope, plans, query, phase, audience]);

@@ -4,10 +4,11 @@ import type { CompanyRegistry } from '@/api';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import UnitTree, { toggleSectorIn, toggleUnitIn, type UnitChoice } from './UnitTree';
 
-const lower = (text: string) => text.toLocaleLowerCase('pt-BR');
+const lower = plain;
 
 /**
  * Filters the list of trainings by who they are for, with the same tree as "Para quem": mark a unit, then narrow it to
