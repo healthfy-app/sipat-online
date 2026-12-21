@@ -13,7 +13,7 @@ namespace SipatOnline.Sipats.Application.Sipats;
 public sealed class CreateSipatEvent(
     SipatEventAccess access,
     IValidator<SipatEventDataRequest> validator,
-    ISipatEventStore store,
+    SipatEventCreation creation,
     SipatEventJournal journal,
     TrainingWindow window,
     TimeProvider clock) : IUseCase<SipatEventDataRequest, SipatEvent>
@@ -40,6 +40,6 @@ public sealed class CreateSipatEvent(
 
         var audience = new SipatEventAudience(request.Targets, request.AudienceFrom);
         return await journal.SaveAsync(created.Value, actor.Value, "sipat.created",
-            token => store.AddAsync(created.Value, audience, token), cancellationToken);
+            token => creation.AddAsync(created.Value, audience, token), cancellationToken);
     }
 }

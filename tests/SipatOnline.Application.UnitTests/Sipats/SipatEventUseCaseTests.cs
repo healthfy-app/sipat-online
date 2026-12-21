@@ -37,14 +37,15 @@ public sealed class SipatEventUseCaseTests
         var result = await world.Create().HandleAsync(CreateRequest() with { Targets = [new SipatEventTarget(unit, null)] }, CancellationToken.None);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(new SipatEventTarget(unit, null), Assert.Single(world.Store.LastAudience!.Targets!));
+        Assert.Equal(new SipatEventTarget(unit, null), Assert.Single(world.Store.LastTargets!));
     }
 
     [Fact]
     public async Task A_refused_audience_creates_and_audits_nothing()
     {
         var world = new World(new TenantId(Guid.NewGuid()), PlatformRoles.ClientAdmin);
-        world.Store.Refusal = new DomainError("sipat.audience.required", "Diga para quem é o treinamento.");
+        // a company with units says who it is for: nothing said is refused
+        world.Audiences.HasUnits = true;
 
         var result = await world.Create().HandleAsync(CreateRequest(), CancellationToken.None);
 
@@ -261,6 +262,8 @@ public sealed class SipatEventUseCaseTests
     {
         public FakeSipatEventStore Store { get; } = new();
 
+        public FakeSipatEventAudiences Audiences { get; } = new();
+
         public FakeAuditTrail Audit { get; } = new();
 
         public FakeUnitOfWork UnitOfWork { get; } = new();
@@ -269,7 +272,7 @@ public sealed class SipatEventUseCaseTests
         public CompanyAccess Term { get; set; } = CompanyAccess.Open;
 
         public CreateSipatEvent Create() =>
-            new(Access(), new SipatEventDataRequestValidator(), Store, Journal(), Window(), new FakeTimeProvider(CurrentTime));
+            new(Access(), new SipatEventDataRequestValidator(), Creation(), Journal(), Window(), new FakeTimeProvider(CurrentTime));
 
         public ListSipatEvents List() => new(Access(), new ListSipatEventsRequestValidator(), Store);
 
@@ -284,9 +287,13 @@ public sealed class SipatEventUseCaseTests
         public ReactivateSipatEvent Reactivate() => new(Trainings());
 
         private SipatEventAccess Access() => new(
-            reach is null ? new FakeCompanyReach(role) : new FakeCompanyReach(reach),
+            Reach(),
             new FakeTenantContext(tenantId),
             new FakeCurrentActor());
+
+        private SipatEventCreation Creation() => new(Store, Audiences, Reach());
+
+        private FakeCompanyReach Reach() => reach is null ? new FakeCompanyReach(role) : new FakeCompanyReach(reach);
 
         private SipatEventJournal Journal() => new(UnitOfWork, Audit, new FakeTimeProvider(CurrentTime));
 
@@ -324,9 +331,7 @@ public sealed class SipatEventUseCaseTests
 
         public List<SipatEvent> Saved { get; } = [];
 
-        public SipatEventAudience? LastAudience { get; private set; }
-
-        public DomainError? Refusal { get; set; }
+        public IReadOnlyList<SipatEventTarget>? LastTargets { get; private set; }
 
         public bool Owned { get; set; } = true;
 
@@ -337,12 +342,11 @@ public sealed class SipatEventUseCaseTests
                 ? Done.Success
                 : Result<Done>.Failure(new DomainError("sipat.forbidden", "De outras unidades.", ErrorKind.Forbidden)));
 
-        public Task<Result<Done>> AddAsync(SipatEvent sipatEvent, SipatEventAudience audience, CancellationToken cancellationToken)
+        public Task AddAsync(SipatEvent sipatEvent, IReadOnlyList<SipatEventTarget> targets, CancellationToken cancellationToken)
         {
-            if (Refusal is not null) return Task.FromResult(Result<Done>.Failure(Refusal));
-            LastAudience = audience;
+            LastTargets = targets;
             Events.Add(sipatEvent);
-            return Task.FromResult(Done.Success);
+            return Task.CompletedTask;
         }
 
         public Task<SipatEvent?> FindAsync(Guid id, CancellationToken cancellationToken)
@@ -363,6 +367,22 @@ public sealed class SipatEventUseCaseTests
             Saved.Add(sipatEvent);
             return Task.CompletedTask;
         }
+    }
+
+    /// <summary>The groups of the company: every group is accepted as it comes; with units, nothing said is refused.</summary>
+    private sealed class FakeSipatEventAudiences : ISipatEventAudiences
+    {
+        public bool HasUnits { get; set; }
+
+        public IReadOnlyList<SipatEventTarget> Tidy(IReadOnlyList<SipatEventTarget> targets) => targets.Distinct().ToArray();
+
+        public Task<DomainError?> RefuseAsync(TenantId company, IReadOnlyList<SipatEventTarget> targets, CancellationToken cancellationToken) =>
+            Task.FromResult<DomainError?>(null);
+
+        public Task<Result<IReadOnlyList<SipatEventTarget>>> OfTrainingAsync(TenantId company, Guid trainingId, CancellationToken cancellationToken) =>
+            Task.FromResult(Result<IReadOnlyList<SipatEventTarget>>.Success([]));
+
+        public Task<bool> CompanyHasUnitsAsync(CancellationToken cancellationToken) => Task.FromResult(HasUnits);
     }
 
     private sealed class FakeAuditTrail : IAuditTrail

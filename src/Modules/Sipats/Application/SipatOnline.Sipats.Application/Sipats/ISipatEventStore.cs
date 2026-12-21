@@ -9,8 +9,8 @@ namespace SipatOnline.Sipats.Application.Sipats;
 /// </summary>
 public interface ISipatEventStore
 {
-    /// <summary>Adds the training with who it is for, to be saved together. A failure adds nothing.</summary>
-    Task<Result<Done>> AddAsync(SipatEvent sipatEvent, SipatEventAudience audience, CancellationToken cancellationToken);
+    /// <summary>Adds the training with the groups it is for (decided by <see cref="SipatEventCreation"/>), to be saved together.</summary>
+    Task AddAsync(SipatEvent sipatEvent, IReadOnlyList<SipatEventTarget> targets, CancellationToken cancellationToken);
 
     /// <summary>The training, when whoever asks sees it.</summary>
     Task<SipatEvent?> FindAsync(Guid id, CancellationToken cancellationToken);

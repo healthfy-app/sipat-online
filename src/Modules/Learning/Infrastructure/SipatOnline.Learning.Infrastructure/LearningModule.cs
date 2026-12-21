@@ -7,6 +7,7 @@ using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Tracks;
+using SipatOnline.Learning.Infrastructure.Audiences;
 using SipatOnline.Learning.Infrastructure.Certificates;
 using SipatOnline.Learning.Infrastructure.Draws;
 using SipatOnline.Learning.Infrastructure.Programs;
@@ -31,6 +32,8 @@ public static class LearningModule
         services.AddScoped<IProgramPlan, ProgramPlanAdapter>();
         services.AddScoped<IProgramDelivery, ProgramDeliveryAdapter>();
         services.AddScoped<ProgramAccess>();
+        // who a training being created is for, read for the Sipats module
+        services.AddScoped<SipatOnline.Sipats.Application.Sipats.ISipatEventAudiences, SipatEventAudiences>();
         services.AddScoped<ProgramAudit>();
         services.AddScoped<BlockedVideos>();
         services.AddScoped<ProgramRules>();
