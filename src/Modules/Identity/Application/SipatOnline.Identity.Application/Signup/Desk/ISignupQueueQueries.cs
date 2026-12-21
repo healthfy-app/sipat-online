@@ -10,12 +10,20 @@ public interface ISignupQueueQueries
     /// <summary>Who waits, of the scope, in the order they came; by one link, and whose name or registration has the term, when given.</summary>
     Task<IReadOnlyList<SignupQueueRow>> PendingAsync(Guid tenant, PeopleScope scope, Guid? linkId, string? term, CancellationToken cancellationToken);
 
+    /// <summary>How many <see cref="PendingAsync"/> would bring.</summary>
+    Task<int> PendingCountAsync(Guid tenant, PeopleScope scope, Guid? linkId, string? term, CancellationToken cancellationToken);
+
+    /// <summary>One page of <see cref="PendingAsync"/>, in the same order.</summary>
+    Task<IReadOnlyList<SignupQueueRow>> PendingPageAsync(Guid tenant, PeopleScope scope, Guid? linkId, string? term, int offset, int take,
+        CancellationToken cancellationToken);
+
     Task<bool> HasRosterAsync(Guid tenant, CancellationToken cancellationToken);
 
     /// <summary>The door of the login page, when it is in the table.</summary>
     Task<Guid?> DoorIdAsync(Guid tenant, CancellationToken cancellationToken);
 
-    Task<SignupPlaceNames> PlaceNamesAsync(Guid tenant, CancellationToken cancellationToken);
+    /// <summary>The names of these units and sectors of the company.</summary>
+    Task<SignupPlaceNames> PlaceNamesAsync(Guid tenant, IReadOnlyCollection<Guid> unitIds, IReadOnlyCollection<Guid> sectorIds, CancellationToken cancellationToken);
 
     /// <summary>The picture of someone waiting, of the scope; of any company when <paramref name="tenant"/> is null (the operation).</summary>
     Task<byte[]?> PictureAsync(Guid requestId, Guid? tenant, PeopleScope scope, CancellationToken cancellationToken);

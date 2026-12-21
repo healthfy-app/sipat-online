@@ -157,12 +157,20 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
             .Select(item => new SignupQueueRow(item.Id, item.Name, item.NameKey, item.Registration, item.Email, item.Phone, item.UnitId, item.SectorId, item.Login,
                 item.NormalizedLogin, item.LoginGenerated, item.LinkId, "Link", item.CreatedAt, item.PictureVersion)).ToArray());
 
+    public async Task<int> PendingCountAsync(Guid tenant, PeopleScope scope, Guid? linkId, string? term, CancellationToken cancellationToken) =>
+        (await PendingAsync(tenant, scope, linkId, term, cancellationToken)).Count;
+
+    public async Task<IReadOnlyList<SignupQueueRow>> PendingPageAsync(Guid tenant, PeopleScope scope, Guid? linkId, string? term, int offset, int take,
+        CancellationToken cancellationToken) =>
+        (await PendingAsync(tenant, scope, linkId, term, cancellationToken)).Skip(offset).Take(take).ToArray();
+
     public Task<bool> HasRosterAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult(Roster.Count > 0);
 
     public Task<Guid?> DoorIdAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult(DoorId);
 
-    public Task<SignupPlaceNames> PlaceNamesAsync(Guid tenant, CancellationToken cancellationToken) =>
-        Task.FromResult(new SignupPlaceNames(ActiveUnits.ToDictionary(unit => unit, _ => "Obra Norte"), ActiveSectors.ToDictionary(sector => sector, _ => "Solda")));
+    public Task<SignupPlaceNames> PlaceNamesAsync(Guid tenant, IReadOnlyCollection<Guid> unitIds, IReadOnlyCollection<Guid> sectorIds, CancellationToken cancellationToken) =>
+        Task.FromResult(new SignupPlaceNames(ActiveUnits.Where(unitIds.Contains).ToDictionary(unit => unit, _ => "Obra Norte"),
+            ActiveSectors.Where(sectorIds.Contains).ToDictionary(sector => sector, _ => "Solda")));
 
     public Guid? PictureAskedOf { get; private set; }
 
