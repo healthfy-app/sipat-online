@@ -63,7 +63,7 @@ export function PictureStep({ value, source, onSource, onChange, error }: {
     return () => stream.getTracks().forEach(track => track.stop());
   }, [stream]);
 
-  async function use(file: Blob) {
+  async function takePicture(file: Blob) {
     setBusy(true);
     setProblem('');
     try {
@@ -74,7 +74,7 @@ export function PictureStep({ value, source, onSource, onChange, error }: {
   const chosen = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (file) void use(file);
+    if (file) void takePicture(file);
   };
 
   async function take() {
@@ -97,7 +97,7 @@ export function PictureStep({ value, source, onSource, onChange, error }: {
     context.scale(-1, 1);
     context.drawImage(element, 0, 0);
     setStream(null);
-    canvas.toBlob(blob => { if (blob) void use(blob); }, 'image/jpeg', 0.92);
+    canvas.toBlob(blob => { if (blob) void takePicture(blob); }, 'image/jpeg', 0.92);
   }
 
   const move = (change: (current: PictureSource) => Framing) => { if (source) onSource({ ...source, framing: change(source) }); };

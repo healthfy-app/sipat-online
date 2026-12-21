@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit -p tsconfig.json && vite build",
-    "lint": "tsc --noEmit -p tsconfig.json",
+    "lint": "tsc --noEmit -p tsconfig.json && eslint . --max-warnings=7",
     "test": "vitest run"
   },
   "dependencies": {
@@ -43,8 +43,11 @@
     "@types/three": "^0.187.0",
     "@vitejs/plugin-basic-ssl": "^2.1.0",
     "@vitejs/plugin-react": "^5.0.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^26.1.0",
     "typescript": "^5.9.2",
+    "typescript-eslint": "^8.77.0",
     "vite": "^7.1.5",
     "vitest": "^4.1.11"
   }
