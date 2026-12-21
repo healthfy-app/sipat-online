@@ -98,7 +98,7 @@ public sealed class CreateCompanyTests
     }
 
     private Task<Result<TenantSummary>> Handle(CreateTenantRequest request) =>
-        new CreateCompany(provision, plan, limit, access).HandleAsync(request, CancellationToken.None);
+        new CreateCompany(provision, plan, limit, access, new FakeUnitOfWork([])).HandleAsync(request, CancellationToken.None);
 
     private static CreateTenantRequest Request(string? planName = null, int? maxPeople = null) =>
         new("donima", "Dônima", "donima-admin", "Admin Dônima", "AdminPassword123", planName, maxPeople);
