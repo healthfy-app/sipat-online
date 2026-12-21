@@ -175,15 +175,7 @@ public static class SipatPlanEndpoints
         days.Select(day => new ProgramDayDto(day.Id, day.Title, day.Date, day.Subject, day.VideoIds, day.GameIds,
             day.GamePlaces?.Select(place => new ProgramGamePlaceDto(place.GameId, place.AfterVideo)).ToArray())).ToArray();
 
-    private static IResult ToProblem(DomainError error) => Results.Problem(
-        statusCode: error.Code switch
-        {
-            "sipat.not_found" => StatusCodes.Status404NotFound,
-            "sipat.already_published" or "sipat.cancelled" or "sipat.delivered" or TrainingWindowErrors.AfterAccessCode => StatusCodes.Status409Conflict,
-            "sipat.week.forbidden" or "sipat.forbidden" or TrainingWindowErrors.EndedCode => StatusCodes.Status403Forbidden,
-            _ => StatusCodes.Status400BadRequest
-        },
-        title: error.Code, detail: error.Message, extensions: new Dictionary<string, object?> { ["code"] = error.Code });
+    private static IResult ToProblem(DomainError error) => RouteErrorStatuses.SipatPlan.Problem(error);
 
 }
 
