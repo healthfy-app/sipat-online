@@ -7,14 +7,11 @@ public interface ISignupQueueQueries
 {
     Task<SignupPulse> PulseAsync(Guid tenant, PeopleScope scope, CancellationToken cancellationToken);
 
-    /// <summary>Who waits, of the scope, in the order they came; by one link, and whose name or registration has the term, when given.</summary>
-    Task<IReadOnlyList<SignupQueueRow>> PendingAsync(Guid tenant, PeopleScope scope, Guid? linkId, string? term, CancellationToken cancellationToken);
-
-    /// <summary>How many <see cref="PendingAsync"/> would bring.</summary>
-    Task<int> PendingCountAsync(Guid tenant, PeopleScope scope, Guid? linkId, string? term, CancellationToken cancellationToken);
-
-    /// <summary>One page of <see cref="PendingAsync"/>, in the same order.</summary>
-    Task<IReadOnlyList<SignupQueueRow>> PendingPageAsync(Guid tenant, PeopleScope scope, Guid? linkId, string? term, int offset, int take,
+    /// <summary>
+    /// Who waits, of the scope, in the order they came; by one link, and whose name or registration has the term, when given.
+    /// <paramref name="take"/> null: all of them, from <paramref name="offset"/>. <c>Total</c>: how many match, page or not.
+    /// </summary>
+    Task<(int Total, IReadOnlyList<SignupQueueRow> Rows)> PendingAsync(Guid tenant, PeopleScope scope, Guid? linkId, string? term, int offset, int? take,
         CancellationToken cancellationToken);
 
     Task<bool> HasRosterAsync(Guid tenant, CancellationToken cancellationToken);

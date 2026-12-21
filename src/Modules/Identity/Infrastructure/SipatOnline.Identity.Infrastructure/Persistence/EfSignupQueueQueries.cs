@@ -16,15 +16,22 @@ public sealed class EfSignupQueueQueries(PlatformDbContext db) : ISignupQueueQue
         return new SignupPulse(waiting?.Count ?? 0, waiting?.Latest);
     }
 
-    public async Task<IReadOnlyList<SignupQueueRow>> PendingAsync(Guid tenant, PeopleScope scope, Guid? linkId, string? term, CancellationToken cancellationToken) =>
-        await Rows(Ordered(Matching(tenant, scope, linkId, term))).ToListAsync(cancellationToken);
+    public async Task<(int Total, IReadOnlyList<SignupQueueRow> Rows)> PendingAsync(Guid tenant, PeopleScope scope, Guid? linkId, string? term, int offset,
+        int? take, CancellationToken cancellationToken)
+    {
+        var matching = Matching(tenant, scope, linkId, term);
+        if (take is not { } size)
+        {
+            // everything: one read, and the total is what came
+            var all = await Rows(Ordered(matching)).ToListAsync(cancellationToken);
+            return (all.Count, all.Skip(offset).ToArray());
+        }
 
-    public Task<int> PendingCountAsync(Guid tenant, PeopleScope scope, Guid? linkId, string? term, CancellationToken cancellationToken) =>
-        Matching(tenant, scope, linkId, term).CountAsync(cancellationToken);
-
-    public async Task<IReadOnlyList<SignupQueueRow>> PendingPageAsync(Guid tenant, PeopleScope scope, Guid? linkId, string? term, int offset, int take,
-        CancellationToken cancellationToken) =>
-        await Rows(Ordered(Matching(tenant, scope, linkId, term)).Skip(offset).Take(take)).ToListAsync(cancellationToken);
+        // a page: counted in the database, and only the page comes
+        var total = await matching.CountAsync(cancellationToken);
+        if (offset >= total) return (total, []);
+        return (total, await Rows(Ordered(matching).Skip(offset).Take(size)).ToListAsync(cancellationToken));
+    }
 
     public Task<bool> HasRosterAsync(Guid tenant, CancellationToken cancellationToken) => db.SignupRoster.AnyAsync(line => line.TenantId == tenant, cancellationToken);
 

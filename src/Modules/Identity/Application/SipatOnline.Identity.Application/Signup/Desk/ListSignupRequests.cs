@@ -30,16 +30,16 @@ public sealed class ListSignupRequests(CompanyPeopleAccess people, ISignupQueueQ
         int total, clean;
         if (listed)
         {
-            var all = await queue.PendingAsync(tenant, scope, query.LinkId, term, cancellationToken);
-            found = await alerts.ReadAsync(tenant, reach, listed, all.Select(SignupAsking.Of).ToArray(), cancellationToken);
+            var (count, all) = await queue.PendingAsync(tenant, scope, query.LinkId, term, 0, null, cancellationToken);
+            var asked = await alerts.ReadAsync(tenant, reach, listed, all.Select(SignupAsking.Of).ToArray(), cancellationToken);
+            found = asked;
             page = all.Skip(offset).Take(PageSize).ToArray();
-            total = all.Count;
-            clean = all.Count(item => found[item.Id].Alerts.Count == 0);
+            total = count;
+            clean = all.Count(item => asked[item.Id].Alerts.Count == 0);
         }
         else
         {
-            total = await queue.PendingCountAsync(tenant, scope, query.LinkId, term, cancellationToken);
-            page = offset < total ? await queue.PendingPageAsync(tenant, scope, query.LinkId, term, offset, PageSize, cancellationToken) : [];
+            (total, page) = await queue.PendingAsync(tenant, scope, query.LinkId, term, offset, PageSize, cancellationToken);
             found = await alerts.ReadAsync(tenant, reach, listed, page.Select(SignupAsking.Of).ToArray(), cancellationToken);
             clean = 0;
         }
