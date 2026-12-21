@@ -1,4 +1,3 @@
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Application.Catalog;

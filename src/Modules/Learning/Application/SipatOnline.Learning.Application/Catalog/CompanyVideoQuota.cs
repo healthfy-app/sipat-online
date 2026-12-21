@@ -1,6 +1,9 @@
-namespace SipatOnline.BuildingBlocks.Application.Plans;
+namespace SipatOnline.Learning.Application.Catalog;
 
-/// <summary>The room a company has for the videos it sends itself (the plan with internal videos).</summary>
+/// <summary>
+/// The room a company has for the videos it sends itself (the plan with internal videos). Learning is the only module
+/// that uses it, so the rule lives here and not in the BuildingBlocks.
+/// </summary>
 public static class CompanyVideoQuota
 {
     /// <summary>20 GB, unless the operation set another for the company.</summary>
