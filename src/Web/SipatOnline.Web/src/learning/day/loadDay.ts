@@ -18,3 +18,8 @@ export async function loadDay(routeValue: string, participantId: string | undefi
   const trackId = resolveAssignedTrackId(routeValue, tracks);
   return { tracks, trackId, day: await (early ?? getAssignedLearningTrack(trackId)) };
 }
+
+/** The video the address asks for: `?video=` first, then `?lesson=` (where to resume). */
+export function askedLesson<T extends { id: string }>(lessons: readonly T[], asked: { video: string | null; lesson: string | null }): T | undefined {
+  return lessons.find(lesson => lesson.id === asked.video) ?? lessons.find(lesson => lesson.id === asked.lesson);
+}

@@ -47,7 +47,7 @@ import { formatDayDate } from './WeekVideos';
 import UpNextCard from './UpNextCard';
 import { useDayOpening } from './useDayOpening';
 import { forgetLearningHome } from './useLearningHome';
-import { loadDay } from './day/loadDay';
+import { askedLesson, loadDay } from './day/loadDay';
 import { DayAbout, DayClosed, DayControls, DayDone, DayPlaylist, DayStageHead, DayTop } from './day/DayParts';
 import { dayPlace, dayStanding, daySteps, isExternalLesson } from './day/dayLessons';
 import './LearningMotion.css';
@@ -71,6 +71,9 @@ export default function LearningTrackPage({
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
   const [query] = useSearchParams();
   const askedVideoId = query.get('video');
+  // what the address asks for (?video=, or ?lesson= to resume): read when the day arrives, and followed while on it
+  const asked = useRef({ video: askedVideoId, lesson: resumeLessonId });
+  asked.current = { video: askedVideoId, lesson: resumeLessonId };
   // arrived by a button that plays, or the day went on by itself: the video that comes to the stage starts, once
   const { state: arrival } = useLocation();
   const playAsked = useRef(!!(arrival as { play?: boolean } | null)?.play);
@@ -143,37 +146,29 @@ export default function LearningTrackPage({
           setAssignedTracks(tracks);
           setApiTrackId(resolvedTrackId);
           setExperience(data);
-          setSelectedLessonId((current) =>
-            data.lessons.some((lesson) => lesson.id === current)
-              ? current
-              : data.lessons.find((lesson) => lesson.id === askedVideoId)?.id
-                ?? data.lessons.find((lesson) => lesson.id === resumeLessonId)?.id
-                ?? getNextLesson(data.lessons)?.id
-                ?? null,
-          );
+          setSelectedLessonId(askedLesson(data.lessons, asked.current)?.id ?? getNextLesson(data.lessons)?.id ?? null);
         }
       })
-      .catch((loadError: unknown) => {
-        if (active) {
-          setError(getLearningErrorMessage(loadError));
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setIsLoading(false);
-        }
-      });
+      .catch((loadError: unknown) => { if (active) setError(getLearningErrorMessage(loadError)); })
+      .finally(() => { if (active) setIsLoading(false); });
 
     return () => {
       active = false;
     };
-  }, [trackId, participantId, retry, resumeLessonId]);
+  }, [trackId, participantId, retry]);
 
   // a day that opens while the page is there: the one on it comes with its videos, and the next one can be gone to
   useDayOpening(assignedTracks, () => {
     if (experience && isClosed(experience.track)) setRetry(value => value + 1);
     else listAssignedLearningTracks().then(setAssignedTracks, () => undefined);
   });
+
+  // another video of the same day asked by the address: it comes to the stage as a tap on the list brings it (what was
+  // watched is saved first), and the day is not loaded again
+  useEffect(() => {
+    const lesson = experienceRef.current && askedLesson(experienceRef.current.lessons, asked.current);
+    if (lesson) void selectLesson(lesson);
+  }, [askedVideoId, resumeLessonId]);
 
   const selectedLesson = useMemo(
     () => experience?.lessons.find((lesson) => lesson.id === selectedLessonId) ?? null,
@@ -370,7 +365,7 @@ export default function LearningTrackPage({
       saveInFlightRef.current = false;
       setIsSaving(false);
     }
-  }, [activeSession, apiTrackId, applyProgress, experience, selectedLesson]);
+  }, [activeSession, apiTrackId, applyProgress, selectedLesson]);
 
   const activeSessionId = activeSession?.sessionId;
   useEffect(() => {

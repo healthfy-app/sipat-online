@@ -41,7 +41,7 @@ file-lines	src/Web/SipatOnline.Web/src/courseCatalog/CourseCatalog.tsx	452
 file-lines	src/Web/SipatOnline.Web/src/courseEditor/CourseEditor.tsx	472
 file-lines	src/Web/SipatOnline.Web/src/courseEditor/CourseOutlinePanel.tsx	361
 file-lines	src/Web/SipatOnline.Web/src/dashboard/companyExcelReport.ts	616
-file-lines	src/Web/SipatOnline.Web/src/learning/LearningTrackPage.tsx	824
+file-lines	src/Web/SipatOnline.Web/src/learning/LearningTrackPage.tsx	819
 file-lines	src/Web/SipatOnline.Web/src/learning/buddy/buddyScene.ts	390
 file-lines	src/Web/SipatOnline.Web/src/learning/buddy/studio.ts	480
 file-lines	src/Web/SipatOnline.Web/src/promote/promoteCard.ts	405
