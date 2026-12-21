@@ -84,11 +84,16 @@ public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDr
             await db.SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (exception.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
         {
-            // the place in the order was taken at the same moment: the first one stands
+            // the place in the order was taken at the same moment: the first one stands (any other failure goes up to the log)
             db.Entry(row).State = EntityState.Detached;
             return false;
+        }
+        catch
+        {
+            db.Entry(row).State = EntityState.Detached;
+            throw;
         }
     }
 
@@ -163,7 +168,9 @@ public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDr
             DaysDone = entry.DaysDone,
             Chances = entry.Chances,
         }));
-        await db.SaveChangesAsync(cancellationToken);
+        // a failed urn leaves nothing behind for the next draw of the turn to send again
+        try { await db.SaveChangesAsync(cancellationToken); }
+        catch { db.ChangeTracker.Clear(); throw; }
         await db.PrizeDraws.OfCompany(tenantId).Where(draw => draw.Id == drawId)
             .ExecuteUpdateAsync(set => set.SetProperty(draw => draw.UrnCode, urnCode), cancellationToken);
     }

@@ -604,9 +604,13 @@ public sealed class EfLearningStore(
         TenantId tenantId,
         Guid participantId,
         Guid lessonId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool holdRow = false)
     {
-        var entity = await dbContext.LearningProgress.AsNoTracking().SingleOrDefaultAsync(
+        var rows = holdRow ? dbContext.LearningProgress.FromSqlInterpolated(
+            $"""SELECT * FROM learning."LearningProgress" WHERE "TenantId" = {tenantId.Value} AND "ParticipantId" = {participantId} AND "LessonId" = {lessonId} FOR UPDATE""")
+            : dbContext.LearningProgress;
+        var entity = await rows.AsNoTracking().SingleOrDefaultAsync(
             progress =>
                 progress.TenantId == tenantId.Value &&
                 progress.ParticipantId == participantId &&

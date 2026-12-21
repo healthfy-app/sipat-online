@@ -34,8 +34,9 @@ public sealed class LinkCompanyToPartner(
             action = "tenant.partner_unlinked";
         }
 
-        await tenants.SaveAsync(company, cancellationToken);
+        // the audit first: the store's save takes it along
         await desk.WriteAsync(company.Id, action, "tenant", command.PartnerId ?? Guid.Empty, cancellationToken);
+        await tenants.SaveAsync(company, cancellationToken);
         return Result<bool>.Success(true);
     }
 }

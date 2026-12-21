@@ -1928,6 +1928,25 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("CompanyVideos", "tenancy");
                 });
 
+            modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.CompanyVideoUploadEntity", b =>
+                {
+                    b.Property<Guid>("VideoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("VideoId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("CompanyVideoUploads", "tenancy");
+                });
+
             modelBuilder.Entity("SipatOnline.Infrastructure.Tenancy.DirectSaleEntity", b =>
                 {
                     b.Property<Guid>("Id")

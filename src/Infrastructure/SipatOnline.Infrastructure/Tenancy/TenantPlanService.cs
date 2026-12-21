@@ -42,11 +42,18 @@ public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenan
             : new HashSet<Guid>();
 
     /// <summary>The videos made private to other companies (nothing when there is no company).</summary>
-    public async Task<IReadOnlySet<Guid>> HiddenVideosAsync(CancellationToken token)
+    public Task<IReadOnlySet<Guid>> HiddenVideosAsync(CancellationToken token) => hiddenVideos ??= LoadHiddenVideosAsync(token);
+
+    // asked several times in one request (the editor, the catalog): read once
+    private Task<IReadOnlySet<Guid>>? hiddenVideos;
+
+    private async Task<IReadOnlySet<Guid>> LoadHiddenVideosAsync(CancellationToken token)
     {
         if (tenantContext.CurrentTenantId is not { IsEmpty: false } tenant) return new HashSet<Guid>();
-        var rows = await db.CompanyVideos.AsNoTracking().AcrossCompanies().ToListAsync(token);
-        var hidden = rows.GroupBy(row => row.VideoId).Where(group => group.All(row => row.TenantId != tenant.Value)).Select(group => group.Key).ToHashSet();
+        // private to other companies and not to this one: worked out by the database, only the ids come back
+        var hidden = (await db.CompanyVideos.AsNoTracking().AcrossCompanies()
+            .Where(row => !db.CompanyVideos.Any(mine => mine.VideoId == row.VideoId && mine.TenantId == tenant.Value))
+            .Select(row => row.VideoId).Distinct().ToListAsync(token)).ToHashSet();
         // a video a company sent is its own: nobody else's, and the company's only while its plan has internal videos
         var ownVideos = CompanyCapabilities.For(await GetAsync(tenant.Value, token)).InternalVideos;
         hidden.UnionWith(await db.PlatformCourseVideos.AsNoTracking().AcrossCompanies()

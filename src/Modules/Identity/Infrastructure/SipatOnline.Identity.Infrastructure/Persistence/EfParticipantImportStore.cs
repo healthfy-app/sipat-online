@@ -19,6 +19,9 @@ public sealed class EfParticipantImportStore(
     PlatformDbContext db,
     UserManager<PlatformIdentityUser> users) : IParticipantImportStore
 {
+    /// <summary>The version of each person as the sheet read them: the save is refused if one changed since.</summary>
+    private readonly Dictionary<Guid, string?> stamps = [];
+
     private readonly Dictionary<Guid, PlatformIdentityUser> kept = [];
 
     public Task<bool> UnitListedAsync(TenantId tenant, Guid unitId, CancellationToken cancellationToken) =>
@@ -29,12 +32,27 @@ public sealed class EfParticipantImportStore(
         var participantRole = await db.Roles.AsNoTracking()
             .Where(role => role.NormalizedName == PlatformRoles.Participant.ToUpperInvariant())
             .Select(role => (Guid?)role.Id).SingleOrDefaultAsync(cancellationToken);
-        // the preview reads; the save keeps the people so their changes go in the same transaction
-        var accounts = db.Users.OfCompany(tenant.Value);
-        var people = await (forSaving ? accounts : accounts.AsNoTracking()).ToListAsync(cancellationToken);
+        // only what the planner reads, untracked; the save takes back only whom the sheet changes
+        var people = await db.Users.AsNoTracking().OfCompany(tenant.Value)
+            .Select(user => new
+            {
+                user.Id,
+                user.EmployeeIdentifier,
+                user.NormalizedEmployeeIdentifier,
+                user.UnitId,
+                user.DisplayName,
+                user.DisplayNameLocked,
+                user.PasswordHash,
+                user.RegistrationNumber,
+                user.Email,
+                user.Phone,
+                user.SectorId,
+                user.ConcurrencyStamp,
+            })
+            .ToListAsync(cancellationToken);
         if (forSaving)
         {
-            foreach (var user in people) kept[user.Id] = user;
+            foreach (var user in people) stamps[user.Id] = user.ConcurrencyStamp;
         }
 
         var levels = await CompanyLevels.OfAsync(db, tenant.Value, people.Select(user => user.Id).ToArray(), cancellationToken);
@@ -46,7 +64,17 @@ public sealed class EfParticipantImportStore(
         var seats = await PeopleLimit.RoomAsync(db, tenant.Value, cancellationToken);
         return new ImportRoster(
             participantRole,
-            people.Select(user => Person(user, levels.GetValueOrDefault(user.Id))).ToArray(),
+            people.Select(user => new ImportPerson(
+                user.Id, user.EmployeeIdentifier, user.NormalizedEmployeeIdentifier, levels.GetValueOrDefault(user.Id), user.UnitId)
+            {
+                DisplayName = user.DisplayName,
+                DisplayNameLocked = user.DisplayNameLocked,
+                PasswordHash = user.PasswordHash,
+                RegistrationNumber = user.RegistrationNumber,
+                Email = user.Email,
+                Phone = user.Phone,
+                SectorId = user.SectorId,
+            }).ToArray(),
             units,
             sectors,
             new RequiredProfileFields(rules.RequireRegistration, rules.RequireEmail, rules.RequirePhone, rules.RequireUnit, rules.RequireSector),
@@ -64,6 +92,12 @@ public sealed class EfParticipantImportStore(
     {
         try
         {
+            if (!await KeepChangedAsync(changes, cancellationToken))
+            {
+                db.ChangeTracker.Clear();
+                return false;
+            }
+
             foreach (var unit in changes.Units)
             {
                 if (unit.Reactivate)
@@ -102,7 +136,9 @@ public sealed class EfParticipantImportStore(
             await db.SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (DbUpdateException)
+        // someone else saved the same people or logins at the same time; any other failure is a fault and goes up to the log
+        catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException
+            || exception.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
         {
             db.ChangeTracker.Clear();
             return false;
@@ -115,17 +151,24 @@ public sealed class EfParticipantImportStore(
         await PlacedSectorLinks.LinkPlacedAsync(db, tenant.Value, cancellationToken);
     }
 
-    private static ImportPerson Person(PlatformIdentityUser user, CompanyLevel level) =>
-        new(user.Id, user.EmployeeIdentifier, user.NormalizedEmployeeIdentifier, level, user.UnitId)
+    /// <summary>
+    /// Takes back, tracked, only the people the sheet changes, each checked against the version the sheet read: someone
+    /// changed or gone since then makes the save fail as a save that collided would. False: one of them is no longer there.
+    /// </summary>
+    private async Task<bool> KeepChangedAsync(ImportChanges changes, CancellationToken cancellationToken)
+    {
+        var ids = changes.Changed.Select(person => person.Id).Concat(changes.Passwords.Select(reset => reset.PersonId)).Distinct().ToArray();
+        if (ids.Length == 0) return true;
+        var found = await db.Users.OfCompany(changes.Tenant.Value).Where(user => ids.Contains(user.Id)).ToListAsync(cancellationToken);
+        foreach (var user in found)
         {
-            DisplayName = user.DisplayName,
-            DisplayNameLocked = user.DisplayNameLocked,
-            PasswordHash = user.PasswordHash,
-            RegistrationNumber = user.RegistrationNumber,
-            Email = user.Email,
-            Phone = user.Phone,
-            SectorId = user.SectorId,
-        };
+            if (stamps.TryGetValue(user.Id, out var stamp))
+                db.Entry(user).Property(item => item.ConcurrencyStamp).OriginalValue = stamp;
+            kept[user.Id] = user;
+        }
+
+        return ids.All(kept.ContainsKey);
+    }
 
     /// <summary>What the sheet informed of someone who exists; what it left blank is what they already had.</summary>
     private void Change(ImportPerson person)
