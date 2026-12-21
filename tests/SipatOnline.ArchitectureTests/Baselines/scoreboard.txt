@@ -26,7 +26,7 @@ file-lines	src/Api/SipatOnline.Api/Endpoints/TrainingEditorEndpoints.cs	361
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/DatabaseInitializer.cs	316
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentDemoPresentationInitializer.cs	586
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/DevelopmentLearningSampleInitializer.cs	395
-file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	838
+file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfLearningStore.cs	701
 file-lines	src/Infrastructure/SipatOnline.Infrastructure/Learning/EfPlatformCourseCatalogStore.cs	724
 file-lines	src/Modules/Learning/Application/SipatOnline.Learning.Application/Catalog/PlatformCourseCatalogService.cs	1211
 file-lines	src/Modules/Learning/Infrastructure/SipatOnline.Learning.Infrastructure/Captions/VideoCaptionProcessor.cs	586
