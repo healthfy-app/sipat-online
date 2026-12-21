@@ -32,6 +32,9 @@ public static class LearningModule
         services.AddScoped<IProgramPlan, ProgramPlanAdapter>();
         services.AddScoped<IProgramDelivery, ProgramDeliveryAdapter>();
         services.AddScoped<ProgramAccess>();
+        services.AddScoped<INewTrainings, NewTrainingsAdapter>();
+        services.AddScoped<SipatOnline.Learning.Application.Catalog.ICourseTrainingTitles, Catalog.EfCourseTrainingTitles>();
+        services.AddScoped<SipatOnline.Learning.Application.Catalog.ITrainingCheckpointModels, Catalog.EfTrainingCheckpointModels>();
         // who a training being created is for, read for the Sipats module
         services.AddScoped<SipatOnline.Sipats.Application.Sipats.ISipatEventAudiences, SipatEventAudiences>();
         services.AddScoped<ProgramAudit>();

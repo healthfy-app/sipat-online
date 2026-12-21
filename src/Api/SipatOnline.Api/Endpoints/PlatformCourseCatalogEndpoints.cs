@@ -50,8 +50,7 @@ public static partial class PlatformCourseCatalogEndpoints
             Guid courseId,
             UpdatePlatformCourseRequest request,
             HttpContext context,
-            PlatformCourseCatalogService catalogService,
-            SipatOnline.Infrastructure.PlatformDbContext db,
+            SipatOnline.BuildingBlocks.Application.IUseCase<UpdateCourseDetailsCommand, PlatformCourse> update,
             CancellationToken cancellationToken) =>
         {
             if (!Enum.TryParse<PlatformCourseStatus>(request.Status, true, out var status) ||
@@ -76,19 +75,11 @@ public static partial class PlatformCourseCatalogEndpoints
                 gameType = parsedType;
             }
 
-            var result = await catalogService.UpdateAsync(
-                courseId,
-                request.Title,
-                request.Description,
-                status,
-                request.GamificationEnabled,
-                gameType,
+            // the training of a company carries the same name, changed in the same transaction
+            var result = await update.HandleAsync(
+                new UpdateCourseDetailsCommand(courseId, request.Title, request.Description, status, request.GamificationEnabled, gameType),
                 cancellationToken);
-            if (!result.IsSuccess) return ToProblem(result.Error);
-            // one name: a company's training carries its content's
-            await db.SipatEvents.Where(sipat => sipat.CourseId == courseId && sipat.Title != result.Value.Title)
-                .ExecuteUpdateAsync(set => set.SetProperty(sipat => sipat.Title, result.Value.Title), cancellationToken);
-            return Results.Ok(ToResponse(result.Value));
+            return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
         .WithName("UpdatePlatformCourse");
 

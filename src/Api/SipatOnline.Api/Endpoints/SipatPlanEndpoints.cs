@@ -77,25 +77,13 @@ public static class SipatPlanEndpoints
 
         // and one of them taken, whole, with its first day; it is published at once, for the whole company
         group.MapPost("/sipats/from-ready", async (
-            TakeReadyTrainingRequest request,
-            IUseCase<SipatOnline.Sipats.Application.Sipats.SipatEventDataRequest, SipatOnline.Sipats.Domain.Sipats.SipatEvent> createTraining,
-            IUseCase<DatedReadyTrainingQuery, ReadyTraining> date, IUseCase<TakeReadyTrainingCommand, ProgramApplication> take,
-            IUseCase<DeleteProgramCommand, bool> delete, CancellationToken token) =>
+            TakeReadyTrainingRequest request, IUseCase<CreateTrainingFromReadyCommand, Guid> create, CancellationToken token) =>
         {
-            var ready = await date.HandleAsync(new DatedReadyTrainingQuery(request.CourseId, request.StartsOn, request.WeekdaysOnly ?? true), token);
-            if (!ready.IsSuccess) return ToProblem(ready.Error);
-            var last = ready.Value.Days[^1].Date!.Value;
-            var created = await createTraining.HandleAsync(new SipatOnline.Sipats.Application.Sipats.SipatEventDataRequest(ready.Value.Title, null,
-                new DateTimeOffset(ready.Value.Days[0].Date!.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
-                new DateTimeOffset(last.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
-                // one taken ready is the whole company's
-                SipatOnline.Sipats.Application.Sipats.SipatEventAudience.WholeCompany), token);
-            if (!created.IsSuccess) return ToProblem(created.Error);
-            var taken = await take.HandleAsync(new TakeReadyTrainingCommand(created.Value.Id, ready.Value, request.EndsOn, request.OpensByDay), token);
-            if (taken.IsSuccess) return Results.Created($"/api/admin/sipats/{created.Value.Id:D}", new { id = created.Value.Id });
-            // nothing half made stays behind
-            await delete.HandleAsync(new DeleteProgramCommand(created.Value.Id, JustCreated: true), token);
-            return ToProblem(taken.Error);
+            var created = await create.HandleAsync(new CreateTrainingFromReadyCommand(request.CourseId, request.StartsOn,
+                request.WeekdaysOnly ?? true, request.EndsOn, request.OpensByDay), token);
+            return created.IsSuccess
+                ? Results.Created($"/api/admin/sipats/{created.Value:D}", new { id = created.Value })
+                : ToProblem(created.Error);
         })
         .RequireAuthorization("ManageCompany")
         .WithName("CreateSipatFromReady");
