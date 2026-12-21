@@ -193,7 +193,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IPlatformCourseCatalogStore, EfPlatformCourseCatalogStore>();
         services.AddScoped<ICompanyCatalogReads, EfCompanyCatalogReads>();
         services.AddScoped<CatalogAccessGrant>();
-        services.AddScoped<PlatformCourseCatalogService>();
         ValidatePlaybackProviderSetting(configuration);
         services.AddSingleton<IHostedService>(provider =>
             new PlaybackProviderStartupCheck(provider.GetRequiredService<IHostEnvironment>(), configuration));

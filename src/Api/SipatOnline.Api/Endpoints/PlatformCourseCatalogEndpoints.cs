@@ -17,10 +17,10 @@ public static partial class PlatformCourseCatalogEndpoints
             .RequireAuthorization("ManagePlatform");
 
         catalog.MapGet("/courses", async (
-            PlatformCourseCatalogService catalogService,
+            PlatformCourses courses,
             CancellationToken cancellationToken) =>
         {
-            var result = await catalogService.ListAsync(cancellationToken);
+            var result = await courses.ListAsync(cancellationToken);
             return result.IsSuccess
                 ? Results.Ok(result.Value.Select(ToResponse).ToArray())
                 : ToProblem(result.Error);
@@ -30,10 +30,10 @@ public static partial class PlatformCourseCatalogEndpoints
         catalog.MapPost("/courses", async (
             CreatePlatformCourseRequest request,
             HttpContext context,
-            PlatformCourseCatalogService catalogService,
+            PlatformCourses courses,
             CancellationToken cancellationToken) =>
         {
-            var result = await catalogService.CreateAsync(
+            var result = await courses.CreateAsync(
                 request.Title,
                 request.Description,
                 request.GamificationEnabled,
@@ -50,7 +50,7 @@ public static partial class PlatformCourseCatalogEndpoints
             Guid courseId,
             UpdatePlatformCourseRequest request,
             HttpContext context,
-            PlatformCourseCatalogService catalogService,
+            PlatformCourses courses,
             SipatOnline.Infrastructure.PlatformDbContext db,
             CancellationToken cancellationToken) =>
         {
@@ -76,7 +76,7 @@ public static partial class PlatformCourseCatalogEndpoints
                 gameType = parsedType;
             }
 
-            var result = await catalogService.UpdateAsync(
+            var result = await courses.UpdateAsync(
                 courseId,
                 request.Title,
                 request.Description,
@@ -95,7 +95,7 @@ public static partial class PlatformCourseCatalogEndpoints
         catalog.MapDelete("/courses/{courseId:guid}", async (
             Guid courseId,
             HttpContext context,
-            PlatformCourseCatalogService courseService,
+            PlatformCourses courses,
             SipatOnline.Infrastructure.PlatformDbContext db,
             CancellationToken cancellationToken) =>
         {
@@ -104,7 +104,7 @@ public static partial class PlatformCourseCatalogEndpoints
                 return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "learning.platform_course.company_training",
                     detail: "Este treinamento é de uma empresa. Cancele-o na tela de treinamentos da empresa.",
                     extensions: new Dictionary<string, object?> { ["code"] = "learning.platform_course.company_training" });
-            var result = await courseService.DeleteCourseAsync(courseId, cancellationToken);
+            var result = await courses.DeleteAsync(courseId, cancellationToken);
             return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
         })
         .WithName("DeletePlatformCourse");
@@ -239,10 +239,10 @@ public static partial class PlatformCourseCatalogEndpoints
         catalog.MapDelete("/videos/{videoId:guid}", async (
             Guid videoId,
             HttpContext context,
-            PlatformCourseCatalogService courseService,
+            VideoLibrary library,
             CancellationToken cancellationToken) =>
         {
-            var result = await courseService.DeleteVideoAsync(videoId, cancellationToken);
+            var result = await library.DeleteAsync(videoId, cancellationToken);
             return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
         })
         .WithName("DeletePlatformVideo");
@@ -250,10 +250,10 @@ public static partial class PlatformCourseCatalogEndpoints
         catalog.MapPost("/courses/{courseId:guid}/duplicate", async (
             Guid courseId,
             HttpContext context,
-            PlatformCourseCatalogService catalogService,
+            PlatformCourses courses,
             CancellationToken cancellationToken) =>
         {
-            var result = await catalogService.DuplicateAsync(courseId, cancellationToken);
+            var result = await courses.DuplicateAsync(courseId, cancellationToken);
             return result.IsSuccess
                 ? Results.Created(
                     $"/api/platform/catalog/courses/{result.Value.Id:D}",
@@ -266,10 +266,10 @@ public static partial class PlatformCourseCatalogEndpoints
             Guid courseId,
             SetPlatformCourseVideosRequest request,
             HttpContext context,
-            PlatformCourseCatalogService catalogService,
+            CourseStructure structure,
             CancellationToken cancellationToken) =>
         {
-            var result = await catalogService.SetVideosAsync(courseId, request.VideoIds, cancellationToken);
+            var result = await structure.SetVideosAsync(courseId, request.VideoIds, cancellationToken);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
         .WithName("SetPlatformCourseVideos");
@@ -278,7 +278,7 @@ public static partial class PlatformCourseCatalogEndpoints
             Guid courseId,
             SetPlatformCourseStructureRequest request,
             HttpContext context,
-            PlatformCourseCatalogService catalogService,
+            CourseStructure structure,
             CancellationToken cancellationToken) =>
         {
             var lessons = request.Lessons?
@@ -288,7 +288,7 @@ public static partial class PlatformCourseCatalogEndpoints
                     item.Description,
                     (item.Videos ?? []).Select(video => new CourseLessonVideoDraft(video.VideoId, video.Title)).ToArray()))
                 .ToArray();
-            var result = await catalogService.SetStructureAsync(courseId, lessons, cancellationToken);
+            var result = await structure.SetStructureAsync(courseId, lessons, cancellationToken);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
         .WithName("SetPlatformCourseStructure");
@@ -296,7 +296,7 @@ public static partial class PlatformCourseCatalogEndpoints
         catalog.MapPut("/courses/{courseId:guid}/cover", async (
             Guid courseId,
             HttpContext context,
-            PlatformCourseCatalogService catalogService,
+            CourseCovers covers,
             CancellationToken cancellationToken) =>
         {
             var form = await context.Request.ReadFormAsync(cancellationToken);
@@ -309,24 +309,24 @@ public static partial class PlatformCourseCatalogEndpoints
             }
 
             await using var stream = file.OpenReadStream();
-            var result = await catalogService.SetCoverAsync(
+            var result = await covers.SetAsync(
                 courseId, file.ContentType, stream, file.Length, cancellationToken);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
-        .WithMetadata(new RequestSizeLimitAttribute(PlatformCourseCatalogService.MaximumCoverSizeBytes + 1_048_576))
+        .WithMetadata(new RequestSizeLimitAttribute(CoverImageRules.MaximumSizeBytes + 1_048_576))
         .WithMetadata(new RequestFormLimitsAttribute
         {
-            MultipartBodyLengthLimit = PlatformCourseCatalogService.MaximumCoverSizeBytes + 1_048_576
+            MultipartBodyLengthLimit = CoverImageRules.MaximumSizeBytes + 1_048_576
         })
         .WithName("SetPlatformCourseCover");
 
         catalog.MapDelete("/courses/{courseId:guid}/cover", async (
             Guid courseId,
             HttpContext context,
-            PlatformCourseCatalogService catalogService,
+            CourseCovers covers,
             CancellationToken cancellationToken) =>
         {
-            var result = await catalogService.RemoveCoverAsync(courseId, cancellationToken);
+            var result = await covers.RemoveAsync(courseId, cancellationToken);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
         .WithName("RemovePlatformCourseCover");
@@ -335,10 +335,10 @@ public static partial class PlatformCourseCatalogEndpoints
             Guid courseId,
             string? v,
             HttpContext context,
-            PlatformCourseCatalogService catalogService,
+            CourseCovers covers,
             CancellationToken cancellationToken) =>
         {
-            var result = await catalogService.GetCoverAsync(courseId, cancellationToken);
+            var result = await covers.GetAsync(courseId, cancellationToken);
             return result.IsSuccess
                 ? VersionedPicture.File(context, v, result.Value.Data, result.Value.ContentType)
                 : ToProblem(result.Error);
@@ -346,10 +346,10 @@ public static partial class PlatformCourseCatalogEndpoints
         .WithName("GetPlatformCourseCover");
 
         catalog.MapGet("/videos", async (
-            PlatformCourseCatalogService catalogService,
+            VideoLibrary library,
             CancellationToken cancellationToken) =>
         {
-            var result = await catalogService.ListVideosAsync(cancellationToken);
+            var result = await library.ListAsync(cancellationToken);
             return result.IsSuccess
                 ? Results.Ok(result.Value.Select(item => new PlatformLibraryVideoResponse(
                     ToResponse(item.Video),
@@ -360,23 +360,23 @@ public static partial class PlatformCourseCatalogEndpoints
 
         catalog.MapPost("/videos", (
             HttpContext context,
-            PlatformCourseCatalogService catalogService,
+            VideoUpload upload,
             CancellationToken cancellationToken) =>
-            UploadVideoAsync(null, context, catalogService, cancellationToken))
+            UploadVideoAsync(null, context, upload, cancellationToken))
         .WithMetadata(new RequestSizeLimitAttribute(
-            PlatformCourseCatalogService.MaximumVideoSizeBytes + 1_048_576))
+            VideoUploadRules.MaximumSizeBytes + 1_048_576))
         .WithMetadata(new RequestFormLimitsAttribute
         {
-            MultipartBodyLengthLimit = PlatformCourseCatalogService.MaximumVideoSizeBytes + 1_048_576
+            MultipartBodyLengthLimit = VideoUploadRules.MaximumSizeBytes + 1_048_576
         })
         .WithName("UploadPlatformLibraryVideo");
 
         catalog.MapPost("/videos/uploads", async (
             StartPlatformVideoUploadRequest request,
-            PlatformCourseCatalogService catalogService,
+            DirectVideoUpload directUpload,
             CancellationToken cancellationToken) =>
         {
-            var result = await catalogService.StartDirectUploadAsync(
+            var result = await directUpload.StartAsync(
                 request.ContentType,
                 request.SizeBytes,
                 cancellationToken);
@@ -389,7 +389,7 @@ public static partial class PlatformCourseCatalogEndpoints
             {
                 return Results.Ok(new MultipartVideoUploadResponse(
                     DirectUploadStart.Multipart,
-                    PlatformCourseCatalogService.MaximumVideoSizeBytes));
+                    VideoUploadRules.MaximumSizeBytes));
             }
 
             return Results.Ok(new DirectVideoUploadResponse(
@@ -399,7 +399,7 @@ public static partial class PlatformCourseCatalogEndpoints
                 "PUT",
                 new Dictionary<string, string> { ["Content-Type"] = ticket.ContentType },
                 ticket.ExpiresAt,
-                PlatformCourseCatalogService.MaximumVideoSizeBytes));
+                VideoUploadRules.MaximumSizeBytes));
         })
         .WithName("StartPlatformVideoUpload");
 
@@ -407,10 +407,10 @@ public static partial class PlatformCourseCatalogEndpoints
             Guid videoId,
             CompletePlatformVideoUploadRequest request,
             HttpContext context,
-            PlatformCourseCatalogService catalogService,
+            DirectVideoUpload directUpload,
             CancellationToken cancellationToken) =>
         {
-            var result = await catalogService.CompleteDirectUploadAsync(
+            var result = await directUpload.CompleteAsync(
                 videoId,
                 request.CourseId,
                 request.Title,
@@ -425,10 +425,10 @@ public static partial class PlatformCourseCatalogEndpoints
         // (above) checks and registers the video.
         catalog.MapPost("/videos/uploads/chunked", async (
             StartPlatformVideoUploadRequest request,
-            PlatformCourseCatalogService catalogService,
+            ChunkedVideoUpload chunkedUpload,
             CancellationToken cancellationToken) =>
         {
-            var result = await catalogService.StartChunkedUploadAsync(
+            var result = await chunkedUpload.StartAsync(
                 request.ContentType, request.SizeBytes, cancellationToken, request.Title, request.DurationMilliseconds);
             if (!result.IsSuccess)
             {
@@ -436,24 +436,24 @@ public static partial class PlatformCourseCatalogEndpoints
             }
 
             return result.Value.Ticket is not { } start
-                ? Results.Ok(new MultipartVideoUploadResponse(DirectUploadStart.Multipart, PlatformCourseCatalogService.MaximumVideoSizeBytes))
+                ? Results.Ok(new MultipartVideoUploadResponse(DirectUploadStart.Multipart, VideoUploadRules.MaximumSizeBytes))
                 : Results.Ok(new ChunkedVideoUploadResponse(
                     "chunked",
                     start.VideoId,
                     start.UploadId,
                     start.PartSizeBytes,
                     start.PartCount,
-                    PlatformCourseCatalogService.MaximumSignedPartsPerCall,
-                    PlatformCourseCatalogService.MaximumVideoSizeBytes));
+                    ChunkedVideoUpload.MaximumSignedPartsPerCall,
+                    VideoUploadRules.MaximumSizeBytes));
         })
         .WithName("StartPlatformChunkedVideoUpload");
 
         catalog.MapPost("/videos/uploads/{videoId:guid}/parts", (
             Guid videoId,
             SignChunkedUploadPartsRequest request,
-            PlatformCourseCatalogService catalogService) =>
+            ChunkedVideoUpload chunkedUpload) =>
         {
-            var result = catalogService.SignChunkedUploadParts(videoId, request.UploadId, request.PartNumbers);
+            var result = chunkedUpload.SignParts(videoId, request.UploadId, request.PartNumbers);
             return result.IsSuccess
                 ? Results.Ok(new SignedUploadPartsResponse(result.Value
                     .Select(part => new SignedUploadPartResponse(part.PartNumber, part.UploadUrl.AbsoluteUri))
@@ -465,10 +465,10 @@ public static partial class PlatformCourseCatalogEndpoints
         catalog.MapPost("/videos/uploads/{videoId:guid}/parts/list", async (
             Guid videoId,
             ChunkedUploadRequest request,
-            PlatformCourseCatalogService catalogService,
+            ChunkedVideoUpload chunkedUpload,
             CancellationToken cancellationToken) =>
         {
-            var result = await catalogService.ListChunkedUploadPartsAsync(videoId, request.UploadId, cancellationToken);
+            var result = await chunkedUpload.ListPartsAsync(videoId, request.UploadId, cancellationToken);
             return result.IsSuccess
                 ? Results.Ok(new StoredUploadPartsResponse(result.Value
                     .Select(part => new StoredUploadPartResponse(part.PartNumber, part.SizeBytes))
@@ -480,10 +480,10 @@ public static partial class PlatformCourseCatalogEndpoints
         catalog.MapPost("/videos/uploads/{videoId:guid}/finish", async (
             Guid videoId,
             ChunkedUploadRequest request,
-            PlatformCourseCatalogService catalogService,
+            ChunkedVideoUpload chunkedUpload,
             CancellationToken cancellationToken) =>
         {
-            var result = await catalogService.FinishChunkedUploadAsync(videoId, request.UploadId, cancellationToken);
+            var result = await chunkedUpload.FinishAsync(videoId, request.UploadId, cancellationToken);
             return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
         })
         .WithName("FinishPlatformChunkedVideoUpload");
@@ -491,20 +491,20 @@ public static partial class PlatformCourseCatalogEndpoints
         catalog.MapPost("/videos/uploads/{videoId:guid}/abort", async (
             Guid videoId,
             ChunkedUploadRequest request,
-            PlatformCourseCatalogService catalogService,
+            ChunkedVideoUpload chunkedUpload,
             CancellationToken cancellationToken) =>
         {
-            var result = await catalogService.AbortChunkedUploadAsync(videoId, request.UploadId, cancellationToken);
+            var result = await chunkedUpload.AbortAsync(videoId, request.UploadId, cancellationToken);
             return result.IsSuccess ? Results.NoContent() : ToProblem(result.Error);
         })
         .WithName("AbortPlatformChunkedVideoUpload");
 
         catalog.MapPost("/videos/external", async (
             CreateExternalVideoRequest request,
-            PlatformCourseCatalogService catalogService,
+            ExternalVideoRegistration externalVideos,
             CancellationToken cancellationToken) =>
         {
-            var result = await catalogService.CreateExternalVideoAsync(
+            var result = await externalVideos.CreateAsync(
                 request.Provider,
                 request.Url,
                 request.Title,
@@ -519,14 +519,14 @@ public static partial class PlatformCourseCatalogEndpoints
         catalog.MapPost("/courses/{courseId:guid}/videos", (
             Guid courseId,
             HttpContext context,
-            PlatformCourseCatalogService catalogService,
+            VideoUpload upload,
             CancellationToken cancellationToken) =>
-            UploadVideoAsync(courseId, context, catalogService, cancellationToken))
+            UploadVideoAsync(courseId, context, upload, cancellationToken))
         .WithMetadata(new RequestSizeLimitAttribute(
-            PlatformCourseCatalogService.MaximumVideoSizeBytes + 1_048_576))
+            VideoUploadRules.MaximumSizeBytes + 1_048_576))
         .WithMetadata(new RequestFormLimitsAttribute
         {
-            MultipartBodyLengthLimit = PlatformCourseCatalogService.MaximumVideoSizeBytes + 1_048_576
+            MultipartBodyLengthLimit = VideoUploadRules.MaximumSizeBytes + 1_048_576
         })
         .WithName("UploadPlatformCourseVideo");
 
@@ -534,7 +534,7 @@ public static partial class PlatformCourseCatalogEndpoints
             Guid videoId,
             string? quality,
             string? via,
-            PlatformCourseCatalogService catalogService,
+            VideoPreview preview,
             IPlatformCourseVideoStorage storage,
             CancellationToken cancellationToken) =>
         {
@@ -546,7 +546,7 @@ public static partial class PlatformCourseCatalogEndpoints
 
             // ?via=server: the player did not reach the storage, so the file comes through the API (see VideoRelay)
             var throughServer = VideoRelay.Asked(via);
-            var result = await catalogService.GetVideoFileAsync(videoId, cancellationToken, rendition, throughServer);
+            var result = await preview.GetFileAsync(videoId, cancellationToken, rendition, throughServer);
             if (!result.IsSuccess)
             {
                 return ToProblem(result.Error);
@@ -838,7 +838,7 @@ public static partial class PlatformCourseCatalogEndpoints
     private static async Task<IResult> UploadVideoAsync(
         Guid? courseId,
         HttpContext context,
-        PlatformCourseCatalogService catalogService,
+        VideoUpload upload,
         CancellationToken cancellationToken)
     {
         var form = await context.Request.ReadFormAsync(cancellationToken);
@@ -862,7 +862,7 @@ public static partial class PlatformCourseCatalogEndpoints
         }
 
         await using var stream = file.OpenReadStream();
-        var result = await catalogService.AddVideoAsync(
+        var result = await upload.AddAsync(
             courseId,
             form["title"],
             durationMilliseconds,

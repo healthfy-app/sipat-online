@@ -39,14 +39,11 @@ public interface ISipatProgramStore
 }
 
 public sealed class SipatProgramService(
-    ITenantContext tenantContext,
-    ICurrentActor currentActor,
+    CatalogAccess access,
     ISipatProgramStore programStore,
     IPlatformCourseCatalogStore catalogStore,
     IGameModuleStore gameStore,
-    IApplicationUnitOfWork unitOfWork,
-    IAuditTrail auditTrail,
-    TimeProvider timeProvider)
+    IApplicationUnitOfWork unitOfWork)
 {
     public const int MaximumTitleLength = 200;
     public const int MaximumDayTitleLength = 160;
@@ -57,7 +54,7 @@ public sealed class SipatProgramService(
 
     public async Task<Result<IReadOnlyList<SipatProgram>>> ListAsync(CancellationToken cancellationToken)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = access.Operation();
         return permission.IsSuccess
             ? Result<IReadOnlyList<SipatProgram>>.Success(await programStore.ListAsync(cancellationToken))
             : Result<IReadOnlyList<SipatProgram>>.Failure(permission.Error);
@@ -69,7 +66,7 @@ public sealed class SipatProgramService(
         var validated = await ValidateAsync(title, days, cancellationToken);
         if (!validated.IsSuccess) return Result<SipatProgram>.Failure(validated.Error);
 
-        var program = new SipatProgram(Guid.NewGuid(), validated.Value.Title, validated.Value.Days, timeProvider.GetUtcNow());
+        var program = new SipatProgram(Guid.NewGuid(), validated.Value.Title, validated.Value.Days, access.Now);
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         await programStore.AddAsync(program, cancellationToken);
         await WriteAuditAsync("learning.program.created", program.Id, cancellationToken);
@@ -96,7 +93,7 @@ public sealed class SipatProgramService(
 
     public async Task<Result<bool>> DeleteAsync(Guid programId, CancellationToken cancellationToken)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = access.Operation();
         if (!permission.IsSuccess) return permission;
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
@@ -109,7 +106,7 @@ public sealed class SipatProgramService(
     private async Task<Result<(string Title, IReadOnlyList<ProgramDay> Days)>> ValidateAsync(
         string? title, IReadOnlyList<ProgramDay>? days, CancellationToken cancellationToken)
     {
-        var permission = EnsurePlatformOperator();
+        var permission = access.Operation();
         if (!permission.IsSuccess) return Result<(string, IReadOnlyList<ProgramDay>)>.Failure(permission.Error);
 
         var normalizedTitle = title?.Trim();
@@ -123,16 +120,7 @@ public sealed class SipatProgramService(
     }
 
     private Task WriteAuditAsync(string action, Guid programId, CancellationToken cancellationToken) =>
-        auditTrail.WriteAsync(
-            new AuditRecord(currentActor.UserId!, null, action, "sipat_program", programId.ToString("D"), timeProvider.GetUtcNow()),
-            cancellationToken);
-
-    private Result<bool> EnsurePlatformOperator() =>
-        currentActor.IsInRole(PlatformRoles.PlatformOperator) && tenantContext.CurrentTenantId is null
-            ? Result<bool>.Success(true)
-            : Result<bool>.Failure(new DomainError(
-                "learning.platform_course.forbidden",
-                "Somente a operação global pode gerenciar o catálogo de cursos."));
+        access.WriteAsync(action, "sipat_program", programId, cancellationToken);
 
     private static Result<(string, IReadOnlyList<ProgramDay>)> Failure(string code, string message) =>
         Result<(string, IReadOnlyList<ProgramDay>)>.Failure(new DomainError(code, message));

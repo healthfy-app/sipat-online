@@ -14,7 +14,7 @@ namespace SipatOnline.Api.Endpoints;
 /// </summary>
 public static partial class PlatformCourseCatalogEndpoints
 {
-    private const long MaximumThumbnailBytes = PlatformCourseCatalogService.MaximumCoverSizeBytes;
+    private const long MaximumThumbnailBytes = CoverImageRules.MaximumSizeBytes;
     private const long MaximumCaptionBytes = 1_048_576;
 
     public static IEndpointRouteBuilder MapVideoDetailsEndpoints(this IEndpointRouteBuilder endpoints)
@@ -178,7 +178,7 @@ public static partial class PlatformCourseCatalogEndpoints
         await file.CopyToAsync(buffer, token);
         var data = buffer.ToArray();
         // the type is read from the image itself, not from what the sender says it is
-        var contentType = new[] { "image/png", "image/jpeg", "image/webp" }.FirstOrDefault(type => PlatformCourseCatalogService.HasCoverSignature(data, type));
+        var contentType = new[] { "image/png", "image/jpeg", "image/webp" }.FirstOrDefault(type => CoverImageRules.HasSignature(data, type));
         if (contentType is null)
             return Denied(StatusCodes.Status400BadRequest, "video.thumbnail_content_invalid", "Envie uma imagem PNG, JPEG ou WebP.");
         var stored = await db.PlatformVideoThumbnails.SingleOrDefaultAsync(item => item.VideoId == videoId, token);

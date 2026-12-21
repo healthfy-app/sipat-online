@@ -62,7 +62,7 @@ public static partial class PlatformCourseCatalogEndpoints
         .WithName("GetTrainingEditorBySipat");
 
         editor.MapPut("/courses/{courseId:guid}", async (
-            Guid courseId, UpdatePlatformCourseRequest request, HttpContext context, PlatformCourseCatalogService catalogService,
+            Guid courseId, UpdatePlatformCourseRequest request, HttpContext context, PlatformCourses trainings,
             IPlatformCourseCatalogStore courses, PlatformDbContext db, CancellationToken token) =>
         {
             var (_, sipat, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditDetails, token);
@@ -70,7 +70,7 @@ public static partial class PlatformCourseCatalogEndpoints
             var current = await courses.FindCourseAsync(courseId, token);
             if (current is null) return Results.NotFound();
             // its status and its game setting are the operation's
-            var result = await catalogService.UpdateAsync(courseId, request.Title, request.Description, current.Status, current.GamificationEnabled, current.GameType, token);
+            var result = await trainings.UpdateAsync(courseId, request.Title, request.Description, current.Status, current.GamificationEnabled, current.GameType, token);
             if (!result.IsSuccess) return ToProblem(result.Error);
             // one name: the training carries it too
             if (sipat!.Title != result.Value.Title)
@@ -83,7 +83,7 @@ public static partial class PlatformCourseCatalogEndpoints
         .WithName("UpdateTrainingEditorCourse");
 
         editor.MapPut("/courses/{courseId:guid}/structure", async (
-            Guid courseId, SetPlatformCourseStructureRequest request, HttpContext context, PlatformCourseCatalogService catalogService,
+            Guid courseId, SetPlatformCourseStructureRequest request, HttpContext context, CourseStructure structure,
             SipatOnline.BuildingBlocks.Application.IUseCase<SipatOnline.Learning.Application.Programs.BlockedVideosQuery, IReadOnlySet<Guid>> plan, PlatformDbContext db, CancellationToken token) =>
         {
             var (_, _, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditGrid, token);
@@ -97,7 +97,7 @@ public static partial class PlatformCourseCatalogEndpoints
             if (lessons is not null && lessons.SelectMany(lesson => lesson.Videos).Any(video => blocked.Contains(video.VideoId)))
                 return Denied(StatusCodes.Status400BadRequest, "sipat.subject_not_allowed", "Um dos vídeos não está disponível para a sua empresa.");
             var before = await db.PlatformCourseVideoLinks.AsNoTracking().Where(link => link.CourseId == courseId).Select(link => link.VideoId).ToListAsync(token);
-            var result = await catalogService.SetStructureAsync(courseId, lessons, token);
+            var result = await structure.SetStructureAsync(courseId, lessons, token);
             if (!result.IsSuccess) return ToProblem(result.Error);
             // a video new in the training brings the games in the middle it has in the models
             var added = result.Value.Videos.Select(video => video.Id).Except(before).ToArray();
@@ -111,7 +111,7 @@ public static partial class PlatformCourseCatalogEndpoints
         .WithName("SetTrainingEditorStructure");
 
         editor.MapPut("/courses/{courseId:guid}/cover", async (
-            Guid courseId, HttpContext context, PlatformCourseCatalogService catalogService, CancellationToken token) =>
+            Guid courseId, HttpContext context, CourseCovers covers, CancellationToken token) =>
         {
             var (_, _, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditDetails, token);
             if (denied is not null) return denied;
@@ -120,19 +120,19 @@ public static partial class PlatformCourseCatalogEndpoints
             if (file is null)
                 return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Selecione uma foto para o treinamento.");
             await using var stream = file.OpenReadStream();
-            var result = await catalogService.SetCoverAsync(courseId, file.ContentType, stream, file.Length, token);
+            var result = await covers.SetAsync(courseId, file.ContentType, stream, file.Length, token);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
-        .WithMetadata(new RequestSizeLimitAttribute(PlatformCourseCatalogService.MaximumCoverSizeBytes + 1_048_576))
-        .WithMetadata(new RequestFormLimitsAttribute { MultipartBodyLengthLimit = PlatformCourseCatalogService.MaximumCoverSizeBytes + 1_048_576 })
+        .WithMetadata(new RequestSizeLimitAttribute(CoverImageRules.MaximumSizeBytes + 1_048_576))
+        .WithMetadata(new RequestFormLimitsAttribute { MultipartBodyLengthLimit = CoverImageRules.MaximumSizeBytes + 1_048_576 })
         .WithName("SetTrainingEditorCover");
 
         editor.MapDelete("/courses/{courseId:guid}/cover", async (
-            Guid courseId, HttpContext context, PlatformCourseCatalogService catalogService, CancellationToken token) =>
+            Guid courseId, HttpContext context, CourseCovers covers, CancellationToken token) =>
         {
             var (_, _, denied) = await AuthorizeAsync(context, courseId, TrainingNeed.EditDetails, token);
             if (denied is not null) return denied;
-            var result = await catalogService.RemoveCoverAsync(courseId, token);
+            var result = await covers.RemoveAsync(courseId, token);
             return result.IsSuccess ? Results.Ok(ToResponse(result.Value)) : ToProblem(result.Error);
         })
         .WithName("RemoveTrainingEditorCover");
@@ -240,7 +240,7 @@ public static partial class PlatformCourseCatalogEndpoints
 
         // the preview of a video the company can use
         editor.MapGet("/videos/{videoId:guid}/file", async (
-            Guid videoId, string? quality, string? via, SipatOnline.BuildingBlocks.Application.IUseCase<SipatOnline.Learning.Application.Programs.BlockedVideosQuery, IReadOnlySet<Guid>> plan, CatalogAccessGrant grant, PlatformCourseCatalogService catalogService,
+            Guid videoId, string? quality, string? via, SipatOnline.BuildingBlocks.Application.IUseCase<SipatOnline.Learning.Application.Programs.BlockedVideosQuery, IReadOnlySet<Guid>> plan, CatalogAccessGrant grant, VideoPreview preview,
             IPlatformCourseVideoStorage storage, CancellationToken token) =>
         {
             if (VideoRenditions.FromQuality(quality) is not { } rendition) return Results.NotFound();
@@ -248,7 +248,7 @@ public static partial class PlatformCourseCatalogEndpoints
             grant.Grant(CatalogPermission.WatchVideo, videoId);
             // ?via=server: the player did not reach the storage, so the file comes through the API (see VideoRelay)
             var throughServer = VideoRelay.Asked(via);
-            var result = await catalogService.GetVideoFileAsync(videoId, token, rendition, throughServer);
+            var result = await preview.GetFileAsync(videoId, token, rendition, throughServer);
             if (!result.IsSuccess) return ToProblem(result.Error);
             return result.Value.RedirectTo is { } link
                 ? Results.Redirect(link.AbsoluteUri)

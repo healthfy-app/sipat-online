@@ -12,7 +12,7 @@ namespace SipatOnline.Api.Endpoints;
 /// </summary>
 public static partial class PlatformCourseCatalogEndpoints
 {
-    private const long MaximumGameImageBytes = PlatformCourseCatalogService.MaximumCoverSizeBytes;
+    private const long MaximumGameImageBytes = CoverImageRules.MaximumSizeBytes;
 
     public static IEndpointRouteBuilder MapGameExtrasEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -79,7 +79,7 @@ public static partial class PlatformCourseCatalogEndpoints
             await file.CopyToAsync(buffer, token);
             var data = buffer.ToArray();
             // the type is read from the image itself, not from what the sender says it is
-            var contentType = new[] { "image/png", "image/jpeg", "image/webp" }.FirstOrDefault(type => PlatformCourseCatalogService.HasCoverSignature(data, type));
+            var contentType = new[] { "image/png", "image/jpeg", "image/webp" }.FirstOrDefault(type => CoverImageRules.HasSignature(data, type));
             if (contentType is null)
                 return Results.Problem(statusCode: 400, title: "game.image_content_invalid", detail: "Envie uma imagem PNG, JPEG ou WebP.");
             var image = new GameImageEntity { Id = Guid.NewGuid(), ContentType = contentType, Data = data, CreatedAt = clock.GetUtcNow() };

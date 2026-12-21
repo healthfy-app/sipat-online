@@ -11,6 +11,7 @@
     <Using Include="SipatOnline.Learning.Infrastructure.Videos" />
     <Using Include="SipatOnline.Learning.Infrastructure.Conversion" />
     <Using Include="SipatOnline.Learning.Infrastructure.Captions" />
+    <Using Include="SipatOnline.Learning.Domain.Catalog" />
   </ItemGroup>
 
 </Project>
