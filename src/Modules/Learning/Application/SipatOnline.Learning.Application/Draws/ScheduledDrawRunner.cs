@@ -78,7 +78,7 @@ public sealed class ScheduledDrawRunner(IDrawStore store, IScheduledDrawStore sc
 
         var now = clock.GetUtcNow();
         await store.SetStatusAsync(draw.TenantId, draw.Id, DrawStatus.Published, now, cancellationToken);
-        await audit.WriteAsync(new AuditRecord(DrawRules.Automatic, company, "learning.draw.drawn_on_time", "prize_draw", draw.Id.ToString("D"), now),
+        await audit.WriteNowAsync(new AuditRecord(DrawRules.Automatic, company, "learning.draw.drawn_on_time", "prize_draw", draw.Id.ToString("D"), now),
             cancellationToken);
         return true;
     }
