@@ -25,17 +25,6 @@ public static class TenantBrandingEndpoints
             .AllowAnonymous()
             .WithName("GetTenantBranding");
 
-        group.MapPut("/branding", async (
-                UpdateTenantBrandingRequest request,
-                ICompanyPlans plans,
-                IUseCase<UpdateTenantBrandingRequest, TenantBrandingResponse> updateBranding,
-                CancellationToken cancellationToken) =>
-            await BrandingPlan.RefusalAsync(plans, cancellationToken) is { } refusal
-                ? refusal
-                : (await updateBranding.HandleAsync(request, cancellationToken)).ToHttp(branding => Results.Ok(branding)))
-            .RequireAuthorization("ManageCompany")
-            .WithName("UpdateTenantBranding");
-
         return endpoints;
     }
 }
