@@ -14,11 +14,11 @@ public interface ICompanySettingsStore
     Task SaveAsync(CompanySettings settings, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The first settings of an address just opened, inside the caller's transaction. The database keeps one demonstration
-    /// per partner: when two are opened at the same time, the second is refused with
-    /// <see cref="Partners.PartnerErrors.DemoExists"/>, and the caller's transaction is undone by not committing it.
+    /// <see cref="SaveAsync"/> for a change the database may refuse: it keeps one demonstration per partner. A second one
+    /// (marked, or opened at the same time) is refused with <see cref="Partners.PartnerErrors.DemoExists"/>; inside a
+    /// transaction, the caller undoes it by not committing.
     /// </summary>
-    async Task<Result<bool>> SaveBornAsync(CompanySettings settings, CancellationToken cancellationToken)
+    async Task<Result<bool>> TrySaveAsync(CompanySettings settings, CancellationToken cancellationToken)
     {
         await SaveAsync(settings, cancellationToken);
         return Result<bool>.Success(true);
