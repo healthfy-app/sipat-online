@@ -10,6 +10,9 @@ public interface IPlatformCourseCatalogStore
 
     Task<PlatformCourseVideo?> FindVideoAsync(Guid videoId, CancellationToken cancellationToken);
 
+    /// <summary>The videos among these that exist, in one reading however many they are; the missing ones are left out.</summary>
+    Task<IReadOnlyList<PlatformCourseVideo>> FindVideosAsync(IReadOnlyCollection<Guid> videoIds, CancellationToken cancellationToken);
+
     Task<PlatformCourseVideo> AddExternalVideoAsync(
         VideoProvider provider,
         string externalId,

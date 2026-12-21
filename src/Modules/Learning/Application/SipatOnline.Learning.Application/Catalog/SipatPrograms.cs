@@ -151,6 +151,12 @@ public static class ProgramDayRules
         if (days is null || days.Count is 0 or > SipatProgramService.MaximumDays)
             return Fail("learning.program.days_invalid", $"O treinamento precisa ter de 1 a {SipatProgramService.MaximumDays} dias.");
 
+        // the videos and games of every day are read at once; a day that has too many is refused below before they are needed
+        var videosOf = (await catalogStore.FindVideosAsync(days.Select(day => day.VideoIds ?? [])
+            .Where(ids => ids.Count <= SipatProgramService.MaximumVideosPerDay).SelectMany(ids => ids).ToHashSet(), cancellationToken)).ToDictionary(video => video.Id);
+        var allGames = days.Select(day => day.GameIds ?? []).Where(ids => ids.Count <= SipatProgramService.MaximumGamesPerDay).SelectMany(ids => ids).ToHashSet();
+        var gamesExist = await gameStore.AllExistAsync(allGames, cancellationToken);
+
         var cleaned = new List<ProgramDay>(days.Count);
         foreach (var day in days)
         {
@@ -170,8 +176,7 @@ public static class ProgramDayRules
                 return Fail("learning.program.video_repeated", $"O dia \"{dayTitle}\" tem um vídeo repetido.");
             foreach (var videoId in videoIds)
             {
-                var video = await catalogStore.FindVideoAsync(videoId, cancellationToken);
-                if (video is null)
+                if (videosOf.GetValueOrDefault(videoId) is not { } video)
                     return Fail("learning.program.video_not_found", $"Um dos vídeos do dia \"{dayTitle}\" não existe mais.");
                 if (video.Status != PlatformVideoStatus.Ready)
                     return Fail("learning.program.video_processing", $"O vídeo \"{video.Title}\" ainda está sendo preparado e não pode entrar num Dia.");
@@ -180,7 +185,8 @@ public static class ProgramDayRules
             var gameIds = day.GameIds ?? [];
             if (gameIds.Count > SipatProgramService.MaximumGamesPerDay || gameIds.Distinct().Count() != gameIds.Count)
                 return Fail("learning.program.day_games_invalid", $"O dia \"{dayTitle}\" pode ter até {SipatProgramService.MaximumGamesPerDay} jogos, sem repetir.");
-            if (!await gameStore.AllExistAsync(gameIds.ToArray(), cancellationToken))
+            // all of them read at once; only when one is missing is each day asked again, to say which day it is
+            if (!gamesExist && !await gameStore.AllExistAsync(gameIds.ToArray(), cancellationToken))
                 return Fail("learning.program.game_not_found", $"Um dos jogos do dia \"{dayTitle}\" não existe mais.");
 
             // a day keeps its id across edits; a new day gets one here. The board's places go along, for its games only

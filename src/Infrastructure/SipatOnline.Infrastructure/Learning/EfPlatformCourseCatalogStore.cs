@@ -50,6 +50,10 @@ public sealed class EfPlatformCourseCatalogStore(PlatformDbContext dbContext) :
         return video is null ? null : ToDomain(video);
     }
 
+    public async Task<IReadOnlyList<PlatformCourseVideo>> FindVideosAsync(IReadOnlyCollection<Guid> videoIds, CancellationToken cancellationToken) =>
+        videoIds.Count == 0 ? [] : (await dbContext.PlatformCourseVideos.AsNoTracking().Include(item => item.Checkpoints)
+            .Where(item => videoIds.Contains(item.Id)).ToListAsync(cancellationToken)).Select(video => ToDomain(video)).ToArray();
+
     public async Task<IReadOnlyList<PlatformLibraryVideo>> ListVideosAsync(
         CancellationToken cancellationToken)
     {
