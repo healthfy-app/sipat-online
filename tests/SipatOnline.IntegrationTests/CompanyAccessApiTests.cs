@@ -312,8 +312,8 @@ public sealed class CompanyAccessApiTests
         Assert.Equal(HttpStatusCode.Created, trackResponse.StatusCode);
         var track = await trackResponse.Content.ReadFromJsonAsync<JsonElement>();
         var trackId = track.GetProperty("id").GetGuid();
-        using var brandingUpdate = await MutateAsync(owner, HttpMethod.Put, "/api/tenant/branding",
-            new { logoReference = (string?)null, primaryColor = "#123456", secondaryColor = "#FFFFFF", customDomain = (string?)null });
+        using var brandingUpdate = await MutateAsync(owner, HttpMethod.Put, "/api/tenant/branding/appearance",
+            new TenantAppearanceRequest("#123456", "#FFFFFF"));
         Assert.Equal(HttpStatusCode.OK, brandingUpdate.StatusCode);
 
         // the operator loads the HR sheet of this company from the operation portal
@@ -448,7 +448,6 @@ public sealed class CompanyAccessApiTests
             (HttpMethod.Put, $"/api/admin/users/{participant.Id}/administrator", new { }),
             (HttpMethod.Put, $"/api/admin/users/{participant.Id}/coordination", new { unitIds = new[] { unit } }),
             (HttpMethod.Post, "/api/admin/registry/units", new { names = new[] { "Outra" } }),
-            (HttpMethod.Put, "/api/tenant/branding", new { primaryColor = "#123456", secondaryColor = "#FFFFFF" }),
             (HttpMethod.Put, "/api/tenant/branding/appearance", new TenantAppearanceRequest("#123456", "#FFFFFF")),
             (HttpMethod.Post, "/api/admin/sipats", new SipatEventDataRequest("Blocked", null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1), [])),
             (HttpMethod.Post, $"/api/admin/learning/tracks/{trackId}/assignments", new { participantId = participant.Id }),

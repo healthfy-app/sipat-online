@@ -151,18 +151,23 @@ internal sealed class DeskWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         return Task.FromResult(new SignupPulse(all.Length, all.Length == 0 ? null : all.Max(item => item.CreatedAt)));
     }
 
-    public Task<IReadOnlyList<SignupQueueRow>> PendingAsync(Guid tenant, PeopleScope scope, Guid? linkId, string? term, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<SignupQueueRow>>(Pending(scope).Where(item => linkId is null || item.LinkId == linkId)
+    public Task<(int Total, IReadOnlyList<SignupQueueRow> Rows)> PendingAsync(Guid tenant, PeopleScope scope, Guid? linkId, string? term, int offset, int? take,
+        CancellationToken cancellationToken)
+    {
+        var all = Pending(scope).Where(item => linkId is null || item.LinkId == linkId)
             .Where(item => term is null || item.NameKey.Contains(term, StringComparison.Ordinal) || item.Registration?.Contains(term, StringComparison.Ordinal) == true)
             .Select(item => new SignupQueueRow(item.Id, item.Name, item.NameKey, item.Registration, item.Email, item.Phone, item.UnitId, item.SectorId, item.Login,
-                item.NormalizedLogin, item.LoginGenerated, item.LinkId, "Link", item.CreatedAt, item.PictureVersion)).ToArray());
+                item.NormalizedLogin, item.LoginGenerated, item.LinkId, "Link", item.CreatedAt, item.PictureVersion)).ToArray();
+        return Task.FromResult<(int, IReadOnlyList<SignupQueueRow>)>((all.Length, all.Skip(offset).Take(take ?? int.MaxValue).ToArray()));
+    }
 
     public Task<bool> HasRosterAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult(Roster.Count > 0);
 
     public Task<Guid?> DoorIdAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult(DoorId);
 
-    public Task<SignupPlaceNames> PlaceNamesAsync(Guid tenant, CancellationToken cancellationToken) =>
-        Task.FromResult(new SignupPlaceNames(ActiveUnits.ToDictionary(unit => unit, _ => "Obra Norte"), ActiveSectors.ToDictionary(sector => sector, _ => "Solda")));
+    public Task<SignupPlaceNames> PlaceNamesAsync(Guid tenant, IReadOnlyCollection<Guid> unitIds, IReadOnlyCollection<Guid> sectorIds, CancellationToken cancellationToken) =>
+        Task.FromResult(new SignupPlaceNames(ActiveUnits.Where(unitIds.Contains).ToDictionary(unit => unit, _ => "Obra Norte"),
+            ActiveSectors.Where(sectorIds.Contains).ToDictionary(sector => sector, _ => "Solda")));
 
     public Guid? PictureAskedOf { get; private set; }
 

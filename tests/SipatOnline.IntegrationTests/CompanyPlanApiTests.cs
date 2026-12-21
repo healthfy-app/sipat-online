@@ -281,7 +281,7 @@ public sealed class CompanyPlanApiTests
         var certificateLogo = $"/api/platform/companies/{companyId}/learning/certificate-logo";
         using (var refused = await Raw(operatorClient, HttpMethod.Put, certificateLogo, new { }))
             Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
-        await Send(admin, HttpMethod.Put, "/api/tenant/branding", new { logoReference = (string?)null, primaryColor = "#123456", secondaryColor = "#FFFFFF" }, HttpStatusCode.Forbidden);
+        await Send(admin, HttpMethod.Put, "/api/tenant/branding/appearance", new { primaryColor = "#123456", secondaryColor = "#FFFFFF" }, HttpStatusCode.Forbidden);
 
         // Prata: the grid of videos is personalized
         await Send(operatorClient, HttpMethod.Put, $"/api/platform/companies/{companyId}/plan", new { plan = "Prata" });

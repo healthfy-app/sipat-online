@@ -160,7 +160,6 @@ public static class PartnerAllowList
 
         // the company's look and certificate
         "GET /api/tenant/branding",
-        "PUT /api/tenant/branding",
         "PUT /api/tenant/branding/appearance",
         "GET /api/tenant/certificate-template",
         "GET /api/tenant/certificate-template/logo",

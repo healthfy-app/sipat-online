@@ -106,6 +106,11 @@ public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDr
             db.Entry(row).State = EntityState.Detached;
             return false;
         }
+        catch
+        {
+            db.Entry(row).State = EntityState.Detached;
+            throw;
+        }
     }
 
     public Task SetStatusAsync(Guid tenantId, Guid drawId, DrawStatus status, DateTimeOffset? publishedAt, CancellationToken cancellationToken) =>
@@ -179,7 +184,9 @@ public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDr
             DaysDone = entry.DaysDone,
             Chances = entry.Chances,
         }));
-        await db.SaveChangesAsync(cancellationToken);
+        // a failed urn leaves nothing behind for the next draw of the turn to send again
+        try { await db.SaveChangesAsync(cancellationToken); }
+        catch { db.ChangeTracker.Clear(); throw; }
         await db.PrizeDraws.OfCompany(tenantId).Where(draw => draw.Id == drawId)
             .ExecuteUpdateAsync(set => set.SetProperty(draw => draw.UrnCode, urnCode), cancellationToken);
     }
