@@ -178,7 +178,7 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
     if (switching !== started) return;
     if (started.timer !== null) clearTimeout(started.timer);
     switching = null;
-    coverage.onSeeking(started.position); // the range starts again where the viewer was, never at 0
+    coverage.onFileChanged(started.position); // the range goes on where the viewer was, never at 0
     if (started.resume) void video.play()?.catch(() => undefined);
   }
 

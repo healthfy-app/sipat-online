@@ -16,6 +16,13 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.70.1', date: '22/12/2026', title: 'Vídeo na internet fraca: ajustes',
+    changes: [
+      { kind: 'correcao', text: 'Quando a internet cai bem na hora em que o vídeo muda de qualidade, o trecho já assistido não se perde: ele é salvo assim que a conexão volta.' },
+      { kind: 'melhoria', text: 'A versão leve dos vídeos do acervo é feita só de madrugada, um vídeo por vez, e um vídeo novo enviado pela operação passa na frente.' },
+    ],
+  },
+  {
     version: '1.70.0', date: '22/12/2026', title: 'Vídeo que não trava na internet fraca',
     changes: [
       { kind: 'novo', text: 'Todo vídeo volta a ter uma versão leve, em 480p, para a internet fraca. Os vídeos novos já saem com ela, e os que estão no acervo ganham a deles sozinhos, de madrugada.' },
