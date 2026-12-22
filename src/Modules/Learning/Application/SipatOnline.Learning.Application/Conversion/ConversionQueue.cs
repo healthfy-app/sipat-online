@@ -12,6 +12,9 @@ public sealed class ConversionQueue(
     /// <summary>A job cut short this many times (the API keeps dying during it) stops instead of looping.</summary>
     public const int MaximumAttempts = 3;
 
+    /// <summary>A video whose conversion failed is left alone by the nights that follow for this many days.</summary>
+    public const int DaysBeforeRetrying = 7;
+
     public const string TooManyInterruptions = "A conversão foi interrompida várias vezes. Envie o vídeo de novo.";
 
     /// <summary>
@@ -41,7 +44,7 @@ public sealed class ConversionQueue(
     public Task ReturnAsync(ClaimedConversionJob job) => jobs.ReturnAsync(job.JobId, CancellationToken.None);
 
     /// <summary>
-    /// From 1h to 5h of Brasília nobody is watching: the worker queues then, on its own, the videos still without a 480p.
+    /// From 1h to 5h of Brasília nobody is watching: the worker converts then, on its own, the videos still without a 480p.
     /// </summary>
     public static bool IsNight(DateTimeOffset moment) => moment.ToOffset(Brasilia.Offset).Hour is >= 1 and < 5;
 
@@ -52,7 +55,7 @@ public sealed class ConversionQueue(
     public async Task<int> EnqueueMissingSd480Async(CancellationToken cancellationToken)
     {
         var count = 0;
-        foreach (var videoId in await jobs.WithoutSd480Async(cancellationToken))
+        foreach (var videoId in await jobs.WithoutSd480Async(null, cancellationToken))
         {
             if (!await sourceStore.CopyFromRenditionAsync(videoId, Catalog.VideoRendition.Hd720, cancellationToken))
             {
@@ -65,5 +68,38 @@ public sealed class ConversionQueue(
         }
 
         return count;
+    }
+
+    /// <summary>
+    /// Queues one ready video without a 480p, and only at night: asked again after each conversion, a library of any
+    /// size stops at 5h and goes on the next night, and an upload never waits behind it. A video is put in
+    /// <paramref name="tried"/> before anything is done with it, so one that gives trouble is passed over from then on.
+    /// False when there is nothing (more) to queue.
+    /// </summary>
+    public async Task<bool> EnqueueOneMissingSd480Async(ISet<Guid> tried, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        if (!IsNight(now))
+        {
+            return false;
+        }
+
+        foreach (var videoId in await jobs.WithoutSd480Async(now.AddDays(-DaysBeforeRetrying), cancellationToken))
+        {
+            if (!tried.Add(videoId))
+            {
+                continue;
+            }
+
+            if (await sourceStore.CopyFromRenditionAsync(videoId, Catalog.VideoRendition.Hd720, cancellationToken))
+            {
+                await jobs.EnqueueAsync(videoId, now, cancellationToken);
+                return true;
+            }
+
+            log.NotQueued(videoId);
+        }
+
+        return false;
     }
 }

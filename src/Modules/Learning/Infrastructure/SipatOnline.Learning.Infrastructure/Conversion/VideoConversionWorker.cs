@@ -14,8 +14,9 @@ public sealed class VideoConversionWorker(
 {
     public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
 
-    /// <summary>The last night (its date in Brasília) the videos without a 480p were queued.</summary>
-    private DateOnly missingSd480QueuedOn;
+    /// <summary>The videos without a 480p already tried tonight (the date in Brasília): each one once a night.</summary>
+    private readonly HashSet<Guid> triedTonight = [];
+    private DateOnly triedOn;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -35,8 +36,7 @@ public sealed class VideoConversionWorker(
                     }
                 }
 
-                await QueueMissingSd480Async(stoppingToken);
-                while (await ProcessNextAsync(stoppingToken))
+                while (await ProcessNextAsync(stoppingToken) || await QueueOneMissingSd480Async(stoppingToken))
                 {
                 }
             }
@@ -61,23 +61,22 @@ public sealed class VideoConversionWorker(
         }
     }
 
-    /// <summary>Once a night, while nobody is watching, the videos online without a 480p are queued to gain it.</summary>
-    private async Task QueueMissingSd480Async(CancellationToken stoppingToken)
+    /// <summary>
+    /// With the queue empty, at night, the next video online without a 480p gains it: one at a time, so what is left at 5h
+    /// waits for the next night.
+    /// </summary>
+    private async Task<bool> QueueOneMissingSd480Async(CancellationToken stoppingToken)
     {
-        var now = clock.GetUtcNow();
-        var tonight = Brasilia.DateOf(now);
-        if (!ConversionQueue.IsNight(now) || missingSd480QueuedOn == tonight)
+        var today = Brasilia.Today(clock);
+        if (triedOn != today)
         {
-            return;
+            triedOn = today;
+            triedTonight.Clear();
         }
 
         await using var scope = scopes.CreateAsyncScope();
-        var count = await scope.ServiceProvider.GetRequiredService<VideoConversionProcessor>().EnqueueMissingSd480Async(stoppingToken);
-        missingSd480QueuedOn = tonight;
-        if (count > 0)
-        {
-            logger.LogInformation("{Count} videos without a 480p were queued to gain it tonight", count);
-        }
+        return await scope.ServiceProvider.GetRequiredService<VideoConversionProcessor>()
+            .EnqueueOneMissingSd480Async(triedTonight, stoppingToken);
     }
 
     private async Task<bool> ProcessNextAsync(CancellationToken stoppingToken)
