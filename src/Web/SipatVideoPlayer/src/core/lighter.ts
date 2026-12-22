@@ -4,6 +4,7 @@
 // start at the top again and stop again: for a while "Automática" starts where the last one ended.
 
 import { WAITING_LIGHTER_MS, hasConnection } from './delivery';
+import { readPlaybackEnvironment } from './quality';
 import { QUALITY_ORDER, type SourceQuality } from './sources';
 
 /** sessionStorage: the version the player stepped down to, and until when the next videos start there. */
@@ -39,6 +40,14 @@ export function readLighter(now: number = Date.now(), storage?: TabStorage): Sou
   let lighter = remembered;
   try { lighter = parse((storage ?? sessionStorage).getItem(LIGHTER_KEY)) ?? lighter; } catch { /* the page's own memory answers */ }
   return lighter && lighter.until > now ? lighter.quality : null;
+}
+
+/**
+ * The best version "Automática" starts at: what the tab learned, or the 720p on a phone. On a screen that small
+ * the 1080p is twice the data for a difference that hardly shows; who wants it picks it in the menu.
+ */
+export function automaticCeiling(): SourceQuality | null {
+  return readLighter() ?? (readPlaybackEnvironment().device === 'phone' ? '720p' : null);
 }
 
 export interface LongWait {

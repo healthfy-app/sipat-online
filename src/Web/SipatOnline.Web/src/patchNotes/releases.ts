@@ -20,6 +20,7 @@ export const releases: Release[] = [
     changes: [
       { kind: 'novo', text: 'Todo vídeo volta a ter uma versão leve, em 480p, para a internet fraca. Os vídeos novos já saem com ela, e os que estão no acervo ganham a deles sozinhos, de madrugada.' },
       { kind: 'melhoria', text: 'Quando o vídeo para por alguns segundos, o player passa sozinho para uma versão mais leve, do mesmo ponto, e os próximos vídeos já começam nela por um tempo. Quem escolhe a qualidade no menu continua com a que escolheu.' },
+      { kind: 'melhoria', text: 'No celular, a qualidade "Automática" começa em 720p e gasta cerca de metade dos dados. Quem quer 1080p escolhe no menu do vídeo.' },
       { kind: 'melhoria', text: 'As letras das telas agora vêm da própria plataforma: em redes de empresa que bloqueiam outros endereços, a página não fica mais em branco esperando.' },
     ],
   },

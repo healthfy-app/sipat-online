@@ -104,7 +104,7 @@ export function lighterForServer(sources: VideoSource[], current: SourceQuality 
  * version the connection carries: 1080p on a fast or unknown network (the iPhone does not tell; stalls
  * step it down), 720p from 2 to 5 Mbps, and the lowest one on a slow network or with the phone saving data.
  * Through our server (`delivery` 'server') "Automática" starts at 720p at the most (see lighterForServer), and
- * never above `ceiling`, what an earlier video of this tab had to step down to (see lighter.ts).
+ * never above `ceiling`: 720p on a phone, or what an earlier video of this tab had to step down to (see lighter.ts).
  */
 export function chooseSource(
   sources: VideoSource[], preference: QualityPreference, connection: ConnectionInfo | null, delivery: Delivery = 'storage', ceiling: SourceQuality | null = null,
