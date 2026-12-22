@@ -81,10 +81,11 @@ public sealed class EfConversionJobs(PlatformDbContext db, VideoConversionInstan
                 .SetProperty(job => job.LeaseUntil, (DateTimeOffset?)null)
                 .SetProperty(job => job.LeasedBy, (string?)null), cancellationToken);
 
-    public async Task<IReadOnlyList<Guid>> WithoutSd480Async(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Guid>> WithoutSd480Async(DateTimeOffset? exceptFailedSince, CancellationToken cancellationToken)
     {
         var queued = db.VideoConversionJobs
-            .Where(job => job.Status == VideoConversionJobEntity.Pending || job.Status == VideoConversionJobEntity.Running)
+            .Where(job => job.Status == VideoConversionJobEntity.Pending || job.Status == VideoConversionJobEntity.Running
+                || (exceptFailedSince != null && job.Status == VideoConversionJobEntity.Failed && job.FinishedAt >= exceptFailedSince))
             .Select(job => job.VideoId);
         return await db.PlatformCourseVideos.AsNoTracking()
             .Where(video => video.Provider == SipatProvider && video.Status == ReadyVideo && !video.HasSd480 && !queued.Contains(video.Id))

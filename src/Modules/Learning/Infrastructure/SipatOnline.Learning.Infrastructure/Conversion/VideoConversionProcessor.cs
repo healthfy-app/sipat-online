@@ -91,6 +91,10 @@ public sealed class VideoConversionProcessor(
     /// <inheritdoc cref="ConversionQueue.EnqueueMissingSd480Async"/>
     public Task<int> EnqueueMissingSd480Async(CancellationToken cancellationToken) => queue.EnqueueMissingSd480Async(cancellationToken);
 
+    /// <inheritdoc cref="ConversionQueue.EnqueueOneMissingSd480Async"/>
+    public Task<bool> EnqueueOneMissingSd480Async(ISet<Guid> tried, CancellationToken cancellationToken) =>
+        queue.EnqueueOneMissingSd480Async(tried, cancellationToken);
+
     private async Task ReturnAsync(ClaimedConversionJob claimed)
     {
         try

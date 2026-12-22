@@ -12,6 +12,7 @@ using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Conversion;
 using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
@@ -264,6 +265,19 @@ public sealed class VideoConversionApiTests : IDisposable
                 CreatedAt = DateTimeOffset.UtcNow
             });
             await db.SaveChangesAsync();
+            // one that failed lately is passed over by the nights, not by whoever asks for all of them
+            var queue = scope.ServiceProvider.GetRequiredService<IConversionJobs>();
+            db.VideoConversionJobs.Add(new VideoConversionJobEntity
+            {
+                Id = Guid.NewGuid(),
+                VideoId = videoId,
+                Status = VideoConversionJobEntity.Failed,
+                CreatedAt = DateTimeOffset.UtcNow,
+                FinishedAt = DateTimeOffset.UtcNow
+            });
+            await db.SaveChangesAsync();
+            Assert.Empty(await queue.WithoutSd480Async(DateTimeOffset.UtcNow.AddDays(-1), default));
+            Assert.Equal([videoId], await queue.WithoutSd480Async(DateTimeOffset.UtcNow.AddDays(1), default));
             Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<VideoConversionProcessor>()
                 .EnqueueMissingSd480Async(CancellationToken.None));
             // Asking again does not queue the same video twice.
