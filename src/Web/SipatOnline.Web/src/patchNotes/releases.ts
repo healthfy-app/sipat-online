@@ -16,6 +16,14 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.70.0', date: '22/12/2026', title: 'Vídeo que não trava na internet fraca',
+    changes: [
+      { kind: 'novo', text: 'Todo vídeo volta a ter uma versão leve, em 480p, para a internet fraca. Os vídeos novos já saem com ela, e os que estão no acervo ganham a deles sozinhos, de madrugada.' },
+      { kind: 'melhoria', text: 'Quando o vídeo para por alguns segundos, o player passa sozinho para uma versão mais leve, do mesmo ponto, e os próximos vídeos já começam nela por um tempo. Quem escolhe a qualidade no menu continua com a que escolheu.' },
+      { kind: 'melhoria', text: 'As letras das telas agora vêm da própria plataforma: em redes de empresa que bloqueiam outros endereços, a página não fica mais em branco esperando.' },
+    ],
+  },
+  {
     version: '1.69.0', date: '22/12/2026', title: 'As conquistas do participante ganham destaque',
     changes: [
       { kind: 'novo', text: 'Quando a pessoa conclui o dia, o aviso aparece em destaque, no verde da marca, com a engrenagem da SIPAT Online e uma linha amarela. Quem volta a um dia já concluído vê o aviso de sempre.' },
