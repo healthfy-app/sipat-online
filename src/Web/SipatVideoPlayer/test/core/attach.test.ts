@@ -300,6 +300,17 @@ describe('attachPlayer quality switch', () => {
     expect(report && report.type === 'quality' && report.summary).toMatchObject({ quality: '480p', qualitySwitches: 1, stallCount: 2 });
   });
 
+  it('keeps what was watched before the switch when its save failed: it goes with the next one', async () => {
+    const events: PlayerEvent[] = []; let online = false;
+    const h = open(events, { onEvent: event => { events.push(event); return event.type === 'save' ? Promise.resolve(online) : undefined; } });
+    h.video.dispatchEvent(new Event('play')); playTo(h, 10, 20);
+    player!.switchQuality('480p'); await flush();
+    h.define('currentTime', 0); h.video.dispatchEvent(new Event('loadedmetadata')); h.video.dispatchEvent(new Event('seeked'));
+    online = true; events.length = 0;
+    playTo(h, 20, 25); pauseAt(h, 25); await flush();
+    expect(saves(events)).toEqual([{ type: 'save', reason: 'pause', positionMs: 25_000, range: { startMs: 10_000, endMs: 25_000 } }]);
+  });
+
   it('does not step down automatically when the viewer chose 720p', async () => {
     const events: PlayerEvent[] = []; const h = open(events, { preference: () => '720p' });
     h.video.dispatchEvent(new Event('play')); playTo(h, 0, 3);

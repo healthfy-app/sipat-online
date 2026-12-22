@@ -6,6 +6,8 @@ export interface Coverage {
   /** A sample while playing. A jump the browser did not announce as a seek closes the range so far: it is returned, to be saved. */
   onTimeUpdate(currentS: number): WatchedRange | null;
   onSeeking(currentS: number): WatchedRange | null;
+  /** The same place in another file: what was watched and not saved yet stays open, and goes with the next save. */
+  onFileChanged(currentS: number): void;
   open(positionS: number): WatchedRange | null;
   commit(range: WatchedRange): void;
 }
@@ -45,6 +47,10 @@ export function createCoverage(furthestS: number): Coverage {
       startMs = ms(currentS);
       lastSample = currentS;
       return closed;
+    },
+    onFileChanged(currentS) {
+      startMs ??= ms(currentS);
+      lastSample = currentS;
     },
     open(positionS) {
       return startMs === null ? null : { startMs, endMs: ms(positionS) };
