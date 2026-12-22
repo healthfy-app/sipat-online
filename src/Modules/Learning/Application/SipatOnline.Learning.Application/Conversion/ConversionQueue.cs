@@ -1,8 +1,10 @@
+using SipatOnline.BuildingBlocks.Domain;
+
 namespace SipatOnline.Learning.Application.Conversion;
 
 /// <summary>
 /// The conversion queue several instances share: what is claimed, what comes back after a worker died or the API
-/// stopped, and the videos from before the 480p that are queued to gain it.
+/// stopped, and the videos online without a 480p that are queued to gain it.
 /// </summary>
 public sealed class ConversionQueue(
     IConversionJobs jobs, ConversionFailure failure, IVideoSourceStore sourceStore, IConversionLog log, TimeProvider clock)
@@ -39,13 +41,18 @@ public sealed class ConversionQueue(
     public Task ReturnAsync(ClaimedConversionJob job) => jobs.ReturnAsync(job.JobId, CancellationToken.None);
 
     /// <summary>
-    /// Queues every ready video from before the conversion (no 480p and no 1080p); it gains only the 480p, made from its
-    /// current 720p, which is never re-encoded. It stays online meanwhile. Videos converted in 1080p are left alone.
+    /// From 1h to 5h of Brasília nobody is watching: the worker queues then, on its own, the videos still without a 480p.
+    /// </summary>
+    public static bool IsNight(DateTimeOffset moment) => moment.ToOffset(Brasilia.Offset).Hour is >= 1 and < 5;
+
+    /// <summary>
+    /// Queues every ready video without a 480p; it gains only that, made from its current 720p, which is never
+    /// re-encoded. It stays online meanwhile. One that failed before is tried again.
     /// </summary>
     public async Task<int> EnqueueMissingSd480Async(CancellationToken cancellationToken)
     {
         var count = 0;
-        foreach (var videoId in await jobs.WithoutVersionsAsync(cancellationToken))
+        foreach (var videoId in await jobs.WithoutSd480Async(cancellationToken))
         {
             if (!await sourceStore.CopyFromRenditionAsync(videoId, Catalog.VideoRendition.Hd720, cancellationToken))
             {

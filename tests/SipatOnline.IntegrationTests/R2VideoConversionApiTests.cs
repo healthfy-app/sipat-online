@@ -52,10 +52,10 @@ public sealed class R2VideoConversionApiTests : IDisposable
         var ready = await LibraryVideo(client, videoId);
         Assert.Equal("Ready", ready.GetProperty("status").GetString());
         Assert.True(ready.GetProperty("hasFhd1080").GetBoolean());
-        Assert.False(ready.GetProperty("hasSd480").GetBoolean());
+        Assert.True(ready.GetProperty("hasSd480").GetBoolean());
         Assert.True(await minio.ExistsAsync($"videos/{videoId:N}/720p.mp4"));
         Assert.True(await minio.ExistsAsync($"videos/{videoId:N}/1080p.mp4"));
-        Assert.False(await minio.ExistsAsync($"videos/{videoId:N}/480p.mp4"));
+        Assert.True(await minio.ExistsAsync($"videos/{videoId:N}/480p.mp4"));
         Assert.False(await minio.ExistsAsync($"uploads/{videoId:N}/source"));
         Assert.Empty(Directory.EnumerateFileSystemEntries(Path.Combine(WorkPath, "jobs")));
         Assert.False(Directory.Exists(Path.Combine(WorkPath, videoId.ToString("N"))));

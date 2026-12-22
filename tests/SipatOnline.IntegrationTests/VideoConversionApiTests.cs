@@ -36,7 +36,7 @@ public sealed class VideoConversionApiTests : IDisposable
     }
 
     [DockerFfmpegFact]
-    public async Task Uploads_as_processing_then_converts_a_full_hd_original_to_1080p_and_720p()
+    public async Task Uploads_as_processing_then_converts_a_full_hd_original_to_1080p_720p_and_480p()
     {
         await using var postgres = await StartPostgres();
         await using var factory = await StartFactory(postgres.GetConnectionString());
@@ -56,8 +56,7 @@ public sealed class VideoConversionApiTests : IDisposable
         var ready = await LibraryVideo(client, videoId);
         Assert.Equal("Ready", ready.GetProperty("status").GetString());
         Assert.True(ready.GetProperty("hasFhd1080").GetBoolean());
-        // New uploads no longer get a 480p.
-        Assert.False(ready.GetProperty("hasSd480").GetBoolean());
+        Assert.True(ready.GetProperty("hasSd480").GetBoolean());
         Assert.Equal("video/mp4", ready.GetProperty("contentType").GetString());
         Assert.InRange(ready.GetProperty("durationMilliseconds").GetInt64(), 1850, 2150);
         var storage = factory.Services.GetRequiredService<IPlatformCourseVideoStorage>();
@@ -68,7 +67,7 @@ public sealed class VideoConversionApiTests : IDisposable
 
         await using (var sd = await storage.OpenReadAsync(videoId, VideoRendition.Sd480, default))
         {
-            Assert.Null(sd);
+            Assert.NotNull(sd);
         }
 
         await using (var hd = await storage.OpenReadAsync(videoId, VideoRendition.Hd720, default))
@@ -145,9 +144,9 @@ public sealed class VideoConversionApiTests : IDisposable
         Assert.True(await ConvertNext(factory));
         var ready = await LibraryVideo(client, videoId);
         Assert.Equal("Ready", ready.GetProperty("status").GetString());
-        // A 720-line original gives only the 720p: a 1080p would be the same picture enlarged.
+        // A 720-line original gives no 1080p: it would be the same picture enlarged.
         Assert.False(ready.GetProperty("hasFhd1080").GetBoolean());
-        Assert.False(ready.GetProperty("hasSd480").GetBoolean());
+        Assert.True(ready.GetProperty("hasSd480").GetBoolean());
         await using var fhd = await factory.Services.GetRequiredService<IPlatformCourseVideoStorage>()
             .OpenReadAsync(videoId, VideoRendition.Fhd1080, default);
         Assert.Null(fhd);
@@ -202,7 +201,7 @@ public sealed class VideoConversionApiTests : IDisposable
         using var operatorClient = await OperatorClient(restarted);
         var ready = await LibraryVideo(operatorClient, videoId);
         Assert.Equal("Ready", ready.GetProperty("status").GetString());
-        Assert.False(ready.GetProperty("hasSd480").GetBoolean());
+        Assert.True(ready.GetProperty("hasSd480").GetBoolean());
         Assert.InRange(ready.GetProperty("durationMilliseconds").GetInt64(), 39_500, 40_500);
     }
 
@@ -260,6 +259,8 @@ public sealed class VideoConversionApiTests : IDisposable
                 ContentType = "video/mp4",
                 SizeBytes = bytes.Length,
                 DurationMilliseconds = 2000,
+                // from when an upload became 720p and 1080p only: it gains the 480p too
+                HasFhd1080 = true,
                 CreatedAt = DateTimeOffset.UtcNow
             });
             await db.SaveChangesAsync();

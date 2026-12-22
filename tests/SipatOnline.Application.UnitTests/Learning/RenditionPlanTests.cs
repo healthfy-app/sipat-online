@@ -21,8 +21,11 @@ public sealed class RenditionPlanTests
 
         Assert.False(plan.AddsSd480Only);
         Assert.Equal(makesFhd1080, plan.MakesFhd1080);
+        // the 480p always comes with it: it is what a weak connection steps down to
         Assert.Equal(
-            makesFhd1080 ? [VideoRendition.Hd720, VideoRendition.Fhd1080] : new[] { VideoRendition.Hd720 },
+            makesFhd1080
+                ? [VideoRendition.Hd720, VideoRendition.Sd480, VideoRendition.Fhd1080]
+                : new[] { VideoRendition.Hd720, VideoRendition.Sd480 },
             plan.Renditions);
     }
 }

@@ -83,8 +83,29 @@ describe('SipatVideoPlayer', () => {
     expect(lighter.container.querySelector('video')).toHaveAttribute('src', '/api/media?via=server');
     lighter.unmount();
     liftServerHold();
+    // on a computer; the test browser has no screen size, which reads as a phone
+    vi.stubGlobal('screen', { width: 1920, height: 1200 });
     const usual = render(<SipatVideoPlayer sources={versions} title="Aula" />);
     expect(usual.container.querySelector('video')).toHaveAttribute('src', 'https://storage.test/1080.mp4');
+    vi.unstubAllGlobals();
+  });
+
+  it('starts in 720p on a phone, unless the viewer picked the 1080p', () => {
+    localStorage.removeItem('sipat-player-quality');
+    vi.stubGlobal('screen', { width: 390, height: 844 });
+    vi.stubGlobal('navigator', { maxTouchPoints: 5, userAgent: navigator.userAgent, onLine: true });
+    const versions = [{ src: '/1080.mp4', quality: '1080p' as const }, { src: '/720.mp4', quality: '720p' as const }];
+    try {
+      const automatic = render(<SipatVideoPlayer sources={versions} title="Aula" />);
+      expect(automatic.container.querySelector('video')).toHaveAttribute('src', '/720.mp4');
+      automatic.unmount();
+      localStorage.setItem('sipat-player-quality', '1080p');
+      const picked = render(<SipatVideoPlayer sources={versions} title="Aula" />);
+      expect(picked.container.querySelector('video')).toHaveAttribute('src', '/1080.mp4');
+    } finally {
+      localStorage.removeItem('sipat-player-quality');
+      vi.unstubAllGlobals();
+    }
   });
 
   it('shows no error when the storage fails and the server can still answer, and shows it when both failed', () => {

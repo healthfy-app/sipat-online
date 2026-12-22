@@ -50,8 +50,8 @@ file-lines	src/Web/SipatOnline.Web/src/sipatBuilder/SipatBuilderPage.tsx	954
 file-lines	src/Web/SipatOnline.Web/src/sipatBuilder/ThemeCards.tsx	424
 file-lines	src/Web/SipatOnline.Web/src/videoLibrary/VideoLibraryPage.tsx	627
 file-lines	src/Web/SipatOnline.Web/src/videoUploads/uploadQueue.ts	762
-file-lines	src/Web/SipatVideoPlayer/src/core/attach.ts	474
-file-lines	src/Web/SipatVideoPlayer/src/core/quality.ts	420
+file-lines	src/Web/SipatVideoPlayer/src/core/attach.ts	441
+file-lines	src/Web/SipatVideoPlayer/src/core/quality.ts	419
 file-types	src/Api/SipatOnline.Api/Endpoints/CertificateTemplateEndpoints.cs	3
 file-types	src/Api/SipatOnline.Api/Endpoints/ClientErrorEndpoints.cs	2
 file-types	src/Api/SipatOnline.Api/Endpoints/CompanyVideoEndpoints.cs	5
@@ -164,7 +164,7 @@ urls	src/Web/SipatOnline.Web/src/companies/CompanyAddress.tsx	1
 urls	src/Web/SipatOnline.Web/src/courseEditor/ExternalVideoForm.tsx	2
 urls	src/Web/SipatOnline.Web/src/courseEditor/LibraryVideoPicker.tsx	1
 urls	src/Web/SipatOnline.Web/src/plans/offers.ts	1
-urls	src/Web/SipatOnline.Web/src/signup/poster.ts	2
+urls	src/Web/SipatOnline.Web/src/signup/poster.ts	1
 urls	src/Web/SipatOnline.Web/src/signup/textures.ts	1
 urls	src/Web/SipatOnline.Web/src/videoLibrary/VideoThumbnail.tsx	1
 urls	src/Web/SipatOnline.Web/vite.config.ts	1

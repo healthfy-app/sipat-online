@@ -17,7 +17,7 @@ public sealed class FfmpegVideoTranscoderTests
         AssertSequence(args, "-vf", "scale=-2:'min(720,trunc(ih/2)*2)'");
         AssertSequence(args,
             "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p", "-preset", "veryfast",
-            "-b:v", "2M", "-maxrate", "2500k", "-bufsize", "4M");
+            "-crf", "23", "-maxrate", "2500k", "-bufsize", "4M");
         AssertSequence(args, "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart");
         Assert.Equal("out.mp4", args[^1]);
     }
@@ -30,7 +30,7 @@ public sealed class FfmpegVideoTranscoderTests
         AssertSequence(args, "-vf", "scale=-2:'min(480,trunc(ih/2)*2)'");
         AssertSequence(args,
             "-c:v", "libx264", "-profile:v", "main", "-pix_fmt", "yuv420p", "-preset", "veryfast",
-            "-b:v", "1M", "-maxrate", "1250k", "-bufsize", "2M");
+            "-crf", "25", "-maxrate", "1M", "-bufsize", "2M");
         AssertSequence(args, "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart");
         Assert.Equal("out.mp4", args[^1]);
     }

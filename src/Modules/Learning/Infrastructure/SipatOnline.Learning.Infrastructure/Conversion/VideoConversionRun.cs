@@ -70,18 +70,14 @@ public sealed class VideoConversionRun(
             await storage.SaveRenditionAsync(videoId, VideoRendition.Hd720, hd, cancellationToken);
         }
 
-        if (lease.IsLost)
+        foreach (var rendition in plan.Renditions.Where(rendition => rendition != VideoRendition.Hd720))
         {
-            return ConversionOutcome.Lost;
-        }
+            if (lease.IsLost)
+            {
+                return ConversionOutcome.Lost;
+            }
 
-        if (plan.AddsSd480Only)
-        {
-            await storage.SaveRenditionAsync(videoId, VideoRendition.Sd480, OutputPath(job.JobId, VideoRendition.Sd480), cancellationToken);
-        }
-        else if (plan.MakesFhd1080)
-        {
-            await storage.SaveRenditionAsync(videoId, VideoRendition.Fhd1080, OutputPath(job.JobId, VideoRendition.Fhd1080), cancellationToken);
+            await storage.SaveRenditionAsync(videoId, rendition, OutputPath(job.JobId, rendition), cancellationToken);
         }
 
         return await results.RecordAsync(job, plan, converted, poster, cancellationToken) switch

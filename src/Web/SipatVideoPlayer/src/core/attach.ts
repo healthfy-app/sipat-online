@@ -1,55 +1,18 @@
-import { createCheckpointWatcher, watchCheckpoints, type Checkpoint, type CheckpointWatcher } from './checkpoints';
+import type { AttachOptions, AttachedPlayer } from './attachTypes';
+import { createCheckpointWatcher, watchCheckpoints, type CheckpointWatcher } from './checkpoints';
 import { createCoverage } from './coverage';
 import {
   PROBE_FRESH_MS, PROBE_RECHECK_MS, START_HARD_TIMEOUT_MS, START_TIMEOUT_MS, WAITING_CHECK_MS, WAITING_HARD_MS, WAITING_UNCHECKED_MS,
-  checkStorage, foreignOrigin, holdServer, liftServerHold, readServerHold, type Delivery, type FallbackReason,
+  checkStorage, foreignOrigin, holdServer, liftServerHold, readServerHold, storageReachable, type Delivery, type FallbackReason,
 } from './delivery';
-import type { PlayerErrorKind, PlayerEvent, PlayerEventHandler, SaveReason, WatchedRange } from './events';
-import { bounceNativeSeek, clampSeek, enforcedRate, unlockedSeconds, type PlayerRules } from './rules';
+import type { PlayerErrorKind, PlayerEvent, SaveReason, WatchedRange } from './events';
+import { createLongWait, rememberLighter } from './lighter';
+import { bounceNativeSeek, clampSeek, enforcedRate, unlockedSeconds } from './rules';
 import { trackPlaybackQuality, type QualityLabel } from './quality';
 import { createMilestoneWatch, planSave } from './saveSchedule';
-import { addressOf, availableQualities, createDowngradeWatch, lighterForServer, lowerQuality, type QualityPreference, type SourceQuality, type VideoSource } from './sources';
+import { addressOf, availableQualities, createDowngradeWatch, lighterForServer, lowerQuality, startedThroughServer, type SourceQuality, type VideoSource } from './sources';
 
-export interface AttachOptions {
-  /** Opt-in rules. Leave out for free playback (previews); the lesson page passes both. */
-  rules?: PlayerRules;
-  resumeAt?: number;
-  furthest?: number;
-  checkpoints?: () => Checkpoint[];
-  /** Default true. When false no checkpoint is reported (the markers are only drawn). */
-  pauseAtCheckpoints?: boolean;
-  /** Default true. */
-  reopenOnRewind?: boolean;
-  /** The quality being played, for the quality report. Default 'single' (one source). */
-  quality?: QualityLabel;
-  /**
-   * The renditions the viewer can switch between; the one being played is `quality`. A source with a
-   * `fallback` is watched: when its file does not come from the storage, the same file is asked through
-   * our server, from the same point, with nothing for the viewer to do (see delivery.ts).
-   */
-  sources?: VideoSource[];
-  /** With 'auto' (and a 480p to go to) repeated stalls in 720p step down by themselves. */
-  preference?: () => QualityPreference;
-  onEvent: PlayerEventHandler;
-}
-
-export interface AttachedPlayer {
-  /** Seconds the viewer may reach (the Scrubber's "unlocked" bar). */
-  unlocked(): number;
-  /** Applies the seek rule; a blocked jump goes to the unlocked point and reports `seekBlocked`. */
-  seekTo(seconds: number): void;
-  /** For 'hidden' and 'leave' the quality report goes out first, while the page is still there. */
-  requestSave(reason: SaveReason): Promise<boolean>;
-  /** Plays another rendition from the same position; the lock and what was watched stay. */
-  switchQuality(quality: SourceQuality): void;
-  /** Closes the open activity and plays on. */
-  resumeAfterActivity(): void;
-  /** Checkpoints already fired (the markers drawn as done). */
-  firedCheckpoints(): ReadonlySet<string>;
-  /** The way the file is coming now. */
-  delivery(): Delivery;
-  detach(): void;
-}
+export type { AttachOptions, AttachedPlayer } from './attachTypes';
 
 type Timer = ReturnType<typeof setTimeout>;
 
@@ -57,16 +20,6 @@ const toMs = (seconds: number) => Math.floor(seconds * 1000);
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const errorKind = (code: number | undefined): PlayerErrorKind => code === 2 ? 'network' : code === 3 ? 'decode' : 'source';
 const pageVisible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
-
-/** True when the element was given the source's address through the server (the page asks the first file). */
-function startedThroughServer(video: HTMLVideoElement, source: VideoSource | undefined): boolean {
-  if (!source?.fallback) return false;
-  try {
-    return new URL(source.fallback, document.baseURI).href === (video.currentSrc || video.src);
-  } catch {
-    return false;
-  }
-}
 
 /** Wires a real `<video>` to the pure core: coverage, rules, save schedule, checkpoints and the quality meter. */
 export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): AttachedPlayer {
@@ -110,6 +63,7 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
       if (timer !== null) clearTimeout(timer);
       watchdog[name] = null;
     }
+    if (names.includes('waiting')) longWait.stop();
   };
 
   const emit = (event: PlayerEvent) => { if (!detached) return options.onEvent(event); };
@@ -196,14 +150,16 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
   video.addEventListener('error', onError, true);
   cleanups.push(() => video.removeEventListener('error', onError, true));
 
+  /** The version to step down to by itself, or null: nothing lighter, or the viewer chose this one. */
+  const nextDown = () => options.preference?.() === 'auto' && currentQuality !== 'single' ? lowerQuality(options.sources ?? [], currentQuality) : null;
+
   const tracker = trackPlaybackQuality(video, {
     quality: currentQuality,
     delivery,
     fallbackReason: delivery === 'server' ? readServerHold()?.reason ?? 'probe' : null,
     onStall: () => {
-      if (options.preference?.() !== 'auto' || currentQuality === 'single') return;
-      const lower = lowerQuality(options.sources ?? [], currentQuality);
-      if (lower && downgrade.recordStall(performance.now(), currentQuality)) switchTo(lower, true);
+      const lower = nextDown();
+      if (lower && currentQuality !== 'single' && downgrade.recordStall(performance.now(), currentQuality)) switchTo(lower, true);
     },
     onReport: (summary, reason) => { emit({ type: 'quality', summary, reason }); },
   });
@@ -230,6 +186,7 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
     if (detached || quality === currentQuality) return;
     const target = options.sources?.find(source => source.quality === quality);
     if (!target) return;
+    if (automatic) rememberLighter(quality); // the next videos of this tab start here
     const started = switching ?? { position: positionS(), resume: !video.paused, seeking: false, timer: null };
     if (!switching) void requestSave('pause'); // takes the range up to here before the file changes
     if (started.timer !== null) clearTimeout(started.timer);
@@ -247,12 +204,14 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
    */
   function reroute(to: Delivery, reason: FallbackReason): boolean {
     if (!canReroute(to)) return false;
-    // through our server the 720p takes the place of the 1080p, in this same change of file (see lighterForServer)
+    // through our server a lighter version takes the place of this one, in this same change of file (see lighterForServer)
+    const slow = reason !== 'error' && storageReachable() === true;
     const lighter = to === 'server' && currentQuality !== 'single'
-      ? lighterForServer(options.sources ?? [], currentQuality, options.preference?.() ?? 'auto')
+      ? lighterForServer(options.sources ?? [], currentQuality, options.preference?.() ?? 'auto', slow)
       : null;
     const steppedTo = lighter && sourceOf(lighter)?.fallback ? lighter : null;
     if (steppedTo) currentQuality = steppedTo;
+    if (steppedTo && slow) rememberLighter(steppedTo);
     const source = sourceOf(currentQuality)!;
     stop('start', 'startHard', 'waiting', 'waitingHard');
     starting = false; stalledEvent = false; waitingNow = false; waitingLong = false;
@@ -307,10 +266,18 @@ export function attachPlayer(video: HTMLVideoElement, options: AttachOptions): A
     }, START_TIMEOUT_MS);
   }
 
+  /** A long wait, on either way: the connection does not carry this version, and waiting it out costs the viewer more. */
+  const longWait = createLongWait({
+    origin: () => foreignOrigin(sourceOf(currentQuality)?.src),
+    lighter: () => waitingNow && !switching && !starting && !video.paused && pageVisible() ? nextDown() : null,
+    stepDown: lower => switchTo(lower, true),
+  });
+
   /** The video stopped for lack of data: a short stop is the connection, a long one may be the way. */
   function watchWaiting() {
     stop('waiting', 'waitingHard');
     waitingLong = false;
+    if (waitingNow) longWait.watch();
     if (!waitingNow || !guarding() || video.paused || starting) return;
     watchdog.waiting = setTimeout(() => {
       watchdog.waiting = null;

@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { attachPlayer, type AttachedPlayer } from '../../src/core/attach';
 import {
-  PROBE_RECHECK_MS, START_HARD_TIMEOUT_MS, START_TIMEOUT_MS, WAITING_CHECK_MS, WAITING_HARD_MS, WAITING_UNCHECKED_MS,
+  PROBE_RECHECK_MS, START_HARD_TIMEOUT_MS, START_TIMEOUT_MS, WAITING_CHECK_MS, WAITING_HARD_MS, WAITING_LIGHTER_MS, WAITING_UNCHECKED_MS,
   holdServer, readServerHold, resetDelivery,
 } from '../../src/core/delivery';
 import type { PlayerEvent } from '../../src/core/events';
+import { readLighter } from '../../src/core/lighter';
 import type { VideoSource } from '../../src/core/sources';
 
 // The file comes from the storage; when the viewer's network does not reach it, the same file is asked through our server.
@@ -350,6 +351,55 @@ describe('attachPlayer: a file the storage does not deliver', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(h.video.src).toBe(throughServer);
     expect(of(events, 'delivery')).toEqual([{ type: 'delivery', delivery: 'server', reason: 'stall' }]);
+  });
+
+  it('a long stop goes to the lighter version from the same point, counts as a stop, and the next video starts there', async () => {
+    const events: PlayerEvent[] = []; const h = open(events, {}, several);
+    fire(h, 'loadstart'); fire(h, 'loadedmetadata'); h.video.play(); fire(h, 'play'); playTo(h, 10, 12);
+    fire(h, 'waiting');
+    await vi.advanceTimersByTimeAsync(WAITING_LIGHTER_MS - 1);
+    expect(h.video.src).toBe(several[0].src);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(h.video.src).toBe(several[1].src);
+    expect(player!.delivery()).toBe('storage');
+    expect(of(events, 'qualityChange')).toEqual([{ type: 'qualityChange', quality: '480p', automatic: true }]);
+    expect(readLighter()).toBe('480p');
+    newFile(h); fire(h, 'loadedmetadata');
+    expect(h.video.currentTime).toBe(12);
+    fire(h, 'seeking'); fire(h, 'seeked'); h.define('paused', false); fire(h, 'playing');
+    await player!.requestSave('leave');
+    expect(lastReport(events)).toMatchObject({ quality: '480p', qualitySwitches: 1, stallCount: 1, stallMs: WAITING_LIGHTER_MS });
+  });
+
+  it('a long stop through the server goes to the lighter version too', async () => {
+    holdServer('stall');
+    const events: PlayerEvent[] = []; const h = open(events, {}, several, several[0].fallback);
+    fire(h, 'loadstart'); fire(h, 'loadedmetadata'); h.video.play(); playTo(h, 10, 12);
+    fire(h, 'waiting');
+    await vi.advanceTimersByTimeAsync(WAITING_LIGHTER_MS);
+    expect(h.video.src).toBe(`${location.origin}/api/media?quality=480p&via=server`);
+  });
+
+  it('a long stop keeps the version the viewer picked, and one that ended or was paused changes nothing', async () => {
+    const events: PlayerEvent[] = []; let choice: '720p' | 'auto' = '720p';
+    const h = open(events, { preference: () => choice }, several);
+    fire(h, 'loadstart'); fire(h, 'loadedmetadata'); h.video.play(); playTo(h, 10, 12);
+    fire(h, 'waiting'); await vi.advanceTimersByTimeAsync(WAITING_LIGHTER_MS + 1000); fire(h, 'playing');
+    choice = 'auto';
+    fire(h, 'waiting'); await vi.advanceTimersByTimeAsync(WAITING_LIGHTER_MS - 1); h.define('paused', true); fire(h, 'pause');
+    await vi.advanceTimersByTimeAsync(WAITING_LIGHTER_MS);
+    expect(of(events, 'qualityChange')).toEqual([]);
+    expect(readLighter()).toBeNull();
+  });
+
+  it('a long stop without any connection keeps the version: a lighter file would not come either', async () => {
+    resetDelivery(prober, () => Promise.resolve(false));
+    const events: PlayerEvent[] = []; const h = open(events, {}, several);
+    fire(h, 'loadstart'); fire(h, 'loadedmetadata'); h.video.play(); playTo(h, 10, 12);
+    await vi.advanceTimersByTimeAsync(PROBE_RECHECK_MS + 1);
+    reachable = false;
+    fire(h, 'waiting'); await vi.advanceTimersByTimeAsync(WAITING_LIGHTER_MS + 1000);
+    expect(of(events, 'qualityChange')).toEqual([]);
   });
 
   it('a long stop with no storage to ask goes to the server sooner', async () => {

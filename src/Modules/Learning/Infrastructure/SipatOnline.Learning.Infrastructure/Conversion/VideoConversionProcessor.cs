@@ -3,8 +3,8 @@ using Microsoft.Extensions.Logging;
 namespace SipatOnline.Learning.Infrastructure.Conversion;
 
 /// <summary>
-/// Runs queued conversions: the upload becomes the library 720p, and the 1080p when its original is taller than
-/// 720 lines (older videos gain a 480p instead, on request; see <see cref="RenditionPlan"/>). Several instances may
+/// Runs queued conversions: the upload becomes the library 720p and 480p, and the 1080p when its original is taller than
+/// 720 lines (a video already online only gains the 480p; see <see cref="RenditionPlan"/>). Several instances may
 /// share the queue: a job is claimed by one statement, kept with a renewed lease, and every later write is fenced
 /// (<see cref="ConversionQueue"/>, <see cref="EfConversionJobs"/>). A broken file ends as "Failed" with the reason; it
 /// never throws at the worker.
@@ -114,7 +114,7 @@ public sealed class VideoConversionProcessor(
         else
         {
             logger.LogInformation(
-                plan.MakesFhd1080 ? "Video {VideoId} converted to 1080p and 720p" : "Video {VideoId} converted to 720p (its original is 720 lines or less)",
+                plan.MakesFhd1080 ? "Video {VideoId} converted to 1080p, 720p and 480p" : "Video {VideoId} converted to 720p and 480p (its original is 720 lines or less)",
                 videoId);
         }
     }

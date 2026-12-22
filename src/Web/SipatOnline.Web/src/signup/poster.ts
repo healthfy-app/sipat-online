@@ -1,3 +1,4 @@
+import jakartaSans from '@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url';
 import { saveFile } from '@/lib/saveFile';
 import { cardColors } from './cardColors';
 import { qrMatrix, qrPath } from './qr';
@@ -38,8 +39,8 @@ export function posterPage({ company, logo, color, name, address, shownAddress, 
   const { solid, light, deep, soft } = cardColors(color);
   const steps = ['Aponte a câmera do celular para o código', picture ? 'Preencha os seus dados e tire a sua foto' : 'Preencha os seus dados', 'Crie a sua senha e pronto'];
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Cadastro · ${escape(company)}</title>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=block" rel="stylesheet">
 <style>
+@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 200 800; font-display: block; src: url('${new URL(jakartaSans, window.location.href).href}') format('woff2'); }
 @page { size: A4 portrait; margin: 0; }
 * { box-sizing: border-box; margin: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 body { width: 210mm; height: 297mm; overflow: hidden; font-family: 'Plus Jakarta Sans', Arial, sans-serif; color: #0e2a22; background: #12332c; }

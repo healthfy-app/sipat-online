@@ -299,6 +299,13 @@ export function trackPlaybackQuality(
     startInterval();
   }
 
+  /** A wait cut short by another file was the viewer's to wait through: it counts, up to this moment (the wait for the new file does not). */
+  function countOpenWait() {
+    const duration = waitingSince === null || switching ? 0 : now() - waitingSince;
+    waitingSince = null;
+    if (duration >= MIN_STALL_MS) { stallCount += 1; stallMs += duration; }
+  }
+
   function onWaiting() {
     if (!hasPlayed) return;
     closeWatched();
@@ -376,25 +383,17 @@ export function trackPlaybackQuality(
       if (stopped) return;
       quality = next;
       qualitySwitches += 1;
-      switching = true;
       closeWatched();
-      waitingSince = null;
+      countOpenWait();
+      switching = true;
     },
     setDelivery(next, reason) {
       if (stopped) return;
       delivery = next;
       if (reason) fallbackReason = reason;
       closeWatched();
-      // the stop that led here was the viewer's to wait through: it counts, up to this moment (the wait for the other way does not)
-      if (waitingSince !== null && !switching) {
-        const duration = now() - waitingSince;
-        if (duration >= MIN_STALL_MS) {
-          stallCount += 1;
-          stallMs += duration;
-        }
-      }
+      countOpenWait();
       switching = true;
-      waitingSince = null;
       errorKind = null;
       if (hasPlayed) return;
       neverStarted = false;
