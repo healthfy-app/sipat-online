@@ -31,9 +31,10 @@ public sealed class EfConvertedVideos(PlatformDbContext db) : IConvertedVideos
             {
                 setters
                     .SetProperty(video => video.HasFhd1080, converted.HasFhd1080)
+                    .SetProperty(video => video.HasSd480, true)
                     .SetProperty(video => video.Status, Ready)
                     .SetProperty(video => video.ProcessingError, (string?)null)
-                    // Both versions are mp4 now (R2 stores them as video/mp4), whatever was uploaded.
+                    // Every version is mp4 now (R2 stores them as video/mp4), whatever was uploaded.
                     .SetProperty(video => video.ContentType, "video/mp4")
                     .SetProperty(video => video.SizeBytes, converted.SizeBytes);
                 if (converted.DurationMilliseconds is { } milliseconds)

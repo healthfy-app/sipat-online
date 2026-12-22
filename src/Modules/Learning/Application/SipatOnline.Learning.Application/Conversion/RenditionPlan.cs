@@ -4,9 +4,9 @@ namespace SipatOnline.Learning.Application.Conversion;
 
 /// <summary>
 /// Which versions one conversion makes. A video that is already ready may be playing right now: rewriting its 720p would
-/// answer the viewers' range requests from another encoding, so it only gains the 480p, made from that 720p (the
-/// --convert-catalog-videos path for videos from before the 480p). A new upload becomes the 720p and, when its original
-/// is taller than 720 lines, the 1080p too; a 1080p made from a smaller original would only be the 720p enlarged.
+/// answer the viewers' range requests from another encoding, so it only gains the 480p, made from that 720p. A new upload
+/// becomes the 720p, the 480p (what a weak connection can carry: without it the player has nothing to step down to) and,
+/// when its original is taller than 720 lines, the 1080p; made from a smaller original it would only be the 720p enlarged.
 /// </summary>
 public sealed record RenditionPlan(IReadOnlyList<VideoRendition> Renditions, bool AddsSd480Only, bool MakesFhd1080)
 {
@@ -19,6 +19,6 @@ public sealed record RenditionPlan(IReadOnlyList<VideoRendition> Renditions, boo
     /// <summary>A new upload whose original is <paramref name="sourceLines"/> tall (null when it could not be read).</summary>
     public static RenditionPlan ForUpload(int? sourceLines) =>
         sourceLines > HdLines
-            ? new([VideoRendition.Hd720, VideoRendition.Fhd1080], AddsSd480Only: false, MakesFhd1080: true)
-            : new([VideoRendition.Hd720], AddsSd480Only: false, MakesFhd1080: false);
+            ? new([VideoRendition.Hd720, VideoRendition.Sd480, VideoRendition.Fhd1080], AddsSd480Only: false, MakesFhd1080: true)
+            : new([VideoRendition.Hd720, VideoRendition.Sd480], AddsSd480Only: false, MakesFhd1080: false);
 }

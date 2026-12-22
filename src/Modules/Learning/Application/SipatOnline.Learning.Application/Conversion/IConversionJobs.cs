@@ -30,8 +30,8 @@ public interface IConversionJobs
     /// <summary>A run cut short by a shutdown goes back to the queue without counting as an attempt (only while still this instance's).</summary>
     Task ReturnAsync(Guid jobId, CancellationToken cancellationToken);
 
-    /// <summary>Ready videos of ours from before the conversion (no 480p, no 1080p) with no job waiting or running, oldest first.</summary>
-    Task<IReadOnlyList<Guid>> WithoutVersionsAsync(CancellationToken cancellationToken);
+    /// <summary>Ready videos of ours still without their 480p, with no job waiting or running, oldest first.</summary>
+    Task<IReadOnlyList<Guid>> WithoutSd480Async(CancellationToken cancellationToken);
 
     /// <summary>A new job for the video, kept now.</summary>
     Task EnqueueAsync(Guid videoId, DateTimeOffset at, CancellationToken cancellationToken);

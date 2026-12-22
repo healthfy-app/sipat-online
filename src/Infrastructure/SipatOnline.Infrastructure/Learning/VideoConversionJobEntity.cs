@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace SipatOnline.Infrastructure.Learning;
 
-/// <summary>One conversion of a library video (720p and 1080p, or a 480p for an older video), run by whichever worker claims it.</summary>
+/// <summary>One conversion of a library video (its versions, or only the 480p of one already online), run by whichever worker claims it.</summary>
 public sealed class VideoConversionJobEntity
 {
     /// <summary>The longest name of a worker instance.</summary>
