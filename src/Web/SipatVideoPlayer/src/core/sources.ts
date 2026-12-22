@@ -15,6 +15,16 @@ export interface VideoSource {
   fallback?: string;
 }
 
+/** True when the element was given the source's address through the server (the page asks the first file). */
+export function startedThroughServer(video: HTMLVideoElement, source: VideoSource | undefined): boolean {
+  if (!source?.fallback) return false;
+  try {
+    return new URL(source.fallback, document.baseURI).href === (video.currentSrc || video.src);
+  } catch {
+    return false;
+  }
+}
+
 /** The address to ask the file at: the one through the server only when that is the way and the source has it. */
 export function addressOf(source: VideoSource, delivery: Delivery): string {
   return delivery === 'server' && source.fallback ? source.fallback : source.src;
@@ -22,7 +32,7 @@ export function addressOf(source: VideoSource, delivery: Delivery): string {
 
 export const QUALITY_PREFERENCE_KEY = 'sipat-player-quality';
 
-export interface ConnectionInfo { effectiveType?: string; downlink?: number }
+export interface ConnectionInfo { effectiveType?: string; downlink?: number; saveData?: boolean }
 
 const isPreference = (value: unknown): value is QualityPreference =>
   value === 'auto' || (QUALITY_ORDER as readonly unknown[]).includes(value);
@@ -49,7 +59,7 @@ export function saveQualityPreference(value: QualityPreference, storage?: Pick<S
 export function readConnection(): ConnectionInfo | null {
   try {
     const connection = (navigator as unknown as { connection?: ConnectionInfo }).connection;
-    return connection ? { effectiveType: connection.effectiveType, downlink: connection.downlink } : null;
+    return connection ? { effectiveType: connection.effectiveType, downlink: connection.downlink, saveData: connection.saveData } : null;
   } catch {
     return null;
   }
@@ -77,19 +87,28 @@ export function lowerQuality(sources: VideoSource[], current: SourceQuality | un
  * 1080p. On that way every byte crosses our own server, and the 1080p is twice the bytes; with many viewers
  * on it at once (the storage out for everybody) that is what keeps the video playing for all of them. The
  * viewer who picks 1080p in the menu gets it. Null: nothing lighter to offer, or the choice is the viewer's.
+ *
+ * With `slow` (the storage answers and still the file does not come) the connection itself is weak, and the
+ * same file would stop again on the other way: the lightest version goes.
  */
-export function lighterForServer(sources: VideoSource[], current: SourceQuality | undefined, preference: QualityPreference): SourceQuality | null {
-  if (preference !== 'auto' || current !== '1080p') return null;
+export function lighterForServer(sources: VideoSource[], current: SourceQuality | undefined, preference: QualityPreference, slow = false): SourceQuality | null {
+  if (preference !== 'auto' || !current) return null;
+  const lightest = availableQualities(sources).at(-1);
+  if (slow) return lightest && lightest !== current ? lightest : null;
+  if (current !== '1080p') return null;
   return sources.some(source => source.quality === '720p') ? '720p' : null;
 }
 
 /**
  * What plays first. A choice the viewer made wins when the video has it. "Automática" starts at the best
  * version the connection carries: 1080p on a fast or unknown network (the iPhone does not tell; stalls
- * step it down), 720p from 2 to 5 Mbps, and the lowest one on a slow network. Through our server
- * (`delivery` 'server') "Automática" starts at 720p at the most (see lighterForServer).
+ * step it down), 720p from 2 to 5 Mbps, and the lowest one on a slow network or with the phone saving data.
+ * Through our server (`delivery` 'server') "Automática" starts at 720p at the most (see lighterForServer), and
+ * never above `ceiling`, what an earlier video of this tab had to step down to (see lighter.ts).
  */
-export function chooseSource(sources: VideoSource[], preference: QualityPreference, connection: ConnectionInfo | null, delivery: Delivery = 'storage'): VideoSource {
+export function chooseSource(
+  sources: VideoSource[], preference: QualityPreference, connection: ConnectionInfo | null, delivery: Delivery = 'storage', ceiling: SourceQuality | null = null,
+): VideoSource {
   if (sources.length === 1) return sources[0];
   const named = (quality: SourceQuality) => sources.find(source => source.quality === quality);
   if (preference !== 'auto') {
@@ -99,11 +118,12 @@ export function chooseSource(sources: VideoSource[], preference: QualityPreferen
   const present = availableQualities(sources);
   if (present.length === 0) return sources[0];
   const downlink = typeof connection?.downlink === 'number' ? connection.downlink : null;
-  const slow = !!connection && ((connection.effectiveType !== undefined && SLOW_TYPES.includes(connection.effectiveType))
+  const slow = !!connection && (connection.saveData === true || (connection.effectiveType !== undefined && SLOW_TYPES.includes(connection.effectiveType))
     || (downlink !== null && downlink < 2));
   if (slow) return named(present[present.length - 1])!;
   const fast = (downlink === null || downlink >= FHD_MIN_DOWNLINK) && delivery !== 'server';
-  const start = present.find(quality => quality !== '1080p' || fast) ?? present[present.length - 1];
+  const highest = ceiling ? QUALITY_ORDER.indexOf(ceiling) : 0;
+  const start = present.find(quality => (quality !== '1080p' || fast) && QUALITY_ORDER.indexOf(quality) >= highest) ?? present[present.length - 1];
   return named(start)!;
 }
 

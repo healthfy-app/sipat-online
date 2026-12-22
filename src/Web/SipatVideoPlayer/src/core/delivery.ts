@@ -32,6 +32,8 @@ export const START_TIMEOUT_MS = 8000;
 export const START_HARD_TIMEOUT_MS = 20_000;
 /** A video stopped in the middle for this long has the storage asked. */
 export const WAITING_CHECK_MS = 2000;
+/** Stopped for this long, the connection does not carry this version: one version down (see attach.ts). */
+export const WAITING_LIGHTER_MS = 5000;
 /** Stopped for this long with no storage to ask: through the server. */
 export const WAITING_UNCHECKED_MS = 8000;
 /** Stopped for this long even with the storage answering: through the server. */
@@ -206,6 +208,14 @@ export function checkStorage(maxAgeMs: number = PROBE_FRESH_MS, origin?: string 
   });
   current.checking = checking;
   return checking;
+}
+
+/** False when the viewer is simply without a connection: then no other file would play any better. */
+export async function hasConnection(origin?: string | null): Promise<boolean> {
+  const checking = checkStorage(PROBE_RECHECK_MS, origin);
+  if (!checking) return typeof navigator === 'undefined' || navigator.onLine !== false;
+  await checking;
+  return storageReachable() !== null;
 }
 
 /**

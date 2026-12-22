@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import { attachPlayer, type AttachedPlayer } from '../core/attach';
 import { readServerHold } from '../core/delivery';
+import { readLighter } from '../core/lighter';
 import { addressOf, availableQualities, chooseSource, readConnection, readQualityPreference, saveQualityPreference, type QualityPreference, type VideoSource } from '../core/sources';
 import type { Checkpoint } from '../core/checkpoints';
 import type { PlayerEvent, PlayerEventHandler, SaveReason } from '../core/events';
@@ -115,7 +116,7 @@ export default function SipatVideoPlayer({
   // Asked through our server from the start when this tab already found that its network does not reach the storage
   // (see core/delivery.ts); attachPlayer reads the way from the element and changes it by itself when it has to.
   const [startDelivery] = useState(() => (readServerHold() ? 'server' as const : 'storage' as const));
-  const [initial] = useState<VideoSource>(() => chooseSource(sources, preference, readConnection(), startDelivery));
+  const [initial] = useState<VideoSource>(() => chooseSource(sources, preference, readConnection(), startDelivery, readLighter()));
   const [initialAddress] = useState(() => addressOf(initial, startDelivery));
   const [current, setCurrent] = useState<VideoSource>(initial);
   // True after the player stepped down by itself: picking Automática again then keeps that rendition instead of climbing back.
@@ -190,7 +191,7 @@ export default function SipatVideoPlayer({
     setPreference(value);
     saveQualityPreference(value);
     if (value === 'auto' && steppedDown.current) return;
-    const target = chooseSource(sources, value, readConnection(), attached.current?.delivery() ?? 'storage');
+    const target = chooseSource(sources, value, readConnection(), attached.current?.delivery() ?? 'storage', readLighter());
     if (target.quality && target.quality !== current.quality) attached.current?.switchQuality(target.quality);
   }
 
