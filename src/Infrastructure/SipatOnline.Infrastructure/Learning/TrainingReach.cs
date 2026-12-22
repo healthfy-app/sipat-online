@@ -61,7 +61,7 @@ public sealed class TrainingReach(PlatformDbContext db, ICompanyReach companyRea
     public async Task<bool> OwnsAsync(Guid tenant, Guid trainingId, CancellationToken token)
     {
         var reach = await companyReach.CurrentAsync(token);
-        return reach.WholeCompany || reach.Owns((await TrainingAudienceService.OfAsync(db, tenant, [trainingId], token))[trainingId]);
+        return reach.WholeCompany || reach.Owns((await EfTrainingAudiences.OfAsync(db, tenant, [trainingId], token))[trainingId]);
     }
 
     public static DomainError NotFound { get; } = new("sipat.not_found", "O treinamento não foi encontrado.", ErrorKind.NotFound);

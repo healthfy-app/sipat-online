@@ -41,6 +41,7 @@ import { periodLabel } from '@/trainings/trainingFormat';
 import { useUnitScope } from '@/trainings/unitScope';
 import { copyTrainingLink } from '@/trainings/trainingLink';
 import { checkVideoFile, enqueueUploads, isActive, onVideoUploaded, titleFromFileName, useUploadQueue } from '@/videoUploads/uploadQueue';
+import { useCatalogRefresh } from './useCatalogRefresh';
 
 /** The tag of an upload sent from a day: the day's key follows it. */
 const dayTag = 'day:';
@@ -209,12 +210,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
     setTrainings(courses);
   }, [canEditThemes, template]);
 
-  // back from the video editor (opened in another tab): the trainings and videos come again, the days being built stay as they are
-  useEffect(() => {
-    const refresh = () => { if (document.visibilityState === 'visible') fetchContent().then(applyContent, () => undefined); };
-    document.addEventListener('visibilitychange', refresh);
-    return () => document.removeEventListener('visibilitychange', refresh);
-  }, [applyContent, fetchContent]);
+  // back from the video editor (opened in another tab), and while a video is prepared: the trainings and videos come again, the days being built stay as they are
+  const refreshContent = useCatalogRefresh(fetchContent, applyContent, preparing.length > 0);
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -299,14 +296,8 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
   useEffect(() => onVideoUploaded(item => {
     const video = item.video;
     if (video && item.tag?.startsWith(dayTag)) setPreparing(current => [...current, { videoId: video.id, dayKey: item.tag!.slice(dayTag.length), title: item.title }]);
-    fetchContent().then(applyContent, () => undefined);
-  }), [applyContent, fetchContent]);
-  // while one is being prepared, look again quietly
-  useEffect(() => {
-    if (preparing.length === 0) return;
-    const timer = window.setInterval(() => { fetchContent().then(applyContent, () => undefined); }, 8000);
-    return () => window.clearInterval(timer);
-  }, [preparing.length, applyContent, fetchContent]);
+    void refreshContent().catch(() => undefined);
+  }), [refreshContent]);
   // ready: it goes onto the day it was sent from
   useEffect(() => {
     if (!catalog) return;
@@ -884,7 +875,7 @@ export default function SipatBuilderPage({ basePath, canEditThemes = false, temp
         // every day has its own "Enviar vídeo", for a company that has its own videos (Diamante)
         arriving={arriving} onSendToDay={capabilities?.internalVideos && !watched ? (dayKey, files) => void sendToDay(dayKey, files) : undefined}
         // a game edited or duplicated from the board: its name and texts come again with the catalog
-        onGamesChanged={async message => { applyContent(await fetchContent()); setNotice(message); }}
+        onGamesChanged={async message => { await refreshContent(); setNotice(message); }}
         template={template} drawsOf={template || watched ? undefined : sipat?.id} />}
 
     {copying && <Dialog description="Escolha o treinamento de onde vêm os assuntos. Os dias são copiados para este rascunho e as datas ficam em aberto." onClose={() => setCopying(false)} title="Duplicar de outro treinamento">

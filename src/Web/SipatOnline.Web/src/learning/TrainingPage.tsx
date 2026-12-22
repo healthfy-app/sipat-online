@@ -185,7 +185,7 @@ function Hero({ training, allTracks, experiences, standing, back }: {
 
       {isComplete && <div className="grid gap-1">
         <p className="m-0 text-[1.25rem] leading-tight font-extrabold tracking-[-0.015em] text-mint">Treinamento concluído. Parabéns!</p>
-        <p className="m-0 text-base leading-normal font-medium text-white/80">Você assistiu a todos os vídeos. Seu certificado está disponível.</p>
+        <p className="m-0 text-base leading-normal font-medium text-white/80">Você assistiu a todos os vídeos. <Link className="font-bold text-white underline decoration-signal decoration-2 underline-offset-4" to="/learning/certificates">Ver meu certificado</Link></p>
       </div>}
 
       <div className={cn('grid w-full max-w-[34rem] gap-2 [&_.learning-progress-track]:h-2 [&_.learning-progress-track]:rounded-full [&_.learning-progress-track]:bg-white/18 [&_.learning-progress-track>span]:rounded-full',

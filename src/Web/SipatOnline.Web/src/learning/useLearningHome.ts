@@ -20,6 +20,36 @@ function writeHome(participantId: string | undefined, home: LearningHome) {
   try { localStorage.setItem(homeKey(participantId), JSON.stringify(home)); } catch { /* no room or private mode: the page loads the usual way next time */ }
 }
 
+/**
+ * The home last asked for, kept for a short while: the list of trainings, the page of one and the page of a day share
+ * it as the person moves between them, instead of each downloading every day again. A day's page, where the progress
+ * moves, and a day that opens, drop it (see forgetLearningHome).
+ */
+const FRESH_MS = 30_000;
+// a home kept for a while is written on the device once, not on every page that shows it
+const written = new WeakSet<LearningHome>();
+let kept: { who: string | undefined; at: number; answer: Promise<LearningHome>; home?: LearningHome } | null = null;
+
+function askHome(who: string | undefined): Promise<LearningHome> {
+  if (kept && kept.who === who && Date.now() - kept.at < FRESH_MS) return kept.answer;
+  const asked = {
+    who, at: Date.now(),
+    // a server that does not have the single answer yet: the list alone, and each day asks for its videos
+    answer: getLearningHome().catch(async () => ({ tracks: await listAssignedLearningTracks(), experiences: [] }) as LearningHome),
+  } as NonNullable<typeof kept>;
+  kept = asked;
+  asked.answer.then(home => { asked.home = home; }, () => { if (kept === asked) kept = null; });
+  return asked.answer;
+}
+
+/** The progress moved or a day opened: the next page that shows the home asks the server again. */
+export function forgetLearningHome() { kept = null; }
+
+/** The days assigned to the person, if the home was read a moment ago (and none is being asked again). */
+export function keptTracks(who: string | undefined): LearningTrackCard[] | null {
+  return kept && kept.who === who && kept.home && Date.now() - kept.at < FRESH_MS ? kept.home.tracks : null;
+}
+
 interface Shown { tracks: LearningTrackCard[]; experiences: Record<string, LearningExperience> }
 const toShow = (home: LearningHome): Shown => ({
   tracks: sortTracksByProgram(home.tracks.filter(track => track.sipatStatus !== 'Cancelled' && track.sipatStatus !== 'Draft')),
@@ -32,7 +62,8 @@ const toShow = (home: LearningHome): Shown => ({
  */
 export function useLearningHome(participantId?: string) {
   const [shown, setShown] = useState<Shown | null>(() => {
-    const remembered = readHome(participantId);
+    const known = kept;
+    const remembered = (known && known.who === participantId ? known.home : null) ?? readHome(participantId);
     return remembered && toShow(remembered);
   });
   // the server's own answer arrived: what is missing from it is really not there
@@ -42,21 +73,19 @@ export function useLearningHome(participantId?: string) {
 
   useEffect(() => {
     let active = true;
-    getLearningHome()
-      // a server that does not have the single answer yet: the list alone, and each day asks for its videos
-      .catch(async () => ({ tracks: await listAssignedLearningTracks(), experiences: [] }) as LearningHome)
+    askHome(participantId)
       .then(home => {
         if (!active) return;
         setShown(toShow(home));
         setIsFresh(true);
-        if (home.experiences.length > 0) writeHome(participantId, home);
+        if (home.experiences.length > 0 && !written.has(home)) { written.add(home); writeHome(participantId, home); }
       })
       .catch((loadError: unknown) => { if (active) setFailure(getLearningErrorMessage(loadError)); });
     return () => { active = false; };
   }, [attempt, participantId]);
 
   // a day that opens while the page is there shows open without a reload
-  useDayOpening(shown?.tracks ?? none.tracks, () => setAttempt(value => value + 1));
+  useDayOpening(shown?.tracks ?? none.tracks, () => { forgetLearningHome(); setAttempt(value => value + 1); });
 
   return {
     tracks: shown?.tracks ?? none.tracks,
@@ -65,7 +94,7 @@ export function useLearningHome(participantId?: string) {
     isFresh,
     /** Why the server did not answer. With something on the screen already, a page may keep quiet about it. */
     failure,
-    retry: () => { setFailure(''); setAttempt(value => value + 1); },
+    retry: () => { forgetLearningHome(); setFailure(''); setAttempt(value => value + 1); },
   };
 }
 

@@ -21,6 +21,7 @@ import { Listening } from './Listening';
 import { Numbers } from './Numbers';
 import { Plans } from './Plans';
 import { Quiz, recommendation, type Answers } from './Quiz';
+import { Reel } from './Reel';
 import { Showcase } from './Showcase';
 import { Speakers } from './Speakers';
 import { Subjects } from './Subjects';
@@ -53,6 +54,7 @@ export default function HomePage() {
         <Listening />
         <Audiences />
         <Showcase />
+        <Reel />
         <Partners onApply={() => setPartner(true)} />
         <Contact />
         <Faq />

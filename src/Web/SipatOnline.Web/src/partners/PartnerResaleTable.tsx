@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import type { CompanyPlan } from '@/api';
+import { roundMoney as money } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { metal } from '@/plans/metal';
 import type { PartnerPriceRow } from './api';
 
 const plans: CompanyPlan[] = ['Bronze', 'Prata', 'Ouro', 'Diamante'];
-const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
 /**
  * The partner's table: for the size of company picked, what each plan costs the partner, what the same SIPAT costs on

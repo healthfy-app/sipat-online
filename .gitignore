@@ -505,3 +505,7 @@ deploy/terraform/terraform.tfstate.d/
 
 # Contract tests: the new copy a test writes next to its baseline, to compare and accept
 *.received.txt
+
+# Saídas de build do front (geradas no CI e no Docker, nunca versionadas)
+src/Web/SipatOnline.Web/dist/
+*.tsbuildinfo

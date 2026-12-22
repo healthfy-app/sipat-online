@@ -1,3 +1,4 @@
+using SipatOnline.Learning.Application.Conversion;
 using SipatOnline.Learning.Infrastructure.Conversion;
 using System.Diagnostics;
 using System.Net;
@@ -357,7 +358,7 @@ public sealed class VideoConversionLeaseTests : IDisposable
         }
 
         // The new owner still needs the original.
-        Assert.True(File.Exists(EfVideoConversionQueue.SourcePath(factory.Services.GetRequiredService<VideoConversionOptions>(), videoId)));
+        Assert.True(File.Exists(ConversionWorkspace.SourcePath(factory.Services.GetRequiredService<VideoConversionOptions>(), videoId)));
         Assert.True(Directory.Exists(JobsPath), "the conversion did not work in WorkPath/jobs");
         Assert.Empty(Directory.EnumerateFileSystemEntries(JobsPath));
     }

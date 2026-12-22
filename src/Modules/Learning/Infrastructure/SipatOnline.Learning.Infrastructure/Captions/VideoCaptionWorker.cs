@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Dubs;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
@@ -43,14 +44,15 @@ public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, VideoCaption
 
                 var queue = scope.ServiceProvider.GetRequiredService<CaptionQueue>();
                 var pipeline = scope.ServiceProvider.GetRequiredService<VideoCaptionPipeline>();
-                var dubs = scope.ServiceProvider.GetRequiredService<VideoDubProcessor>();
+                var dubs = scope.ServiceProvider.GetRequiredService<DubQueue>();
+                var dubbing = scope.ServiceProvider.GetRequiredService<VideoDubPipeline>();
                 var paused = await queue.IsPausedAsync(stoppingToken);
                 // "Passar na frente": what the operation put at the front goes before the rest, subtitles or dub alike
                 var frontCaption = paused ? null : await queue.FrontAsync(stoppingToken);
                 var frontDub = paused ? null : await dubs.FrontAsync(stoppingToken);
                 if (frontDub is not null && (frontCaption is null || frontDub.At < frontCaption.At))
                 {
-                    await dubs.DubAsync(frontDub.Job.VideoId, frontDub.Job.Language, stoppingToken);
+                    await dubbing.DubAsync(frontDub.Job.VideoId, frontDub.Job.Language, stoppingToken);
                     wait = BetweenVideos;
                 }
                 else if ((frontCaption?.Job ?? await queue.NextAsync(stoppingToken)) is { } job)
@@ -72,7 +74,7 @@ public sealed class VideoCaptionWorker(IServiceScopeFactory scopes, VideoCaption
                     // nothing to caption or translate: a dub someone asked for
                     if (await dubs.NextAsync(stoppingToken) is { } dub)
                     {
-                        await dubs.DubAsync(dub.VideoId, dub.Language, stoppingToken);
+                        await dubbing.DubAsync(dub.VideoId, dub.Language, stoppingToken);
                         wait = BetweenVideos;
                     }
                 }

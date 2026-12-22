@@ -79,6 +79,16 @@ if [ "$memory_mb" -lt 3000 ] && [ -z "$(swapon --noheadings)" ]; then
   sysctl --quiet --system
 fi
 
+# BBR: on a weak or lossy phone network the default (cubic) slows down at every lost packet; BBR keeps to what the line
+# carries. It serves the screens, the API and the videos that go through this server. The containers take it when they are
+# created, which every deploy does. A kernel without it stays as it is.
+if modprobe tcp_bbr 2> /dev/null; then
+  echo tcp_bbr > /etc/modules-load.d/sipat-bbr.conf
+  printf 'net.core.default_qdisc=fq\nnet.ipv4.tcp_congestion_control=bbr\n' > /etc/sysctl.d/91-sipat-bbr.conf
+  sysctl --quiet --load=/etc/sysctl.d/91-sipat-bbr.conf || true
+fi
+echo "Congestion control: $(sysctl -n net.ipv4.tcp_congestion_control 2> /dev/null || echo unknown)"
+
 # webroot of the HTTP-01 challenge, served by the web container on port 80
 install -d -m 0755 /var/www/certbot
 id -nG "$deploy_user" | tr ' ' '\n' | grep -qx docker || usermod -aG docker "$deploy_user"

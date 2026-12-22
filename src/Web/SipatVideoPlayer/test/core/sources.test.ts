@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { LIGHTER_MS, readLighter, rememberLighter } from '../../src/core/lighter';
 import { availableQualities, chooseSource, createDowngradeWatch, lighterForServer, lowerQuality, readQualityPreference, saveQualityPreference, type VideoSource } from '../../src/core/sources';
 
 const both: VideoSource[] = [{ src: '/720.mp4', quality: '720p' }, { src: '/480.mp4', quality: '480p' }];
-const throwing = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } };
+const denied = () => { throw new Error('denied'); };
+const throwing = { getItem: denied, setItem: denied, removeItem: denied };
 
 describe('chooseSource', () => {
   it('keeps the only source', () => {
@@ -107,6 +109,35 @@ describe('through our server', () => {
     expect(lighterForServer(all, '480p', 'auto')).toBeNull();
     expect(lighterForServer([{ src: '/1080.mp4', quality: '1080p' }], '1080p', 'auto')).toBeNull();
     expect(lighterForServer(made, undefined, 'auto')).toBeNull();
+  });
+});
+
+describe('what the tab learned about the connection', () => {
+  const all: VideoSource[] = [{ src: '/1080.mp4', quality: '1080p' }, { src: '/720.mp4', quality: '720p' }, { src: '/480.mp4', quality: '480p' }];
+
+  it('starts at most where the last video ended, and lower if the connection asks', () => {
+    expect(chooseSource(all, 'auto', null, 'storage', '720p').quality).toBe('720p');
+    expect(chooseSource(all, 'auto', null, 'storage', '480p').quality).toBe('480p');
+    expect(chooseSource(all, 'auto', { effectiveType: '3g' }, 'storage', '720p').quality).toBe('480p');
+    // a video without that version plays the lowest it has, and the viewer's own choice still wins
+    expect(chooseSource(all.slice(0, 2), 'auto', null, 'storage', '480p').quality).toBe('720p');
+    expect(chooseSource(all, '1080p', null, 'storage', '480p').quality).toBe('1080p');
+  });
+
+  it('starts in the lightest version on a phone saving data', () => {
+    expect(chooseSource(all, 'auto', { effectiveType: '4g', downlink: 10, saveData: true }).quality).toBe('480p');
+  });
+
+  it('forgets it after a while, and works without sessionStorage', () => {
+    rememberLighter('480p', 1_000, throwing);
+    expect(readLighter(1_000 + LIGHTER_MS - 1, throwing)).toBe('480p');
+    expect(readLighter(1_000 + LIGHTER_MS, throwing)).toBeNull();
+  });
+
+  it('takes the lightest version to the server when the storage answers and the file still does not come', () => {
+    expect(lighterForServer(all, '1080p', 'auto', true)).toBe('480p');
+    expect(lighterForServer(all, '480p', 'auto', true)).toBeNull();
+    expect(lighterForServer(all, '720p', '720p', true)).toBeNull();
   });
 });
 

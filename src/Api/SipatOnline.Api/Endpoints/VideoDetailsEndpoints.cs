@@ -5,6 +5,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Dubs;
 
 namespace SipatOnline.Api.Endpoints;
 
@@ -69,13 +70,13 @@ public static partial class PlatformCourseCatalogEndpoints
             .WithName("DisablePlatformVideoCaptionsIn");
 
         // "Dublar em espanhol": the dub of this video to the queue (again, when it has one); spoken from its subtitles in that language
-        platform.MapPost("/dubs/{language}", async (Guid videoId, string language, DubRequest? request, VideoDubProcessor dubs, VideoCaptionReads captions, CancellationToken token) =>
+        platform.MapPost("/dubs/{language}", async (Guid videoId, string language, DubRequest? request, DubCommands dubs, VideoCaptionReads captions, CancellationToken token) =>
                 await dubs.RequestAsync(videoId, language, request?.Voice, token)
                     ? Results.Ok(await captions.StateAsync(videoId, token))
                     : Denied(StatusCodes.Status400BadRequest, "dubs.nothing_to_speak", "Este vídeo ainda não tem legenda neste idioma para dublar. Traduza a legenda primeiro."))
             .WithName("RequestPlatformVideoDub");
         // "Passar na frente": what this video waits for in the queue (its subtitles, a translation or its dub) goes before everything else
-        platform.MapPost("/queue/front", async (Guid videoId, QueueFrontRequest request, CaptionQueue queue, VideoCaptionReads captions, VideoDubProcessor dubs, CancellationToken token) =>
+        platform.MapPost("/queue/front", async (Guid videoId, QueueFrontRequest request, CaptionQueue queue, VideoCaptionReads captions, DubQueue dubs, CancellationToken token) =>
             {
                 var language = string.IsNullOrWhiteSpace(request.Language) ? PlatformVideoCaptionEntity.Portuguese : request.Language.Trim();
                 var moved = request.Dub
@@ -87,9 +88,9 @@ public static partial class PlatformCourseCatalogEndpoints
             })
             .WithName("PutPlatformVideoInQueueFront");
         // the dubbed sound, for the operation to listen to
-        platform.MapGet("/dubs/{language}", async (Guid videoId, string language, VideoDubProcessor dubs, IPlatformCourseVideoStorage storage, CancellationToken token) =>
+        platform.MapGet("/dubs/{language}", async (Guid videoId, string language, DubCommands dubs, IPlatformCourseVideoStorage storage, CancellationToken token) =>
             {
-                if (PlatformVideoDubEntity.RenditionOf(language) is not { } rendition || !await dubs.HasAsync(videoId, language, token)) return Results.NotFound();
+                if (DubLanguages.RenditionOf(language) is not { } rendition || !await dubs.HasAsync(videoId, language, token)) return Results.NotFound();
                 var link = await storage.GetPlaybackUrlAsync(videoId, rendition, TimeSpan.FromMinutes(10), token);
                 return link is not null ? Results.Redirect(link.AbsoluteUri) : VideoRelay.Serve(storage, videoId, rendition, "audio/mp4", asked: false);
             })

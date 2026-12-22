@@ -94,4 +94,18 @@ public sealed class EfCaptionQueueStore(PlatformDbContext db) : ICaptionQueueSto
             .Select(caption => caption.VideoId)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<Guid>> SignedWordByWordAsync(CancellationToken cancellationToken)
+    {
+        var signs = CaptionLanguages.SignLanguage;
+        var portuguese = CaptionLanguages.Portuguese;
+        var ready = CaptionStatus.Ready;
+        var wordByWord = VLibrasGlossTranslator.WordByWord;
+        return await db.PlatformVideoCaptions.AsNoTracking()
+            .Where(caption => caption.Language == signs && caption.Status == ready && caption.Engine == wordByWord && !caption.Revised)
+            .Where(caption => db.PlatformVideoCaptions.Any(source =>
+                source.VideoId == caption.VideoId && source.Language == portuguese && source.Status == ready && source.Vtt != null))
+            .Select(caption => caption.VideoId)
+            .ToListAsync(cancellationToken);
+    }
 }

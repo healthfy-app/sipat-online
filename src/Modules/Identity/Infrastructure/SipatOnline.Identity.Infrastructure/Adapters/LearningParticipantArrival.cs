@@ -1,7 +1,7 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Users;
 using SipatOnline.Identity.Domain.Users;
-using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Learning.Application.Distribution;
 
 namespace SipatOnline.Identity.Infrastructure.Adapters;
 

@@ -93,7 +93,8 @@ describe('collaborators', () => {
     expect(screen.getByRole('region', { name: 'Resumo dos colaboradores' })).toHaveTextContent('3');
 
     await user.type(screen.getByRole('searchbox'), 'ana');
-    expect(within(table).getAllByRole('row')).toHaveLength(2);
+    // the list follows the search once the typing pauses
+    await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(2));
     expect(within(table).getByText('Ana Lima')).toBeVisible();
     await user.clear(screen.getByRole('searchbox'));
     await user.selectOptions(screen.getByLabelText('Situação'), 'completed');

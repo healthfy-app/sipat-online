@@ -17,7 +17,7 @@ import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
 import { Avatar } from '@/profile/Avatar';
-import { useUnitScope } from '@/trainings/unitScope';
+import { usePlaceReset, useUnitScope } from '@/trainings/unitScope';
 import { cascade } from '@/ui/motion';
 import { cardBand, cardTheme } from './cardColors';
 import { Cracha } from './Cracha';
@@ -52,7 +52,7 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
     const timer = window.setTimeout(() => { setSearch(query.trim()); setOffset(0); }, 300);
     return () => window.clearTimeout(timer);
   }, [query]);
-  useEffect(() => { setOffset(0); setSelected(new Set()); }, [place]);
+  usePlaceReset(() => { setOffset(0); setSelected(new Set()); });
 
   const asked = useRef(0);
   const load = useCallback(async (quiet = false) => {

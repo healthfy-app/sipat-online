@@ -40,16 +40,13 @@ import { countOf } from './learning/trainings';
 import { isCompanyPanelMode } from './companies/companyContextMode';
 import { linkedTraining } from './trainings/trainingLink';
 
-import { OperationNav } from './OperationNav';
 import { ReactionTabs } from './comments/ReactionTabs';
 import LoginPage from './login/LoginPage';
-import CompanyNav from './companies/CompanyNav';
 import PlanMedal from './companies/PlanMedal';
 import { BrandThemeContext, BuddyBrandContext, buddyBrand, tenantTheme } from './branding';
 import { reloadForNewVersion } from './lib/newVersion';
 import { operationPages } from './operationPages';
 import { afterSignIn, stagePages } from './stagePages';
-import { CompanyAdminNav } from './shell/CompanyAdminNav';
 import { SidebarAccount } from './shell/SidebarAccount';
 import ScrollToTopOnNavigate from './shell/ScrollToTopOnNavigate';
 import TenantIdentity from './shell/TenantIdentity';
@@ -60,11 +57,11 @@ import ClosedCompanyScreen from './access/ClosedCompanyScreen';
 import ReadOnlyFence from './access/ReadOnlyFence';
 import PlanDoor from './plans/PlanDoor';
 import { useNewVersionReload } from './versionWatch';
-import VideoUploadTray from './videoUploads/VideoUploadTray';
+import UploadTrayDoor from './videoUploads/UploadTrayDoor';
 import { PartnerCompanyBanner, partnerActing, partnerCompanyKey, partnerPages, partnerPortalTenant, resells, restorePartnerCompany } from './partners/partnerPages';
 
-// The pages of the company's administration and of the operation load when they are opened: a participant, who only
-// ever sees the learning pages, does not download them.
+// The pages of the company's administration and of the operation, and their menus, load when they are opened: a
+// participant, who only ever sees the learning pages, does not download them.
 const SipatsPage = lazy(() => import('./sipatBuilder/SipatsPage').catch(reloadForNewVersion));
 const CompanyHome = lazy(() => import('./companies/CompanyHome').catch(reloadForNewVersion));
 const CollaboratorsPage = lazy(() => import('./collaborators/CollaboratorsPage').catch(reloadForNewVersion));
@@ -99,6 +96,9 @@ const ChatTaste = lazy(() => import('./chat/ChatTaste').catch(reloadForNewVersio
 const PlanPage = lazy(() => import('./plans/PlanPage').catch(reloadForNewVersion));
 const AdministrationPage = lazy(() => import('./coordination/AdministrationPage').catch(reloadForNewVersion));
 const SignupDeskPage = lazy(() => import('./signup/SignupDeskPage').catch(reloadForNewVersion));
+const OperationNav = lazy(() => import('./OperationNav').then(module => ({ default: module.OperationNav })).catch(reloadForNewVersion));
+const CompanyNav = lazy(() => import('./companies/CompanyNav').catch(reloadForNewVersion));
+const CompanyAdminNav = lazy(() => import('./shell/CompanyAdminNav').then(module => ({ default: module.CompanyAdminNav })).catch(reloadForNewVersion));
 
 type AppState =
   | { status: 'loading' }
@@ -468,7 +468,7 @@ export default function App() {
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-        <VideoUploadTray />
+        <UploadTrayDoor session={state.session} />
       </BrowserRouter>
     </main>
     </BuddyBrandContext.Provider>
@@ -584,7 +584,7 @@ function ProtectedPortal({
 
   // the same links serve the desktop sidebar and the phone menu
   const sidebarNav = (
-    <>
+    <Suspense fallback={null}>
       {/* the unit the company is looked at through: it sits above the menu it filters, in the side bar and in the phone's menu */}
       {/* inside a company the operation's menu shows the unit in the company's own card (see CompanyNav) */}
       {companyPages && !(isPlatformOperator && !isPlatformCompanyContext && companyWorkspaceId) && <UnitMenu manageHref={manages && location.pathname.startsWith('/admin') ? '/admin/cadastro' : undefined} />}
@@ -593,7 +593,7 @@ function ProtectedPortal({
         scope={!mine ? 'GESTÃO DA EMPRESA' : session.coordinates.length > 1 ? 'GESTÃO DAS UNIDADES' : 'GESTÃO DA UNIDADE'} />}
       {isPlatformOperator && !isPlatformCompanyContext && companyWorkspaceId && <CompanyNav companyId={companyWorkspaceId} />}
       {isPlatformOperator && !isPlatformCompanyContext && !companyWorkspaceId && <OperationNav />}
-    </>
+    </Suspense>
   );
 
   return (

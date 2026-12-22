@@ -129,9 +129,13 @@ export interface PlanRefusal { plan: CompanyPlan; feature?: string }
 export const companyClosed = 'sipat:company-closed';
 export interface ClosedRefusal { accessUntil?: string; company?: string }
 
+/** A token asked on a stuck mobile network gives up, so the writes waiting for it fail and retry instead of hanging. */
+const ANTIFORGERY_TIMEOUT_MS = 15_000;
+
 async function getAntiforgeryToken(): Promise<string> {
   const response = await fetch('/api/identity/antiforgery', {
     credentials: 'include',
+    signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(ANTIFORGERY_TIMEOUT_MS) : undefined,
     headers: { Accept: 'application/json' },
   });
 
@@ -149,14 +153,26 @@ async function getAntiforgeryToken(): Promise<string> {
 
 /** Reused across writes: one GET /antiforgery per session instead of one per save. */
 let cachedAntiforgeryToken: string | null = null;
+/** The one being asked: a write that comes while it is on its way waits for it instead of asking again. */
+let pendingAntiforgeryToken: Promise<string> | null = null;
 
 /** The next write fetches a fresh token (the signed-in person changed or the session ended). */
 export function forgetAntiforgeryToken(): void {
   cachedAntiforgeryToken = null;
+  pendingAntiforgeryToken = null;
 }
 
 export async function currentAntiforgeryToken(): Promise<string> {
-  return cachedAntiforgeryToken ?? (cachedAntiforgeryToken = await getAntiforgeryToken());
+  if (cachedAntiforgeryToken) return cachedAntiforgeryToken;
+  const pending = pendingAntiforgeryToken ??= getAntiforgeryToken();
+  try {
+    const token = await pending;
+    // forgotten while it came: it is handed to who asked, and not kept
+    if (pendingAntiforgeryToken === pending) cachedAntiforgeryToken = token;
+    return token;
+  } finally {
+    if (pendingAntiforgeryToken === pending) pendingAntiforgeryToken = null;
+  }
 }
 
 const antiforgeryRejectionTitle = 'Token antifalsificação inválido.';

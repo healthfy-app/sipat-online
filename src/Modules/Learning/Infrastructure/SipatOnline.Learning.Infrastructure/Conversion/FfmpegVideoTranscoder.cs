@@ -12,11 +12,12 @@ public sealed class FfmpegVideoTranscoder(VideoConversionOptions options)
 
     public static IReadOnlyList<string> ArgumentsFor(string inputPath, string outputPath, VideoRendition rendition)
     {
-        var (height, profile, videoBitrate, maxRate, bufferSize, audioBitrate) = rendition switch
+        // Quality with a ceiling: a calm scene takes only the bits it needs, and a busy one is not starved by an average.
+        var (height, profile, quality, maxRate, bufferSize, audioBitrate) = rendition switch
         {
-            VideoRendition.Sd480 => (480, "main", "1M", "1250k", "2M", "96k"),
-            VideoRendition.Fhd1080 => (1080, "high", "4M", "5M", "8M", "128k"),
-            _ => (720, "high", "2M", "2500k", "4M", "128k")
+            VideoRendition.Sd480 => (480, "main", "25", "1M", "2M", "96k"),
+            VideoRendition.Fhd1080 => (1080, "high", "23", "5M", "8M", "128k"),
+            _ => (720, "high", "23", "2500k", "4M", "128k")
         };
 
         return
@@ -25,7 +26,7 @@ public sealed class FfmpegVideoTranscoder(VideoConversionOptions options)
             "-i", inputPath,
             "-vf", $"scale=-2:'min({height},trunc(ih/2)*2)'",
             "-c:v", "libx264", "-profile:v", profile, "-pix_fmt", "yuv420p", "-preset", "veryfast",
-            "-b:v", videoBitrate, "-maxrate", maxRate, "-bufsize", bufferSize,
+            "-crf", quality, "-maxrate", maxRate, "-bufsize", bufferSize,
             "-c:a", "aac", "-b:a", audioBitrate,
             "-movflags", "+faststart",
             outputPath

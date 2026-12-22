@@ -56,11 +56,11 @@ public static class LessonMediaEndpoints
                 Guid lessonId,
                 string language,
                 LessonMediaAccessService access,
-                SipatOnline.Learning.Infrastructure.Captions.VideoDubProcessor dubs,
+                SipatOnline.Learning.Application.Dubs.DubCommands dubs,
                 IPlatformCourseVideoStorage storage,
                 CancellationToken cancellationToken) =>
             {
-                if (SipatOnline.Infrastructure.Learning.PlatformVideoDubEntity.RenditionOf(language) is not { } rendition)
+                if (SipatOnline.Learning.Application.Dubs.DubLanguages.RenditionOf(language) is not { } rendition)
                 {
                     return Results.NotFound();
                 }

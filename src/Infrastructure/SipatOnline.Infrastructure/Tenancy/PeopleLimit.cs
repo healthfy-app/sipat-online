@@ -22,7 +22,7 @@ public static class PeopleLimit
     public static async Task<(int Limit, int Room)?> RoomAsync(PlatformDbContext db, Guid tenantId, CancellationToken token)
     {
         var limit = await db.Tenants.AsNoTracking().Where(item => item.Id == tenantId).Select(item => item.MaxPeople).SingleOrDefaultAsync(token);
-        return limit is { } maximum ? (maximum, Math.Max(0, maximum - await CountAsync(db, tenantId, token))) : null;
+        return limit is { } maximum ? (maximum, CompanyPeopleLimit.Room(maximum, await CountAsync(db, tenantId, token))) : null;
     }
 
     /// <summary>
@@ -36,8 +36,8 @@ public static class PeopleLimit
         // a company without a limit does not wait in line
         if (!await db.Tenants.AnyAsync(item => item.Id == tenantId && item.MaxPeople != null, token)) return null;
         await db.Database.ExecuteSqlInterpolatedAsync($"""SELECT 1 FROM tenancy."Tenants" WHERE "Id" = {tenantId} FOR UPDATE""", token);
-        return await RoomAsync(db, tenantId, token) is { } seats && adding > seats.Room
-            ? TenancyErrors.PeopleLimitReached(seats.Limit, seats.Room, told) : null;
+        var limit = await db.Tenants.AsNoTracking().Where(item => item.Id == tenantId).Select(item => item.MaxPeople).SingleOrDefaultAsync(token);
+        return limit is { } maximum ? CompanyPeopleLimit.Refusal(maximum, await CountAsync(db, tenantId, token), adding, told) : null;
     }
 
     public static string Message(int limit, int room, bool told = true) => CompanyPeopleLimit.Message(limit, room, told);
