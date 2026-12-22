@@ -16,6 +16,16 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.69.0', date: '22/12/2026', title: 'As conquistas do participante ganham destaque',
+    changes: [
+      { kind: 'novo', text: 'Quando a pessoa conclui o dia, o aviso aparece em destaque, no verde da marca, com a engrenagem da SIPAT Online e uma linha amarela. Quem volta a um dia já concluído vê o aviso de sempre.' },
+      { kind: 'novo', text: 'O certificado novo chega em destaque na tela "Meus certificados", também quando é emitido sozinho, e o treinamento concluído ganhou o atalho "Ver meu certificado".' },
+      { kind: 'novo', text: 'O selo do ranking dos jogos avisa quando a pessoa subiu de posição desde a última visita.' },
+      { kind: 'melhoria', text: 'Ao terminar um vídeo, uma linha amarela marca o "Concluído" na hora.' },
+      { kind: 'correcao', text: 'Com um treinamento só, a caixa dele em "Meus treinamentos" não ocupa mais a tela inteira de ponta a ponta.' },
+    ],
+  },
+  {
     version: '1.68.0', date: '21/12/2026', title: 'Mais rápido e mais seguro por dentro',
     changes: [
       { kind: 'melhoria', text: 'A tela inicial do participante, o chat, os sorteios, o catálogo de vídeos, a importação da planilha e os relatórios de participação abrem mais rápido: o sistema faz bem menos consultas ao banco em cada tela.' },
