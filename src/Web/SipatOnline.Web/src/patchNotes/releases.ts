@@ -23,6 +23,9 @@ export const releases: Release[] = [
       { kind: 'novo', text: 'O selo do ranking dos jogos avisa quando a pessoa subiu de posição desde a última visita.' },
       { kind: 'melhoria', text: 'Ao terminar um vídeo, uma linha amarela marca o "Concluído" na hora.' },
       { kind: 'correcao', text: 'Com um treinamento só, a caixa dele em "Meus treinamentos" não ocupa mais a tela inteira de ponta a ponta.' },
+    version: '1.68.1', date: '22/12/2026', title: 'Entrada da marca no login da operação',
+    changes: [
+      { kind: 'melhoria', text: 'Na tela de entrada da equipe da SIPAT Online, a marca ganhou uma entrada curta: a engrenagem abre, uma linha amarela se estende sob o nome e o texto sobe. O formulário já está pronto para uso desde o primeiro instante, e a tela de entrada das empresas não mudou.' },
     ],
   },
   {
