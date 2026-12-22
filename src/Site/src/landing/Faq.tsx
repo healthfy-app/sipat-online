@@ -36,24 +36,24 @@ function WaysToPay() {
 export function Faq() {
   return (
     <section id="duvidas" className="bg-surface py-16 lg:py-20">
-      <div className={cn(container, 'grid gap-12 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.6fr)]')}>
+      <div className={cn(container, 'grid gap-12 lg:grid-cols-[minmax(0,0.6fr)_minmax(0,1.75fr)]')}>
         <div className="flex flex-col gap-4">
           <h2 className={display}><Words parts="Dúvidas" /></h2>
           <Reveal as="p" delay={120} className="text-[17px] leading-relaxed text-muted">
             Não achou o que queria? <a href={whatsapp()} target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline underline-offset-4 hover:text-ink">Chame no WhatsApp</a> ou escreva para <a href={mailTo()} className="font-bold text-brand underline underline-offset-4 [overflow-wrap:anywhere] hover:text-ink">{contactEmail}</a>.
           </Reveal>
         </div>
-        <Reveal delay={120} className="flex flex-col">
+        <Reveal delay={120} className="flex flex-col lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10">
           {questions.map(item => (
             <details key={item.q}
               className="group border-b border-line [interpolate-size:allow-keywords] [&::details-content]:h-0 [&::details-content]:overflow-clip open:[&::details-content]:h-auto motion-safe:[&::details-content]:transition-[height,content-visibility] motion-safe:[&::details-content]:transition-discrete motion-safe:[&::details-content]:duration-300 motion-safe:[&::details-content]:ease-out">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-6 text-lg font-extrabold sm:text-[19px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-4 text-base font-extrabold sm:text-[17px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
                 {item.q}
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-canvas text-ink transition-[rotate,background-color] duration-300 ease-out group-open:rotate-45 group-open:bg-signal">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-canvas text-ink transition-[rotate,background-color] duration-300 ease-out group-open:rotate-45 group-open:bg-signal">
                   <Plus aria-hidden="true" className="size-5" />
                 </span>
               </summary>
-              <p className="max-w-[720px] pb-6 text-base leading-relaxed text-muted">{item.a}</p>
+              <p className="max-w-[720px] pb-5 text-[15px] leading-relaxed text-muted">{item.a}</p>
             </details>
           ))}
         </Reveal>

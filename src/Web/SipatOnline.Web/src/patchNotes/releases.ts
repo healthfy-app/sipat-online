@@ -16,6 +16,12 @@ export interface Release {
  */
 export const releases: Release[] = [
   {
+    version: '1.68.1', date: '22/12/2026', title: 'Entrada da marca no login da operação',
+    changes: [
+      { kind: 'melhoria', text: 'Na tela de entrada da equipe da SIPAT Online, a marca ganhou uma entrada curta: a engrenagem abre, uma linha amarela se estende sob o nome e o texto sobe. O formulário já está pronto para uso desde o primeiro instante, e a tela de entrada das empresas não mudou.' },
+    ],
+  },
+  {
     version: '1.68.0', date: '21/12/2026', title: 'Mais rápido e mais seguro por dentro',
     changes: [
       { kind: 'melhoria', text: 'A tela inicial do participante, o chat, os sorteios, o catálogo de vídeos, a importação da planilha e os relatórios de participação abrem mais rápido: o sistema faz bem menos consultas ao banco em cada tela.' },
