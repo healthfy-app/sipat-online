@@ -6,7 +6,11 @@ import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
 
 /** Where the participant stands in the company: no position yet when they have not finished a game that counts. */
-export interface Standing { position: number | null; points: number }
+export interface Standing {
+  position: number | null; points: number;
+  /** How many places up since this device last showed it; only on the visit that finds it out. */
+  rose?: number;
+}
 
 /** What the badge last showed, by person: it is back at once on the next visit, without waiting for the answer. */
 const storageKey = (participantId: string) => `sipat:ranking-badge:${participantId}`;
@@ -40,7 +44,9 @@ export function useRankingStanding(participantId?: string, enabled = true): Stan
       if (!active) return;
       const next = ranking.visible === false ? null
         : { position: ranking.me?.position ?? null, points: ranking.me?.points ?? 0 };
-      setStanding(next);
+      const before = remembered(participantId)?.position ?? null;
+      const rose = next && next.position !== null && before !== null && next.position < before ? before - next.position : 0;
+      setStanding(next && rose ? { ...next, rose } : next);
       remember(participantId, next);
     }, () => undefined);
     return () => { active = false; };
@@ -61,8 +67,9 @@ export default function RankingBadge({ standing, gold = false, className }: {
   if (!standing) return null;
   const ranked = standing.position !== null;
   const points = standing.points.toLocaleString('pt-BR');
+  const rose = standing.rose ? `subiu ${standing.rose} ${standing.rose === 1 ? 'posição' : 'posições'}` : null;
   return <Link
-    aria-label={ranked ? `Você está em ${standing.position}º lugar no ranking dos jogos, com ${points} pontos. Abrir o ranking.` : 'Você tem 0 pontos no ranking dos jogos. Abrir o ranking.'}
+    aria-label={ranked ? `Você está em ${standing.position}º lugar no ranking dos jogos, com ${points} pontos${rose ? `: ${rose}` : ''}. Abrir o ranking.` : 'Você tem 0 pontos no ranking dos jogos. Abrir o ranking.'}
     className={cn(
       'group relative inline-flex min-h-12 items-center gap-2.5 overflow-hidden rounded-full py-1.5 pr-3.5 pl-1.5 font-display no-underline',
       'shadow-[0_12px_26px_-14px_rgb(0_0_0/70%)] transition-transform duration-200 ease-out-soft motion-safe:animate-rise-in',
@@ -75,13 +82,13 @@ export default function RankingBadge({ standing, gold = false, className }: {
   >
     <span aria-hidden="true" className={cn(
       'grid h-9 min-w-9 place-items-center rounded-full px-2 text-base font-bold tabular-nums',
-      'bg-(--rank-deep,#0b241f)', gold ? 'text-signal' : 'text-[#e3e9ee]',
+      'bg-(--rank-deep,#0b241f)', gold ? 'text-signal' : 'text-[#e3e9ee]', rose && 'motion-safe:animate-seal',
     )}>
       {ranked ? `${standing.position}º` : <Trophy className="size-[1.125rem]" />}
     </span>
     <span aria-hidden="true" className="grid text-left leading-[1.15]">
       <strong className="text-[0.9375rem] font-bold">{ranked ? 'no ranking dos jogos' : 'Ranking dos jogos'}</strong>
-      <span className="font-rank text-[0.8125rem] font-normal opacity-85">{ranked ? `${points} pontos · ver ranking` : '0 pontos · jogue para entrar'}</span>
+      <span className="font-rank text-[0.8125rem] font-normal opacity-85">{ranked ? `${points} pontos · ${rose ?? 'ver ranking'}` : '0 pontos · jogue para entrar'}</span>
     </span>
     <ChevronRight aria-hidden="true" className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
     {/* a light passes over it from time to time */}

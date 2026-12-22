@@ -160,7 +160,7 @@ export default function TrainingsPage({ participantName, participantId, setSumma
       </section>}
 
       {ready && trainings.length > 0 && <ul aria-label="Seus treinamentos" className={cn('m-0 grid list-none gap-6 p-0', columns(trainings.length), cascade)} key={filter ?? 'all'}>
-        {listed.map((training, index) => <li className="min-w-0" key={training.id}>
+        {listed.map((training, index) => <li className={cn('min-w-0', trainings.length === 1 && 'mx-auto w-full max-w-[72rem]')} key={training.id}>
           <TrainingBox alone={trainings.length === 1} draw={draws.some(draw => draw.sipatEventId === training.id)} eager={index < 4} onOpen={event => travel(event, training.id)} playTo={getPlayPath(training, tracks, experiences)}
             to={getTrainingPath(training, trainings)} training={training} />
         </li>)}
