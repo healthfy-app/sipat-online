@@ -1,4 +1,4 @@
-using System.Globalization;
+using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Domain.Catalog;
 
@@ -27,5 +27,5 @@ public static class CompanyVideoQuota
         $"Não há espaço para este vídeo: a sua empresa usa {Gigabytes(used)} de {Gigabytes(quota)}. Exclua vídeos que não usa mais ou fale com a operação.";
 
     private static string Gigabytes(long bytes) =>
-        (bytes / (double)BytesPerGigabyte).ToString("0.#", CultureInfo.GetCultureInfo("pt-BR")) + " GB";
+        (bytes / (double)BytesPerGigabyte).ToString("0.#", Portuguese.Culture) + " GB";
 }

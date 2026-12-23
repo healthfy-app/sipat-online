@@ -1,3 +1,5 @@
+using SipatOnline.BuildingBlocks.Domain;
+
 namespace SipatOnline.Learning.Application.Ranking;
 
 /// <summary>Who is ahead in a ranking: people by their points, units and sectors by the points per person.</summary>
@@ -7,7 +9,7 @@ public static class RankingOrder
     public static IReadOnlyList<RankedPlayer> Rank(IEnumerable<RankingPlayer> players) =>
         players.Where(player => player.Points > 0)
             .OrderByDescending(player => player.Points).ThenByDescending(player => player.Stars)
-            .ThenBy(player => player.Reached).ThenBy(player => player.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(player => player.Reached).ThenBy(player => player.Name, Portuguese.ByName)
             .Select((player, index) => new RankedPlayer(index + 1, player)).ToArray();
 
     /// <summary>The units, by points per person; people without one are left out.</summary>
@@ -33,6 +35,6 @@ public static class RankingOrder
 
     private static IReadOnlyList<RankedGroup> Place(IEnumerable<RankedGroup> groups) =>
         groups.OrderByDescending(group => group.Average).ThenByDescending(group => group.Players)
-            .ThenBy(group => group.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(group => group.Within, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(group => group.Name, Portuguese.ByName).ThenBy(group => group.Within, Portuguese.ByName)
             .Select((group, index) => group with { Position = index + 1 }).ToArray();
 }
