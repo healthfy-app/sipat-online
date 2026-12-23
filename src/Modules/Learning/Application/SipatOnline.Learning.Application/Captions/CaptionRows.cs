@@ -22,4 +22,19 @@ public static class CaptionRows
     public static async Task QueueTranslationAsync(
         this ICaptionJobs jobs, Guid videoId, string language, bool keepRevised, DateTimeOffset now, CancellationToken cancellationToken) =>
         (await jobs.FindOrAddAsync(videoId, language, cancellationToken)).QueueTranslation(keepRevised, now);
+
+    /// <summary>
+    /// The translations of many videos to the queue, read with one query whatever the size of the library; saved by the
+    /// caller. Made again by themselves: one corrected by a person, or turned off, is left alone.
+    /// </summary>
+    public static async Task QueueTranslationsAsync(
+        this ICaptionJobs jobs, IReadOnlyCollection<Guid> videoIds, string language, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var kept = await jobs.FindManyAsync(videoIds, language, cancellationToken);
+        foreach (var videoId in videoIds)
+        {
+            if (!kept.TryGetValue(videoId, out var caption)) jobs.Add(caption = new VideoCaption(videoId, language));
+            caption.QueueTranslation(keepRevised: true, now);
+        }
+    }
 }

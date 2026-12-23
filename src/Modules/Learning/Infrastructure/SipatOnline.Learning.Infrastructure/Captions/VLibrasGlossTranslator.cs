@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
+using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
@@ -13,15 +14,15 @@ namespace SipatOnline.Learning.Infrastructure.Captions;
 public sealed partial class VLibrasGlossTranslator(HttpClient http, VideoCaptionOptions options, ILogger<VLibrasGlossTranslator> logger)
     : ITextTranslator
 {
+    /// <summary>What made the signs: the translator.</summary>
     public const string Translated = "vlibras";
+
+    /// <summary>What made the signs: the words themselves, for at least one sentence, because the translator was out.</summary>
     public const string WordByWord = "vlibras-word-by-word";
 
-    /// <summary>What made the last answer: the translator, or the words themselves when it was out.</summary>
-    public string Engine { get; private set; } = Translated;
-
-    public async Task<IReadOnlyList<string>> TranslateAsync(IReadOnlyList<string> sentences, string language, CancellationToken cancellationToken)
+    public async Task<TranslatedText> TranslateAsync(IReadOnlyList<string> sentences, string language, CancellationToken cancellationToken)
     {
-        Engine = Translated;
+        var engine = Translated;
         var glosses = new List<string>(sentences.Count);
         var translatorOut = false;
         foreach (var sentence in sentences)
@@ -38,7 +39,7 @@ public sealed partial class VLibrasGlossTranslator(HttpClient http, VideoCaption
                 {
                     if (!options.LibrasFallback)
                     {
-                        throw new InvalidOperationException("O tradutor de Libras do governo (VLibras) não respondeu. Tente de novo mais tarde.", exception);
+                        throw new WorkFailedException("O tradutor de Libras do governo (VLibras) não respondeu. Tente de novo mais tarde.", exception);
                     }
 
                     logger.LogWarning(exception, "The VLibras translator is out: the sentences go word by word");
@@ -49,13 +50,13 @@ public sealed partial class VLibrasGlossTranslator(HttpClient http, VideoCaption
             if (string.IsNullOrWhiteSpace(gloss))
             {
                 gloss = Words(sentence);
-                Engine = WordByWord;
+                engine = WordByWord;
             }
 
             glosses.Add(gloss);
         }
 
-        return glosses;
+        return new TranslatedText(glosses, engine);
     }
 
     /// <summary>The sentence as the avatar takes it without a translation: its words, in capitals, with no punctuation.</summary>

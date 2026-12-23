@@ -30,6 +30,14 @@ public sealed class FfmpegProbe(VideoConversionOptions options)
             : null;
     }
 
+    /// <summary>Whether the file has a sound track; null when it cannot be told.</summary>
+    public async Task<bool?> HasSoundAsync(string path, CancellationToken cancellationToken)
+    {
+        var run = await AskAsync(
+            ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=codec_type", "-of", "csv=p=0", path], cancellationToken);
+        return run is { ExitCode: 0 } ? !string.IsNullOrWhiteSpace(run.Output) : null;
+    }
+
     /// <summary>One question to ffprobe; null when it could not even run.</summary>
     private async Task<ProcessRun?> AskAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {

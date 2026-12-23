@@ -8,8 +8,7 @@ public sealed class MissingTranslations(ICaptionQueueStore queue, ICaptionJobs j
     {
         if (!CaptionLanguages.IsTranslation(language)) return 0;
         var videos = await queue.WithoutTranslationAsync(language, cancellationToken);
-        foreach (var videoId in videos)
-            await jobs.QueueTranslationAsync(videoId, language, keepRevised: true, clock.GetUtcNow(), cancellationToken);
+        await jobs.QueueTranslationsAsync(videos, language, clock.GetUtcNow(), cancellationToken);
         await jobs.SaveAsync(cancellationToken);
         return videos.Count;
     }
