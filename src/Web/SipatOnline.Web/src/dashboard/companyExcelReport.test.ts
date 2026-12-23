@@ -84,7 +84,7 @@ describe('company Excel report', () => {
 
   it('names the file after the company and day', () => {
     expect(excelReportFileName('Indústria São José', new Date('2026-11-22T02:00:00Z'))).toBe('relatorio-treinamentos-industria-sao-jose-2026-11-21.xlsx');
-    expect(excelReportFileName('Indústria São José', new Date(2026, 10, 21), 'Treinamento contra incêndios'))
+    expect(excelReportFileName('Indústria São José', new Date('2026-11-22T02:00:00Z'), 'Treinamento contra incêndios'))
       .toBe('relatorio-treinamento-contra-incendios-industria-sao-jose-2026-11-21.xlsx');
   });
 
