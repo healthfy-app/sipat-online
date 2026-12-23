@@ -3,10 +3,11 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SipatOnline.Engagement.Application.Chat;
+using SipatOnline.Engagement.Infrastructure.Comments;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Engagement.Infrastructure.Comments;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Tenancy.Application.Provisioning;
 
@@ -261,7 +262,7 @@ public sealed class VideoLikeApiTests
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-            await CommentRetention.PurgeAsync(db, DateTimeOffset.UtcNow.AddDays(181), CancellationToken.None);
+            await new CommentRetention(db, new ChatOptions()).PurgeAsync(DateTimeOffset.UtcNow.AddDays(181), CancellationToken.None);
             var left = await db.VideoComments.AsNoTracking().Select(item => item.Id).ToListAsync();
             Assert.Equal(second, Assert.Single(left));
             Assert.All(await db.CommentLikes.AsNoTracking().ToListAsync(), item => Assert.Equal(second, item.CommentId));

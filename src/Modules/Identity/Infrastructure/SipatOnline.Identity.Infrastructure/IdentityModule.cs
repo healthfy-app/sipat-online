@@ -83,7 +83,11 @@ public static class IdentityModule
         services.AddScoped<ISignupRequestQueries, EfSignupRequestQueries>();
         services.AddScoped<ISignupEntryStore, EfSignupEntryStore>();
         services.AddScoped<ISignupArrival, LearningSignupArrival>();
-        services.AddOptions<SignupOptions>().BindConfiguration(SignupOptions.SectionName);
+        services.AddOptions<SignupOptions>().BindConfiguration(SignupOptions.SectionName)
+            .Validate(options => options.PendingKept > TimeSpan.Zero && options.RefusedKept > TimeSpan.Zero,
+                $"{SignupOptions.SectionName}: {nameof(SignupOptions.PendingKept)} and {nameof(SignupOptions.RefusedKept)} must be greater than zero.")
+            .ValidateOnStart();
+        services.AddScoped<IRetention, SignupRetention>();
         services.AddScoped<IVideoStorageOrigin, LearningVideoStorageOrigin>();
         services.AddScoped<ICompanyReach, EfCompanyReach>();
         // the session says which company it is of, and whether there are units (TenantClaimsPrincipalFactory)

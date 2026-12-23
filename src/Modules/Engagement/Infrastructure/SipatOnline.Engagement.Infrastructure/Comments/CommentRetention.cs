@@ -1,15 +1,17 @@
+using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Engagement.Application.Chat;
 using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Chat;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
-/// <summary>How long a comment is kept: the same time as the chat's messages.</summary>
-public static class CommentRetention
+/// <summary>The comments past their time, with their answers, except what is kept as evidence. They last as long as the chat's messages.</summary>
+public sealed class CommentRetention(PlatformDbContext db, ChatOptions options) : IRetention
 {
-    /// <summary>The comments past their time, with their answers, except where one of them is kept as evidence.</summary>
-    public static Task<int> PurgeAsync(PlatformDbContext db, DateTimeOffset now, CancellationToken token)
+    public string Subject => "video comments";
+
+    public Task<int> PurgeAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var limit = now - ChatStorage.Kept;
-        return db.DeleteThreadsAsync(db.VideoComments.Where(item => item.SentAt < limit), token);
+        var limit = now - options.Kept;
+        return db.DeleteThreadsAsync(db.VideoComments.Where(item => item.SentAt < limit), cancellationToken);
     }
 }
