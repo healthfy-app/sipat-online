@@ -1,9 +1,17 @@
 import { Component, type ReactNode } from 'react';
 import { button, stepTitle } from './ui';
 
+type Props = { address: string; children: ReactNode };
+type State = { failed: boolean; address: string };
+
 /** What shows when a page of the site cannot be drawn, as when one of its pieces does not arrive: never a blank screen. */
-export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+export class ErrorBoundary extends Component<Props, State> {
+  state: State = { failed: false, address: this.props.address };
+
+  /** Another address is another try: the browser's "back" leaves the error behind. */
+  static getDerivedStateFromProps({ address }: Props, state: State) {
+    return address === state.address ? null : { failed: false, address };
+  }
 
   static getDerivedStateFromError() {
     return { failed: true };
