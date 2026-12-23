@@ -145,6 +145,39 @@ public sealed class SiteLettersTests
     }
 
     [Theory]
+    [InlineData("SANTOS IND.COM.LTDA")]
+    [InlineData("Loja.com")]
+    [InlineData("premio.vip")]
+    [InlineData("SILVA E SOUZA LTDA.ME")]
+    [InlineData("Padaria S.A.")]
+    [InlineData("contato@premio")]
+    [InlineData("veja www premio")]
+    [InlineData("http://premio")]
+    [InlineData("premio。vip")]
+    public async Task A_name_that_reads_as_an_address_is_not_repeated_to_the_visitor(string text)
+    {
+        var letter = await QuoteByEmail(text, text);
+
+        Assert.Contains(new MailFact("Empresa", "sua empresa"), letter.Content.Facts);
+        Assert.DoesNotContain(letter.Content.Opening, paragraph => paragraph.Contains(text, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("J. C. Silva & Cia. Ltda.")]
+    [InlineData("Boa Safra")]
+    public async Task Any_other_company_name_is_written_in_full(string company) =>
+        Assert.Contains(new MailFact("Empresa", company), (await QuoteByEmail("Ana Lima", company)).Content.Facts);
+
+    private async Task<MailLetter> QuoteByEmail(string name, string company)
+    {
+        var quotes = new FakeQuoteRequestStore();
+        var request = new QuoteRequest(Guid.CreateVersion7(), DateTimeOffset.UnixEpoch, name, "ana@boasafra.com.br", company, null, CompanyPlan.Diamante, 150, 100m,
+            "ORC-3", "email", "planos");
+        await quotes.AddAsync(request, CancellationToken.None);
+        return (await new QuoteSentLetter(quotes, desk, gateway, document).WriteAsync(request.Id, CancellationToken.None))!;
+    }
+
+    [Theory]
     [InlineData(true, true, true, "Pix, cartão de crédito ou boleto")]
     [InlineData(true, true, false, "Pix ou cartão de crédito")]
     [InlineData(true, false, false, "Pix")]

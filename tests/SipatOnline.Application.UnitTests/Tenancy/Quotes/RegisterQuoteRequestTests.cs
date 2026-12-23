@@ -48,26 +48,21 @@ public sealed class RegisterQuoteRequestTests
     }
 
     [Theory]
-    [InlineData("Ganhe em http://premio")]
-    [InlineData("veja www.premio")]
-    [InlineData("premio.com.br")]
-    [InlineData("Acesse bit.ly/abc")]
+    [InlineData("SANTOS IND.COM.LTDA")]
+    [InlineData("Loja.com")]
+    [InlineData("premio.vip")]
+    [InlineData("SILVA E SOUZA LTDA.ME")]
+    [InlineData("Padaria S.A.")]
+    [InlineData("J. C. Silva & Cia. Ltda.")]
     [InlineData("contato@premio.test.com")]
-    [InlineData("duas\nlinhas")]
-    public async Task An_address_of_a_site_goes_neither_in_the_name_nor_in_the_company(string text)
+    public async Task No_name_is_refused_and_it_is_kept_as_it_came(string text)
     {
-        Assert.Equal(QuoteErrors.NameHasAddress, (await Register(Asked with { Name = text })).Error);
-        Assert.Equal(QuoteErrors.CompanyHasAddress, (await Register(Asked with { Company = text })).Error);
-        Assert.Empty(ceiling.Taken);
-    }
+        var taken = await Register(Asked with { Name = text, Company = text });
 
-    [Theory]
-    [InlineData("J.R. Silva Ltda.")]
-    [InlineData("Dr.João")]
-    [InlineData("Boa Safra S.A.")]
-    [InlineData("Cia. Comercial")]
-    public async Task A_name_with_dots_is_still_a_name(string text) =>
-        Assert.True((await Register(Asked with { Name = text, Company = text })).IsSuccess);
+        Assert.True(taken.IsSuccess);
+        var kept = Assert.Single(await store.LatestAsync(10, CancellationToken.None));
+        Assert.Equal((text, text), (kept.Name, kept.Company));
+    }
 
     [Fact]
     public async Task Only_a_cnpj_goes_in_its_place() =>

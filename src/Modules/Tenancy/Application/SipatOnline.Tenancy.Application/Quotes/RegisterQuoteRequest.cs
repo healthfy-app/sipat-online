@@ -36,9 +36,6 @@ public sealed class RegisterQuoteRequest(IQuoteRequestStore store, IQuoteMailCei
             return Result<Guid>.Failure(TenancyErrors.QuoteInvalid);
         }
 
-        if (QuoteRequestRules.HasSiteAddress(name)) return Result<Guid>.Failure(QuoteErrors.NameHasAddress);
-        if (company is not null && QuoteRequestRules.HasSiteAddress(company)) return Result<Guid>.Failure(QuoteErrors.CompanyHasAddress);
-
         if (command.Delivery == "email" && !QuoteRequestRules.IsOurs(plan, command.People, command.Value, number))
             return Result<Guid>.Failure(TenancyErrors.QuoteInvalid);
 
