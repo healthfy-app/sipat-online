@@ -1,8 +1,7 @@
 using PdfSharp.Drawing;
-using PdfSharp.Fonts;
 using PdfSharp.Pdf;
 using QRCoder;
-using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Pdf;
 
 namespace SipatOnline.Tenancy.Infrastructure.Quotes;
 
@@ -30,8 +29,7 @@ internal sealed class QuotePaper : IDisposable
 
     public QuotePaper(string title, string subject)
     {
-        // sets the font resolver all the PDFs share
-        if (GlobalFontSettings.FontResolver is null) _ = new CertificatePdfRenderer();
+        PdfFonts.Ensure();
         document.Info.Title = title;
         document.Info.Subject = subject;
         document.Info.Author = "SIPAT Online";

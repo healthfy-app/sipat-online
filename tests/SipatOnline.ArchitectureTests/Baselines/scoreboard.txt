@@ -68,7 +68,6 @@ file-types	src/Infrastructure/SipatOnline.Infrastructure/Identity/CompanyRegistr
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Identity/LoginAttemptWindowEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/CertificateArchive.cs	4
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/CertificateArchiver.cs	3
-file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/CertificateFontResolver.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/CourseCategoryEntity.cs	2
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/GameRanking.cs	5
 file-types	src/Infrastructure/SipatOnline.Infrastructure/Learning/LearningEngagementEntities.cs	10

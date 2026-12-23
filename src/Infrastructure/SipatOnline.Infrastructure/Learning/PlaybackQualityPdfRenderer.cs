@@ -1,7 +1,7 @@
 using System.Globalization;
 using PdfSharp.Drawing;
-using PdfSharp.Fonts;
 using PdfSharp.Pdf;
+using SipatOnline.Infrastructure.Pdf;
 using SipatOnline.Learning.Application.Quality;
 
 namespace SipatOnline.Infrastructure.Learning;
@@ -13,15 +13,11 @@ public sealed class PlaybackQualityPdfRenderer : IPlaybackQualityPdfRenderer
     private const double PageHeight = 842;
     private const double Margin = 48;
     private const string Family = "SipatCertificate";
-    private static readonly object FontLock = new();
     private static readonly CultureInfo Portuguese = CultureInfo.GetCultureInfo("pt-BR");
 
     public PlaybackQualityPdfRenderer()
     {
-        lock (FontLock)
-        {
-            GlobalFontSettings.FontResolver ??= new CertificateFontResolver();
-        }
+        PdfFonts.Ensure();
     }
 
     public byte[] Render(PlaybackQualityPdfContent content)

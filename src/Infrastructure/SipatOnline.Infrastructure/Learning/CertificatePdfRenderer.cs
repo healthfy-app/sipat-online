@@ -1,23 +1,19 @@
 using System.Globalization;
 using PdfSharp.Drawing;
-using PdfSharp.Fonts;
 using PdfSharp.Pdf;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Infrastructure.Pdf;
 using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Infrastructure.Learning;
 
 public sealed class CertificatePdfRenderer : ICertificatePdfRenderer
 {
-    private static readonly object FontLock = new();
     // the column the text is set in, on an A4 standing page
     private const double TextLeft = 52, TextWidth = 491;
     public CertificatePdfRenderer()
     {
-        lock (FontLock)
-        {
-            GlobalFontSettings.FontResolver ??= new CertificateFontResolver();
-        }
+        PdfFonts.Ensure();
     }
 
     public byte[] Render(ParticipationCertificate certificate)
@@ -244,8 +240,4 @@ public sealed class CertificatePdfRenderer : ICertificatePdfRenderer
         if (duration.TotalMinutes >= 1) return duration.Seconds == 0 ? $"{duration.Minutes} min" : $"{duration.Minutes} min {duration.Seconds} s";
         return $"{Math.Max(1, (int)Math.Round(duration.TotalSeconds))} s";
     }
-
-    internal static Stream Asset(string name) =>
-        typeof(CertificatePdfRenderer).Assembly.GetManifestResourceStream($"SipatOnline.Infrastructure.Learning.Assets.{name}")
-        ?? throw new InvalidOperationException($"Certificate asset is missing: {name}");
 }
