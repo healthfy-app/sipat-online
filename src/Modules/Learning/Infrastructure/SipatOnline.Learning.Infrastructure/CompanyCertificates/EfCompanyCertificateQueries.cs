@@ -12,18 +12,15 @@ public sealed class EfCompanyCertificateQueries(PlatformDbContext db) : ICompany
     /// <summary>The lists' common page: 100 lines.</summary>
     private const int Page = 100;
 
-    public async Task<IReadOnlyList<CompanyCertificate>> ListAsync(Guid tenantId, PeopleScope scope, CancellationToken token) =>
-        await (
-            from certificate in db.ParticipationCertificates.AsNoTracking().OfCompany(tenantId)
-            join user in db.Users.AsNoTracking().OfCompany(tenantId).Within(scope) on certificate.ParticipantId equals user.Id
-            join unit in db.CompanyUnits.AsNoTracking() on user.UnitId equals (Guid?)unit.Id into units
-            from unit in units.DefaultIfEmpty()
-            join sector in db.CompanySectors.AsNoTracking() on user.SectorId equals (Guid?)sector.Id into sectors
-            from sector in sectors.DefaultIfEmpty()
-            select new CompanyCertificate(certificate.Id, user.Id, user.DisplayName, user.EmployeeIdentifier,
-                user.RegistrationNumber, user.IsActive, user.UnitId, unit == null ? null : unit.Name, user.SectorId,
-                sector == null ? null : sector.Name, certificate.SipatEventId, certificate.EventTitle, certificate.IssuedAt,
-                certificate.IsDemonstration, certificate.ArchiveKey != null)).ToArrayAsync(token);
+    public async Task<IReadOnlyList<CompanyCertificate>> ListAsync(Guid tenantId, PeopleScope scope, CancellationToken token)
+    {
+        var reached = db.Users.AsNoTracking().OfCompany(tenantId).Within(scope);
+        return await db.ParticipationCertificates.AsNoTracking().OfCompany(tenantId)
+            .Where(certificate => reached.Any(user => user.Id == certificate.ParticipantId))
+            .Select(certificate => new CompanyCertificate(certificate.Id, certificate.ParticipantId, certificate.SipatEventId,
+                certificate.EventTitle, certificate.IssuedAt, certificate.IsDemonstration))
+            .ToArrayAsync(token);
+    }
 
     public async Task<CertificatePeople> PeopleAsync(Guid tenantId, CertificateFilter filter, int skip, CancellationToken token)
     {
