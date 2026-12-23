@@ -1,6 +1,7 @@
 import { FileSpreadsheet, Gamepad2, Search, Star, Trophy, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getCompanyRanking, getCompanyRegistry, type CompanyRanking, type CompanyRegistry, type RankingPeriod } from '@/api';
+import { getCompanyRanking, type CompanyRanking, type CompanyRegistry, type RankingPeriod } from '@/api';
+import { companyRegistry } from '@/collaborators/companyPeople';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
@@ -45,7 +46,7 @@ export default function CompanyRankingPage({ readOnly = false }: { readOnly?: bo
   const [notice, setNotice] = useState('');
   const [exporting, setExporting] = useState(false);
 
-  useEffect(() => { getCompanyRegistry().then(loaded => setRegistry(Array.isArray(loaded?.sectors) ? loaded : null), () => setRegistry(null)); }, []);
+  useEffect(() => { companyRegistry().then(loaded => setRegistry(Array.isArray(loaded?.sectors) ? loaded : null), () => setRegistry(null)); }, []);
   // the sectors of the unit chosen at the top, or every sector of the company
   const sectors = useMemo(() => {
     const all = (registry?.sectors ?? []).filter(sector => sector.isActive);
