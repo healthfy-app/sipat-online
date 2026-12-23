@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { orderPage } from './checkout/ticket';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { guideAddress } from './components/SiteHeader';
 import HomePage from './landing/HomePage';
 import { companyPage, privacyPage } from './lib/company';
@@ -34,17 +35,19 @@ export default function App() {
   return (
     <>
       <ScrollOnPageChange />
-      <Suspense fallback={<div className="min-h-dvh bg-canvas" />}>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/contratar" element={<CheckoutPage />} />
-          <Route path={orderPage} element={<OrderPage />} />
-          <Route path={guideAddress} element={<SipatPage />} />
-          <Route path={companyPage} element={<CompanyPage />} />
-          <Route path={privacyPage} element={<PrivacyPage />} />
-          <Route path="*" element={<Navigate replace to="/" />} />
-        </Routes>
-      </Suspense>
+      <ErrorBoundary>
+        <Suspense fallback={<div className="min-h-dvh bg-canvas" />}>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/contratar" element={<CheckoutPage />} />
+            <Route path={orderPage} element={<OrderPage />} />
+            <Route path={guideAddress} element={<SipatPage />} />
+            <Route path={companyPage} element={<CompanyPage />} />
+            <Route path={privacyPage} element={<PrivacyPage />} />
+            <Route path="*" element={<Navigate replace to="/" />} />
+          </Routes>
+        </Suspense>
+      </ErrorBoundary>
     </>
   );
 }
