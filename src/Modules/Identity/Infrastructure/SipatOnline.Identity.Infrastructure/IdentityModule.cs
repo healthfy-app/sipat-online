@@ -55,7 +55,6 @@ public static class IdentityModule
         services.AddScoped<AccountOpening>();
         services.AddScoped<CompanyPeopleAccess>();
         services.AddScoped<IValidator<ProvisionUserRequest>, ProvisionUserRequestValidator>();
-        services.AddScoped<IValidator<ListUsersRequest>, ListUsersRequestValidator>();
         services.AddScoped<IValidator<ListParticipantsRequest>, ListParticipantsRequestValidator>();
         // the accounts and the password another module asks for
         services.AddScoped<ICompanyAccounts, CompanyAccounts>();

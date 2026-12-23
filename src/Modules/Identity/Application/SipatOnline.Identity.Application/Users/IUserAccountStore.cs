@@ -17,12 +17,6 @@ public interface IUserAccountStore
         UserId userId,
         CancellationToken cancellationToken);
 
-    Task<UserAccountPage> ListAsync(
-        TenantId tenantId,
-        int offset,
-        int limit,
-        CancellationToken cancellationToken);
-
     Task<UserAccountPage> ListParticipantsAsync(
         TenantId tenantId,
         int offset,

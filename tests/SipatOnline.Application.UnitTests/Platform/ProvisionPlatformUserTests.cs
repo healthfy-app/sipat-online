@@ -106,8 +106,6 @@ public sealed class ProvisionPlatformUserTests
 
         public Task<User?> FindAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<UserAccountPage> ListAsync(TenantId tenantId, int offset, int limit, CancellationToken cancellationToken) => throw new NotSupportedException();
-
         public Task<UserAccountPage> ListParticipantsAsync(TenantId tenantId, int offset, int limit, PeopleScope scope, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 

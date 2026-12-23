@@ -83,30 +83,6 @@ public sealed class EfUserAccountStore(
         return identityUser is null ? null : ToDomain(identityUser);
     }
 
-    public async Task<UserAccountPage> ListAsync(
-        TenantId tenantId,
-        int offset,
-        int limit,
-        CancellationToken cancellationToken)
-    {
-        var tenantUsers = dbContext.Users
-            .AsNoTracking()
-            .OfCompany(tenantId.Value);
-        var totalCount = await tenantUsers.CountAsync(cancellationToken);
-        var users = await tenantUsers
-            .OrderBy(user => user.DisplayName)
-            .ThenBy(user => user.Id)
-            .Skip(offset)
-            .Take(limit)
-            .ToListAsync(cancellationToken);
-
-        return new UserAccountPage(
-            users.Select(ToDomain).ToArray(),
-            offset,
-            limit,
-            totalCount);
-    }
-
     public async Task<UserAccountPage> ListParticipantsAsync(
         TenantId tenantId,
         int offset,

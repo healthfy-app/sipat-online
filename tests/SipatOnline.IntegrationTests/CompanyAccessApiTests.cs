@@ -436,7 +436,7 @@ public sealed class CompanyAccessApiTests
         Assert.Equal("application/pdf", certificatePdf.Content.Headers.ContentType?.MediaType);
         Assert.Equal(HttpStatusCode.NotFound, (await coordinator.GetAsync(
             $"/api/learning/certificates/{foreignCertificate}/pdf")).StatusCode);
-        foreach (var path in new[] { "/api/admin/users", "/api/admin/team", $"/api/admin/learning/tracks/{trackId}/draft", "/api/admin/learning/tracks" })
+        foreach (var path in new[] { "/api/admin/team", $"/api/admin/learning/tracks/{trackId}/draft", "/api/admin/learning/tracks" })
         {
             Assert.Equal(HttpStatusCode.Forbidden, (await coordinator.GetAsync(path)).StatusCode);
         }

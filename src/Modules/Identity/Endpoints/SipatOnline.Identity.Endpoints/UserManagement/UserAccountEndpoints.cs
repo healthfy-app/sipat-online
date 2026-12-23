@@ -12,7 +12,7 @@ using SipatOnline.Identity.Domain.Users;
 namespace SipatOnline.Identity.Endpoints.UserManagement;
 
 /// <summary>
-/// The accounts of the company: the lists, a new account, its name, access, login and password, who administrates the
+/// The accounts of the company: the list, a new account, its name, access, login and password, who administrates the
 /// company, and taking people out of it.
 /// </summary>
 public static class UserAccountEndpoints
@@ -22,20 +22,6 @@ public static class UserAccountEndpoints
         var group = endpoints.MapGroup("/api/admin/users")
             .WithTags("User management")
             .RequireAuthorization("ManageUnits");
-
-        group.MapGet("/", async (
-                int? offset,
-                int? limit,
-                IUseCase<ListUsersRequest, UserAccountPage> listUsers,
-                CancellationToken cancellationToken) =>
-            (await listUsers.HandleAsync(new ListUsersRequest(offset ?? 0, limit ?? 50), cancellationToken))
-                .ToHttp(page => Results.Ok(new UserListResponse(
-                    page.Offset,
-                    page.Limit,
-                    page.TotalCount,
-                    page.Items.Select(ToResponse).ToArray()))))
-            .RequireAuthorization("ManageCompany")
-            .WithName("ListUsers");
 
         endpoints.MapGet("/api/admin/users/participants", async (
                 int? offset,
