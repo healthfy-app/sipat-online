@@ -46,6 +46,9 @@ public static class CatalogErrors
     public static DomainError LessonVideoTitleInvalid { get; } =
         new("learning.platform_course.video_title_invalid", "O título do vídeo pode ter até 200 caracteres.");
 
+    public static DomainError CoverMissing { get; } =
+        new("learning.platform_course.cover_missing", "Selecione uma foto para o treinamento.");
+
     public static DomainError CoverSizeInvalid { get; } =
         new("learning.platform_course.cover_size_invalid", "A foto deve ter entre 1 byte e 2 MB.");
 

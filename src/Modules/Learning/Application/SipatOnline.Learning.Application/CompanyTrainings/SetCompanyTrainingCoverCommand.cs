@@ -2,4 +2,5 @@ using SipatOnline.Learning.Application.Catalog;
 
 namespace SipatOnline.Learning.Application.CompanyTrainings;
 
-public sealed record SetCompanyTrainingCoverCommand(Guid CourseId, CoverFile File);
+/// <param name="File">None when no picture was sent.</param>
+public sealed record SetCompanyTrainingCoverCommand(Guid CourseId, CoverFile? File);
