@@ -1,7 +1,9 @@
 import { Check, ChevronsUpDown, MapPin, Plus, Settings2, TriangleAlert } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { getCompanyRegistry, NO_UNIT, type AudienceTarget, type CompanyRegistry, type Place, type RegistryItem } from '@/api';
+import { registryChangedEvent } from '@/api/registry';
+import { companyRegistry, forgetCompanyPeople } from '@/collaborators/companyPeople';
+import { NO_UNIT, type AudienceTarget, type CompanyRegistry, type Place, type RegistryItem } from '@/api';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { useResetOn } from '@/lib/useResetOn';
@@ -40,8 +42,7 @@ const Context = createContext<UnitScope>(everything);
 export const wholeName = (mine: boolean) => (mine ? 'As minhas unidades' : 'Empresa inteira');
 export const unplacedName = 'Sem unidade';
 
-/** Said by whatever adds, renames or puts away a unit, or moves who is in them, so the switcher at the top follows without a reload. */
-export const registryChangedEvent = 'sipat:registry-changed';
+export { registryChangedEvent };
 /** Many changes in a row (people inactivated one by one) read the registry once, a moment after the last. */
 const settleDelay = 250;
 
@@ -68,11 +69,14 @@ export function UnitScopeProvider({ scopeKey, companyId, enabled, mine = false, 
   const [chosen, setChosen] = useState<Place>(() => read(scopeKey));
 
   useEffect(() => { setChosen(read(scopeKey)); setRegistry(null); }, [scopeKey]);
+  // a unit delegated or taken by someone else: what was kept of the registry does not count
+  const reached = useRef(reaches);
   useEffect(() => {
+    if (reached.current !== reaches) { reached.current = reaches; forgetCompanyPeople(); }
     if (!enabled) { setRegistry(null); return; }
     let current = true;
     let timer = 0;
-    const load = () => getCompanyRegistry(companyId).then(
+    const load = () => companyRegistry(companyId).then(
       loaded => { if (current) setRegistry(Array.isArray(loaded?.units) ? loaded : null); },
       () => { if (current) setRegistry(null); });
     const reload = () => { window.clearTimeout(timer); timer = window.setTimeout(() => void load(), settleDelay); };

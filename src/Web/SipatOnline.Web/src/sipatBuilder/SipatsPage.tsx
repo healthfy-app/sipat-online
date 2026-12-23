@@ -2,7 +2,7 @@ import { Lock, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  cancelSipatEvent, deleteSipat, setTrainingCover, getCompanyAdministrationId, getCompanyRegistry, launchSipat, listReadyTrainings, listSipatPlans, openSipatWeek, reactivateSipatEvent,
+  cancelSipatEvent, deleteSipat, setTrainingCover, getCompanyAdministrationId, launchSipat, listReadyTrainings, listSipatPlans, openSipatWeek, reactivateSipatEvent,
   type CompanyRegistry, type ReadyTraining, type SipatEvent, type SipatPlanSummary,
 } from '@/api';
 import { trainingEnded } from '@/access/dates';
@@ -30,6 +30,7 @@ import { copyTrainingLink } from '@/trainings/trainingLink';
 import { inChoice } from '@/trainings/UnitTree';
 import { trainingInPlace, usePlaceReset, useUnitScope } from '@/trainings/unitScope';
 import { trainingGrid } from '@/trainings/trainingGrid';
+import { companyRegistry } from '@/collaborators/companyPeople';
 
 const endedShut: ReadonlySet<Shut> = new Set<Shut>(['edit', 'cover', 'publish', 'end', 'reactivate', 'delete']);
 const allShut: ReadonlySet<Shut> = new Set<Shut>([...endedShut, 'duplicate']);
@@ -78,7 +79,7 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
 
   useEffect(() => {
     let current = true;
-    getCompanyRegistry().then(loaded => { if (current) setRegistry(loaded); }, () => undefined);
+    companyRegistry().then(loaded => { if (current) setRegistry(loaded); }, () => undefined);
     Promise.all([listAllSipatEvents(), listSipatPlans()])
       .then(([loaded, summaries]) => { if (current) { setEvents(loaded); setPlans(summaries); } })
       .catch((failure: unknown) => { if (current) setError(getErrorMessage(failure)); });

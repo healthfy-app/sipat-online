@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  addRegistryItems, addUnitSectors, getCompanyRegistry, removeRegistryItem, removeUnitSector, updateRegistryItem,
+  addRegistryItems, addUnitSectors, removeRegistryItem, removeUnitSector, updateRegistryItem,
   type CompanyRegistry, type RegistryItem, type RegistryKind,
 } from '@/api';
 import { Page, PageHeader } from '@/components/ui/page';
@@ -10,6 +10,7 @@ import LoadingState from '@/LoadingState';
 import { useUnitScope } from '@/trainings/unitScope';
 import RegistryList from './RegistryList';
 import UnitTree from './UnitTree';
+import { companyRegistry } from '@/collaborators/companyPeople';
 
 /**
  * How the company is organized: its units, each with its sectors inside; the names of the sectors, which are the same
@@ -25,7 +26,7 @@ export default function RegistryPage() {
   const [delegating, setDelegating] = useState<RegistryItem | null>(null);
 
   const load = useCallback(async () => {
-    try { setRegistry(await getCompanyRegistry()); } catch (failure) { setError(getErrorMessage(failure)); }
+    try { setRegistry(await companyRegistry()); } catch (failure) { setError(getErrorMessage(failure)); }
   }, []);
   useEffect(() => { void load(); }, [load]);
 

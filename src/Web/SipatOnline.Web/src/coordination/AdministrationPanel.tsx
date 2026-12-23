@@ -2,7 +2,7 @@ import { MoreHorizontal, Pencil, Plus, ShieldCheck, ShieldOff, Trash2, TriangleA
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  changeUserStatus, getCompanyRegistry, getCompanyTeam, listParticipantProfiles, partnerActing,
+  changeUserStatus, getCompanyTeam, listParticipantProfiles, partnerActing,
   type CompanyRegistry, type CompanyTeam, type ParticipantProfile, type TeamEvent, type TeamMember, type TeamUnit,
 } from '@/api';
 import { DeleteAccountsDialog, DemoteDialog, PromoteDialog, type AccountTarget } from '@/collaborators/AccountDialogs';
@@ -19,6 +19,7 @@ import LoadingState from '@/LoadingState';
 import { Avatar } from '@/profile/Avatar';
 import { PeoplePicker, readPickable, type PickablePerson } from './PeoplePicker';
 import DelegateDialog, { type DelegatePerson } from './DelegateDialog';
+import { companyRegistry } from '@/collaborators/companyPeople';
 
 /** One line of what was given and taken, as it is told. */
 export const eventText = ({ what, by, whose, unit }: TeamEvent): string => ({
@@ -93,7 +94,7 @@ export default function AdministrationPanel({ company, unitsHref, onChanged }: {
   async function edit(member: TeamMember) {
     setError('');
     try {
-      const [profiles, registry] = await Promise.all([listParticipantProfiles(), getCompanyRegistry()]);
+      const [profiles, registry] = await Promise.all([listParticipantProfiles(), companyRegistry()]);
       const profile = profiles.find(item => item.id === member.id) ?? { id: member.id, registrationNumber: null, email: null, phone: null, unitId: member.unitId, sectorId: null };
       setAction({ kind: 'edit', member, profile, registry });
     } catch (failure) { setError(getErrorMessage(failure)); }

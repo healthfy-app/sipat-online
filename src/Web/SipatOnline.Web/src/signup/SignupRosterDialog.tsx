@@ -1,6 +1,6 @@
 import { ClipboardPaste, Download, FileSpreadsheet, Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
-import { addSignupRoster, getCompanyRegistry, type CompanyRegistry, type SignupRosterResult, type SignupRosterRow } from '@/api';
+import { addSignupRoster, type CompanyRegistry, type SignupRosterResult, type SignupRosterRow } from '@/api';
 import { MAX_IMPORT_BYTES, readRecords } from '@/collaborators/importSheet';
 import { sectorsOfUnit } from '@/collaborators/unitSectors';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { downloadRosterTemplate } from './rosterTemplate';
 import { pastedRecords, readRoster, ROSTER_CHUNK, type RosterRead } from './rosterText';
 import { say, whole } from './signupText';
+import { companyRegistry } from '@/collaborators/companyPeople';
 
 /** Up to here the people are shown in fields, to be read and put right one by one; more than this is a sheet. */
 export const MOST_LINES = 50;
@@ -50,7 +51,7 @@ export function SignupRosterDialog({ onClose, onSaved }: { onClose: () => void; 
   const [error, setError] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
-  useEffect(() => { getCompanyRegistry().then(setRegistry, () => undefined); }, []);
+  useEffect(() => { companyRegistry().then(setRegistry, () => undefined); }, []);
 
   const units = registry?.units.filter(unit => unit.isActive) ?? [];
   const filled = lines.filter(line => !isBlank(line));
