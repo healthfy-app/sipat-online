@@ -51,6 +51,11 @@ describe('API client', () => {
     expect(new Headers(fetchMock.mock.calls[2][1].headers).has('X-Sipat-Company')).toBe(false);
   });
 
+  it('says a lost connection in Portuguese, still as the network error it is', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    await expect(listAllParticipants()).rejects.toSatisfy((error: unknown) => error instanceof TypeError && /^Sem conexão com o servidor/.test(error.message));
+  });
+
   it('reads every page of the people from the company it began with', async () => {
     const fetchMock = vi.fn().mockImplementation(async () => {
       configureCompanyAdministration('company-2');

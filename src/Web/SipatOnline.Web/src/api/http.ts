@@ -1,6 +1,6 @@
 import { reportFailedRequest } from '../telemetry';
 import { currentAntiforgeryToken, isAntiforgeryRejection, renewedAntiforgeryToken } from './antiforgery';
-import { companyClosedCode, readError } from './apiError';
+import { asOffline, companyClosedCode, readError } from './apiError';
 import type { CompanyPlan } from './companies';
 import { sayWritten } from './written';
 
@@ -123,7 +123,7 @@ export async function request(
       });
     } catch (error) {
       reportFailedRequest(method, path, error);
-      throw error;
+      throw asOffline(error);
     }
   };
   // before and after: a read made while the change was on its way may have the old answer
@@ -151,7 +151,8 @@ export async function request(
 }
 
 export async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const value = await (await request(path, init)).json() as T;
+  // the connection may also drop halfway through the answer
+  const value = await (await request(path, init)).json().catch((error: unknown) => { throw asOffline(error); }) as T;
   // in a company's editor the links the server gives (cover, video file) go to the company's own routes
   return path.startsWith(`${trainingEditor}/`) ? companyEditorLinks(value) : value;
 }

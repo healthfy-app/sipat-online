@@ -4,8 +4,7 @@ import { brasiliaDay } from '@/lib/format';
 /** Said by whatever changes who is waiting, so the number in the menu follows without a reload. */
 export const signupChanged = 'sipat:signup-changed';
 
-export const say = (error: unknown): string => (error instanceof TypeError ? 'Sem conexão com o servidor. Confira a internet e tente de novo.'
-  : error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
+export const say = (error: unknown): string => (error instanceof Error ? error.message : 'Não foi possível concluir. Tente de novo.');
 
 export const whole = (value: number): string => value.toLocaleString('pt-BR');
 

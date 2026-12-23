@@ -36,8 +36,7 @@ export function NewPasswordForm({ company }: { company: string }) {
       setState('done');
     } catch (failure) {
       if (failure instanceof ApiError && failure.code === recoveryLinkSpentCode) setState('spent');
-      else setError(failure instanceof TypeError ? 'Sem conexão com o servidor. Confira a internet e tente de novo.'
-        : failure instanceof Error ? failure.message : 'Não foi possível salvar. Tente de novo.');
+      else setError(failure instanceof Error ? failure.message : 'Não foi possível salvar. Tente de novo.');
     } finally { setSaving(false); }
   }
 
