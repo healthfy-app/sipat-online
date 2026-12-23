@@ -31,6 +31,7 @@ internal static class CaptionServices
         services.AddScoped<MissingTranslations>();
         services.AddScoped<CaptionResults>();
         services.AddScoped<CaptionStates>();
+        services.AddScoped<CaptionChanges>();
         services.AddScoped<LibraryCaptionProgress>();
         services.AddScoped<SignLanguageCatchUp>();
         services.AddScoped<DubQueue>();

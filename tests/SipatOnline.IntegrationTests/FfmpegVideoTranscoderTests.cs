@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using SipatOnline.Learning.Application;
+using SipatOnline.Learning.Application.Conversion;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Infrastructure.Conversion;
 
@@ -52,8 +54,8 @@ public sealed class FfmpegVideoTranscoderTests
             var hdResult = await transcoder.TranscodeAsync(input, hd, VideoRendition.Hd720, default);
             var sdResult = await transcoder.TranscodeAsync(input, sd, VideoRendition.Sd480, default);
 
-            Assert.True(hdResult.Succeeded, hdResult.Error);
-            Assert.True(sdResult.Succeeded, sdResult.Error);
+            Assert.True(hdResult.Succeeded, hdResult.Error?.Whole);
+            Assert.True(sdResult.Succeeded, sdResult.Error?.Whole);
             var height = (await RunTool("ffprobe",
                 "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=height",
                 "-of", "csv=p=0", sd)).Trim();
@@ -82,7 +84,10 @@ public sealed class FfmpegVideoTranscoderTests
                 input, Path.Combine(directory, "out.mp4"), VideoRendition.Hd720, default);
 
             Assert.False(result.Succeeded);
-            Assert.False(string.IsNullOrWhiteSpace(result.Error));
+            // whoever sent it reads what to do; what ffmpeg said stays with the job
+            Assert.Contains("envie de novo", result.Error!.Text);
+            Assert.False(string.IsNullOrWhiteSpace(result.Error.Detail));
+            Assert.DoesNotContain(result.Error.Detail, result.Error.Text);
         }
         finally
         {
@@ -136,7 +141,41 @@ public sealed class FfmpegVideoTranscoderTests
 
             Assert.False(result.Succeeded);
             Assert.False(result.Canceled);
-            Assert.False(string.IsNullOrWhiteSpace(result.Error));
+            Assert.Equal(ConversionErrors.TookTooLong, result.Error);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [FfmpegFact]
+    public async Task A_video_with_no_sound_is_silent_and_one_that_cannot_be_read_is_a_failure()
+    {
+        var directory = NewDirectory();
+        try
+        {
+            var silent = Path.Combine(directory, "silent.mp4");
+            await RunTool("ffmpeg",
+                "-hide_banner", "-nostdin", "-y",
+                "-f", "lavfi", "-i", "testsrc=duration=1:size=320x180:rate=10", "-c:v", "libx264", "-pix_fmt", "yuv420p", silent);
+            var garbage = Path.Combine(directory, "garbage.mp4");
+            await File.WriteAllBytesAsync(garbage, System.Security.Cryptography.RandomNumberGenerator.GetBytes(2048));
+            var options = new VideoConversionOptions();
+            var sound = new FfmpegSound(options, new FfmpegProbe(options));
+
+            Assert.Empty(await sound.ExtractSpeechAudioAsync(silent, Path.Combine(directory, "a"), TimeSpan.FromMinutes(5), default));
+
+            var failure = await Assert.ThrowsAsync<WorkFailedException>(
+                () => sound.ExtractSpeechAudioAsync(garbage, Path.Combine(directory, "b"), TimeSpan.FromMinutes(5), default));
+            Assert.Equal("Não foi possível ler o áudio do vídeo.", failure.Message);
+            Assert.NotNull(failure.InnerException);
+
+            // a shutdown in the middle is nobody's failure
+            using var stopped = new CancellationTokenSource();
+            stopped.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => sound.ExtractSpeechAudioAsync(silent, Path.Combine(directory, "c"), TimeSpan.FromMinutes(5), stopped.Token));
         }
         finally
         {

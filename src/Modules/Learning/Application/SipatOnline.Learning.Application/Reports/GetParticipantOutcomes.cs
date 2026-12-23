@@ -11,7 +11,7 @@ public sealed class GetParticipantOutcomes(LearningActor actor, IReachedPeople p
     public async Task<Result<ParticipantOutcomes>> HandleAsync(ParticipantOutcomesQuery query, CancellationToken cancellationToken)
     {
         var company = actor.Company();
-        if (!company.IsSuccess) return LearningErrors.ReportForbidden;
+        if (!company.IsSuccess) return company.Error;
         var tenantId = company.Value.Value;
         if (!await people.ReachesAsync(tenantId, query.ParticipantId, cancellationToken)) return LearningErrors.ReportedPersonNotFound;
         var visible = await trainings.VisibleIdsAsync(tenantId, cancellationToken);

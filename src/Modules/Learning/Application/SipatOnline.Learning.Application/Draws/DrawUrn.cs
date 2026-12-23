@@ -36,7 +36,7 @@ public sealed class DrawUrn(IReachedTrainings reached, IParticipationReads parti
         var people = await directory.PeopleAsync(company.Value, days.Keys.ToArray(), cancellationToken);
         return people.Values
             .Select(person => new DrawCandidate(person, days[person.PersonId].Done, days[person.PersonId].Total))
-            .OrderBy(candidate => candidate.Person.Name, StringComparer.CurrentCulture)
+            .OrderBy(candidate => candidate.Person.Name, Portuguese.ByName)
             .ToArray();
     }
 }

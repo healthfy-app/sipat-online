@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SipatOnline.Learning.Application.Dubs;
-using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Domain.Captions;
 
 namespace SipatOnline.Infrastructure.Learning;
 
@@ -11,15 +10,12 @@ namespace SipatOnline.Infrastructure.Learning;
 /// </summary>
 public sealed class PlatformVideoDubEntity
 {
-    public const string Ready = DubStatus.Ready;
-    public const string Failed = DubStatus.Failed;
-    public const string Queued = DubStatus.Queued;
-
     public Guid VideoId { get; set; }
 
     public string Language { get; set; } = "es";
 
-    public string Status { get; set; } = Queued;
+    /// <summary>One of <see cref="DubStatus"/>.</summary>
+    public string Status { get; set; } = DubStatus.Queued;
 
     public string? Error { get; set; }
 
@@ -28,14 +24,8 @@ public sealed class PlatformVideoDubEntity
     /// <summary>The voice that spoke it.</summary>
     public string? Speaker { get; set; }
 
-    /// <summary>The voice asked for: "female" or "male" (null: the one of every dub so far, a woman's).</summary>
+    /// <summary>The voice asked for, one of <see cref="DubVoices"/> (null: the one of every dub so far, a woman's).</summary>
     public string? Voice { get; set; }
-
-    public const string Female = DubVoices.Female;
-    public const string Male = DubVoices.Male;
-
-    /// <summary>What was asked, as one of the two voices: anything but "male" is the woman's.</summary>
-    public static string VoiceOf(string? asked) => DubVoices.VoiceOf(asked);
 
     /// <summary>How many characters were spoken: what the voice is billed by.</summary>
     public int Characters { get; set; }
@@ -44,9 +34,6 @@ public sealed class PlatformVideoDubEntity
 
     /// <summary>When the operation put it at the front of the queue; counts only while not older than <see cref="UpdatedAt"/>.</summary>
     public DateTimeOffset? PrioritizedAt { get; set; }
-
-    /// <summary>The stored file of a dub; null for a language with none.</summary>
-    public static VideoRendition? RenditionOf(string language) => DubLanguages.RenditionOf(language);
 }
 
 public sealed class PlatformVideoDubEntityConfiguration : IEntityTypeConfiguration<PlatformVideoDubEntity>

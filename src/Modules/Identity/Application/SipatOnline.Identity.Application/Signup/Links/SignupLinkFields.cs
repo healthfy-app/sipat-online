@@ -1,3 +1,5 @@
+using SipatOnline.Identity.Domain.Signup;
+
 namespace SipatOnline.Identity.Application.Signup.Links;
 
 /// <summary>What a page says a form asks, and how a link lets people in.</summary>

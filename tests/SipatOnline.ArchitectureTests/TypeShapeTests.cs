@@ -19,11 +19,9 @@ public sealed class TypeShapeTests
     [Fact]
     public void Counts_services_and_not_records_of_data()
     {
-        var classes = TypeShape.ConstructorDependencies();
-
-        Assert.Equal(11, classes["SipatOnline.Infrastructure.DatabaseInitializer"]);
-        Assert.DoesNotContain("SipatOnline.Engagement.Application.Comments.ModeratedComment", classes.Keys);
-        Assert.DoesNotContain("SipatOnline.Learning.Endpoints.Videos.PlatformCourseVideoResponse", classes.Keys);
+        Assert.Equal(3, TypeShape.DependenciesOf(typeof(Service)));
+        Assert.Equal(0, TypeShape.DependenciesOf(typeof(Data)));
+        Assert.Equal(0, TypeShape.DependenciesOf(typeof(Listing)));
     }
 
     [Fact]
@@ -33,6 +31,7 @@ public sealed class TypeShapeTests
 
         Assert.Contains("SipatOnline.Api", names);
         Assert.Contains("SipatOnline.Infrastructure", names);
+        Assert.Contains("SipatOnline.DevelopmentData", names);
         Assert.Contains("SipatOnline.Learning.Application", names);
         Assert.Contains("SipatOnline.BuildingBlocks.Endpoints", names);
         Assert.Contains("SipatOnline.Tenancy.Infrastructure", names);
@@ -42,5 +41,17 @@ public sealed class TypeShapeTests
         Assert.Contains("SipatOnline.Identity.Infrastructure", names);
         Assert.Contains("SipatOnline.Identity.Endpoints", names);
         Assert.DoesNotContain(names, name => name.EndsWith("Tests", StringComparison.Ordinal));
+    }
+
+    private sealed class Service(IDisposable injected, ICloneable another, int limit)
+    {
+        public object[] Taken { get; } = [injected, another, limit];
+    }
+
+    private sealed record Data(IDisposable Source, string Name);
+
+    private sealed class Listing(IReadOnlyList<string> lines)
+    {
+        public int Count { get; } = lines.Count;
     }
 }

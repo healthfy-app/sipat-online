@@ -29,13 +29,12 @@ public sealed class EfCertificateTemplateStore(PlatformDbContext db) : ICertific
         return new CertificateCompany(company.Name, Picture(company.CertificateLogoData, company.CertificateLogoContentType));
     }
 
-    public async Task<bool> ActiveAsync(Guid companyId, CancellationToken cancellationToken) =>
-        await db.Tenants.SingleOrDefaultAsync(item => item.Id == companyId && item.IsActive, cancellationToken) is not null;
+    public Task<bool> ActiveAsync(Guid companyId, CancellationToken cancellationToken) =>
+        db.Tenants.AnyAsync(item => item.Id == companyId && item.IsActive, cancellationToken);
 
-    public void Replace(Guid companyId, StoredCertificateTemplate? next, DateTimeOffset createdAt)
+    public async Task ReplaceAsync(Guid companyId, StoredCertificateTemplate? next, DateTimeOffset createdAt, CancellationToken cancellationToken)
     {
-        var company = db.Tenants.Local.FirstOrDefault(item => item.Id == companyId)
-            ?? throw new InvalidOperationException("The company is changed only after it is found active.");
+        var company = await db.Tenants.SingleAsync(item => item.Id == companyId, cancellationToken);
         if (next is not null)
             db.CertificateTemplates.Add(new CertificateTemplateEntity
             {

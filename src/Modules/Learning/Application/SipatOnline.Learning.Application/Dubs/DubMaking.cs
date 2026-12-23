@@ -9,6 +9,8 @@ namespace SipatOnline.Learning.Application.Dubs;
 /// </summary>
 public sealed class DubMaking(IDubStudio studio, DubResults results, DubSettings settings, QueueTry tries, IDubLog log)
 {
+    private const string NotDubbed = "Não foi possível fazer a dublagem agora. Tente de novo mais tarde.";
+
     public Task MakeAsync(CaptionJob job, CancellationToken cancellationToken)
     {
         var (videoId, language) = job;
@@ -25,7 +27,8 @@ public sealed class DubMaking(IDubStudio studio, DubResults results, DubSettings
             async exception =>
             {
                 log.NotDubbed(videoId, language, exception);
-                await results.RecordAsync(videoId, language, DubStatus.Failed, exception.Message, null, null, CancellationToken.None);
+                await results.RecordAsync(
+                    videoId, language, DubStatus.Failed, WorkFailedException.Told(exception, NotDubbed), null, null, CancellationToken.None);
             },
             cancellationToken);
     }
@@ -34,10 +37,10 @@ public sealed class DubMaking(IDubStudio studio, DubResults results, DubSettings
     private async Task<int> SpeakAsync(Guid videoId, string language, string speaker, CancellationToken cancellationToken)
     {
         var subtitles = await results.SubtitlesAsync(videoId, language, cancellationToken)
-            ?? throw new InvalidOperationException("O vídeo não tem legenda neste idioma para dublar.");
-        var rendition = DubLanguages.RenditionOf(language) ?? throw new InvalidOperationException("Não há voz para este idioma.");
+            ?? throw new WorkFailedException("O vídeo não tem legenda neste idioma para dublar.");
+        var rendition = DubLanguages.RenditionOf(language) ?? throw new WorkFailedException("Não há voz para este idioma.");
         var sentences = CaptionSentences.Join(WebVtt.Read(subtitles));
-        if (sentences.Count == 0) throw new InvalidOperationException("A legenda deste idioma está vazia.");
+        if (sentences.Count == 0) throw new WorkFailedException("A legenda deste idioma está vazia.");
 
         using var recording = studio.Record(videoId);
         var durations = new List<double>(sentences.Count);

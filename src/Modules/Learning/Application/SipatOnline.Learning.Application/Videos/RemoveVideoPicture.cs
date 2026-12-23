@@ -10,7 +10,10 @@ public sealed class RemoveVideoPicture(ChangeableVideos videos, IVideoPictureSto
     {
         var video = await videos.FindAsync(command.VideoId, command.OwnerId, cancellationToken);
         if (!video.IsSuccess) return video.Error;
-        await pictures.RemoveAsync(command.VideoId, cancellationToken);
-        return Done.Success;
+        return await videos.ChangeAsync(command.VideoId, "learning.platform_course.video_picture_removed", async token =>
+        {
+            await pictures.RemoveAsync(command.VideoId, token);
+            return Done.Success;
+        }, cancellationToken);
     }
 }

@@ -13,6 +13,6 @@ public sealed class ListGameMetrics(ITenantContext tenant, IGameMetricsReads met
 
         var played = await metrics.OfCompanyAsync(company.Value, query.Scope, query.SectorId, cancellationToken);
         return Result<IReadOnlyList<GameMetric>>.Success(
-            [.. played.Select(GameMetric.Of).OrderByDescending(game => game.Players).ThenBy(game => game.Title, StringComparer.CurrentCultureIgnoreCase)]);
+            [.. played.Select(GameMetric.Of).OrderByDescending(game => game.Players).ThenBy(game => game.Title, Portuguese.ByName)]);
     }
 }

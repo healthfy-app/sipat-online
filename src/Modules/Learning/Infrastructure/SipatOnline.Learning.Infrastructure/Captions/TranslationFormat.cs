@@ -1,10 +1,6 @@
 using System.Globalization;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
@@ -47,7 +43,7 @@ public static partial class TranslationFormat
         var missing = Array.FindIndex(found, string.IsNullOrWhiteSpace);
         if (missing >= 0)
         {
-            throw new InvalidOperationException($"A tradução voltou incompleta: falta a frase {missing + 1} de {count}.");
+            throw new WorkFailedException($"A tradução voltou incompleta: falta a frase {missing + 1} de {count}.");
         }
 
         return found!;

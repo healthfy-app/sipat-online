@@ -1,29 +1,29 @@
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
 /// <summary>Translates with an open model on Cloudflare Workers AI: the account and the token the subtitles already use.</summary>
 public sealed class WorkersAiTextTranslator(HttpClient http, VideoCaptionOptions options, TimeProvider clock) : ITextTranslator
 {
-    public string Engine => options.TranslationModel;
-
-    public async Task<IReadOnlyList<string>> TranslateAsync(IReadOnlyList<string> sentences, string language, CancellationToken cancellationToken)
+    public async Task<TranslatedText> TranslateAsync(IReadOnlyList<string> sentences, string language, CancellationToken cancellationToken)
     {
         var translated = new List<string>(sentences.Count);
         foreach (var batch in sentences.Chunk(TranslationFormat.BatchSize))
             translated.AddRange(await BatchAsync(batch, language, cancellationToken));
-        return translated;
+        return new TranslatedText(translated, options.TranslationModel);
     }
 
     /// <summary>One request; a broken answer is asked for once more before giving up.</summary>
     private async Task<IReadOnlyList<string>> BatchAsync(string[] batch, string language, CancellationToken cancellationToken)
     {
+        var reply = await AskAsync(batch, language, cancellationToken);
         try
         {
-            return TranslationFormat.Read(await AskAsync(batch, language, cancellationToken), batch.Length);
+            return TranslationFormat.Read(reply, batch.Length);
         }
-        catch (InvalidOperationException)
+        catch (WorkFailedException)
         {
             return TranslationFormat.Read(await AskAsync(batch, language, cancellationToken), batch.Length);
         }

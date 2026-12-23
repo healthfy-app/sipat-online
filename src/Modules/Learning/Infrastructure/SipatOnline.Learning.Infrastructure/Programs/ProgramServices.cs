@@ -19,13 +19,13 @@ internal static class ProgramServices
         // the content a training is born with, made for the Sipats module
         services.AddScoped<ITrainingContents, TrainingContents>();
         services.AddScoped<ProgramAccess>();
-        services.AddScoped<ProgramAudit>();
+        services.AddScoped<ProgramChange>();
         services.AddScoped<BlockedVideos>();
         services.AddScoped<ProgramDayRules>();
         services.AddScoped<ProgramRules>();
         services.AddScoped<ProgramReading>();
         services.AddScoped<ProgramSaving>();
-        services.AddScoped<ProgramPublishing>();
+        services.AddScoped<ProgramRelease>();
         services.AddScoped<ProgramLaunching>();
         services.AddScoped<ProgramDeleting>();
         services.AddScoped<ReadyCatalog>();

@@ -1,4 +1,5 @@
 using SipatOnline.Learning.Application.Activities;
+using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Application.UnitTests.Learning.Activities;
 
@@ -13,10 +14,25 @@ public sealed class GameAttemptTests
         Assert.Equal((150, 3), (attempt.Score, attempt.Stars));
     }
 
+    [Theory]
+    [InlineData(GamificationGameType.Memory, 1_200)]
+    [InlineData(GamificationGameType.RiskSpotting, 600)]
+    [InlineData(GamificationGameType.Puzzle, 900)]
+    [InlineData(GamificationGameType.Ordering, 300)]
+    public void A_game_that_asks_nothing_gives_no_more_than_its_board_allows(GamificationGameType kind, int most) =>
+        Assert.Equal(most, GameAttempt.Completed(Games.Board(kind), 1_000_000, 0, null).Score);
+
+    [Theory]
+    [InlineData(GameDifficulty.Easy, 675)]
+    [InlineData(GameDifficulty.Hard, 3_600)]
+    public void The_level_of_a_puzzle_changes_its_pieces_and_what_each_one_is_worth(GameDifficulty level, int most) =>
+        Assert.Equal(most, GameAttempt.Completed(Games.Board(GamificationGameType.Puzzle) with { Difficulty = level }, 1_000_000, 0, null).Score);
+
     [Fact]
-    public void A_game_with_no_answers_to_check_stops_at_the_limit_of_the_platform()
+    public void No_game_gives_more_than_the_limit_of_the_platform_nor_less_than_nothing()
     {
-        Assert.Equal(GameAttempt.MaximumScore, GameAttempt.Completed(Games.Memory(), 1_000_000, 0, null).Score);
+        var puzzle = Games.Board(GamificationGameType.Puzzle);
+        Assert.Equal(GameAttempt.MaximumScore, GameAttempt.Completed(puzzle with { Content = puzzle.Content! with { Columns = 12 } }, 1_000_000, 0, null).Score);
         Assert.Equal((0, 0), (GameAttempt.Completed(Games.Memory(), -5, -1, null).Score, GameAttempt.Completed(Games.Memory(), -5, -1, null).Stars));
     }
 

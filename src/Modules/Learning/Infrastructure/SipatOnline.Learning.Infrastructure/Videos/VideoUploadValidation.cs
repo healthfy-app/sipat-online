@@ -4,83 +4,53 @@ using SipatOnline.Learning.Application.Videos;
 namespace SipatOnline.Learning.Infrastructure.Videos;
 
 /// <summary>
-/// The checks every upload that reaches R2 goes through (size, type, file signature), done on a temporary copy
-/// so nothing is sent to the bucket before the file is known to be a video of the declared size.
+/// The checks of every file that passes through the server (type, size, first bytes), done on a temporary copy: nothing goes
+/// to the bucket, or takes the name of a video, before the file is known to be a video of the declared size.
 /// </summary>
 internal static class VideoUploadValidation
 {
-    private const int CopyBufferSize = 81_920;
+    /// <summary>The bytes at the start of a file that tell its format.</summary>
+    private const int StartLength = 12;
 
+    /// <param name="folder">Where the copy waits: beside its destination when it only has to change its name to get there.</param>
     public static async Task<Result<StagedVideoUpload>> StageAsync(
-        Guid videoId,
-        Stream content,
-        string contentType,
-        long declaredSize,
-        CancellationToken cancellationToken)
+        Guid videoId, Stream content, string contentType, long declaredSize, string folder, CancellationToken cancellationToken)
     {
-        if (contentType is not ("video/mp4" or "video/webm"))
-        {
-            return VideoErrors.TypeInvalid;
-        }
+        if (!VideoUploadRules.IsVideoContentType(contentType)) return VideoErrors.TypeInvalid;
+        if (videoId == Guid.Empty || !VideoUploadRules.IsSizeValid(declaredSize)) return VideoErrors.SizeInvalid;
 
-        if (videoId == Guid.Empty ||
-            declaredSize is < 1 or > VideoUploadRules.MaximumSizeBytes)
-        {
-            return VideoErrors.SizeInvalid;
-        }
-
-        var tempPath = Path.Combine(Path.GetTempPath(), $"sipat-r2-{Guid.NewGuid():N}.tmp");
-        var handedOver = false;
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, $"sipat-upload-{Guid.NewGuid():N}.tmp");
+        var accepted = false;
         try
         {
-            var header = new byte[12];
-            var headerLength = 0;
-            long totalBytes = 0;
-            await using (var target = new FileStream(
-                tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None,
-                CopyBufferSize, FileOptions.Asynchronous | FileOptions.SequentialScan))
-            {
-                var buffer = new byte[CopyBufferSize];
-                while (true)
-                {
-                    var bytesRead = await content.ReadAsync(buffer, cancellationToken);
-                    if (bytesRead == 0)
-                    {
-                        break;
-                    }
+            var (size, start) = await WriteAsync(content, path, cancellationToken);
+            if (!VideoUploadRules.IsSizeValid(Math.Max(1, size))) return VideoErrors.TooLong;
+            if (size != declaredSize || !VideoUploadRules.HasSignature(start, contentType)) return VideoErrors.ContentInvalid;
 
-                    totalBytes += bytesRead;
-                    if (totalBytes > VideoUploadRules.MaximumSizeBytes)
-                    {
-                        return VideoErrors.TooLong;
-                    }
-
-                    var bytesToCopy = Math.Min(bytesRead, header.Length - headerLength);
-                    if (bytesToCopy > 0)
-                    {
-                        buffer.AsSpan(0, bytesToCopy).CopyTo(header.AsSpan(headerLength));
-                        headerLength += bytesToCopy;
-                    }
-
-                    await target.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
-                }
-            }
-
-            if (totalBytes != declaredSize ||
-                !VideoUploadRules.HasSignature(header.AsSpan(0, headerLength), contentType))
-            {
-                return VideoErrors.ContentInvalid;
-            }
-
-            handedOver = true;
-            return Result<StagedVideoUpload>.Success(new StagedVideoUpload(tempPath, totalBytes));
+            accepted = true;
+            return Result<StagedVideoUpload>.Success(new StagedVideoUpload(path, size));
         }
         finally
         {
-            if (!handedOver && File.Exists(tempPath))
-            {
-                File.Delete(tempPath);
-            }
+            if (!accepted) File.Delete(path);
         }
+    }
+
+    /// <summary>Writes what comes, up to the first bytes beyond the largest video; the start of the file comes back to be looked at.</summary>
+    private static async Task<(long Size, byte[] Start)> WriteAsync(Stream content, string path, CancellationToken cancellationToken)
+    {
+        await using var target = BigFile.Create(path);
+        var buffer = new byte[BigFile.BufferSize];
+        var read = await content.ReadAtLeastAsync(buffer, StartLength, throwOnEndOfStream: false, cancellationToken);
+        var start = buffer[..Math.Min(read, StartLength)];
+        long size = 0;
+        while (read > 0 && (size += read) <= VideoUploadRules.MaximumSizeBytes)
+        {
+            await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+            read = await content.ReadAsync(buffer, cancellationToken);
+        }
+
+        return (size, start);
     }
 }

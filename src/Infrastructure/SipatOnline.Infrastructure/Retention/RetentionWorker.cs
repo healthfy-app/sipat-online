@@ -15,35 +15,42 @@ public sealed class RetentionWorker(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await Task.Yield();
-        while (!stoppingToken.IsCancellationRequested)
+        try
         {
-            try
+            while (!stoppingToken.IsCancellationRequested)
             {
-                await PurgeAsync(stoppingToken);
-                await Task.Delay(options.Every, stoppingToken);
+                var whole = await PurgeAsync(stoppingToken);
+                await Task.Delay(whole ? options.Every : options.RetryAfter, clock, stoppingToken);
             }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception exception)
-            {
-                // the database out of reach, or not migrated yet while the API starts: tried again later
-                logger.LogWarning(exception, "The chat retention could not run");
-                try { await Task.Delay(options.RetryAfter, stoppingToken); }
-                catch (OperationCanceledException) { return; }
-            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // the API is stopping
         }
     }
 
-    /// <summary>One round. The first that fails ends it: the next round starts them all again.</summary>
-    private async Task PurgeAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// One round. One that fails does not hold the others; false when any did (the database out of reach, or not migrated
+    /// yet while the API starts), and then the next round comes sooner.
+    /// </summary>
+    private async Task<bool> PurgeAsync(CancellationToken cancellationToken)
     {
+        var whole = true;
         await using var scope = scopes.CreateAsyncScope();
         foreach (var retention in scope.ServiceProvider.GetServices<IRetention>())
         {
-            var count = await retention.PurgeAsync(clock.GetUtcNow(), cancellationToken);
-            if (count > 0) logger.LogInformation("{Count} {Subject} past their time were deleted", count, retention.Subject);
+            try
+            {
+                var count = await retention.PurgeAsync(clock.GetUtcNow(), cancellationToken);
+                if (count > 0) logger.LogInformation("{Count} {Subject} past their time were deleted", count, retention.Subject);
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                whole = false;
+                logger.LogWarning(exception, "The {Subject} past their time could not be deleted", retention.Subject);
+            }
         }
+
+        return whole;
     }
 }

@@ -26,4 +26,8 @@ public sealed class PlaybackOptionsTests
             SessionLifetime = TimeSpan.FromMinutes(sessionMinutes),
             StorageLinkMargin = TimeSpan.FromMinutes(marginMinutes),
         }.HasTimes);
+
+    [Fact]
+    public void An_old_session_is_never_deleted_before_it_is_old() =>
+        Assert.False(new PlaybackOptions { OldSessionsKeptFor = TimeSpan.FromHours(-1) }.HasTimes);
 }

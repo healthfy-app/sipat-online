@@ -25,5 +25,9 @@ internal sealed class FakeCertificateTemplates : ICertificateTemplateStore
 
     public Task<bool> ActiveAsync(Guid companyId, CancellationToken cancellationToken) => Task.FromResult(true);
 
-    public void Replace(Guid companyId, StoredCertificateTemplate? next, DateTimeOffset createdAt) => Current = next;
+    public Task ReplaceAsync(Guid companyId, StoredCertificateTemplate? next, DateTimeOffset createdAt, CancellationToken cancellationToken)
+    {
+        Current = next;
+        return Task.CompletedTask;
+    }
 }

@@ -66,21 +66,27 @@ public sealed class CompanyVideoLibraryTests
     public async Task The_operation_gives_a_company_its_room_and_none_puts_the_standard_back(int? asked, long gigabytes)
     {
         var accounts = new FakeCompanyVideoAccounts();
+        var scene = new VideoScene();
 
-        var quota = await new SetVideoQuota(accounts).HandleAsync(new SetVideoQuotaCommand(company, asked), default);
+        var quota = await new SetVideoQuota(accounts, scene.Access, scene.Changes).HandleAsync(new SetVideoQuotaCommand(company, asked), default);
 
         Assert.Equal(gigabytes * 1024 * 1024 * 1024, quota.Value);
         Assert.Equal((company, asked is null ? null : quota.Value), accounts.QuotaSet);
+        // the line is of the company, whoever asks being outside any
+        var line = Assert.Single(scene.Audit.Records);
+        Assert.Equal((company, asked is null ? null : "50 GB"), (line.TenantId!.Value.Value, line.Detail));
     }
 
     [Fact]
     public async Task A_room_out_of_the_limits_or_for_no_company_is_refused()
     {
-        var set = new SetVideoQuota(new FakeCompanyVideoAccounts { CompanyExists = false });
+        var scene = new VideoScene();
+        var set = new SetVideoQuota(new FakeCompanyVideoAccounts { CompanyExists = false }, scene.Access, scene.Changes);
 
         Assert.Equal(CompanyVideoErrors.QuotaInvalid, (await set.HandleAsync(new SetVideoQuotaCommand(company, 0), default)).Error);
         Assert.Equal(CompanyVideoErrors.QuotaInvalid, (await set.HandleAsync(new SetVideoQuotaCommand(company, 2001), default)).Error);
         Assert.Equal(CompanyVideoErrors.CompanyNotFound, (await set.HandleAsync(new SetVideoQuotaCommand(company, 10), default)).Error);
+        Assert.Empty(scene.Audit.Records);
     }
 
     [Fact]
@@ -105,11 +111,11 @@ public sealed class CompanyVideoLibraryTests
         var nobody = new FakeTenantContext(null);
         var scene = new VideoScene();
 
-        Assert.Equal(LearningErrors.CompanyRequired, (await new RenameCompanyVideo(nobody, new RenameVideo(scene.Changeable, scene.Library))
+        Assert.Equal(LearningErrors.TenantRequired, (await new RenameCompanyVideo(nobody, new RenameVideo(scene.Changeable, scene.Library))
             .HandleAsync(new RenameCompanyVideoCommand(Guid.NewGuid(), "Altura"), default)).Error);
-        Assert.Equal(LearningErrors.CompanyRequired, (await new SetCompanyVideoPicture(nobody, new SetVideoPicture(scene.Changeable, scene.Pictures, scene.Clock))
+        Assert.Equal(LearningErrors.TenantRequired, (await new SetCompanyVideoPicture(nobody, new SetVideoPicture(scene.Changeable, scene.Pictures, scene.Clock))
             .HandleAsync(new SetCompanyVideoPictureCommand(Guid.NewGuid(), [1]), default)).Error);
-        Assert.Equal(LearningErrors.CompanyRequired, (await new RemoveCompanyVideoPicture(nobody, new RemoveVideoPicture(scene.Changeable, scene.Pictures))
+        Assert.Equal(LearningErrors.TenantRequired, (await new RemoveCompanyVideoPicture(nobody, new RemoveVideoPicture(scene.Changeable, scene.Pictures))
             .HandleAsync(new RemoveCompanyVideoPictureCommand(Guid.NewGuid()), default)).Error);
     }
 

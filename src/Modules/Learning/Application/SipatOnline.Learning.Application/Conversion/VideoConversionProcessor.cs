@@ -48,7 +48,7 @@ public sealed class VideoConversionProcessor(
         catch (Exception exception)
         {
             log.Broke(job.VideoId, exception);
-            await failure.FailAsync(job.JobId, job.VideoId, $"Falha ao converter o vídeo: {exception.Message}", JobFence.Owned);
+            await failure.FailAsync(job.JobId, job.VideoId, ConversionErrors.Broke(exception), JobFence.Owned);
         }
     }
 
@@ -60,7 +60,7 @@ public sealed class VideoConversionProcessor(
         }
         else if (outcome.Error is { } error)
         {
-            log.NotConverted(job.VideoId, error);
+            log.NotConverted(job.VideoId, error.Whole);
             await failure.FailAsync(job.JobId, job.VideoId, error, JobFence.Owned);
         }
         else if (outcome.Plan is { } plan)

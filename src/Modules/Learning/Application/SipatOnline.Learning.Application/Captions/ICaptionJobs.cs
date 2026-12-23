@@ -6,6 +6,10 @@ public interface ICaptionJobs
     /// <summary>The subtitles of a video in one language; asked twice in one request, the same object.</summary>
     Task<VideoCaption?> FindAsync(Guid videoId, string language, CancellationToken cancellationToken);
 
+    /// <summary>The subtitles of several videos in one language, with one query, by video; one that has none is left out.</summary>
+    Task<IReadOnlyDictionary<Guid, VideoCaption>> FindManyAsync(
+        IReadOnlyCollection<Guid> videoIds, string language, CancellationToken cancellationToken);
+
     /// <summary>New subtitles, kept at the next <see cref="SaveAsync"/>.</summary>
     void Add(VideoCaption caption);
 

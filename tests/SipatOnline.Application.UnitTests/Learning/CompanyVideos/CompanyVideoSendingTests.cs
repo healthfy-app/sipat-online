@@ -27,7 +27,7 @@ public sealed class CompanyVideoSendingTests
     [Fact]
     public async Task Without_a_company_there_is_nobody_to_send_as()
     {
-        Assert.Equal(LearningErrors.CompanyRequired, (await new CompanyVideoScene(null).Sending.EnterAsync(null, default)).Error);
+        Assert.Equal(LearningErrors.TenantRequired, (await new CompanyVideoScene(null).Sending.EnterAsync(null, default)).Error);
     }
 
     [Fact]

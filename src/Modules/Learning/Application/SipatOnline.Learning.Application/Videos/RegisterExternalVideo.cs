@@ -25,17 +25,16 @@ public sealed class RegisterExternalVideo(
         var asked = new PlatformCourseVideo(
             Guid.NewGuid(), title, "external", SizeBytes: 0, command.DurationMilliseconds is > 0 ? command.DurationMilliseconds.Value : 0, access.Now, [],
             Provider: provider, ExternalId: externalId, OwnerTenantId: command.OwnerId);
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         var video = await store.AddExternalAsync(asked, cancellationToken);
-
-        // a concurrent request may have registered the same link first; only the creator audits it
+        // another request may have registered the same link first: only what this one put in the library has a line
         if (video.Id == asked.Id)
         {
-            await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
             await access.WriteAsync(
                 actorId.ToString("D"), "learning.catalog.external_video_created", "platform_course_video", video.Id, asked.CreatedAt, cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
         }
 
+        await transaction.CommitAsync(cancellationToken);
         return Result<PlatformCourseVideo>.Success(video);
     }
 

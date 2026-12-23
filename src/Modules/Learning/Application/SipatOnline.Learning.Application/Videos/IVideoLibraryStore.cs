@@ -17,6 +17,9 @@ public interface IVideoLibraryStore
     /// <summary>False when there is no such video.</summary>
     Task<bool> RenameAsync(Guid videoId, string title, CancellationToken cancellationToken);
 
+    /// <summary>Holds a video until the transaction ends: nobody changes it, or puts it in a training, meanwhile. False when there is no such video.</summary>
+    Task<bool> HoldAsync(Guid videoId, CancellationToken cancellationToken);
+
     /// <summary>Removes a video (and its checkpoints). False when there is no such video.</summary>
     Task<bool> DeleteAsync(Guid videoId, CancellationToken cancellationToken);
 

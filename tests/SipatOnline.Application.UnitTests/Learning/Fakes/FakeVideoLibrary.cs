@@ -64,6 +64,12 @@ internal sealed class FakeVideoLibrary(List<string> journal, params PlatformCour
         return Task.FromResult(true);
     }
 
+    public Task<bool> HoldAsync(Guid videoId, CancellationToken cancellationToken)
+    {
+        journal.Add("library:hold");
+        return Task.FromResult(Videos.ContainsKey(videoId));
+    }
+
     public Task<bool> DeleteAsync(Guid videoId, CancellationToken cancellationToken)
     {
         journal.Add("library:delete");

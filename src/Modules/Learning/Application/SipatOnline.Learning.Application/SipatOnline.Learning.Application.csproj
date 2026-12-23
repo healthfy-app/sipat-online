@@ -4,6 +4,10 @@
     <ProjectReference Include="..\..\Contracts\SipatOnline.Learning.Contracts\SipatOnline.Learning.Contracts.csproj" />
     <ProjectReference Include="..\..\Domain\SipatOnline.Learning.Domain\SipatOnline.Learning.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- where a video has its subtitles and its dubs: asked by the captions, the dubs and the player -->
+    <Using Include="SipatOnline.Learning.Domain.Captions" />
+  </ItemGroup>
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>14.0</LangVersion>

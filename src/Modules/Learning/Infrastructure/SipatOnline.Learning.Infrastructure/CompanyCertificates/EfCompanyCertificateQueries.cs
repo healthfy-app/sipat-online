@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Learning.Application.CompanyCertificates;
 
@@ -70,7 +71,7 @@ public sealed class EfCompanyCertificateQueries(PlatformDbContext db) : ICompany
             .GroupBy(item => item.SipatEventId)
             .Select(group => new CertificateTraining(group.Key, group.OrderByDescending(item => item.IssuedAt).Select(item => item.EventTitle).First()))
             .ToArrayAsync(token);
-        return [.. trainings.OrderBy(item => item.Title, StringComparer.CurrentCulture)];
+        return [.. trainings.OrderBy(item => item.Title, Portuguese.ByName)];
     }
 
     /// <summary>The certificates of the training chosen, or all.</summary>

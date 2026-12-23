@@ -23,7 +23,7 @@ public static class CompanyLevels
     {
         var levels = (await db.UnitCoordinators.AsNoTracking().OfCompany(tenant).Where(item => ids.Contains(item.UserId))
             .Select(item => item.UserId).Distinct().ToListAsync(token)).ToDictionary(id => id, _ => CompanyLevel.Coordinator);
-        foreach (var id in await db.Users.AsNoTracking().Where(user => user.TenantId == tenant && ids.Contains(user.Id)).OnlyAdministrators(db)
+        foreach (var id in await db.Users.AsNoTracking().OfCompany(tenant).Where(user => ids.Contains(user.Id)).OnlyAdministrators(db)
             .Select(user => user.Id).ToListAsync(token))
             levels[id] = CompanyLevel.Administrator;
         return levels;

@@ -31,5 +31,5 @@ public sealed class GetCompanyRanking(ITenantContext tenant, IRankingBoards boar
     private static IReadOnlyList<RankedPlayer> Named(IReadOnlyList<RankedPlayer> ranked, string? search) =>
         string.IsNullOrEmpty(search)
             ? ranked
-            : [.. ranked.Where(item => item.Player.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase))];
+            : [.. ranked.Where(item => Portuguese.Finds(item.Player.Name, search))];
 }

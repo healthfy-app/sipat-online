@@ -3,6 +3,7 @@
 /api/admin/learning/ranking/?unitId={unit}&sectorId={sector}
 /api/admin/learning/tracks
 /api/admin/registry/
+/api/admin/signup/
 /api/admin/sipats/
 /api/admin/sipats/{training}
 /api/admin/sipats/{training}/plan

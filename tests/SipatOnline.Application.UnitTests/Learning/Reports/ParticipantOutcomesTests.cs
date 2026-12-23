@@ -31,7 +31,7 @@ public sealed class ParticipantOutcomesTests
         var reach = new FakeReach(People);
         var outcomes = new GetParticipantOutcomes(new LearningActor(new FakeTenantContext(null), FakeCurrentActor.Administrator), reach, reach, reads);
 
-        Assert.Equal(LearningErrors.ReportForbidden, (await outcomes.HandleAsync(new(Person), CancellationToken.None)).Error);
+        Assert.Equal(LearningErrors.TenantRequired, (await outcomes.HandleAsync(new(Person), CancellationToken.None)).Error);
     }
 
     [Fact]

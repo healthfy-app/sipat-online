@@ -34,13 +34,15 @@ public sealed class EfTrainingGrids(PlatformDbContext db) : ITrainingGrids
             db.PlatformCourseModuleLinks.AddRange(after.Games.Select(game => game.ToEntity(courseId)));
         }
 
-        Guid[] held = [.. after.Videos.Select(video => video.VideoId)];
-        db.PlatformVideoCheckpoints.RemoveRange(await db.PlatformVideoCheckpoints
-            .Where(stop => stop.CourseId == courseId && !held.Contains(stop.VideoId)).ToListAsync(cancellationToken));
-        return [.. held.Except(before.Videos.Select(video => video.VideoId))];
+        Guid[] had = [.. before.Videos.Select(video => video.VideoId)];
+        Guid[] has = [.. after.Videos.Select(video => video.VideoId)];
+        // only what this change took out: a video someone else put there meanwhile keeps its games in the middle
+        Guid[] gone = [.. had.Except(has)];
+        if (gone.Length > 0)
+            db.PlatformVideoCheckpoints.RemoveRange(await db.PlatformVideoCheckpoints
+                .Where(stop => stop.CourseId == courseId && gone.Contains(stop.VideoId)).ToListAsync(cancellationToken));
+        return [.. has.Except(had)];
     }
-
-    public Task SaveAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 
     private void WriteLessons(Guid courseId, List<PlatformCourseLessonEntity> rows, IReadOnlyList<GridLesson> lessons)
     {

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Domain.Tracks;
 using SipatOnline.Learning.Infrastructure.Tracks;
@@ -6,7 +7,7 @@ using SipatOnline.Learning.Infrastructure.Tracks;
 namespace SipatOnline.Learning.Infrastructure.Distribution;
 
 /// <summary>The days of a company as rows: what a change is worked out from, and the change written over them.</summary>
-public sealed class EfPublishedDays(PlatformDbContext db, TimeProvider clock) : IPublishedDays
+public sealed class EfPublishedDays(PlatformDbContext db, TimeProvider clock, ILogger<EfPublishedDays> logger) : IPublishedDays
 {
     public async Task<PublishedDay?> FindAsync(Guid companyId, Guid trackId, LearningContentSnapshot now, CancellationToken cancellationToken)
     {
@@ -16,7 +17,11 @@ public sealed class EfPublishedDays(PlatformDbContext db, TimeProvider clock) : 
         var lessons = await Kept(companyId, revisionId).ToArrayAsync(cancellationToken);
         var content = await db.LearningContentSnapshots.OfCompany(companyId).Where(item => item.RevisionId == revisionId)
             .Select(item => item.ContentJson).SingleOrDefaultAsync(cancellationToken);
-        return new PublishedDay(trackId, revisionId, lessons, FrozenContent.Read(content), content == FrozenContent.Write(now));
+        var frozen = FrozenContent.Read(content);
+        // said here, because what people see is only a day that does not follow its training any more
+        if (frozen is null && content is not null)
+            logger.LogWarning("The content delivered with the day {TrackId} (revision {RevisionId}) cannot be read", trackId, revisionId);
+        return new PublishedDay(trackId, revisionId, lessons, frozen, content == FrozenContent.Write(now));
     }
 
     public async Task<bool> StartedAsync(Guid companyId, PublishedDay day, CancellationToken cancellationToken) =>
@@ -37,17 +42,18 @@ public sealed class EfPublishedDays(PlatformDbContext db, TimeProvider clock) : 
 
     public async Task ChangeAsync(Guid companyId, PublishedDay day, DayContent next, DayChange change, CancellationToken cancellationToken)
     {
-        // an answer is known by its game's place: first every one that moves steps out, then each lands in its new place
-        foreach (var (from, _) in change.Answers) await RenameAsync(companyId, day, from, ActivityIds.MovingPrefix + from, cancellationToken);
-        foreach (var (from, to) in change.Answers) await RenameAsync(companyId, day, ActivityIds.MovingPrefix + from, to, cancellationToken);
         if (change.Lessons is { } lessons) await PlaceAsync(companyId, day, lessons, cancellationToken);
-
         var track = await db.LearningTracks.OfCompany(companyId).SingleAsync(item => item.Id == day.TrackId, cancellationToken);
         track.Title = next.Course.Title;
         track.Description = next.Course.Description;
         var content = await db.LearningContentSnapshots.OfCompany(companyId).SingleAsync(item => item.RevisionId == day.RevisionId, cancellationToken);
         content.ContentJson = FrozenContent.Write(next.Content);
         await db.SaveChangesAsync(cancellationToken);
+
+        // an answer is known by its game's place: first every one that moves steps out, then each lands in its new place.
+        // Last of all, so the answers people are giving now wait the least
+        foreach (var (from, _) in change.Answers) await RenameAsync(companyId, day, from, ActivityIds.MovingPrefix + from, cancellationToken);
+        foreach (var (from, to) in change.Answers) await RenameAsync(companyId, day, ActivityIds.MovingPrefix + from, to, cancellationToken);
     }
 
     private async Task PlaceAsync(Guid companyId, PublishedDay day, LessonsChange change, CancellationToken cancellationToken)

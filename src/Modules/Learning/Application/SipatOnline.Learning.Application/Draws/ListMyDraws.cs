@@ -10,7 +10,7 @@ namespace SipatOnline.Learning.Application.Draws;
 /// unit; the others' units are never shown. What the whole company shares is read once for all (<see cref="CompanyDrawsReading"/>);
 /// of the urns, only the person's own entries are read.
 /// </summary>
-public sealed class ListMyDraws(LearningActor actor, IParticipationReads participation, IDrawDirectory directory, IDrawStore store, CompanyDrawsReading company)
+public sealed class ListMyDraws(LearningActor actor, IParticipationReads participation, IDrawDirectory directory, IDrawOutlines store, CompanyDrawsReading company)
     : IUseCase<MyDrawsQuery, IReadOnlyList<MyDraw>>
 {
     public async Task<Result<IReadOnlyList<MyDraw>>> HandleAsync(MyDrawsQuery query, CancellationToken cancellationToken)

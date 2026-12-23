@@ -1,0 +1,94 @@
+using SipatOnline.Application.UnitTests.Learning.Fakes;
+using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Categories;
+using SipatOnline.Learning.Application.Games;
+using SipatOnline.Learning.Application.Subjects;
+using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Domain.Catalog;
+
+namespace SipatOnline.Application.UnitTests.Learning.Catalog;
+
+/// <summary>What the operation changes in its library leaves a line in the audit, in the same transaction; what is refused leaves none.</summary>
+public sealed class LibraryAuditTests
+{
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
+    private readonly CatalogScene scene = new();
+
+    [Fact]
+    public async Task A_category_and_the_trainings_in_it()
+    {
+        var food = new CourseCategory(Guid.NewGuid(), "Alimentação");
+        var categories = new FakeCategories(food);
+        var course = scene.Course();
+
+        var made = await new CreateCourseCategory(scene.Access, categories, scene.Changes).HandleAsync(new CreateCourseCategoryCommand("Altura"), default);
+        // the one that is there already is not made again
+        await new CreateCourseCategory(scene.Access, categories, scene.Changes).HandleAsync(new CreateCourseCategoryCommand("altura"), default);
+        await new RenameCourseCategory(scene.Access, categories, scene.Changes).HandleAsync(new RenameCourseCategoryCommand(food.Id, "Comida"), default);
+        await new SetCourseCategory(scene.Access, scene.Courses, categories, scene.Courses, scene.Changes)
+            .HandleAsync(new SetCourseCategoryCommand(course.Id, food.Id), default);
+        await new DeleteCourseCategory(scene.Access, categories, scene.Changes).HandleAsync(new DeleteCourseCategoryCommand(food.Id), default);
+        await new DeleteCourseCategory(scene.Access, categories, scene.Changes).HandleAsync(new DeleteCourseCategoryCommand(food.Id), default);
+
+        Assert.Equal(
+            [
+                ("learning.course_category.created", made.Value.Category.Id), ("learning.course_category.renamed", food.Id),
+                ("learning.platform_course.category_changed", course.Id), ("learning.course_category.deleted", food.Id)
+            ],
+            Lines);
+    }
+
+    [Fact]
+    public async Task An_assunto_and_the_videos_and_games_in_it()
+    {
+        var fire = new VideoSubject(Guid.NewGuid(), "Incêndio");
+        var subjects = new FakeSubjects(fire);
+        var (video, game) = (scene.Video(), scene.Game());
+
+        var made = await new CreateSubject(scene.Access, subjects, scene.Changes).HandleAsync(new CreateSubjectCommand("Altura"), default);
+        await new SetGameSubjects(scene.Access, scene.Games, subjects, subjects, scene.Changes)
+            .HandleAsync(new SetGameSubjectsCommand(game.Id, [fire.Id]), default);
+        var change = new ChangeVideosSubjects(scene.Access, subjects, subjects, scene.Changes);
+        await change.HandleAsync(new ChangeVideosSubjectsCommand(BulkVideoChange.Of([video.Id], [fire.Id], null)), default);
+        await new DeleteSubject(scene.Access, subjects, scene.Changes).HandleAsync(new DeleteSubjectCommand(fire.Id), default);
+
+        Assert.Equal(
+            [
+                ("learning.video_subject.created", made.Value.Subject.Id), ("learning.game_module.subjects_changed", game.Id),
+                ("learning.platform_course.video_subjects_changed", video.Id), ("learning.video_subject.deleted", fire.Id)
+            ],
+            Lines);
+        // many at once are told by how many they are
+        await change.HandleAsync(new ChangeVideosSubjectsCommand(BulkVideoChange.Of([video.Id, Guid.NewGuid()], null, null)), default);
+        Assert.Equal("2 videos", scene.Audit.Records[^1].SubjectId);
+    }
+
+    [Fact]
+    public async Task A_video_a_picture_and_a_ready_sipat()
+    {
+        var (video, model) = (scene.Video(), scene.Course());
+        var pictures = new FakeVideoPictures();
+        var videos = new ChangeableVideos(scene.Access, scene.Library, scene.Changes);
+
+        await new RenameVideo(videos, scene.Library).HandleAsync(new RenameVideoCommand(video.Id, "Altura"), default);
+        await new RenameVideo(videos, scene.Library).HandleAsync(new RenameVideoCommand(video.Id, " "), default);
+        await new SetVideoPicture(videos, pictures, scene.Clock).HandleAsync(new SetVideoPictureCommand(video.Id, Png), default);
+        await new RemoveVideoPicture(videos, pictures).HandleAsync(new RemoveVideoPictureCommand(video.Id), default);
+        var image = await new AddGameImage(scene.Access, scene.Games, scene.Changes).HandleAsync(new AddGameImageCommand(Png), default);
+        var offer = new OfferReadySipat(scene.Access, scene.Courses, scene.Courses, scene.Changes);
+        await offer.HandleAsync(new OfferReadySipatCommand(model.Id, true), default);
+        await offer.HandleAsync(new OfferReadySipatCommand(model.Id, false), default);
+
+        Assert.Equal(
+            [
+                ("learning.platform_course.video_renamed", video.Id), ("learning.platform_course.video_picture_set", video.Id),
+                ("learning.platform_course.video_picture_removed", video.Id), ("learning.game_image.added", image.Value.Id),
+                ("learning.platform_course.ready_sipat_on", model.Id), ("learning.platform_course.ready_sipat_off", model.Id)
+            ],
+            Lines);
+        Assert.Equal(scene.Journal.Count(step => step == "commit"), scene.Audit.Records.Count);
+    }
+
+    private IEnumerable<(string Action, Guid Subject)> Lines => scene.Audit.Records.Select(line => (line.Action, Guid.Parse(line.SubjectId)));
+}

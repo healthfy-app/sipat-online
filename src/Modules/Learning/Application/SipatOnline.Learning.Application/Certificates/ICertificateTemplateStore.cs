@@ -11,9 +11,8 @@ public interface ICertificateTemplateStore
 
     Task<CertificateCompany> CompanyAsync(Guid companyId, CancellationToken cancellationToken);
 
-    /// <summary>Whether the company is active, keeping it to change; its current template is read with it.</summary>
     Task<bool> ActiveAsync(Guid companyId, CancellationToken cancellationToken);
 
-    /// <summary>Makes this the company's template (none: no template); not saved yet.</summary>
-    void Replace(Guid companyId, StoredCertificateTemplate? next, DateTimeOffset createdAt);
+    /// <summary>Makes this the company's template (none: no template), kept by the commit of the caller's transaction.</summary>
+    Task ReplaceAsync(Guid companyId, StoredCertificateTemplate? next, DateTimeOffset createdAt, CancellationToken cancellationToken);
 }

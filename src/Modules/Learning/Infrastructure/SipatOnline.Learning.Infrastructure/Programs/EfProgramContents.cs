@@ -8,18 +8,13 @@ public sealed class EfProgramContents(PlatformDbContext db, TimeProvider clock) 
     public Task<bool> IsTemplateAsync(Guid courseId, CancellationToken cancellationToken) =>
         db.PlatformCourses.AnyAsync(course => course.Id == courseId && course.TenantId == null, cancellationToken);
 
-    public async Task<ProgramContent?> FindAsync(Guid courseId, bool template, CancellationToken cancellationToken)
-    {
-        var course = template
-            ? await db.PlatformCourses.SingleOrDefaultAsync(item => item.Id == courseId && item.TenantId == null, cancellationToken)
-            : await db.PlatformCourses.SingleAsync(item => item.Id == courseId, cancellationToken);
-        return course is null ? null : new ProgramContent(course.Id, course.EndsOn, course.OpensByDay);
-    }
+    public Task<ProgramContent?> FindTemplateAsync(Guid courseId, CancellationToken cancellationToken) =>
+        db.PlatformCourses.AsNoTracking().OfThePlatform().Where(course => course.Id == courseId)
+            .Select(course => new ProgramContent(course.Id, course.EndsOn, course.OpensByDay)).SingleOrDefaultAsync(cancellationToken);
 
-    public void SetSchedule(Guid courseId, DateOnly? endsOn, bool opensByDay)
+    public async Task SetScheduleAsync(Guid courseId, DateOnly? endsOn, bool opensByDay, CancellationToken cancellationToken)
     {
-        var course = db.PlatformCourses.Local.FirstOrDefault(item => item.Id == courseId)
-            ?? throw new InvalidOperationException("The content is changed only after it is found.");
+        var course = await db.PlatformCourses.SingleAsync(item => item.Id == courseId, cancellationToken);
         course.EndsOn = endsOn;
         course.OpensByDay = opensByDay;
     }

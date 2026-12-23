@@ -12,7 +12,7 @@ public interface IConversionWork : IDisposable
     Task<int?> OriginalLinesAsync(CancellationToken cancellationToken);
 
     /// <summary>Makes a version from the original; null when it worked, otherwise why it did not.</summary>
-    Task<string?> MakeAsync(VideoRendition rendition, CancellationToken cancellationToken);
+    Task<ConversionError?> MakeAsync(VideoRendition rendition, CancellationToken cancellationToken);
 
     /// <summary>What the 720p made here is like.</summary>
     Task<MadeVideo> InspectAsync(CancellationToken cancellationToken);

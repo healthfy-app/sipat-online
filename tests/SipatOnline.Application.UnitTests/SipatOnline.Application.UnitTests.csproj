@@ -29,4 +29,8 @@
     <ProjectReference Include="..\..\src\Modules\Engagement\Application\SipatOnline.Engagement.Application\SipatOnline.Engagement.Application.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\shared\*.json" LinkBase="shared" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

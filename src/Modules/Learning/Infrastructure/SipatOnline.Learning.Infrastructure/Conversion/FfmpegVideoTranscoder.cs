@@ -33,16 +33,17 @@ public sealed class FfmpegVideoTranscoder(VideoConversionOptions options)
         {
             var run = await FfmpegProcess.RunAsync(
                 options.FfmpegPath, ArgumentsFor(inputPath, outputPath, rendition), options.Timeout, lowPriority: true, cancellationToken);
-            if (run.TimedOut) return new TranscodeResult(false, "A conversão excedeu o tempo limite.");
-            if (run.Canceled) return new TranscodeResult(false, "A conversão foi cancelada.", Canceled: true);
+            if (run.TimedOut) return TranscodeResult.Failed(ConversionErrors.TookTooLong);
+            if (run.Canceled) return TranscodeResult.Stopped;
 
             return run.ExitCode == 0
-                ? new TranscodeResult(true, null)
-                : new TranscodeResult(false, ProcessRun.Tail(run.Error, $"ffmpeg terminou com o código {run.ExitCode}."));
+                ? TranscodeResult.Done
+                : TranscodeResult.Failed(ConversionErrors.NotConverted(ProcessRun.Tail(run.Error, $"ffmpeg exited with code {run.ExitCode}.")));
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
-            return new TranscodeResult(false, ProcessRun.Tail(exception.Message, "Falha ao executar o ffmpeg."));
+            // ffmpeg did not even start: nothing to do with the file that was sent
+            return TranscodeResult.Failed(ConversionErrors.Broke(exception));
         }
     }
 

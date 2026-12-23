@@ -10,8 +10,8 @@ public sealed class DayBoard(ITrainingGrids grids, ModelCheckpoints models)
         (await grids.FindAsync(courseId, cancellationToken)).Days();
 
     /// <summary>
-    /// Writes the days (not saved yet): a day that was there keeps its Título, a new one gets its own, one taken out goes.
-    /// A video new in the training brings the games in the middle it has in the models.
+    /// Writes the days, kept by the commit of the caller's transaction: a day that was there keeps its Título, a new one gets
+    /// its own, one taken out goes. A video new in the training brings the games in the middle it has in the models.
     /// </summary>
     public async Task WriteAsync(Guid courseId, IReadOnlyList<ProgramDay> days, CancellationToken cancellationToken)
     {
@@ -21,7 +21,4 @@ public sealed class DayBoard(ITrainingGrids grids, ModelCheckpoints models)
         var added = await grids.ChangeAsync(courseId, grid => grid.WithDays(own), cancellationToken);
         await models.BringAsync(courseId, added, cancellationToken);
     }
-
-    /// <summary>Keeps the days written, and whatever else the change had pending.</summary>
-    public Task SaveAsync(CancellationToken cancellationToken) => grids.SaveAsync(cancellationToken);
 }

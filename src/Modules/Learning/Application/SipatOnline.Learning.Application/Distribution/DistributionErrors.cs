@@ -5,7 +5,7 @@ namespace SipatOnline.Learning.Application.Distribution;
 /// <summary>The refusals of giving a company its courses and days.</summary>
 public static class DistributionErrors
 {
-    public static DomainError OperationOnly { get; } = new("learning.forbidden", "Acesso restrito à operação.", ErrorKind.Forbidden);
+    public static DomainError OperationOnly { get; } = new("learning.operation_only", "Acesso restrito à operação.", ErrorKind.Forbidden);
 
     public static DomainError CompanyNotFound { get; } = new("learning.company_not_found", "Empresa não encontrada.", ErrorKind.NotFound);
 

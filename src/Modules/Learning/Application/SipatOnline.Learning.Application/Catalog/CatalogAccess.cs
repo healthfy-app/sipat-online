@@ -38,9 +38,13 @@ public sealed class CatalogAccess(
     /// <summary>The audit line of a change by the current actor, now, under the company the request runs in.</summary>
     public AuditRecord Line(string action, string entityType, Guid entityId) => Line(action, entityType, entityId.ToString("D"));
 
-    /// <summary>The same, for what has no id of its own: a plan, or many games at once.</summary>
+    /// <summary>The same, for what has no id of its own: a plan, or a queue.</summary>
     public AuditRecord Line(string action, string entityType, string entity) =>
         new(currentActor.UserId!, tenantContext.CurrentTenantId, action, entityType, entity, timeProvider.GetUtcNow());
+
+    /// <summary>The same, for what is changed in bulk: one by its id, many by how many they are ("12 games").</summary>
+    public AuditRecord Line(string action, string entityType, IReadOnlyList<Guid> entityIds, string many) =>
+        Line(action, entityType, entityIds.Count == 1 ? entityIds[0].ToString("D") : $"{entityIds.Count} {many}");
 
     /// <summary>
     /// The audit line of a change by <paramref name="actorId"/> at <paramref name="at"/>, under the company the request runs in

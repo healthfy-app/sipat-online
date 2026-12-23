@@ -4,7 +4,7 @@ namespace SipatOnline.Learning.Application.Activities;
 
 /// <summary>
 /// What is kept of a participant's try of a game. The page sends the points: a skipped game has none, a game of questions no
-/// more than its right answers allow, and no game more than the limit.
+/// more than its right answers allow, another no more than its board does, and no game more than the limit.
 /// </summary>
 public sealed record GameAttempt(string Outcome, int Score, int Stars, IReadOnlyList<GameAnswer> Answers)
 {
@@ -18,7 +18,7 @@ public sealed record GameAttempt(string Outcome, int Score, int Stars, IReadOnly
     public static GameAttempt Completed(GameModule game, int score, int stars, IReadOnlyList<GameAnswer>? answers)
     {
         var kept = Asked(game, answers);
-        var ceiling = Math.Min(MaximumScore, GameScoreCeiling.Of(game, kept) ?? MaximumScore);
+        var ceiling = Math.Min(MaximumScore, GameScoreCeiling.Of(game, kept));
         return new(ActivityOutcomes.Completed, Math.Clamp(score, 0, ceiling), Math.Clamp(stars, 0, MaximumStars), kept);
     }
 

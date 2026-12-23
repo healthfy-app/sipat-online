@@ -7,7 +7,7 @@ using SipatOnline.Identity.Application.Import;
 using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Tenancy.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 
@@ -17,7 +17,8 @@ namespace SipatOnline.Identity.Infrastructure.Persistence;
 /// </summary>
 public sealed class EfParticipantImportStore(
     PlatformDbContext db,
-    UserManager<PlatformIdentityUser> users) : IParticipantImportStore
+    UserManager<PlatformIdentityUser> users,
+    ICompanySeats seats) : IParticipantImportStore
 {
     /// <summary>The version of each person as the sheet read them: the save is refused if one changed since.</summary>
     private readonly Dictionary<Guid, string?> stamps = [];
@@ -25,7 +26,7 @@ public sealed class EfParticipantImportStore(
     private readonly Dictionary<Guid, PlatformIdentityUser> kept = [];
 
     public Task<bool> UnitListedAsync(TenantId tenant, Guid unitId, CancellationToken cancellationToken) =>
-        db.CompanyUnits.AnyAsync(unit => unit.Id == unitId && unit.TenantId == tenant.Value && unit.IsActive, cancellationToken);
+        db.CompanyUnits.OfCompany(tenant.Value).AnyAsync(unit => unit.Id == unitId && unit.IsActive, cancellationToken);
 
     public async Task<ImportRoster> LoadAsync(TenantId tenant, CompanyReach reach, bool forSaving, CancellationToken cancellationToken)
     {
@@ -61,7 +62,7 @@ public sealed class EfParticipantImportStore(
         var sectors = await db.CompanySectors.AsNoTracking().OfCompany(tenant.Value)
             .Select(item => new CatalogEntry(item.Id, item.NameKey, item.IsActive)).ToListAsync(cancellationToken);
         var rules = ProfileRules.None;
-        var seats = await PeopleLimit.RoomAsync(db, tenant.Value, cancellationToken);
+        var left = await seats.FreeAsync(tenant.Value, reach.WholeCompany, cancellationToken);
         return new ImportRoster(
             participantRole,
             people.Select(user => new ImportPerson(
@@ -78,12 +79,12 @@ public sealed class EfParticipantImportStore(
             units,
             sectors,
             new RequiredProfileFields(rules.RequireRegistration, rules.RequireEmail, rules.RequirePhone, rules.RequireUnit, rules.RequireSector),
-            seats is { } room ? new CompanySeats(room.Room, PeopleLimit.Message(room.Limit, 0, reach.WholeCompany)) : null);
+            left is null ? null : new CompanySeats(left.Count, left.WhenNone));
     }
 
     public async Task<DomainError?> SeatsRefusalAsync(TenantId tenant, int adding, CompanyReach reach, CancellationToken cancellationToken)
     {
-        var full = await PeopleLimit.CheckAsync(db, tenant.Value, adding, cancellationToken, reach.WholeCompany);
+        var full = await seats.RefusalAsync(tenant.Value, adding, reach.WholeCompany, cancellationToken);
         if (full is not null) db.ChangeTracker.Clear();
         return full;
     }

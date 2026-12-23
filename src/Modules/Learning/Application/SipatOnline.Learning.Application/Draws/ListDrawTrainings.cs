@@ -8,7 +8,7 @@ namespace SipatOnline.Learning.Application.Draws;
 /// The trainings whoever manages sees, ending soonest first, each with the draws of theirs: the ones set ahead in its days
 /// (in the order they happen, with the moment of each) and the ones made by hand.
 /// </summary>
-public sealed class ListDrawTrainings(DrawAccess access, IReachedTrainings reached, IDrawDirectory directory, IDrawStore store, DrawReading reading,
+public sealed class ListDrawTrainings(DrawAccess access, IReachedTrainings reached, IDrawDirectory directory, IDrawOutlines store, DrawReading reading,
     DrawSchedule schedule)
     : IUseCase<DrawTrainingsQuery, IReadOnlyList<DrawTrainingRow>>
 {
@@ -20,7 +20,7 @@ public sealed class ListDrawTrainings(DrawAccess access, IReachedTrainings reach
         var visible = await reached.VisibleIdsAsync(tenantId, cancellationToken);
         var units = await reading.UnitNamesAsync(tenantId, cancellationToken);
         // the urns are counted, not read: the list shows only how many are in each
-        var outlines = (await store.OutlinesAsync(tenantId, cancellationToken)).Where(item => manager.Value.Owns(item.Draw.UnitIds)).ToArray();
+        var outlines = (await store.OfCompanyAsync(tenantId, cancellationToken)).Where(item => manager.Value.Owns(item.Draw.UnitIds)).ToArray();
         var urnPeople = outlines.ToDictionary(item => item.Draw.Id, item => item.UrnPeople);
         var draws = outlines.Select(item => item.Draw).ToLookup(draw => draw.SipatEventId);
         var trainings = (await directory.TrainingsAsync(tenantId, cancellationToken))

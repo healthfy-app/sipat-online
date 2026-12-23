@@ -5,7 +5,7 @@ public interface IConversionRunLog
 {
     void Converted(Guid videoId, RenditionPlan plan);
 
-    /// <summary>The video could not be converted, for the reason its record keeps.</summary>
+    /// <summary>The video could not be converted, for the reason its job keeps.</summary>
     void NotConverted(Guid videoId, string error);
 
     /// <summary>The conversion broke in a way nobody expected.</summary>

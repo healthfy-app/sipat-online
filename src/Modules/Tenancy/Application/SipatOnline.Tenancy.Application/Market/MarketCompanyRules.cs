@@ -1,17 +1,12 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
+using SipatOnline.Tenancy.Domain.Market;
 
 namespace SipatOnline.Tenancy.Application.Market;
 
-/// <summary>What a company of the market may carry. The database keeps the same lengths.</summary>
+/// <summary>What a company of the market may carry.</summary>
 public static class MarketCompanyRules
 {
-    public const int NameLength = 200;
-    public const int ContactLength = 200;
-    public const int SourceLength = 500;
-    public const int SourceUrlLength = 500;
-    public const int NoteLength = 500;
-
     public const int MostEmployees = 1_000_000;
     public const int OldestYear = 1800;
 
@@ -51,21 +46,21 @@ public static class MarketCompanyRules
     public static Result<MarketCompany> Check(RegisterMarketCompanyCommand command, DateTimeOffset now)
     {
         var name = Optional(command.Name);
-        if (name is null || name.Length > NameLength) return Result<MarketCompany>.Failure(TenancyErrors.MarketNameInvalid);
+        if (name is null || name.Length > MarketCompanyLengths.Name) return Result<MarketCompany>.Failure(TenancyErrors.MarketNameInvalid);
         if (command.CityCode is < FirstCityCode or > LastCityCode) return Result<MarketCompany>.Failure(TenancyErrors.CityInvalid);
         if (!Enum.TryParse<MarketCompanySize>(command.Size, ignoreCase: true, out var size) || !Enum.IsDefined(size))
             return Result<MarketCompany>.Failure(TenancyErrors.MarketSizeInvalid);
 
         var source = Optional(command.Source);
-        if (source is null || source.Length > SourceLength) return Result<MarketCompany>.Failure(TenancyErrors.MarketSourceInvalid);
+        if (source is null || source.Length > MarketCompanyLengths.Source) return Result<MarketCompany>.Failure(TenancyErrors.MarketSourceInvalid);
         var sourceUrl = Optional(command.SourceUrl);
-        if (sourceUrl is not null && (sourceUrl.Length > SourceUrlLength || !IsWebAddress(sourceUrl)))
+        if (sourceUrl is not null && (sourceUrl.Length > MarketCompanyLengths.SourceUrl || !IsWebAddress(sourceUrl)))
             return Result<MarketCompany>.Failure(TenancyErrors.MarketSourceUrlInvalid);
 
         var contact = Optional(command.Contact);
         var note = Optional(command.Note);
         var address = Optional(command.Address);
-        if (contact?.Length > ContactLength || note?.Length > NoteLength || address?.Length > PlaceText.AddressLength)
+        if (contact?.Length > MarketCompanyLengths.Contact || note?.Length > MarketCompanyLengths.Note || address?.Length > PlaceText.AddressLength)
             return Result<MarketCompany>.Failure(TenancyErrors.MarketTextTooLong);
 
         var figures = command.Figures ?? new MarketFigures();

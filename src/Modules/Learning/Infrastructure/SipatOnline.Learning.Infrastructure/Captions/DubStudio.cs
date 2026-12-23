@@ -1,4 +1,5 @@
 using System.Globalization;
+using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Dubs;
 using SipatOnline.Learning.Domain.Captions;
 
@@ -23,7 +24,7 @@ public sealed class DubStudio(
     {
         await voice.SynthesizeAsync(text, language, speaker, path, cancellationToken);
         var milliseconds = await probe.DurationMillisecondsAsync(path, cancellationToken)
-            ?? throw new InvalidOperationException("Não foi possível ler o áudio de uma das falas.");
+            ?? throw new WorkFailedException("Não foi possível ler o áudio de uma das falas.");
         return milliseconds / 1000.0;
     }
 
@@ -31,9 +32,7 @@ public sealed class DubStudio(
     {
         var original = await sound.InputAsync(videoId, folder, cancellationToken);
         var output = Path.Combine(folder, "dub.m4a");
-        var error = await ffmpeg.MixDubAsync(original, clips, output, options.DubOriginalVolume, cancellationToken);
-        if (error is not null) throw new InvalidOperationException($"Não foi possível montar a faixa de áudio: {error}");
-
+        await ffmpeg.MixDubAsync(original, clips, output, options.DubOriginalVolume, cancellationToken);
         await sound.KeepAsync(videoId, rendition, output, cancellationToken);
     }
 

@@ -22,35 +22,36 @@ public sealed partial class ReadyCatalog(
         var company = access.Company();
         if (!company.IsSuccess) return Result<IReadOnlyList<ReadyTraining>>.Failure(company.Error);
         var (courses, blocked) = await OfferedAsync(cancellationToken);
-        return Result<IReadOnlyList<ReadyTraining>>.Success(courses.Select(course =>
-        {
-            var days = AsTaken(course, TitlesOf(course), blocked);
-            var videos = days.SelectMany(day => day.VideoIds).ToHashSet();
-            return new ReadyTraining(course.Id, course.Title, course.CoverContentType is null ? null : course.CoverUpdatedAt?.ToUnixTimeMilliseconds() ?? 0,
-                days, videos.Count, course.Videos.Where(video => videos.Contains(video.Id)).Sum(video => Math.Max(0, video.DurationMilliseconds)), course.OpensByDay);
-        }).ToArray());
+        return Result<IReadOnlyList<ReadyTraining>>.Success(courses.Select(course => Ready(course, blocked)).ToArray());
     }
 
     /// <summary>A ready training with its days dated in a row from the first one. Nothing is written.</summary>
     public async Task<Result<ReadyTraining>> DatedAsync(Guid courseId, DateOnly startsOn, bool weekdaysOnly, CancellationToken cancellationToken)
     {
-        var offered = await ListAsync(cancellationToken);
-        if (!offered.IsSuccess) return Result<ReadyTraining>.Failure(offered.Error);
-        if (offered.Value.FirstOrDefault(item => item.CourseId == courseId) is not { } ready
-            || await catalog.FindAsync(courseId, cancellationToken) is not { } course)
-            return Result<ReadyTraining>.Failure(ProgramErrors.ReadyGone);
+        var company = access.Company();
+        if (!company.IsSuccess) return Result<ReadyTraining>.Failure(company.Error);
+        var (courses, blocked) = await OfferedAsync(cancellationToken);
+        if (courses.FirstOrDefault(item => item.Id == courseId) is not { } course) return Result<ReadyTraining>.Failure(ProgramErrors.ReadyGone);
 
         var date = startsOn;
-        var days = new List<ProgramDay>(ready.Days.Count);
+        var days = new List<ProgramDay>();
         // read again as the board keeps them: with their assuntos and, for a plan that has them, their games
-        foreach (var day in AsTaken(course, await board.ReadAsync(courseId, cancellationToken), await blockedVideos.ListAsync(cancellationToken)))
+        foreach (var day in AsTaken(course, await board.ReadAsync(courseId, cancellationToken), blocked))
         {
             while (weekdaysOnly && date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) date = date.AddDays(1);
             days.Add(day with { Date = date });
             date = date.AddDays(1);
         }
 
-        return Result<ReadyTraining>.Success(ready with { Days = days });
+        return Result<ReadyTraining>.Success(Ready(course, blocked) with { Days = days });
+    }
+
+    private static ReadyTraining Ready(PlatformCourse course, IReadOnlySet<Guid> blocked)
+    {
+        var days = AsTaken(course, TitlesOf(course), blocked);
+        var videos = days.SelectMany(day => day.VideoIds).ToHashSet();
+        return new ReadyTraining(course.Id, course.Title, course.CoverContentType is null ? null : course.CoverUpdatedAt?.ToUnixTimeMilliseconds() ?? 0,
+            days, videos.Count, course.Videos.Where(video => videos.Contains(video.Id)).Sum(video => Math.Max(0, video.DurationMilliseconds)), course.OpensByDay);
     }
 
     private async Task<(IReadOnlyList<PlatformCourse> Courses, IReadOnlySet<Guid> Blocked)> OfferedAsync(CancellationToken cancellationToken)

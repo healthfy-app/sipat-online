@@ -1,4 +1,5 @@
 using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Identity.Domain.Signup;
 
 namespace SipatOnline.Identity.Application.Signup.Desk;
 

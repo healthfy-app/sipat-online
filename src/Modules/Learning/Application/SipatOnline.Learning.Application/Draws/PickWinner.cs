@@ -1,12 +1,11 @@
-using System.Security.Cryptography;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Application.Draws;
 
 /// <summary>
-/// The draw itself, on the server: a ticket among all the chances left in the round's urn, from the system's secure
-/// randomness, so nobody can choose who wins from the screen. Every pick is kept in order, an absent winner too.
+/// The draw itself, on the server: a ticket among all the chances left in the round's urn (<see cref="DrawTicket"/>). Every
+/// pick is kept in order, an absent winner too.
 /// </summary>
 public sealed class PickWinner(DrawAccess access, IDrawStore store, DrawReading reading, TimeProvider clock) : IUseCase<PickWinnerCommand, DrawView>
 {
@@ -18,7 +17,6 @@ public sealed class PickWinner(DrawAccess access, IDrawStore store, DrawReading 
         if (!found.IsSuccess) return Result<DrawView>.Failure(found.Error);
         var draw = found.Value;
         var tenantId = manager.Value.Company.Value;
-        var order = draw.Picks.Count;
 
         if (command.Absent)
         {
@@ -28,7 +26,7 @@ public sealed class PickWinner(DrawAccess access, IDrawStore store, DrawReading 
                 return Result<DrawView>.Failure(DrawErrors.RoundInvalid);
             }
 
-            var away = new DrawPick(order++, command.Round, absent, DrawPickKind.Absent, clock.GetUtcNow(), By: access.Who);
+            var away = new DrawPick(draw.Picks.Count, command.Round, absent, DrawPickKind.Absent, clock.GetUtcNow(), By: access.Who);
             if (!await store.TryAddPickAsync(tenantId, draw.Id, away, cancellationToken)) return Result<DrawView>.Failure(DrawErrors.Busy);
             draw = draw with { Picks = [.. draw.Picks, away] };
         }
@@ -39,12 +37,7 @@ public sealed class PickWinner(DrawAccess access, IDrawStore store, DrawReading 
         }
 
         if (DrawRules.Current(draw) is not { } round || round.Index != command.Round) return Result<DrawView>.Failure(DrawErrors.RoundInvalid);
-        var urn = DrawRules.Urn(draw, round);
-        if (urn.Count == 0) return Result<DrawView>.Failure(DrawErrors.EmptyPool);
-        var tickets = urn.Sum(entry => entry.Chances);
-        var ticket = RandomNumberGenerator.GetInt32(tickets);
-        var winner = DrawRules.Choose(urn, ticket);
-        var pick = new DrawPick(order, round.Index, winner.PersonId, DrawPickKind.Winner, clock.GetUtcNow(), ticket, tickets, access.Who);
+        if (DrawTicket.Winner(draw, round, clock.GetUtcNow(), access.Who) is not { } pick) return Result<DrawView>.Failure(DrawErrors.EmptyPool);
         if (!await store.TryAddPickAsync(tenantId, draw.Id, pick, cancellationToken)) return Result<DrawView>.Failure(DrawErrors.Busy);
         return Result<DrawView>.Success(await reading.ViewAsync(tenantId, draw with { Picks = [.. draw.Picks, pick] }, cancellationToken));
     }

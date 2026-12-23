@@ -5,6 +5,7 @@ using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Learning.Application.Dubs;
 using SipatOnline.Learning.Application.Lessons;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning.Lessons;
@@ -109,7 +110,7 @@ public sealed class LessonFilesTests
     private static LessonAccess Access()
     {
         var actor = new FakeCurrentActor(PlatformRoles.Participant, Guid.NewGuid().ToString());
-        return new(new FakeTenantContext(Guid.NewGuid()), actor, new FakeLessonMediaStore(Media),
+        return new(new LearningActor(new FakeTenantContext(Guid.NewGuid()), actor), new FakeLessonMediaStore(Media),
             new TrainingWindow(new FakeCompanyAccess(), actor, TimeProvider.System));
     }
 }
