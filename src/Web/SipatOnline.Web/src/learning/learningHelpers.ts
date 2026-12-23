@@ -143,6 +143,7 @@ export function getLearningErrorMessage(error: unknown): string {
 
 export interface DayGroup {
   key: string;
+  // only one refusal of the videos is of the environment; any other 503 is the server not coping at the moment
   /** 1-based position in the program; null for courses that are not part of a day. */
   position: number | null;
   title: string;
