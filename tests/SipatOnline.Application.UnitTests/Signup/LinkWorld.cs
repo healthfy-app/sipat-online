@@ -155,7 +155,7 @@ internal sealed class LinkWorld : ITenantContext, ICurrentActor, IAuditTrail, IC
         return Task.CompletedTask;
     }
 
-    public Task<SignupCompanyFace> CompanyAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult(new SignupCompanyFace("obra", "#123456", MaxPeople));
+    public Task<SignupCompanyFace> CompanyAsync(Guid tenant, CancellationToken cancellationToken) => Task.FromResult(new SignupCompanyFace("obra", "Obra Boa", "/logo.png", "#123456", MaxPeople));
 
     public Task<IReadOnlyList<SignupLinkRecord>> LinksAsync(Guid tenant, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SignupLinkRecord>>(Links.Values.Where(link => !link.AtLogin).OrderByDescending(link => link.CreatedAt).ToArray());

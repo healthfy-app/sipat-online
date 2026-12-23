@@ -264,6 +264,7 @@ public sealed class SignupLinkTests
 
         var desk = (await world.Desk.HandleAsync(new GetSignupDeskQuery(), None)).Value;
 
+        Assert.Equal(("Obra Boa", "/logo.png"), (desk.CompanyName, desk.LogoReference));
         Assert.Equal(("obra", "#123456", 3, 10, 4, 77, (int?)300), (desk.CompanyKey, desk.PrimaryColor, desk.Waiting, desk.RosterTotal, desk.RosterClaimed, desk.People, desk.MaxPeople));
         Assert.Equal(2, Assert.Single(desk.Links).Waiting);
         Assert.NotNull(desk.Door);

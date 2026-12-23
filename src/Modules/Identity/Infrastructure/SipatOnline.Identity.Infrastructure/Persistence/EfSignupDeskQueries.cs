@@ -13,7 +13,7 @@ public sealed class EfSignupDeskQueries(PlatformDbContext db) : ISignupDeskQueri
 {
     public async Task<SignupCompanyFace> CompanyAsync(Guid tenant, CancellationToken cancellationToken) =>
         await db.Tenants.AsNoTracking().Where(item => item.Id == tenant)
-            .Select(item => new SignupCompanyFace(item.Key, item.PrimaryColor, item.MaxPeople)).SingleAsync(cancellationToken);
+            .Select(item => new SignupCompanyFace(item.Key, item.Name, item.LogoReference, item.PrimaryColor, item.MaxPeople)).SingleAsync(cancellationToken);
 
     public async Task<IReadOnlyList<SignupLinkRecord>> LinksAsync(Guid tenant, CancellationToken cancellationToken) =>
         (await db.SignupLinks.AsNoTracking().OfCompany(tenant).Where(item => !item.AtLogin).OrderByDescending(item => item.CreatedAt)
