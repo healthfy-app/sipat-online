@@ -81,7 +81,7 @@ public sealed class CompanyTrainingTests
 
         scene.Catalog.Journal.Clear();
         Assert.Equal(CatalogErrors.PublishedRequiresVideo, (await Structure()).Error);
-        Assert.Equal(["begin"], scene.Catalog.Journal);
+        Assert.Equal(["begin", "course:held"], scene.Catalog.Journal);
     }
 
     [Fact]
