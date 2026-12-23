@@ -4,6 +4,12 @@ import { signupChanged } from './signupText';
 
 /** Often enough for who signs up to appear while the person who lets in is looking at the screen. */
 const EVERY = 3_000;
+/** While the pulse runs, the slower rounds are only a safety net, this far apart. */
+export const SAFETY_NET = 60_000;
+
+let running = 0;
+/** Whether a screen with the pulse is open: it already says when something changed. */
+export const pulsing = () => running > 0;
 
 /**
  * Keeps the signup screens up to date by themselves: a light question every few seconds, and at once when the page comes
@@ -30,10 +36,12 @@ export function useSignupPulse(): void {
       if (mine === turn) timer = window.setTimeout(() => void ask(), EVERY);
     };
     const back = () => { if (!document.hidden) void ask(); };
+    running += 1;
     void ask();
     document.addEventListener('visibilitychange', back);
     window.addEventListener('focus', back);
     return () => {
+      running -= 1;
       turn = -1;
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', back);

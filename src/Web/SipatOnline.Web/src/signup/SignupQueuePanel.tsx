@@ -23,9 +23,9 @@ import { cardBand, cardTheme } from './cardColors';
 import { Cracha } from './Cracha';
 import { typeface } from './look';
 import { ago, alertText, say, signupChanged, whole } from './signupText';
+import { SAFETY_NET } from './useSignupPulse';
 import { plate, ribbon, steel } from './textures';
 
-const refreshEvery = 10_000;
 /** The server decides about up to a hundred at a time. */
 const chunk = 100;
 const people = (count: number) => pluralize(count, 'pessoa', 'pessoas');
@@ -67,10 +67,10 @@ export function SignupQueuePanel({ company, logo, color, onChanged }: { company:
     } catch (failed) { if (turn === asked.current && !quiet) setError(say(failed)); }
   }, [place, search, offset]);
   useEffect(() => { void load(); }, [load]);
-  // who signs up appears at once (see useSignupPulse); the slower round is for what changes without anyone arriving
+  // who signs up appears at once (see useSignupPulse); the slow round is for what changes without anyone arriving
   useEffect(() => {
     const refresh = () => { if (!document.hidden && !working) void load(true); };
-    const timer = window.setInterval(refresh, refreshEvery);
+    const timer = window.setInterval(refresh, SAFETY_NET);
     window.addEventListener(signupChanged, refresh);
     return () => { window.clearInterval(timer); window.removeEventListener(signupChanged, refresh); };
   }, [load, working]);
