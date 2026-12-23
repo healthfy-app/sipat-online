@@ -21,6 +21,7 @@ public sealed class LearningRefusalKindTests
             "DistributionErrors.OperationOnly", "DrawErrors.Forbidden", "DrawErrors.Off", "DrawErrors.UnitsOutOfReach", "LearningErrors.NotAdministrator",
             "LearningErrors.NotParticipant", "LearningErrors.ParticipantUnknown", "LearningErrors.ReportForbidden",
             "LessonMediaErrors.ParticipantUnknown", "PlaybackQualityErrors.Forbidden", "ProgramErrors.WeekForbidden",
+            "RankingErrors.CompanyRequired",
         ],
         [ErrorKind.NotFound] =
         [

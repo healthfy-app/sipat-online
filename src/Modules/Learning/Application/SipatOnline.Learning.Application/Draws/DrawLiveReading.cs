@@ -5,7 +5,7 @@ namespace SipatOnline.Learning.Application.Draws;
 /// moment (a second while it waits or runs, so every screen learns of the result soon; a minute once it is settled, as it no
 /// longer changes), and each one asking gets it with the server's clock of that instant.
 /// </summary>
-public sealed class DrawLiveReading(IDrawStore store, IDrawDirectory directory, DrawSchedule schedule, DrawReading reading, IDrawMemory memory, TimeProvider clock)
+public sealed class DrawLiveReading(IDrawStore store, IDrawDirectory directory, DrawSchedule schedule, DrawReading reading, IShortMemory memory, TimeProvider clock)
 {
     /// <summary>How long a draw is kept, in milliseconds: while it may still change, and once it no longer does.</summary>
     public const int MovingMilliseconds = 1_000, SettledMilliseconds = 60_000;

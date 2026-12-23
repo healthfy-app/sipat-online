@@ -1,14 +1,14 @@
 using Microsoft.Extensions.Caching.Memory;
-using SipatOnline.Learning.Application.Draws;
+using SipatOnline.Learning.Application;
 
-namespace SipatOnline.Learning.Infrastructure.Draws;
+namespace SipatOnline.Learning.Infrastructure;
 
 /// <summary>
-/// The short memory of the draw's screen, in the memory of the process. A company watching the same draw asks for the same
-/// thing at the same instant: one reading goes to the database and the others wait for it behind a door. The doors are a
-/// fixed few, shared by every key, so they never grow with the draws and the people.
+/// The short memory, in the memory of the process. A company watching the same draw asks for the same thing at the same
+/// instant: one reading goes to the database and the others wait for it behind a door. The doors are a fixed few, shared by
+/// every key, so they never grow with the companies, the draws and the people.
 /// </summary>
-public sealed class DrawMemory(IMemoryCache cache) : IDrawMemory
+public sealed class ShortMemory(IMemoryCache cache) : IShortMemory
 {
     private static readonly SemaphoreSlim[] Doors = Enumerable.Range(0, 64).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
 
