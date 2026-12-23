@@ -56,7 +56,7 @@ function Player() {
             who asked for less motion gets one sign of it, still. */}
         <picture>
           <source media="(prefers-reduced-motion: reduce)" srcSet={signerStill} />
-          <img src={signer} alt="" width={320} height={320} loading="lazy" decoding="async" className="absolute right-3 bottom-11 aspect-square w-[28%] min-w-[96px]" />
+          <img src={signer} alt="" width={240} height={240} loading="lazy" decoding="async" className="absolute right-3 bottom-11 aspect-square w-[28%] min-w-[96px]" />
         </picture>
         {/* the caption keeps to the left of the Libras window, as the player does */}
         <p key={track.id} className="absolute right-[31%] bottom-12 left-6 text-center text-[clamp(0.8rem,2.2vw,1.35rem)] max-sm:right-28 max-sm:bottom-10 font-bold leading-snug text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.9),0_0_12px_rgba(0,0,0,0.6)] motion-safe:animate-caption">

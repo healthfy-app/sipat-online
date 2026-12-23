@@ -11,7 +11,7 @@ function VideoCard({ video }: { video: LibraryVideo }) {
   return (
     <div className="mb-3 shrink-0 overflow-hidden rounded-2xl bg-forest-800 ring-1 ring-white/10">
       <div className="relative">
-        <img src={video.cover} alt="" width={480} height={270} decoding="async" className="block aspect-video w-full object-cover" />
+        <img src={video.cover} alt="" width={480} height={270} loading="lazy" decoding="async" className="block aspect-video w-full object-cover" />
         <span className="absolute right-1.5 bottom-1.5 rounded-md bg-forest-950/80 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">{video.minutes} min</span>
       </div>
       <div className="p-3">
