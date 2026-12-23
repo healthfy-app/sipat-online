@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Import;
-using SipatOnline.Identity.Application.Registry;
 using SipatOnline.Identity.Domain.Users;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Identity;
@@ -61,7 +60,6 @@ public sealed class EfParticipantImportStore(
             .Select(item => new CatalogEntry(item.Id, item.NameKey, item.IsActive)).ToListAsync(cancellationToken);
         var sectors = await db.CompanySectors.AsNoTracking().OfCompany(tenant.Value)
             .Select(item => new CatalogEntry(item.Id, item.NameKey, item.IsActive)).ToListAsync(cancellationToken);
-        var rules = ProfileRules.None;
         var left = await seats.FreeAsync(tenant.Value, reach.WholeCompany, cancellationToken);
         return new ImportRoster(
             participantRole,
@@ -78,7 +76,6 @@ public sealed class EfParticipantImportStore(
             }).ToArray(),
             units,
             sectors,
-            new RequiredProfileFields(rules.RequireRegistration, rules.RequireEmail, rules.RequirePhone, rules.RequireUnit, rules.RequireSector),
             left is null ? null : new CompanySeats(left.Count, left.WhenNone));
     }
 

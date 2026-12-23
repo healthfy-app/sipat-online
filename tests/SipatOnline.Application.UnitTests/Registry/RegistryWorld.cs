@@ -6,13 +6,12 @@ using SipatOnline.Identity.Application.Registry;
 namespace SipatOnline.Application.UnitTests.Registry;
 
 /// <summary>One company's units and sectors, for someone with the reach given. A change is only seen once it is saved.</summary>
-internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail, IRegistryQueries, IRegistryStore, IUnitSectorStore, IProfileRulesStore
+internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail, IRegistryQueries, IRegistryStore, IUnitSectorStore
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 9, 13, 0, 0, TimeSpan.Zero);
     private readonly Dictionary<(RegistryKind, Guid), RegistryEntry?> staged = [];
     private readonly List<(Guid, Guid, bool)> linking = [];
     private readonly List<AuditRecord> writing = [];
-    private ProfileRules? stagedRules;
 
     public RegistryWorld(CompanyReach reach)
     {
@@ -26,7 +25,6 @@ internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail
         Drop = new RemoveRegistryItem(access, this, history);
         AddSectors = new AddUnitSectors(access, this, this, history, this, clock);
         RemoveSector = new RemoveUnitSector(access, this, this, history, this);
-        Rules = new SaveProfileRules(access, this, this, history);
     }
 
     public TenantId? CurrentTenantId { get; }
@@ -39,7 +37,6 @@ internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail
     public RemoveRegistryItem Drop { get; }
     public AddUnitSectors AddSectors { get; }
     public RemoveUnitSector RemoveSector { get; }
-    public SaveProfileRules Rules { get; }
 
     public Dictionary<Guid, RegistryEntry> Units { get; } = [];
     public Dictionary<Guid, RegistryEntry> Sectors { get; } = [];
@@ -47,7 +44,6 @@ internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail
     public HashSet<Guid> InUse { get; } = [];
     public Dictionary<(Guid Unit, Guid Sector), int> PeopleIn { get; } = [];
     public Dictionary<Guid, List<Guid>> Coordinators { get; } = [];
-    public ProfileRules StoredRules { get; set; } = ProfileRules.None;
     public bool Race { get; set; }
     public List<AuditRecord> Audit { get; } = [];
     public int Saves { get; private set; }
@@ -60,7 +56,7 @@ internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail
         Task.FromResult(new CompanyRegistry(
             Units.Values.Where(item => reach.Covers(item.Id)).OrderBy(item => item.Name).Select(item => new RegistryItem(item.Id, item.Name, item.IsActive, 0)).ToArray(),
             Sectors.Values.OrderBy(item => item.Name).Select(item => new RegistryItem(item.Id, item.Name, item.IsActive, 0)).ToArray(),
-            ProfileRules.None, Links.Select(link => new UnitSector(link.Unit, link.Sector, 0)).ToArray()));
+            Links.Select(link => new UnitSector(link.Unit, link.Sector, 0)).ToArray()));
 
     public Task<int> PeopleInAsync(Guid tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken) => Task.FromResult(InUse.Contains(id) ? 3 : 0);
 
@@ -89,7 +85,6 @@ internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail
             staged.Clear();
             linking.Clear();
             writing.Clear();
-            stagedRules = null;
             return Task.FromResult(false);
         }
 
@@ -105,12 +100,10 @@ internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail
             else Links.Remove((unit, sector));
         }
 
-        if (stagedRules is not null) StoredRules = stagedRules;
         Audit.AddRange(writing);
         staged.Clear();
         linking.Clear();
         writing.Clear();
-        stagedRules = null;
         Saves++;
         return Task.FromResult(true);
     }
@@ -131,13 +124,6 @@ internal sealed class RegistryWorld : ITenantContext, ICurrentActor, IAuditTrail
 
     public Task<int> PeopleInAsync(Guid tenant, Guid unitId, Guid sectorId, CancellationToken cancellationToken) =>
         Task.FromResult(PeopleIn.GetValueOrDefault((unitId, sectorId)));
-
-    public Task<bool> PutAsync(Guid tenant, ProfileRules rules, CancellationToken cancellationToken)
-    {
-        if (rules == StoredRules) return Task.FromResult(false);
-        stagedRules = rules;
-        return Task.FromResult(true);
-    }
 
     public Task WriteAsync(AuditRecord record, CancellationToken cancellationToken)
     {

@@ -39,7 +39,6 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
     public List<Stored> People { get; } = [];
     public List<CatalogEntry> Units { get; } = [];
     public List<CatalogEntry> Sectors { get; } = [];
-    public RequiredProfileFields Rules { get; set; } = new(false, false, false, false, false);
     public CompanySeats? Seats { get; set; }
     public DomainError? SeatsFull { get; set; }
     public bool SaveFails { get; set; }
@@ -129,7 +128,7 @@ internal sealed class ImportWorld : ITenantContext, ICurrentActor, IAuditTrail, 
     public Task<ImportRoster> LoadAsync(TenantId tenant, CompanyReach reach, bool forSaving, CancellationToken cancellationToken)
     {
         Steps.Add(forSaving ? "load:save" : "load:read");
-        return Task.FromResult(new ImportRoster(ParticipantRole, People.Select(Read).ToArray(), Units.ToArray(), Sectors.ToArray(), Rules, Seats));
+        return Task.FromResult(new ImportRoster(ParticipantRole, People.Select(Read).ToArray(), Units.ToArray(), Sectors.ToArray(), Seats));
     }
 
     public Task<DomainError?> SeatsRefusalAsync(TenantId tenant, int adding, CompanyReach reach, CancellationToken cancellationToken)

@@ -40,16 +40,6 @@ public static class ImportLineErrors
 
     public static DomainError PasswordRefused { get; } = Line("password", "A senha não atende aos requisitos.");
 
-    public static DomainError RegistrationRequired { get; } = Line("required", "Falta a matrícula, obrigatória nesta empresa.");
-
-    public static DomainError EmailRequired { get; } = Line("required", "Falta o e-mail, obrigatório nesta empresa.");
-
-    public static DomainError PhoneRequired { get; } = Line("required", "Falta o telefone, obrigatório nesta empresa.");
-
-    public static DomainError UnitRequired { get; } = Line("required", "Falta a unidade, obrigatória nesta empresa.");
-
-    public static DomainError SectorRequired { get; } = Line("required", "Falta o setor, obrigatório nesta empresa.");
-
     private static DomainError RegistrationOfAnother { get; } = Line("registration", "A matrícula pertence a outro colaborador.");
 
     /// <summary>A registration someone else has. A coordinator reads only that the login is in use.</summary>

@@ -76,7 +76,6 @@ describe('tenant portal', () => {
   describe('for who coordinates a unit', () => {
     const units = (...names: string[]) => ({
       units: names.map(name => ({ id: name.slice(0, 4).toLowerCase(), name, isActive: true, peopleCount: 300 })), sectors: [], people: 300 * names.length, unplaced: 0,
-      rules: { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false },
     });
     const open = (path: string, session: unknown, registry = units('Vila Velha')) => {
       window.history.pushState({}, '', path);

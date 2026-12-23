@@ -127,16 +127,4 @@ public sealed class CompanyRegistryTests
         var result = await world.Drop.HandleAsync(new RemoveRegistryItemCommand(RegistryKind.Sector, Guid.NewGuid()), None);
         Assert.Equal("registry.not_found", result.Error.Code);
     }
-
-    [Fact]
-    public async Task Rules_that_did_not_change_are_not_saved()
-    {
-        var world = new RegistryWorld(CompanyReach.Administrator);
-        var same = await world.Rules.HandleAsync(new SaveProfileRulesCommand(ProfileRules.None), None);
-        var other = new ProfileRules(false, true, false, false, false);
-        var changed = await world.Rules.HandleAsync(new SaveProfileRulesCommand(other), None);
-        Assert.Equal((ProfileRules.None, other), (same.Value, changed.Value));
-        Assert.Equal(other, world.StoredRules);
-        Assert.Equal(["identity.registry.rules_changed"], world.Audit.Select(record => record.Action));
-    }
 }

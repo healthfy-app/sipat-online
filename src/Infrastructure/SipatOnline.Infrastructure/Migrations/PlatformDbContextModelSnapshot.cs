@@ -216,31 +216,6 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("AuditEntries", "audit");
                 });
 
-            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.CompanyProfileRulesEntity", b =>
-                {
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uuid");
-
-                    b.Property<bool>("RequireEmail")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("RequirePhone")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("RequireRegistration")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("RequireSector")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("RequireUnit")
-                        .HasColumnType("boolean");
-
-                    b.HasKey("TenantId");
-
-                    b.ToTable("CompanyProfileRules", "identity");
-                });
-
             modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.CompanySectorEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3514,15 +3489,6 @@ namespace SipatOnline.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("PartnerId")
                         .OnDelete(DeleteBehavior.Restrict);
-                });
-
-            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.CompanyProfileRulesEntity", b =>
-                {
-                    b.HasOne("SipatOnline.Infrastructure.Persistence.Tenancy.TenantEntity", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Identity.CompanySectorEntity", b =>

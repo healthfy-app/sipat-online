@@ -32,7 +32,7 @@ import PlacementDialog from './PlacementDialog';
 import { filterByPlacement, type PlacementFilter } from './profileFilter';
 import ProgressDialog from './ProgressDialog';
 import UnplacedNotice from './UnplacedNotice';
-import { filters, missingFields, type ListFilter } from './collaboratorsLists';
+import { filters, type ListFilter } from './collaboratorsLists';
 
 const byName = new Intl.Collator('pt-BR');
 
@@ -88,7 +88,7 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
   const lastLoad = useRef(0);
   const load = useCallback(async () => {
     setError('');
-    // unit, sector and the rules are extra: if they fail the list stays usable, just without those columns
+    // unit and sector are extra: if they fail the list stays usable, just without those columns
     // with a unit chosen at the top, the server sends its people only
     // switching unit quickly: only the last answer asked for is shown
     const asked = ++lastLoad.current;
@@ -145,15 +145,6 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
   const listKey = JSON.stringify([typed, filter, unitFilter, sectorFilter, levelFilter, training.selectedId, showOutside]);
   const groups = training.current ? audiences.get(training.current.id) : undefined;
   const audience = groups && registry && unitScope.units.length > 0 ? forWhom(groups, registry) : null;
-  // only active people count: someone who can no longer enter does not need their registration completed
-  const missing = useMemo(() => {
-    if (!profiles || !registry) return [];
-    const active = (people ?? []).filter(person => person.isActive);
-    return missingFields
-      .filter(item => registry.rules[item.rule])
-      .map(item => ({ ...item, count: active.filter(person => item.missing(profiles.get(person.id))).length }))
-      .filter(item => item.count > 0);
-  }, [people, profiles, registry]);
   // the numbers on top follow the unit and the sector picked, so a unit or a sector is read at a glance; with a training
   // chosen they are only of who receives it
   const counts = useMemo(() => {
@@ -255,13 +246,6 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
     {showPlacement && !unitScope.mine && registry.units.length === 0 && registry.sectors.length === 0 && <p className="-mt-1 m-0 text-[0.8125rem] text-muted-foreground">
       Para acompanhar por unidade e setor, <Link className="font-semibold text-primary underline-offset-2 hover:underline" to="/admin/cadastro">cadastre as unidades e os setores da empresa</Link>.
     </p>}
-    {missing.length > 0 && <ul aria-label="Cadastros incompletos" className="m-0 grid list-none gap-1.5 p-0">
-      {missing.map(item => <li className="flex flex-wrap items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm" key={item.rule}>
-        <span>{pluralize(item.count, 'pessoa', 'pessoas')} sem {item.label}</span>
-        {'filter' in item && registry && (item.filter === 'unit' ? registry.units : registry.sectors).length > 0
-          && <Button onClick={() => (item.filter === 'unit' ? setUnitFilter : setSectorFilter)(NO_UNIT)} size="sm" variant="outline">Mostrar quem está sem {item.label}</Button>}
-      </li>)}
-    </ul>}
 
     {selected.size > 0 && <CollaboratorSelectionBar
       busy={busy}

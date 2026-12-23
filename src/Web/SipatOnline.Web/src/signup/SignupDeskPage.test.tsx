@@ -31,7 +31,7 @@ beforeEach(() => {
   vi.mocked(api.listCleanSignups).mockResolvedValue({ ids: ['1', '3'] });
   vi.mocked(api.approveSignups).mockImplementation(async ids => ({ done: ids.length, left: [] }));
   vi.mocked(api.refuseSignups).mockImplementation(async ids => ({ done: ids.length, left: [] }));
-  vi.mocked(api.getCompanyRegistry).mockResolvedValue({ units: [], sectors: [], rules: { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false } });
+  vi.mocked(api.getCompanyRegistry).mockResolvedValue({ units: [], sectors: [] });
   vi.mocked(api.listSignupRoster).mockResolvedValue({ items: [], total: 0, claimed: 0 });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.resetAllMocks(); });
@@ -107,10 +107,9 @@ describe('who is waiting to be let in', () => {
 
 describe('for who coordinates a unit', () => {
   const unit = (id: string, name: string) => ({ id, name, isActive: true, peopleCount: 3 });
-  const rules = { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false };
   const openMine = async (tab = '', units = [unit('vila', 'Vila Velha')]) => {
     localStorage.clear();
-    vi.mocked(api.getCompanyRegistry).mockResolvedValue({ units, sectors: [], rules });
+    vi.mocked(api.getCompanyRegistry).mockResolvedValue({ units, sectors: [] });
     // the numbers of the company, the HR list and the login page are not theirs, and the server does not send them
     vi.mocked(api.getSignupDesk).mockResolvedValue({ ...desk, links: [], people: 0, maxPeople: null, rosterTotal: 0, rosterClaimed: 0, door: null });
     const user = userEvent.setup();
@@ -326,8 +325,7 @@ describe('the links', () => {
 });
 
 describe('the HR list', () => {
-  const registry = { units: [{ id: 'u-1', name: 'Matriz', isActive: true, peopleCount: 0 }], sectors: [{ id: 's-1', name: 'Produção', isActive: true, peopleCount: 0 }], unitSectors: [{ unitId: 'u-1', sectorId: 's-1', peopleCount: 0 }],
-    rules: { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false } };
+  const registry = { units: [{ id: 'u-1', name: 'Matriz', isActive: true, peopleCount: 0 }], sectors: [{ id: 's-1', name: 'Produção', isActive: true, peopleCount: 0 }], unitSectors: [{ unitId: 'u-1', sectorId: 's-1', peopleCount: 0 }] };
   const result = (part: Partial<api.SignupRosterResult>): api.SignupRosterResult => ({ added: 0, updated: 0, unchanged: 0, alreadyIn: 0, refused: [], ...part });
   async function add() {
     vi.mocked(api.getCompanyRegistry).mockResolvedValue(registry);

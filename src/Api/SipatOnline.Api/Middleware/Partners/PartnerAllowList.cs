@@ -133,7 +133,6 @@ public static class PartnerAllowList
         "POST /api/admin/registry/sectors",
         "POST /api/admin/registry/units",
         "POST /api/admin/registry/units/{id:guid}/sectors",
-        "PUT /api/admin/registry/rules",
         "PUT /api/admin/registry/sectors/{id:guid}",
         "PUT /api/admin/registry/units/{id:guid}",
         "DELETE /api/admin/registry/sectors/{id:guid}",

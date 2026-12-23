@@ -44,7 +44,6 @@ function renderBuilder() {
 }
 
 describe('who a new training is for', () => {
-  const rules = { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false };
   const units = [{ id: 'vv', name: 'Vila Velha', isActive: true, peopleCount: 300 }, { id: 'serra', name: 'Serra', isActive: true, peopleCount: 250 }];
   const mount = () => render(<MemoryRouter initialEntries={['/admin/sipats/nova']}>
     <UnitScopeProvider enabled scopeKey="acme"><Routes>
@@ -53,7 +52,7 @@ describe('who a new training is for', () => {
   </MemoryRouter>);
   beforeEach(() => {
     localStorage.clear();
-    vi.mocked(api.getCompanyRegistry).mockResolvedValue({ units, sectors: [], rules, people: 550, unplaced: 0 });
+    vi.mocked(api.getCompanyRegistry).mockResolvedValue({ units, sectors: [], people: 550, unplaced: 0 });
     vi.mocked(api.countAudience).mockResolvedValue({ receiving: 300, leftOutUnplaced: 0 });
     vi.mocked(api.createSipatEvent).mockReset().mockResolvedValue({ id: 's9', tenantId: 't', title: 'SIPAT', description: null, startsAt: '2030-01-07T00:00:00Z', endsAt: '2030-01-08T00:00:00Z', status: 'Draft', createdAt: '2026-10-01T00:00:00Z' });
     vi.mocked(api.saveSipatPlan).mockResolvedValue([]);
@@ -87,7 +86,7 @@ describe('who a new training is for', () => {
   });
 
   it('is not asked in a company without units, where it is the whole company said out loud', async () => {
-    vi.mocked(api.getCompanyRegistry).mockResolvedValue({ units: [], sectors: [], rules });
+    vi.mocked(api.getCompanyRegistry).mockResolvedValue({ units: [], sectors: [] });
     mount();
     fireEvent.change(await screen.findByLabelText('Data do primeiro dia'), { target: { value: '2030-01-07' } });
     expect(screen.queryByRole('radiogroup', { name: 'Para quem' })).not.toBeInTheDocument();

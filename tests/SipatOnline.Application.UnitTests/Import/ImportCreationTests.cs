@@ -33,32 +33,14 @@ public sealed class ImportCreationTests
         Assert.Equal(new ImportRejection(2, "novo", "Informe o nome."), Assert.Single(result.Value.Rejected));
     }
 
-    [Theory]
-    [InlineData("registration", "Falta a matrícula, obrigatória nesta empresa.")]
-    [InlineData("email", "Falta o e-mail, obrigatório nesta empresa.")]
-    [InlineData("phone", "Falta o telefone, obrigatório nesta empresa.")]
-    [InlineData("unit", "Falta a unidade, obrigatória nesta empresa.")]
-    [InlineData("sector", "Falta o setor, obrigatório nesta empresa.")]
-    public async Task What_the_company_requires_of_someone_new_is_asked_for(string field, string message)
-    {
-        var world = new ImportWorld(CompanyReach.Administrator)
-        {
-            Rules = new RequiredProfileFields(field == "registration", field == "email", field == "phone", field == "unit", field == "sector"),
-        };
-
-        var result = await world.PreviewAsync(Row(2, "Ana Souza", password: Password));
-
-        Assert.Equal(message, Assert.Single(result.Value.Rejected).Message);
-    }
-
     [Fact]
-    public async Task What_the_company_requires_is_asked_for_in_order()
+    public async Task Someone_new_comes_in_with_only_a_name_and_a_password()
     {
-        var world = new ImportWorld(CompanyReach.Administrator) { Rules = new RequiredProfileFields(true, true, true, true, true) };
+        var world = new ImportWorld(CompanyReach.Administrator);
 
         var result = await world.PreviewAsync(Row(2, "Ana Souza", password: Password));
 
-        Assert.Equal("Falta a matrícula, obrigatória nesta empresa.", Assert.Single(result.Value.Rejected).Message);
+        Assert.Equal((1, 0), (result.Value.Created, result.Value.Rejected.Count));
     }
 
     [Fact]

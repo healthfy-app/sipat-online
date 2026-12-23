@@ -10,7 +10,6 @@ ChatReadEntity | TenantId | required
 ChatReportEntity | TenantId | required
 CommentLikeEntity | TenantId | required
 CompanyLetterEntity | CompanyId | required
-CompanyProfileRulesEntity | TenantId | required
 CompanySectorEntity | TenantId | required
 CompanySubjectEntity | TenantId | required
 CompanyUnitEntity | TenantId | required

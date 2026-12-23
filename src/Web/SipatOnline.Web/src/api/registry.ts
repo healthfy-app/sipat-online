@@ -8,13 +8,10 @@ export interface TeamUnit { id: string; name: string; isActive: boolean; people:
 
 /** `peopleCount`: the collaborators with access that are in it. */
 export interface RegistryItem { id: string; name: string; isActive: boolean; peopleCount: number }
-export interface ProfileRules {
-  requireRegistration: boolean; requireEmail: boolean; requirePhone: boolean; requireUnit: boolean; requireSector: boolean;
-}
 /** A sector that exists inside a unit (the HR of Minas), and how many people of that unit are in it. */
 export interface UnitSector { unitId: string; sectorId: string; peopleCount: number }
 export interface CompanyRegistry {
-  units: RegistryItem[]; sectors: RegistryItem[]; rules: ProfileRules; unitSectors?: UnitSector[]; maxPeople?: number | null;
+  units: RegistryItem[]; sectors: RegistryItem[]; unitSectors?: UnitSector[]; maxPeople?: number | null;
   /** The collaborators with access, and how many of them are of no unit (none, while the company has no unit in use). */
   people?: number; unplaced?: number;
   /** Who coordinates each unit; only for who reaches the whole company. */
@@ -69,10 +66,6 @@ export async function saveTrainingAudience(sipatId: string, audience: TrainingAu
 /** How many active participants an audience reaches, and how many it leaves out only for having no unit or sector. */
 export function countAudience(audience: TrainingAudience): Promise<{ receiving: number; leftOutUnplaced: number }> {
   return requestJson<{ receiving: number; leftOutUnplaced: number }>('/api/admin/registry/audience-count', { method: 'POST', body: JSON.stringify(audience) });
-}
-
-export function saveProfileRules(rules: ProfileRules): Promise<ProfileRules> {
-  return requestJson<ProfileRules>('/api/admin/registry/rules', { method: 'PUT', body: JSON.stringify(rules) });
 }
 
 export interface ParticipantProfile {

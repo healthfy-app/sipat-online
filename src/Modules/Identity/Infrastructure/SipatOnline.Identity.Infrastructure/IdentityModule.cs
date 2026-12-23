@@ -62,13 +62,12 @@ public static class IdentityModule
         services.AddScoped<ISignedInPassword, SignedInPassword>();
     }
 
-    /// <summary>The units and sectors of a company, what its people must fill in, and the sheet that brings them all at once.</summary>
+    /// <summary>The units and sectors of a company, and the sheet that brings its people all at once.</summary>
     private static void AddRegistry(this IServiceCollection services)
     {
         services.AddScoped<IRegistryQueries, EfRegistryQueries>();
         services.AddScoped<IRegistryStore, EfRegistryStore>();
         services.AddScoped<IUnitSectorStore, EfUnitSectorStore>();
-        services.AddScoped<IProfileRulesStore, EfProfileRulesStore>();
         services.AddScoped<RegistryAccess>();
         services.AddScoped<RegistryHistory>();
         services.AddScoped<IParticipantImportStore, EfParticipantImportStore>();

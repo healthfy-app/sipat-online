@@ -26,14 +26,13 @@ const row = (participantId: string, completed: number) => ({
 });
 
 const item = (id: string, name: string, isActive = true) => ({ id, name, isActive, peopleCount: 0 });
-const noRules = { requireRegistration: false, requireEmail: false, requirePhone: false, requireUnit: false, requireSector: false };
-const registry = (rules = noRules) => ({ units: [item('u-1', 'Matriz')], sectors: [item('s-1', 'Produção'), item('s-2', 'Manutenção'), item('s-3', 'Antigo', false)], rules });
+const registry = () => ({ units: [item('u-1', 'Matriz')], sectors: [item('s-1', 'Produção'), item('s-2', 'Manutenção'), item('s-3', 'Antigo', false)] });
 const profile = (id: string, unitId: string | null, sectorId: string | null) =>
   ({ id, registrationNumber: null, email: null, phone: null, unitId, sectorId });
 
 beforeEach(() => {
   vi.mocked(api.listParticipantProfiles).mockResolvedValue([]);
-  vi.mocked(api.getCompanyRegistry).mockResolvedValue({ units: [], sectors: [], rules: noRules });
+  vi.mocked(api.getCompanyRegistry).mockResolvedValue({ units: [], sectors: [] });
   vi.mocked(api.listAllParticipants).mockResolvedValue(people);
   vi.mocked(api.listLearningParticipation).mockResolvedValue([row('p-1', 2), row('p-2', 1)]);
   vi.mocked(api.listSipatEvents).mockResolvedValue({ offset: 0, limit: 100, totalCount: 0, items: [] });
@@ -448,24 +447,6 @@ describe('collaborators', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('1 colaborador ficou sem setor.');
   });
 
-  it('warns "1 pessoa sem setor" when the rule is on, counting only active people, and the button filters them', async () => {
-    const user = userEvent.setup();
-    vi.mocked(api.getCompanyRegistry).mockResolvedValue(registry({ ...noRules, requireSector: true }));
-    vi.mocked(api.listParticipantProfiles).mockResolvedValue([profile('p-1', null, 's-1')]);
-    renderPage();
-    const table = await screen.findByRole('table', { name: 'Colaboradores da empresa' });
-    expect(await screen.findByText('1 pessoa sem setor')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Mostrar quem está sem setor' }));
-    expect(screen.getByLabelText('Filtrar por setor')).toHaveValue('none');
-    expect(within(table).getByText('José Maria Santos')).toBeVisible();
-  });
-
-  it('does not warn when the rule is off', async () => {
-    renderPage();
-    await screen.findByRole('table', { name: 'Colaboradores da empresa' });
-    expect(screen.queryByText(/sem setor/)).not.toBeInTheDocument();
-  });
-
   it('edits unit and sector by choosing: the sectors offered are only the ones of the unit chosen', async () => {
     const user = userEvent.setup();
     vi.mocked(api.getCompanyRegistry).mockResolvedValue({
@@ -512,16 +493,6 @@ describe('collaborators', () => {
     expect(within(dialog).getByLabelText('Setor')).toHaveDisplayValue('Sem setor');
     await user.click(within(dialog).getByRole('button', { name: 'Salvar alterações' }));
     await waitFor(() => expect(api.saveParticipantProfile).toHaveBeenCalledWith('p-3', { registrationNumber: null, email: null, phone: null, unitId: 'u-2', sectorId: null }));
-  });
-
-  it('marks the fields the company made required in the edit dialog', async () => {
-    const user = userEvent.setup();
-    vi.mocked(api.getCompanyRegistry).mockResolvedValue(registry({ ...noRules, requireEmail: true }));
-    renderPage();
-    await user.click(await screen.findByRole('button', { name: 'Editar Ana Lima' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Editar colaborador' });
-    expect(within(dialog).getByText('E-mail (obrigatório nesta empresa)')).toBeVisible();
-    expect(within(dialog).getByText('Telefone')).toBeVisible();
   });
 
   it('keeps the page usable without the new columns when the profiles fail to load', async () => {

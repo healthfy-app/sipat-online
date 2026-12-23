@@ -31,7 +31,7 @@ public sealed class EfRegistryQueries(PlatformDbContext db) : IRegistryQueries
                 pairs.FirstOrDefault(pair => pair.UnitId == link.UnitId && pair.SectorId == link.SectorId)?.Count ?? 0))
             .ToArray();
         var unplaced = reach.WholeCompany && units.Any(unit => unit.IsActive) ? await people.CountAsync(user => user.UnitId == null, cancellationToken) : 0;
-        return new CompanyRegistry(units, sectors, ProfileRules.None, unitSectors,
+        return new CompanyRegistry(units, sectors, unitSectors,
             // how many the company hired is the company's to know
             reach.WholeCompany ? await db.Tenants.AsNoTracking().Where(item => item.Id == tenant).Select(item => item.MaxPeople).SingleOrDefaultAsync(cancellationToken) : null,
             await people.CountAsync(cancellationToken), unplaced, reach.WholeCompany ? await CoordinatorsAsync(tenant, cancellationToken) : null);

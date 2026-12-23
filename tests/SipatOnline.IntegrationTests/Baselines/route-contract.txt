@@ -356,7 +356,6 @@ PUT /api/admin/comments/settings | auth=policy:ManageCompany,policy:ManageUnits 
 PUT /api/admin/company-videos/{videoId:guid} | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=videoId:Path:Guid,request:Body:{title:String}
 PUT /api/admin/company-videos/{videoId:guid}/thumbnail | auth=policy:ManageCompany | rate=- | csrf=- | limits=body:3145728,form.multipartBodyLengthLimit:3145728 | meta=- | in=videoId:Path:Guid
 PUT /api/admin/learning/ranking/settings | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=RequiresPlan { Feature = Games } | in=request:Body:{firstNameOnly:Boolean,prize:String,showGroups:Boolean,visible:Boolean}
-PUT /api/admin/registry/rules | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=rules:Body:{requireEmail:Boolean,requirePhone:Boolean,requireRegistration:Boolean,requireSector:Boolean,requireUnit:Boolean}
 PUT /api/admin/registry/sectors/{id:guid} | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid,request:Body:{isActive:Boolean?,name:String}
 PUT /api/admin/registry/units/{id:guid} | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid,request:Body:{isActive:Boolean?,name:String}
 PUT /api/admin/signup/door | auth=policy:ManageCompany,policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=change:Body:{askPlace:Boolean,direct:Boolean,email:String,isOpen:Boolean,phone:String,picture:String,registration:String,rosterOnly:Boolean}

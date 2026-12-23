@@ -22,7 +22,6 @@ public sealed class ImportCompany
             .ToDictionary(group => group.Key, group => new RegistrationOwner(group.Count() == 1 ? group.Single() : null, null), StringComparer.Ordinal);
         Units = new ImportCatalog(roster.Units);
         Sectors = new ImportCatalog(roster.Sectors);
-        Rules = roster.Rules;
         Seats = roster.Seats;
         ParticipantRoleId = roster.ParticipantRoleId;
         Reach = reach;
@@ -43,8 +42,6 @@ public sealed class ImportCompany
     public ImportCatalog Units { get; }
 
     public ImportCatalog Sectors { get; }
-
-    public RequiredProfileFields Rules { get; }
 
     public CompanySeats? Seats { get; }
 
