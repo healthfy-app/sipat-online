@@ -83,6 +83,8 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
   const currentPage = Math.min(page, Math.max(0, Math.ceil(shown.length / size) - 1));
   const onPage = useMemo(() => shown.slice(currentPage * size, (currentPage + 1) * size), [shown, currentPage, size]);
   const onPageIds = useMemo(() => onPage.map(item => item.video.id), [onPage]);
+  // a video whose card left the screen stops: coming back to its page does not start it again
+  if (playing && items && !onPageIds.includes(playing)) setPlaying(null);
 
   const names = useMemo(() => ({
     subjects: new Map(subjects.map(item => [item.id, item.title])),
@@ -186,7 +188,7 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
       </li>)}
     </ul>}
 
-    {shown.length > size && <Pagination label="Paginação dos vídeos" onPage={setPage} onSize={setSize} page={currentPage} size={size} total={shown.length} />}
+    {shown.length > 0 && <Pagination label="Paginação dos vídeos" onPage={setPage} onSize={setSize} page={currentPage} size={size} total={shown.length} />}
 
     {company && room?.canSend && <RoomMeter quotaBytes={room.quotaBytes} usedBytes={room.usedBytes} />}
 

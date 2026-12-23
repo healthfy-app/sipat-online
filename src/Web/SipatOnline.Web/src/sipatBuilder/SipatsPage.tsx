@@ -28,7 +28,7 @@ import { periodLabel, runtime } from '@/trainings/trainingFormat';
 import PublishDialog from '@/trainings/PublishDialog';
 import { copyTrainingLink } from '@/trainings/trainingLink';
 import { inChoice } from '@/trainings/UnitTree';
-import { trainingInPlace, useUnitScope } from '@/trainings/unitScope';
+import { trainingInPlace, usePlaceReset, useUnitScope } from '@/trainings/unitScope';
 import { trainingGrid } from '@/trainings/trainingGrid';
 
 const endedShut: ReadonlySet<Shut> = new Set<Shut>(['edit', 'cover', 'publish', 'end', 'reactivate', 'delete']);
@@ -73,6 +73,8 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
   const [audience, setAudience] = useState(() => new Map<string, Set<string>>());
   const [page, setPage] = useState(0);
   const [size, setSize] = usePageSize();
+  // another unit is another list, read from its first page
+  usePlaceReset(() => setPage(0));
 
   useEffect(() => {
     let current = true;
@@ -271,7 +273,7 @@ export default function SipatsPage({ basePath, operator = false }: { basePath: s
         })}
       </ul>
     </section>)}
-    {shown.length > size && <Pagination label="Paginação dos treinamentos" onPage={setPage} onSize={setSize} page={currentPage} size={size} total={shown.length} />}
+    {shown.length > 0 && <Pagination label="Paginação dos treinamentos" onPage={setPage} onSize={setSize} page={currentPage} size={size} total={shown.length} />}
 
     {held && ready && ready.length > 0 && <ReadyShelf basePath={basePath} items={ready} />}
     {publishing && <PublishDialog onClose={() => setPublishing(null)} onPublish={() => publish(publishing)} opensByDay={summaryOf(publishing)?.opensByDay}
