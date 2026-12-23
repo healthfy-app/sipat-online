@@ -33,6 +33,7 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
 
     public PlatformUserSearch? AskedUsers { get; private set; }
     public bool CompanyExists { get; set; } = true;
+    public bool CompanyActive { get; set; } = true;
     /// <summary>The ones leaving administer the company, and nobody else does.</summary>
     public bool LeavesNoAdministrator { get; set; }
     public (Guid Tenant, Guid[] Ids, bool Active)? AskedStatus { get; private set; }
@@ -42,6 +43,9 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
     public bool IsInRole(string role) => roles.Contains(role);
 
     public Task<bool> ExistsAsync(Guid companyId, CancellationToken cancellationToken) => Task.FromResult(CompanyExists);
+
+    public Task<PlatformCompanyReference?> FindAsync(Guid companyId, CancellationToken cancellationToken) =>
+        Task.FromResult(CompanyExists ? new PlatformCompanyReference(companyId, "acme", "Acme", CompanyActive) : null);
 
     public Task<IReadOnlyList<PlatformCompanyOverview>> ByEmployeeCountAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PlatformCompanyOverview>>([new PlatformCompanyOverview(Guid.NewGuid(), "acme", "Acme", true, DateTimeOffset.UnixEpoch, 3, 1, 4)]);

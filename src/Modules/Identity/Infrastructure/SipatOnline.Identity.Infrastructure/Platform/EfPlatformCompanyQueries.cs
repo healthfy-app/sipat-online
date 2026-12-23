@@ -15,6 +15,12 @@ public sealed class EfPlatformCompanyQueries(PlatformDbContext dbContext) : IPla
     public Task<bool> ExistsAsync(Guid companyId, CancellationToken cancellationToken) =>
         dbContext.Tenants.Companies().AnyAsync(tenant => tenant.Id == companyId, cancellationToken);
 
+    public Task<PlatformCompanyReference?> FindAsync(Guid companyId, CancellationToken cancellationToken) =>
+        dbContext.Tenants.Companies().AsNoTracking()
+            .Where(tenant => tenant.Id == companyId)
+            .Select(tenant => new PlatformCompanyReference(tenant.Id, tenant.Key, tenant.Name, tenant.IsActive))
+            .SingleOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyList<PlatformCompanyOverview>> ByEmployeeCountAsync(CancellationToken cancellationToken)
     {
         var participantRoleId = await dbContext.Roles.AsNoTracking()

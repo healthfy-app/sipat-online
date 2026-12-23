@@ -208,7 +208,6 @@ public static class InfrastructureServiceCollectionExtensions
             GetVideoPlaybackProvider(provider, configuration));
         services.AddScoped<IPlaybackEvidenceVerifier>(provider =>
             GetPlaybackEvidenceVerifier(provider, configuration));
-        services.AddScoped<PlatformUserManagementService>();
         services.AddScoped<IApplicationUnitOfWork, EfApplicationUnitOfWork>();
         services.AddScoped<IAuditTrail, EfAuditTrail>();
         services.AddScoped<AuditedChange>();

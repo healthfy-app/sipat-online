@@ -1,6 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 
-namespace SipatOnline.Identity.Application.Users;
+namespace SipatOnline.Identity.Application.Platform;
 
 /// <summary>What the operation's account creation says when it cannot create the account.</summary>
 public static class PlatformUserErrors
@@ -16,7 +16,4 @@ public static class PlatformUserErrors
 
     public static DomainError CompanyInactive { get; } =
         new("platform.user.tenant_inactive", "Não é possível cadastrar usuários em uma empresa inativa.", ErrorKind.Conflict);
-
-    /// <summary>A refusal of the request's own checks, under the code and message the check gave it.</summary>
-    public static DomainError Refused(string code, string message) => new(code, message);
 }

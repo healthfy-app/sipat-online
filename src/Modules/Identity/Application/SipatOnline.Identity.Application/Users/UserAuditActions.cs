@@ -5,6 +5,9 @@ public static class UserAuditActions
 {
     public const string Provisioned = "identity.user.provisioned";
 
+    /// <summary>The account was made by the operation, from its own address.</summary>
+    public const string ProvisionedByOperation = "identity.platform_user.provisioned";
+
     /// <summary>Someone was given the whole platform, as an operator. It is of no company.</summary>
     public const string OperatorCreated = "identity.platform_operator.created";
 
