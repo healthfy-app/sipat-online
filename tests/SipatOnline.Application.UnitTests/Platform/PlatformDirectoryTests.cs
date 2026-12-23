@@ -26,9 +26,9 @@ public sealed class PlatformDirectoryTests
         var world = new PlatformDirectoryWorld();
         var page = await world.Users.HandleAsync(new ListPlatformUsersQuery(null, "  ana ", " participant ", 10, 20), None);
         Assert.True(page.IsSuccess);
-        Assert.Equal(new PlatformUserSearch(null, "ana", "participant", 10, 20), world.AskedUsers);
+        Assert.Equal(new PlatformUserSearch(null, "ana", "participant", new PageRequest(10, 20)), world.AskedUsers);
         await world.Users.HandleAsync(new ListPlatformUsersQuery(null, "  ", "", 0, 50), None);
-        Assert.Equal(new PlatformUserSearch(null, null, null, 0, 50), world.AskedUsers);
+        Assert.Equal(new PlatformUserSearch(null, null, null, new PageRequest(0, 50)), world.AskedUsers);
     }
 
     [Theory]

@@ -85,6 +85,21 @@ public sealed class SipatEventUseCaseTests
         Assert.Equal(training.Id, Assert.Single(result.Value.Items).Id);
     }
 
+    [Theory]
+    [InlineData(-1, 50)]
+    [InlineData(0, 0)]
+    [InlineData(0, 101)]
+    public async Task A_page_out_of_bounds_is_refused_in_portuguese(int offset, int limit)
+    {
+        var world = new World(new TenantId(Guid.NewGuid()), PlatformRoles.ClientAdmin);
+
+        var result = await world.List().HandleAsync(new ListSipatEventsRequest(offset, limit), CancellationToken.None);
+
+        Assert.Equal("sipat.invalid_page", result.Error.Code);
+        Assert.Equal("A paginação deve ter deslocamento não negativo e limite entre 1 e 100.", result.Error.Message);
+        Assert.Equal(0, world.Store.Reads);
+    }
+
     // without a company the company filter is off: the store would answer with every company's trainings
     [Fact]
     public async Task Without_a_company_nothing_is_read()
@@ -275,7 +290,7 @@ public sealed class SipatEventUseCaseTests
         public CreateSipatEvent Create() =>
             new(Access(), new SipatEventDataRequestValidator(), Creation(), Journal(), Window(), new FakeTimeProvider(CurrentTime));
 
-        public ListSipatEvents List() => new(Access(), new ListSipatEventsRequestValidator(), Store);
+        public ListSipatEvents List() => new(Access(), Store);
 
         public GetSipatEvent Get() => new(Trainings());
 
@@ -358,11 +373,11 @@ public sealed class SipatEventUseCaseTests
 
         public Task HoldAsync(Guid id, CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task<SipatEventPage> ListAsync(int offset, int limit, CancellationToken cancellationToken)
+        public Task<Page<SipatEvent>> ListAsync(PageRequest page, CancellationToken cancellationToken)
         {
             Reads++;
             var ordered = Events.OrderBy(sipatEvent => sipatEvent.StartsAt).ThenBy(sipatEvent => sipatEvent.Id).ToArray();
-            return Task.FromResult(new SipatEventPage(ordered.Skip(offset).Take(limit).ToArray(), offset, limit, ordered.Length));
+            return Task.FromResult(page.Of(ordered.Skip(page.Offset).Take(page.Limit).ToArray(), ordered.Length));
         }
 
         public Task SaveAsync(SipatEvent sipatEvent, CancellationToken cancellationToken)

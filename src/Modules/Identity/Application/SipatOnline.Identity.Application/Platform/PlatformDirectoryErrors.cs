@@ -6,7 +6,6 @@ namespace SipatOnline.Identity.Application.Platform;
 /// <summary>What the operator's lists of companies and people say when they cannot do what was asked.</summary>
 public static class PlatformDirectoryErrors
 {
-    public const int MaximumPageSize = 100;
     public const int MaximumStatusBatch = 500;
     public const int MaximumSearchLength = 128;
 
@@ -24,10 +23,10 @@ public static class PlatformDirectoryErrors
     public static DomainError UnitNotFound { get; } = new("identity.unit.not_found", "A unidade não foi encontrada.", ErrorKind.NotFound);
 
     public static DomainError UsersPageInvalid { get; } = Invalid(
-        $"A empresa e o perfil devem ser válidos, a busca pode ter até {MaximumSearchLength} caracteres e a paginação deve ter deslocamento não negativo e limite entre 1 e {MaximumPageSize}.");
+        $"A empresa e o perfil devem ser válidos, a busca pode ter até {MaximumSearchLength} caracteres e a paginação deve ter deslocamento não negativo e limite entre 1 e {PageRequest.MaximumLimit}.");
 
     public static DomainError EmployeesPageInvalid { get; } = Invalid(
-        $"A empresa deve ser válida, a busca pode ter até {MaximumSearchLength} caracteres e a paginação deve ter deslocamento não negativo e limite entre 1 e {MaximumPageSize}.");
+        $"A empresa deve ser válida, a busca pode ter até {MaximumSearchLength} caracteres e a paginação deve ter deslocamento não negativo e limite entre 1 e {PageRequest.MaximumLimit}.");
 
     public static DomainError BatchInvalid { get; } = Invalid($"Escolha de 1 a {MaximumStatusBatch} participantes de uma empresa válida.");
 

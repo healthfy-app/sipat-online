@@ -19,7 +19,7 @@ public static class PlatformDirectoryEndpoints
         companies.MapGet("/{tenantId:guid}/employees", async (Guid tenantId, Guid? unitId, bool? unplaced, string? search, bool? includeInactive, int? offset, int? limit,
                 IUseCase<ListPlatformEmployeesQuery, PlatformCompanyEmployeePage> list, CancellationToken cancellationToken) =>
                 (await list.HandleAsync(new ListPlatformEmployeesQuery(tenantId, PeopleScope.Asked(unitId, unplaced), search, includeInactive ?? false, offset ?? 0, limit ?? 50),
-                    cancellationToken)).ToHttp(value => Results.Ok(value)))
+                    cancellationToken)).ToHttp(page => Results.Ok(CompanyEmployeesResponse.Of(page))))
             .WithName("ListPlatformCompanyEmployees");
         companies.MapPut("/{tenantId:guid}/employees/status", async (Guid tenantId, ChangeEmployeesStatusRequest request,
                 IUseCase<ChangePlatformEmployeesCommand, PlatformEmployeeStatusChange> change, CancellationToken cancellationToken) =>
@@ -42,7 +42,7 @@ public static class PlatformDirectoryEndpoints
                 (await list.HandleAsync(new ListPlatformCompaniesQuery(), cancellationToken)).ToHttp(value => Results.Ok(value)))
             .RequireAuthorization("ManagePlatform").WithName("GetPlatformDashboard");
         platform.MapGet("/users", async (int? offset, int? limit, Guid? tenantId, string? search, string? role,
-                IUseCase<ListPlatformUsersQuery, PlatformUserDirectoryPage> list, CancellationToken cancellationToken) =>
+                IUseCase<ListPlatformUsersQuery, Page<PlatformUserSummary>> list, CancellationToken cancellationToken) =>
                 (await list.HandleAsync(new ListPlatformUsersQuery(tenantId, search, role, offset ?? 0, limit ?? 50), cancellationToken)).ToHttp(value => Results.Ok(value)))
             .RequireAuthorization("ManagePlatform").WithName("ListPlatformUsers");
         platform.MapPost("/users", async (CreatePlatformUserRequest request,

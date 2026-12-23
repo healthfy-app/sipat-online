@@ -50,14 +50,14 @@ internal sealed class PlatformDirectoryWorld : ICurrentActor, ITenantContext, IP
     public Task<IReadOnlyList<PlatformCompanyOverview>> ByEmployeeCountAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PlatformCompanyOverview>>([new PlatformCompanyOverview(Guid.NewGuid(), "acme", "Acme", true, DateTimeOffset.UnixEpoch, 3, 1, 4)]);
 
-    public Task<PlatformUserDirectoryPage> PageAsync(PlatformUserSearch search, CancellationToken cancellationToken)
+    public Task<Page<PlatformUserSummary>> PageAsync(PlatformUserSearch search, CancellationToken cancellationToken)
     {
         AskedUsers = search;
-        return Task.FromResult(new PlatformUserDirectoryPage([], search.Offset, search.Limit, 0));
+        return Task.FromResult(search.Page.Of<PlatformUserSummary>([], 0));
     }
 
     public Task<PlatformCompanyEmployeePage?> PageAsync(PlatformEmployeeSearch search, CancellationToken cancellationToken) =>
-        Task.FromResult(CompanyExists ? new PlatformCompanyEmployeePage(search.TenantId, "acme", "Acme", [], search.Offset, search.Limit, 0) : null);
+        Task.FromResult(CompanyExists ? new PlatformCompanyEmployeePage(search.TenantId, "acme", "Acme", search.Page.Of<PlatformCompanyEmployeeSummary>([], 0)) : null);
 
     public Task LockCompanyAsync(TenantId tenantId, CancellationToken cancellationToken) => Task.CompletedTask;
 

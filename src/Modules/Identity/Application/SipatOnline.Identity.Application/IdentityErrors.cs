@@ -66,7 +66,7 @@ public static class IdentityErrors
 
     public static DomainError InvalidParticipantPage { get; } = new(
         "identity.invalid_page",
-        $"A paginação deve ter deslocamento não negativo e limite entre 1 e {ListParticipantsRequestValidator.MaximumLimit}.");
+        $"A paginação deve ter deslocamento não negativo e limite entre 1 e {ListParticipants.MaximumLimit}.");
 
     public static DomainError CoordinatorInactive { get; } = new(
         "identity.coordination.refused", "Esta pessoa está sem acesso. Reative antes de delegar.", ErrorKind.Conflict);

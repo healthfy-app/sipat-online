@@ -10,15 +10,14 @@ public sealed class ListPlatformEmployees(PlatformOperatorCheck operation, IPlat
 {
     public async Task<Result<PlatformCompanyEmployeePage>> HandleAsync(ListPlatformEmployeesQuery query, CancellationToken cancellationToken)
     {
-        if (!operation.Allowed) return Result<PlatformCompanyEmployeePage>.Failure(PlatformDirectoryErrors.CannotSeeEmployees);
-        if (query.TenantId == Guid.Empty || query.Offset < 0 || query.Limit is < 1 or > PlatformDirectoryErrors.MaximumPageSize ||
-            query.Search is { Length: > PlatformDirectoryErrors.MaximumSearchLength })
-            return Result<PlatformCompanyEmployeePage>.Failure(PlatformDirectoryErrors.EmployeesPageInvalid);
+        if (!operation.Allowed) return PlatformDirectoryErrors.CannotSeeEmployees;
+        var page = new PageRequest(query.Offset, query.Limit);
+        if (query.TenantId == Guid.Empty || !page.IsValid || query.Search is { Length: > PlatformDirectoryErrors.MaximumSearchLength })
+            return PlatformDirectoryErrors.EmployeesPageInvalid;
 
-        var page = await employees.PageAsync(
-            new PlatformEmployeeSearch(query.TenantId, query.Scope, query.Search, query.IncludeInactive, query.Offset, query.Limit), cancellationToken);
-        return page is null
-            ? Result<PlatformCompanyEmployeePage>.Failure(PlatformDirectoryErrors.CompanyNotFound)
-            : Result<PlatformCompanyEmployeePage>.Success(page);
+        return await employees.PageAsync(
+                new PlatformEmployeeSearch(query.TenantId, query.Scope, query.Search, query.IncludeInactive, page), cancellationToken) is { } found
+            ? Result<PlatformCompanyEmployeePage>.Success(found)
+            : PlatformDirectoryErrors.CompanyNotFound;
     }
 }

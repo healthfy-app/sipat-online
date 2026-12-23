@@ -17,10 +17,10 @@ public interface IUserAccountStore
         UserId userId,
         CancellationToken cancellationToken);
 
-    Task<UserAccountPage> ListParticipantsAsync(
+    /// <summary>The people of the company within the scope, by name.</summary>
+    Task<Page<ListedAccount>> ListParticipantsAsync(
         TenantId tenantId,
-        int offset,
-        int limit,
+        PageRequest page,
         PeopleScope scope,
         CancellationToken cancellationToken);
 

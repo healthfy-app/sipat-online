@@ -318,7 +318,7 @@ public sealed class UserUseCaseTests
         var service = CreateService(TenantId.New(), PlatformRoles.ClientAdmin, new FakeUserAccountStore());
 
         var result = await service.ListParticipantsAsync(
-            new ListParticipantsRequest(Limit: ListParticipantsRequestValidator.MaximumLimit + 1), CancellationToken.None);
+            new ListParticipantsRequest(Limit: ListParticipants.MaximumLimit + 1), CancellationToken.None);
 
         Assert.Equal("identity.invalid_page", result.Error.Code);
     }
@@ -339,7 +339,7 @@ public sealed class UserUseCaseTests
         var journal = new UserJournal(new FakeUnitOfWork(), auditTrail ?? new FakeAuditTrail(), tenantContext, actor, clock);
         var users = new ManagedUsers(access, store, journal);
         return new UserUseCases(
-            new ListParticipants(access, new ListParticipantsRequestValidator(), store),
+            new ListParticipants(access, store),
             new ProvisionUser(access, new ProvisionUserRequestValidator(), store, journal, arrival ?? new FakeArrival(), clock),
             new RenameUser(users, journal),
             new ChangeUserStatus(users, access, new AccountAccess(store), journal));
@@ -355,7 +355,7 @@ public sealed class UserUseCaseTests
         RenameUser rename,
         ChangeUserStatus status)
     {
-        public Task<Result<ParticipantPage>> ListParticipantsAsync(ListParticipantsRequest request, CancellationToken cancellationToken) =>
+        public Task<Result<Page<Participant>>> ListParticipantsAsync(ListParticipantsRequest request, CancellationToken cancellationToken) =>
             participants.HandleAsync(request, cancellationToken);
 
         public Task<Result<User>> ProvisionAsync(ProvisionUserRequest request, CancellationToken cancellationToken) =>
@@ -466,10 +466,9 @@ public sealed class UserUseCaseTests
             CancellationToken cancellationToken) =>
             Task.FromResult(users.SingleOrDefault(user => user.TenantId == tenantId && user.Id == userId));
 
-        public Task<UserAccountPage> ListParticipantsAsync(
+        public Task<Page<ListedAccount>> ListParticipantsAsync(
             TenantId tenantId,
-            int offset,
-            int limit,
+            PageRequest page,
             PeopleScope scope,
             CancellationToken cancellationToken)
         {
@@ -479,11 +478,9 @@ public sealed class UserUseCaseTests
                 .OrderBy(user => user.DisplayName.Value, StringComparer.Ordinal)
                 .ThenBy(user => user.Id.Value)
                 .ToArray();
-            var page = matchingUsers
-                .Skip(offset)
-                .Take(limit)
-                .ToArray();
-            return Task.FromResult(new UserAccountPage(page, offset, limit, matchingUsers.Length));
+            return Task.FromResult(page.Of(
+                matchingUsers.Skip(page.Offset).Take(page.Limit).Select(user => new ListedAccount(user, standings[user.Id])).ToArray(),
+                matchingUsers.Length));
         }
 
         public Task<Result<User>> UpdateAsync(User user, CancellationToken cancellationToken) =>

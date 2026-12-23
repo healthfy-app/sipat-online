@@ -83,10 +83,9 @@ public sealed class EfUserAccountStore(
         return identityUser is null ? null : ToDomain(identityUser);
     }
 
-    public async Task<UserAccountPage> ListParticipantsAsync(
+    public async Task<Page<ListedAccount>> ListParticipantsAsync(
         TenantId tenantId,
-        int offset,
-        int limit,
+        PageRequest page,
         PeopleScope scope,
         CancellationToken cancellationToken)
     {
@@ -95,18 +94,15 @@ public sealed class EfUserAccountStore(
         var users = await participants
             .OrderBy(user => user.DisplayName)
             .ThenBy(user => user.Id)
-            .Skip(offset)
-            .Take(limit)
+            .Skip(page.Offset)
+            .Take(page.Limit)
             .ToListAsync(cancellationToken);
 
         var ids = users.Select(user => user.Id).ToArray();
         var levels = await CompanyLevels.OfAsync(dbContext, tenantId.Value, ids, cancellationToken);
-        return new UserAccountPage(
-            users.Select(ToDomain).ToArray(),
-            offset,
-            limit,
-            totalCount,
-            users.ToDictionary(user => user.Id, user => new AccountStanding(levels.GetValueOrDefault(user.Id), user.UnitId)));
+        return page.Of(
+            users.Select(user => new ListedAccount(ToDomain(user), new AccountStanding(levels.GetValueOrDefault(user.Id), user.UnitId))).ToArray(),
+            totalCount);
     }
 
     public async Task<Result<User>> UpdateAsync(User user, CancellationToken cancellationToken)

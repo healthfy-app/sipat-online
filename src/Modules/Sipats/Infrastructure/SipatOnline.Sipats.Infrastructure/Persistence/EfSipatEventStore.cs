@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Persistence.Sipats;
@@ -47,7 +48,7 @@ public sealed class EfSipatEventStore(PlatformDbContext dbContext, ITrainingReac
     public async Task<Result<Done>> CheckOwnedAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken) =>
         await reach.RefuseNotTheirsAsync(tenantId.Value, id, cancellationToken) is { } refused ? refused : Done.Success;
 
-    public async Task<SipatEventPage> ListAsync(int offset, int limit, CancellationToken cancellationToken)
+    public async Task<Page<SipatEvent>> ListAsync(PageRequest page, CancellationToken cancellationToken)
     {
         // the company filter keeps it to the company of the request
         var tenantEvents = dbContext.SipatEvents.AsNoTracking();
@@ -61,14 +62,10 @@ public sealed class EfSipatEventStore(PlatformDbContext dbContext, ITrainingReac
         var entities = await tenantEvents
             .OrderBy(sipatEvent => sipatEvent.StartsAt)
             .ThenBy(sipatEvent => sipatEvent.Id)
-            .Skip(offset)
-            .Take(limit)
+            .Skip(page.Offset)
+            .Take(page.Limit)
             .ToListAsync(cancellationToken);
-        return new SipatEventPage(
-            entities.Select(ToDomain).ToArray(),
-            offset,
-            limit,
-            totalCount);
+        return page.Of(entities.Select(ToDomain).ToArray(), totalCount);
     }
 
     public async Task SaveAsync(SipatEvent sipatEvent, CancellationToken cancellationToken)

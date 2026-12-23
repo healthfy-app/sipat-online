@@ -8,14 +8,13 @@ namespace SipatOnline.Identity.Infrastructure.Platform;
 
 public sealed class EfPlatformUserQueries(PlatformDbContext dbContext) : IPlatformUserQueries
 {
-    public async Task<PlatformUserDirectoryPage> PageAsync(PlatformUserSearch search, CancellationToken cancellationToken)
+    public async Task<Page<PlatformUserSummary>> PageAsync(PlatformUserSearch search, CancellationToken cancellationToken)
     {
-        var (tenantId, offset, limit) = (search.TenantId, search.Offset, search.Limit);
         var normalizedSearch = search.Search?.ToUpperInvariant();
         var normalizedRole = search.Role?.ToUpperInvariant();
         // only the people of a company: the operators have none to be joined to
         var usersQuery =
-            from user in dbContext.Users.AsNoTracking().InScope(CompanyScope.Every.Narrow(tenantId))
+            from user in dbContext.Users.AsNoTracking().InScope(CompanyScope.Every.Narrow(search.TenantId))
             where (normalizedSearch == null ||
                    user.EmployeeIdentifier.ToUpper().Contains(normalizedSearch) ||
                    user.DisplayName.ToUpper().Contains(normalizedSearch) ||
@@ -44,8 +43,8 @@ public sealed class EfPlatformUserQueries(PlatformDbContext dbContext) : IPlatfo
 
         var totalCount = await usersQuery.CountAsync(cancellationToken);
         var users = await usersQuery
-            .Skip(offset)
-            .Take(limit)
+            .Skip(search.Page.Offset)
+            .Take(search.Page.Limit)
             .ToListAsync(cancellationToken);
         var userIds = users.Select(user => user.Id).ToArray();
         var roleAssignments = await (
@@ -65,7 +64,7 @@ public sealed class EfPlatformUserQueries(PlatformDbContext dbContext) : IPlatfo
                     .Order(StringComparer.Ordinal)
                     .ToArray());
 
-        return new PlatformUserDirectoryPage(
+        return search.Page.Of(
             users.Select(user => new PlatformUserSummary(
                 user.Id,
                 user.TenantId,
@@ -77,8 +76,6 @@ public sealed class EfPlatformUserQueries(PlatformDbContext dbContext) : IPlatfo
                 user.IsActive,
                 user.CreatedAt))
                 .ToArray(),
-            offset,
-            limit,
             totalCount);
     }
 }

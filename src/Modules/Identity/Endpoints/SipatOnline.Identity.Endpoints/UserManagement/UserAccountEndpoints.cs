@@ -28,7 +28,7 @@ public static class UserAccountEndpoints
                 int? limit,
                 Guid? unitId,
                 bool? unplaced,
-                IUseCase<ListParticipantsRequest, ParticipantPage> listParticipants,
+                IUseCase<ListParticipantsRequest, Page<Participant>> listParticipants,
                 CancellationToken cancellationToken) =>
             (await listParticipants.HandleAsync(
                     new ListParticipantsRequest(offset ?? 0, limit ?? 50, unitId, unplaced ?? false),

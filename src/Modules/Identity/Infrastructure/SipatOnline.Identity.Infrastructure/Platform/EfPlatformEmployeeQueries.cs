@@ -12,7 +12,7 @@ public sealed class EfPlatformEmployeeQueries(PlatformDbContext dbContext, IPeop
 {
     public async Task<PlatformCompanyEmployeePage?> PageAsync(PlatformEmployeeSearch query, CancellationToken cancellationToken)
     {
-        var (tenantId, scope, search, includeInactive, offset, limit) = (query.TenantId, query.Scope, query.Search, query.IncludeInactive, query.Offset, query.Limit);
+        var (tenantId, scope, search, includeInactive, page) = query;
         var company = await dbContext.Tenants.Companies().AsNoTracking()
             .Where(tenant => tenant.Id == tenantId)
             .Select(tenant => new { tenant.Id, tenant.Key, tenant.Name })
@@ -40,8 +40,8 @@ public sealed class EfPlatformEmployeeQueries(PlatformDbContext dbContext, IPeop
             .OrderBy(user => user.DisplayName)
             .ThenBy(user => user.EmployeeIdentifier)
             .ThenBy(user => user.Id)
-            .Skip(offset)
-            .Take(limit)
+            .Skip(page.Offset)
+            .Take(page.Limit)
             .Select(user => new CompanyEmployeeRow(
                 user.Id,
                 user.EmployeeIdentifier,
@@ -57,13 +57,7 @@ public sealed class EfPlatformEmployeeQueries(PlatformDbContext dbContext, IPeop
         if (participantIds.Length == 0)
         {
             return new PlatformCompanyEmployeePage(
-                company.Id,
-                company.Key,
-                company.Name,
-                [],
-                offset,
-                limit,
-                totalCount);
+                company.Id, company.Key, company.Name, page.Of<PlatformCompanyEmployeeSummary>([], totalCount));
         }
 
         var lessons = await progress.LessonsAsync(tenantId, participantIds, cancellationToken);
@@ -85,13 +79,6 @@ public sealed class EfPlatformEmployeeQueries(PlatformDbContext dbContext, IPeop
                 user.UnitId);
         }).ToArray();
 
-        return new PlatformCompanyEmployeePage(
-            company.Id,
-            company.Key,
-            company.Name,
-            items,
-            offset,
-            limit,
-            totalCount);
+        return new PlatformCompanyEmployeePage(company.Id, company.Key, company.Name, page.Of(items, totalCount));
     }
 }

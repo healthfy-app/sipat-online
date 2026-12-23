@@ -28,7 +28,6 @@ public static class SipatsModule
         services.AddScoped<ManagedSipatEvents>();
         services.AddScoped<ITrainingAddresses, EfTrainingAddresses>();
         services.AddScoped<IValidator<SipatEventDataRequest>, SipatEventDataRequestValidator>();
-        services.AddScoped<IValidator<ListSipatEventsRequest>, ListSipatEventsRequestValidator>();
         services.AddUseCases(typeof(CreateSipatEvent).Assembly);
         return services;
     }
