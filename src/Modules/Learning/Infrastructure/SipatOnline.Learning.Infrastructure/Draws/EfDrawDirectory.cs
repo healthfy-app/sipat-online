@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Profile;
 using SipatOnline.Learning.Application.Draws;
