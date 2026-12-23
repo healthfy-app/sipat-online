@@ -8,7 +8,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure.Comments;
 using SipatOnline.Infrastructure.Help;
 
 namespace SipatOnline.Engagement.Infrastructure.Chat;

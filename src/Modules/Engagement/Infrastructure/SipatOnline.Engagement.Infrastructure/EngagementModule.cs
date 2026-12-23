@@ -11,6 +11,7 @@ using SipatOnline.Infrastructure;
 using SipatOnline.Engagement.Infrastructure.Chat;
 using SipatOnline.Engagement.Infrastructure.Comments;
 using SipatOnline.Engagement.Infrastructure.Help;
+using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Engagement.Infrastructure;
 
@@ -66,6 +67,8 @@ public static class EngagementModule
         services.AddScoped<CommentPosting>();
         services.AddScoped<CommentRemoval>();
         services.AddScoped<VideoLikePlace>();
+        // a training that is deleted takes what was said and liked under its videos
+        services.AddScoped<ITrainingTraces, TrainingTraces>();
         services.AddOptions<HelpOptions>().BindConfiguration(HelpOptions.SectionName);
         services.AddSingleton(provider => provider.GetRequiredService<IOptions<HelpOptions>>().Value);
         services.AddScoped<HelpReach>();

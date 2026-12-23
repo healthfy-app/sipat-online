@@ -158,7 +158,7 @@ public sealed class VideoLikeApiTests
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-            await CommentRetention.OfTrainingAsync(db, SipatOnlineApiFactory.DefaultTenantId, training, CancellationToken.None);
+            await new TrainingTraces(db).EraseAsync(SipatOnlineApiFactory.DefaultTenantId, training, CancellationToken.None);
             Assert.Empty(await db.VideoLikes.AsNoTracking().ToListAsync());
         }
     }

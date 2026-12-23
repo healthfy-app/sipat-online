@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\BuildingBlocks\Application\SipatOnline.BuildingBlocks.Application\SipatOnline.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\..\Contracts\SipatOnline.Learning.Contracts\SipatOnline.Learning.Contracts.csproj" />
     <ProjectReference Include="..\..\Domain\SipatOnline.Learning.Domain\SipatOnline.Learning.Domain.csproj" />
   </ItemGroup>
   <PropertyGroup>

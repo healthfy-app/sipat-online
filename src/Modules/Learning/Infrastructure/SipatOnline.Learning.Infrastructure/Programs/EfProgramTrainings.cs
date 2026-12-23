@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure.Comments;
 using SipatOnline.Infrastructure.Sipats;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Infrastructure.Reach;
@@ -55,7 +54,6 @@ public sealed class EfProgramTrainings(PlatformDbContext db, TrainingReach reach
             await db.LearningTracks.Where(item => trackIds.Contains(item.Id)).ExecuteDeleteAsync(cancellationToken);
         }
 
-        await CommentRetention.OfTrainingAsync(db, training.TenantId, training.Id, cancellationToken);
         // the draws of its end go with it, their urns and picks too
         var draws = db.PrizeDraws.OfCompany(training.TenantId).Where(item => item.SipatEventId == training.Id).Select(item => item.Id);
         await db.PrizeDrawPicks.Where(item => draws.Contains(item.DrawId)).ExecuteDeleteAsync(cancellationToken);
