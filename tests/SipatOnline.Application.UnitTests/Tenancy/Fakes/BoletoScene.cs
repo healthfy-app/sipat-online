@@ -1,9 +1,11 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application;
+using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Partners;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
 
@@ -31,10 +33,12 @@ internal sealed class BoletoScene
         Audit = new FakeAuditTrail(Journal);
         Mails = new FakeSiteMailOutbox(Journal, Clock);
         Work = new JoiningUnitOfWork(Journal);
-        Renewals = new RenewalAccess(Orders, Orders, Companies, Audit, Clock);
-        Door = new EntryDoor(Entries, new CompanySwitch(Companies, Audit, Clock), Mails, desk, Renewals, Clock);
+        Audited = new AuditedChange(Work, Audit);
+        Dates = new AccessDates(Companies, History, Audited, Clock);
+        Renewals = new RenewalAccess(Orders, Orders, Companies, Dates, Clock);
+        Door = new EntryDoor(Entries, new CompanySwitch(Companies, Dates, Audited, Clock), Mails, desk, Renewals, Clock);
         var (asking, context) = (actor ?? FakeCurrentActor.Operator, new FakeTenantContext(workingIn));
-        Desk = new EntryDesk(new OperationDesk(asking, context, new AuditedChange(Work, Audit), new AuditLines(asking, context, Clock)), Clock);
+        Desk = new EntryDesk(new OperationDesk(asking, context, Audited, new AuditLines(asking, context, Clock)), Clock);
     }
 
     public List<string> Journal { get; } = [];
@@ -67,7 +71,14 @@ internal sealed class BoletoScene
 
     public string Ticket => tickets.Issue(Order.Id);
 
+    /// <summary>What was written of the companies' last open days.</summary>
+    public FakeAccessHistory History { get; } = new();
+
     private JoiningUnitOfWork Work { get; }
+
+    private AuditedChange Audited { get; }
+
+    private AccessDates Dates { get; }
 
     private RenewalAccess Renewals { get; }
 
@@ -110,7 +121,8 @@ internal sealed class BoletoScene
         .HandleAsync(new ChangePaymentMethodCommand(Ticket, method, Address), CancellationToken.None);
 
     public Task<Result<SiteOrderView>> ActivateAsync() => new ActivateSiteOrder(Orders, tickets, Work,
-            new SiteCompanyOpener(Tenants, new FakeAdministrators(Journal), Companies, Audit, new FakePortalAddresses(), Clock), Mails, desk)
+            new SiteCompanyOpener(Tenants, new NewAddress(Tenants, Companies, new FakePortalAddresses()), new FakeAdministrators(Journal), Dates, Audited, Clock),
+            Mails, desk)
         .HandleAsync(new ActivateSiteOrderCommand(Ticket, "senha-da-ana", null), CancellationToken.None);
 
     public Task<Result<bool>> SettleAsync(string? charge = null) =>

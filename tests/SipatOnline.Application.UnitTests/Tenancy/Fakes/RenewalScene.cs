@@ -5,6 +5,7 @@ using SipatOnline.Tenancy.Application;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Partners;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Fakes;
@@ -32,9 +33,11 @@ internal sealed class RenewalScene
         Audit = new FakeAuditTrail(Journal);
         Mails = new FakeSiteMailOutbox(Journal, Clock);
         Work = new JoiningUnitOfWork(Journal);
-        Renewals = new RenewalAccess(Orders, Orders, Companies, Audit, Clock);
-        Door = new EntryDoor(Entries, new CompanySwitch(Companies, Audit, Clock), Mails, desk, Renewals, Clock);
-        Desk = new EntryDesk(new OperationDesk(FakeCurrentActor.Operator, new FakeTenantContext(null), new AuditedChange(Work, Audit), new AuditLines(FakeCurrentActor.Operator, new FakeTenantContext(null), Clock)), Clock);
+        Audited = new AuditedChange(Work, Audit);
+        Dates = new AccessDates(Companies, History, Audited, Clock);
+        Renewals = new RenewalAccess(Orders, Orders, Companies, Dates, Clock);
+        Door = new EntryDoor(Entries, new CompanySwitch(Companies, Dates, Audited, Clock), Mails, desk, Renewals, Clock);
+        Desk = new EntryDesk(new OperationDesk(FakeCurrentActor.Operator, new FakeTenantContext(null), Audited, new AuditLines(FakeCurrentActor.Operator, new FakeTenantContext(null), Clock)), Clock);
     }
 
     public Guid CompanyId { get; }
@@ -65,7 +68,14 @@ internal sealed class RenewalScene
 
     public SiteOrder Order => Orders.Only;
 
+    /// <summary>What was written of the companies' last open days.</summary>
+    public FakeAccessHistory History { get; } = new();
+
     private JoiningUnitOfWork Work { get; }
+
+    private AuditedChange Audited { get; }
+
+    private AccessDates Dates { get; }
 
     private EntryDoor Door { get; }
 
@@ -119,7 +129,7 @@ internal sealed class RenewalScene
         new SayPayment(Desk, Orders, Entries, Paid, Lines).HandleAsync(new SayPaymentCommand(Order.Id, payment), CancellationToken.None);
 
     public Task<Result<SiteOrderView>> ActivateAsync() => new ActivateSiteOrder(Orders, tickets, Work,
-            new SiteCompanyOpener(Tenants, new FakeAdministrators(Journal), Companies, Audit, new FakePortalAddresses(), Clock), Mails, desk)
+            new SiteCompanyOpener(Tenants, new NewAddress(Tenants, Companies, new FakePortalAddresses()), new FakeAdministrators(Journal), Dates, Audited, Clock), Mails, desk)
         .HandleAsync(new ActivateSiteOrderCommand(tickets.Issue(Order.Id), "senha-da-ana", null), CancellationToken.None);
 
     /// <summary>The operator turns the company on or off on its own screen.</summary>

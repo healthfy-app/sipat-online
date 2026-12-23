@@ -73,7 +73,9 @@ public static class TenancyModule
         services.AddScoped<CompanyDesk>();
         services.AddScoped<ICompanySeats, EfCompanySeats>();
         services.AddScoped<ICompanyFeatureQueries, EfCompanyFeatureQueries>();
+        // the last open day, for everybody who moves it: by hand, with a purchase or with a renewal
         services.AddScoped<ICompanyRenewalHistory, EfCompanyRenewalHistory>();
+        services.AddScoped<AccessDates>();
         services.AddScoped<ICompanyAudience, CompanyAudience>();
         // who takes care of a company: the accounts are the Identity module's
         services.AddScoped<IInitialClientAdminProvisioner, IdentityCompanyAdministrators>();

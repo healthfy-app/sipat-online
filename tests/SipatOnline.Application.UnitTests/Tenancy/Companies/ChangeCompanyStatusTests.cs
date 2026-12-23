@@ -82,7 +82,7 @@ public sealed class ChangeCompanyStatusTests
         Assert.Equal(EntryStatus.Allowed, orders.Only.Entry);
         // the first time a company of the site is let in gives it its thirty days, even when the company was already on
         Assert.Equal(new DateOnly(2027, 1, 8), scene.Store.Row(CompanyScene.CompanyId).AccessUntil);
-        Assert.Equal(new[] { "begin", "audit:tenant.access_until", "save", "commit" }, scene.Journal);
+        Assert.Equal(new[] { "begin", "save", "audit:tenant.access_until", "commit" }, scene.Journal);
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public sealed class ChangeCompanyStatusTests
 
     private Task<Result<Done>> Handle(CompanyScene scene, bool isActive) =>
         new ChangeCompanyStatus(scene.Desk, scene.Operator,
-                new EntryDoor(new FakeSiteEntryStore(orders), new CompanySwitch(scene.Store, scene.Audit, scene.Clock), mails, new FakeMailDesk(),
-                    new RenewalAccess(orders, orders, scene.Store, scene.Audit, scene.Clock), scene.Clock))
+                new EntryDoor(new FakeSiteEntryStore(orders), new CompanySwitch(scene.Store, scene.Dates, scene.Audited, scene.Clock), mails, new FakeMailDesk(),
+                    new RenewalAccess(orders, orders, scene.Store, scene.Dates, scene.Clock), scene.Clock))
             .HandleAsync(new ChangeCompanyStatusCommand(CompanyScene.CompanyId, isActive), CancellationToken.None);
 }

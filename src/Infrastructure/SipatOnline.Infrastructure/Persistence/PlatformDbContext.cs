@@ -150,6 +150,7 @@ public sealed class PlatformDbContext(
     public DbSet<SignupRosterEntity> SignupRoster => Set<SignupRosterEntity>();
     public DbSet<QuoteRequestEntity> QuoteRequests => Set<QuoteRequestEntity>();
 
+    public DbSet<CompanyAccessChangeEntity> CompanyAccessChanges => Set<CompanyAccessChangeEntity>();
     public DbSet<CompanyLetterEntity> CompanyLetters => Set<CompanyLetterEntity>();
     public DbSet<MarketCompanyEntity> MarketCompanies => Set<MarketCompanyEntity>();
     public DbSet<SiteOrderEntity> SiteOrders => Set<SiteOrderEntity>();

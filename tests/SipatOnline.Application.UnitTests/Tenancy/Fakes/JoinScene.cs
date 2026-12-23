@@ -33,9 +33,11 @@ internal sealed class JoinScene
         Audit = new FakeAuditTrail(Journal);
         Mails = new FakeSiteMailOutbox(Journal, Clock);
         Work = new JoiningUnitOfWork(Journal);
-        Renewals = new RenewalAccess(Orders, Orders, Companies, Audit, Clock);
-        Door = new EntryDoor(Entries, new CompanySwitch(Companies, Audit, Clock), Mails, desk, Renewals, Clock);
-        Operation = new OperationDesk(FakeCurrentActor.Operator, new FakeTenantContext(null), new AuditedChange(Work, Audit), new AuditLines(FakeCurrentActor.Operator, new FakeTenantContext(null), Clock));
+        Audited = new AuditedChange(Work, Audit);
+        Dates = new AccessDates(Companies, History, Audited, Clock);
+        Renewals = new RenewalAccess(Orders, Orders, Companies, Dates, Clock);
+        Door = new EntryDoor(Entries, new CompanySwitch(Companies, Dates, Audited, Clock), Mails, desk, Renewals, Clock);
+        Operation = new OperationDesk(FakeCurrentActor.Operator, new FakeTenantContext(null), Audited, new AuditLines(FakeCurrentActor.Operator, new FakeTenantContext(null), Clock));
         Desk = new EntryDesk(Operation, Clock);
         Lines = new EntryLines(Known, Clock);
         First = new SiteOrder(Guid.NewGuid(), CompanyScene.Now.AddMonths(-3), SiteOrderStatus.Active, CompanyPlan.Prata, 50, 500, Buyer("aurora"),
@@ -75,7 +77,14 @@ internal sealed class JoinScene
 
     public CompanySettings Made => Companies.Row(MadeId);
 
+    /// <summary>What was written of the companies' last open days.</summary>
+    public FakeAccessHistory History { get; } = new();
+
     private JoiningUnitOfWork Work { get; }
+
+    private AuditedChange Audited { get; }
+
+    private AccessDates Dates { get; }
 
     private RenewalAccess Renewals { get; }
 
@@ -115,7 +124,7 @@ internal sealed class JoinScene
     public SiteOrder Order(Guid id) => Orders.All.Single(order => order.Id == id);
 
     public Task<Result<EntryLine>> JoinAsync(Guid order, Guid? company = null) =>
-        new JoinOrderToCompany(Desk, Orders, Companies, new CompanyJoin(Orders, Orders, Renewals, new MadeCompanyOff(Status, Audit, Alarm, Clock)), Lines)
+        new JoinOrderToCompany(Desk, Orders, Companies, new CompanyJoin(Orders, Orders, Renewals, new MadeCompanyOff(Status, Audited, Alarm, Clock)), Lines)
             .HandleAsync(new JoinOrderToCompanyCommand(order, company ?? ExistingId), CancellationToken.None);
 
     public Task<Result<EntryLine>> SayAsync(Guid order, string payment) =>

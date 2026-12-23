@@ -47,6 +47,11 @@ internal sealed class CompanyScene
 
     public CompanyDesk Desk => new(Operator, Store);
 
+    /// <summary>What was written of the company's last open day.</summary>
+    public FakeAccessHistory History { get; } = new();
+
+    public AccessDates Dates => new(Store, History, Audited, Clock);
+
     /// <summary>The operation, on its own address, with the company in the store as given (or as <see cref="Company"/>).</summary>
     public static CompanyScene Operation(CompanySettings? company = null) => new(FakeCurrentActor.Operator, null, [company ?? Company]);
 

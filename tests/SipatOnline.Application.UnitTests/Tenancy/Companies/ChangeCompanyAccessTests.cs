@@ -32,6 +32,8 @@ public sealed class ChangeCompanyAccessTests
         var record = Assert.Single(scene.Audit.Records);
         Assert.Equal(("operator-1", "tenant", CompanyScene.CompanyId.ToString("D")), (record.ActorId, record.SubjectType, record.SubjectId));
         Assert.Equal("2027-01-15→2027-02-14 · Renovação de Aurora", record.Detail);
+        Assert.Equal(new AccessChange(CompanyScene.CompanyId, new DateOnly(2027, 1, 15), Last, CompanyScene.Now, "operator-1", AccessOrigin.Operation,
+            "Renovação de Aurora"), Assert.Single(scene.History.Changes));
     }
 
     [Fact]
@@ -57,6 +59,7 @@ public sealed class ChangeCompanyAccessTests
         await Handle(scene, Day(changed), reason);
 
         Assert.Equal(detail, Assert.Single(scene.Audit.Records).Detail);
+        Assert.True(Assert.Single(scene.History.Changes).IsReopening);
     }
 
     [Theory]
@@ -71,6 +74,7 @@ public sealed class ChangeCompanyAccessTests
         await Handle(scene, Day(changed));
 
         Assert.DoesNotContain("reabertura", Assert.Single(scene.Audit.Records).Detail, StringComparison.Ordinal);
+        Assert.False(Assert.Single(scene.History.Changes).IsReopening);
     }
 
     [Theory]
@@ -95,6 +99,7 @@ public sealed class ChangeCompanyAccessTests
 
         Assert.Equal(Last, result.Value.AccessUntil);
         Assert.Empty(scene.Journal);
+        Assert.Empty(scene.History.Changes);
     }
 
     [Fact]
@@ -128,6 +133,6 @@ public sealed class ChangeCompanyAccessTests
     private static DateOnly? Day(string? text) => text is null ? null : DateOnly.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
 
     private static Task<Result<CompanySettings>> Handle(CompanyScene scene, DateOnly? accessUntil, string? reason = null) =>
-        new ChangeCompanyAccess(scene.Operator, scene.Store, scene.Clock)
+        new ChangeCompanyAccess(scene.Operator, scene.Store, scene.Dates)
             .HandleAsync(new ChangeCompanyAccessCommand(CompanyScene.CompanyId, accessUntil, reason), CancellationToken.None);
 }

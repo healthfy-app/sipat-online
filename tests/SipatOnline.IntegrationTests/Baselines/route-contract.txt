@@ -191,7 +191,7 @@ GET /api/profile/picture/{userId:guid} | auth=user | rate=- | csrf=- | limits=- 
 GET /api/signup/available | auth=anonymous | rate=signup-open | csrf=- | limits=- | meta=AnswersWhenClosed { Who = NoOne } | in=-
 GET /api/signup/pictures/{id:guid} | auth=policy:ManageUnits | rate=- | csrf=- | limits=- | meta=- | in=id:Path:Guid
 GET /api/site/payments | auth=anonymous | rate=site-order-status | csrf=- | limits=- | meta=- | in=-
-GET /api/tenant/banner/{key} | auth=anonymous | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = Everyone } | in=key:Path:String
+GET /api/tenant/banner/{key} | auth=anonymous | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = Everyone } | in=key:Path:String,v:Query:String
 GET /api/tenant/branding | auth=anonymous | rate=- | csrf=- | limits=- | meta=AnswersWhenClosed { Who = Everyone } | in=-
 GET /api/tenant/certificate-template/ | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=-
 GET /api/tenant/certificate-template/logo | auth=policy:ManageCompany | rate=- | csrf=- | limits=- | meta=- | in=-

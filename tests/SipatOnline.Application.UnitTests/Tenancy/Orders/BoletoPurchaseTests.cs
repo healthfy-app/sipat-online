@@ -36,7 +36,7 @@ public sealed class BoletoPurchaseTests
         Assert.False(scene.Companies.Saved!.IsActive);
         Assert.Equal((150, CompanyScene.Now), (scene.Companies.Saved.MaxPeople, scene.Order.EntryAt));
         // the operation is told, and nobody is welcomed to a portal that does not answer yet
-        Assert.Equal(["begin", "add", "admin", "audit:tenant.bought", "settings", "mail:EntryRequested", "commit"], scene.Journal);
+        Assert.Equal(["begin", "add", "settings", "admin", "audit:tenant.bought", "mail:EntryRequested", "commit"], scene.Journal);
 
         Refused.With(await scene.ActivateAsync(), "order.already_used", ErrorKind.Conflict);
         Assert.Single(scene.Tenants.Tenants);
@@ -51,7 +51,8 @@ public sealed class BoletoPurchaseTests
 
         Assert.Equal((SiteOrderStatus.Active, EntryStatus.Allowed, false), (scene.Order.Status, scene.Order.Entry, scene.Order.PaidByHand));
         Assert.True(scene.Companies.Saved!.IsActive);
-        Assert.Equal(["begin", "audit:tenant.reactivated", "audit:tenant.access_until", "settings", "mail:PortalOpened", "mail:OrderPaid", "mail:OrderSold", "commit"], scene.Journal);
+        Assert.Equal(["begin", "settings", "audit:tenant.reactivated", "settings", "audit:tenant.access_until", "mail:PortalOpened", "mail:OrderPaid", "mail:OrderSold", "commit"],
+            scene.Journal);
         Assert.Equal(scene.Clock.Now + TimeSpan.FromMinutes(12), scene.Mails.Rows.Single(row => row.Kind == SiteMailKind.PortalOpened).DueAt);
     }
 

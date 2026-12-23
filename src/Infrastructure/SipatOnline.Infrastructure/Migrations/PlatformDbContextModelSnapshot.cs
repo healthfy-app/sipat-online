@@ -1998,6 +1998,45 @@ namespace SipatOnline.Infrastructure.Migrations
                     b.ToTable("DirectSales", "tenancy");
                 });
 
+            modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.CompanyAccessChangeEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsReopening")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("NewUntil")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Origin")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("PreviousUntil")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ChangedAt");
+
+                    b.ToTable("CompanyAccessChanges", "tenancy");
+                });
+
             modelBuilder.Entity("SipatOnline.Infrastructure.Persistence.Tenancy.CompanyLetterEntity", b =>
                 {
                     b.Property<Guid>("Id")

@@ -1,10 +1,13 @@
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
+using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application;
+using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Entries;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Partners;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Orders;
 
@@ -25,6 +28,9 @@ public sealed class SitePurchaseTests
     private readonly FixedClock clock = new(CompanyScene.Now);
     private readonly FakePortalAddresses addresses = new();
     private readonly FakeSiteMailOutbox mails;
+    private readonly JoiningUnitOfWork work;
+    private readonly AuditedChange audited;
+    private readonly AccessDates dates;
 
     public SitePurchaseTests()
     {
@@ -33,6 +39,9 @@ public sealed class SitePurchaseTests
         audit = new FakeAuditTrail(journal);
         companies = new BoughtCompanies(journal);
         mails = new FakeSiteMailOutbox(journal, clock);
+        work = new JoiningUnitOfWork(journal);
+        audited = new AuditedChange(work, audit);
+        dates = new AccessDates(companies, new FakeAccessHistory(), audited, clock);
     }
 
     [Fact]
@@ -237,7 +246,7 @@ public sealed class SitePurchaseTests
         Assert.Equal((tenant.Id, "ana@boasafra.com.br", "Ana Lima", "senha-da-ana"), Assert.Single(administrators.Calls));
         Assert.Equal((CompanyPlan.Ouro, (int?)150), (companies.Saved!.Plan, companies.Saved.MaxPeople));
         // the welcome is asked inside the transaction that opens the company, to leave after the wait for its certificate
-        Assert.Equal(new[] { "begin", "add", "admin", "audit:tenant.bought", "audit:tenant.access_until", "settings", "mail:PortalOpened", "commit" }, journal);
+        Assert.Equal(new[] { "begin", "add", "settings", "admin", "settings", "audit:tenant.access_until", "audit:tenant.bought", "mail:PortalOpened", "commit" }, journal);
         Assert.Equal(clock.GetUtcNow() + TimeSpan.FromMinutes(12), mails.Rows.Single(row => row.Kind == SiteMailKind.PortalOpened).DueAt);
 
         Refused.With(await Activate(ticket), "order.already_used", ErrorKind.Conflict);
@@ -335,12 +344,12 @@ public sealed class SitePurchaseTests
         Assert.Equal(SiteOrderStatus.Paid, (await Find(ticket, check: true)).Value.Order.Status);
     }
 
-    private SettlePayment Settler => new(orders, gateway, new PaidOrder(Door, orders, Renewals, mails), new FakeUnitOfWork(journal),
+    private SettlePayment Settler => new(orders, gateway, new PaidOrder(Door, orders, Renewals, mails), work,
         new LeftCharges(new FakeLooseCharges(gateway), new FakePaidTwiceAlarm()), clock);
 
-    private EntryDoor Door => new(new FakeSiteEntryStore(orders), new CompanySwitch(companies, audit, clock), mails, new FakeMailDesk(), Renewals, clock);
+    private EntryDoor Door => new(new FakeSiteEntryStore(orders), new CompanySwitch(companies, dates, audited, clock), mails, new FakeMailDesk(), Renewals, clock);
 
-    private RenewalAccess Renewals => new(orders, orders, companies, audit, clock);
+    private RenewalAccess Renewals => new(orders, orders, companies, dates, clock);
 
     private LastCharge Last => new(orders, gateway, new FakeLooseCharges(gateway), Settler, clock);
 
@@ -358,7 +367,8 @@ public sealed class SitePurchaseTests
         new GetSiteOrder(orders, tickets, Last).HandleAsync(new GetSiteOrderQuery(ticket, check), CancellationToken.None);
 
     private Task<Result<SiteOrderView>> Activate(string ticket, string? key = null, FakeTenantStore? store = null) =>
-        new ActivateSiteOrder(orders, tickets, new FakeUnitOfWork(journal),
-                new SiteCompanyOpener(store ?? tenants, administrators, companies, audit, addresses, clock), mails, new FakeMailDesk())
+        new ActivateSiteOrder(orders, tickets, work,
+                new SiteCompanyOpener(store ?? tenants, new NewAddress(store ?? tenants, companies, addresses), administrators, dates, audited, clock),
+                mails, new FakeMailDesk())
             .HandleAsync(new ActivateSiteOrderCommand(ticket, "senha-da-ana", key), CancellationToken.None);
 }

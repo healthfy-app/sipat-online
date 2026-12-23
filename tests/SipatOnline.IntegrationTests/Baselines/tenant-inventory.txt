@@ -9,6 +9,7 @@ ChatMuteEntity | TenantId | required
 ChatReadEntity | TenantId | required
 ChatReportEntity | TenantId | required
 CommentLikeEntity | TenantId | required
+CompanyAccessChangeEntity | TenantId | required
 CompanyLetterEntity | CompanyId | required
 CompanyProfileRulesEntity | TenantId | required
 CompanySectorEntity | TenantId | required
