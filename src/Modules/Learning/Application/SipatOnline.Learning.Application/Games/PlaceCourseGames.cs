@@ -16,7 +16,8 @@ public sealed class PlaceCourseGames(CatalogAccess access, ICourseReads courses,
         if (!permission.IsSuccess) return permission.Error;
         if (await courses.FindAsync(command.CourseId, cancellationToken) is not { } course) return CatalogErrors.CourseNotFound;
         if (command.Placements is not { Count: <= GameLimits.MaximumItems } placements ||
-            placements.Any(item => item.AfterVideoCount < 0 || item.AfterVideoCount > course.Videos.Count))
+            placements.Any(item => item.AfterVideoCount < 0 || item.AfterVideoCount > course.Videos.Count ||
+                (item.OpensLessonId is { } opened && course.Lessons?.Any(lesson => lesson.Id == opened) != true)))
             return GameErrors.PlacementInvalid;
         if (!await games.AllExistAsync(placements.Select(item => item.ModuleId).ToHashSet(), cancellationToken)) return GameErrors.ModuleNotFound;
 

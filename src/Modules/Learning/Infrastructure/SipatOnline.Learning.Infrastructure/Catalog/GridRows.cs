@@ -7,7 +7,7 @@ internal static class GridRows
         IEnumerable<PlatformCourseLessonEntity> lessons, IEnumerable<PlatformCourseVideoLinkEntity> videos, IEnumerable<PlatformCourseModuleLinkEntity> games) => new(
         [.. lessons.Select(row => new GridLesson(row.Id, row.Title, row.Description, row.Date, row.Subject))],
         [.. videos.Select(row => new PlacedVideo(row.VideoId, row.LessonId, row.TitleOverride))],
-        [.. games.Select(row => new GridGame(row.ModuleId, row.AfterVideoCount, row.Order))]);
+        [.. games.Select(row => new GridGame(row.ModuleId, row.AfterVideoCount, row.Order, row.OpensLessonId))]);
 
     public static PlatformCourseModuleLinkEntity ToEntity(this GridGame game, Guid courseId) => new()
     {
@@ -16,5 +16,6 @@ internal static class GridRows
         ModuleId = game.ModuleId,
         AfterVideoCount = game.AfterVideoCount,
         Order = game.Order,
+        OpensLessonId = game.OpensLessonId,
     };
 }

@@ -7,6 +7,8 @@ public sealed class GamePlacesTests
 {
     private static readonly Guid MondayId = Guid.NewGuid();
     private static readonly Guid TuesdayId = Guid.NewGuid();
+    private static readonly GridLesson Monday = new(MondayId, "Segunda");
+    private static readonly GridLesson Tuesday = new(TuesdayId, "Terça");
 
     private static readonly PlacedVideo First = new(Guid.NewGuid(), MondayId);
     private static readonly PlacedVideo Second = new(Guid.NewGuid(), MondayId);
@@ -54,11 +56,36 @@ public sealed class GamePlacesTests
     {
         GridGame[] games = [new(Guid.NewGuid(), 0, 0), new(Guid.NewGuid(), 1, 1), new(Guid.NewGuid(), 3, 2)];
 
-        var followed = GamePlaces.Follow(games, [First, Second, Third], [New, First, Second]);
-
-        Assert.Equal([games[0], games[1] with { AfterVideoCount = 2 }], followed);
-        Assert.Same(games, GamePlaces.Follow(games, [First, Second, Third], [First, Second, Third]));
+        Assert.Equal([games[0], games[1] with { AfterVideoCount = 2 }], Follow(games, [Monday, Tuesday], New, First, Second));
+        Assert.Equal(games, Follow(games, [Monday, Tuesday], First, Second, Third));
     }
+
+    [Fact]
+    public void One_that_opens_a_titulo_goes_wherever_the_titulo_goes()
+    {
+        GridGame opening = new(Guid.NewGuid(), 2, 0, TuesdayId);
+
+        Assert.Equal([opening with { AfterVideoCount = 3 }], Follow([opening], [Monday, Tuesday], New, First, Second, Third));
+        // the Título is the first one now: its game opens the training
+        Assert.Equal([opening with { AfterVideoCount = 0, OpensLessonId = null }], Follow([opening], [Tuesday, Monday], Third, First, Second));
+        // the same videos in the same order, one of them in the other Título
+        Assert.Equal([opening with { AfterVideoCount = 1 }], Follow([opening], [Monday, Tuesday], First, Second with { LessonId = TuesdayId }, Third));
+    }
+
+    [Fact]
+    public void And_leaves_with_the_titulo_or_with_its_videos()
+    {
+        GridGame opening = new(Guid.NewGuid(), 2, 0, TuesdayId);
+
+        Assert.Empty(Follow([opening], [Monday], First, Second));
+        Assert.Empty(Follow([opening], [Monday, Tuesday], First, Second));
+        // a Título that had no videos yet keeps it, and it opens the first one that comes in
+        var empty = new TrainingGrid([Monday, Tuesday], [First, Second], [opening]);
+        Assert.Equal([opening], GamePlaces.Follow(empty, [Monday, Tuesday], [First, Second, Third]));
+    }
+
+    private static IReadOnlyList<GridGame> Follow(GridGame[] games, GridLesson[] lessons, params PlacedVideo[] after) =>
+        GamePlaces.Follow(new TrainingGrid([Monday, Tuesday], [First, Second, Third], games), lessons, after);
 
     [Fact]
     public void A_count_past_the_end_is_the_last_video()

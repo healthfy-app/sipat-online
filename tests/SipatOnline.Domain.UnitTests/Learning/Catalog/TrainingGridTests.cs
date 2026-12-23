@@ -83,7 +83,23 @@ public sealed class TrainingGridTests
 
         Assert.Equal([new GridGame(Quiz, 2, 0), new GridGame(Quiz, 0, 1)], placed.Games);
         Assert.Equal([new GridGame(other, 1, 0)], placed.WithGames([new CourseModulePlacement(other, 1)]).Games);
+        // the training lost videos since the list was seen: after the last one
+        Assert.Equal([new GridGame(other, Week.Videos.Count, 0)], placed.WithGames([new CourseModulePlacement(other, 9)]).Games);
         Assert.Equal((Week.Lessons, Week.Videos), (placed.Lessons, placed.Videos));
+    }
+
+    [Fact]
+    public void A_game_that_opens_a_titulo_is_counted_from_the_start_of_it()
+    {
+        CourseModulePlacement Opening(Guid lesson) => new(Quiz, 9, lesson);
+
+        Assert.Equal([new GridGame(Quiz, 2, 0, Tuesday.Id)], Week.WithGames([Opening(Tuesday.Id)]).Games);
+        // the first one opens with the training
+        Assert.Equal([new GridGame(Quiz, 0, 0)], Week.WithGames([Opening(Monday.Id)]).Games);
+        Assert.Empty(Week.WithGames([Opening(Guid.NewGuid())]).Games);
+
+        var copy = Week.WithGames([Opening(Tuesday.Id)]).Copied();
+        Assert.Equal([new GridGame(Quiz, 2, 0, copy.Lessons[1].Id)], copy.Games);
     }
 
     [Fact]

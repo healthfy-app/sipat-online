@@ -32,12 +32,16 @@ public static class GridDays
         var names = grid.Videos.ToDictionary(video => video.VideoId, video => video.Title);
         var games = new List<GridGame>();
         var start = 0;
-        foreach (var day in days)
+        foreach (var (index, day) in days.Index())
         {
             var count = day.VideoIds.Count;
             ProgramGamePlace[] places = [.. day.GamePlaces ?? [], .. before.GetValueOrDefault(day.Id)?.GamePlaces ?? []];
-            games.AddRange(day.GameIds.Distinct().Select((id, order) => new GridGame(
-                id, start + Math.Clamp(places.FirstOrDefault(place => place.GameId == id)?.AfterVideo ?? count, 0, count), order)));
+            games.AddRange(day.GameIds.Distinct().Select((id, order) =>
+            {
+                var place = Math.Clamp(places.FirstOrDefault(item => item.GameId == id)?.AfterVideo ?? count, 0, count);
+                // before the first video of a day that is not the first: the count alone says the end of the day before
+                return new GridGame(id, start + place, order, place == 0 && index > 0 ? day.Id : null);
+            }));
             start += count;
         }
 
@@ -48,8 +52,8 @@ public static class GridDays
     }
 
     /// <summary>
-    /// Where each game of a day opens in it: after the video of the day the training has it after. One with no such place
-    /// here (a program has no training behind it) comes after the day's last video.
+    /// Where each game of a day opens in it: before its videos when it opens the day, or after the video of the day the
+    /// training has it after. One with no such place here (a program has no training behind it) comes after the last video.
     /// </summary>
     /// <param name="first">The first day: it opens with the games the training has before every video.</param>
     public static IReadOnlyList<CourseModulePlacement> PlacesOf(this TrainingGrid grid, ProgramDay day, bool first)
@@ -60,7 +64,9 @@ public static class GridDays
 
         int? PlaceOf(GridGame game)
         {
-            if (game.AfterVideoCount < 1 || game.AfterVideoCount > grid.Videos.Count) return first ? 0 : null;
+            if (game.OpensLessonId is { } opened) return opened == day.Id ? 0 : null;
+            if (game.AfterVideoCount < 1) return first ? 0 : null;
+            if (game.AfterVideoCount > grid.Videos.Count) return null;
             var at = videoIds.IndexOf(grid.Videos[game.AfterVideoCount - 1].VideoId);
             return at < 0 ? null : at + 1;
         }

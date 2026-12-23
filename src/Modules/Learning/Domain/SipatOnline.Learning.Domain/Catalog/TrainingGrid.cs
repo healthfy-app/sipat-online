@@ -13,7 +13,7 @@ public sealed record TrainingGrid(IReadOnlyList<GridLesson> Lessons, IReadOnlyLi
 
     /// <summary>With these Títulos and the videos in them.</summary>
     public TrainingGrid Holding(IReadOnlyList<GridLesson> lessons, IReadOnlyList<PlacedVideo> videos) =>
-        new(lessons, videos, GamePlaces.Follow(Games, Videos, videos));
+        new(lessons, videos, GamePlaces.Follow(this, lessons, videos));
 
     /// <summary>With these videos, in this order: each stays in its Título, with its name there, and a new one goes to the last.</summary>
     public TrainingGrid WithVideos(IReadOnlyList<Guid> videoIds)
@@ -34,9 +34,15 @@ public sealed record TrainingGrid(IReadOnlyList<GridLesson> Lessons, IReadOnlyLi
         return grid with { Videos = [.. grid.Videos, new PlacedVideo(videoId, grid.Lessons[^1].Id)] };
     }
 
-    /// <summary>With these games between the videos, in this order.</summary>
-    public TrainingGrid WithGames(IReadOnlyList<CourseModulePlacement> games) =>
-        this with { Games = [.. games.Select((game, order) => new GridGame(game.ModuleId, game.AfterVideoCount, order))] };
+    /// <summary>
+    /// With these games between the videos, in this order. One that opens a Título that is not there does not come in, and one
+    /// past the last video comes right after it: the training may have lost a video since the person saw the list.
+    /// </summary>
+    public TrainingGrid WithGames(IReadOnlyList<CourseModulePlacement> games) => this with
+    {
+        Games = [.. games.Select((game, order) => GamePlaces.AtOpening(
+            new GridGame(game.ModuleId, Math.Min(game.AfterVideoCount, Videos.Count), order, game.OpensLessonId), Lessons, Videos)).OfType<GridGame>()],
+    };
 
     /// <summary>
     /// The same for another training: Títulos of its own, which have no date yet, and the old videos that were in none of
@@ -51,7 +57,8 @@ public sealed record TrainingGrid(IReadOnlyList<GridLesson> Lessons, IReadOnlyLi
             LessonId = (video.LessonId is { } lesson && own.TryGetValue(lesson, out var kept) ? kept : first).Id,
         })];
         GridLesson[] before = videos.Any(video => video.LessonId == first.Id) ? [first] : [];
-        return new TrainingGrid([.. before, .. Lessons.Select(lesson => own[lesson.Id])], videos, Games);
+        GridGame[] games = [.. Games.Select(game => game with { OpensLessonId = game.OpensLessonId is { } opened ? own.GetValueOrDefault(opened)?.Id : null })];
+        return new TrainingGrid([.. before, .. Lessons.Select(lesson => own[lesson.Id])], videos, games);
     }
 
     /// <summary>A training without Títulos gets its first one, which also takes in the old videos that had none.</summary>
