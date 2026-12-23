@@ -1,17 +1,16 @@
+using SipatOnline.Tenancy.Domain.Tenants;
+
 namespace SipatOnline.Tenancy.Domain.Orders;
 
 /// <summary>The sizes and the forms of what an order carries; the site's own form keeps inside them.</summary>
 public static class SiteOrderRules
 {
-    public const int CnpjLength = Tenants.Cnpj.Length;
+    public const int CnpjLength = Cnpj.Length;
     public const int PhoneLength = 20;
     public const int ChargeIdLength = 80;
     public const int AddressLength = 500;
     public const int PixCodeLength = 1_000;
     public const int BoletoLineLength = 60;
-
-    /// <summary>The 14 characters without the punctuation, or null when the two check digits do not match. Letters count since 2026.</summary>
-    public static string? Cnpj(string? value) => Tenants.Cnpj.Normalize(value);
 
     /// <summary>The digits of a Brazilian phone with its area code, or null.</summary>
     public static string? Phone(string? value)
