@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Learning.Application.Draws;
 using SipatOnline.Sipats.Domain.Sipats;
 
@@ -43,7 +43,7 @@ public sealed class EfDrawStore(PlatformDbContext db) : IDrawStore, IScheduledDr
             await db.SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
         {
             // the place in the order was taken at the same moment: the first one stands (any other failure goes up to the log)
             db.Entry(row).State = EntityState.Detached;

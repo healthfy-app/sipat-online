@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Application.Videos;
 
@@ -26,7 +26,7 @@ public sealed class EfVideoLibraryStore(PlatformDbContext db) : IVideoLibrarySto
             await db.SaveChangesAsync(cancellationToken);
             return video;
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
         {
             // another request registered the same link first: hand back that one
             db.Entry(entity).State = EntityState.Detached;
