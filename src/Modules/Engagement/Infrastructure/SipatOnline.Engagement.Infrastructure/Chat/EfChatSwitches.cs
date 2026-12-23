@@ -41,10 +41,10 @@ public sealed class EfChatSwitches(PlatformDbContext db) : IChatSwitches
         (await db.Tenants.SingleAsync(item => item.Id == companyId, cancellationToken)).HelpDisabled = !enabled;
 
     public async Task<bool?> UnitAsync(Guid companyId, Guid unitId, CancellationToken cancellationToken) =>
-        await db.CompanyUnits.SingleOrDefaultAsync(item => item.Id == unitId && item.TenantId == companyId, cancellationToken) is { } unit ? !unit.ChatDisabled : null;
+        await db.CompanyUnits.OfCompany(companyId).SingleOrDefaultAsync(item => item.Id == unitId, cancellationToken) is { } unit ? !unit.ChatDisabled : null;
 
     public async Task SetUnitAsync(Guid companyId, Guid unitId, bool enabled, CancellationToken cancellationToken) =>
-        (await db.CompanyUnits.SingleAsync(item => item.Id == unitId && item.TenantId == companyId, cancellationToken)).ChatDisabled = !enabled;
+        (await db.CompanyUnits.OfCompany(companyId).SingleAsync(item => item.Id == unitId, cancellationToken)).ChatDisabled = !enabled;
 
     public Task SaveAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }

@@ -8,8 +8,8 @@ namespace SipatOnline.Infrastructure;
 /// <summary>
 /// The global company filter. A request that belongs to a company sees, in every table with a company column, only that
 /// company's rows and, where the column is optional, the platform's rows (the ones with no company). The operation and
-/// the work in the background have no company and see every row. The filters written by hand stay until each module
-/// moves (phase 3): filtering twice gives the same rows.
+/// the work in the background have no company and see every row: what they do inside one company says which
+/// (<see cref="OfCompany{T}"/>).
 /// </summary>
 public static class CompanyFilter
 {
