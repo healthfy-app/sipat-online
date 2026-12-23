@@ -439,7 +439,7 @@ describe('tenant portal', () => {
     // (the overview by unit), who each training is for, and the company's certificates (the Certificado column of the table)
     // and its prize draws (the menu and the top of the overview)
     await waitFor(() => expect(fetchMock.mock.calls.slice(5).map(([url]) => url).sort()).toEqual([
-      '/api/admin/capabilities', '/api/admin/draws', '/api/admin/draws', '/api/admin/learning/certificates', '/api/admin/learning/participation', '/api/admin/registry', '/api/admin/registry', '/api/admin/sipat-plans',
+      '/api/admin/capabilities', '/api/admin/draws', '/api/admin/draws', '/api/admin/learning/certificates', '/api/admin/learning/participation', '/api/admin/registry', '/api/admin/sipat-plans',
       '/api/admin/users/participants/profiles', '/api/admin/users/participants?offset=0&limit=1000',
     ]));
   });
