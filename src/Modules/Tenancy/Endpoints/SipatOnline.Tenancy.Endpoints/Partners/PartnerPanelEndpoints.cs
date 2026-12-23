@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Endpoints;
-using SipatOnline.Tenancy.Application.Appearance;
 using SipatOnline.Tenancy.Application.Branding;
 using SipatOnline.Tenancy.Application.Partners;
 using SipatOnline.Tenancy.Domain.Appearance;
@@ -34,17 +33,9 @@ public static class PartnerPanelEndpoints
 
         endpoints.MapPut("/api/partner/identity", async (
                 TenantAppearanceRequest request,
-                ITenantContext tenant,
-                IUseCase<ChangeCompanyAppearanceCommand, TenantBrandingResponse> changeAppearance,
+                IUseCase<ChangePartnerAppearanceCommand, TenantBrandingResponse> changeAppearance,
                 CancellationToken cancellationToken) =>
-            {
-                if (tenant.PartnerPortalId is null || tenant.CurrentTenantId != tenant.PartnerPortalId)
-                    return Results.NotFound(new { title = PartnerErrors.PanelNotFound.Message });
-                var result = await changeAppearance.HandleAsync(new ChangeCompanyAppearanceCommand(request.PrimaryColor, request.SecondaryColor,
-                    request.LogoBase64, request.RemoveLogo, request.BannerBase64, request.RemoveBanner), cancellationToken);
-                // the look of the partner's address: it stays the partner's portal, or the page takes it for a company's
-                return result.ToHttp(branding => Results.Ok(branding with { PartnerPortal = true }));
-            })
+            (await changeAppearance.HandleAsync(new ChangePartnerAppearanceCommand(request.Command()), cancellationToken)).ToHttp(branding => Results.Ok(branding)))
             .RequireAuthorization("ManagePartner")
             .WithMetadata(new RequestSizeLimitAttribute(TenantImageLimits.AppearanceRequestMaximumBytes));
         return endpoints;

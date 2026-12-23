@@ -86,20 +86,8 @@ public static class TenancyErrors
 
     public static DomainError CompanyContextRequired { get; } = new("tenant.context.required", "Não foi possível identificar a empresa.");
 
-    public static DomainError BrandingForbidden { get; } =
-        new("tenant.branding.forbidden", "Você não tem permissão para alterar a marca.", ErrorKind.Forbidden);
-
     public static DomainError BrandingNotFound { get; } =
         new("tenant.not_found", "A configuração da empresa não foi encontrada.", ErrorKind.NotFound);
-
-    public static DomainError BrandingActorRequired { get; } =
-        new("tenant.branding.actor_required", "Não foi possível identificar o administrador.");
-
-    /// <summary>Logo and colors of its own are for the plans that have them.</summary>
-    public static DomainError BrandingUnavailable { get; } = new(
-        "tenant.branding.unavailable",
-        $"Logo e cores da empresa estão disponíveis a partir do plano {PlanFeatures.From(PlanFeature.Branding)}.",
-        ErrorKind.Forbidden);
 
     public static DomainError ImageNotFound { get; } = new("tenant.image.not_found", "A imagem não foi encontrada.", ErrorKind.NotFound);
 
