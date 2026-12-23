@@ -14,8 +14,8 @@ internal static class ModuleServices
 {
     public static WebApplicationBuilder AddSipatModules(this WebApplicationBuilder builder)
     {
-        builder.Services.AddSipatInfrastructure(builder.Configuration);
-        builder.Services.AddTenancyModule(builder.Configuration);
+        builder.Services.AddSipatInfrastructure();
+        builder.Services.AddTenancyModule();
         builder.Services.AddLearningVideos(builder.Configuration);
         builder.Services.AddLearningModule();
         builder.Services.AddSipatsModule();

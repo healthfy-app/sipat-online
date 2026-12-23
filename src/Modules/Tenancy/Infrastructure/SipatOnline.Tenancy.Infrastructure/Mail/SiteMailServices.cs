@@ -1,0 +1,57 @@
+using Microsoft.Extensions.DependencyInjection;
+using SipatOnline.BuildingBlocks.Application.Passwords;
+using SipatOnline.Tenancy.Application.Entries;
+using SipatOnline.Tenancy.Application.Letters;
+using SipatOnline.Tenancy.Application.Mail;
+using SipatOnline.Tenancy.Application.Orders;
+using SipatOnline.Tenancy.Application.Partners;
+using SipatOnline.Tenancy.Application.Quotes;
+using SipatOnline.Tenancy.Infrastructure.Quotes;
+
+namespace SipatOnline.Tenancy.Infrastructure.Mail;
+
+/// <summary>
+/// The e-mails of SIPAT Online: the queue in the database, who writes each kind, the mail server that takes them and the
+/// worker that empties the queue.
+/// </summary>
+internal static class SiteMailServices
+{
+    public static IServiceCollection AddSiteMail(this IServiceCollection services)
+    {
+        services.AddOptions<QuoteMailOptions>().BindConfiguration(QuoteMailOptions.SectionName);
+        services.AddOptions<SiteMailOptions>().BindConfiguration(SiteMailOptions.SectionName)
+            .Validate(options => options.Interval > TimeSpan.Zero && options.Batch > 0,
+                $"{SiteMailOptions.SectionName}: {nameof(SiteMailOptions.Interval)} and {nameof(SiteMailOptions.Batch)} must be greater than zero.")
+            .Validate(options => options.RenewalTicketLifetime > TimeSpan.Zero,
+                $"{SiteMailOptions.SectionName}: {nameof(SiteMailOptions.RenewalTicketLifetime)} must be greater than zero.")
+            .ValidateOnStart();
+        services.AddScoped<ISiteMailOutbox, EfSiteMailOutbox>();
+        services.AddSingleton<ISiteMailDesk, SiteMailDesk>();
+        services.AddSingleton<MailPage>();
+        services.AddSingleton<IMailDrawing>(provider => provider.GetRequiredService<MailPage>());
+        services.AddSingleton<MailPlainText>();
+        services.AddSingleton<MailEnvelope>();
+        services.AddSingleton<ISiteMailPost, SmtpSiteMailPost>();
+        services.AddWriters();
+        services.AddScoped<IPasswordResetTickets, EfPasswordResetTickets>();
+        services.AddScoped<IPasswordLinkMail, EfPasswordLinkMail>();
+        services.AddHostedService<SiteMailWorker>();
+        return services;
+    }
+
+    /// <summary>Who writes each kind of e-mail.</summary>
+    private static void AddWriters(this IServiceCollection services)
+    {
+        services.AddScoped<ISiteMailWriter, OrderPaidLetter>();
+        services.AddScoped<ISiteMailWriter, OrderSoldLetter>();
+        services.AddScoped<ISiteMailWriter, PortalOpenedLetter>();
+        services.AddScoped<ISiteMailWriter, BoletoIssuedLetter>();
+        services.AddScoped<ISiteMailWriter, EntryRequestedLetter>();
+        services.AddScoped<ISiteMailWriter, QuoteRequestedLetter>();
+        services.AddScoped<ISiteMailWriter, QuoteSentLetter>();
+        services.AddScoped<ISiteMailWriter, CompanyLetterWriter>();
+        services.AddScoped<ISiteMailWriter, PartnerAppliedLetter>();
+        services.AddScoped<ISiteMailWriter, PartnerApprovedLetter>();
+        services.AddScoped<ISiteMailWriter, PasswordResetLetter>();
+    }
+}
