@@ -13,9 +13,6 @@ public sealed class SettleWaitingBoletos(IWaitingOrders waiting, IBoletoGateway 
     PaymentCheckup checkup, TimeProvider clock)
     : IUseCase<SettleWaitingBoletosCommand, int>
 {
-    /// <summary>One boleto the gateway cannot read does not hold the others; this many in a row mean the gateway itself is away.</summary>
-    private const int Patience = 3;
-
     public async Task<Result<int>> HandleAsync(SettleWaitingBoletosCommand command, CancellationToken cancellationToken)
     {
         if (!await checkup.RunAsync(cancellationToken)) return Result<int>.Success(0);
@@ -27,12 +24,11 @@ public sealed class SettleWaitingBoletos(IWaitingOrders waiting, IBoletoGateway 
             if (asked.Add(charge)) await settle.HandleAsync(new SettlePaymentCommand(charge), cancellationToken);
         }
 
-        var failed = 0;
+        var patience = new GatewayPatience();
         foreach (var charge in await waiting.BoletosAsync(since, command.Take, cancellationToken))
         {
             if (!asked.Add(charge)) continue;
-            if ((await settle.HandleAsync(new SettlePaymentCommand(charge), cancellationToken)).IsSuccess) failed = 0;
-            else if (++failed == Patience) break;
+            if (!patience.GoesOnAfter((await settle.HandleAsync(new SettlePaymentCommand(charge), cancellationToken)).IsSuccess)) break;
         }
 
         return Result<int>.Success(asked.Count);
