@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
 import PlatformCoursesPage from './PlatformCoursesPage';
-import * as api from './api';
+import * as api from '../api';
 
 function render(element: ReactElement, path = '/platform/courses') {
   return renderView(<MemoryRouter initialEntries={[path]}><Routes>
@@ -15,8 +15,8 @@ function render(element: ReactElement, path = '/platform/courses') {
   </Routes></MemoryRouter>);
 }
 
-vi.mock('./api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('./api')>();
+vi.mock('../api', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../api')>();
   return {
     ...original,
     createGameModule: vi.fn(),
