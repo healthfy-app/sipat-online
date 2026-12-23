@@ -15,9 +15,9 @@ internal static class PictureForm
         .WithMetadata(new RequestSizeLimitAttribute(MaximumFormBytes))
         .WithMetadata(new RequestFormLimitsAttribute { MultipartBodyLengthLimit = MaximumFormBytes });
 
-    /// <summary>The file sent in this field; null when there is none.</summary>
+    /// <summary>The file sent in this field; null when there is none, or when what was sent is not a form.</summary>
     public static async Task<IFormFile?> FindFileAsync(this HttpContext context, string field, CancellationToken cancellationToken) =>
-        (await context.Request.ReadFormAsync(cancellationToken)).Files.GetFile(field);
+        context.Request.HasFormContentType ? (await context.Request.ReadFormAsync(cancellationToken)).Files.GetFile(field) : null;
 
     /// <summary>The picture sent in the field "image"; null when there is none, or one too large to be read at all.</summary>
     public static async Task<byte[]?> ReadPictureAsync(this HttpContext context, CancellationToken cancellationToken)
