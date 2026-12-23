@@ -17,6 +17,7 @@ COPY src/Modules/Identity/Contracts/SipatOnline.Identity.Contracts/SipatOnline.I
 COPY src/Modules/Identity/Domain/SipatOnline.Identity.Domain/SipatOnline.Identity.Domain.csproj src/Modules/Identity/Domain/SipatOnline.Identity.Domain/
 COPY src/Modules/Identity/Endpoints/SipatOnline.Identity.Endpoints/SipatOnline.Identity.Endpoints.csproj src/Modules/Identity/Endpoints/SipatOnline.Identity.Endpoints/
 COPY src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/SipatOnline.Identity.Infrastructure.csproj src/Modules/Identity/Infrastructure/SipatOnline.Identity.Infrastructure/
+COPY src/Infrastructure/SipatOnline.DevelopmentData/SipatOnline.DevelopmentData.csproj src/Infrastructure/SipatOnline.DevelopmentData/
 COPY src/Infrastructure/SipatOnline.Infrastructure/SipatOnline.Infrastructure.csproj src/Infrastructure/SipatOnline.Infrastructure/
 COPY src/Modules/Learning/Application/SipatOnline.Learning.Application/SipatOnline.Learning.Application.csproj src/Modules/Learning/Application/SipatOnline.Learning.Application/
 COPY src/Modules/Learning/Contracts/SipatOnline.Learning.Contracts/SipatOnline.Learning.Contracts.csproj src/Modules/Learning/Contracts/SipatOnline.Learning.Contracts/
@@ -29,6 +30,7 @@ COPY src/Modules/Sipats/Domain/SipatOnline.Sipats.Domain/SipatOnline.Sipats.Doma
 COPY src/Modules/Sipats/Endpoints/SipatOnline.Sipats.Endpoints/SipatOnline.Sipats.Endpoints.csproj src/Modules/Sipats/Endpoints/SipatOnline.Sipats.Endpoints/
 COPY src/Modules/Sipats/Infrastructure/SipatOnline.Sipats.Infrastructure/SipatOnline.Sipats.Infrastructure.csproj src/Modules/Sipats/Infrastructure/SipatOnline.Sipats.Infrastructure/
 COPY src/Modules/Tenancy/Application/SipatOnline.Tenancy.Application/SipatOnline.Tenancy.Application.csproj src/Modules/Tenancy/Application/SipatOnline.Tenancy.Application/
+COPY src/Modules/Tenancy/Contracts/SipatOnline.Tenancy.Contracts/SipatOnline.Tenancy.Contracts.csproj src/Modules/Tenancy/Contracts/SipatOnline.Tenancy.Contracts/
 COPY src/Modules/Tenancy/Domain/SipatOnline.Tenancy.Domain/SipatOnline.Tenancy.Domain.csproj src/Modules/Tenancy/Domain/SipatOnline.Tenancy.Domain/
 COPY src/Modules/Tenancy/Endpoints/SipatOnline.Tenancy.Endpoints/SipatOnline.Tenancy.Endpoints.csproj src/Modules/Tenancy/Endpoints/SipatOnline.Tenancy.Endpoints/
 COPY src/Modules/Tenancy/Infrastructure/SipatOnline.Tenancy.Infrastructure/SipatOnline.Tenancy.Infrastructure.csproj src/Modules/Tenancy/Infrastructure/SipatOnline.Tenancy.Infrastructure/

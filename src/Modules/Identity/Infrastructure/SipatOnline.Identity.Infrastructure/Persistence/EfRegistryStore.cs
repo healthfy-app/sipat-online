@@ -30,13 +30,13 @@ public sealed class EfRegistryStore(PlatformDbContext db) : IRegistryStore
     {
         if (kind == RegistryKind.Unit)
         {
-            var unit = await db.CompanyUnits.SingleOrDefaultAsync(item => item.Id == id && item.TenantId == tenant, cancellationToken);
+            var unit = await db.CompanyUnits.OfCompany(tenant).SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
             if (unit is null) return null;
             units[id] = unit;
             return new RegistryEntry(unit.Id, unit.Name, unit.NameKey, unit.IsActive);
         }
 
-        var sector = await db.CompanySectors.SingleOrDefaultAsync(item => item.Id == id && item.TenantId == tenant, cancellationToken);
+        var sector = await db.CompanySectors.OfCompany(tenant).SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (sector is null) return null;
         sectors[id] = sector;
         return new RegistryEntry(sector.Id, sector.Name, sector.NameKey, sector.IsActive);
@@ -44,14 +44,14 @@ public sealed class EfRegistryStore(PlatformDbContext db) : IRegistryStore
 
     public Task<bool> NameTakenAsync(Guid tenant, RegistryKind kind, string nameKey, Guid exceptId, CancellationToken cancellationToken) =>
         kind == RegistryKind.Unit
-            ? db.CompanyUnits.AnyAsync(item => item.TenantId == tenant && item.NameKey == nameKey && item.Id != exceptId, cancellationToken)
-            : db.CompanySectors.AnyAsync(item => item.TenantId == tenant && item.NameKey == nameKey && item.Id != exceptId, cancellationToken);
+            ? db.CompanyUnits.OfCompany(tenant).AnyAsync(item => item.NameKey == nameKey && item.Id != exceptId, cancellationToken)
+            : db.CompanySectors.OfCompany(tenant).AnyAsync(item => item.NameKey == nameKey && item.Id != exceptId, cancellationToken);
 
     public async Task<bool> InUseAsync(Guid tenant, RegistryKind kind, Guid id, CancellationToken cancellationToken) =>
         kind == RegistryKind.Unit
-            ? await db.Users.AnyAsync(user => user.TenantId == tenant && user.UnitId == id, cancellationToken) ||
+            ? await db.Users.OfCompany(tenant).AnyAsync(user => user.UnitId == id, cancellationToken) ||
               await db.SipatEventTargets.AnyAsync(target => target.UnitId == id, cancellationToken)
-            : await db.Users.AnyAsync(user => user.TenantId == tenant && user.SectorId == id, cancellationToken) ||
+            : await db.Users.OfCompany(tenant).AnyAsync(user => user.SectorId == id, cancellationToken) ||
               await db.SipatEventTargets.AnyAsync(target => target.SectorId == id, cancellationToken);
 
     public void Put(Guid tenant, RegistryKind kind, RegistryEntry entry, DateTimeOffset now)
@@ -86,7 +86,7 @@ public sealed class EfRegistryStore(PlatformDbContext db) : IRegistryStore
     }
 
     public async Task<IReadOnlyList<Guid>> CoordinatorsOfAsync(Guid tenant, Guid unitId, CancellationToken cancellationToken) =>
-        await db.UnitCoordinators.AsNoTracking().Where(row => row.UnitId == unitId && row.TenantId == tenant).Select(row => row.UserId).ToListAsync(cancellationToken);
+        await db.UnitCoordinators.AsNoTracking().OfCompany(tenant).Where(row => row.UnitId == unitId).Select(row => row.UserId).ToListAsync(cancellationToken);
 
     public async Task<bool> SaveAsync(CancellationToken cancellationToken)
     {

@@ -1,7 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Tenancy.Application.Branding;
-using SipatOnline.Tenancy.Application.Quotes;
+using SipatOnline.Tenancy.Domain.Orders;
+using SipatOnline.Tenancy.Domain.Quotes;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Application.Orders;
@@ -93,7 +93,7 @@ public sealed class PlaceSiteOrder(ISiteOrderStore orders, ISiteOrderTickets tic
         if (!company.IsSuccess) return Result<SiteBuyer>.Failure(company.Error);
         var name = QuoteRequestRules.Optional(command.Name);
         var email = QuoteRequestRules.Optional(command.Email)?.ToLowerInvariant();
-        if (SiteOrderRules.Cnpj(command.Cnpj) is not { } cnpj || SiteOrderRules.Phone(command.Phone) is not { } phone ||
+        if (Cnpj.Normalize(command.Cnpj) is not { } cnpj || SiteOrderRules.Phone(command.Phone) is not { } phone ||
             name is null || name.Length > QuoteRequestRules.NameLength || name.Any(char.IsControl) || company.Value.Value.Any(char.IsControl) || email is null || !QuoteRequestRules.IsEmail(email))
         {
             return Result<SiteBuyer>.Failure(SiteOrderErrors.BuyerInvalid);

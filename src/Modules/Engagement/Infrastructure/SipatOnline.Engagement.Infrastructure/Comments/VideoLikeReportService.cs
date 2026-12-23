@@ -7,6 +7,7 @@ using SipatOnline.Engagement.Application.Comments.Likes;
 using SipatOnline.Engagement.Domain.Text;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Comments;
+using SipatOnline.Infrastructure.Identity;
 using SipatOnline.Infrastructure.Tenancy;
 using SipatOnline.Learning.Contracts;
 
@@ -45,7 +46,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IVideoCards vid
         var today = DateOnly.FromDateTime(now.ToOffset(Brasilia.Offset).DateTime);
         // the period starts at the beginning of a day in Brasília, so the chart and the totals agree
         DateTimeOffset? since = days is { } length ? new DateTimeOffset(today.AddDays(1 - length).ToDateTime(TimeOnly.MinValue), Brasilia.Offset).ToUniversalTime() : null;
-        var names = await db.Tenants.Companies().AsNoTracking().Select(company => new { company.Id, company.Name }).ToDictionaryAsync(item => item.Id, item => item.Name, token);
+        var names = await db.Tenants.Companies().NamesAsync(token);
         var allLikes = db.VideoLikes.AsNoTracking().InScope(scope);
         // the companies with likes, for the filter: every one of the scope
         var byCompany = await allLikes.GroupBy(item => item.TenantId).Select(group => new { group.Key, Likes = group.Count() }).ToListAsync(token);
@@ -108,8 +109,7 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IVideoCards vid
             .Select(item => new { item.VideoReference, item.TenantId, item.UserId, Body = item.Comment!, At = item.CommentedAt ?? item.LikedAt })
             .ToListAsync(token);
         var authorIds = feedbackRows.Select(item => item.UserId).Concat(topLiked.Select(item => item.AuthorId)).Distinct().ToArray();
-        var authors = await db.Users.AsNoTracking().Where(user => authorIds.Contains(user.Id))
-            .ToDictionaryAsync(user => user.Id, user => user.DisplayName, token);
+        var authors = await db.Users.Where(user => authorIds.Contains(user.Id)).NamesAsync(token);
         string Company(Guid id) => names.GetValueOrDefault(id) ?? "Empresa removida";
         string Person(Guid id) => authors.GetValueOrDefault(id) ?? "Pessoa removida";
 
@@ -164,12 +164,10 @@ public sealed class VideoLikeReportService(PlatformDbContext db, IVideoCards vid
             .ToLookup(item => item.ParentId);
 
         var companyIds = feedback.Select(item => item.TenantId).Concat(roots.Select(item => item.TenantId)).Distinct().ToArray();
-        var names = await db.Tenants.AsNoTracking().Where(company => companyIds.Contains(company.Id))
-            .ToDictionaryAsync(company => company.Id, company => company.Name, token);
+        var names = await db.Tenants.Where(company => companyIds.Contains(company.Id)).NamesAsync(token);
         var authorIds = feedback.Select(item => item.UserId).Concat(roots.Select(item => item.AuthorId))
             .Concat(replies.SelectMany(group => group).Select(item => item.AuthorId)).Distinct().ToArray();
-        var authors = await db.Users.AsNoTracking().Where(user => authorIds.Contains(user.Id))
-            .ToDictionaryAsync(user => user.Id, user => user.DisplayName, token);
+        var authors = await db.Users.Where(user => authorIds.Contains(user.Id)).NamesAsync(token);
         var commentIds = rootIds.Concat(replies.SelectMany(group => group).Select(item => item.Id)).ToArray();
         var likes = await db.CommentLikes.AsNoTracking().Where(like => commentIds.Contains(like.CommentId)).GroupBy(like => like.CommentId)
             .Select(group => new { group.Key, Count = group.Count() }).ToDictionaryAsync(item => item.Key, item => item.Count, token);

@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 using PdfSharp.Drawing;
-using SipatOnline.Tenancy.Application.Appearance;
+using SipatOnline.Tenancy.Domain.Appearance;
 
 namespace SipatOnline.Infrastructure.Tenancy;
 

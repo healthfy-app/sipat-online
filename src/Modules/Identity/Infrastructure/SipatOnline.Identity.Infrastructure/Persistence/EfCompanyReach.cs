@@ -23,8 +23,8 @@ public sealed class EfCompanyReach(PlatformDbContext db, ITenantContext tenantCo
         if (!actor.IsInRole(PlatformRoles.Coordinator) ||
             tenantContext.CurrentTenantId is not { IsEmpty: false } tenant || !Guid.TryParse(actor.UserId, out var user))
             return CompanyReach.Collaborator;
-        return CompanyReach.Coordinator(await db.UnitCoordinators.AsNoTracking()
-            .Where(item => item.UserId == user && item.TenantId == tenant.Value)
+        return CompanyReach.Coordinator(await db.UnitCoordinators.AsNoTracking().OfCompany(tenant.Value)
+            .Where(item => item.UserId == user)
             .Select(item => item.UnitId).ToListAsync(cancellationToken));
     }
 }

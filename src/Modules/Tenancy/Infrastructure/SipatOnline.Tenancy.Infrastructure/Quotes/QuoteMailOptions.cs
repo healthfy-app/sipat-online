@@ -33,4 +33,7 @@ public sealed class QuoteMailOptions
 
     public bool IsOn => !string.IsNullOrWhiteSpace(Host) && !string.IsNullOrWhiteSpace(To) &&
         !string.IsNullOrWhiteSpace(string.IsNullOrWhiteSpace(From) ? User : From);
+
+    /// <summary>The server can be reached as it is written here, on or off.</summary>
+    public bool IsValid => Port is > 0 and <= ushort.MaxValue && Timeout > TimeSpan.Zero;
 }

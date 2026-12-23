@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SipatOnline.Tenancy.Application.Finance;
+using SipatOnline.Tenancy.Domain.Finance;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Infrastructure.Tenancy;
@@ -14,7 +14,7 @@ public sealed class DirectSaleEntityConfiguration : IEntityTypeConfiguration<Dir
         builder.Property(sale => sale.Id).ValueGeneratedNever();
         builder.Property(sale => sale.Company).HasMaxLength(TenantName.MaximumLength).IsRequired();
         builder.Property(sale => sale.Value).HasPrecision(12, 2);
-        builder.Property(sale => sale.Note).HasMaxLength(DirectSaleRules.NoteLength);
+        builder.Property(sale => sale.Note).HasMaxLength(DirectSaleLengths.Note);
         builder.HasIndex(sale => sale.Day);
     }
 }

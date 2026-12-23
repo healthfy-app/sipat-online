@@ -4,6 +4,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Passwords;
 using SipatOnline.Identity.Application.Sessions;
 using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Application.UnitTests.Signup;
@@ -33,7 +34,7 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
             SignupGate.Approval, false, false, null, null, SignupField.Required, SignupField.None, SignupField.None, SignupField.Optional);
         var clock = new FixedClock(Now);
         var finder = new SignupLinkFinder(this, this, clock);
-        var refusals = new SignupRefusalCounter(this, clock);
+        var refusals = new SignupRefusalCounter(this, Limits, clock);
         var people = new SignupPersonCheck(this);
         var receipts = new SignupReceipts(this);
         var screening = new SignupScreening(new SignupFormReader(this), this, people, this, refusals);
@@ -45,6 +46,7 @@ internal sealed class SignupWorld : ITenantContext, IAuditTrail, IApplicationUni
         Pending = new PendingSignups(this, this, this);
     }
 
+    public SignupLimitOptions Limits { get; } = new();
     public Guid Tenant { get; } = Guid.NewGuid();
     public bool InACompany { get; set; } = true;
     public TenantId? CurrentTenantId => InACompany ? new TenantId(Tenant) : null;

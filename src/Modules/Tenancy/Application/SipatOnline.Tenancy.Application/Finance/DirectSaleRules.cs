@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Companies;
+using SipatOnline.Tenancy.Domain.Finance;
 
 namespace SipatOnline.Tenancy.Application.Finance;
 
@@ -9,8 +10,6 @@ public static class DirectSaleRules
     public const decimal MaximumValue = 9_999_999.99m;
 
     public const int MaximumPeople = CompanyPeopleLimit.Maximum;
-
-    public const int NoteLength = 300;
 
     /// <summary>How many years ahead a sale still to come in may be due, and how far the report looks.</summary>
     public const int YearsAhead = 5;
@@ -25,7 +24,7 @@ public static class DirectSaleRules
         if (terms.People is < 1 or > MaximumPeople) return FinanceErrors.PeopleInvalid;
         if (terms.Day < FirstDay || terms.Day > today.AddYears(YearsAhead)) return FinanceErrors.DayInvalid;
         if (terms.Received && terms.Day > today) return FinanceErrors.ReceivedAhead;
-        return Note(terms.Note) is { Length: > NoteLength } ? FinanceErrors.NoteTooLong : null;
+        return Note(terms.Note) is { Length: > DirectSaleLengths.Note } ? FinanceErrors.NoteTooLong : null;
     }
 
     /// <summary>The note as it is kept: without the spaces around it, and none at all when it says nothing.</summary>

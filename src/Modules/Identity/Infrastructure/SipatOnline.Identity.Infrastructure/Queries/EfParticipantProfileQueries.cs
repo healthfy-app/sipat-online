@@ -22,15 +22,14 @@ public sealed class EfParticipantProfileQueries(PlatformDbContext db) : IPartici
         CancellationToken cancellationToken)
     {
         var tenant = tenantId.Value;
-        var rows = await (from item in db.UnitCoordinators.AsNoTracking()
+        var rows = await (from item in db.UnitCoordinators.AsNoTracking().OfCompany(tenant)
                           join unit in db.CompanyUnits.AsNoTracking() on item.UnitId equals unit.Id
                           join user in db.Users.AsNoTracking() on item.UserId equals user.Id
-                          where item.TenantId == tenant && moved.Contains(item.UserId)
+                          where moved.Contains(item.UserId)
                           orderby unit.Name
                           select new { user.Id, user.DisplayName, user.UnitId, Coordinated = new CoordinatedUnit(unit.Id, unit.Name) })
             .ToListAsync(cancellationToken);
-        var names = await db.CompanyUnits.AsNoTracking().OfCompany(tenant)
-            .ToDictionaryAsync(unit => unit.Id, unit => unit.Name, cancellationToken);
+        var names = await db.CompanyUnits.OfCompany(tenant).NamesAsync(cancellationToken);
         return rows.GroupBy(row => row.Id)
             .Where(group => group.All(row => row.Coordinated.Id != row.UnitId))
             .Select(group => new MovedCoordinator(

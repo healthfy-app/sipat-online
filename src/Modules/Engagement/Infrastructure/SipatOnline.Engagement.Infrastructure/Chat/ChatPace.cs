@@ -1,12 +1,12 @@
 using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.Engagement.Application.Chat;
-using SipatOnline.Infrastructure.Chat;
+using SipatOnline.Infrastructure.Paces;
 
 namespace SipatOnline.Engagement.Infrastructure.Chat;
 
-public sealed class ChatPace(ChatPulse pulse, IMemoryCache cache, ChatOptions options) : IChatPace
+public sealed class ChatPace(WritingPace pace, IMemoryCache cache, ChatOptions options) : IChatPace
 {
-    public bool MayWrite(Guid user) => pulse.MayWrite(user);
+    public bool MayWrite(Guid user) => pace.MayWrite(user);
 
     public bool FirstVisit(ChatViewer viewer, ChatPlace place)
     {

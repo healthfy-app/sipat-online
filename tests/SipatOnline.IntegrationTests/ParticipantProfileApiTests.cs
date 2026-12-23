@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.Api.Endpoints;
 using SipatOnline.Identity.Application.Participants;
 using SipatOnline.Identity.Application.Import;
 using SipatOnline.Identity.Endpoints.Import;

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Infrastructure.Identity;
 
 namespace SipatOnline.Infrastructure.Signup;
@@ -45,13 +45,10 @@ public sealed class SignupLinkEntity
 
     /// <summary>
     /// How many gave a name and a registration that are not together on the HR list, since someone of the company last
-    /// looked. Past <see cref="MissLimit"/> the list lets nobody in by itself by this link: whoever tries one registration
-    /// after the other has that many tries, and then finds a person.
+    /// looked. Past <see cref="SignupGuard.MissLimit"/> the list lets nobody in by itself by this link: whoever tries one
+    /// registration after the other has that many tries, and then finds a person.
     /// </summary>
     public int Misses { get; set; }
-
-    /// <summary>Enough for the slips of who really works there, few enough for nobody to guess their way in.</summary>
-    public static int MissLimit(int maxPeople) => SignupGuard.MissLimit(maxPeople);
 
     public DateTimeOffset ExpiresAt { get; set; }
 

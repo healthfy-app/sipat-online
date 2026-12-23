@@ -14,15 +14,12 @@ public static class SignupDoor
 {
     public const string Name = "Tela de login";
 
-    /// <summary>
-    /// How many forms one address may send in a minute. A whole auditorium behind one connection gets through, with the last
-    /// ones sending again by themselves. What holds a program is not this, it is the end of the line (<see cref="WaitingLimit"/>):
-    /// this keeps it from taking the machine from who is watching the videos.
-    /// </summary>
-    public const int PerMinute = 300;
+    private const int FewestWaiting = 200;
+    private const int MostWaiting = 3_000;
+    private const int WaitingOfUnlimited = 1_000;
 
     /// <summary>How many may be waiting by the door at the same time: the people the company bought, within what someone can look at.</summary>
-    public static int WaitingLimit(int? maxPeople) => Math.Clamp(maxPeople ?? 1_000, 200, 3_000);
+    public static int WaitingLimit(int? maxPeople) => Math.Clamp(maxPeople ?? WaitingOfUnlimited, FewestWaiting, MostWaiting);
 
     /// <summary>Where the forms an address sends by the door are counted, this minute.</summary>
     public static (string Key, DateTimeOffset Minute) Forms(Guid tenant, string address, DateTime now) =>

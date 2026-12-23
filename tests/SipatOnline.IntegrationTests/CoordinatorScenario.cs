@@ -4,8 +4,9 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SipatOnline.Api.Middleware;
 using SipatOnline.BuildingBlocks.Application.Plans;
-using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Chat;
@@ -138,7 +139,7 @@ internal sealed class CoordinatorScenario : IAsyncDisposable
         var token = (await client.GetFromJsonAsync<AntiforgeryTokenResponse>("/api/identity/antiforgery"))!.RequestToken;
         using var request = new HttpRequestMessage(method, path) { Content = JsonContent.Create(body ?? new { }) };
         request.Headers.Add("X-CSRF-TOKEN", token);
-        if (company is { } id) request.Headers.Add(SipatOnline.Api.PlatformCompanyContextMiddleware.HeaderName, id.ToString());
+        if (company is { } id) request.Headers.Add(PlatformCompanyContextMiddleware.HeaderName, id.ToString());
         return await client.SendAsync(request);
     }
 
