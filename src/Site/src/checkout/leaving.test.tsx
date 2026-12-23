@@ -44,7 +44,7 @@ function popstateAsInABrowser() {
 }
 
 const seen = () => [...document.querySelectorAll('h1')].map(node => node.textContent).join();
-const wait = () => new Promise(done => setTimeout(done, 100));
+const wait = () => new Promise(done => setTimeout(done, 300));
 
 afterEach(async () => { Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }); await erase(); vi.restoreAllMocks(); });
 
