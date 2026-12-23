@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace SipatOnline.Infrastructure.Persistence.Tenancy;
+namespace SipatOnline.Infrastructure.Persistence.Learning.Videos;
 
 public sealed class CompanyVideoUploadEntityConfiguration : IEntityTypeConfiguration<CompanyVideoUploadEntity>
 {
