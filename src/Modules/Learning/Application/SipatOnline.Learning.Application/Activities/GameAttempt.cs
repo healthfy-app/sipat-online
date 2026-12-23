@@ -26,16 +26,11 @@ public sealed record GameAttempt(string Outcome, int Score, int Stars, IReadOnly
     private static IReadOnlyList<GameAnswer> Asked(GameModule game, IReadOnlyList<GameAnswer>? answers)
     {
         if (answers is null) return [];
-        int[] options = game.GameType switch
-        {
-            GamificationGameType.Quiz or GamificationGameType.Scenario => game.Questions.Select(question => question.Options.Count).ToArray(),
-            GamificationGameType.SafeOrRisky => (game.Content?.Cards ?? []).Select(_ => 2).ToArray(),
-            _ => []
-        };
-        return answers.Where(answer => answer is not null && answer.Index >= 0 && answer.Index < options.Length)
+        var asked = game.Asks();
+        return answers.Where(answer => answer is not null && answer.Index >= 0 && answer.Index < asked.Count)
             .GroupBy(answer => answer.Index)
             .Select(group => group.First())
-            .Select(answer => answer with { Chosen = answer.Chosen is int chosen && chosen >= 0 && chosen < options[answer.Index] ? chosen : null })
+            .Select(answer => answer with { Chosen = answer.Chosen is int chosen && chosen >= 0 && chosen < asked[answer.Index].Options.Count ? chosen : null })
             .ToArray();
     }
 }

@@ -16,16 +16,10 @@ public static class GameScoreCeiling
 
     public static int? Of(GameModule module, IReadOnlyList<GameAnswer> kept)
     {
-        var hits = module.GameType switch
-        {
-            GamificationGameType.Quiz or GamificationGameType.Scenario =>
-                kept.Count(answer => answer.Chosen is int chosen && chosen == module.Questions[answer.Index].CorrectIndex),
-            GamificationGameType.SafeOrRisky =>
-                kept.Count(answer => answer.Chosen is int chosen && (chosen == 1) == module.Content!.Cards![answer.Index].Safe),
-            _ => (int?)null
-        };
-        if (hits is not int right) return null;
+        if (module.GameType is not (GamificationGameType.Quiz or GamificationGameType.Scenario or GamificationGameType.SafeOrRisky)) return null;
 
+        var asked = module.Asks();
+        var right = kept.Count(answer => answer.Chosen == asked[answer.Index].CorrectIndex);
         var level = module.Difficulty switch { GameDifficulty.Easy => 0.75m, GameDifficulty.Hard => 1.5m, _ => 1m };
         var points = Enumerable.Range(1, right)
             .Sum(streak => (int)Math.Round(HitPoints * Math.Min(streak, LongestStreak) * level, MidpointRounding.AwayFromZero));
