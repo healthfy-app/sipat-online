@@ -1,6 +1,5 @@
 using SipatOnline.Infrastructure.Persistence;
 
-
 namespace SipatOnline.Api.Hosting.Commands;
 
 /// <summary>The migrations and what each module starts with: the deploy runs it before the new version serves.</summary>

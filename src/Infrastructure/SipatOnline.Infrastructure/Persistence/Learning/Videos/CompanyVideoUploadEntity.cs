@@ -1,4 +1,4 @@
-namespace SipatOnline.Infrastructure.Persistence.Tenancy;
+namespace SipatOnline.Infrastructure.Persistence.Learning.Videos;
 
 /// <summary>
 /// An upload a company opened straight to the bucket. The bucket only knows the video id, so this row says whose it is:

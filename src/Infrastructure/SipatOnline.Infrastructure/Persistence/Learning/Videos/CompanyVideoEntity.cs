@@ -1,4 +1,4 @@
-namespace SipatOnline.Infrastructure.Persistence.Tenancy;
+namespace SipatOnline.Infrastructure.Persistence.Learning.Videos;
 
 /// <summary>
 /// A library video made private to a company. A video with no row is public; with rows, only those companies see it

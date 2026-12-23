@@ -1,4 +1,4 @@
-namespace SipatOnline.Infrastructure.Persistence.Tenancy;
+namespace SipatOnline.Infrastructure.Persistence.Learning.Catalog;
 
 /// <summary>
 /// An assunto of the catalog that belongs to one company: its internal videos, put on the platform by the operator.
