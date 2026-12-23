@@ -10,6 +10,7 @@ import LoadingState from '@/LoadingState';
 import { usePlan } from '@/plans/PlanContext';
 import TasteBanner from '@/plans/TasteBanner';
 import { cascade } from '@/ui/motion';
+import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import { checkVideoFile, enqueueUploads, isActive, titleFromFileName, useUploadQueue } from '@/videoUploads/uploadQueue';
 import AddLinkDialog from './AddLinkDialog';
@@ -70,9 +71,9 @@ export default function VideoLibraryPage({ company = false }: { company?: boolea
   const sendingHere = useMemo(() => new Set(queue.items.map(item => item.videoId).filter(Boolean)), [queue.items]);
   const all = useMemo(() => (items ?? []).filter(item => item.video.status !== 'Uploading' || !sendingHere.has(item.video.id)), [items, sendingHere]);
   const shown = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase('pt-BR');
+    const term = plain(query.trim());
     return all.filter(item => {
-      if (term && !item.video.title.toLocaleLowerCase('pt-BR').includes(term)) return false;
+      if (term && !plain(item.video.title).includes(term)) return false;
       if (!subjectFilter) return true;
       const ids = videoSubjects.get(item.video.id) ?? [];
       return subjectFilter === 'none' ? ids.length === 0 : ids.includes(subjectFilter);

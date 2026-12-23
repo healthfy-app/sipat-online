@@ -87,6 +87,10 @@ describe('Video library page (the operation)', () => {
     expect(screen.queryByRole('button', { name: 'Assistir Abertura' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Assistir Encerramento' })).toBeVisible();
     expect(screen.getByText(/1 de 2/)).toBeVisible();
+    // without the accent the video has
+    await user.clear(screen.getByRole('searchbox', { name: 'Buscar vídeo' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar vídeo' }), 'abertúra');
+    expect(screen.getByRole('button', { name: 'Assistir Abertura' })).toBeVisible();
   });
 
   it('sends what is picked straight away, named after the files, and leaves out what cannot be sent', async () => {
