@@ -16,7 +16,11 @@ export const isExpiredPartnerLink = (problem: unknown) => problem instanceof Ord
  * answered about the link yet: until it does, the purchase cannot be paid.
  */
 export function usePartnerPurchase(asked: string | null) {
-  const [link, setLink] = useState<Link>({ state: 'loading' });
+  const [answer, setAnswer] = useState<{ asked: string | null; link: Link }>({ asked, link: { state: 'loading' } });
+  // another link in the same page: nothing of the one before is shown or sent while the server does not answer
+  if (answer.asked !== asked) setAnswer({ asked, link: { state: 'loading' } });
+  const link: Link = answer.asked === asked ? answer.link : { state: 'loading' };
+  const setLink = (next: Link) => setAnswer({ asked, link: next });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!asked) return;
