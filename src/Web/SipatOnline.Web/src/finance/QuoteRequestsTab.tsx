@@ -65,6 +65,8 @@ export function QuoteRequestsTab() {
                   <TableCell>
                     <span className="block font-medium">{row.name}</span>
                     <a className="text-sm text-primary underline-offset-4 hover:underline" href={`mailto:${row.email}?subject=${encodeURIComponent(`Seu orçamento ${row.number}`)}`}>{row.email}</a>
+                    {/* the column that says how it left is hidden on narrow screens */}
+                    {row.delivery === 'email-held' && <span className="block text-sm font-medium text-destructive lg:hidden">O e-mail não saiu</span>}
                   </TableCell>
                   <TableCell className="max-md:hidden">
                     <span className="block">{row.company ?? '—'}</span>
@@ -79,7 +81,7 @@ export function QuoteRequestsTab() {
                     <span className="inline-flex items-center gap-1.5">
                       {row.delivery === 'pdf'
                         ? <><FileDown aria-hidden="true" className="size-4" />Baixou o PDF</>
-                        : <><Mail aria-hidden="true" className="size-4" />{row.delivery === 'email' ? 'Por e-mail' : 'O e-mail não saiu'}</>}
+                        : <><Mail aria-hidden="true" className="size-4" />{row.delivery === 'email' ? 'Pediu por e-mail' : 'O e-mail não saiu'}</>}
                     </span>
                     <span className="block text-sm text-muted-foreground">{row.origin === 'compra' ? 'Na tela de compra' : 'Nos planos'} · {row.number}</span>
                   </TableCell>
