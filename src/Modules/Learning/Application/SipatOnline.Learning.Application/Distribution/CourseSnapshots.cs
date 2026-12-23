@@ -1,12 +1,12 @@
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application.Catalog;
+using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Learning.Application.Distribution;
 
 /// <summary>What a course delivers to a day: its games checked and frozen, and which of its videos count.</summary>
-public sealed class CourseSnapshots(IGameModuleStore modules)
+public sealed class CourseSnapshots(IGameReads library)
 {
     /// <summary>The name of the course lesson ("Aula") each video sits in.</summary>
     public static Dictionary<Guid, string> SectionTitles(PlatformCourse course) =>
@@ -20,7 +20,7 @@ public sealed class CourseSnapshots(IGameModuleStore modules)
         var games = new List<GameModule>();
         foreach (var id in ids)
         {
-            var game = await modules.FindAsync(id, token);
+            var game = await library.FindAsync(id, token);
             if (game is null || (game.GameType is GamificationGameType.Quiz or GamificationGameType.Scenario
                 ? game.Questions.Count == 0 : game.Content is null))
                 return DistributionErrors.ActivitiesInvalid;

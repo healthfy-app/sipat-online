@@ -9,4 +9,6 @@ public interface ICourseReads
     Task<IReadOnlyList<PlatformCourse>> ListAsync(CancellationToken cancellationToken);
 
     Task<PlatformCourse?> FindAsync(Guid courseId, CancellationToken cancellationToken);
+
+    Task<bool> ExistsAsync(Guid courseId, CancellationToken cancellationToken);
 }

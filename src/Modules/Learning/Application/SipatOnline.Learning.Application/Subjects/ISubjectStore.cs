@@ -1,0 +1,20 @@
+using SipatOnline.Learning.Domain.Catalog;
+
+namespace SipatOnline.Learning.Application.Subjects;
+
+/// <summary>The list of assuntos the operation keeps, so the same one is not spelled three ways.</summary>
+public interface ISubjectStore
+{
+    /// <summary>The list, by name.</summary>
+    Task<IReadOnlyList<VideoSubject>> ListAsync(CancellationToken cancellationToken);
+
+    /// <summary>The assunto of this name, whatever its case.</summary>
+    Task<VideoSubject?> FindNamedAsync(string name, CancellationToken cancellationToken);
+
+    Task<bool> AllExistAsync(IReadOnlyCollection<Guid> subjectIds, CancellationToken cancellationToken);
+
+    Task AddAsync(VideoSubject subject, CancellationToken cancellationToken);
+
+    /// <summary>Takes it off the list and off every video and game it was on. False when it was not there.</summary>
+    Task<bool> DeleteAsync(Guid subjectId, CancellationToken cancellationToken);
+}

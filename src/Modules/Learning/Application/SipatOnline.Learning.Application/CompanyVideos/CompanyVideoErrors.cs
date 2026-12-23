@@ -32,6 +32,9 @@ public static class CompanyVideoErrors
     public static DomainError CompanyNotFound { get; } =
         new("company_videos.company_not_found", "A empresa não foi encontrada.", ErrorKind.NotFound);
 
+    /// <summary>One of the companies chosen for the videos is not there.</summary>
+    public static DomainError CompanyNotListed { get; } = new("catalog.company_not_found", "Uma das empresas não foi encontrada.");
+
     public static DomainError QuotaExceeded(long usedBytes, long quotaBytes) =>
         new("company_videos.quota_exceeded", CompanyVideoQuota.Exceeded(usedBytes, quotaBytes), ErrorKind.Conflict);
 }

@@ -5,12 +5,13 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Distribution;
+using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Infrastructure.Learning;
 
 public sealed class DevelopmentEngagementInitializer(PlatformDbContext db, IConfiguration configuration,
-    IHostEnvironment environment, ICourseReads catalog, IGameModuleStore moduleStore,
+    IHostEnvironment environment, ICourseReads catalog, IGameStore moduleStore,
     CourseSnapshots distribution, TimeProvider clock, ILogger<DevelopmentEngagementInitializer> logger)
 {
     public async Task InitializeAsync(CancellationToken token)

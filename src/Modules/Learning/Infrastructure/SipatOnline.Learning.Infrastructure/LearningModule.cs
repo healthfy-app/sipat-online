@@ -4,13 +4,13 @@ using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Activities;
 using SipatOnline.Learning.Application.Covers;
 using SipatOnline.Learning.Application.Draws;
-using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Application.Lessons;
 using SipatOnline.Learning.Application.Participation;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Quality;
 using SipatOnline.Learning.Application.Reach;
 using SipatOnline.Learning.Application.Reports;
+using SipatOnline.Learning.Application.SipatPrograms;
 using SipatOnline.Learning.Application.Tracks;
 using SipatOnline.Learning.Infrastructure.Activities;
 using SipatOnline.Learning.Infrastructure.Audiences;
@@ -18,10 +18,12 @@ using SipatOnline.Learning.Infrastructure.Catalog;
 using SipatOnline.Learning.Infrastructure.Certificates;
 using SipatOnline.Learning.Infrastructure.Covers;
 using SipatOnline.Learning.Infrastructure.Draws;
+using SipatOnline.Learning.Infrastructure.Games;
 using SipatOnline.Learning.Infrastructure.Programs;
 using SipatOnline.Learning.Infrastructure.Quality;
 using SipatOnline.Learning.Infrastructure.Reach;
 using SipatOnline.Learning.Infrastructure.Reports;
+using SipatOnline.Learning.Infrastructure.SipatPrograms;
 
 namespace SipatOnline.Learning.Infrastructure;
 
@@ -49,7 +51,7 @@ public static class LearningModule
         services.AddScoped<IProgramQueries, EfProgramQueries>();
         services.AddScoped<IProgramDays, EfProgramDays>();
         services.AddScoped<IProgramContents, EfProgramContents>();
-        services.AddScoped<IProgramPlan, ProgramPlanAdapter>();
+        services.AddScoped<IProgramPlan, ProgramPlan>();
         services.AddScoped<IProgramDelivery, ProgramDeliveryAdapter>();
         services.AddScoped<ProgramAccess>();
         services.AddScoped<INewTrainings, NewTrainingsAdapter>();
@@ -57,6 +59,7 @@ public static class LearningModule
         services.AddScoped<SipatOnline.Sipats.Application.Sipats.ISipatEventAudiences, SipatEventAudiences>();
         services.AddScoped<ProgramAudit>();
         services.AddScoped<BlockedVideos>();
+        services.AddScoped<ProgramDayRules>();
         services.AddScoped<ProgramRules>();
         services.AddScoped<ProgramReading>();
         services.AddScoped<ProgramSaving>();
@@ -64,7 +67,8 @@ public static class LearningModule
         services.AddScoped<ProgramLaunching>();
         services.AddScoped<ProgramDeleting>();
         services.AddScoped<ReadyCatalog>();
-        services.AddScoped<GameLibraryAccess>();
+        services.AddScoped<ISipatProgramStore, EfSipatProgramStore>();
+        services.AddScoped<SipatProgramRules>();
         services.AddScoped<EfDrawStore>();
         services.AddScoped<IDrawStore>(provider => provider.GetRequiredService<EfDrawStore>());
         services.AddScoped<IScheduledDrawStore>(provider => provider.GetRequiredService<EfDrawStore>());
@@ -79,6 +83,7 @@ public static class LearningModule
         services.AddScoped<ScheduledDrawRunner>();
         services.AddHostedService<ScheduledDrawWorker>();
         services.AddCourseCatalog();
+        services.AddGameLibrary();
         services.AddVideoLibrary();
         services.AddCertificates();
         services.AddUseCases(typeof(CreateTrack).Assembly);

@@ -66,6 +66,15 @@ public sealed class CompanyVideoSendingTests
     }
 
     [Fact]
+    public async Task The_terms_come_before_the_room()
+    {
+        var scene = new CompanyVideoScene(Guid.NewGuid(), new FakeCompanyVideoAccounts(termsAccepted: false) { Room = new CompanyVideoRoom(1_000, 1_000) });
+
+        Assert.Equal(CompanyVideoErrors.TermsRequired, (await scene.Sending.EnterAsync(1, default)).Error);
+        Assert.False(scene.Library.Grant.Covers(CatalogPermission.SendVideos, scene.Company));
+    }
+
+    [Fact]
     public async Task An_upload_goes_on_only_for_the_company_that_opened_it()
     {
         var scene = new CompanyVideoScene();

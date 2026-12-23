@@ -11,4 +11,7 @@ public sealed class EfCourseReads(PlatformDbContext db) : ICourseReads
 
     public async Task<PlatformCourse?> FindAsync(Guid courseId, CancellationToken cancellationToken) =>
         (await db.PlatformCourses.WithContent().SingleOrDefaultAsync(course => course.Id == courseId, cancellationToken))?.ToDomain();
+
+    public Task<bool> ExistsAsync(Guid courseId, CancellationToken cancellationToken) =>
+        db.PlatformCourses.AnyAsync(course => course.Id == courseId, cancellationToken);
 }

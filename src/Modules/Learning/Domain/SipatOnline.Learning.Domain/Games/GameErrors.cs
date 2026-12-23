@@ -37,4 +37,10 @@ public static class GameErrors
     public static DomainError ContentInvalid { get; } =
         new("learning.game_module.content_invalid",
             "Preencha o conteúdo do jogo: imagem e riscos, imagem e grade, pares, sequência de 2 a 12 itens ou de 3 a 20 cartas.");
+
+    public static DomainError ImageSizeInvalid { get; } = new("game.image_size_invalid", "Escolha uma imagem de até 2 MB.");
+
+    public static DomainError ImageContentInvalid { get; } = new("game.image_content_invalid", "Envie uma imagem PNG, JPEG ou WebP.");
+
+    public static DomainError ImageNotFound { get; } = new("game.image_not_found", "A imagem do jogo não foi encontrada.", ErrorKind.NotFound);
 }
