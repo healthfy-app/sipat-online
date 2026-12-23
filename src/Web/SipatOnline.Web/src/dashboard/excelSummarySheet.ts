@@ -1,10 +1,10 @@
 import type { Workbook } from 'exceljs';
 import { participantProgressStatuses } from '../participantProgress';
-import { completionsByDate, parseDateKey, statusColors, statusLabels } from './companyDashboardData';
+import { completionsByDate, statusColors, statusLabels } from './companyDashboardData';
 import type { CompanyExcelReportInput } from './companyExcelReport';
 import { dataBar, emptyRow, headerRow, printSetup, sectionTitle, totalRow, writeRow } from './excelRows';
 import { font, hex, INK, MUTED, PAPER, solid, ZEBRA } from './excelStyle';
-import { byTrainingAndDay, excelDate, hasSeveralTrainings } from './excelValues';
+import { byTrainingAndDay, excelDay, hasSeveralTrainings } from './excelValues';
 
 export function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInput, brand: string, generatedAt: Date) {
   const { overview } = input;
@@ -130,7 +130,7 @@ export function addSummarySheet(workbook: Workbook, input: CompanyExcelReportInp
   const timelineStart = row + 1;
   for (const point of timeline) {
     row++;
-    writeRow(sheet, row, [excelDate(parseDateKey(point.date)), point.count], 2, row % 2 === 0);
+    writeRow(sheet, row, [excelDay(point.date), point.count], 2, row % 2 === 0);
     sheet.getRow(row).getCell(2).numFmt = '[$-416]ddd, dd/mm/yyyy';
     sheet.getRow(row).getCell(2).alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
     sheet.getRow(row).getCell(3).numFmt = '#,##0';
