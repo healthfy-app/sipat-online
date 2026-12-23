@@ -1,202 +1,31 @@
-import { Menu } from 'lucide-react';
-import LanguageSwitch from './i18n/LanguageSwitch';
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  BrowserRouter,
-  Link,
-  NavLink,
-  Navigate,
-  Outlet,
-  Route,
-  Routes,
-  useNavigate,
-  useLocation,
-} from 'react-router-dom';
-import {
-  ApiError,
-  companyClosed,
-  companyClosedCode,
-  type ClosedRefusal,
-  configureCompanyAdministration,
-  getCompanyCapabilities,
-  isInsideCompany,
-  setUploadScope,
-  type CompanyCapabilities,
-  getCompanyAdministrationId,
-  getSession,
-  signOut,
-  getTenantBranding,
-  signIn,
-  type IdentitySession,
-  type TenantBranding,
-} from './api';
-import { Button } from './components/ui/button';
-import { Sheet } from './components/ui/sheet';
-import { LegacySipatRedirect } from './trainings/LegacySipatRedirect';
-import CompanyContext from './companies/CompanyContext';
-import { UnitMenu, UnitScopeProvider } from './trainings/unitScope';
-import LearningPage, { type LearningSummary } from './LearningPage';
-import { countOf } from './learning/trainings';
-import { forgetMyPhoto } from './learning/MyPhoto';
-import { isCompanyPanelMode } from './companies/companyContextMode';
-import { linkedTraining } from './trainings/trainingLink';
-
-import { ReactionTabs } from './comments/ReactionTabs';
-import LoginPage from './login/LoginPage';
-import PlanMedal from './companies/PlanMedal';
-import { BrandThemeContext, BuddyBrandContext, buddyBrand, tenantTheme } from './branding';
-import { reloadForNewVersion } from './lib/newVersion';
-import { operationPages } from './operationPages';
-import { afterSignIn, stagePages } from './stagePages';
-import { SidebarAccount } from './shell/SidebarAccount';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { getSession, getTenantBranding, signIn, signOut, type IdentitySession, type TenantBranding } from './api';
+import ClosedCompanyScreen from './access/ClosedCompanyScreen';
+import { clearCompanyAdministration, getLandingPage, managesCompany } from './app/companyAccess';
+import { LeaveCompanyPanel } from './app/LeaveCompanyPanel';
+import { portalPages } from './app/portalPages';
+import { ProtectedPortal } from './app/ProtectedPortal';
+import { publicPages } from './app/publicPages';
+import { UnavailablePortal } from './app/UnavailablePortal';
+import { usePortalBoot } from './app/usePortalBoot';
+import { useSessionRefresh } from './app/useSessionRefresh';
+import { useStorageWatch } from './app/useStorageWatch';
+import { useStrandedCompany } from './app/useStrandedCompany';
+import { useTenantLook } from './app/useTenantLook';
+import { BrandThemeContext, BuddyBrandContext } from './branding';
+import LoadingState from './LoadingState';
+import { partnerPages } from './partners/partnerPages';
 import ScrollToTopOnNavigate from './shell/ScrollToTopOnNavigate';
 import TenantIdentity from './shell/TenantIdentity';
-import LoadingState from './LoadingState';
-import { PlanProvider } from './plans/PlanContext';
-import AccessStrip from './access/AccessStrip';
-import ClosedCompanyScreen from './access/ClosedCompanyScreen';
-import ReadOnlyFence from './access/ReadOnlyFence';
-import PlanDoor from './plans/PlanDoor';
-import { useNewVersionReload } from './versionWatch';
+import { stagePages } from './stagePages';
 import UploadTrayDoor from './videoUploads/UploadTrayDoor';
-import { PartnerCompanyBanner, partnerActing, partnerCompanyKey, partnerPages, partnerPortalTenant, resells, restorePartnerCompany } from './partners/partnerPages';
-
-// The pages of the company's administration and of the operation, and their menus, load when they are opened: a
-// participant, who only ever sees the learning pages, does not download them.
-const SipatsPage = lazy(() => import('./sipatBuilder/SipatsPage').catch(reloadForNewVersion));
-const CompanyHome = lazy(() => import('./companies/CompanyHome').catch(reloadForNewVersion));
-const CollaboratorsPage = lazy(() => import('./collaborators/CollaboratorsPage').catch(reloadForNewVersion));
-const CertificatesRepositoryPage = lazy(() => import('./collaborators/CertificatesRepositoryPage').catch(reloadForNewVersion));
-const RegistryPage = lazy(() => import('./registry/RegistryPage').catch(reloadForNewVersion));
-const TenantLearningDashboardPage = lazy(() => import('./TenantLearningDashboardPage').catch(reloadForNewVersion));
-const PlatformCompaniesPage = lazy(() => import('./PlatformCompaniesPage').catch(reloadForNewVersion));
-const PlatformCompanyEmployeesPage = lazy(() => import('./PlatformCompanyEmployeesPage').catch(reloadForNewVersion));
-const PlatformHomePage = lazy(() => import('./PlatformHomePage').catch(reloadForNewVersion));
-const PlatformCoursesPage = lazy(() => import('./PlatformCoursesPage').catch(reloadForNewVersion));
-const SipatBuilderPage = lazy(() => import('./sipatBuilder/SipatBuilderPage').catch(reloadForNewVersion));
-const TrainingEditorPage = lazy(() => import('./trainings/TrainingEditorPage').catch(reloadForNewVersion));
-const PlaybackQualityPage = lazy(() => import('./quality/PlaybackQualityPage').catch(reloadForNewVersion));
-const PlaybackQualityComparisonPage = lazy(() => import('./quality/PlaybackQualityComparisonPage').catch(reloadForNewVersion));
-const PlatformSettingsPage = lazy(() => import('./PlatformSettingsPage').catch(reloadForNewVersion));
-const CertificatesPage = lazy(() => import('./CertificatesPage').catch(reloadForNewVersion));
-const BrandingPage = lazy(() => import('./BrandingPage').catch(reloadForNewVersion));
-const CompanyRankingPage = lazy(() => import('./ranking/CompanyRankingPage').catch(reloadForNewVersion));
-const OperationRanking = lazy(() => import('./ranking/OperationRanking').catch(reloadForNewVersion));
-const CommentsPage = lazy(() => import('./comments/CommentsPage').catch(reloadForNewVersion));
-const ProfilePage = lazy(() => import('./profile/ProfilePage').catch(reloadForNewVersion));
-const PatchNotesPage = lazy(() => import('./patchNotes/PatchNotesPage').catch(reloadForNewVersion));
-const ChatOperationPage = lazy(() => import('./chat/ChatOperationPage').catch(reloadForNewVersion));
-const LegalPage = lazy(() => import('./legal/LegalPage').catch(reloadForNewVersion));
-const ChatWidget = lazy(() => import('./chat/ChatWidget').then(module => ({ default: module.ChatWidget })).catch(reloadForNewVersion));
-const VideoLibraryPage = lazy(() => import('./videoLibrary/VideoLibraryPage').catch(reloadForNewVersion));
-const VideoLikesPage = lazy(() => import('./comments/VideoLikesPage').catch(reloadForNewVersion));
-const SignupPage = lazy(() => import('./signup/SignupPage').catch(reloadForNewVersion));
-const PasswordRecoveryPage = lazy(() => import('./passwords/PasswordRecoveryPage').catch(reloadForNewVersion));
-const RankingTaste = lazy(() => import('./ranking/RankingTaste').catch(reloadForNewVersion));
-const ChatTaste = lazy(() => import('./chat/ChatTaste').catch(reloadForNewVersion));
-const PlanPage = lazy(() => import('./plans/PlanPage').catch(reloadForNewVersion));
-const AdministrationPage = lazy(() => import('./coordination/AdministrationPage').catch(reloadForNewVersion));
-const SignupDeskPage = lazy(() => import('./signup/SignupDeskPage').catch(reloadForNewVersion));
-const OperationNav = lazy(() => import('./OperationNav').then(module => ({ default: module.OperationNav })).catch(reloadForNewVersion));
-const CompanyNav = lazy(() => import('./companies/CompanyNav').catch(reloadForNewVersion));
-const CompanyAdminNav = lazy(() => import('./shell/CompanyAdminNav').then(module => ({ default: module.CompanyAdminNav })).catch(reloadForNewVersion));
-
-type AppState =
-  | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | { status: 'closed'; accessUntil?: string; company?: string; tenant: TenantBranding | null }
-  | { status: 'ready'; tenant: TenantBranding; session: IdentitySession | null; platformPortal: boolean };
-
-const companyContextKey = 'sipat-company-administration';
 
 export default function App() {
-  const [state, setState] = useState<AppState>({ status: 'loading' });
-
-  useEffect(() => {
-    let active = true;
-
-    async function initialize() {
-      let seen: TenantBranding | null = null;
-      try {
-        configureCompanyAdministration(null);
-        const portalTenant = await getTenantBranding();
-        seen = portalTenant;
-        // whose address this is comes from the server, not from the look: the operation's address painted as a company
-        // still signs in as the operation (taken for a company's, it refused the operator and hid a session that was on)
-        const platformPortal = portalTenant.platformPortal ?? portalTenant.tenantKey === 'platform';
-        if (portalTenant.partnerPortal) restorePartnerCompany();
-        const session = await getSession(platformPortal);
-        let tenant = portalTenant.partnerPortal ? await partnerPortalTenant(portalTenant, session) : portalTenant;
-        if (platformPortal && session?.can.operate &&
-            window.location.pathname.startsWith('/admin/')) {
-          const companyId = new URLSearchParams(window.location.search).get('companyId')
-            ?? sessionStorage.getItem(companyContextKey);
-          if (companyId) {
-            configureCompanyAdministration(companyId);
-            tenant = await getTenantBranding();
-            sessionStorage.setItem(companyContextKey, companyId);
-          }
-        }
-        if (active) {
-          setState({ status: 'ready', tenant, session, platformPortal });
-        }
-      } catch (error) {
-        // an old session of a company whose SIPAT is over: the server refuses the session itself; say why instead of "unavailable"
-        if (active && error instanceof ApiError && error.code === companyClosedCode) {
-          setState({ status: 'closed', accessUntil: error.accessUntil, company: error.company, tenant: seen });
-          return;
-        }
-        if (active) {
-          setState({
-            status: 'error',
-            message:
-              error instanceof ApiError && error.status === 404
-                ? 'Não encontramos uma empresa ativa para este endereço.'
-                : getErrorMessage(error),
-          });
-        }
-      }
-    }
-
-    void initialize();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // a unit delegated (or taken) while they are in: read again when they change page or come back to the tab, at most
-  // every few minutes, so the menu follows without anyone signing in again
-  const sessionReadAt = useRef(Date.now());
-  const refreshSession = useCallback(() => {
-    if (Date.now() - sessionReadAt.current < sessionAge) return;
-    sessionReadAt.current = Date.now();
-    getSession(false).then(session => {
-      if (session) setState(current => (current.status === 'ready' && current.session && JSON.stringify(current.session) !== JSON.stringify(session) ? { ...current, session } : current));
-    }, () => undefined);
-  }, []);
-
-  // The session says where the video files come from, and that storage is checked as soon as somebody is signed in:
-  // on a network that does not reach it, the first video already starts through our own server (the player's
-  // delivery.ts), and on the others the connection to the storage is left ready. The player is fetched aside for it,
-  // which also has it at hand when the first video is opened.
-  const videoStorageOrigin = state.status === 'ready' ? state.session?.videoStorageOrigin ?? null : null;
-  useEffect(() => {
-    if (!videoStorageOrigin) return;
-    void import('@sipat/video-player').then(player => player.watchStorage(videoStorageOrigin), () => undefined);
-  }, [videoStorageOrigin]);
-
-  // the operation's portal painted as a company (the operator was inside one) and nobody signed in any more (the
-  // session ended): the login is the operation's own, so the company is left and the operation's look comes back
-  const strandedInCompany = state.status === 'ready' && state.platformPortal && !state.session && state.tenant.tenantKey !== 'platform';
-  useEffect(() => {
-    if (!strandedInCompany) return;
-    let active = true;
-    clearCompanyAdministration();
-    getTenantBranding().then(tenant => {
-      if (active) setState(current => (current.status === 'ready' ? { ...current, tenant } : current));
-    }, () => undefined);
-    return () => { active = false; };
-  }, [strandedInCompany]);
+  const [state, setState] = usePortalBoot();
+  const { refreshSession, justRead } = useSessionRefresh(setState);
+  useStorageWatch(state.status === 'ready' ? state.session?.videoStorageOrigin ?? null : null);
+  useStrandedCompany(state, setState);
+  const { theme, characterBrand } = useTenantLook(state.status === 'ready' ? state.tenant : null);
 
   if (state.status === 'loading') {
     return <main className="app-loading"><LoadingState>Carregando o portal...</LoadingState></main>;
@@ -208,29 +37,9 @@ export default function App() {
       identity={state.tenant ? <TenantIdentity tenant={state.tenant} compact={false} logoAlone /> : undefined} onSignOut={leave} />;
   }
 
-  if (state.status === 'error') {
-    return (
-      <main className="grid min-h-screen place-items-center bg-background p-4 text-foreground">
-        <div className="grid w-full max-w-md gap-3 rounded-xl bg-card p-8 shadow-card" role="alert">
-          <p className="m-0 text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-primary">SIPAT ONLINE</p>
-          <h1 className="m-0 text-2xl font-semibold leading-tight tracking-tight">Este portal não está disponível</h1>
-          <p className="m-0 text-muted-foreground">{state.message}</p>
-          <p className="m-0 text-sm text-muted-foreground">
-            Endereço acessado: <strong className="text-foreground">{window.location.host}</strong>. O endereço de cada empresa
-            começa pelo identificador dela. Confira se ele está escrito exatamente como foi cadastrado.
-          </p>
-          <a className="mt-2 inline-flex min-h-9 w-fit items-center rounded-md border border-border bg-card px-4 text-sm font-semibold text-foreground no-underline hover:bg-accent" href="/platform" onClick={clearCompanyAdministration}>
-            Voltar ao início
-          </a>
-        </div>
-      </main>
-    );
-  }
+  if (state.status === 'error') return <UnavailablePortal message={state.message} />;
 
   const isPlatformPortal = state.platformPortal;
-  const theme = tenantTheme(state.tenant.primaryColor, state.tenant.secondaryColor);
-  // what the company puts on the character of each of its people
-  const characterBrand = buddyBrand(state.tenant.primaryColor, state.tenant.secondaryColor, state.tenant.logoReference);
 
   async function handleSignIn(
     loginIdentifier: string,
@@ -240,7 +49,7 @@ export default function App() {
     const session = await getSession(isPlatformPortal);
     if (!session) throw new Error('A sessão não foi iniciada. Confira suas credenciais.');
 
-    sessionReadAt.current = Date.now();
+    justRead();
     setState((current) =>
       current.status === 'ready' ? { ...current, session } : current,
     );
@@ -257,219 +66,39 @@ export default function App() {
   }
 
   const { session, tenant } = state;
-  /** A page of whoever administrates the company, or some units of it. */
-  const managed = (page: ReactNode) => (session && managesCompany(session) ? page : <Closed session={session} />);
-  /** A page of whoever administrates the whole company. */
-  const administered = (page: ReactNode) => (session && administersCompany(session) ? page : <Closed session={session} />);
-  /** A page of the operation. */
-  const operated = (page: ReactNode) => (tenant.tenantKey === 'platform' && session?.can.operate ? page : <Closed session={session} />);
-  /** A page of whoever takes the trainings. */
-  const learned = (page: ReactNode) => (session?.can.learn ? page : <Closed session={session} />);
+  const showTenant = (tenant: TenantBranding) => setState(current => (current.status === 'ready' ? { ...current, tenant } : current));
 
   return (
-    <BrandThemeContext.Provider value={theme}>
-    <BuddyBrandContext.Provider value={characterBrand}>
+    <BrandThemeContext.Provider value={theme!}>
+    <BuddyBrandContext.Provider value={characterBrand!}>
     <main className="app-root" style={theme}>
       <a className="skip-link" href="#app-content">Ir para o conteúdo</a>
       <BrowserRouter>
         <ScrollToTopOnNavigate />
-        <LeaveCompanyPanel active={isPlatformPortal && state.tenant.tenantKey !== 'platform'} />
+        <LeaveCompanyPanel active={isPlatformPortal && tenant.tenantKey !== 'platform'} />
         <Routes>
           <Route
             path="/"
-            element={
-              <Navigate
-                to={state.session ? getLandingPage(state.session) : '/login'}
-                replace
-              />
-            }
+            element={<Navigate to={session ? getLandingPage(session) : '/login'} replace />}
           />
-          <Route
-            path="/login"
-            element={
-              state.session ? (
-                <Navigate to={afterSignIn(getLandingPage(state.session))} replace />
-              ) : (
-                <LoginPage landing={getLandingPage} onSignIn={handleSignIn} tenant={state.tenant} version={appVersion} />
-              )
-            }
-          />
-          {/* where a person of the company makes their own access, by the link the company hands out; the operation has none */}
-          <Route
-            path="/cadastro"
-            element={isPlatformPortal ? <Navigate to="/" replace />
-              : <Suspense fallback={<div className="min-h-dvh bg-forest" />}>
-                  <SignupPage landing={getLandingPage} onSignIn={handleSignIn} onSignOut={handleSignOut} session={state.session} tenant={state.tenant} />
-                </Suspense>}
-          />
-          <Route path="/esqueci-senha" element={<Suspense fallback={<div className="min-h-dvh bg-background" />}><PasswordRecoveryPage company={state.tenant.tenantName} /></Suspense>} />
-          <Route path="/nova-senha" element={<Suspense fallback={<div className="min-h-dvh bg-background" />}><PasswordRecoveryPage company={state.tenant.tenantName} /></Suspense>} />
-          {/* the legal notice is open to anyone, signed in or not */}
-          <Route
-            path="/privacidade"
-            element={<Suspense fallback={<div className="min-h-dvh bg-background" />}>
-              <LegalPage back={state.session ? getLandingPage(state.session) : '/login'} tenantName={isPlatformPortal ? 'A sua empresa' : state.tenant.tenantName} />
-            </Suspense>}
-          />
-          {/* the version notes: only for who is signed in, on a page of their own */}
-          <Route
-            path="/novidades"
-            element={!state.session ? <Navigate to="/login?depois=novidades" replace />
-              : <Suspense fallback={<div className="min-h-dvh bg-background" />}>
-                  <PatchNotesPage back={{ to: getLandingPage(state.session), label: 'Voltar' }} current={appVersion} />
-                </Suspense>}
-          />
-          {stagePages({ tenant: state.tenant, session: state.session, manages: !!state.session && managesCompany(state.session) })}
-          {partnerPages({ tenant: state.tenant, session: state.session, onSignOut: handleSignOut, onSaved: tenant => setState(current => (current.status === 'ready' ? { ...current, tenant } : current)) })}
+          {publicPages({ tenant, session, isPlatformPortal, onSignIn: handleSignIn, onSignOut: handleSignOut })}
+          {stagePages({ tenant, session, manages: !!session && managesCompany(session) })}
+          {partnerPages({ tenant, session, onSignOut: handleSignOut, onSaved: showTenant })}
           <Route
             element={
               <ProtectedPortal
-                tenant={state.tenant}
-                session={state.session}
+                tenant={tenant}
+                session={session}
                 onRefreshSession={isPlatformPortal ? nothing : refreshSession}
                 onSignOut={handleSignOut}
               />
             }
           >
-            <Route
-              path="/admin/dashboard"
-              element={managed(
-                <TenantLearningDashboardPage
-                  brandColor={state.tenant.primaryColor}
-                  companyName={state.tenant.tenantName}
-                  personId={session?.id}
-                />,
-              )}
-            />
-            <Route
-              path="/admin/treinamentos"
-              element={managed(<SipatsPage basePath="/admin/treinamentos" />)}
-            />
-            <Route
-              path="/admin/treinamentos/:sipatId"
-              element={managed(<SipatBuilderPage basePath="/admin/treinamentos" canEditThemes={false} />)}
-            />
-            <Route
-              path="/admin/videos"
-              element={administered(<ReadOnlyFence><VideoLibraryPage company /></ReadOnlyFence>)}
-            />
-            <Route
-              path="/admin/treinamentos/:sipatId/editar"
-              element={managed(<TrainingEditorPage basePath="/admin/treinamentos" />)}
-            />
-            <Route
-              path="/platform/companies/:companyId/treinamentos"
-              element={operated(<CompanyContext>{companyId => <SipatsPage basePath={`/platform/companies/${companyId}/treinamentos`} operator />}</CompanyContext>)}
-            />
-            <Route
-              path="/platform/companies/:companyId/treinamentos/:sipatId"
-              element={operated(<CompanyContext>{companyId => <SipatBuilderPage basePath={`/platform/companies/${companyId}/treinamentos`} canEditThemes />}</CompanyContext>)}
-            />
-            {/* old /sipats links (bookmarks, shared links) keep working */}
-            <Route element={<LegacySipatRedirect to={() => '/admin/treinamentos'} />} path="/admin/sipats" />
-            <Route element={<LegacySipatRedirect to={({ sipatId }) => `/admin/treinamentos/${sipatId}`} />} path="/admin/sipats/:sipatId" />
-            <Route element={<LegacySipatRedirect to={({ companyId }) => `/platform/companies/${companyId}/treinamentos`} />} path="/platform/companies/:companyId/sipats" />
-            <Route element={<LegacySipatRedirect to={({ companyId, sipatId }) => `/platform/companies/${companyId}/treinamentos/${sipatId}`} />} path="/platform/companies/:companyId/sipats/:sipatId" />
-            <Route
-              path="/admin/learning"
-              element={managed(<CollaboratorsPage canAppoint={session?.can.operate || partnerActing()} canDelegate={session?.can.delegate} />)}
-            />
-            <Route path="/admin/certificados" element={managed(<CertificatesRepositoryPage />)} />
-            <Route
-              path="/admin/administracao"
-              element={administered(<AdministrationPage company={getCompanyAdministrationId() ? { id: getCompanyAdministrationId()!, name: state.tenant.tenantName } : null} />)}
-            />
-            <Route
-              path="/admin/ranking"
-              element={managed(<PlanDoor lock="ranking" taste={<RankingTaste />}>{session?.can.operate || partnerActing() ? <OperationRanking tenant={tenant} /> : <Navigate replace to="/learning/ranking" />}</PlanDoor>)}
-            />
-            <Route
-              path="/platform/companies/:companyId/ranking"
-              element={operated(<CompanyContext>{() => <CompanyRankingPage />}</CompanyContext>)}
-            />
-            <Route
-              path="/admin/comentarios"
-              element={managed(<PlanDoor lock="comments"><CommentsPage /></PlanDoor>)}
-            />
-            {/* the likes are of the whole company, so they are its administrator's, not a coordinator's */}
-            <Route path="/admin/curtidas" element={administered(<VideoLikesPage />)} />
-            {/* the chat itself is a button over every page; this is where it is shown to who does not have it */}
-            <Route
-              path="/admin/chat"
-              element={administered(<PlanDoor lock="chat" taste={<ChatTaste />}><Navigate replace to="/admin/dashboard" /></PlanDoor>)}
-            />
-            <Route
-              path="/admin/plano"
-              element={administered(<PlanPage />)}
-            />
-            <Route
-              path="/platform/companies/:companyId/comentarios"
-              element={operated(<CompanyContext>{companyId => <><ReactionTabs companyId={companyId} /><CommentsPage key={companyId} /></>}</CompanyContext>)}
-            />
-            <Route
-              path="/admin/autocadastro"
-              element={managed(<ReadOnlyFence><SignupDeskPage changesDoor={session?.can.operate} company={state.tenant.tenantName} logo={state.tenant.logoReference} /></ReadOnlyFence>)}
-            />
-            <Route
-              path="/platform/companies/:companyId/autocadastro"
-              element={operated(<CompanyContext>{companyId => <SignupDeskPage changesDoor company="" companyId={companyId} logo={null} />}</CompanyContext>)}
-            />
-            <Route
-              path="/admin/cadastro"
-              element={managed(<RegistryPage />)}
-            />
-            {/* the portal and the certificate template, in two tabs of one page */}
-            <Route
-              path="/admin/appearance"
-              element={administered(
-                <PlanDoor lock="branding">
-                  <ReadOnlyFence><BrandingPage tenant={state.tenant} onSaved={tenant => setState(current =>
-                    current.status === 'ready' ? { ...current, tenant } : current)} /></ReadOnlyFence>
-                </PlanDoor>,
-              )}
-            />
-            {/* the old address of the template opens its tab */}
-            <Route
-              path="/admin/certificate"
-              element={administered(<Navigate replace to="/admin/appearance?aba=certificado" />)}
-            />
-            <Route
-              path="/learning"
-              element={learned(session && <LearningPage participantId={session.id} participantName={session.displayName} tenantName={tenant.tenantName} />)}
-            />
-            {/* each person's own page; the operation's accounts belong to no company and have none */}
-            <Route path="/perfil" element={session && !session.can.operate ? <ProfilePage brandColor={state.tenant.primaryColor} live3d={state.tenant.avatar3d === true} /> : <Closed session={session} />} />
-            <Route path="/learning/certificates" element={learned(<CertificatesPage />)} />
-            {/* the page of one training, by its name (or its id) */}
-            <Route
-              path="/learning/treinamentos/:trainingId"
-              element={learned(session && <LearningPage participantId={session.id} participantName={session.displayName} tenantName={tenant.tenantName} />)}
-            />
-            <Route
-              path="/learning/tracks/:trackId"
-              element={learned(session && <LearningPage participantId={session.id} participantName={session.displayName} tenantName={tenant.tenantName} />)}
-            />
-            <Route path="/platform" element={operated(<PlatformHomePage />)} />
-            {/* the operator's overview left the menu: the companies list already says what it said */}
-            <Route path="/platform/dashboard" element={operated(<Navigate replace to="/platform" />)} />
-            <Route path="/platform/companies" element={operated(<PlatformCompaniesPage />)} />
-            <Route path="/platform/companies/:companyId" element={operated(<CompanyHome />)} />
-            <Route path="/platform/qualidade" element={operated(<PlaybackQualityComparisonPage />)} />
-            <Route path="/platform/companies/:companyId/qualidade" element={operated(<PlaybackQualityPage />)} />
-            <Route path="/platform/companies/:companyId/curtidas" element={operated(<CompanyContext>{companyId => <><ReactionTabs companyId={companyId} /><VideoLikesPage companyId={companyId} key={companyId} /></>}</CompanyContext>)} />
-            <Route path="/platform/companies/:companyId/:section" element={operated(<PlatformCompanyEmployeesPage />)} />
-            <Route path="/platform/courses" element={operated(<PlatformCoursesPage />)} />
-            <Route path="/platform/videos" element={operated(<VideoLibraryPage />)} />
-            {operationPages(operated, managed)}
-            {/* a template of the operation on the same board of days a company's training uses */}
-            <Route path="/platform/courses/:courseId" element={operated(<SipatBuilderPage basePath="/platform/courses" canEditThemes template />)} />
-            <Route path="/platform/courses/:courseId/edit" element={operated(<PlatformCoursesPage />)} />
-            <Route path="/platform/chat" element={session?.can.operate ? <ChatOperationPage /> : <Closed session={session} />} />
-            <Route path="/platform/settings" element={operated(session && <PlatformSettingsPage tenant={state.tenant} session={session} />)} />
+            {portalPages({ tenant, session, onTenant: showTenant })}
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-        <UploadTrayDoor session={state.session} />
+        <UploadTrayDoor session={session} />
       </BrowserRouter>
     </main>
     </BuddyBrandContext.Provider>
@@ -479,355 +108,3 @@ export default function App() {
 
 /** The operation's session is of no company: nobody gives or takes a unit of it. */
 const nothing = () => undefined;
-
-/** How old what the server said about who is signed in may be before it is asked again. */
-const sessionAge = 5 * 60 * 1000;
-
-// the version of this deploy, set by the pipeline when the page is built (deploy/scripts/deploy-vm.sh); empty when run locally
-const appVersion = ((import.meta.env.VITE_APP_VERSION as string | undefined) ?? '').trim();
-
-function ProtectedPortal({
-  tenant,
-  session,
-  onRefreshSession,
-  onSignOut,
-}: {
-  tenant: TenantBranding;
-  session: IdentitySession | null;
-  onRefreshSession: () => void;
-  onSignOut: () => Promise<void>;
-}) {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [error, setError] = useState('');
-  const [isSigningOut, setIsSigningOut] = useState(false);
-  const [learningSummary, setLearningSummary] = useState<LearningSummary | null>(null);
-  // what the company can do and its plan: the menu shows everything, with a lock on what a plan above has, and the
-  // medal by the logo shows the plan
-  const manages = !!session && managesCompany(session);
-  const administers = !!session && administersCompany(session);
-  const [capabilities, setCapabilities] = useState<CompanyCapabilities | null>(null);
-  const [planSettled, setPlanSettled] = useState(false);
-  // one read at a time: a refusal that comes during a read must not start another
-  const reading = useRef(false);
-  const readPlan = useCallback(() => {
-    if (!manages || reading.current) return;
-    reading.current = true;
-    getCompanyCapabilities().then(setCapabilities, () => undefined).finally(() => { reading.current = false; setPlanSettled(true); });
-  }, [manages]);
-  useEffect(() => { readPlan(); }, [readPlan]);
-  // the server says the SIPAT is over (a session left open at the turn of the day): the people of the company get the closed
-  // screen; the administration reads the term again, and its panel shows the strip and the locks
-  const [closedRefusal, setClosedRefusal] = useState<ClosedRefusal | null>(null);
-  useEffect(() => {
-    const refused = (event: Event) => { if (administers) readPlan(); else setClosedRefusal((event as CustomEvent<ClosedRefusal>).detail); };
-    window.addEventListener(companyClosed, refused);
-    return () => window.removeEventListener(companyClosed, refused);
-  }, [administers, readPlan]);
-  // the operation changed the plan meanwhile: coming back to the tab is enough to have it
-  useEffect(() => {
-    const back = () => { if (document.visibilityState === 'visible') { readPlan(); onRefreshSession(); } };
-    document.addEventListener('visibilitychange', back);
-    return () => document.removeEventListener('visibilitychange', back);
-  }, [readPlan, onRefreshSession]);
-  useEffect(() => { onRefreshSession(); }, [location.pathname, onRefreshSession]);
-  // videos go to the operation's library or to the company's own, by who is signed in; the upload queue follows it
-  // (the operation, while inside a company, sends for that company)
-  setUploadScope(session && (!session.can.operate || getCompanyAdministrationId() !== null) ? 'company' : 'platform');
-  // the phone menu (sheet) closes whenever the page changes, including after tapping one of its links
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  useEffect(() => { setIsMenuOpen(false); }, [location.pathname]);
-  useEffect(() => { if (location.pathname === '/perfil') forgetMyPhoto(); }, [location.pathname]);
-  // a tab left open picks a new version up on the next change of page, instead of showing screens that were replaced
-  useNewVersionReload(location.pathname);
-
-  if (!session) {
-    return <Navigate to="/login" replace />;
-  }
-
-  const isLearnerOnly = session.can.learn && !manages && !session.can.operate;
-  // a coordinator: everything of the company's pages is of their units, and of no other
-  const mine = manages && !session.can.wholeCompany;
-  // "Meus treinamentos" holds the list, the page of a training and the page of one of its days
-  const inTrainings = /^\/learning(\/(treinamentos|tracks)\/.*)?$/.test(location.pathname);
-  const isPlatformOperator = session.can.operate;
-  const companyWorkspaceId = /^\/platform\/companies\/([^/]+)/.exec(location.pathname)?.[1] ?? null;
-  // inside the company workspace the operator keeps the workspace menu, even though the company is set for the calls to its admin routes
-  const isPlatformCompanyContext = isCompanyPanelMode(isPlatformOperator, location.pathname, getCompanyAdministrationId());
-  // the pages of one company (its administrator's, or the operation's while it looks at a company): they follow the unit chosen at the top
-  const companyPages = isPlatformOperator
-    ? isPlatformCompanyContext ? location.pathname.startsWith('/admin') : companyWorkspaceId !== null
-    : manages && location.pathname.startsWith('/admin');
-  const unitScopeCompany = isPlatformOperator ? (isPlatformCompanyContext ? getCompanyAdministrationId() : companyWorkspaceId) : null;
-
-  async function handleSignOut() {
-    setError('');
-    setIsSigningOut(true);
-    try {
-      await onSignOut();
-      navigate('/login', { replace: true });
-    } catch (signOutError) {
-      setError(getErrorMessage(signOutError));
-    } finally {
-      setIsSigningOut(false);
-    }
-  }
-
-  function handleReturnToPlatform() {
-    configureCompanyAdministration(null);
-    window.sessionStorage.removeItem(companyContextKey);
-  }
-
-  // the SIPAT is over, as the session says or as a refusal just said: who does not administrate keeps only their certificates
-  if ((closedRefusal || session.closedUntil) && !administers && !session.can.operate) {
-    return <ClosedCompanyScreen accessUntil={closedRefusal?.accessUntil ?? session.closedUntil} certificates company={closedRefusal?.company ?? tenant.tenantName}
-      identity={<TenantIdentity tenant={tenant} compact={false} logoAlone />} onSignOut={() => void handleSignOut()} />;
-  }
-
-  // the same links serve the desktop sidebar and the phone menu
-  const sidebarNav = (
-    <Suspense fallback={null}>
-      {/* the unit the company is looked at through: it sits above the menu it filters, in the side bar and in the phone's menu */}
-      {/* inside a company the operation's menu shows the unit in the company's own card (see CompanyNav) */}
-      {companyPages && !(isPlatformOperator && !isPlatformCompanyContext && companyWorkspaceId) && <UnitMenu manageHref={manages && location.pathname.startsWith('/admin') ? '/admin/cadastro' : undefined} />}
-      {manages && (!isPlatformOperator || isPlatformCompanyContext) && <CompanyAdminNav administers={administers} capabilities={capabilities}
-        learns={session.can.learn && !isPlatformCompanyContext} operation={isPlatformOperator} planSettled={planSettled} tenant={tenant}
-        scope={!mine ? 'GESTÃO DA EMPRESA' : session.coordinates.length > 1 ? 'GESTÃO DAS UNIDADES' : 'GESTÃO DA UNIDADE'} />}
-      {isPlatformOperator && !isPlatformCompanyContext && companyWorkspaceId && <CompanyNav companyId={companyWorkspaceId} />}
-      {isPlatformOperator && !isPlatformCompanyContext && !companyWorkspaceId && <OperationNav />}
-    </Suspense>
-  );
-
-  return (
-    // the operation's own pages are held by no plan, not even while they look at one company
-    <PlanProvider buys={!mine} operator={isPlatformOperator} capabilities={isPlatformOperator && !isPlatformCompanyContext ? null : capabilities} companyName={tenant.tenantName} settled={planSettled || !manages}>
-    <UnitScopeProvider companyId={isPlatformOperator && !isPlatformCompanyContext ? companyWorkspaceId ?? undefined : undefined} enabled={companyPages} mine={mine}
-      reaches={mine ? session.coordinates.map(unit => unit.id).join() : undefined} scopeKey={unitScopeCompany ? `company:${unitScopeCompany}` : tenant.tenantKey}>
-    {/* the chat: for the people of a company, and for the operation while it is inside one */}
-    {(!isPlatformOperator || isInsideCompany()) && <Suspense fallback={null}><ChatWidget aboveBottomBar={isLearnerOnly} key={isPlatformOperator ? location.pathname.split('/').slice(0, 4).join('/') : 'company'} /></Suspense>}
-    <div className={`portal-layout${isLearnerOnly ? ' portal-layout-learner' : ''}${isPlatformOperator ? ' portal-layout-platform' : ''}${isPlatformCompanyContext || partnerActing() ? ' portal-layout-company-context' : ''}${/^\/platform\/courses\/[^/]+\/edit$/.test(location.pathname) ? ' portal-layout-course-editor' : ''}`}>
-      {!isLearnerOnly && isPlatformCompanyContext && (
-        <aside aria-label="Modo de administração da empresa" className="company-context-banner" role="status">
-          <span>
-            <strong>Modo operador · Administrando {tenant.tenantName}</strong>
-            <span> · Você está agindo em nome desta empresa.</span>
-          </span>
-          <a className="button button-secondary company-context-return" href="/platform" onClick={handleReturnToPlatform}>
-            Voltar à plataforma
-          </a>
-        </aside>
-      )}
-      {partnerActing() && <PartnerCompanyBanner company={tenant.tenantName} />}
-      <div className={`portal-body${isLearnerOnly ? ' portal-body-learner' : ''}`}>
-        {isLearnerOnly && (
-          <aside aria-label="Área do aluno" className="learner-sidebar">
-            <Link aria-label={`${tenant.tenantName} - início`} className="brand-link" to="/learning">
-              <TenantIdentity tenant={tenant} compact />
-            </Link>
-            <nav aria-label="Seções da área do aluno" className="learner-sidebar-nav max-[860px]:grid-cols-3!">
-              <Link aria-current={inTrainings ? 'page' : undefined}
-                className={`learner-sidebar-link${inTrainings ? ' active' : ''}`}
-                aria-label="Meus treinamentos"
-                to="/learning">
-                <span className="learner-nav-desktop-label">Meus treinamentos</span>
-                <span aria-hidden="true" className="learner-nav-mobile-label">Treinamentos</span>
-              </Link>
-              <NavLink
-                aria-label="Meus certificados"
-                className={({ isActive }) => `learner-sidebar-link${isActive ? ' active' : ''}`}
-                to="/learning/certificates">
-                <span className="learner-nav-desktop-label">Meus certificados</span>
-                <span aria-hidden="true" className="learner-nav-mobile-label">Certificados</span>
-              </NavLink>
-              <NavLink
-                aria-label="Meu perfil"
-                className={({ isActive }) => `learner-sidebar-link${isActive ? ' active' : ''}`}
-                to="/perfil">
-                <span className="learner-nav-desktop-label">Meu perfil</span>
-                <span aria-hidden="true" className="learner-nav-mobile-label">Perfil</span>
-              </NavLink>
-            </nav>
-            {learningSummary && (
-              <div className="learner-sidebar-progress">
-                <svg aria-hidden="true" viewBox="0 0 56 56">
-                  <circle className="ring-background" cx="28" cy="28" r="22" />
-                  <circle
-                    className="ring-value"
-                    cx="28" cy="28" r="22"
-                    strokeDasharray={2 * Math.PI * 22}
-                    strokeDashoffset={2 * Math.PI * 22 * (1 - learningSummary.percentage / 100)}
-                  />
-                  {learningSummary.percentage === 100 && (
-                    <text
-                      className="learner-sidebar-progress-complete-mark"
-                      dominantBaseline="central"
-                      textAnchor="middle"
-                      x="28"
-                      y="28"
-                    >
-                      ✓
-                    </text>
-                  )}
-                </svg>
-                <div>
-                  <strong>{learningSummary.percentage}% concluído</strong>
-                  <span>{learningSummary.completed} de {countOf(learningSummary.total, learningSummary.word)}</span>
-                </div>
-              </div>
-            )}
-            <button
-              className="button button-outline learner-sign-out"
-              disabled={isSigningOut}
-              onClick={handleSignOut}
-              type="button"
-            >
-              {isSigningOut ? 'Saindo...' : 'Sair'}
-            </button>
-            <LanguageSwitch className="mx-auto mt-3" />
-            <Link className="mt-2 rounded-sm text-center text-[0.6875rem] text-muted-foreground underline-offset-4 hover:text-primary hover:underline max-[900px]:hidden" to="/privacidade">Aviso legal e privacidade</Link>
-          </aside>
-        )}
-        {!isLearnerOnly && <aside aria-label="Navegação principal" className="sidebar">
-          <div className="sidebar-brand">
-            <Link
-              aria-label={`${tenant.tenantName} - início`}
-              className="brand-link sidebar-brand-link"
-              // inside a company's panel the logo is that company's: it leads to its overview, not out of it
-              to={isPlatformCompanyContext ? '/admin/dashboard' : getLandingPage(session)}
-            >
-              <TenantIdentity tenant={tenant} compact wideFrom={1.6} />
-            </Link>
-            {capabilities?.plan && (!isPlatformOperator || isPlatformCompanyContext) && <PlanMedal plan={capabilities.plan} />}
-          </div>
-          {/* on the phone the bar keeps only the logo and this button; the links and "Sair" open in a side panel */}
-          <div className="contents max-[861px]:hidden">{sidebarNav}</div>
-          <button
-            aria-expanded={isMenuOpen}
-            aria-label="Abrir menu"
-            className="ml-auto hidden size-11 shrink-0 cursor-pointer place-items-center rounded-[0.625rem] border-0 bg-transparent p-0 text-[#12332c] transition-colors active:bg-[#eef3f1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-[861px]:inline-grid"
-            onClick={() => setIsMenuOpen(true)}
-            type="button"
-          >
-            <Menu aria-hidden="true" className="size-[1.375rem]" />
-          </button>
-          {/* who is in and where, with the way out beside it; then the language; then the small print */}
-          <div className="sidebar-account max-[861px]:hidden!">
-            <SidebarAccount name={session.displayName} onSignOut={handleSignOut} profile={!isPlatformOperator} signingOut={isSigningOut}
-              role={isPlatformOperator ? isPlatformCompanyContext ? 'Operação, nesta empresa' : 'Operação SIPAT Online' : administers ? 'Administrador' : mine ? 'Coordenador' : 'Portal da empresa'} />
-          </div>
-          <div className="sidebar-footer flex-wrap gap-y-2 [&>*]:whitespace-nowrap">
-            <LanguageSwitch className="basis-full" />
-            <Link className="rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline" to="/privacidade">Aviso legal</Link>
-            <Link className="ml-auto rounded-sm text-inherit underline-offset-4 transition-colors hover:text-primary hover:underline" title="Ver o que mudou em cada versão" to="/novidades">{appVersion ? `v${appVersion}` : 'Novidades'}</Link>
-          </div>
-        </aside>}
-        {!isLearnerOnly && isMenuOpen && (
-          <Sheet className="w-[min(20rem,86vw)]" onClose={() => setIsMenuOpen(false)} title="Menu">
-            <nav
-              aria-label="Menu"
-              className={[
-                'flex min-h-full flex-col gap-0.5',
-                '[&_.sidebar-label]:block! [&_.sidebar-label]:mx-2 [&_.sidebar-label]:mt-3 [&_.sidebar-label]:mb-1 [&_.sidebar-label]:text-[11px] [&_.sidebar-label]:font-semibold [&_.sidebar-label]:tracking-[0.08em] [&_.sidebar-label]:text-muted-foreground [&_.sidebar-label:first-child]:mt-0',
-                '[&_.sidebar-link]:flex [&_.sidebar-link]:min-h-11 [&_.sidebar-link]:items-center [&_.sidebar-link]:rounded-lg [&_.sidebar-link]:bg-transparent [&_.sidebar-link]:px-3 [&_.sidebar-link]:text-[15px] [&_.sidebar-link]:font-medium [&_.sidebar-link]:text-muted-foreground [&_.sidebar-link]:shadow-none',
-                '[&_.sidebar-link.active]:bg-accent [&_.sidebar-link.active]:font-semibold [&_.sidebar-link.active]:text-primary',
-              ].join(' ')}
-            >
-              {sidebarNav}
-              <div className="mt-auto grid gap-2.5 border-t border-border pt-4 text-sm font-bold text-foreground">
-                <span>{session.displayName}</span>
-                {!isPlatformOperator && <Button asChild variant="outline"><Link to="/perfil">Meu perfil</Link></Button>}
-                <Button disabled={isSigningOut} onClick={handleSignOut} type="button" variant="outline">
-                  {isSigningOut ? 'Saindo...' : 'Sair'}
-                </Button>
-              </div>
-            </nav>
-          </Sheet>
-        )}
-        <section
-          className={`portal-content${isLearnerOnly ? ' portal-content-learner' : ''}`}
-          id="app-content"
-          tabIndex={-1}
-        >
-          {error && <p className="form-error" role="alert">{error}</p>}
-          {/* when the SIPAT closes, and once closed: on every page of the company's panel */}
-          {!isLearnerOnly && manages && <div className="mb-4 empty:hidden"><AccessStrip /></div>}
-          {/* an administrator who also takes trainings keeps the admin menu, and the participant pages keep their look */}
-          {/* a page that loads on demand shows this for the moment it takes; the menu around it stays */}
-          <Suspense fallback={<LoadingState>Carregando...</LoadingState>}>
-            {!isLearnerOnly && (location.pathname.startsWith('/learning') || location.pathname === '/perfil')
-              ? <div className="portal-layout-learner contents"><Outlet /></div>
-              : <Outlet context={isLearnerOnly ? setLearningSummary : undefined} />}
-          </Suspense>
-        </section>
-      </div>
-    </div>
-    </UnitScopeProvider>
-    </PlanProvider>
-  );
-}
-
-/** A page that is not theirs: it says whose it is and the way back. Never an empty screen. */
-function Closed({ session }: { session: IdentitySession | null }) {
-  const coordinates = !!session && session.can.manage && !session.can.wholeCompany;
-  return (
-    <div className="notice-card" role="alert">
-      <span className="notice-icon" aria-hidden="true">!</span>
-      <div className="grid justify-items-start gap-3">
-        <div>
-          <h2>{coordinates ? 'Esta página é do administrador da empresa' : 'Acesso não autorizado'}</h2>
-          <p>{coordinates ? 'Você cuida da sua unidade; esta parte é da empresa inteira.' : 'Seu perfil não tem permissão para acessar esta área.'}</p>
-        </div>
-        {session && <Button asChild variant="outline"><Link to={getLandingPage(session)}>Voltar</Link></Button>}
-      </div>
-    </div>
-  );
-}
-
-/** The operation manages a company only while it is inside it; the people of a company are always inside theirs. */
-const isInside = (session: IdentitySession): boolean => !session.can.operate || getCompanyAdministrationId() !== null;
-
-/** Administrates the whole company. */
-function administersCompany(session: IdentitySession): boolean {
-  return session.can.wholeCompany && isInside(session);
-}
-
-/** Administrates the company, or some units of it. */
-function managesCompany(session: IdentitySession): boolean {
-  return session.can.manage && isInside(session);
-}
-
-function clearCompanyAdministration(): void {
-  configureCompanyAdministration(null);
-  [companyContextKey, partnerCompanyKey].forEach(key => sessionStorage.removeItem(key));
-}
-
-/**
- * The operation's portal painted as a company (the operator administering it): every /platform screen needs the
- * operation's own look and data, so reaching one leaves the company and loads it fresh, as "Voltar à plataforma" does.
- */
-function LeaveCompanyPanel({ active }: { active: boolean }) {
-  const location = useLocation();
-  const leaving = active && /^\/platform(\/|$)/.test(location.pathname);
-  useEffect(() => {
-    if (!leaving) return;
-    clearCompanyAdministration();
-    window.location.assign(`${location.pathname}${location.search}${location.hash}`);
-  }, [leaving, location.pathname, location.search, location.hash]);
-  return null;
-}
-
-function getLandingPage(session: IdentitySession): string {
-  // arrived by the link of a training: after signing in, straight to it
-  if (session.can.learn && linkedTraining()) return '/learning';
-  if (session.can.operate) return '/platform';
-  // the partner's manager starts on the partner's panel; inside one of its companies, on the company's
-  if (resells(session) && !getCompanyAdministrationId()) return '/parceiro';
-
-  return managesCompany(session) || !session.can.learn ? '/admin/dashboard' : '/learning';
-}
-
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : 'Ocorreu um erro inesperado. Tente novamente.';
-}
