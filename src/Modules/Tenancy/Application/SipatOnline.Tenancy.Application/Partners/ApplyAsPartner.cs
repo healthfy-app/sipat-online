@@ -3,6 +3,8 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Tenancy.Application.Mail;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Quotes;
+using SipatOnline.Tenancy.Domain.Orders;
+using SipatOnline.Tenancy.Domain.Quotes;
 using SipatOnline.Tenancy.Domain.Tenants;
 
 namespace SipatOnline.Tenancy.Application.Partners;

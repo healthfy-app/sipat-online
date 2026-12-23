@@ -1,4 +1,4 @@
-namespace SipatOnline.Learning.Application.Captions;
+namespace SipatOnline.Learning.Domain.Captions;
 
 /// <summary>Where the subtitles of a video in one language stand.</summary>
 public static class CaptionStatus

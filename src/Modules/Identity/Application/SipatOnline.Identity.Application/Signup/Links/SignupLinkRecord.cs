@@ -1,3 +1,5 @@
+using SipatOnline.Identity.Domain.Signup;
+
 namespace SipatOnline.Identity.Application.Signup.Links;
 
 /// <summary>A link, or the door of the login page, as its company keeps it. Changed with <c>with</c> and saved whole by <see cref="ISignupLinkStore"/>.</summary>

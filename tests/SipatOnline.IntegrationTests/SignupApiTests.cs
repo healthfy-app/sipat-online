@@ -6,12 +6,13 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.Identity.Endpoints.Sessions;
-using SipatOnline.Infrastructure;
 using SipatOnline.Identity.Application.Profile;
-using SipatOnline.Infrastructure.Signup;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Signup.Links;
+using SipatOnline.Identity.Domain.Signup;
+using SipatOnline.Identity.Endpoints.Sessions;
+using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Signup;
 using SipatOnline.Tenancy.Application.Provisioning;
 
 namespace SipatOnline.IntegrationTests;
@@ -230,7 +231,7 @@ public sealed class SignupApiTests
         Assert.False((await DeskAsync()).GetProperty("guarded").GetBoolean());
 
         // a name everybody knows, with one number after the other, from address after address
-        for (var number = 0; number < SignupLinkEntity.MissLimit(20) - 1; number++)
+        for (var number = 0; number < SignupGuard.MissLimit(20) - 1; number++)
         {
             if (number % 15 == 0) await WriteAsync(factory, db => db.LoginAttemptWindows.ExecuteDeleteAsync());
             Assert.Equal(HttpStatusCode.Forbidden, await StatusOfAsync(visitor, "/api/signup/register", Guess("Maria Souza", $"8{number:000}")));

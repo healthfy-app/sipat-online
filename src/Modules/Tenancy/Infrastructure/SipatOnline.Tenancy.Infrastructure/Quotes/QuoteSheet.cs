@@ -1,6 +1,7 @@
 using System.Globalization;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Quotes;
+using SipatOnline.Tenancy.Domain.Quotes;
 
 namespace SipatOnline.Tenancy.Infrastructure.Quotes;
 

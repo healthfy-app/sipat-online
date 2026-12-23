@@ -1,4 +1,4 @@
-namespace SipatOnline.Identity.Application.Signup;
+namespace SipatOnline.Identity.Domain.Signup;
 
 /// <summary>What a link asks of who signs up: nothing, something they may leave empty, or something they must give.</summary>
 public enum SignupField

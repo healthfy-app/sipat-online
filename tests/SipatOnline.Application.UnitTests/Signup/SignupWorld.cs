@@ -4,6 +4,7 @@ using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Passwords;
 using SipatOnline.Identity.Application.Sessions;
 using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Application.UnitTests.Signup;

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Identity.Application.Profile;
+using SipatOnline.Identity.Domain.Profile;
 using SipatOnline.Infrastructure;
 
 namespace SipatOnline.Identity.Infrastructure.Queries;

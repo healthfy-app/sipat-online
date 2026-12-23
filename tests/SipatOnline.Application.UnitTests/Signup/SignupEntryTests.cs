@@ -1,4 +1,5 @@
 using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Domain.Users;
 using static SipatOnline.Application.UnitTests.Signup.SignupWorld;
 

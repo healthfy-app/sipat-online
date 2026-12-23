@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SipatOnline.Tenancy.Application.Quotes;
+using SipatOnline.Tenancy.Domain.Quotes;
 
 namespace SipatOnline.Infrastructure.Tenancy;
 

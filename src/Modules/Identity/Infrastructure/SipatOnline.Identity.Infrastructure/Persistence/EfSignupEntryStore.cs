@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Signup;
 using SipatOnline.Infrastructure.Tenancy;

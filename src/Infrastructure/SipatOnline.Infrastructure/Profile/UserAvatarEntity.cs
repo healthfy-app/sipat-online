@@ -4,9 +4,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace SipatOnline.Infrastructure.Profile;
 
 /// <summary>
-/// The character a person chose in "Editar avatar": one of the library, by its name
-/// (<see cref="SipatOnline.Identity.Application.Profile.AvatarLooks"/>). Apart from the user, as the picture is. It shows
-/// beside their name in the games ranking.
+/// The character a person chose in "Editar avatar": one of the library, by its name (the Identity module knows which there
+/// are). Apart from the user, as the picture is. It shows beside their name in the games ranking.
 /// </summary>
 public sealed class UserAvatarEntity
 {

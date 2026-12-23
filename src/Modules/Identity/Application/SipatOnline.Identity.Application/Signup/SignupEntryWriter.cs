@@ -1,6 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Import;
+using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Domain.Users;
 
 namespace SipatOnline.Identity.Application.Signup;
@@ -40,7 +41,7 @@ public sealed class SignupEntryWriter(
         // company bought, and the line still free: in. Otherwise it waits with the others, for a person to look. By the
         // login page it always waits. A direct link, or the login page made direct, lets in whoever signs up, on the list or not
         var enters = (link.Gate == SignupGate.Direct || (known is not null && !link.AtLogin && link.Instant
-            && !SignupGuard.IsGuarded(await store.MissesAsync(link.Id, cancellationToken)))) && await store.HasSeatAsync(tenant, cancellationToken);
+            && !(await store.MissesAsync(link.Id, cancellationToken)).Guarded)) && await store.HasSeatAsync(tenant, cancellationToken);
         Guid? userId = null;
         if (enters)
         {

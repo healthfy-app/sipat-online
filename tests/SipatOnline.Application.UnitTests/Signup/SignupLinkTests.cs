@@ -2,6 +2,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Application.Signup.Links;
+using SipatOnline.Identity.Domain.Signup;
 
 namespace SipatOnline.Application.UnitTests.Signup;
 

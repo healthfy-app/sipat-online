@@ -1,4 +1,4 @@
-namespace SipatOnline.Identity.Application.Signup;
+namespace SipatOnline.Identity.Domain.Signup;
 
 /// <summary>
 /// How many may give a name and a registration that are not together on the HR list, by one link, before the list stops
@@ -9,5 +9,5 @@ public static class SignupGuard
 {
     public static int MissLimit(int maxPeople) => Math.Clamp(maxPeople / 4, 40, 200);
 
-    public static bool IsGuarded(SignupLinkMisses link) => link.Misses >= MissLimit(link.MaxPeople);
+    public static bool IsGuarded(int misses, int maxPeople) => misses >= MissLimit(maxPeople);
 }

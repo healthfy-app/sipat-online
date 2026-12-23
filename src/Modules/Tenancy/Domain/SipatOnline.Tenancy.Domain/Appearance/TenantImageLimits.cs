@@ -1,4 +1,4 @@
-namespace SipatOnline.Tenancy.Application.Appearance;
+namespace SipatOnline.Tenancy.Domain.Appearance;
 
 /// <summary>The sizes the company's pictures may have, as the portal takes them and as it shows them.</summary>
 public static class TenantImageLimits

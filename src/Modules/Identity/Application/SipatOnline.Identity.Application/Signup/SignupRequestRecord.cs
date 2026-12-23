@@ -1,3 +1,5 @@
+using SipatOnline.Identity.Domain.Signup;
+
 namespace SipatOnline.Identity.Application.Signup;
 
 /// <summary>

@@ -1,4 +1,4 @@
-namespace SipatOnline.Identity.Application.Signup;
+namespace SipatOnline.Identity.Domain.Signup;
 
 /// <summary>Where a request stands: waiting for someone of the company, let in, or refused.</summary>
 public enum SignupStatus

@@ -1,5 +1,6 @@
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Signup;
+using SipatOnline.Identity.Domain.Signup;
 using static SipatOnline.Application.UnitTests.Signup.SignupWorld;
 
 namespace SipatOnline.Application.UnitTests.Signup;

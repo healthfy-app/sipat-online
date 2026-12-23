@@ -1,4 +1,4 @@
-namespace SipatOnline.Identity.Application.Signup;
+namespace SipatOnline.Identity.Domain.Signup;
 
 /// <summary>
 /// Who may ask to come in by a link: anyone who has it (<see cref="Approval"/>), or only who is on the HR list

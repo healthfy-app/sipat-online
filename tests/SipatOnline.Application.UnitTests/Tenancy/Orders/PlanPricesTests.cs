@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Tenancy.Application.Orders;
 using SipatOnline.Tenancy.Application.Quotes;
+using SipatOnline.Tenancy.Domain.Quotes;
 
 namespace SipatOnline.Application.UnitTests.Tenancy.Orders;
 
@@ -77,10 +78,10 @@ public sealed class PlanPricesTests
     [Fact]
     public void Only_a_quote_at_our_own_price_goes_out_on_our_letterhead()
     {
-        Assert.True(QuoteRequestRules.IsOurs(CompanyPlan.Ouro, 200, 1780m, "20261214-OURO-200-K7M"));
-        Assert.False(QuoteRequestRules.IsOurs(CompanyPlan.Ouro, 200, 10m, "20261214-OURO-200-K7M"));
-        Assert.False(QuoteRequestRules.IsOurs(CompanyPlan.Ouro, 180, 1780m, "20261214-OURO-200-K7M"));
-        Assert.False(QuoteRequestRules.IsOurs(CompanyPlan.Ouro, 200, 1780m, "ligue para 0800"));
+        Assert.True(SignedQuote.IsOurs(CompanyPlan.Ouro, 200, 1780m, "20261214-OURO-200-K7M"));
+        Assert.False(SignedQuote.IsOurs(CompanyPlan.Ouro, 200, 10m, "20261214-OURO-200-K7M"));
+        Assert.False(SignedQuote.IsOurs(CompanyPlan.Ouro, 180, 1780m, "20261214-OURO-200-K7M"));
+        Assert.False(SignedQuote.IsOurs(CompanyPlan.Ouro, 200, 1780m, "ligue para 0800"));
     }
 
     [Fact]

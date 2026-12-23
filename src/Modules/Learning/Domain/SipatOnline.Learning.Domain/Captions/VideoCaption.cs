@@ -1,4 +1,4 @@
-namespace SipatOnline.Learning.Application.Captions;
+namespace SipatOnline.Learning.Domain.Captions;
 
 /// <summary>
 /// The subtitles of a video in one language and the rules of their life in the queue: asked for, translated again,

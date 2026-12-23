@@ -1,4 +1,4 @@
-namespace SipatOnline.Learning.Application.Captions;
+namespace SipatOnline.Learning.Domain.Captions;
 
 /// <summary>The languages of the subtitles: Portuguese, made from the speech, and the ones translated from it.</summary>
 public static class CaptionLanguages

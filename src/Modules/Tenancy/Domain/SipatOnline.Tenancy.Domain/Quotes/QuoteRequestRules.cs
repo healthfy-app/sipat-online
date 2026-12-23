@@ -1,7 +1,6 @@
 using System.Net.Mail;
-using SipatOnline.Tenancy.Application.Orders;
 
-namespace SipatOnline.Tenancy.Application.Quotes;
+namespace SipatOnline.Tenancy.Domain.Quotes;
 
 /// <summary>The sizes and the values a quote of the site may have; the site's own form keeps inside them.</summary>
 public static class QuoteRequestRules
@@ -24,13 +23,6 @@ public static class QuoteRequestRules
 
     /// <summary>A plan of the home page, or the order of the checkout.</summary>
     public static readonly IReadOnlySet<string> Origins = new HashSet<string>(StringComparer.Ordinal) { "planos", "compra" };
-
-    /// <summary>
-    /// The quote SIPAT Online signs and sends has a price of its own table, and a number with nothing but letters, digits
-    /// and hyphens: the door is open to anyone, and what came in it goes out on our letterhead.
-    /// </summary>
-    public static bool IsOurs(CompanyPlan plan, int people, decimal value, string number) =>
-        PlanPrices.Of(plan, people) == (people, value) && number.All(character => char.IsAsciiLetterOrDigit(character) || character == '-');
 
     public static bool IsEmail(string email) =>
         email.Length <= EmailLength && !email.Any(char.IsWhiteSpace) && MailAddress.TryCreate(email, out var address) &&

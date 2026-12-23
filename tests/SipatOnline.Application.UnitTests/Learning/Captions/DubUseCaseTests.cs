@@ -3,6 +3,7 @@ using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.Learning.Application.Captions;
 using SipatOnline.Learning.Application.Dubs;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Domain.Captions;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.Application.UnitTests.Learning.Captions;
