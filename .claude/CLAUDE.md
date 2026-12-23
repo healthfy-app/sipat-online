@@ -19,7 +19,7 @@ Duas plataformas, investigadas separadamente, sem presumir que são iguais:
 - Logs locais: Aspire Dashboard (`http://localhost:18888`) com `.\docker-local.ps1 up -Build` (nunca compose puro; portas 5188/8088/5438).
 
 ## Estrutura de `.claude/`
-- `agents/` — 12 subagents (ver tabela abaixo).
+- `agents/` — 13 subagents (ver tabela abaixo).
 - `skills/` — procedimentos reutilizáveis (production-audit, correction-workflow, performance-analysis, logs-investigation, release-validation).
 - `inbox/` — solicitações do Rafa Palma (`pending`, `in-progress`, `completed`, `blocked`; ver `inbox/README.md`).
 - `reports/YYYY-MM-DD/` — relatórios datados (ver `reports/README.md`).
@@ -41,6 +41,7 @@ Duas plataformas, investigadas separadamente, sem presumir que são iguais:
 | test-engineer | roda e valida testes | sem código de produto |
 | security-auditor | autorização, isolamento entre empresas | sem alterações |
 | release-guardian | protege main/dev, PRs, integração | só Git, sem merge |
+| tech-debt-engineer | paga a dívida do placar e separa em DDD, em lotes, sem parar para perguntar | código, em branch |
 
 ## Regras de segurança (inegociáveis)
 1. Produção começa em modo somente leitura.
@@ -65,6 +66,7 @@ Duas plataformas, investigadas separadamente, sem presumir que são iguais:
 - Mensagem "Rafa Palma: ..." → `rafa-inbox`.
 - "Corrigir RAFA-XXXX" → `sipat-orchestrator` → `correction-engineer` → `test-engineer` → revisão independente → `release-guardian`.
 - "Status SIPAT" e "Relatório de lançamento" → `sipat-orchestrator`.
+- "Corrigir débitos técnicos", "separar em DDD" ou "baixar o placar" → `tech-debt-engineer`, que vai até o PR para `dev` sem parar para perguntar.
 
 ## Como registrar problemas
 - Prioridade: P0 (sistema fora ou perda de dados), P1 (essencial comprometido), P2 (relevante com alternativa), P3 (baixo impacto). Não classificar por impressão.
