@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import LearningActivitiesPanel from '@/LearningActivitiesPanel';
 import {
@@ -75,10 +75,11 @@ export default function LearningTrackPage({
 
   // another video of the same day asked by the address: it comes to the stage as a tap on the list brings it (what was
   // watched is saved first), and the day is not loaded again
-  useEffect(() => {
+  const followAddress = useEffectEvent(() => {
     const lesson = experienceRef.current && askedLesson(experienceRef.current.lessons, asked.current);
     if (lesson) void selectLesson(lesson);
-  }, [askedVideoId, resumeLessonId]);
+  });
+  useEffect(() => { followAddress(); }, [askedVideoId, resumeLessonId]);
 
   function handlePlayerEvent(event: PlayerEvent): void | Promise<boolean> {
     switch (event.type) {
