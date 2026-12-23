@@ -105,9 +105,6 @@ export interface VideoSubject { id: string; name: string }
 export function listVideoSubjects(): Promise<VideoSubjects[]> {
   return requestJson<VideoSubjects[]>('/api/platform/catalog/video-subjects');
 }
-export function setVideoSubjects(videoId: string, subjectIds: string[]): Promise<VideoSubjects> {
-  return requestJson<VideoSubjects>(`/api/platform/catalog/videos/${videoId}/subjects`, { method: 'PUT', body: JSON.stringify({ subjectIds }) });
-}
 
 /** Many videos at once: `add` is put on every one, `remove` taken from every one, the rest stays. */
 export interface BulkVideoChange { videoIds: string[]; add: string[]; remove: string[] }
