@@ -37,6 +37,7 @@ import CompanyContext from './companies/CompanyContext';
 import { UnitMenu, UnitScopeProvider } from './trainings/unitScope';
 import LearningPage, { type LearningSummary } from './LearningPage';
 import { countOf } from './learning/trainings';
+import { forgetMyPhoto } from './learning/MyPhoto';
 import { isCompanyPanelMode } from './companies/companyContextMode';
 import { linkedTraining } from './trainings/trainingLink';
 
@@ -536,6 +537,7 @@ function ProtectedPortal({
   // the phone menu (sheet) closes whenever the page changes, including after tapping one of its links
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   useEffect(() => { setIsMenuOpen(false); }, [location.pathname]);
+  useEffect(() => { if (location.pathname === '/perfil') forgetMyPhoto(); }, [location.pathname]);
   // a tab left open picks a new version up on the next change of page, instead of showing screens that were replaced
   useNewVersionReload(location.pathname);
 
