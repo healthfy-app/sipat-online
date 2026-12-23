@@ -26,7 +26,7 @@ public sealed class QuoteRequestEntity
     /// <summary>The number printed on the PDF, which the buyer quotes back.</summary>
     public string Number { get; set; } = string.Empty;
 
-    /// <summary>"pdf" or "email".</summary>
+    /// <summary>"pdf", "email", or "email-held" when the site's limit held the e-mail back.</summary>
     public string Delivery { get; set; } = string.Empty;
 
     /// <summary>"planos" (the home page) or "compra" (the checkout).</summary>
