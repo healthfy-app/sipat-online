@@ -49,7 +49,6 @@ public static class IdentityModule
         services.AddScoped<UnitCoordination>();
         services.AddScoped<UserAccess>();
         services.AddScoped<UserJournal>();
-        services.AddScoped<ManagedUsers>();
         services.AddScoped<AccountAccess>();
         services.AddScoped<AccountOpening>();
         services.AddScoped<CompanyPeopleAccess>();

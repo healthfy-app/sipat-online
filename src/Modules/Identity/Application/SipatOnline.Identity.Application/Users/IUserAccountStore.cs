@@ -25,7 +25,4 @@ public interface IUserAccountStore
         CancellationToken cancellationToken);
 
     Task<Result<User>> UpdateAsync(User user, CancellationToken cancellationToken);
-
-    /// <summary>What the account is in the company; null when it is not of it.</summary>
-    Task<AccountStanding?> StandingAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken);
 }

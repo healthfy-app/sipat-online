@@ -110,7 +110,5 @@ public sealed class ProvisionPlatformUserTests
             throw new NotSupportedException();
 
         public Task<Result<User>> UpdateAsync(User user, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<AccountStanding?> StandingAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

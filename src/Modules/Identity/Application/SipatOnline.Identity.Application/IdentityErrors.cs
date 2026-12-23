@@ -21,12 +21,8 @@ public static class IdentityErrors
     public static DomainError OnlyOperationAppoints { get; } =
         new("identity.role.assignment_forbidden", "Só a SIPAT Online escolhe os administradores da empresa.", ErrorKind.Forbidden);
 
-    public static DomainError UserNotFound { get; } = new("user.not_found", "O usuário não foi encontrado.", ErrorKind.NotFound);
     public static DomainError CollaboratorNotFound { get; } = new("user.not_found", "O colaborador não foi encontrado.", ErrorKind.NotFound);
     public static DomainError AdministratorNotFound { get; } = new("user.not_found", "O administrador não foi encontrado.", ErrorKind.NotFound);
-    public static DomainError OwnAccess { get; } = new("identity.self", "Você não pode mudar o seu próprio acesso.", ErrorKind.Conflict);
-    public static DomainError AdministratorAccount { get; } = Forbidden("Só a SIPAT Online muda a conta de um administrador da empresa.");
-    public static DomainError CoordinatorAccount { get; } = Forbidden("Quem cuida de um coordenador é o administrador da empresa.");
 
     /// <summary>The company never stays without an active administrator.</summary>
     public static DomainError LastAdministrator { get; } = new(

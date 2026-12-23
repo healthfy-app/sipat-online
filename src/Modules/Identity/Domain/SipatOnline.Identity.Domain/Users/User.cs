@@ -29,7 +29,8 @@ public sealed class User
 
     public DateTimeOffset CreatedAt { get; }
 
-    public bool IsActive { get; private set; }
+    /// <summary>Whether they still have the access. It is given and taken for many at once, with the company held, so not here.</summary>
+    public bool IsActive { get; private init; }
 
     public static Result<User> Create(
         TenantId tenantId,
@@ -136,27 +137,5 @@ public sealed class User
 
         DisplayName = displayNameResult.Value;
         return Result<User>.Success(this);
-    }
-
-    public bool Deactivate()
-    {
-        if (!IsActive)
-        {
-            return false;
-        }
-
-        IsActive = false;
-        return true;
-    }
-
-    public bool Reactivate()
-    {
-        if (IsActive)
-        {
-            return false;
-        }
-
-        IsActive = true;
-        return true;
     }
 }

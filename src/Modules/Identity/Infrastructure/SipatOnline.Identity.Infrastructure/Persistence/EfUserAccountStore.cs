@@ -112,7 +112,7 @@ public sealed class EfUserAccountStore(
         if (identityUser is null)
         {
             return Result<User>.Failure(
-                IdentityErrors.UserNotFound);
+                IdentityErrors.CollaboratorNotFound);
         }
 
         if (!string.Equals(identityUser.DisplayName, user.DisplayName.Value, StringComparison.Ordinal))
@@ -127,14 +127,6 @@ public sealed class EfUserAccountStore(
             ? Result<User>.Success(user)
             : Result<User>.Failure(
                 IdentityErrors.UpdateFailed);
-    }
-
-    public async Task<AccountStanding?> StandingAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken)
-    {
-        var account = await dbContext.People(tenantId.Value).AsNoTracking().Where(user => user.Id == userId.Value)
-            .Select(user => new { user.UnitId }).SingleOrDefaultAsync(cancellationToken);
-        return account is null ? null : new AccountStanding(
-            (await CompanyLevels.OfAsync(dbContext, tenantId.Value, [userId.Value], cancellationToken)).GetValueOrDefault(userId.Value), account.UnitId);
     }
 
     private static DomainError MapIdentityErrors(IdentityResult result)

@@ -111,24 +111,9 @@ public sealed class UserTests
     }
 
     [Fact]
-    public void Deactivate_AndReactivate_AreIdempotent()
-    {
-        var user = CreateUser();
-
-        Assert.True(user.Deactivate());
-        Assert.False(user.Deactivate());
-        Assert.False(user.IsActive);
-
-        Assert.True(user.Reactivate());
-        Assert.False(user.Reactivate());
-        Assert.True(user.IsActive);
-    }
-
-    [Fact]
     public void Rename_WhenInactive_ReturnsError()
     {
-        var user = CreateUser();
-        user.Deactivate();
+        var user = User.Reconstitute(UserId.New(), TenantId.New(), "Mat-001", "Ana Silva", CreatedAt, isActive: false).Value;
 
         var result = user.Rename("Maria Souza");
 
