@@ -1,5 +1,6 @@
 import type { SipatEvent } from '@/api';
-import { ApiError, requestJson } from '@/api/http';
+import { ApiError } from '@/api/apiError';
+import { requestJson } from '@/api/http';
 
 /** The training of the address, however many the company has; null when there is none, or it is not theirs to see. */
 export async function findSipatEvent(id: string): Promise<SipatEvent | null> {
