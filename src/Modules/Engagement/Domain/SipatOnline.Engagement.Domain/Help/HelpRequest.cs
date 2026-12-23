@@ -57,16 +57,15 @@ public sealed class HelpRequest
         WaitingSince ??= now;
     }
 
-    /// <summary>Who answers wrote: it is the turn of who asked. The message it answered with is told once kept (<see cref="AnswerIs"/>).</summary>
-    public void Answered(DateTimeOffset now)
+    /// <summary>Who answers wrote, in the message of this number: it is the turn of who asked, and there is something they have not read.</summary>
+    public void Answered(long messageId, DateTimeOffset now)
     {
         Reopen(now);
         Status = HelpStatus.Answered;
         WaitingSince = null;
         FirstAnsweredAt ??= now;
+        LastAnswerId = messageId;
     }
-
-    public void AnswerIs(long messageId) => LastAnswerId = messageId;
 
     /// <summary>It is over, for whichever side says so; what was said stays, and writing in it opens it again. False when it already was.</summary>
     public bool Close(Guid by, DateTimeOffset now)

@@ -20,7 +20,6 @@ internal static class ChatServices
         services.AddScoped<IChatDirectory, EfChatDirectory>();
         services.AddScoped<IChatPosts, EfChatPosts>();
         services.AddScoped<IChatPresence, EfChatPresence>();
-        services.AddScoped<IChatPace, ChatPace>();
         services.AddScoped<ChatPageReading>();
         services.AddScoped<ChatAccess>();
         services.AddScoped<ChatWriting>();

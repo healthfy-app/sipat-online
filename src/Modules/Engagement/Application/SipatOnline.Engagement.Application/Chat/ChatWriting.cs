@@ -2,12 +2,13 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Auditing;
 using SipatOnline.Engagement.Application.Comments;
+using SipatOnline.Engagement.Application.Paces;
 using SipatOnline.Engagement.Domain.Chat;
 
 namespace SipatOnline.Engagement.Application.Chat;
 
 /// <summary>Whether this person may write this text now. The attempts refused for what they carry are written down; what was typed is not.</summary>
-public sealed class ChatWriting(IChatPresence presence, IChatPace pace, IBlockedWords words, AuditedChange changes, AuditLines lines)
+public sealed class ChatWriting(IChatPresence presence, IWritingPace pace, IBlockedWords words, AuditedChange changes, AuditLines lines)
 {
     /// <summary>The text cleaned, when it may be written.</summary>
     public async Task<Result<string>> CheckAsync(ChatViewer viewer, string? text, CancellationToken cancellationToken)

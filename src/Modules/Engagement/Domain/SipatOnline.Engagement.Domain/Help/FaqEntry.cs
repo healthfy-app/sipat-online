@@ -8,7 +8,7 @@ public sealed class FaqEntry(Guid id, int position, DateTimeOffset createdAt)
     public string Answer { get; private set; } = string.Empty;
     public string Subject { get; private set; } = HelpSubjects.Other;
     public HelpAudience Audience { get; private set; }
-    public int Position { get; private set; } = position;
+    public int Position { get; } = position;
     public bool Published { get; private set; }
     public DateTimeOffset CreatedAt { get; } = createdAt;
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -20,8 +20,6 @@ public sealed class FaqEntry(Guid id, int position, DateTimeOffset createdAt)
         (Question, Answer, Subject, Audience, Published) = (question, answer, subject, audience, published);
         (UpdatedAt, UpdatedBy) = (now, by);
     }
-
-    public void MoveTo(int position) => Position = position;
 
     /// <summary>One already kept, as it was.</summary>
     public static FaqEntry Kept(Guid id, string question, string answer, string subject, HelpAudience audience, int position, bool published,

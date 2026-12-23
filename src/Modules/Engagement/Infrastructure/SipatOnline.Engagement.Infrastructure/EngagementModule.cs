@@ -5,6 +5,7 @@ using SipatOnline.Engagement.Infrastructure.Chat;
 using SipatOnline.Engagement.Infrastructure.Comments;
 using SipatOnline.Engagement.Infrastructure.Help;
 using SipatOnline.Engagement.Infrastructure.Mutes;
+using SipatOnline.Engagement.Infrastructure.Paces;
 using SipatOnline.Engagement.Infrastructure.People;
 using SipatOnline.Infrastructure;
 using SipatOnline.Learning.Contracts;
@@ -16,6 +17,7 @@ public static class EngagementModule
 {
     public static IServiceCollection AddEngagementModule(this IServiceCollection services)
     {
+        services.AddPaces();
         services.AddMutes();
         services.AddChat();
         services.AddComments();

@@ -1,7 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Auditing;
-using SipatOnline.Engagement.Application.Help;
+using SipatOnline.Engagement.Application.Paces;
 using SipatOnline.Engagement.Domain.Comments;
 
 namespace SipatOnline.Engagement.Application.Comments;
