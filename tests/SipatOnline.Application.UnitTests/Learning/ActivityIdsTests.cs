@@ -35,6 +35,17 @@ public sealed class ActivityIdsTests
         Assert.Empty(ActivityIds.ActivityMoves(Day(Quiz, Puzzle), [], Day(Quiz, Puzzle), [], ["placement-0", "placement-1"]));
     }
 
+    [Fact]
+    public void The_answers_inside_a_video_go_with_it_even_one_of_a_game_it_does_not_list()
+    {
+        var day = new LearningContentSnapshot(true, [], [], [
+            new SnapshotVideo(Guid.NewGuid(), [new VideoCheckpoint(10, Quiz)]), new SnapshotVideo(Guid.NewGuid(), [new VideoCheckpoint(10, Puzzle)])]);
+
+        var moves = ActivityIds.VideoMoves(day, [(0, 2), (1, 1)], ["checkpoint-0-3", "checkpoint-1-0", "placement-0"]);
+
+        Assert.Equal([("checkpoint-0-0", "checkpoint-2-0"), ("checkpoint-0-3", "checkpoint-2-3")], moves);
+    }
+
     [Theory]
     [InlineData("checkpoint-2-0", 2)]
     [InlineData("checkpoint-x-0", null)]

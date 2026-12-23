@@ -9,7 +9,7 @@ namespace SipatOnline.Learning.Application.Distribution;
 /// Gives a company's published training a course from the catalog, and answers with the track made of it; given before, only
 /// its extras follow.
 /// </summary>
-public sealed class DistributeCourse(CompanyLearningAccess companies, ICourseReads courses, ITrackExtras extras,
+public sealed class DistributeCourse(CompanyLearningAccess companies, ICourseReads courses, DayRefresh refresh,
     TrackCreation creation, DistributionAudit audit, IApplicationUnitOfWork unitOfWork) : IUseCase<DistributeCourseCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(DistributeCourseCommand command, CancellationToken cancellationToken)
@@ -37,7 +37,7 @@ public sealed class DistributeCourse(CompanyLearningAccess companies, ICourseRea
     private async Task FollowExtrasAsync(Guid companyId, Guid trackId, PlatformCourse course, CancellationToken cancellationToken)
     {
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        if (!await extras.MergeAsync(companyId, trackId, course, cancellationToken)) return;
+        if (!await refresh.BringExtrasAsync(companyId, trackId, course, cancellationToken)) return;
         await audit.WriteAsync(new AuditRecord(audit.UserId!, new TenantId(companyId), "learning.course.extras_updated",
             "learning_track", trackId.ToString("D"), audit.Now), cancellationToken);
         await transaction.CommitAsync(cancellationToken);

@@ -6,7 +6,7 @@ using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Learning.Application.Distribution;
 
-public sealed class DayDelivery(DayPreparation preparation, TrackCreation creation, IDayTracks tracks, IDayAssignments assignments,
+public sealed class DayDelivery(DayPreparation preparation, DayPublishing publishing, IDayTracks tracks, IDayAssignments assignments,
     DistributionAudit audit, IApplicationUnitOfWork unitOfWork)
 {
     /// <summary>
@@ -32,23 +32,14 @@ public sealed class DayDelivery(DayPreparation preparation, TrackCreation creati
     private async Task<Result<ProgramApplication>> DeliverDaysAsync(Guid tenantId, Guid sipatId, IReadOnlyList<ProgramDay> days,
         List<PlatformCourse> courses, Guid auditSubjectId, string auditAction, string auditSubjectType, CancellationToken token)
     {
-        int created = 0, updated = 0, kept = 0;
+        var outcomes = new List<DayOutcome>(courses.Count);
         var over = await tracks.IsOverAsync(tenantId, sipatId, audit.Now, token);
         for (var index = 0; index < courses.Count; index++)
         {
-            var course = courses[index];
-            var trackId = await tracks.FindAsync(tenantId, sipatId, course.Id, token);
-            if (trackId is null)
-            {
-                var made = await creation.CreateAsync(tenantId, sipatId, course, token);
-                if (!made.IsSuccess) return Result<ProgramApplication>.Failure(made.Error);
-                trackId = made.Value;
-                created++;
-            }
-            else if (await tracks.RefreshAsync(tenantId, trackId.Value, course, over, token)) updated++;
-            else kept++;
-
-            await tracks.PlaceAsync(tenantId, trackId.Value, days[index], index + 1, token);
+            var published = await publishing.PublishAsync(tenantId, sipatId, courses[index], over, token);
+            if (!published.IsSuccess) return published.Error;
+            outcomes.Add(published.Value.Outcome);
+            await tracks.PlaceAsync(tenantId, published.Value.TrackId, days[index], index + 1, token);
         }
 
         await tracks.SetOpeningAsync(tenantId, sipatId, token);
@@ -58,6 +49,9 @@ public sealed class DayDelivery(DayPreparation preparation, TrackCreation creati
         await audit.WriteAsync(new AuditRecord(audit.UserId ?? "system", new TenantId(tenantId), auditAction,
             auditSubjectType, auditSubjectId.ToString("D"), audit.Now), token);
         await tracks.SaveAsync(token);
-        return Result<ProgramApplication>.Success(new ProgramApplication(courses.Count, created, updated, kept, over));
+        return Result<ProgramApplication>.Success(new ProgramApplication(courses.Count,
+            Count(DayOutcome.Created), Count(DayOutcome.Updated), Count(DayOutcome.Kept), over));
+
+        int Count(DayOutcome wanted) => outcomes.Count(outcome => outcome == wanted);
     }
 }
