@@ -9,19 +9,14 @@ namespace SipatOnline.Learning.Application.Distribution;
 public sealed class AssignmentDelivery(IDistributionPeople placed, IMissingDays missing, IAssignedDays days) : IDayAssignments
 {
     /// <summary>
-    /// Gives the active participants of a company (or one of them) the days of the trainings that are live and are for
-    /// them, where they do not have them yet. Days are delivered when a training is published, so people who arrive later
-    /// — a new hire, an import after the publication — are caught up here. A day taken away on purpose (revoked) is not
-    /// given back.
+    /// Gives these people the days of the trainings that are live and are for them, where they do not have them yet. Days
+    /// are delivered when a training is published, so people who arrive later — a new hire, an import after the
+    /// publication — are caught up here. A day taken away on purpose (revoked) is not given back.
     /// </summary>
-    public async Task<int> EnsureAssignmentsAsync(Guid tenantId, Guid? onlyParticipantId, CancellationToken token) =>
-        (await missing.GiveAsync(tenantId, onlyParticipantId is Guid one ? [one] : null, null, token)).Count;
-
-    /// <summary>The same, for the people just created (an import): only they are looked at.</summary>
     public async Task<int> EnsureAssignmentsAsync(Guid tenantId, IReadOnlyCollection<Guid> participantIds, CancellationToken token) =>
         participantIds.Count == 0 ? 0 : (await missing.GiveAsync(tenantId, participantIds, null, token)).Count;
 
-    public Task<int> CatchUpAsync(Guid tenantId, CancellationToken token) => EnsureAssignmentsAsync(tenantId, onlyParticipantId: null, token);
+    public async Task<int> CatchUpAsync(Guid tenantId, CancellationToken token) => (await missing.GiveAsync(tenantId, null, null, token)).Count;
 
     /// <summary>
     /// People changed unit or sector: they get the live trainings of where they are now, and lose the ones they only had

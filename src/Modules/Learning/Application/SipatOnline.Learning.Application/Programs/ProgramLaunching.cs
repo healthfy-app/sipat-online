@@ -32,7 +32,7 @@ public sealed class ProgramLaunching(
         if (days.FirstOrDefault(day => day.Date is null) is { } undated && (await contents.ScheduleAsync(sipat.CourseId, cancellationToken)).OpensByDay)
             return Result<ProgramApplication>.Failure(ProgramErrors.Undated(undated.Title));
 
-        await publishing.PublishAsync(sipat, cancellationToken);
+        if (await publishing.PublishAsync(sipat, cancellationToken) is { } refused) return Result<ProgramApplication>.Failure(refused);
         return await delivery.ApplyDaysAsync(sipat.TenantId, sipatId, days, sipat.CourseId, cancellationToken);
     }
 }

@@ -11,9 +11,9 @@ internal sealed class OneTraining(DateTimeOffset endsAt) : IProgramTrainings
 
     public Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-    public void Publish(Guid sipatId) => throw new NotSupportedException();
+    public Task<DomainError?> PublishAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-    public void SetPeriod(Guid sipatId, DateTimeOffset startsAt, DateTimeOffset endsAt) => throw new NotSupportedException();
+    public Task<DomainError?> SetPeriodAsync(Guid sipatId, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public Task<ProgramUse> UseAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
 

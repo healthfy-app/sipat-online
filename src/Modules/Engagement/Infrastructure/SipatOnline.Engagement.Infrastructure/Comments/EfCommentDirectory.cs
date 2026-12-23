@@ -1,11 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Infrastructure.Profile;
-using SipatOnline.Learning.Application;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 
@@ -31,7 +29,7 @@ public sealed class EfCommentDirectory(PlatformDbContext db, TimeProvider clock)
 
     public async Task<CommentPlace?> PlaceAsync(CommentViewer viewer, Guid trackId, Guid lessonId, CancellationToken cancellationToken)
     {
-        var today = DayOpening.Today(clock);
+        var today = Brasilia.Today(clock);
         return await (from assignment in db.LearningAssignments.AsNoTracking()
                       join track in db.LearningTracks.AsNoTracking() on assignment.TrackId equals track.Id
                       join lesson in db.LearningLessons.AsNoTracking() on track.CurrentRevisionId equals (Guid?)lesson.RevisionId
