@@ -2,8 +2,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Domain.Users;
-using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.DevelopmentData;
 

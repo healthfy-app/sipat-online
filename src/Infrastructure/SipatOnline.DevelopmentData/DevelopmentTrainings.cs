@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.DevelopmentData.Videos;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Sipats;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Learning.Distribution;
+using SipatOnline.Infrastructure.Persistence.Sipats;
 using SipatOnline.Learning.Contracts;
 using SipatOnline.Learning.Domain.Assignments;
 using SipatOnline.Learning.Domain.Tracks;

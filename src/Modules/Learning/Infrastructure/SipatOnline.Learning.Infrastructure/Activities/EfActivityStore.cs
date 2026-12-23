@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application.Plans;
+using SipatOnline.Infrastructure.Persistence.Learning;
 using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Activities;
 using SipatOnline.Learning.Application.Distribution;

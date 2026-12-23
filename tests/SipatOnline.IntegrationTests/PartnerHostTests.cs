@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.IntegrationTests;
 

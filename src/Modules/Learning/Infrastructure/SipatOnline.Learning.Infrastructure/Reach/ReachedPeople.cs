@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Learning.Application.Reach;
 
 namespace SipatOnline.Learning.Infrastructure.Reach;

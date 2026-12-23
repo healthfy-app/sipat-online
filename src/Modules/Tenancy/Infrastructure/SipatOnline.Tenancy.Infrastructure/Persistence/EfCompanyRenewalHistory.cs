@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Tenancy.Application.Companies;
 
 namespace SipatOnline.Tenancy.Infrastructure.Persistence;

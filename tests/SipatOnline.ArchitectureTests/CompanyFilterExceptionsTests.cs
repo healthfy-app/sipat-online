@@ -61,6 +61,6 @@ public sealed class CompanyFilterExceptionsTests
     [Fact]
     public void Query_filters_are_turned_off_only_through_AcrossCompanies() =>
         Assert.Equal(
-            new[] { Infrastructure + "CompanyFilter.cs" },
+            new[] { Infrastructure + "Persistence/CompanyFilter.cs" },
             RepositoryFiles.Source(".cs").Where(path => Ignore.IsMatch(RepositoryFiles.Read(path))));
 }

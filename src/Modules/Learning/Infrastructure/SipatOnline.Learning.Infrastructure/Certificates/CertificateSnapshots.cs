@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SipatOnline.Infrastructure.Persistence.Learning;
 using SipatOnline.Learning.Application.Certificates;
 
 namespace SipatOnline.Learning.Infrastructure.Certificates;

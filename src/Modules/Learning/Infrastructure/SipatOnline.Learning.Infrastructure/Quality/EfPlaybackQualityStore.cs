@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Learning.Application.Quality;
 using SipatOnline.Learning.Domain.Quality;
 

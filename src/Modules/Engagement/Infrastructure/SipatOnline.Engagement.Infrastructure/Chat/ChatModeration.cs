@@ -1,6 +1,6 @@
 using SipatOnline.Engagement.Application.Chat;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Chat;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Chat;
 
 namespace SipatOnline.Engagement.Infrastructure.Chat;
 

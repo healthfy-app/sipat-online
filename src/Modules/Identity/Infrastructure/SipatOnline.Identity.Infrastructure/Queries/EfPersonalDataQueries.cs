@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Contracts;
 using SipatOnline.Identity.Application.Profile;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Queries;

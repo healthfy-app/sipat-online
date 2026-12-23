@@ -2,8 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Engagement.Application.Chat;
 using SipatOnline.Engagement.Application.Chat.Platform;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Chat;
 

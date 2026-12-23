@@ -4,9 +4,10 @@ using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Application.Comments.Moderation;
 using SipatOnline.Engagement.Domain.Comments;
 using SipatOnline.Engagement.Domain.Text;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Comments;
+using SipatOnline.Infrastructure.Persistence.Identity;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;

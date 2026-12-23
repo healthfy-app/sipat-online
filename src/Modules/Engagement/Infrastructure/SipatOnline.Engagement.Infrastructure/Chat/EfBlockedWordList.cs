@@ -3,8 +3,8 @@ using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.Engagement.Application.Chat;
 using SipatOnline.Engagement.Application.Chat.Platform;
 using SipatOnline.Engagement.Infrastructure.Comments;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Chat;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Chat;
 
 namespace SipatOnline.Engagement.Infrastructure.Chat;
 

@@ -1,8 +1,8 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Engagement.Application.Comments;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Comments;
+using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 

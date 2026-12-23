@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.DevelopmentData.Videos;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Learning.Catalog;
+using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Learning.Domain.Catalog;
 
 namespace SipatOnline.DevelopmentData.Demo;

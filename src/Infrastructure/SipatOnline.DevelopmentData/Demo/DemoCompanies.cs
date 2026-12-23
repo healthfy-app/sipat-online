@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Configuration;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 
 namespace SipatOnline.DevelopmentData.Demo;
 

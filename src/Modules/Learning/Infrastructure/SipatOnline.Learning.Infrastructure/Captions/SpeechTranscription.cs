@@ -1,5 +1,3 @@
-using SipatOnline.Learning.Domain.Captions;
-
 namespace SipatOnline.Learning.Infrastructure.Captions;
 
 /// <summary>Hears a video: its sound from the stored 720p (ffmpeg), cut into pieces, and Whisper on each of them.</summary>

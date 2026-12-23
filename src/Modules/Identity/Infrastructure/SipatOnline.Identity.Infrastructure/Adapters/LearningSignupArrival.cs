@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Infrastructure.Persistence;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Adapters;

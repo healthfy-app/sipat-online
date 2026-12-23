@@ -1,7 +1,7 @@
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Domain.Signup;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Signup;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity.Signup;
 
 namespace SipatOnline.Identity.Infrastructure.Signup;
 

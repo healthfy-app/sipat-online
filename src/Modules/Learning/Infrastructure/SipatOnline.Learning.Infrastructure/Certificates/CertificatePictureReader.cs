@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 using PdfSharp.Drawing;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Pictures;
 using SipatOnline.Learning.Application.Certificates;
 
 namespace SipatOnline.Learning.Infrastructure.Certificates;

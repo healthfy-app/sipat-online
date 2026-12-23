@@ -2,10 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Application.Help;
 using SipatOnline.Engagement.Domain.Help;
 using SipatOnline.Engagement.Domain.Text;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Help;
-using SipatOnline.Infrastructure.Profile;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Help;
+using SipatOnline.Infrastructure.Persistence.Identity;
+using SipatOnline.Infrastructure.Persistence.Identity.Profile;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 
 namespace SipatOnline.Engagement.Infrastructure.Help;
 

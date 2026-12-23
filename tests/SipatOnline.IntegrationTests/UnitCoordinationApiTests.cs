@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
+using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.IntegrationTests;
 
@@ -133,7 +133,7 @@ public sealed class UnitCoordinationApiTests
     private static async Task<IReadOnlyList<(Guid User, Guid Unit)>> CoordinationsAsync(TrainingAudienceScenario company)
     {
         await using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateAsyncScope(company.Factory.Services);
-        var db = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<SipatOnline.Infrastructure.PlatformDbContext>(scope.ServiceProvider);
+        var db = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<PlatformDbContext>(scope.ServiceProvider);
         return (await db.UnitCoordinators.AsNoTracking().OrderBy(item => item.CreatedAt).ToListAsync()).Select(item => (item.UserId, item.UnitId)).ToArray();
     }
 

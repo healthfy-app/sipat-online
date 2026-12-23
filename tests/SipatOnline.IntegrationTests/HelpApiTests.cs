@@ -9,8 +9,8 @@ using SipatOnline.Engagement.Domain.Help;
 using SipatOnline.Engagement.Infrastructure.Help;
 using SipatOnline.Identity.Endpoints.Platform;
 using SipatOnline.Identity.Endpoints.Sessions;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Help;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Help;
 using SipatOnline.Tenancy.Application.Provisioning;
 
 namespace SipatOnline.IntegrationTests;

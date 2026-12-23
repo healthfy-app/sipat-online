@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Sipats.Application.TrainingLinks;
 using SipatOnline.Sipats.Domain.Sipats;
 
