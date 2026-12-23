@@ -101,6 +101,6 @@ public sealed class UploadVideoTests
     }
 
     private static Task<BuildingBlocks.Domain.Result<PlatformCourseVideo>> SendAsync(VideoScene scene, NewVideoDetails details) =>
-        new UploadVideo(scene.NewVideos, scene.Conversion, scene.Storage)
+        new UploadVideo(scene.Acceptance, scene.NewVideos, scene.Conversion, scene.Storage)
             .HandleAsync(new UploadVideoCommand(new VideoFile(Stream.Null, "video/mp4", 2_000), details), default);
 }

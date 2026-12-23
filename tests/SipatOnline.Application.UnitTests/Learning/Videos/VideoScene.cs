@@ -55,11 +55,16 @@ internal sealed class VideoScene
 
     public FakeVideoPictures Pictures { get; } = new();
 
+    /// <summary>The room of the company a video is sent for.</summary>
+    public FakeCompanyVideoAccounts Accounts { get; init; } = new();
+
     public PlatformCourse? Course { get; set; }
 
     public VideoLinkOptions Links { get; } = new();
 
-    public NewVideos NewVideos => new(Access, Course is null ? new FakeCourseReads() : new FakeCourseReads(Course), Library, Grids, Conversion, UnitOfWork);
+    public VideoAcceptance Acceptance => new(Access, Course is null ? new FakeCourseReads() : new FakeCourseReads(Course));
+
+    public NewVideos NewVideos => new(Access, Library, Grids, Conversion, Accounts, Changes);
 
     public ChunkedUploads Chunked => new(Access, Bucket);
 

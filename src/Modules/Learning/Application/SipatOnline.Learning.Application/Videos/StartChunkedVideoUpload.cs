@@ -10,7 +10,7 @@ namespace SipatOnline.Learning.Application.Videos;
 /// there. Without a ticket, direct upload is off and the browser uses the multipart form.
 /// </summary>
 public sealed class StartChunkedVideoUpload(
-    CatalogAccess access, NewVideos newVideos, IChunkedVideoUploadStore bucket, IVideoLibraryStore library)
+    CatalogAccess access, VideoAcceptance acceptance, IChunkedVideoUploadStore bucket, IVideoLibraryStore library)
     : IUseCase<StartChunkedVideoUploadCommand, ChunkedUploadOpening>
 {
     public async Task<Result<ChunkedUploadOpening>> HandleAsync(StartChunkedVideoUploadCommand command, CancellationToken cancellationToken)
@@ -25,7 +25,7 @@ public sealed class StartChunkedVideoUpload(
         if (!string.IsNullOrWhiteSpace(command.Title))
         {
             var details = new NewVideoDetails(command.Title, Math.Max(command.DurationMilliseconds ?? 1, 1), OwnerId: command.OwnerId);
-            var accepted = await newVideos.AcceptAsync(details, cancellationToken);
+            var accepted = await acceptance.AcceptAsync(details, cancellationToken);
             if (!accepted.IsSuccess) return accepted.Error;
             named = accepted.Value;
         }

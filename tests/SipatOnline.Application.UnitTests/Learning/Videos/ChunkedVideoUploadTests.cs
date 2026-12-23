@@ -97,7 +97,7 @@ public sealed class ChunkedVideoUploadTests
     }
 
     private static Task<BuildingBlocks.Domain.Result<ChunkedUploadOpening>> StartAsync(VideoScene scene, StartChunkedVideoUploadCommand command) =>
-        new StartChunkedVideoUpload(scene.Access, scene.NewVideos, scene.Bucket, scene.Library).HandleAsync(command, default);
+        new StartChunkedVideoUpload(scene.Access, scene.Acceptance, scene.Bucket, scene.Library).HandleAsync(command, default);
 
     private static Task<BuildingBlocks.Domain.Result<IReadOnlyList<SignedUploadPart>>> SignAsync(
         VideoScene scene, IReadOnlyList<int> parts, string uploadId = "upload-1") =>
