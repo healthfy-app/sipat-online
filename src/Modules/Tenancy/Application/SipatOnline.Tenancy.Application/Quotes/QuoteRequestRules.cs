@@ -38,7 +38,7 @@ public static partial class QuoteRequestRules
         address.Address == email && address.Host.Contains('.', StringComparison.Ordinal);
 
     /// <summary>
-    /// Whether a text carries a site address ("http://", "www." or a domain such as "exemplo.com.br") or a control character.
+    /// Whether a text carries a site address (a scheme such as http or https, "www." or a domain such as "exemplo.com.br") or a control character.
     /// The name and the company of a quote go out in an e-mail signed by SIPAT Online, where they would read as our link.
     /// </summary>
     public static bool HasSiteAddress(string text) => text.Any(char.IsControl) || SiteAddress().IsMatch(text);
