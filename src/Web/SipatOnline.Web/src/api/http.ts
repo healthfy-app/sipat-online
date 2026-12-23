@@ -129,6 +129,10 @@ export interface PlanRefusal { plan: CompanyPlan; feature?: string }
 export const companyClosed = 'sipat:company-closed';
 export interface ClosedRefusal { accessUntil?: string; company?: string }
 
+/** Said on the window around every change sent to the server: what a screen kept of a read is stale (see collaborators/companyPeople). */
+export const written = 'sipat:written';
+const sayWritten = () => { if (typeof window !== 'undefined') window.dispatchEvent(new Event(written)); };
+
 /** A token asked on a stuck mobile network gives up, so the writes waiting for it fail and retry instead of hanging. */
 const ANTIFORGERY_TIMEOUT_MS = 15_000;
 
@@ -226,14 +230,16 @@ export async function request(
       throw error;
     }
   };
-  let response = await send();
+  // before and after: a read made while the change was on its way may have the old answer
+  if (writes) sayWritten();
+  let response = await send().finally(() => { if (writes) sayWritten(); });
 
   // The token is tied to the signed-in person: after a login, logout or expired session it is stale.
   // Fetch a fresh one and send once more.
   if (writes && await isAntiforgeryRejection(response)) {
     cachedAntiforgeryToken = null;
     headers.set('X-CSRF-TOKEN', await currentAntiforgeryToken());
-    response = await send();
+    response = await send().finally(sayWritten);
   }
 
   if (response.status >= 500) reportFailedRequest(method, path, response.status);

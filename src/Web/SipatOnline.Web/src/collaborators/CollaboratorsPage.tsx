@@ -8,7 +8,7 @@ import { unplacedName, useUnitScope } from '@/trainings/unitScope';
 import { forWhom, useAudiences } from '@/trainings/useAudiences';
 import { filterByTraining, useTrainingFilter } from '@/trainings/useTrainingFilter';
 import {
-  changeUserStatus, getCompanyRegistry, listAllParticipants, listLearningParticipation, listParticipantProfiles, NO_UNIT, partnerActing,
+  changeUserStatus, NO_UNIT, partnerActing,
   type CompanyLevel, type CompanyRegistry, type LearningParticipantProgress, type MovedCoordinator, type ParticipantAccount, type ParticipantProfile,
 } from '@/api';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,7 @@ import { companyReportCsv, reportFileName } from '@/participantReports';
 import { DeleteAccountsDialog, PromoteDialog, ResetPasswordsDialog } from './AccountDialogs';
 import AddCollaboratorsDialog from './AddCollaboratorsDialog';
 import CollaboratorsTable from './CollaboratorsTable';
+import { companyParticipants, companyParticipation, companyProfiles, companyRegistry, forgetCompanyPeople } from './companyPeople';
 import { downloadCsv } from './csvFile';
 import EditCollaboratorDialog from './EditCollaboratorDialog';
 import { may } from './levels';
@@ -91,9 +92,9 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
     // with a unit chosen at the top, the server sends its people only
     // switching unit quickly: only the last answer asked for is shown
     const asked = ++lastLoad.current;
-    const extras = Promise.allSettled([place ? listParticipantProfiles(place) : listParticipantProfiles(), getCompanyRegistry()]);
+    const extras = Promise.allSettled([companyProfiles(place), companyRegistry()]);
     try {
-      const [accounts, participation] = await Promise.all([place ? listAllParticipants(place) : listAllParticipants(), place ? listLearningParticipation(place) : listLearningParticipation()]);
+      const [accounts, participation] = await Promise.all([companyParticipants(place), companyParticipation(place)]);
       if (asked !== lastLoad.current) return;
       setPeople(accounts); setRows(participation);
     } catch (failure) {
@@ -108,6 +109,8 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
     if (failure) setError(current => current || getErrorMessage(failure));
   }, [place]);
   useEffect(() => { void load(); }, [load]);
+  // after a change made here, what was read before it does not count
+  const reload = () => { forgetCompanyPeople(); return load(); };
 
   // the list of people opens on all the trainings; one chosen shows who receives it
   const training = useTrainingFilter(rows, { startOnAll: true });
@@ -189,12 +192,12 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
     const done = targets.length - failed.length;
     setNotice(`${pluralize(done, 'colaborador', 'colaboradores')} ${active ? (done === 1 ? 'reativado' : 'reativados') : (done === 1 ? 'inativado' : 'inativados')}.`);
     if (failed.length > 0) setError(`Não foi possível alterar: ${failed.join(', ')}.`);
-    await load();
+    await reload();
   }
 
 
-  const accountsChanged = (message: string) => { setAccountAction(null); setSelected(new Set()); setError(''); setNotice(message); void load(); };
-  const refreshWith = async (message: string) => { setEditing(null); setAdding(false); if (message) setNotice(message); await load(); };
+  const accountsChanged = (message: string) => { setAccountAction(null); setSelected(new Set()); setError(''); setNotice(message); void reload(); };
+  const refreshWith = async (message: string) => { setEditing(null); setAdding(false); if (message) setNotice(message); await reload(); };
   const edited = async (message: string, person?: MovedCoordinator) => { await refreshWith(message); if (person && canDelegate) setMoved({ people: [person], message }); };
   /** Who can be given a unit: with access, and not of the administration, who already reaches all of them. */
   const delegable = (person: ParticipantAccount) => canDelegate && person.isActive && person.level !== 'Administrator';
@@ -301,8 +304,8 @@ export default function CollaboratorsPage({ canAppoint = false, canDelegate = fa
 
     {editing && <EditCollaboratorDialog onClose={() => setEditing(null)} onSaved={edited} person={editing} profiles={profiles ? [...profiles.values()] : []} profile={profiles ? (profiles.get(editing.id) ?? { id: editing.id, registrationNumber: null, email: null, phone: null, unitId: null, sectorId: null }) : undefined} registry={registry} />}
     {placing && registry && profiles && <PlacementDialog onClose={() => setPlacing(false)} onRegistryChanged={setRegistry} people={placeable.map(person => person.id)} profiles={profiles} registry={registry}
-      onSaved={async (message, people) => { setPlacing(false); setSelected(new Set()); setError(''); setNotice(message); await load(); if (people.length > 0 && canDelegate) setMoved({ people, message }); }} />}
-    {moved && <MovedCoordinatorsDialog moved={moved.people} onDone={async message => { setMoved(null); if (message) { setNotice(`${moved.message} ${message}`); await load(); } }} />}
+      onSaved={async (message, people) => { setPlacing(false); setSelected(new Set()); setError(''); setNotice(message); await reload(); if (people.length > 0 && canDelegate) setMoved({ people, message }); }} />}
+    {moved && <MovedCoordinatorsDialog moved={moved.people} onDone={async message => { setMoved(null); if (message) { setNotice(`${moved.message} ${message}`); await reload(); } }} />}
     {accountAction === 'delegate' && <DelegateDialog onClose={() => setAccountAction(null)} onDone={accountsChanged} people={chosen.filter(delegable).map(about)} />}
     {accountAction === 'promote' && <PromoteDialog onClose={() => setAccountAction(null)} onDone={accountsChanged} people={chosen} />}
     {accountAction === 'password' && <ResetPasswordsDialog onClose={() => setAccountAction(null)} onDone={accountsChanged} people={removable} />}

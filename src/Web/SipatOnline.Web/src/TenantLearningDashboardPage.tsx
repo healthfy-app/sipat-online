@@ -4,7 +4,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  getCompanyRegistry, listAllParticipants, listCompanyCertificates, listLearningParticipation, listParticipantProfiles,
+  listAllParticipants, listCompanyCertificates,
   NO_UNIT, type CompanyCertificate, type CompanyRegistry, type LearningParticipantProgress, type ParticipantProfile,
 } from './api';
 import {
@@ -25,6 +25,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState, Page, PageHeader } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
+import { companyParticipants, companyParticipation, companyProfiles, companyRegistry, forgetCompanyPeople } from './collaborators/companyPeople';
 import UnplacedNotice, { PlaceUnplaced } from './collaborators/UnplacedNotice';
 import FirstCoordinationCard from './coordination/FirstCoordinationCard';
 import { activeParticipantsByDay, totalWatchedMilliseconds } from './dashboard/activity';
@@ -88,13 +89,13 @@ export default function TenantLearningDashboardPage({
   const [profiles, setProfiles] = useState<ReadonlyMap<string, ParticipantProfile> | null>(null);
   useEffect(() => {
     let current = true;
-    (place ? listParticipantProfiles(place) : listParticipantProfiles()).then(
+    companyProfiles(place).then(
       list => { if (current) setProfiles(Array.isArray(list) ? new Map(list.map(item => [item.id, item])) : null); },
       () => { if (current) setProfiles(null); });
     return () => { current = false; };
   }, [place, placed]);
   const [registry, setRegistry] = useState<CompanyRegistry | null>(null);
-  useEffect(() => { getCompanyRegistry().then(loaded => setRegistry(Array.isArray(loaded?.units) ? loaded : null), () => setRegistry(null)); }, []);
+  useEffect(() => { companyRegistry().then(loaded => setRegistry(Array.isArray(loaded?.units) ? loaded : null), () => setRegistry(null)); }, []);
   // unit and sector of each person by name, for the spreadsheet
   const placement = useMemo(() => {
     if (!profiles || !registry || registry.units.length + registry.sectors.length === 0) return undefined;
@@ -169,7 +170,7 @@ export default function TenantLearningDashboardPage({
     const asked = ++lastLoad.current;
     try {
       // with a unit chosen at the top, the server sends its people only
-      const [participants, participation] = await Promise.all([place ? listAllParticipants(place) : listAllParticipants(), place ? listLearningParticipation(place) : listLearningParticipation()]);
+      const [participants, participation] = await Promise.all([companyParticipants(place), companyParticipation(place)]);
       if (asked !== lastLoad.current) return;
       setLoaded({ participants, participation });
     } catch (loadError) {
@@ -183,7 +184,9 @@ export default function TenantLearningDashboardPage({
 
   useEffect(() => { void loadOverview(); }, [loadOverview]);
 
-  const afterPlacing = async (message: string) => { setNotice(message); setPlaced(value => value + 1); await loadOverview(); };
+  // asked for again by hand, or after a change: what was read before does not count
+  const refresh = () => { forgetCompanyPeople(); return loadOverview(); };
+  const afterPlacing = async (message: string) => { setNotice(message); setPlaced(value => value + 1); await refresh(); };
 
   const exportExcel = async () => {
     if (!data) return;
@@ -246,7 +249,7 @@ export default function TenantLearningDashboardPage({
         <PageHeader
           actions={(
             <>
-              <Button disabled={isLoading} onClick={() => void loadOverview()} variant="outline">Atualizar</Button>
+              <Button disabled={isLoading} onClick={() => void refresh()} variant="outline">Atualizar</Button>
               <Button disabled={isLoading || !data || exportState.busy} onClick={() => void exportExcel()} variant="outline">
                 <FileSpreadsheet />
                 {exportState.busy ? 'Gerando Excel...' : 'Baixar relatório Excel'}
@@ -277,7 +280,7 @@ export default function TenantLearningDashboardPage({
         {error && (
           <div className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-soft px-3 py-2" role="alert">
             <p className="m-0 text-sm font-medium text-destructive">{error}</p>
-            <Button onClick={() => void loadOverview()} size="sm" variant="outline">Tentar novamente</Button>
+            <Button onClick={() => void refresh()} size="sm" variant="outline">Tentar novamente</Button>
           </div>
         )}
 
