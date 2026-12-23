@@ -12,9 +12,12 @@ public interface ILessonProgressStore
     /// </summary>
     Task<LearningProgress?> HoldAsync(TenantId tenantId, Guid participantId, Guid lessonId, CancellationToken cancellationToken);
 
+    /// <summary>The day does not change until the caller's transaction ends: for a first save, whose video must still be in it.</summary>
+    Task HoldDayAsync(Guid trackId, CancellationToken cancellationToken);
+
     /// <summary>
-    /// Creates the progress right away. False when it was created at the same moment by another request (two tabs, a
-    /// resend): nothing is written.
+    /// Creates the progress right away. False when nothing was written: it was created at the same moment by another request
+    /// (two tabs, a resend), or the video left the day.
     /// </summary>
     Task<bool> TryAddAsync(LearningProgress progress, CancellationToken cancellationToken);
 
