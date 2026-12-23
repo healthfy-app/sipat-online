@@ -1,7 +1,7 @@
 import type { CompanyRanking } from '@/api';
 import { cn } from '@/lib/utils';
 import { Panel, Place } from './RankingParts';
-import { whole } from './rankingText';
+import { whole } from './companyRankingText';
 
 export default function RankingPeopleTable({ people, loading }: { people: CompanyRanking['people']; loading: boolean }) {
   return (

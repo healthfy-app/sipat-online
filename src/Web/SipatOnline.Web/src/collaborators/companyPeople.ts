@@ -1,5 +1,6 @@
 import { getCompanyRegistry, listAllParticipants, listLearningParticipation, listParticipantProfiles, type Place } from '@/api';
-import { adminCompany, written } from '@/api/http';
+import { adminCompany } from '@/api/http';
+import { written } from '@/api/written';
 import { registryChangedEvent } from '@/trainings/unitScope';
 
 /**

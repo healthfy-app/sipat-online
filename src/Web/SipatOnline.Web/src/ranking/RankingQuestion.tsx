@@ -1,6 +1,6 @@
 import type { GameMetric } from '@/api';
 import { cn } from '@/lib/utils';
-import { percent, whole } from './rankingText';
+import { percent, whole } from './companyRankingText';
 
 export default function RankingQuestion({ question }: { question: GameMetric['questions'][number] }) {
   const rate = percent(question.correct, question.answered);

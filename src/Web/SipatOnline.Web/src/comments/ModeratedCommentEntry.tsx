@@ -18,7 +18,7 @@ export interface RowActions {
   tasting?: boolean;
 }
 
-export default function CommentEntry({ item, view, operation, place = false, children, tasting = false, onKeep, onMute, onPicture, onRelease, onRemove }: RowActions & {
+export default function ModeratedCommentEntry({ item, view, operation, place = false, children, tasting = false, onKeep, onMute, onPicture, onRelease, onRemove }: RowActions & {
   item: ModeratedComment;
   view: CommentView;
   operation: boolean;

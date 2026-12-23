@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { partnerActing, type CommentView, type ModeratedComment } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
-import CommentEntry, { type RowActions } from './CommentEntry';
+import ModeratedCommentEntry, { type RowActions } from './ModeratedCommentEntry';
 import { MAXIMUM, sayError } from './commentText';
 
 /** A comment with its answers (a conversation), or one comment alone with what it answered (a report, a removal). */
@@ -26,12 +26,12 @@ export default function CommentRow({ item, view, operation, onReply, ...actions 
   };
   return (
     <li className="grid gap-3 rounded-lg bg-card p-4 shadow-card">
-      <CommentEntry item={item} operation={operation} place view={view} {...actions}>
+      <ModeratedCommentEntry item={item} operation={operation} place view={view} {...actions}>
         {conversation && !partnerActing() && <Button aria-expanded={answering} onClick={() => setAnswering(value => !value)} size="sm" variant="outline"><Reply aria-hidden="true" />Responder</Button>}
-      </CommentEntry>
+      </ModeratedCommentEntry>
       {conversation && (item.replies.length > 0 || answering) && (
         <div className="ml-12 grid gap-3 border-l-2 border-border pl-4 max-sm:ml-3">
-          {item.replies.map(reply => <CommentEntry item={reply} key={reply.id} operation={operation} view={view} {...actions} />)}
+          {item.replies.map(reply => <ModeratedCommentEntry item={reply} key={reply.id} operation={operation} view={view} {...actions} />)}
           {answering && <form className="grid gap-2" onSubmit={event => { event.preventDefault(); if (text.trim() && !busy) void send(); }}>
             <label className="sr-only" htmlFor={id}>Responder a {item.author}</label>
             <Textarea autoFocus id={id} maxLength={MAXIMUM} onChange={event => setText(event.target.value)} placeholder={`Responder a ${item.author}`} value={text} />

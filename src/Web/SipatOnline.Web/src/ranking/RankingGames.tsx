@@ -7,7 +7,7 @@ import { gameTypeOptions } from '@/gamificationGames';
 import LoadingState from '@/LoadingState';
 import { cn } from '@/lib/utils';
 import RankingQuestion from './RankingQuestion';
-import { message, percent, plural, whole } from './rankingText';
+import { message, percent, plural, whole } from './companyRankingText';
 
 export default function Games({ place, sectorId }: { place: Place; sectorId: string | null }) {
   const [games, setGames] = useState<GameMetric[] | null>(null);

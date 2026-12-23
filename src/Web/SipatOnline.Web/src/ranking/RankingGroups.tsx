@@ -2,7 +2,7 @@ import type { CompanyRankingGroup } from '@/api';
 import { EmptyState } from '@/components/ui/page';
 import { cn } from '@/lib/utils';
 import { Panel, Place } from './RankingParts';
-import { percent, whole } from './rankingText';
+import { percent, whole } from './companyRankingText';
 
 export default function Groups({ groups, kind, showWithin = false, highlight }: { groups: CompanyRankingGroup[]; kind: string; showWithin?: boolean; highlight?: string | null }) {
   const best = Math.max(1, ...groups.map(group => group.average));

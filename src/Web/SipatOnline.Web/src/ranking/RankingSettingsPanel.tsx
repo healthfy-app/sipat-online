@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Field, Switch } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { message } from './rankingText';
+import { message } from './companyRankingText';
 
 export default function SettingsPanel({ readOnly }: { readOnly: boolean }) {
   const [saved, setSaved] = useState<RankingSettings | null>(null);
