@@ -8,7 +8,7 @@ namespace SipatOnline.Engagement.Application.Chat.Platform;
 /// The operation exports the chat of a company, at its request, to a spreadsheet: who asked and why are written in it,
 /// its code is kept, and the messages may be kept past their normal time until the case is over.
 /// </summary>
-public sealed class ExportChat(ChatOperation operation, IChatArchive archive, ChatExportFiling filing, ChatOptions options, TimeProvider clock)
+public sealed class ExportChat(ChatOperation operation, IChatArchive archive, ChatExportFiling filing, TimeProvider clock)
     : IUseCase<ExportChatCommand, ChatExportFile>
 {
     public async Task<Result<ChatExportFile>> HandleAsync(ExportChatCommand command, CancellationToken cancellationToken)
@@ -31,7 +31,7 @@ public sealed class ExportChat(ChatOperation operation, IChatArchive archive, Ch
             unit = id;
         }
 
-        var scope = new ChatArchiveScope(command.CompanyId, period.Since(options.LocalOffset), period.Until(options.LocalOffset), all, unit);
+        var scope = new ChatArchiveScope(command.CompanyId, period.Since, period.Until, all, unit);
         var count = await archive.CountAsync(scope, cancellationToken);
         if (count == 0) return ChatErrors.NothingToExport;
         if (count > ChatLimits.MaximumExport) return ChatErrors.TooMuchToExport(count);

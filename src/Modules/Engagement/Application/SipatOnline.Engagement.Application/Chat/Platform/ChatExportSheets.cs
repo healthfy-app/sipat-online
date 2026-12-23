@@ -1,11 +1,12 @@
 using System.Globalization;
+using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Engagement.Domain.Chat;
 using SipatOnline.Engagement.Domain.Text;
 
 namespace SipatOnline.Engagement.Application.Chat.Platform;
 
 /// <summary>What an export file says: who, what, when and why on the first sheet, every message on the second.</summary>
-public sealed class ChatExportSheets(ChatArchiveCompany company, IReadOnlyDictionary<Guid, ChatArchivePerson> people, TimeSpan offset)
+public sealed class ChatExportSheets(ChatArchiveCompany company, IReadOnlyDictionary<Guid, ChatArchivePerson> people)
 {
     public ChatSheet Identification(Guid exportId, string group, ChatPeriod period, int messages, ChatExportOrder order, Guid operatorId, DateTimeOffset now) =>
         new("Identificação", [34, 90],
@@ -41,5 +42,5 @@ public sealed class ChatExportSheets(ChatArchiveCompany company, IReadOnlyDictio
     private string Person(Guid? id) => id is { } value && people.TryGetValue(value, out var person)
         ? person.TenantId is null ? SpeakerNames.Operation : person.Name : string.Empty;
 
-    private string Moment(DateTimeOffset? at) => at?.ToOffset(offset).ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture) ?? string.Empty;
+    private string Moment(DateTimeOffset? at) => at?.ToOffset(Brasilia.Offset).ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture) ?? string.Empty;
 }

@@ -8,7 +8,7 @@ namespace SipatOnline.Engagement.Application.Chat.Platform;
 /// Makes the file of an export, in one transaction: keeps the messages when asked, writes them, records the file's code
 /// and who made it, and writes it down in the audit trail.
 /// </summary>
-public sealed class ChatExportFiling(IChatArchive archive, IChatExportLog log, IChatSpreadsheet spreadsheet, AuditedChange changes, AuditLines lines, ChatOptions options)
+public sealed class ChatExportFiling(IChatArchive archive, IChatExportLog log, IChatSpreadsheet spreadsheet, AuditedChange changes, AuditLines lines)
 {
     public Task<Result<ChatExportFile>> WriteAsync(ChatExportJob job, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -25,7 +25,7 @@ public sealed class ChatExportFiling(IChatArchive archive, IChatExportLog log, I
         var rows = await archive.RowsAsync(job.Scope, cancellationToken);
         var people = await archive.PeopleAsync(rows.SelectMany(item => new[] { item.AuthorId, item.RemovedBy ?? Guid.Empty }).Append(job.Operator).Distinct().ToArray(),
             cancellationToken);
-        var sheets = new ChatExportSheets(job.Company, people, options.LocalOffset);
+        var sheets = new ChatExportSheets(job.Company, people);
         var data = spreadsheet.Write(sheets.Identification(exportId, job.Group, job.Period, rows.Count, job.Order, job.Operator, now), sheets.Messages(rows));
         var hash = Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
         await log.AddAsync(new ChatExportRecord(exportId, job.Scope.CompanyId, job.Scope.Unit, job.Scope.AllGroups, job.Period.From, job.Period.To,
