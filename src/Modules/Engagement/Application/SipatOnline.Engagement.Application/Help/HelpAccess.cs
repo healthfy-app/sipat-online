@@ -23,7 +23,7 @@ public sealed class HelpAccess(ITenantContext tenantContext, ICurrentActor actor
 
     /// <summary>The operation at its own address, looking at every company.</summary>
     public Result<HelpViewer> Operation() =>
-        actor.IsInRole(PlatformRoles.PlatformOperator) && tenantContext.CurrentTenantId is null && Guid.TryParse(actor.UserId, out var user)
+        PlatformOperation.IsAsking(actor, tenantContext) && Guid.TryParse(actor.UserId, out var user)
             ? Result<HelpViewer>.Success(new HelpViewer(Guid.Empty, user, true, CompanyReach.Operation, true))
             : Result<HelpViewer>.Failure(HelpErrors.OperationOnly);
 }

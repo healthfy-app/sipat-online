@@ -65,7 +65,7 @@ public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenan
     /// <summary>The operator makes an assunto belong to one company (its internal videos), or gives it back to everyone.</summary>
     public async Task<Result<bool>> SetSubjectCompanyAsync(Guid courseId, Guid? tenantId, CancellationToken token)
     {
-        if (!actor.IsInRole(PlatformRoles.PlatformOperator) || tenantContext.CurrentTenantId is not null)
+        if (!PlatformOperation.IsAsking(actor, tenantContext))
             return new DomainError("tenant.plan.forbidden", "Somente a operação pode decidir de qual empresa é um assunto.", ErrorKind.Forbidden);
         if (!await db.PlatformCourses.AnyAsync(item => item.Id == courseId, token))
             return new DomainError("tenant.subject.not_found", "O assunto não foi encontrado.", ErrorKind.NotFound);
@@ -85,7 +85,7 @@ public sealed class TenantPlanService(PlatformDbContext db, ITenantContext tenan
     /// <summary>The operator decides which assuntos of the catalog a plan cannot use.</summary>
     public async Task<Result<bool>> SetExcludedSubjectsAsync(CompanyPlan plan, IReadOnlyCollection<Guid> courseIds, CancellationToken token)
     {
-        if (!actor.IsInRole(PlatformRoles.PlatformOperator) || tenantContext.CurrentTenantId is not null)
+        if (!PlatformOperation.IsAsking(actor, tenantContext))
             return new DomainError("tenant.plan.forbidden", "Somente a operação pode alterar o que cada plano oferece.", ErrorKind.Forbidden);
         var wanted = courseIds.Distinct().ToHashSet();
         var current = await db.PlanSubjectExclusions.Where(item => item.Plan == (int)plan).ToListAsync(token);

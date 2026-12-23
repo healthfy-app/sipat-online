@@ -8,6 +8,6 @@ public sealed class ChatOperation(ITenantContext tenantContext, ICurrentActor ac
 {
     /// <summary>The operator, or the refusal given.</summary>
     public Result<Guid> Who(DomainError refusal) =>
-        actor.IsInRole(PlatformRoles.PlatformOperator) && tenantContext.CurrentTenantId is null && Guid.TryParse(actor.UserId, out var id)
+        PlatformOperation.IsAsking(actor, tenantContext) && Guid.TryParse(actor.UserId, out var id)
             ? Result<Guid>.Success(id) : Result<Guid>.Failure(refusal);
 }
