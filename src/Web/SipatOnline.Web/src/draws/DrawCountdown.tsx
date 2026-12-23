@@ -3,6 +3,7 @@ import { Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { DrawLink } from './drawClock';
 import type { TimeLeft } from './drawTimeline';
+import { brasiliaClock } from '@/lib/format';
 
 const two = (value: number) => String(value).padStart(2, '0');
 const label = 'text-[0.6875rem] font-bold tracking-[0.2em] text-white/55 uppercase sm:text-xs';
@@ -67,7 +68,6 @@ export function DrawCountdown({ left, still }: { left: TimeLeft; still: boolean 
   </div>;
 }
 
-const brasilia = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
 /** The clock every screen follows: Brasília's hour by the server, with a light that beats while the screen is in step. */
 export function DrawClockPill({ second, link }: { second: number; link: DrawLink }) {
@@ -80,7 +80,7 @@ export function DrawClockPill({ second, link }: { second: number; link: DrawLink
     </span>
     {link === 'opening' ? 'Acertando o relógio...' : <>
       <span>{lost ? 'Sem conexão' : 'Hora de Brasília'}</span>
-      <strong className="font-display font-semibold text-white tabular-nums">{brasilia.format(second * 1000)}</strong>
+      <strong className="font-display font-semibold text-white tabular-nums">{brasiliaClock(new Date(second * 1000))}</strong>
       <span className="max-sm:hidden">{lost ? '· o relógio continua' : '· a mesma em todas as telas'}</span>
     </>}
   </p>;

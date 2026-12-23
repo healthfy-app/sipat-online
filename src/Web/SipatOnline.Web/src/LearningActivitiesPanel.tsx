@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { getLearningActivities, saveLearningActivityOutcome, saveLearningActivityReaction, type ActivityResult, type LearningActivity } from './api';
 import DayActivities from '@/learning/day/DayActivities';
 import GamePlayer from '@/games/LazyGamePlayer';
@@ -59,7 +59,8 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
     return () => { startRef.current = null; };
   });
 
-  function open(activity: LearningActivity, shouldResume?: boolean, goOn?: () => void) {
+  // only refs and setters: the same function for as long as the video element is the same
+  const open = useCallback((activity: LearningActivity, shouldResume?: boolean, goOn?: () => void) => {
     if (activeRef.current) return;
     goingOn.current = goOn ?? null;
     // the game opens over the page, which a fullscreen player would hide
@@ -68,7 +69,7 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
     activeRef.current = activity;
     videoRef.current?.pause();
     opened.current.add(activity.id); setSaveError(''); setActive(activity);
-  }
+  }, [videoRef]);
 
   function dismiss() {
     boundary.current = null; activeRef.current = null; goingOn.current = null; setActive(null);
@@ -130,7 +131,7 @@ export default function LearningActivitiesPanel({ trackId, lessonId, lessonPosit
       video.removeEventListener('playing', onPlaying);
       video.removeEventListener('ended', onEnded);
     };
-  }, [activities, lessonId, lessonPosition, boundaryBefore, active, playbackKey, videoRef]);
+  }, [activities, lessonId, lessonPosition, boundaryBefore, active, playbackKey, videoRef, open]);
 
   // only a checkpoint (a moment of one video) names its lesson, so the server can refuse a list that went stale
   const send = (activity: LearningActivity, outcome: GameOutcome, result?: ActivityResult) => {

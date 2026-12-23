@@ -1,6 +1,6 @@
 import { reportFailedRequest } from '../telemetry';
 import { currentAntiforgeryToken, isAntiforgeryRejection, renewedAntiforgeryToken } from './antiforgery';
-import { companyClosedCode, readError } from './apiError';
+import { asOffline, companyClosedCode, readError } from './apiError';
 import type { CompanyPlan } from './companies';
 import { sayWritten } from './written';
 
@@ -95,7 +95,8 @@ export async function request(
   headers.set('Accept', 'application/json');
   const company = path.startsWith('/api/admin/chat/') && chatCompanyId ? chatCompanyId : path.startsWith('/api/admin/') ? adminCompany()
     : path.startsWith('/api/tenant/branding') || path.startsWith('/api/tenant/certificate-template') ? companyAdministrationId : null;
-  if (company) headers.set('X-Sipat-Company', company);
+  // a call that says its company (forCompany) keeps it, whatever the screen is in by now
+  if (company && !headers.has('X-Sipat-Company')) headers.set('X-Sipat-Company', company);
   // the operation names the partner it sees as on the partner's reads only: the server refuses it on anything else
   if (seeingPartner && method === 'GET' && path.startsWith('/api/partner/')) headers.set('X-Sipat-Partner', seeingPartner);
 
@@ -122,7 +123,7 @@ export async function request(
       });
     } catch (error) {
       reportFailedRequest(method, path, error);
-      throw error;
+      throw asOffline(error);
     }
   };
   // before and after: a read made while the change was on its way may have the old answer
@@ -150,7 +151,8 @@ export async function request(
 }
 
 export async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const value = await (await request(path, init)).json() as T;
+  // the connection may also drop halfway through the answer
+  const value = await (await request(path, init)).json().catch((error: unknown) => { throw asOffline(error); }) as T;
   // in a company's editor the links the server gives (cover, video file) go to the company's own routes
   return path.startsWith(`${trainingEditor}/`) ? companyEditorLinks(value) : value;
 }

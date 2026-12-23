@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import ExternalVideoPreview from '@/ExternalVideoPreview';
-import { formatDuration, getErrorMessage } from './courseFormat';
+import { formatDuration } from './courseFormat';
 import { externalIdFromLink } from './externalLink';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** A YouTube or Vimeo video by its link: the library and the training's editor add it the same way. */
 export default function ExternalVideoForm({ provider, busy, onBusyChange, onError, onLink, company = false }: {

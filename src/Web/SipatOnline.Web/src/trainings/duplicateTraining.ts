@@ -1,3 +1,4 @@
+import { addDays, brasiliaToday } from '@/access/dates';
 import { copySipatPlan, createSipatEvent, type AudienceTarget, type SipatEvent } from '@/api';
 
 /**
@@ -5,8 +6,8 @@ import { copySipatPlan, createSipatEvent, type AudienceTarget, type SipatEvent }
  * when the one it comes from is not theirs to change, for the groups given.
  */
 export async function duplicateTraining(event: Pick<SipatEvent, 'id' | 'title' | 'description'>, options: { hasDays: boolean; targets?: AudienceTarget[] }): Promise<string> {
-  const today = new Date().toISOString().slice(0, 10);
-  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  const today = brasiliaToday();
+  const tomorrow = addDays(today, 1);
   const copy = await createSipatEvent({
     title: `${event.title} (cópia)`.slice(0, 200), description: event.description, startsAt: `${today}T00:00:00.000Z`, endsAt: `${tomorrow}T00:00:00.000Z`,
     ...(options.targets ? { targets: options.targets } : { audienceFrom: event.id }),

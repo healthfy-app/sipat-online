@@ -15,12 +15,12 @@ import { DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input, NativeSelect, Textarea } from '@/components/ui/input';
 import GameTypeGrid, { GameTypeIcon, gameTypeLook } from './GameTypeGrid';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { gameTypeOptions } from '@/gamificationGames';
 import GameContentEditor, { emptyGameContent } from './GameContentEditor';
 import LazyGamePlayer from '@/games/LazyGamePlayer';
 import { difficulties, levelHint, levelOf } from '@/games/difficulty';
 import { cn } from '@/lib/utils';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 interface QuestionDraft {
   text: string;

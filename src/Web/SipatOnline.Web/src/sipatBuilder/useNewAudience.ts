@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { createSipatEvent, getCompanyRegistry, type AudienceTarget, type CompanyRegistry } from '@/api';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
+import { createSipatEvent, type AudienceTarget, type CompanyRegistry } from '@/api';
 import type { UnitScope } from '@/trainings/unitScope';
+import { companyRegistry } from '@/collaborators/companyPeople';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * Who a new training is for, asked in its first step and saved with it; null until it is said. A unit chosen at the top
@@ -19,7 +20,7 @@ export function useNewAudience({ isNew, held, unitScope, setError }: {
     if (!asks) return;
     let current = true;
     setAudience(startsFor ? [{ unitId: startsFor, sectorId: null }] : null);
-    getCompanyRegistry().then(loaded => { if (current) setRegistry(loaded); }, (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
+    companyRegistry().then(loaded => { if (current) setRegistry(loaded); }, (failure: unknown) => { if (current) setError(getErrorMessage(failure)); });
     return () => { current = false; };
   }, [asks, startsFor, setError]);
   const createTraining = (data: Parameters<typeof createSipatEvent>[0]) => createSipatEvent({ ...data, targets: audience ?? (unitScope.units.length > 0 ? undefined : []) });

@@ -6,7 +6,7 @@ import RegistryPage from './RegistryPage';
 
 vi.mock('@/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api')>()),
-  getCompanyRegistry: vi.fn(), addRegistryItems: vi.fn(), updateRegistryItem: vi.fn(), removeRegistryItem: vi.fn(), saveProfileRules: vi.fn(),
+  getCompanyRegistry: vi.fn(), addRegistryItems: vi.fn(), updateRegistryItem: vi.fn(), removeRegistryItem: vi.fn(),
   addUnitSectors: vi.fn(), removeUnitSector: vi.fn(),
 }));
 

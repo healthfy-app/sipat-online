@@ -1,10 +1,13 @@
 import { Captions, ChevronDown, Languages, Pause, Play } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { addDays, brasiliaToday } from '@/access/dates';
 import { getCaptionProgress, setCaptionsPaused, translateMissingCaptions, type CaptionProgress } from '@/api';
 import { Button } from '@/components/ui/button';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { brasiliaShortDay, brasiliaTime } from '@/lib/format';
+import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import CaptionsBreakdown from './CaptionsBreakdown';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** How often the panel asks again while the queue has work (ms). */
 const pollMs = 8000;
@@ -122,10 +125,9 @@ export default function CaptionsPanel({ refresh }: { refresh: number }) {
 
 /** When the queue goes on: "às 21:01" today, "amanhã às 21:01", or the date further away. */
 function resumeText(at: Date): string {
-  const time = at.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  const today = new Date();
-  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
-  if (at.toDateString() === today.toDateString()) return `às ${time}`;
-  if (at.toDateString() === tomorrow.toDateString()) return `amanhã às ${time}`;
-  return `em ${at.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${time}`;
+  const time = brasiliaTime(at);
+  const day = brasiliaToday(at);
+  if (day === brasiliaToday()) return `às ${time}`;
+  if (day === addDays(brasiliaToday(), 1)) return `amanhã às ${time}`;
+  return `em ${brasiliaShortDay(at)} às ${time}`;
 }

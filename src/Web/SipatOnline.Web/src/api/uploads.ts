@@ -1,4 +1,4 @@
-import { ApiError } from './apiError';
+import { ApiError, OfflineError } from './apiError';
 import { platformCatalog, request, requestJson } from './http';
 import { type PlatformCourseVideo, companyVideos } from './videos';
 
@@ -86,7 +86,7 @@ export function sendBody(
         headers: { 'Content-Type': xhr.getResponseHeader('Content-Type') ?? 'text/plain' },
       }));
     };
-    xhr.onerror = () => { settle(); reject(new TypeError('Failed to fetch')); };
+    xhr.onerror = () => { settle(); reject(new OfflineError()); };
     xhr.ontimeout = xhr.onerror;
     xhr.onabort = () => { settle(); reject(abortError()); };
     xhr.send(init.body);

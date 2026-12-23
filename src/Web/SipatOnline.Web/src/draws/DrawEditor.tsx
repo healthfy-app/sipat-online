@@ -11,7 +11,8 @@ import { cn } from '@/lib/utils';
 import { blankPrize, chosenUnitIds, Options, PrizesEditor, prizesOf, unitKey, UnitsChooser, type Prize } from './drawForm';
 import DrawSteps from './DrawSteps';
 import { DrawWhen, type When } from './DrawWhen';
-import { brasiliaMoment, chancesOptions, failureText, modes, rules } from './drawWords';
+import { chancesOptions, failureText, modes, rules } from './drawWords';
+import { brasiliaInstant } from '@/draws/drawWords';
 
 const STEPS = ['Prêmios', 'Quem participa', 'Quando'];
 const heading = 'm-0 text-base font-semibold';
@@ -70,7 +71,7 @@ export default function DrawEditor({ training, draw = null, dayId = null, live =
   // by hand, an urn with nobody is not drawn; set ahead, each marked unit may have people by then
   const urns = when.now ? chosen.filter(unit => unit.eligible > 0).length : chosen.length;
   const day = preview?.days.find(item => item.id === when.dayId) ?? null;
-  const past = !when.now && !!day?.date && /^\d{2}:\d{2}$/.test(when.time) && brasiliaMoment(day.date, when.time) <= Date.now();
+  const past = !when.now && !!day?.date && /^\d{2}:\d{2}$/.test(when.time) && brasiliaInstant(day.date, when.time) <= Date.now();
   const missing = {
     name: name.trim().length === 0,
     prizes: list.some(prize => prize.name.trim().length === 0),

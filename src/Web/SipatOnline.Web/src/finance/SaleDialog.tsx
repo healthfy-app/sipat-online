@@ -4,8 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field, Switch } from '@/components/ui/field';
 import { Input, NativeSelect, Textarea } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
-import { dayText, money, moneyField, parseMoney, perPerson, sitePriceOf, whole } from './format';
+import { money, moneyField, parseMoney, perPerson, sitePriceOf } from './format';
+import { getErrorMessage } from '@/lib/errorMessage';
+import { whole } from '@/lib/format';
+import { dayLabel } from '@/access/dates';
 
 /** What the dialog is open for: a new sale (of a company already chosen, or of one to choose) or a sale being changed. */
 export interface SaleTarget { company: FinanceCompanyRow | null; sale: FinanceSale | null }
@@ -127,7 +129,7 @@ export function RemoveSaleDialog({ company, sale, onClose, onRemoved }: {
     }
   }
 
-  return <Dialog busy={busy} description={`${money(sale.value)} da ${company.name}, de ${dayText(sale.day)}. Ela sai das contas e da projeção, e não dá para desfazer.`}
+  return <Dialog busy={busy} description={`${money(sale.value)} da ${company.name}, de ${dayLabel(sale.day)}. Ela sai das contas e da projeção, e não dá para desfazer.`}
     onClose={onClose} size="sm" title="Excluir esta venda?">
     {error && <p className="m-0 mb-4 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive" role="alert">{error}</p>}
     <DialogActions>

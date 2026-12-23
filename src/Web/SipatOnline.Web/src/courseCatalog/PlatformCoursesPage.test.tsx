@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
 import PlatformCoursesPage from './PlatformCoursesPage';
-import * as api from './api';
+import * as api from '../api';
 
 function render(element: ReactElement, path = '/platform/courses') {
   return renderView(<MemoryRouter initialEntries={[path]}><Routes>
@@ -15,8 +15,8 @@ function render(element: ReactElement, path = '/platform/courses') {
   </Routes></MemoryRouter>);
 }
 
-vi.mock('./api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('./api')>();
+vi.mock('../api', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../api')>();
   return {
     ...original,
     createGameModule: vi.fn(),
@@ -25,12 +25,8 @@ vi.mock('./api', async (importOriginal) => {
     listCourseCategories: vi.fn(),
     renameCourseCategory: vi.fn(),
     setCourseCategory: vi.fn(),
-    createSipatProgram: vi.fn(),
-    deleteSipatProgram: vi.fn(),
     deletePlatformCourse: vi.fn(),
     deletePlatformVideo: vi.fn(),
-    listSipatPrograms: vi.fn(),
-    updateSipatProgram: vi.fn(),
     createPlatformCourse: vi.fn(),
     deleteGameModule: vi.fn(),
     duplicatePlatformCourse: vi.fn(),
@@ -40,7 +36,6 @@ vi.mock('./api', async (importOriginal) => {
     setPlatformCourseCover: vi.fn(),
     setPlatformCourseModules: vi.fn(),
     setPlatformCourseStructure: vi.fn(),
-    setPlatformCourseVideos: vi.fn(),
     updatePlatformCourse: vi.fn(),
     uploadPlatformVideo: vi.fn(),
     createExternalPlatformVideo: vi.fn(),
@@ -115,10 +110,6 @@ beforeEach(() => {
   vi.mocked(api.setCourseCategory).mockReset().mockResolvedValue(undefined);
   vi.mocked(api.renameCourseCategory).mockReset().mockResolvedValue(undefined);
   vi.mocked(api.deleteCourseCategory).mockReset().mockResolvedValue(undefined);
-  vi.mocked(api.listSipatPrograms).mockReset().mockResolvedValue([]);
-  vi.mocked(api.createSipatProgram).mockReset();
-  vi.mocked(api.updateSipatProgram).mockReset();
-  vi.mocked(api.deleteSipatProgram).mockReset();
   vi.mocked(api.deletePlatformCourse).mockReset();
   vi.mocked(api.deletePlatformVideo).mockReset();
   vi.mocked(api.listPlatformCourses).mockReset().mockResolvedValue([ergonomics, fire]);
@@ -129,7 +120,6 @@ beforeEach(() => {
   vi.mocked(api.uploadPlatformVideo).mockReset();
   vi.mocked(api.createExternalPlatformVideo).mockReset();
   vi.mocked(api.duplicatePlatformCourse).mockReset();
-  vi.mocked(api.setPlatformCourseVideos).mockReset();
   vi.mocked(api.setPlatformCourseStructure).mockReset();
   vi.mocked(api.setPlatformCourseModules).mockReset();
   vi.mocked(api.updatePlatformCourse).mockReset();

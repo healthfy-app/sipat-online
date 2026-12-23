@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { listPlatformOperators, type PlatformOperator } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { brasiliaDay } from '@/lib/format';
 import AddOperatorDialog from './AddOperatorDialog';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** Who has the whole platform, and giving it to someone else. */
 export default function OperatorsSection({ ownLogin }: { ownLogin: string }) {

@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import { PeoplePicker, readPickable, type PickablePerson } from './PeoplePicker';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** Who it is about. */
 export interface DelegatePerson { id: string; name: string; unitId: string | null }

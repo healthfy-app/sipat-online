@@ -3,9 +3,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { passwordMinLength, passwordRulesHint } from '@/lib/passwordRules';
 import { addPartnerManager, type PartnerOverview } from './api';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** One more manager of a partner: they sign in on the partner's address. */
 export default function AddManagerDialog({ partner, onClose, onAdded }: { partner: PartnerOverview; onClose: () => void; onAdded: (name: string) => Promise<void> }) {

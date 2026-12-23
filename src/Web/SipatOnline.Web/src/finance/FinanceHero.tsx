@@ -4,7 +4,8 @@ import type { FinanceReport } from '@/api';
 import { CountUp } from '@/components/ui/count-up';
 import { Sparkle } from '@/components/ui/sparkle';
 import { cn } from '@/lib/utils';
-import { centsAsMoney, money, perPerson, plural, type Scenario } from './format';
+import { centsAsMoney, money, perPerson, type Scenario } from './format';
+import { plural } from '@/lib/format';
 
 const cents = (value: number) => Math.round(value * 100);
 

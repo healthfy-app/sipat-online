@@ -1,12 +1,13 @@
 import { Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { latestOnly } from '@/lib/latestOnly';
 import { Link, useSearchParams } from 'react-router-dom';
 import { changeEntry, getPaymentAccount, listEntries, sayEntryPayment, type EntryRow } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState, Page, PageHeader, Stat } from '@/components/ui/page';
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { money, plural, whole } from '@/finance/format';
+import { money } from '@/finance/format';
 import { finder } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import LoadingState from '@/LoadingState';
@@ -16,6 +17,7 @@ import { EntryChangeDialog } from './EntryChangeDialog';
 import { EntryList } from './EntryList';
 import { byPlace, entriesChanged, numbersOf, placeOf, type EntryPlace } from './entryStatus';
 import { askingOf, doneOf, type EntryChange } from './entryWords';
+import { whole, plural } from '@/lib/format';
 
 const tabs = { pendentes: 'Pendentes', 'em-dia': 'Em dia', encerradas: 'Encerradas' } as const;
 type Tab = keyof typeof tabs;
@@ -45,19 +47,19 @@ export default function EntriesPage() {
   const [working, setWorking] = useState<string[]>([]);
   const [doubtful, setDoubtful] = useState<EntryChange | null>(null);
 
-  // only the last question counts: a list asked for before a change is older than what the change answered
-  const asking = useRef(0);
+  // a list asked for before a change is older than what the change answered
+  const [lists] = useState(latestOnly);
   const load = useCallback(async (quiet = false) => {
-    const turn = ++asking.current;
+    const stillCounts = lists.ask();
     if (!quiet) setDown('');
     try {
       const found = await listEntries();
-      if (turn !== asking.current) return;
+      if (!stillCounts()) return;
       setBook(found);
       setDown('');
-    } catch (failure) { if (turn === asking.current) setDown(say(failure)); }
-  }, []);
-  useEffect(() => { void load(); return () => { asking.current++; }; }, [load]);
+    } catch (failure) { if (stillCounts()) setDown(say(failure)); }
+  }, [lists]);
+  useEffect(() => { void load(); return lists.forget; }, [load, lists]);
   const isWorking = working.length > 0;
   useEffect(() => {
     const refresh = () => { if (!document.hidden && !isWorking) void load(true); };
@@ -98,7 +100,7 @@ export default function EntriesPage() {
     setWorking(now => [...now, id]); setNotice(''); setRefusal('');
     try {
       const line = change.what === 'entry' ? await changeEntry(change.row.id, change.to) : await sayEntryPayment(change.row.id, change.to);
-      asking.current++;
+      lists.forget();
       changed.current = statusId(line, change.what);
       setBook(now => now && { ...now, entries: now.entries.map(item => (item.id === line.id ? line : item)) });
       // the question of another company may have been opened meanwhile
@@ -114,7 +116,7 @@ export default function EntriesPage() {
   }
   /** The order became another SIPAT of an existing company: the line the server answered takes the place of the old one. */
   const joined = (line: EntryRow, company: string) => {
-    asking.current++;
+    lists.forget();
     setBook(now => now && { ...now, entries: now.entries.map(item => (item.id === line.id ? line : item)) });
     setRefusal('');
     setNotice(`O pedido ${line.number} agora é outra SIPAT da ${company}.`);

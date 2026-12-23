@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { saveCommentSettings } from '@/api';
 import { Switch } from '@/components/ui/field';
-import { sayError } from './commentText';
+import { sayError } from '@/lib/errorMessage';
 
 /** The company's switch: off, the participants neither see nor write; on again, everything is where it was. */
 export default function Enabled({ enabled, onChanged, onTry }: { enabled: boolean; onChanged: (enabled: boolean) => void; /** A demonstration: nothing is turned on or off. */ onTry?: () => void }) {

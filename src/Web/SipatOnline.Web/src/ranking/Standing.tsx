@@ -2,7 +2,7 @@ import { Star, Trophy } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { CountUp } from '@/components/ui/count-up';
 import type { Shown } from './rankingEntry';
-import { plural, whole } from './rankingText';
+import { plural, whole } from '@/lib/format';
 
 export function Standing({ ranking }: { ranking: Shown }) {
   const { head } = ranking;

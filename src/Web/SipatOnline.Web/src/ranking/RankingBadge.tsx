@@ -30,7 +30,8 @@ function remember(participantId: string | undefined, standing: Standing | null) 
   } catch { /* no storage: the badge simply waits for the answer next time */ }
 }
 
-const kept = keptAnswer(() => getRanking());
+// only the person's own place is shown here, so none of the first ones is asked for
+const kept = keptAnswer(() => getRanking('people', 'all', 'all', 0));
 /** A game may have been played: the next badge asks again. */
 export const forgetRankingStanding = kept.forget;
 

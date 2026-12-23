@@ -104,7 +104,7 @@ export default function TrainingPage({ trainingId, participantId, setSummary }: 
       <Hero back={<Link className={cn('inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-white/10 pr-4.5 pl-3.5 text-[0.9375rem] font-bold text-white no-underline shadow-[inset_0_0_0_1px_rgb(255_255_255/14%)]',
         'transition-[background-color,scale] duration-200 ease-out-soft hover:bg-white/18 active:scale-[0.97] focus-visible:outline-3! focus-visible:outline-offset-2! focus-visible:outline-signal!')}
         onClick={event => travel(event, training.id)} to="/learning"><ArrowLeft aria-hidden="true" className="size-[1.125rem]" strokeWidth={2.5} /> Meus treinamentos</Link>}
-        allTracks={allTracks} experiences={experiences} standing={standing} training={training} />
+        allTracks={allTracks} experiences={experiences} participantId={participantId} standing={standing} training={training} />
 
       {milestone !== null && <p className="learning-milestone" role="status">{milestone}</p>}
 
@@ -134,10 +134,11 @@ function useMilestone(training: Training | undefined): string | null {
     : 'Você já avançou no treinamento. Continue no seu ritmo.';
 }
 
-function Hero({ training, allTracks, experiences, standing, back }: {
+function Hero({ training, allTracks, experiences, participantId, standing, back }: {
   training: Training;
   allTracks: LearningTrackCard[];
   experiences: Readonly<Record<string, LearningExperience>>;
+  participantId?: string;
   standing: ReturnType<typeof useRankingStanding>;
   back: ReactNode;
 }) {
@@ -156,7 +157,7 @@ function Hero({ training, allTracks, experiences, standing, back }: {
   const subject = nextTrack ? getTrackDisplayTitle(nextTrack.title) : '';
   const place = standing?.position;
   const podium = place === 1 || place === 2 || place === 3 ? place : null;
-  const draws = useMyDraws();
+  const draws = useMyDraws(participantId);
 
   return <section aria-labelledby="training-title" className={cn(stage,
     'mb-7 grid gap-x-8 gap-y-6 rounded-[1.75rem] p-7 max-[800px]:rounded-[1.5rem] max-[800px]:p-5',

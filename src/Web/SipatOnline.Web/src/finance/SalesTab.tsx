@@ -7,13 +7,15 @@ import { Field } from '@/components/ui/field';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/page';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import LoadingState from '@/LoadingState';
 import { JoinToCompany, OrderMarks } from '@/entries/JoinToCompany';
 import { downloadSales } from './exportSheet';
-import { dayText, money, perPerson, plural } from './format';
+import { money, perPerson } from './format';
 import { PendingLink, StatusBadge, type SaleActions } from './SaleLines';
 import { filterSales, historyStatusNames, salesHistory, type HistoryFilter, type HistorySale, type HistoryStatus } from './salesHistory';
+import { getErrorMessage } from '@/lib/errorMessage';
+import { dayLabel } from '@/access/dates';
+import { plural } from '@/lib/format';
 
 const everything: HistoryFilter = { text: '', origin: '', status: '' };
 
@@ -99,7 +101,7 @@ function SaleRow({ sale, actions, onJoined }: { sale: HistorySale; actions: Pick
   const what = `a venda de ${money(sale.value)} para ${sale.company}`;
   return <TableRow>
     <TableCell className="whitespace-nowrap tabular-nums">
-      <span className="block">{dayText(sale.day)}</span>
+      <span className="block">{dayLabel(sale.day)}</span>
       <span className="text-sm text-muted-foreground">{sale.origin === 'Site' ? 'Pelo site' : 'Por fora'}</span>
     </TableCell>
     <TableCell>

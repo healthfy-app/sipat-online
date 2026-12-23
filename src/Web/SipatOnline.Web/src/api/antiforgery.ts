@@ -1,4 +1,4 @@
-import { readError } from './apiError';
+import { asOffline, readError } from './apiError';
 
 /** A token asked on a stuck mobile network gives up, so the writes waiting for it fail and retry instead of hanging. */
 const ANTIFORGERY_TIMEOUT_MS = 15_000;
@@ -8,7 +8,7 @@ async function getAntiforgeryToken(): Promise<string> {
     credentials: 'include',
     signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(ANTIFORGERY_TIMEOUT_MS) : undefined,
     headers: { Accept: 'application/json' },
-  });
+  }).catch((error: unknown) => { throw asOffline(error); });
 
   if (!response.ok) {
     throw await readError(response);

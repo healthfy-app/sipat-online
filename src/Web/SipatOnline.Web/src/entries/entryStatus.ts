@@ -1,7 +1,7 @@
 import { Ban, Check, Clock, Hourglass, LockOpen, TriangleAlert, Undo2, type LucideIcon } from 'lucide-react';
 import type { EntryPayment, EntryRow, EntryState } from '@/api';
-import { dayOf, dayText } from '@/finance/format';
 import { ago } from '@/signup/signupText';
+import { brasiliaDateOf, dayLabel } from '@/access/dates';
 
 /** Said by whatever changes who waits for the operation, so the number in the menu follows without a reload. */
 export const entriesChanged = 'sipat:entries-changed';
@@ -76,7 +76,7 @@ export function byPlace(rows: EntryRow[]): Record<EntryPlace, EntryRow[]> {
   return places;
 }
 
-const dayAt = (moment: string) => dayText(dayOf(moment));
+const dayAt = (moment: string) => dayLabel(brasiliaDateOf(moment));
 const wayOf = (row: EntryRow) => (row.method === 'Pix' ? 'Pix' : 'cartão');
 const twoDays = 48 * 60 * 60 * 1000;
 
@@ -94,7 +94,7 @@ export function paymentHint(row: EntryRow): string {
   if (row.payment === 'Pending') {
     if (!row.boleto) return row.method === 'Boleto' ? 'sem boleto emitido' : `trocou para ${wayOf(row)}`;
     if (row.boleto.over && !row.overdue) return 'boleto cancelado';
-    return `${row.overdue ? 'venceu' : 'vence'} em ${dayText(row.boleto.dueOn)}`;
+    return `${row.overdue ? 'venceu' : 'vence'} em ${dayLabel(row.boleto.dueOn)}`;
   }
   if (!row.paidAt) return '';
   return row.payment === 'Paid' ? `em ${dayAt(row.paidAt)}, ${row.paidByHand ? 'pela operação' : 'pelo Asaas'}` : `pago em ${dayAt(row.paidAt)}`;
@@ -106,7 +106,7 @@ export function noteOf(row: EntryRow): { warns: boolean; text: string } | null {
   if (row.payment === 'Refunded' && row.entry === 'Allowed') return { warns: true, text: 'O dinheiro foi devolvido e a entrada continua liberada.' };
   if (row.payment === 'Pending' && row.entry !== 'Blocked') {
     if (row.boleto?.over) return { warns: true, text: 'Este boleto não vale mais. Quem comprou gera outro na página do pedido.' };
-    if (row.overdue && row.boleto?.lastDay) return { warns: false, text: `O mesmo boleto ainda pode ser pago até ${dayText(row.boleto.lastDay)}.` };
+    if (row.overdue && row.boleto?.lastDay) return { warns: false, text: `O mesmo boleto ainda pode ser pago até ${dayLabel(row.boleto.lastDay)}.` };
     if (row.overdue && !row.boleto) return { warns: true, text: `Trocou o boleto pelo ${wayOf(row)} e ainda não pagou.` };
   }
   if (row.companyId === null && row.entry === 'Allowed' && row.payment !== 'Refunded') return { warns: false, text: 'O portal abre assim que a senha for criada.' };

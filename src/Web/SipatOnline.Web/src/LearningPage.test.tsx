@@ -3,8 +3,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import LearningPage, { type LearningSummary } from './LearningPage';
-import { todayInBrasilia } from './trainings/dayOpening';
 import { forgetLearningHome } from './learning/useLearningHome';
+import { brasiliaToday } from '@/access/dates';
 
 const { getAssignedTrack, listAssignedTracks, startPlayback, savePosition, recordRange, sendQuality, primeToken, listComments, sendComment } = vi.hoisted(() => ({
   getAssignedTrack: vi.fn(),
@@ -26,8 +26,8 @@ vi.mock('./api', () => ({
   },
   getAssignedLearningTrack: getAssignedTrack,
   listAssignedLearningTracks: listAssignedTracks,
-  // these tests walk the page through the list and each day's own call, which is what it falls back to
-  getLearningHome: () => Promise.reject(new Error('sem a resposta única')),
+  // these tests walk the page through the list and each day's own call: a home that sends no video with its days
+  getLearningHome: async () => ({ tracks: await listAssignedTracks(), experiences: [] }),
   startLearningPlayback: startPlayback,
   saveLearningPosition: savePosition,
   recordLearningPlaybackRange: recordRange,
@@ -869,7 +869,7 @@ describe('learning experience', () => {
   });
 
   describe('a day that has not opened yet', () => {
-    const tomorrow = todayInBrasilia(new Date(Date.now() + 86_400_000));
+    const tomorrow = brasiliaToday(new Date(Date.now() + 86_400_000));
     const period = { sipatStartsAt: '2026-11-09T00:00:00Z', sipatEndsAt: '2099-01-01T00:00:00Z', sipatStatus: 'Published' as const };
     const seen = { ...trackCard, ...period, id: 'a', title: 'Ergonomia', dayTitle: 'Boa postura', dayPosition: 1, coursePosition: 1, dayDate: '2026-11-09', opensOn: '2026-11-09', isLocked: false, completedLessonCount: 1, progressPercentage: 100 };
     const closed = { ...trackCard, ...period, id: 'b', title: 'Hábitos', dayTitle: 'Hábitos de vida', dayPosition: 2, coursePosition: 1, dayDate: tomorrow, opensOn: tomorrow, isLocked: true };
@@ -917,15 +917,19 @@ describe('learning experience', () => {
     });
 
     it('shows open once its date comes, to who left the page there', async () => {
-      const due = { ...closed, opensOn: todayInBrasilia() };
+      const due = { ...closed, opensOn: brasiliaToday() };
       listAssignedTracks.mockResolvedValue([seen, due]);
       renderAt(trainingPage);
       expect(await screen.findByText('Abre hoje')).toBeVisible();
 
       listAssignedTracks.mockResolvedValue([seen, { ...due, isLocked: false }]);
       getAssignedTrack.mockResolvedValue({ track: { ...due, isLocked: false }, lessons: [lesson] });
-      act(() => { document.dispatchEvent(new Event('visibilitychange')); });
-      expect(await screen.findByRole('link', { name: 'Ir para o Dia 2' })).toBeVisible();
+      // looked at again until it answers: the page may show the day an instant before it starts listening
+      const opened = await waitFor(() => {
+        act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+        return screen.getByRole('link', { name: 'Ir para o Dia 2' });
+      });
+      expect(opened).toBeVisible();
       expect(screen.queryByText('Abre hoje')).not.toBeInTheDocument();
     });
   });

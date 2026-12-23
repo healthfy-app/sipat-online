@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/api';
-import { entryRow } from '@/entries/entryRow';
+import { entryRow } from '@/test/entryRow';
 import CompanyLifecycle from './CompanyLifecycle';
 
 vi.mock('@/api', async importOriginal => ({

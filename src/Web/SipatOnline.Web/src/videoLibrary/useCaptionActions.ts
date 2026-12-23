@@ -3,9 +3,10 @@ import {
   getVideoCaptionsFile, isExternal, putVideoInQueueFront, requestVideoCaptions, requestVideoDub, requestVideoTranslation, setVideoCaptionsDisabled, uploadVideoCaptions,
   type DubVoice, type VideoCaptionState,
 } from '@/api';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import { saveFile } from '@/lib/saveFile';
 import type { LibraryItem } from './libraryItem';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** What the operation does with the subtitles, the dub and the Libras of the library's videos. */
 export function useCaptionActions({ all, setError, setNotice, setBusy }: {

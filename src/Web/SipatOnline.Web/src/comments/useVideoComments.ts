@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { listVideoComments, sendVideoComment, type VideoComment, type VideoCommentPage } from '@/api';
-import { sayError } from './commentText';
+import { sayError } from '@/lib/errorMessage';
 
 /** Whether the company had its comments on the last time they were asked: the next video's keep their place while they load. */
 export let wereOpen = false;

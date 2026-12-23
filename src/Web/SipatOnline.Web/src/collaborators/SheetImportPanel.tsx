@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { DialogActions } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/input';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import type { useUnitScope } from '@/trainings/unitScope';
 import { chunksOf } from './collaboratorImport';
@@ -13,6 +13,7 @@ import { downloadTemplate } from './importTemplate';
 import SheetPreview from './SheetPreview';
 import type { useCollaboratorForm } from './useCollaboratorForm';
 import type { useSheetImport } from './useSheetImport';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /** Many collaborators from the HR sheet: the model, the file, what it will do, and what was saved. */
 export default function SheetImportPanel({ sheet, fields: { registry, activeUnits, mustChoose }, unitScope, result, busy, setError, onClose, onFinish }: {

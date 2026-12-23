@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { setCoordination, type MovedCoordinator } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
-import { getErrorMessage } from '@/courseEditor/courseFormat';
 import { inWords } from './DelegateDialog';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 type Choice = 'keep' | 'move' | 'remove';
 

@@ -1,8 +1,8 @@
 import { Gift, Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { plural } from './drawWords';
 import type { useDrawMoment } from './useDrawMoment';
+import { plural } from '@/lib/format';
 
 type Moment = ReturnType<typeof useDrawMoment>['moment'];
 

@@ -2,9 +2,10 @@ import { CirclePlus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { addRegistryItems, countAudience, type AudienceTarget, type CompanyRegistry, type ParticipantProfile, type RegistryItem } from '@/api';
 import { Input } from '@/components/ui/input';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import UnitTree, { SectorChip, toggleSectorIn, toggleUnitIn } from './UnitTree';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 const people = (count: number) => pluralize(count, 'pessoa', 'pessoas');
 const lower = (text: string) => text.toLocaleLowerCase('pt-BR');

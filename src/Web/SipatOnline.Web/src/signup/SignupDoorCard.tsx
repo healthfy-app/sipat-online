@@ -8,7 +8,8 @@ import { Switch } from '@/components/ui/field';
 import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import { AskedFieldset, Choice, floor } from './formPieces';
-import { say, whole } from './signupText';
+import { say } from './signupText';
+import { whole } from '@/lib/format';
 
 const changeOf = ({ isOpen, rosterOnly, askPlace, registration, email, phone, picture, direct }: SignupDoor): SignupDoorChange =>
   ({ isOpen, rosterOnly, askPlace, registration, email, phone, picture, direct });

@@ -4,8 +4,9 @@ import { duplicateCompanyGame, setEditorScope, type GameModule } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
 import GameModuleForm from '@/courseCatalog/GameModuleForm';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import { gameTypeLabel } from '@/courseEditor/courseTrack';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 /**
  * A game opened from the board, with the same form as "Jogos e perguntas", by who owns it: a company edits its own

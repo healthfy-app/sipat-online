@@ -1,15 +1,17 @@
 import { Building2, Network } from 'lucide-react';
 import { useState } from 'react';
 import {
-  addRegistryItems, addUnitSectors, changePlacement, getCompanyRegistry, removeRegistryItem, removeUnitSector,
+  addRegistryItems, addUnitSectors, changePlacement, removeRegistryItem, removeUnitSector,
   type CompanyRegistry, type MovedCoordinator, type ParticipantProfile, type PlacementResult, type RegistryKind,
 } from '@/api';
 import { Button } from '@/components/ui/button';
 import { ChoiceList, type Choice, type Mark } from '@/components/ui/choice-list';
 import { Dialog, DialogActions } from '@/components/ui/dialog';
-import { getErrorMessage, pluralize } from '@/courseEditor/courseFormat';
+import { pluralize } from '@/courseEditor/courseFormat';
 import { cn } from '@/lib/utils';
 import { useUnitScope } from '@/trainings/unitScope';
+import { companyRegistry } from './companyPeople';
+import { getErrorMessage } from '@/lib/errorMessage';
 
 type Tab = 'unit' | 'sector';
 /** What "no unit" / "no sector" is in the list. */
@@ -90,7 +92,7 @@ export default function PlacementDialog({ people, profiles, registry: givenRegis
     try {
       // inside a unit, a sector only leaves that unit; in the whole list, it is put away or deleted
       if (inUnit && sectorUnit) accept(await removeUnitSector(sectorUnit.id, id));
-      else { await removeRegistryItem(text.kind, id); accept(await getCompanyRegistry()); }
+      else { await removeRegistryItem(text.kind, id); accept(await companyRegistry()); }
       setPicked(current => current[tab] === id ? { ...current, [tab]: undefined } : current);
     } catch (failure) { setError(getErrorMessage(failure)); throw failure; }
   }
