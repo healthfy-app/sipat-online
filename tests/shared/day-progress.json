@@ -1,0 +1,105 @@
+[
+  {
+    "name": "um dia sem vídeo",
+    "lessons": [],
+    "completedLessonCount": 0,
+    "progressPercentage": 0
+  },
+  {
+    "name": "um dia só com extra, mesmo assistido",
+    "lessons": [
+      { "durationMilliseconds": 60000, "watchedPercentage": 100, "isCompleted": true, "isBonus": true }
+    ],
+    "completedLessonCount": 0,
+    "progressPercentage": 0
+  },
+  {
+    "name": "um vídeo pela metade",
+    "lessons": [
+      { "durationMilliseconds": 60000, "watchedPercentage": 50, "isCompleted": false, "isBonus": false }
+    ],
+    "completedLessonCount": 0,
+    "progressPercentage": 50
+  },
+  {
+    "name": "o extra não entra na conta",
+    "lessons": [
+      { "durationMilliseconds": 60000, "watchedPercentage": 50, "isCompleted": false, "isBonus": false },
+      { "durationMilliseconds": 600000, "watchedPercentage": 100, "isCompleted": true, "isBonus": true }
+    ],
+    "completedLessonCount": 0,
+    "progressPercentage": 50
+  },
+  {
+    "name": "a porcentagem arredonda para baixo",
+    "lessons": [
+      { "durationMilliseconds": 60000, "watchedPercentage": 100, "isCompleted": true, "isBonus": false },
+      { "durationMilliseconds": 60000, "watchedPercentage": 0, "isCompleted": false, "isBonus": false },
+      { "durationMilliseconds": 60000, "watchedPercentage": 0, "isCompleted": false, "isBonus": false }
+    ],
+    "completedLessonCount": 1,
+    "progressPercentage": 33
+  },
+  {
+    "name": "pesa o tempo, não a quantidade de vídeos",
+    "lessons": [
+      { "durationMilliseconds": 30000, "watchedPercentage": 100, "isCompleted": true, "isBonus": false },
+      { "durationMilliseconds": 90000, "watchedPercentage": 20, "isCompleted": false, "isBonus": false }
+    ],
+    "completedLessonCount": 1,
+    "progressPercentage": 40
+  },
+  {
+    "name": "99 enquanto um vídeo está quase no fim",
+    "lessons": [
+      { "durationMilliseconds": 600000, "watchedPercentage": 100, "isCompleted": true, "isBonus": false },
+      { "durationMilliseconds": 60000, "watchedPercentage": 99, "isCompleted": false, "isBonus": false }
+    ],
+    "completedLessonCount": 1,
+    "progressPercentage": 99
+  },
+  {
+    "name": "99 com tudo assistido e um sem concluir",
+    "lessons": [
+      { "durationMilliseconds": 60000, "watchedPercentage": 100, "isCompleted": true, "isBonus": false },
+      { "durationMilliseconds": 60000, "watchedPercentage": 100, "isCompleted": false, "isBonus": false }
+    ],
+    "completedLessonCount": 1,
+    "progressPercentage": 99
+  },
+  {
+    "name": "todos concluídos",
+    "lessons": [
+      { "durationMilliseconds": 60000, "watchedPercentage": 100, "isCompleted": true, "isBonus": false },
+      { "durationMilliseconds": 120000, "watchedPercentage": 100, "isCompleted": true, "isBonus": false }
+    ],
+    "completedLessonCount": 2,
+    "progressPercentage": 100
+  },
+  {
+    "name": "concluído com menos de 100 por cento assistido fecha o dia",
+    "lessons": [
+      { "durationMilliseconds": 60000, "watchedPercentage": 90, "isCompleted": true, "isBonus": false },
+      { "durationMilliseconds": 60000, "watchedPercentage": 92, "isCompleted": true, "isBonus": false }
+    ],
+    "completedLessonCount": 2,
+    "progressPercentage": 100
+  },
+  {
+    "name": "um concluído com menos de 100 conta só o tempo assistido",
+    "lessons": [
+      { "durationMilliseconds": 100000, "watchedPercentage": 90, "isCompleted": true, "isBonus": false },
+      { "durationMilliseconds": 100000, "watchedPercentage": 0, "isCompleted": false, "isBonus": false }
+    ],
+    "completedLessonCount": 1,
+    "progressPercentage": 45
+  },
+  {
+    "name": "duração zero",
+    "lessons": [
+      { "durationMilliseconds": 0, "watchedPercentage": 0, "isCompleted": false, "isBonus": false }
+    ],
+    "completedLessonCount": 0,
+    "progressPercentage": 0
+  }
+]
