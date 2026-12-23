@@ -17,7 +17,7 @@ public sealed class SaveTemplateDays(
 {
     public async Task<Result<IReadOnlyList<ProgramDay>>> HandleAsync(SaveTemplateDaysCommand command, CancellationToken cancellationToken)
     {
-        var template = await contents.FindAsync(command.CourseId, template: true, cancellationToken);
+        var template = await contents.FindTemplateAsync(command.CourseId, cancellationToken);
         if (template is null) return Result<IReadOnlyList<ProgramDay>>.Failure(ProgramErrors.NotFound);
         var cleaned = await rules.CleanTemplateAsync(command.Days, cancellationToken);
         if (!cleaned.IsSuccess) return cleaned;

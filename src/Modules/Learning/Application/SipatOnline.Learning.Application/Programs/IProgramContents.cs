@@ -6,8 +6,8 @@ public interface IProgramContents
     /// <summary>A template is a content of the operation, of no company.</summary>
     Task<bool> IsTemplateAsync(Guid courseId, CancellationToken cancellationToken);
 
-    /// <summary>The content; a template only when asked for one.</summary>
-    Task<ProgramContent?> FindAsync(Guid courseId, bool template, CancellationToken cancellationToken);
+    /// <summary>The template with this id, or null when there is none.</summary>
+    Task<ProgramContent?> FindTemplateAsync(Guid courseId, CancellationToken cancellationToken);
 
     /// <summary>Its limit date and how its days open, kept by the commit of the caller's transaction.</summary>
     Task SetScheduleAsync(Guid courseId, DateOnly? endsOn, bool opensByDay, CancellationToken cancellationToken);

@@ -8,12 +8,9 @@ public sealed class EfProgramContents(PlatformDbContext db, TimeProvider clock) 
     public Task<bool> IsTemplateAsync(Guid courseId, CancellationToken cancellationToken) =>
         db.PlatformCourses.AnyAsync(course => course.Id == courseId && course.TenantId == null, cancellationToken);
 
-    public async Task<ProgramContent?> FindAsync(Guid courseId, bool template, CancellationToken cancellationToken)
-    {
-        var course = await db.PlatformCourses.AsNoTracking()
-            .SingleOrDefaultAsync(item => item.Id == courseId && (!template || item.TenantId == null), cancellationToken);
-        return course is null ? null : new ProgramContent(course.Id, course.EndsOn, course.OpensByDay);
-    }
+    public Task<ProgramContent?> FindTemplateAsync(Guid courseId, CancellationToken cancellationToken) =>
+        db.PlatformCourses.AsNoTracking().OfThePlatform().Where(course => course.Id == courseId)
+            .Select(course => new ProgramContent(course.Id, course.EndsOn, course.OpensByDay)).SingleOrDefaultAsync(cancellationToken);
 
     public async Task SetScheduleAsync(Guid courseId, DateOnly? endsOn, bool opensByDay, CancellationToken cancellationToken)
     {

@@ -3,15 +3,27 @@ using SipatOnline.Learning.Application.Programs;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
-/// <summary>The trainings of a company, as what is done to them: every hold and publication goes to the journal.</summary>
+/// <summary>The trainings of a company, as what is done to them: every hold, publication and new period goes to the journal.</summary>
 internal sealed class JournaledTrainings(List<string> journal) : IProgramTrainings
 {
+    /// <summary>The training there is; none, and whoever asks for it hears that.</summary>
+    public ProgramTraining? Training { get; set; }
+
     /// <summary>Why it may not go out; null, it goes.</summary>
     public DomainError? Refused { get; set; }
+
+    /// <summary>What another person ends up doing to the training while this one waits for their turn, at the first hold.</summary>
+    public Action? WhileWaiting { get; set; }
+
+    public Task<Result<ProgramTraining>> FindAsync(Guid tenantId, Guid sipatId, bool changes, CancellationToken cancellationToken) =>
+        Task.FromResult(Training is { } training ? Result<ProgramTraining>.Success(training) : ProgramErrors.NotFound);
 
     public Task HoldAsync(Guid sipatId, CancellationToken cancellationToken)
     {
         journal.Add("hold");
+        var other = WhileWaiting;
+        WhileWaiting = null;
+        other?.Invoke();
         return Task.CompletedTask;
     }
 
@@ -21,15 +33,18 @@ internal sealed class JournaledTrainings(List<string> journal) : IProgramTrainin
         return Task.FromResult(Refused);
     }
 
-    public Task<Result<ProgramTraining>> FindAsync(Guid tenantId, Guid sipatId, bool changes, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<DomainError?> SetPeriodAsync(Guid sipatId, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken)
+    {
+        journal.Add("period");
+        Training = Training! with { EndsAt = endsAt };
+        return Task.FromResult<DomainError?>(null);
+    }
+
+    public Task<bool> HasForeignGamesAsync(IReadOnlyCollection<Guid> gameIds, Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(false);
 
     public Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public Task<DomainError?> SetPeriodAsync(Guid sipatId, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public Task<ProgramUse> UseAsync(Guid sipatId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public Task DeleteAsync(ProgramTraining training, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-    public Task<bool> HasForeignGamesAsync(IReadOnlyCollection<Guid> gameIds, Guid tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
