@@ -1,15 +1,3 @@
-using Microsoft.EntityFrameworkCore;
-using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
-using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Learning;
-using SipatOnline.Infrastructure.Tenancy;
-using SipatOnline.Learning.Application.Catalog;
-using SipatOnline.Learning.Domain.Catalog;
-using SipatOnline.Learning.Domain.Games;
-using SipatOnline.Learning.Domain.Programs;
-
 namespace SipatOnline.Learning.Infrastructure.Videos;
 
 /// <summary>Files the size of a video, read and written from end to end without holding a thread of the server meanwhile.</summary>

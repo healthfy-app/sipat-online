@@ -13,7 +13,6 @@ public sealed class TakeReadyTraining(
     ProgramSaving saving,
     IProgramTrainings trainings,
     IProgramContents contents,
-    DayBoard board,
     ProgramLaunching launching,
     IApplicationUnitOfWork unitOfWork) : IUseCase<TakeReadyTrainingCommand, ProgramApplication>
 {
@@ -26,7 +25,6 @@ public sealed class TakeReadyTraining(
         if (!saved.IsSuccess) return Result<ProgramApplication>.Failure(saved.Error);
         var courseId = await trainings.CourseOfAsync(command.SipatId, cancellationToken);
         await contents.CopyCoverAsync(command.Ready.CourseId, courseId, cancellationToken);
-        await board.SaveAsync(cancellationToken);
         var launched = await launching.LaunchAsync(command.SipatId, cancellationToken);
         if (launched.IsSuccess) await transaction.CommitAsync(cancellationToken);
         return launched;

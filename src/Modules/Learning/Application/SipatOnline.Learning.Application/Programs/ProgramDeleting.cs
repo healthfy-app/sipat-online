@@ -1,4 +1,3 @@
-using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Learning.Contracts;
 
@@ -14,8 +13,7 @@ public sealed class ProgramDeleting(
     ProgramAccess access,
     IProgramTrainings trainings,
     IEnumerable<ITrainingTraces> traces,
-    IApplicationUnitOfWork unitOfWork,
-    ProgramAudit audit,
+    ProgramChange change,
     TimeProvider clock)
 {
     public async Task<Result<bool>> DeleteAsync(Guid sipatId, bool justCreated, CancellationToken cancellationToken)
@@ -29,11 +27,14 @@ public sealed class ProgramDeleting(
         if (!sipat.Cancelled && use.Started)
             return Result<bool>.Failure(ProgramErrors.Started);
 
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        foreach (var kept in traces) await kept.EraseAsync(sipat.TenantId, sipatId, cancellationToken);
-        await trainings.DeleteAsync(sipat, cancellationToken);
-        await audit.WriteAsync(new TenantId(sipat.TenantId), "sipat.deleted", "sipat_event", sipatId, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return Result<bool>.Success(true);
+        var deleted = await change.RunAsync(
+            async token =>
+            {
+                foreach (var kept in traces) await kept.EraseAsync(sipat.TenantId, sipatId, token);
+                await trainings.DeleteAsync(sipat, token);
+                return Done.Success;
+            },
+            ProgramAct.OnTraining("sipat.deleted", sipat), cancellationToken);
+        return deleted.IsSuccess ? Result<bool>.Success(true) : Result<bool>.Failure(deleted.Error);
     }
 }

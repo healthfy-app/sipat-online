@@ -10,16 +10,14 @@ public sealed class EfProgramContents(PlatformDbContext db, TimeProvider clock) 
 
     public async Task<ProgramContent?> FindAsync(Guid courseId, bool template, CancellationToken cancellationToken)
     {
-        var course = template
-            ? await db.PlatformCourses.SingleOrDefaultAsync(item => item.Id == courseId && item.TenantId == null, cancellationToken)
-            : await db.PlatformCourses.SingleAsync(item => item.Id == courseId, cancellationToken);
+        var course = await db.PlatformCourses.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == courseId && (!template || item.TenantId == null), cancellationToken);
         return course is null ? null : new ProgramContent(course.Id, course.EndsOn, course.OpensByDay);
     }
 
-    public void SetSchedule(Guid courseId, DateOnly? endsOn, bool opensByDay)
+    public async Task SetScheduleAsync(Guid courseId, DateOnly? endsOn, bool opensByDay, CancellationToken cancellationToken)
     {
-        var course = db.PlatformCourses.Local.FirstOrDefault(item => item.Id == courseId)
-            ?? throw new InvalidOperationException("The content is changed only after it is found.");
+        var course = await db.PlatformCourses.SingleAsync(item => item.Id == courseId, cancellationToken);
         course.EndsOn = endsOn;
         course.OpensByDay = opensByDay;
     }

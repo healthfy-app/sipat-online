@@ -13,7 +13,7 @@ public sealed class ProgramSaving(
     IProgramTrainings trainings,
     IProgramContents contents,
     DayBoard board,
-    ProgramAudit audit)
+    ProgramChange change)
 {
     /// <param name="keepLimit">A caller that does not know the limit (an older screen) leaves it as it is.</param>
     /// <param name="opensByDay">Whether the days open each on its own date; not said (an older screen), it stays as it is.</param>
@@ -55,15 +55,17 @@ public sealed class ProgramSaving(
                 return Result<IReadOnlyList<ProgramDay>>.Failure(late);
         }
 
-        contents.SetSchedule(sipat.CourseId, limitDate, opensByDay ?? content.OpensByDay);
-        var before = (await board.ReadAsync(sipat.CourseId, cancellationToken)).ToDictionary(day => day.Id);
-        await board.WriteAsync(sipat.CourseId, await rules.KeepGamesAsync(cleaned.Value, before, cancellationToken), cancellationToken);
-
-        if (period is { } dated && await trainings.SetPeriodAsync(sipat.Id, dated.StartsAt, dated.EndsAt, cancellationToken) is { } refused)
-            return Result<IReadOnlyList<ProgramDay>>.Failure(refused);
-
-        await audit.WriteAsync(new TenantId(sipat.TenantId), "sipat.plan.saved", "sipat_event", sipatId, cancellationToken);
-        await board.SaveAsync(cancellationToken);
+        var written = await change.RunAsync(
+            async token =>
+            {
+                await contents.SetScheduleAsync(sipat.CourseId, limitDate, opensByDay ?? content.OpensByDay, token);
+                var before = (await board.ReadAsync(sipat.CourseId, token)).ToDictionary(day => day.Id);
+                await board.WriteAsync(sipat.CourseId, await rules.KeepGamesAsync(cleaned.Value, before, token), token);
+                return period is { } dated && await trainings.SetPeriodAsync(sipat.Id, dated.StartsAt, dated.EndsAt, token) is { } refused
+                    ? refused : Done.Success;
+            },
+            ProgramAct.OnTraining("sipat.plan.saved", sipat), cancellationToken);
+        if (!written.IsSuccess) return Result<IReadOnlyList<ProgramDay>>.Failure(written.Error);
         return Result<IReadOnlyList<ProgramDay>>.Success(await rules.InPlanAsync(await board.ReadAsync(sipat.CourseId, cancellationToken), cancellationToken));
     }
 }

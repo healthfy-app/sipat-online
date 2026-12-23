@@ -1,15 +1,12 @@
 using SipatOnline.Application.UnitTests.Learning.Fakes;
 using SipatOnline.Application.UnitTests.Tenancy.Fakes;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Learning.Application;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Draws;
 using SipatOnline.Learning.Application.Programs;
 using SipatOnline.Learning.Application.Reports;
 using SipatOnline.Learning.Domain.Catalog;
-using SipatOnline.Learning.Domain.Games;
 using SipatOnline.Learning.Domain.Programs;
 
 namespace SipatOnline.Application.UnitTests.Learning.Draws;

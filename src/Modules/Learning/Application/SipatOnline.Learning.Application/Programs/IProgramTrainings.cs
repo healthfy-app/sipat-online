@@ -10,10 +10,10 @@ public interface IProgramTrainings
 
     Task<Guid> CourseOfAsync(Guid sipatId, CancellationToken cancellationToken);
 
-    /// <summary>The training, found to change, goes out with the next save. Why not, or null.</summary>
+    /// <summary>Publishes the training, with the commit of the caller's transaction. Why not, or null.</summary>
     Task<DomainError?> PublishAsync(Guid sipatId, CancellationToken cancellationToken);
 
-    /// <summary>The training, found to change, takes these dates with the next save. Why not, or null.</summary>
+    /// <summary>Gives the training these dates, with the commit of the caller's transaction. Why not, or null.</summary>
     Task<DomainError?> SetPeriodAsync(Guid sipatId, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken);
 
     Task<ProgramUse> UseAsync(Guid sipatId, CancellationToken cancellationToken);

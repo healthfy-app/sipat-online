@@ -42,10 +42,10 @@ public sealed class SaveCertificateTemplate(
         var next = chosen is { Cover: null, Emblem: null, Footer: null } ? null : new StoredCertificateTemplate(Guid.CreateVersion7(), chosen);
 
         await change.RunAsync(
-            _ =>
+            async token =>
             {
-                store.Replace(command.CompanyId, next, clock.GetUtcNow());
-                return Task.FromResult(Done.Success);
+                await store.ReplaceAsync(command.CompanyId, next, clock.GetUtcNow(), token);
+                return Done.Success;
             },
             _ => new AuditRecord(command.ActorId, new TenantId(command.CompanyId), "tenant.certificate_template.updated",
                 "tenant", command.CompanyId.ToString("D"), clock.GetUtcNow()),
