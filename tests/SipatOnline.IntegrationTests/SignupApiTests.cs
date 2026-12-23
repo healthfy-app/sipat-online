@@ -116,7 +116,8 @@ public sealed class SignupApiTests
     [DockerFact]
     public async Task TheHrList_LetsEachOfItsPeopleInOnce_AndNobodyElse()
     {
-        await using var scenario = await TrainingAudienceScenario.StartAsync();
+        var clock = new StoppableClock();
+        await using var scenario = await TrainingAudienceScenario.StartAsync(clock);
         var factory = scenario.Factory;
         var plant = await scenario.UnitAsync("Fábrica");
         var office = await scenario.UnitAsync("Escritório");
@@ -196,6 +197,8 @@ public sealed class SignupApiTests
         Assert.Equal("signup.roster.unknown", await CodeAsync(visitor, Worker(strict, "Ana Lima", "1000"), HttpStatusCode.Forbidden));
         Assert.Equal(1, (await scenario.Get("/api/admin/signup/requests")).GetProperty("total").GetInt32());
         Assert.Equal("approved", (await SendAsync(visitor, "/api/signup/register", Worker(strict, "Ana Lima", "999"))).GetProperty("status").GetString());
+        // counted per minute: with the clock stopped, every attempt falls in the same one
+        clock.Stop();
         var answers = new List<HttpStatusCode>();
         for (var attempt = 0; attempt < SignupRefusalCounter.RefusalsPerMinute + 5; attempt++)
             answers.Add(await StatusOfAsync(visitor, "/api/signup/register", Worker(strict, "Outra Pessoa", $"4{attempt:000}")));

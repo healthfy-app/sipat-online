@@ -206,11 +206,13 @@ public sealed class IdentityApiTests
     {
         await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
         await postgres.StartAsync();
-        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString());
+        var clock = new StoppableClock();
+        await using var factory = new SipatOnlineApiFactory(postgres.GetConnectionString(), clock: clock);
         await InitializeDatabaseAsync(factory);
 
         // a whole factory behind one NAT address: 40 different people in the same minute are never refused
         using var client = CreateClient(factory);
+        clock.Stop();
         for (var person = 0; person < 40; person++)
         {
             using var response = await SendJsonWithAntiforgeryAsync(
