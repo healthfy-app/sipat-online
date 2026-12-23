@@ -3,7 +3,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Domain.Text;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 

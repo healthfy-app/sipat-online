@@ -7,9 +7,9 @@ using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.Engagement.Application.Chat;
 using SipatOnline.Engagement.Infrastructure.Comments;
 using SipatOnline.Identity.Endpoints.Sessions;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Comments;
-using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Comments;
+using SipatOnline.Infrastructure.Persistence.Learning.Distribution;
 using SipatOnline.Tenancy.Application.Provisioning;
 
 namespace SipatOnline.IntegrationTests;

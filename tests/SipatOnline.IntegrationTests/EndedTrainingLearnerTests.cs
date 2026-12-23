@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Endpoints.Sessions;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.IntegrationTests;
 

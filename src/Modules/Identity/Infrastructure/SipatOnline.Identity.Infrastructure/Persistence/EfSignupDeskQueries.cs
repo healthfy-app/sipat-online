@@ -3,7 +3,7 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Signup.Links;
 using SipatOnline.Identity.Domain.Signup;
 using SipatOnline.Identity.Infrastructure.Signup;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Tenancy.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;

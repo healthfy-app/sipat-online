@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Profile;
+using SipatOnline.Infrastructure.Persistence.Identity;
+using SipatOnline.Infrastructure.Persistence.Identity.Profile;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Learning.Application.Draws;
 using SipatOnline.Sipats.Domain.Sipats;
 

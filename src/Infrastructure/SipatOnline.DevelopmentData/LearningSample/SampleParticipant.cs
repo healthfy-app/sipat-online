@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Domain.Users;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.DevelopmentData.LearningSample;
 

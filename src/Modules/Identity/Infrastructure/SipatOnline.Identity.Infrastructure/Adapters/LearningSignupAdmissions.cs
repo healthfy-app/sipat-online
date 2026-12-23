@@ -1,6 +1,6 @@
 using SipatOnline.Identity.Application.Signup.Desk;
 using SipatOnline.Identity.Infrastructure.Persistence;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Adapters;

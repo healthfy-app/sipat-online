@@ -1,5 +1,6 @@
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Comments;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Engagement.Comments;
+
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 

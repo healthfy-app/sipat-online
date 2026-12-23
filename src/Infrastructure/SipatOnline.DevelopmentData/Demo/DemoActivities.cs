@@ -1,8 +1,11 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Learning;
+using SipatOnline.Infrastructure.Persistence.Learning.Catalog;
+using SipatOnline.Infrastructure.Persistence.Learning.Distribution;
+using SipatOnline.Infrastructure.Persistence.Learning.Videos;
 using SipatOnline.Learning.Application.Catalog;
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Domain.Catalog;

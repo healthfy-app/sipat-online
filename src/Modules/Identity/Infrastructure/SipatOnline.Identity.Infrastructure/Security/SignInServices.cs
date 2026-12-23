@@ -10,8 +10,9 @@ using SipatOnline.Identity.Application.Signup;
 using SipatOnline.Identity.Infrastructure.Adapters;
 using SipatOnline.Identity.Infrastructure.Persistence;
 using SipatOnline.Identity.Infrastructure.Queries;
-using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.Identity.Infrastructure.Security;
 

@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using SipatOnline.Identity.Contracts;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.Identity.Infrastructure.Adapters;
 

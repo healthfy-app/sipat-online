@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.BuildingBlocks.Application.Plans;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Endpoints.Sessions;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Tenancy.Application.Companies;
 using SipatOnline.Tenancy.Application.Provisioning;
 using Testcontainers.PostgreSql;

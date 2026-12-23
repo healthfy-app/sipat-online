@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Application.Profile;
 using SipatOnline.Identity.Domain.Profile;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.Identity.Infrastructure.Queries;
 

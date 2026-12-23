@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
-using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.Infrastructure.Security;
 

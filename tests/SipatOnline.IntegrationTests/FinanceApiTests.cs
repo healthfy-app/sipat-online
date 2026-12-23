@@ -5,7 +5,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Api.Middleware;
 using SipatOnline.Identity.Endpoints.Sessions;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Tenancy.Application.Provisioning;
 using Testcontainers.PostgreSql;
 

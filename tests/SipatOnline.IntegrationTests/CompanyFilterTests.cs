@@ -3,11 +3,11 @@ using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Auditing;
 using SipatOnline.Infrastructure.Context;
-using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Tenancy.Domain.Tenants;
 using Testcontainers.PostgreSql;
 

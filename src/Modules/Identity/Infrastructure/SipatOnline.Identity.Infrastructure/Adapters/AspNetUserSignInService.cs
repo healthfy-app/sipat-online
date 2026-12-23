@@ -4,8 +4,8 @@ using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
 using SipatOnline.Identity.Application.Sessions;
 using SipatOnline.Identity.Domain.Users;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.Identity.Infrastructure.Adapters;
 

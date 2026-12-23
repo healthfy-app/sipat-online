@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Identity.Endpoints.UserManagement;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;

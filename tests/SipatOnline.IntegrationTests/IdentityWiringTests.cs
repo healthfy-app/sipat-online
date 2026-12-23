@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.Identity.Infrastructure.Adapters;
 using SipatOnline.Identity.Infrastructure.Persistence;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence.Identity;
 
 namespace SipatOnline.IntegrationTests;
 

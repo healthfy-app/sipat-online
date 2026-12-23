@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
-using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Sipats;
+using SipatOnline.Infrastructure.Persistence.Identity;
+using SipatOnline.Infrastructure.Persistence.Sipats;
 using SipatOnline.Learning.Application.Audiences;
 
 namespace SipatOnline.Learning.Infrastructure.Audiences;

@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.Infrastructure.Security;
 

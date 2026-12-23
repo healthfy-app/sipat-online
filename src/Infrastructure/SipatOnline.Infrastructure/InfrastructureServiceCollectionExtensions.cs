@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Infrastructure.Configuration;
 using SipatOnline.Infrastructure.Context;
 using SipatOnline.Infrastructure.Paces;
-using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Infrastructure.Retention;
 using SipatOnline.Infrastructure.Security;
 

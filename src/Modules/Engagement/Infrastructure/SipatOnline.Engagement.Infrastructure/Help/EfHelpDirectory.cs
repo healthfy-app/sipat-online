@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Engagement.Application.Help;
 using SipatOnline.Engagement.Domain.Help;
-using SipatOnline.Infrastructure;
+using SipatOnline.Infrastructure.Persistence;
 
 namespace SipatOnline.Engagement.Infrastructure.Help;
 

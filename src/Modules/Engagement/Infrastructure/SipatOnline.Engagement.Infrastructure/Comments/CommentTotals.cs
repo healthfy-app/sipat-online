@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using SipatOnline.Engagement.Application.Comments;
 using SipatOnline.Engagement.Domain.Comments;
-using SipatOnline.Infrastructure.Comments;
+using SipatOnline.Infrastructure.Persistence.Engagement.Comments;
 
 namespace SipatOnline.Engagement.Infrastructure.Comments;
 

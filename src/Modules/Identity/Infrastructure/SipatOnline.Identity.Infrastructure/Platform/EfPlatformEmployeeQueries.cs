@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Identity.Application.Platform;
 using SipatOnline.Identity.Application.Users;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Identity;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Identity.Infrastructure.Platform;

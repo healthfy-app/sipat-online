@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.Identity.Application.Signup.Roster;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Signup;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Identity.Signup;
 
 namespace SipatOnline.Identity.Infrastructure.Persistence;
 

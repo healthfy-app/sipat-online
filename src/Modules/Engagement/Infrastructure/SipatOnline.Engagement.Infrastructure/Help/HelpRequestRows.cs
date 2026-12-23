@@ -1,5 +1,5 @@
 using SipatOnline.Engagement.Domain.Help;
-using SipatOnline.Infrastructure.Help;
+using SipatOnline.Infrastructure.Persistence.Engagement.Help;
 
 namespace SipatOnline.Engagement.Infrastructure.Help;
 

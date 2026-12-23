@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SipatOnline.BuildingBlocks.Application;
 using SipatOnline.BuildingBlocks.Domain;
-using SipatOnline.Infrastructure.Identity;
+using SipatOnline.Infrastructure.Persistence.Identity;
 using SipatOnline.Learning.Application.CompanyCertificates;
 
 namespace SipatOnline.Learning.Infrastructure.CompanyCertificates;

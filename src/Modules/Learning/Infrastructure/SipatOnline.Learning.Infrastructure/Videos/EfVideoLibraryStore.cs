@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Infrastructure.Persistence;
-using SipatOnline.Infrastructure.Tenancy;
+using SipatOnline.Infrastructure.Persistence.Tenancy;
 using SipatOnline.Learning.Application.Videos;
 
 namespace SipatOnline.Learning.Infrastructure.Videos;

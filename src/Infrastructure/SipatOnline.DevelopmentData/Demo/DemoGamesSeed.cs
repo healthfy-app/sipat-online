@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Persistence;
 using SipatOnline.Learning.Application.Games;
 using SipatOnline.Learning.Domain.Games;

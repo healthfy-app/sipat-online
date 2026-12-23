@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using SipatOnline.Infrastructure;
-using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Infrastructure.Persistence;
+using SipatOnline.Infrastructure.Persistence.Learning.Distribution;
 
 namespace SipatOnline.DevelopmentData.Demo;
 
