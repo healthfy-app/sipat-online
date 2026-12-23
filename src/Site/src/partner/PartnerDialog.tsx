@@ -29,6 +29,9 @@ export function PartnerDialog({ open, onClose }: { open: boolean; onClose: () =>
   const [sent, setSent] = useState<{ email: string; key: string } | null>(null);
   const lookup = useCompanyRecord(data.cnpj, legal => { if (!typed.current.name) setData(current => ({ ...current, name: legal })); });
   const address = typed.current.key ? data.key : keyFrom(data.name);
+  const title = useRef<HTMLHeadingElement>(null);
+  // the form that had the focus is gone: the confirmation's title takes it, and is read aloud
+  useEffect(() => { if (sent) title.current?.focus(); }, [sent]);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -99,7 +102,7 @@ export function PartnerDialog({ open, onClose }: { open: boolean; onClose: () =>
         <div className="relative isolate overflow-clip bg-forest-900 px-6 pt-8 pb-7 text-white sm:px-8">
           <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-16 -z-10 size-72 rounded-full bg-[radial-gradient(closest-side,rgba(255,209,102,0.22),transparent)]" />
           <p className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-signal">Parceiro revendedor</p>
-          <h2 id={`${id}-title`} className="mt-2 pr-10 font-display text-[28px] font-extrabold leading-tight tracking-[-0.02em]">
+          <h2 ref={title} id={`${id}-title`} tabIndex={-1} className="mt-2 pr-10 outline-none font-display text-[28px] font-extrabold leading-tight tracking-[-0.02em]">
             {sent ? 'Pedido enviado' : 'Revenda a SIPAT Online'}
           </h2>
           <p className="mt-2 max-w-[440px] text-[15px] leading-relaxed text-[#c9dbd2]">

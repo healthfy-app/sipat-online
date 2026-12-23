@@ -28,11 +28,12 @@ export function OrderSummary({ plan, onPlan, people, onPeople, locked, resale = 
       <h2 id="pedido-titulo" className="text-xl font-extrabold">Seu pedido</h2>
       <div role="radiogroup" aria-label="Plano" className="grid grid-cols-2 gap-2">
         {planNames.map(name => (
-          <button key={name} type="button" role="radio" aria-checked={name === plan} disabled={locked} onClick={() => onPlan(name)}
-            className={cn('h-12 rounded-[14px] text-[15px] font-extrabold transition-[scale,box-shadow,background-color] duration-200 active:scale-[0.97] disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-              name === plan ? cn(metal[name], 'shadow-[0_8px_18px_-10px_rgba(14,42,34,0.6)]') : 'bg-surface text-ink inset-ring inset-ring-line-strong hover:bg-canvas disabled:opacity-50')}>
+          <label key={name}
+            className={cn('relative grid h-12 cursor-pointer place-items-center rounded-[14px] text-[15px] font-extrabold transition-[scale,box-shadow,background-color] duration-200 active:scale-[0.97] has-disabled:cursor-not-allowed has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand',
+              name === plan ? cn(metal[name], 'shadow-[0_8px_18px_-10px_rgba(14,42,34,0.6)]') : 'bg-surface text-ink inset-ring inset-ring-line-strong hover:bg-canvas has-disabled:opacity-50')}>
+            <input type="radio" name="plano-do-pedido" checked={name === plan} disabled={locked} onChange={() => onPlan(name)} className="sr-only" />
             {name}
-          </button>
+          </label>
         ))}
       </div>
       <div className="flex flex-col gap-2">

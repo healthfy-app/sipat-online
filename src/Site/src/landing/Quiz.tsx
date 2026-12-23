@@ -46,10 +46,11 @@ export function Quiz({ answers, onAnswer }: { answers: Answers; onAnswer: (answe
                 <p id={`pergunta-${index}`} className="text-[17px] font-bold">{question.text}</p>
                 <div role="radiogroup" aria-labelledby={`pergunta-${index}`} className="flex flex-wrap gap-2.5">
                   {[{ label: question.yes, value: true }, { label: question.no, value: false }].map(option => (
-                    <button key={option.label} type="button" role="radio" aria-checked={answers[index] === option.value} onClick={() => answer(index, option.value)}
-                      className="h-12 rounded-2xl border-[1.5px] border-white/35 px-5 text-[15px] font-bold text-white transition-[background-color,border-color,color,scale] duration-200 hover:border-white/70 active:scale-[0.97] aria-checked:border-signal aria-checked:bg-signal aria-checked:text-forest-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
+                    <label key={option.label}
+                      className="relative inline-flex h-12 cursor-pointer items-center rounded-2xl border-[1.5px] border-white/35 px-5 text-[15px] font-bold text-white transition-[background-color,border-color,color,scale] duration-200 hover:border-white/70 active:scale-[0.97] has-checked:border-signal has-checked:bg-signal has-checked:text-forest-900 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-signal">
+                      <input type="radio" name={`resposta-${index}`} checked={answers[index] === option.value} onChange={() => answer(index, option.value)} className="sr-only" />
                       {option.label}
-                    </button>
+                    </label>
                   ))}
                 </div>
               </div>
