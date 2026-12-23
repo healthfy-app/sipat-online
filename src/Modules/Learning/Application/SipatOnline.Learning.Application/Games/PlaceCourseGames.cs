@@ -7,7 +7,7 @@ using SipatOnline.Learning.Domain.Games;
 namespace SipatOnline.Learning.Application.Games;
 
 /// <summary>The games between the videos of a training.</summary>
-public sealed class PlaceCourseGames(CatalogAccess access, ICourseReads courses, IGameReads games, IGamePlacements places, CourseChanges changes)
+public sealed class PlaceCourseGames(CatalogAccess access, ICourseReads courses, IGameReads games, CourseChanges changes)
     : IUseCase<PlaceCourseGamesCommand, PlatformCourse>
 {
     public async Task<Result<PlatformCourse>> HandleAsync(PlaceCourseGamesCommand command, CancellationToken cancellationToken)
@@ -20,12 +20,6 @@ public sealed class PlaceCourseGames(CatalogAccess access, ICourseReads courses,
             return GameErrors.PlacementInvalid;
         if (!await games.AllExistAsync(placements.Select(item => item.ModuleId).ToHashSet(), cancellationToken)) return GameErrors.ModuleNotFound;
 
-        return await changes.RunAsync(command.CourseId, "learning.platform_course.modules_changed",
-            async token =>
-            {
-                await places.SetBetweenVideosAsync(command.CourseId, placements, token);
-                return true;
-            },
-            CatalogErrors.CourseNotFound, cancellationToken);
+        return await changes.OfGridAsync(command.CourseId, "learning.platform_course.modules_changed", grid => grid.WithGames(placements), cancellationToken);
     }
 }

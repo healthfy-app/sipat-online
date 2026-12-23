@@ -27,7 +27,6 @@ internal static class DistributionServices
         services.AddScoped<IDistributionPeople>(provider => provider.GetRequiredService<DistributionPeople>());
         services.AddScoped<IDistributedTracks, EfDistributedTracks>();
         services.AddScoped<IPublishedDays, EfPublishedDays>();
-        services.AddScoped<IDayContentReads, EfDayContentReads>();
         services.AddScoped<IDayTracks, EfDayTracks>();
         services.AddScoped<MissingDays>();
         services.AddScoped<ILateDays>(provider => provider.GetRequiredService<MissingDays>());

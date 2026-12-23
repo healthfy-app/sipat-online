@@ -19,8 +19,6 @@ internal sealed class FakeVideoLibrary(List<string> journal, params PlatformCour
 
     public DateTimeOffset? AskedUploadingSince { get; private set; }
 
-    public Guid? AddedToCourse { get; private set; }
-
     public Task<PlatformCourseVideo?> FindAsync(Guid videoId, CancellationToken cancellationToken) =>
         Task.FromResult(Videos.GetValueOrDefault(videoId));
 
@@ -43,10 +41,10 @@ internal sealed class FakeVideoLibrary(List<string> journal, params PlatformCour
 
     public Task<VideoUsage> UsageAsync(Guid videoId, CancellationToken cancellationToken) => Task.FromResult(Usage);
 
-    public Task AddAsync(PlatformCourseVideo video, Guid? courseId, CancellationToken cancellationToken)
+    public Task AddAsync(PlatformCourseVideo video, CancellationToken cancellationToken)
     {
         if (FailsToAdd) throw new InvalidOperationException("The library is out.");
-        (Videos[video.Id], AddedToCourse) = (video, courseId);
+        Videos[video.Id] = video;
         journal.Add("library:add");
         return Task.CompletedTask;
     }

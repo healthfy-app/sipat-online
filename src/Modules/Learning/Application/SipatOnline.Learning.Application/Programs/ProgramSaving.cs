@@ -12,7 +12,7 @@ public sealed class ProgramSaving(
     ProgramRules rules,
     IProgramTrainings trainings,
     IProgramContents contents,
-    IProgramDays programDays,
+    DayBoard board,
     ProgramAudit audit)
 {
     /// <param name="keepLimit">A caller that does not know the limit (an older screen) leaves it as it is.</param>
@@ -56,13 +56,13 @@ public sealed class ProgramSaving(
         }
 
         contents.SetSchedule(sipat.CourseId, limitDate, opensByDay ?? content.OpensByDay);
-        var before = (await programDays.ReadAsync(sipat.CourseId, cancellationToken)).ToDictionary(day => day.Id);
-        await programDays.WriteAsync(sipat.CourseId, await rules.KeepGamesAsync(cleaned.Value, before, cancellationToken), cancellationToken);
+        var before = (await board.ReadAsync(sipat.CourseId, cancellationToken)).ToDictionary(day => day.Id);
+        await board.WriteAsync(sipat.CourseId, await rules.KeepGamesAsync(cleaned.Value, before, cancellationToken), cancellationToken);
 
         if (period is { } dated) trainings.SetPeriod(sipat.Id, dated.StartsAt, dated.EndsAt);
 
         await audit.WriteAsync(new TenantId(sipat.TenantId), "sipat.plan.saved", "sipat_event", sipatId, cancellationToken);
-        await programDays.SaveAsync(cancellationToken);
-        return Result<IReadOnlyList<ProgramDay>>.Success(await rules.InPlanAsync(await programDays.ReadAsync(sipat.CourseId, cancellationToken), cancellationToken));
+        await board.SaveAsync(cancellationToken);
+        return Result<IReadOnlyList<ProgramDay>>.Success(await rules.InPlanAsync(await board.ReadAsync(sipat.CourseId, cancellationToken), cancellationToken));
     }
 }

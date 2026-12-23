@@ -6,7 +6,7 @@ namespace SipatOnline.Learning.Application.Programs;
 /// <summary>Publishes the training and delivers its days.</summary>
 public sealed class ProgramLaunching(
     ProgramAccess access,
-    IProgramDays programDays,
+    DayBoard board,
     ProgramRules rules,
     IProgramContents contents,
     ProgramPublishing publishing,
@@ -22,7 +22,7 @@ public sealed class ProgramLaunching(
         if (await access.RefuseEndAsync(sipat.EndsAt, cancellationToken) is { } late) return Result<ProgramApplication>.Failure(late);
 
         // what goes live is the days as the planner and the video editor last left them
-        var saved = await programDays.ReadAsync(sipat.CourseId, cancellationToken);
+        var saved = await board.ReadAsync(sipat.CourseId, cancellationToken);
         if (saved.Count == 0) return Result<ProgramApplication>.Failure(ProgramErrors.EmptyToLaunch);
         // the plan may have changed since the days were saved: what goes live is what the plan allows today
         var allowed = await rules.ApplyAsync(saved, cancellationToken);

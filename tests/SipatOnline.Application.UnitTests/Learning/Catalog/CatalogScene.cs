@@ -18,7 +18,8 @@ internal sealed class CatalogScene
     public CatalogScene(Guid? company = null)
     {
         around = new VideoScene(company);
-        Courses = new FakeCourses(around.Journal, around.Library);
+        Courses = new FakeCourses(around.Journal, around.Library, around.Grids);
+        Stops = new FakeCheckpoints(around.Journal);
         Games = new FakeGames(around.Journal);
     }
 
@@ -44,9 +45,14 @@ internal sealed class CatalogScene
 
     public FakeCourses Courses { get; }
 
+    public FakeGrids Grids => around.Grids;
+
+    /// <summary>The games in the middle of the videos.</summary>
+    public FakeCheckpoints Stops { get; }
+
     public FakeGames Games { get; }
 
-    public CourseChanges CourseChanges => new(Access, Courses, Changes);
+    public CourseChanges CourseChanges => new(Access, Courses, Grids, Changes);
 
     public CourseVideoRules VideoRules => new(Courses, Library);
 
@@ -66,6 +72,7 @@ internal sealed class CatalogScene
     public PlatformCourse Course(PlatformCourseStatus status = PlatformCourseStatus.Draft, Guid? company = null, params PlatformCourseVideo[] videos)
     {
         var course = new PlatformCourse(Guid.NewGuid(), "Altura", null, VideoScene.Now, status, true, videos, [], TenantId: company);
+        Grids.Kept[course.Id] = new TrainingGrid([], [.. videos.Select(video => new PlacedVideo(video.Id, null))], []);
         return Courses.Kept[course.Id] = course;
     }
 

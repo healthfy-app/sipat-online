@@ -13,7 +13,6 @@ internal static class GameServices
     {
         services.AddScoped<IGameReads, EfGameReads>();
         services.AddScoped<IGameStore, EfGameStore>();
-        services.AddScoped<IGamePlacements, EfGamePlacements>();
         services.AddScoped<IGameSubjectStore, EfGameSubjectStore>();
         services.AddScoped<IGameImages, EfGameImages>();
         services.AddScoped<CompanyGameLibrary>();

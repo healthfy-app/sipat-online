@@ -5,11 +5,8 @@ namespace SipatOnline.Learning.Application.Videos;
 /// <summary>The changes to the library of videos.</summary>
 public interface IVideoLibraryStore
 {
-    /// <summary>
-    /// The video in the library and, with a course, at the end of it. One that belongs to a company is private to it from
-    /// the save that creates it.
-    /// </summary>
-    Task AddAsync(PlatformCourseVideo video, Guid? courseId, CancellationToken cancellationToken);
+    /// <summary>The video in the library. One that belongs to a company is private to it from the save that creates it.</summary>
+    Task AddAsync(PlatformCourseVideo video, CancellationToken cancellationToken);
 
     /// <summary>
     /// A YouTube or Vimeo video. A link is unique on the whole platform: when another request, or another company,

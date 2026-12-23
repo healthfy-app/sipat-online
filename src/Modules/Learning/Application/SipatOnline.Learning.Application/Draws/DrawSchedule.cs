@@ -4,12 +4,12 @@ using SipatOnline.Learning.Application.Programs;
 namespace SipatOnline.Learning.Application.Draws;
 
 /// <summary>The days of a training as they are now, and when a draw set ahead on one of them happens: its date at its hour, in Brasília.</summary>
-public sealed class DrawSchedule(IProgramTrainings trainings, IProgramDays programDays)
+public sealed class DrawSchedule(IProgramTrainings trainings, DayBoard board)
 {
     public async Task<IReadOnlyDictionary<Guid, DrawDay>> DaysAsync(Guid sipatEventId, CancellationToken cancellationToken)
     {
         var course = await trainings.CourseOfAsync(sipatEventId, cancellationToken);
-        return (await programDays.ReadAsync(course, cancellationToken))
+        return (await board.ReadAsync(course, cancellationToken))
             .Select((day, index) => new DrawDay(day.Id, index + 1, day.Title, day.Date))
             .ToDictionary(day => day.Id);
     }

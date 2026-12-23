@@ -20,7 +20,9 @@ internal static class CatalogServices
     {
         services.AddScoped<ICourseReads, EfCourseReads>();
         services.AddScoped<ICourseStore, EfCourseStore>();
-        services.AddScoped<ICourseContentStore, EfCourseContentStore>();
+        services.AddScoped<ITrainingGrids, EfTrainingGrids>();
+        services.AddScoped<ITrainingCheckpoints, EfTrainingCheckpoints>();
+        services.AddScoped<ModelCheckpoints>();
         services.AddScoped<ICourseCoverStore, EfCourseCoverStore>();
         services.AddScoped<ICategoryStore, EfCategoryStore>();
         services.AddScoped<ISubjectStore, EfSubjectStore>();
@@ -29,11 +31,11 @@ internal static class CatalogServices
         services.AddScoped<ICompanyDirectory, EfCompanyDirectory>();
         services.AddScoped<ICompanyCatalogReads, EfCompanyCatalogReads>();
         services.AddScoped<ICourseTrainingTitles, EfCourseTrainingTitles>();
-        services.AddScoped<ITrainingCheckpointModels, EfTrainingCheckpointModels>();
         services.AddScoped<CatalogAccessGrant>();
         services.AddScoped<CatalogAccess>();
         services.AddScoped<CourseVideoRules>();
         services.AddScoped<CourseChanges>();
+        services.AddScoped<CourseCopying>();
         services.AddScoped<CatalogLabelReading>();
         services.AddScoped<ICompanyTrainings, EfCompanyTrainings>();
         services.AddScoped<CompanyTrainingDoor>();

@@ -5,7 +5,7 @@ using SipatOnline.Learning.Domain.Catalog;
 namespace SipatOnline.Learning.Application.Catalog;
 
 /// <summary>Copies a training with everything it holds. The copy is a draft, and says in its name that it is one.</summary>
-public sealed class DuplicateCourse(CatalogAccess access, ICourseReads courses, ICourseStore store, AuditedChange changes)
+public sealed class DuplicateCourse(CatalogAccess access, ICourseReads courses, CourseCopying copying, AuditedChange changes)
     : IUseCase<DuplicateCourseCommand, PlatformCourse>
 {
     public async Task<Result<PlatformCourse>> HandleAsync(DuplicateCourseCommand command, CancellationToken cancellationToken)
@@ -24,7 +24,7 @@ public sealed class DuplicateCourse(CatalogAccess access, ICourseReads courses, 
         var copied = await changes.RunAsync(
             async token =>
             {
-                await store.DuplicateAsync(source.Id, copy, token);
+                await copying.CopyAsync(source, copy, token);
                 return Done.Success;
             },
             _ => access.Line("learning.platform_course.duplicated", "platform_course", copy.Id),

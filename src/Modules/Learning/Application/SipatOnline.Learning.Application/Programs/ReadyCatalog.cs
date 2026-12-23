@@ -15,7 +15,7 @@ public sealed partial class ReadyCatalog(
     IProgramPlan plan,
     BlockedVideos blockedVideos,
     ICourseReads catalog,
-    IProgramDays programDays)
+    DayBoard board)
 {
     public async Task<Result<IReadOnlyList<ReadyTraining>>> ListAsync(CancellationToken cancellationToken)
     {
@@ -43,7 +43,7 @@ public sealed partial class ReadyCatalog(
         var date = startsOn;
         var days = new List<ProgramDay>(ready.Days.Count);
         // read again as the board keeps them: with their assuntos and, for a plan that has them, their games
-        foreach (var day in AsTaken(course, await programDays.ReadAsync(courseId, cancellationToken), await blockedVideos.ListAsync(cancellationToken)))
+        foreach (var day in AsTaken(course, await board.ReadAsync(courseId, cancellationToken), await blockedVideos.ListAsync(cancellationToken)))
         {
             while (weekdaysOnly && date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) date = date.AddDays(1);
             days.Add(day with { Date = date });

@@ -1,19 +1,14 @@
 using SipatOnline.Learning.Application.Games;
-using SipatOnline.Learning.Domain.Catalog;
 using SipatOnline.Learning.Domain.Games;
 
 namespace SipatOnline.Application.UnitTests.Learning.Fakes;
 
-/// <summary>The games in memory, with the pictures sent for them and where they were put; every change goes to the journal.</summary>
-internal sealed class FakeGames(List<string> journal) : IGameReads, IGameStore, IGamePlacements, IGameImages
+/// <summary>The games in memory, with the pictures sent for them; every change goes to the journal.</summary>
+internal sealed class FakeGames(List<string> journal) : IGameReads, IGameStore, IGameImages
 {
     public Dictionary<Guid, GameModule> Kept { get; } = [];
 
     public Dictionary<Guid, GameImage> Images { get; } = [];
-
-    public IReadOnlyList<CourseModulePlacement> Between { get; private set; } = [];
-
-    public IReadOnlyList<VideoCheckpoint> InTheMiddle { get; private set; } = [];
 
     public Task<IReadOnlyList<LibraryGameModule>> ListAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<LibraryGameModule>>(
@@ -51,20 +46,6 @@ internal sealed class FakeGames(List<string> journal) : IGameReads, IGameStore, 
         var changed = Kept.Values.Where(game => moduleIds.Contains(game.Id) && game.CountsForRanking != counts).ToArray();
         foreach (var game in changed) Kept[game.Id] = game with { CountsForRanking = counts };
         return Task.FromResult(changed.Length);
-    }
-
-    public Task SetBetweenVideosAsync(Guid courseId, IReadOnlyList<CourseModulePlacement> placements, CancellationToken cancellationToken)
-    {
-        journal.Add("game:between");
-        Between = placements;
-        return Task.CompletedTask;
-    }
-
-    public Task SetInTheMiddleAsync(Guid courseId, Guid videoId, IReadOnlyList<VideoCheckpoint> checkpoints, CancellationToken cancellationToken)
-    {
-        journal.Add("game:middle");
-        InTheMiddle = checkpoints;
-        return Task.CompletedTask;
     }
 
     public Task AddAsync(GameImage image, CancellationToken cancellationToken)

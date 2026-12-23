@@ -7,7 +7,7 @@ using SipatOnline.Learning.Domain.Games;
 namespace SipatOnline.Learning.Application.Games;
 
 /// <summary>The games in the middle of a video, in one training: the same video elsewhere keeps its own.</summary>
-public sealed class PlaceVideoCheckpoints(CatalogAccess access, ICourseReads courses, IGameReads games, IGamePlacements places, AuditedChange changes)
+public sealed class PlaceVideoCheckpoints(CatalogAccess access, ICourseReads courses, IGameReads games, ITrainingCheckpoints stops, AuditedChange changes)
     : IUseCase<PlaceVideoCheckpointsCommand, PlatformCourseVideo>
 {
     public async Task<Result<PlatformCourseVideo>> HandleAsync(PlaceVideoCheckpointsCommand command, CancellationToken cancellationToken)
@@ -26,7 +26,7 @@ public sealed class PlaceVideoCheckpoints(CatalogAccess access, ICourseReads cou
         return await changes.RunAsync(
             async token =>
             {
-                await places.SetInTheMiddleAsync(command.CourseId, command.VideoId, ordered, token);
+                await stops.SetAsync(command.CourseId, new Dictionary<Guid, IReadOnlyList<VideoCheckpoint>> { [command.VideoId] = ordered }, token);
                 return Result<PlatformCourseVideo>.Success(video with { Checkpoints = ordered });
             },
             _ => access.Line("learning.platform_course.video_checkpoints_changed", "platform_course_video", command.VideoId),

@@ -20,8 +20,8 @@ public sealed class GamePlacementTests
 
         Assert.True((await Place(course.Id, new CourseModulePlacement(game.Id, 0), new CourseModulePlacement(game.Id, 2))).IsSuccess);
 
-        Assert.Equal([0, 2], scene.Games.Between.Select(place => place.AfterVideoCount));
-        Assert.Equal(["begin", "game:between", "audit:learning.platform_course.modules_changed", "commit"], scene.Journal);
+        Assert.Equal([0, 2], scene.Grids.Kept[course.Id].Games.Select(place => place.AfterVideoCount));
+        Assert.Equal(["begin", "course:grid", "audit:learning.platform_course.modules_changed", "commit"], scene.Journal);
         Assert.Equal(GameErrors.PlacementInvalid, (await Place(course.Id, new CourseModulePlacement(game.Id, 3))).Error);
         Assert.Equal(GameErrors.PlacementInvalid, (await Place(course.Id, new CourseModulePlacement(game.Id, -1))).Error);
         Assert.Equal(GameErrors.PlacementInvalid, (await Place(course.Id, [.. Enumerable.Repeat(new CourseModulePlacement(game.Id, 1), 51)])).Error);
@@ -39,7 +39,7 @@ public sealed class GamePlacementTests
         var changed = await Stop(course.Id, video.Id, new VideoCheckpoint(60_000, game.Id), new VideoCheckpoint(1, game.Id));
 
         Assert.Equal([1L, 60_000L], changed.Value.Checkpoints.Select(stop => stop.TimeMilliseconds));
-        Assert.Equal(changed.Value.Checkpoints, scene.Games.InTheMiddle);
+        Assert.Equal(changed.Value.Checkpoints, scene.Stops.Of(course.Id)[video.Id]);
         var line = Assert.Single(scene.Audit.Records);
         Assert.Equal(("learning.platform_course.video_checkpoints_changed", "platform_course_video", video.Id.ToString("D")),
             (line.Action, line.SubjectType, line.SubjectId));
@@ -65,17 +65,17 @@ public sealed class GamePlacementTests
         var inside = new CatalogScene(Guid.NewGuid());
         var (its, another) = (inside.Course(), inside.Course());
         inside.Grant.Grant(CatalogPermission.TrainingActivities, its.Id);
-        var place = new PlaceCourseGames(inside.Access, inside.Courses, inside.Games, inside.Games, inside.CourseChanges);
+        var place = new PlaceCourseGames(inside.Access, inside.Courses, inside.Games, inside.CourseChanges);
 
         Assert.True((await place.HandleAsync(new PlaceCourseGamesCommand(its.Id, []), default)).IsSuccess);
         Assert.Equal(CatalogErrors.Forbidden, (await place.HandleAsync(new PlaceCourseGamesCommand(another.Id, []), default)).Error);
     }
 
     private Task<Result<PlatformCourse>> Place(Guid course, params CourseModulePlacement[] placements) =>
-        new PlaceCourseGames(scene.Access, scene.Courses, scene.Games, scene.Games, scene.CourseChanges)
+        new PlaceCourseGames(scene.Access, scene.Courses, scene.Games, scene.CourseChanges)
             .HandleAsync(new PlaceCourseGamesCommand(course, placements), default);
 
     private Task<Result<PlatformCourseVideo>> Stop(Guid course, Guid video, params VideoCheckpoint[] stops) =>
-        new PlaceVideoCheckpoints(scene.Access, scene.Courses, scene.Games, scene.Games, scene.Changes)
+        new PlaceVideoCheckpoints(scene.Access, scene.Courses, scene.Games, scene.Stops, scene.Changes)
             .HandleAsync(new PlaceVideoCheckpointsCommand(course, video, stops), default);
 }

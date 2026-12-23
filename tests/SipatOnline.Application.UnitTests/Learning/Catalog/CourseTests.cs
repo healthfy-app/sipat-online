@@ -103,14 +103,21 @@ public sealed class CourseTests
     [Fact]
     public async Task A_copy_is_a_draft_with_everything_the_source_holds_and_says_it_is_a_copy()
     {
-        var source = scene.Course(PlatformCourseStatus.Published, null, scene.Video());
+        var video = scene.Video();
+        var source = scene.Course(PlatformCourseStatus.Published, null, video);
+        scene.Grids.Kept[source.Id] = scene.Grids.Kept[source.Id].WithGames([new CourseModulePlacement(Guid.NewGuid(), 1)]);
+        scene.Stops.Of(source.Id)[video.Id] = [new VideoCheckpoint(5, Guid.NewGuid())];
+        scene.Courses.Covers[source.Id] = new PlatformCourseCover("image/png", [1]);
 
         var copy = await Duplicate(scene).HandleAsync(new DuplicateCourseCommand(source.Id), default);
 
         Assert.NotEqual(source.Id, copy.Value.Id);
         Assert.Equal(("Altura (cópia)", PlatformCourseStatus.Draft), (copy.Value.Title, copy.Value.Status));
         Assert.Equal(source.Videos, copy.Value.Videos);
-        Assert.Equal(["begin", "course:duplicate", "audit:learning.platform_course.duplicated", "commit"], scene.Journal);
+        Assert.Equal(scene.Grids.Kept[source.Id].Games, scene.Grids.Kept[copy.Value.Id].Games);
+        Assert.Equal(scene.Stops.Of(source.Id), scene.Stops.Of(copy.Value.Id));
+        Assert.Same(scene.Courses.Covers[source.Id], scene.Courses.Covers[copy.Value.Id]);
+        Assert.Equal(["begin", "course:add", "course:grid", "course:stops", "course:cover", "audit:learning.platform_course.duplicated", "commit"], scene.Journal);
         Assert.Equal(copy.Value.Id.ToString("D"), Assert.Single(scene.Audit.Records).SubjectId);
         Assert.Equal(CatalogErrors.CourseNotFound, (await Duplicate(scene).HandleAsync(new DuplicateCourseCommand(Guid.NewGuid()), default)).Error);
     }
@@ -156,7 +163,8 @@ public sealed class CourseTests
 
     private static UpdateCourseDetails Update(CatalogScene scene) => new(scene.Access, scene.Courses, scene.Courses, scene.Courses, scene.Changes);
 
-    private static DuplicateCourse Duplicate(CatalogScene scene) => new(scene.Access, scene.Courses, scene.Courses, scene.Changes);
+    private static DuplicateCourse Duplicate(CatalogScene scene) =>
+        new(scene.Access, scene.Courses, new CourseCopying(scene.Courses, scene.Grids, scene.Stops, scene.Courses), scene.Changes);
 
     private static DeleteCourse Delete(CatalogScene scene) => new(scene.Access, scene.Courses, scene.Courses, scene.Changes);
 
