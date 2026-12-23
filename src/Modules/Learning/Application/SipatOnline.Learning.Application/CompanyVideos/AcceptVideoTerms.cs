@@ -17,7 +17,7 @@ public sealed class AcceptVideoTerms(
         if (await accounts.AcceptTermsAsync(company.Value, now, cancellationToken))
         {
             await audit.WriteAsync(
-                new AuditRecord(actor.UserId ?? "system", company, "company.video_terms.accepted", "tenant", company.Value.ToString("D"), now), cancellationToken);
+                new AuditRecord(actor.UserId ?? AuditActors.System, company, "company.video_terms.accepted", "tenant", company.Value.ToString("D"), now), cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);

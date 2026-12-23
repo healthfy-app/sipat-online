@@ -3,7 +3,7 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Application.Programs;
 
-/// <summary>A change to a training: kept together with its audit line (who made it, or "system"), or not at all.</summary>
+/// <summary>A change to a training: kept together with its audit line (who made it, or the platform itself), or not at all.</summary>
 public sealed class ProgramChange(ICurrentActor actor, AuditedChange change, IProgramTrainings trainings, TimeProvider clock)
 {
     /// <summary>A change to a company's training, held meanwhile: two people changing it go one after the other.</summary>
@@ -21,6 +21,6 @@ public sealed class ProgramChange(ICurrentActor actor, AuditedChange change, IPr
         Func<CancellationToken, Task<Result<Done>>> make, ProgramAct act, CancellationToken cancellationToken) =>
         change.RunAsync(
             make,
-            _ => new AuditRecord(actor.UserId ?? "system", act.Company, act.Action, act.SubjectType, act.SubjectId.ToString("D"), clock.GetUtcNow()),
+            _ => new AuditRecord(actor.UserId ?? AuditActors.System, act.Company, act.Action, act.SubjectType, act.SubjectId.ToString("D"), clock.GetUtcNow()),
             cancellationToken);
 }

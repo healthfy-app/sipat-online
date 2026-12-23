@@ -8,6 +8,6 @@ internal static class FinanceAudit
     /// <summary>Written before the save, so that the record and the change go to the database together.</summary>
     public static Task WriteSaleChangeAsync(this IAuditTrail audit, ICurrentActor actor, Guid saleId, string action, TimeProvider clock,
         CancellationToken cancellationToken) =>
-        audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", null, action, "direct_sale", saleId.ToString("D"), clock.GetUtcNow()),
+        audit.WriteAsync(new AuditRecord(actor.UserId ?? AuditActors.System, null, action, "direct_sale", saleId.ToString("D"), clock.GetUtcNow()),
             cancellationToken);
 }

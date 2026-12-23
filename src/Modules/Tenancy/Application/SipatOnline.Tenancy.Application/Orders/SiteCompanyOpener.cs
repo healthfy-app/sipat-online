@@ -15,7 +15,7 @@ public sealed class SiteCompanyOpener(ITenantStore tenants, IInitialClientAdminP
     IAuditTrail audit, IPortalAddresses addresses, TimeProvider clock)
 {
     /// <summary>Who the company's history says opened it: nobody of the operation did.</summary>
-    private const string Actor = "site";
+    private const string Actor = AuditActors.Site;
 
     public async Task<Result<Tenant>> OpenAsync(SiteOrder order, string? password, CancellationToken cancellationToken)
     {

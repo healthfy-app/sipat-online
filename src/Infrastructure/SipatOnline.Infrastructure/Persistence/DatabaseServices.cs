@@ -24,6 +24,7 @@ internal static class DatabaseServices
         services.AddScoped<IApplicationUnitOfWork, EfApplicationUnitOfWork>();
         services.AddScoped<IAuditTrail, EfAuditTrail>();
         services.AddScoped<AuditedChange>();
+        services.AddScoped<AuditLines>();
         services.AddScoped<DatabaseInitializer>();
         return services;
     }

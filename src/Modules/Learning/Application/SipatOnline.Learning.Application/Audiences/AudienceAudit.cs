@@ -7,6 +7,6 @@ namespace SipatOnline.Learning.Application.Audiences;
 public sealed class AudienceAudit(ICurrentActor actor, ITenantContext tenantContext, IAuditTrail audit, TimeProvider clock)
 {
     public Task WriteAsync(Guid sipatId, CancellationToken token) =>
-        audit.WriteAsync(new AuditRecord(actor.UserId ?? "system", tenantContext.CurrentTenantId, "sipats.audience_changed",
+        audit.WriteAsync(new AuditRecord(actor.UserId ?? AuditActors.System, tenantContext.CurrentTenantId, "sipats.audience_changed",
             "sipat_event", sipatId.ToString("D"), clock.GetUtcNow()), token);
 }

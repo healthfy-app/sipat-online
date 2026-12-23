@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using SipatOnline.BuildingBlocks.Application;
 
 namespace SipatOnline.Learning.Application.Draws;
 
@@ -14,7 +15,7 @@ public static class DrawRules
     public const int MaxScheduled = 20, MaxScheduledName = 80;
 
     /// <summary>Who drew a draw set ahead: the platform, at its hour.</summary>
-    public const string Automatic = "system";
+    public const string Automatic = AuditActors.System;
 
     /// <summary>
     /// The seconds between a draw being published and its screens starting to show the winners: time for every screen to

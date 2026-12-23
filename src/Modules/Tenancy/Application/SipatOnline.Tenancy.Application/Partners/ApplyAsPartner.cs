@@ -21,7 +21,7 @@ public sealed class ApplyAsPartner(
     TimeProvider clock) : IUseCase<ApplyAsPartnerCommand, Guid>
 {
     /// <summary>Who the partner's history says asked: nobody of the operation did.</summary>
-    private const string Actor = "site";
+    private const string Actor = AuditActors.Site;
 
     public async Task<Result<Guid>> HandleAsync(ApplyAsPartnerCommand command, CancellationToken cancellationToken)
     {

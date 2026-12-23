@@ -16,7 +16,7 @@ public sealed class ChangeUnitCity(PlatformOperatorCheck operation, IUnitPlaceSt
         if (!PlaceText.Fits(city.Contact, city.Address)) return Result<UnitCity>.Failure(PlatformDirectoryErrors.PlaceTextTooLong);
 
         // written before the save, so that the record and the change go to the database together
-        await audit.WriteAsync(new AuditRecord(operation.ActorId ?? "system", new TenantId(command.CompanyId),
+        await audit.WriteAsync(new AuditRecord(operation.ActorId ?? AuditActors.System, new TenantId(command.CompanyId),
             command.CityCode is null ? "company.unit.city.cleared" : "company.unit.city.changed", "company_unit", command.UnitId.ToString("D"), clock.GetUtcNow()),
             cancellationToken);
         return await units.ChangeCityAsync(command.CompanyId, command.UnitId, city, cancellationToken)

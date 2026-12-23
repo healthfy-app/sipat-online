@@ -21,7 +21,7 @@ public sealed class ChangeCompanySignup(PlatformOperatorCheck operation, IPlatfo
         if (door.IsOpen != command.Enabled)
         {
             // written before the save, so that the record and the change go to the database together
-            await audit.WriteAsync(new AuditRecord(operation.ActorId ?? "system", new TenantId(command.CompanyId),
+            await audit.WriteAsync(new AuditRecord(operation.ActorId ?? AuditActors.System, new TenantId(command.CompanyId),
                 command.Enabled ? "signup.door.opened_by_operation" : "signup.door.closed_by_operation", "signup_link", door.Id.ToString("D"), now), cancellationToken);
             await links.SaveAsync(door with { IsOpen = command.Enabled }, cancellationToken);
         }
