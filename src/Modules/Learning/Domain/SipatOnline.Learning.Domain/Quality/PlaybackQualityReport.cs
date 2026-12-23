@@ -2,21 +2,6 @@ using SipatOnline.BuildingBlocks.Domain;
 
 namespace SipatOnline.Learning.Domain.Quality;
 
-public enum PlaybackErrorKind
-{
-    Network,
-    Decode,
-    Source,
-    Unknown,
-}
-
-public enum PlaybackDevice
-{
-    Phone,
-    Tablet,
-    Desktop,
-}
-
 /// <summary>Summary of one video playback session, sent by the browser. The limits are the server's input validation.</summary>
 public sealed record PlaybackQualityReport(
     Guid Id,

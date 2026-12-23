@@ -10,6 +10,7 @@ using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
 using SipatOnline.Learning.Application.Videos;
 using SipatOnline.Learning.Domain.Catalog;
+using SipatOnline.Learning.Infrastructure.Videos;
 using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;

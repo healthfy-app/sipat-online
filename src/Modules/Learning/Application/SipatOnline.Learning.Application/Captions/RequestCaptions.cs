@@ -4,7 +4,7 @@ using SipatOnline.BuildingBlocks.Domain;
 namespace SipatOnline.Learning.Application.Captions;
 
 /// <summary>Puts one video at the front of the queue (again, if it already has subtitles: they stay until the new ones).</summary>
-public sealed class RequestCaptions(ICaptionJobs jobs, IVideoCaptionReads captions, TimeProvider clock)
+public sealed class RequestCaptions(ICaptionJobs jobs, CaptionStates states, TimeProvider clock)
     : IUseCase<RequestCaptionsCommand, VideoCaptionState>
 {
     public async Task<Result<VideoCaptionState>> HandleAsync(RequestCaptionsCommand command, CancellationToken cancellationToken)
@@ -13,6 +13,6 @@ public sealed class RequestCaptions(ICaptionJobs jobs, IVideoCaptionReads captio
         var caption = await jobs.FindOrAddAsync(command.VideoId, CaptionLanguages.Portuguese, cancellationToken);
         caption.Ask(clock.GetUtcNow());
         await jobs.SaveAsync(cancellationToken);
-        return Result<VideoCaptionState>.Success(await captions.StateAsync(command.VideoId, cancellationToken));
+        return Result<VideoCaptionState>.Success(await states.OfAsync(command.VideoId, cancellationToken));
     }
 }

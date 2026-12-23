@@ -10,6 +10,9 @@ internal sealed class FakeCompanyCertificates(int certificates) : ICompanyCertif
 
     public CertificateFilter? Filter { get; private set; }
 
+    /// <summary>How many it was asked for at most.</summary>
+    public int? Limit { get; private set; }
+
     public Task<IReadOnlyList<CompanyCertificate>> ListAsync(Guid tenantId, PeopleScope scope, CancellationToken token)
     {
         Scope = scope;
@@ -27,7 +30,7 @@ internal sealed class FakeCompanyCertificates(int certificates) : ICompanyCertif
 
     public Task<IReadOnlyList<CertificateZipEntry>> ZipEntriesAsync(Guid tenantId, CertificateFilter filter, int limit, CancellationToken token)
     {
-        (Filter, Scope) = (filter, filter.Scope);
+        (Filter, Scope, Limit) = (filter, filter.Scope, limit);
         return Task.FromResult<IReadOnlyList<CertificateZipEntry>>(
             [.. Enumerable.Range(1, Math.Min(certificates, limit)).Select(number => new CertificateZipEntry(Guid.NewGuid(), $"Pessoa {number}", "SIPAT", null, null))]);
     }

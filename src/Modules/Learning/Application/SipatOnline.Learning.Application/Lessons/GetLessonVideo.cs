@@ -6,7 +6,7 @@ using SipatOnline.Learning.Domain.Catalog;
 namespace SipatOnline.Learning.Application.Lessons;
 
 /// <summary>The video file of the lesson, in the version the player asks for.</summary>
-public sealed class GetLessonVideo(LessonAccess access, IPlatformCourseVideoStorage storage, VideoLinkOptions options) : IUseCase<LessonVideoQuery, VideoDelivery>
+public sealed class GetLessonVideo(LessonAccess access, VideoHandover files, VideoLinkOptions options) : IUseCase<LessonVideoQuery, VideoDelivery>
 {
     public async Task<Result<VideoDelivery>> HandleAsync(LessonVideoQuery query, CancellationToken cancellationToken)
     {
@@ -18,10 +18,7 @@ public sealed class GetLessonVideo(LessonAccess access, IPlatformCourseVideoStor
         if ((rendition == VideoRendition.Sd480 && !media.HasSd480) || (rendition == VideoRendition.Fhd1080 && !media.HasFhd1080))
             return VideoErrors.FileNotMade;
 
-        // the player did not reach the storage (a blocked or filtered network): the same file, after the same checks, comes through the API
-        var link = query.ThroughServer
-            ? null
-            : await storage.GetPlaybackUrlAsync(media.VideoId, rendition, options.Lesson, cancellationToken);
-        return Result<VideoDelivery>.Success(new VideoDelivery(media.VideoId, rendition, media.ContentType, link, query.ThroughServer));
+        return Result<VideoDelivery>.Success(
+            await files.OfAsync(media.VideoId, rendition, media.ContentType, options.Lesson, query.ThroughServer, cancellationToken));
     }
 }

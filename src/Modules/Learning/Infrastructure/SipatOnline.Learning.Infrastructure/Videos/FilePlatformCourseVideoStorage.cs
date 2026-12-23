@@ -9,11 +9,15 @@ public sealed class FilePlatformCourseVideoStorage(
 {
     private const int CopyBufferSize = 81_920;
 
-    private string? StoragePath => string.IsNullOrWhiteSpace(configuredStoragePath)
-        ? isDevelopment
-            ? Path.Combine(AppContext.BaseDirectory, "platform-course-videos")
-            : null
-        : Path.GetFullPath(configuredStoragePath);
+    private string? StoragePath => FolderOf(configuredStoragePath, isDevelopment);
+
+    /// <summary>The folder the videos are kept in: the configured one, or one beside the program while developing; null when there is none.</summary>
+    public static string? FolderOf(string? configured, bool isDevelopment)
+    {
+        if (!string.IsNullOrWhiteSpace(configured)) return Path.GetFullPath(configured);
+
+        return isDevelopment ? Path.Combine(AppContext.BaseDirectory, "platform-course-videos") : null;
+    }
 
     public async Task<Result<StoredPlatformVideo>> SaveAsync(
         Guid videoId,

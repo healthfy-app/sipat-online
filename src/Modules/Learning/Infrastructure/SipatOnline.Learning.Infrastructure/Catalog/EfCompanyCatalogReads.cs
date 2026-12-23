@@ -12,9 +12,9 @@ public sealed class EfCompanyCatalogReads(PlatformDbContext db) : ICompanyCatalo
     public async Task<IReadOnlyList<PlatformCourse>> PublishedSubjectsAsync(IReadOnlySet<Guid> except, CancellationToken cancellationToken)
     {
         var left = except.ToArray();
-        var courses = await db.PlatformCourses.WithContent()
-            // the operation's: a company's own courses are the days of its trainings, never something to start another from
-            .Where(course => course.TenantId == null && course.Status == Published && !left.Contains(course.Id))
+        // the operation's: a company's own courses are the days of its trainings, never something to start another from
+        var courses = await db.PlatformCourses.WithContent().OfThePlatform()
+            .Where(course => course.Status == Published && !left.Contains(course.Id))
             .OrderBy(course => course.Title)
             .ThenBy(course => course.Id)
             .ToListAsync(cancellationToken);

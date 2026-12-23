@@ -3,29 +3,30 @@ using SipatOnline.Learning.Application.Certificates;
 
 namespace SipatOnline.Learning.Infrastructure.Certificates;
 
-/// <summary>The templates are read through the global company filter: only the company of the request's.</summary>
 public sealed class EfCertificateTemplateStore(PlatformDbContext db) : ICertificateTemplateStore
 {
     public async Task<StoredCertificateTemplate?> CurrentAsync(Guid companyId, CancellationToken cancellationToken)
     {
         var templateId = await db.Tenants.AsNoTracking().Where(item => item.Id == companyId)
             .Select(item => item.CertificateTemplateId).SingleOrDefaultAsync(cancellationToken);
-        return templateId is { } id ? await FindAsync(id, cancellationToken) : null;
+        return templateId is { } id ? await FindAsync(companyId, id, cancellationToken) : null;
     }
 
-    public async Task<StoredCertificateTemplate?> FindAsync(Guid templateId, CancellationToken cancellationToken)
+    public async Task<StoredCertificateTemplate?> FindAsync(Guid companyId, Guid templateId, CancellationToken cancellationToken)
     {
-        var row = await db.CertificateTemplates.AsNoTracking().SingleOrDefaultAsync(item => item.Id == templateId, cancellationToken);
-        return row is null ? null : new StoredCertificateTemplate(row.Id, CertificateTemplates.From(row));
+        var row = await db.CertificateTemplates.AsNoTracking().OfCompany(companyId)
+            .SingleOrDefaultAsync(item => item.Id == templateId, cancellationToken);
+        return row is null ? null : new StoredCertificateTemplate(row.Id, new CertificateTemplate(
+            Picture(row.CoverData, row.CoverContentType),
+            Picture(row.EmblemData, row.EmblemContentType),
+            Picture(row.FooterData, row.FooterContentType)));
     }
 
     public async Task<CertificateCompany> CompanyAsync(Guid companyId, CancellationToken cancellationToken)
     {
         var company = await db.Tenants.AsNoTracking().Where(item => item.Id == companyId)
             .Select(item => new { item.Name, item.CertificateLogoData, item.CertificateLogoContentType }).SingleAsync(cancellationToken);
-        return new CertificateCompany(company.Name,
-            company.CertificateLogoData is not null && company.CertificateLogoContentType is not null
-                ? new CertificateLogo(company.CertificateLogoData, company.CertificateLogoContentType) : null);
+        return new CertificateCompany(company.Name, Picture(company.CertificateLogoData, company.CertificateLogoContentType));
     }
 
     public async Task<bool> ActiveAsync(Guid companyId, CancellationToken cancellationToken) =>
@@ -50,4 +51,7 @@ public sealed class EfCertificateTemplateStore(PlatformDbContext db) : ICertific
             });
         company.CertificateTemplateId = next?.Id;
     }
+
+    private static CertificateLogo? Picture(byte[]? data, string? contentType) =>
+        data is null || contentType is null ? null : new CertificateLogo(data, contentType);
 }

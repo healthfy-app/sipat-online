@@ -8,8 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Identity.Endpoints.Sessions;
 using SipatOnline.Infrastructure;
 using SipatOnline.Infrastructure.Learning;
+using SipatOnline.Learning.Application.Conversion;
 using SipatOnline.Learning.Application.Videos;
-using SipatOnline.Learning.Infrastructure.Conversion;
 using Testcontainers.PostgreSql;
 
 namespace SipatOnline.IntegrationTests;
@@ -85,7 +85,7 @@ public sealed class R2VideoConversionApiTests : IDisposable
             });
             await db.SaveChangesAsync();
 
-            Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<VideoConversionProcessor>()
+            Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<ConversionQueue>()
                 .EnqueueMissingSd480Async(CancellationToken.None));
         }
 

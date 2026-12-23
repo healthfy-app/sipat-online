@@ -1,3 +1,5 @@
+using SipatOnline.Learning.Application.Certificates.Archive;
+
 namespace SipatOnline.Learning.Infrastructure.Certificates.Archive;
 
 /// <summary>The certificates in a folder, the same tree as in R2 (local Docker keeps them in the volume of the videos).</summary>

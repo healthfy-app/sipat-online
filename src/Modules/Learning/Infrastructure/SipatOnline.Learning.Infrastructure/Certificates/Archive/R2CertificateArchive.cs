@@ -1,6 +1,7 @@
 using System.Net;
 using Amazon.S3;
 using Amazon.S3.Model;
+using SipatOnline.Learning.Application.Certificates.Archive;
 
 namespace SipatOnline.Learning.Infrastructure.Certificates.Archive;
 
