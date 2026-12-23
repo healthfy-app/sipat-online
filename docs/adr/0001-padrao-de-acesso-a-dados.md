@@ -48,6 +48,7 @@ Banco ........... PlatformDbContext, em SipatOnline.Infrastructure
 - **`BuildingBlocks.Application`:**
   - `IUseCase<TRequest, TResponse>`;
   - as portas que todos os módulos usam (`ITenantContext`, `ICurrentActor`, `IAuditTrail`, `IApplicationUnitOfWork`, `IPlatformHost`);
+  - `IRetention`, o que um módulo apaga depois de um tempo. Cada módulo registra as suas, e um trabalhador só, na `Infrastructure` compartilhada, roda todas uma vez por dia;
   - o vocabulário dos planos em `Plans/` (`CompanyPlan`, `PlanFeature`, `PlanFeatures`, `CompanyCapabilities`, `PlanCatalog`) e a porta de leitura `ICompanyPlans`. Sipats, Learning e o host leem o plano; se ele morasse num módulo, os outros dependeriam do interior dele.
 - **`BuildingBlocks.Endpoints`:**
   - `ErrorResults.Problem(DomainError)`: status pelo tipo, `title` com o código, `detail` com a mensagem e a extensão `code`;
@@ -55,6 +56,26 @@ Banco ........... PlatformDbContext, em SipatOnline.Infrastructure
   - o `PlanGate`, cujo `RequirePlan` grava o recurso do plano como metadado da rota, para o contrato de rotas mostrá-lo.
 - **Registro:** `AddUseCases(assembly)` registra como `Scoped` cada caso de uso do assembly, por ele mesmo e pela interface.
 - **Entrada de cada módulo:** `Add<Módulo>Module(configuration)` registra casos de uso, portas e `Options`; `Map<Módulo>Endpoints()` mapeia as rotas. O host só compõe os módulos.
+
+### Contratos entre módulos (P8)
+
+Cumprida em 23/12/2026. Quem tem o dado ou a regra publica o contrato, num projeto `SipatOnline.<Módulo>.Contracts` que só referencia o `BuildingBlocks.Domain`, e o implementa na própria `Infrastructure`. Quem precisa dele mantém a porta que já tinha no Application e a implementa com um adaptador sobre o contrato do outro. Sem nada a traduzir, usa o contrato direto.
+
+| Contrato | Publicado por | Usado por | Para quê |
+| --- | --- | --- | --- |
+| `ITrainingReach`, `ITrainingGroups`, `ITrainingContents` | Learning | Sipats | os treinamentos que a pessoa alcança, para quem o treinamento é e o conteúdo que nasce com ele |
+| `ITrainingDelivery`, `IPeopleProgress`, `IVideoFileHost` | Learning | Identity | entregar os treinamentos a quem chega ou muda de lugar, o andamento de cada pessoa e de onde vêm os arquivos de vídeo |
+| `IVideoCards` | Learning | Engagement | como um vídeo aparece fora do treinamento e quantas pessoas o viram |
+| `ITrainingTraces` | Learning | Engagement, que o implementa | apagar, junto com o treinamento, o que se disse e se curtiu nele |
+| `ITrainingDrafts`, `ITrainingRecords` | Sipats | Learning | criar, publicar, datar, renomear e apagar o registro do treinamento ([ADR 0002](0002-fronteira-sipats-learning.md)) |
+| `IPersonWritings` | Engagement | Identity | o que a pessoa escreveu, para a cópia dos dados dela |
+| `ICompanyAccounts`, `ISignedInPassword` | Identity | Tenancy | abrir a conta de quem cuida da empresa ou do parceiro e conferir de novo a senha de quem está na tela |
+
+O que fica fora dos contratos, de propósito:
+
+- **Leitura pelo contexto único.** Um relatório que junta módulos lê as tabelas dos outros pelo `PlatformDbContext`: é o preço de não ter um contexto por módulo (ver as alternativas). Gravar na tabela de outro módulo não é aceito. O `ModuleDependencyTests` vê os tipos que cada lado usa, não a consulta: essa parte é da revisão.
+- **Ajuste guardado na linha da empresa.** O certificado, o ranking e a cota de vídeos (Learning) e as chaves do chat, da ajuda e dos comentários (Engagement) são colunas de `Tenants` e `CompanyUnits`. Cada coluna é do módulo que a usa, e só ele a grava.
+- **A situação do treinamento.** A linha de `SipatEvents` é uma só para os dois módulos e guarda a situação como o agregado do Sipats a define. Por isso o `Learning.Infrastructure` conhece o `SipatEventStatus`. É a única linha de `ModuleDependencyTests.Crossings`.
 
 ### Nomes
 

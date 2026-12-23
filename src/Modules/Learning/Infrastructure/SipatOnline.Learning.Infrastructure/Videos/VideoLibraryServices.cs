@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SipatOnline.Learning.Application.CompanyVideos;
 using SipatOnline.Learning.Application.Videos;
+using SipatOnline.Learning.Contracts;
 using SipatOnline.Learning.Infrastructure.CompanyVideos;
 
 namespace SipatOnline.Learning.Infrastructure.Videos;
@@ -20,6 +21,9 @@ internal static class VideoLibraryServices
         services.AddScoped<IVideoLibraryStore, EfVideoLibraryStore>();
         services.AddScoped<IVideoPictureStore, EfVideoPictureStore>();
         services.AddScoped<VideoHandover>();
+        // how the videos look, and where they come from, told to the other modules
+        services.AddScoped<IVideoCards, VideoCards>();
+        services.AddScoped<IVideoFileHost, VideoFileHost>();
         services.AddScoped<NewVideos>();
         services.AddScoped<ChunkedUploads>();
         services.AddScoped<ChangeableVideos>();

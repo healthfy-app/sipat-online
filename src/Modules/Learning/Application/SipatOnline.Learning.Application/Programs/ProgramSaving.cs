@@ -59,7 +59,8 @@ public sealed class ProgramSaving(
         var before = (await board.ReadAsync(sipat.CourseId, cancellationToken)).ToDictionary(day => day.Id);
         await board.WriteAsync(sipat.CourseId, await rules.KeepGamesAsync(cleaned.Value, before, cancellationToken), cancellationToken);
 
-        if (period is { } dated) trainings.SetPeriod(sipat.Id, dated.StartsAt, dated.EndsAt);
+        if (period is { } dated && await trainings.SetPeriodAsync(sipat.Id, dated.StartsAt, dated.EndsAt, cancellationToken) is { } refused)
+            return Result<IReadOnlyList<ProgramDay>>.Failure(refused);
 
         await audit.WriteAsync(new TenantId(sipat.TenantId), "sipat.plan.saved", "sipat_event", sipatId, cancellationToken);
         await board.SaveAsync(cancellationToken);

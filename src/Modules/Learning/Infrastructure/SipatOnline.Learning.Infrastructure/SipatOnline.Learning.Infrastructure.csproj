@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Application\SipatOnline.Learning.Application\SipatOnline.Learning.Application.csproj" />
     <ProjectReference Include="..\..\Contracts\SipatOnline.Learning.Contracts\SipatOnline.Learning.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Sipats\Contracts\SipatOnline.Sipats.Contracts\SipatOnline.Sipats.Contracts.csproj" />
     <ProjectReference Include="..\..\..\..\Infrastructure\SipatOnline.Infrastructure\SipatOnline.Infrastructure.csproj" />
   </ItemGroup>
 

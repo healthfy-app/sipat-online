@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Learning.Application.Audiences;
-using SipatOnline.Sipats.Application.Sipats;
+using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Learning.Infrastructure.Audiences;
 
@@ -17,8 +17,8 @@ internal static class AudienceServices
         services.AddScoped<AudienceCheck>();
         services.AddScoped<AudienceAudit>();
         services.AddScoped<AudienceSaving>();
-        // who a training being created is for, read for the Sipats module
-        services.AddScoped<ISipatEventAudiences, SipatEventAudiences>();
+        // who a training being created is for, told to the Sipats module
+        services.AddScoped<ITrainingGroups, TrainingGroups>();
         return services;
     }
 }

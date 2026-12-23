@@ -30,7 +30,7 @@ internal static class CatalogServices
         services.AddScoped<IPlanSubjectStore, EfPlanSubjectStore>();
         services.AddScoped<ICompanyDirectory, EfCompanyDirectory>();
         services.AddScoped<ICompanyCatalogReads, EfCompanyCatalogReads>();
-        services.AddScoped<ICourseTrainingTitles, EfCourseTrainingTitles>();
+        services.AddScoped<ICourseTrainingTitles, CourseTrainingTitles>();
         services.AddScoped<CatalogAccessGrant>();
         services.AddScoped<CatalogAccess>();
         services.AddScoped<CourseVideoRules>();

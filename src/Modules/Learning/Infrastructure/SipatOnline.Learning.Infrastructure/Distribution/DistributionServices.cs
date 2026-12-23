@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Learning.Application.Distribution;
 using SipatOnline.Learning.Application.Participation;
+using SipatOnline.Learning.Contracts;
 
 namespace SipatOnline.Learning.Infrastructure.Distribution;
 
@@ -34,6 +35,8 @@ internal static class DistributionServices
         services.AddScoped<IAssignedDays, EfAssignedDays>();
         services.AddScoped<AssignmentDelivery>();
         services.AddScoped<IDayAssignments>(provider => provider.GetRequiredService<AssignmentDelivery>());
+        // who arrives in a company or moves in it, told by the Identity module
+        services.AddScoped<ITrainingDelivery, TrainingDelivery>();
         return services;
     }
 }

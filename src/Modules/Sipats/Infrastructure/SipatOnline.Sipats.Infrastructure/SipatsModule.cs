@@ -2,6 +2,8 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using SipatOnline.Infrastructure;
 using SipatOnline.Sipats.Application.Sipats;
+using SipatOnline.Sipats.Contracts;
+using SipatOnline.Sipats.Infrastructure.Adapters;
 using SipatOnline.Sipats.Infrastructure.Persistence;
 
 namespace SipatOnline.Sipats.Infrastructure;
@@ -12,6 +14,9 @@ public static class SipatsModule
     public static IServiceCollection AddSipatsModule(this IServiceCollection services)
     {
         services.AddScoped<ISipatEventStore, EfSipatEventStore>();
+        services.AddScoped<ISipatEventAudiences, SipatEventAudiences>();
+        services.AddScoped<ITrainingDrafts, TrainingDrafts>();
+        services.AddScoped<ITrainingRecords, TrainingRecords>();
         services.AddScoped<SipatEventAccess>();
         services.AddScoped<SipatEventJournal>();
         services.AddScoped<SipatEventCreation>();
